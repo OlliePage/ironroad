@@ -23,6 +23,11 @@ struct PhoneDiaryCelebrationView: View {
     var reduceMotionOverride: Bool? = nil
     /// A fixed instant for DEBUG review screenshots; nil drives from real time.
     var previewElapsedMS: Int? = nil
+    /// Review screens only: stands in for the diary claim so the chest's
+    /// full open can be seen without a server.
+    var claimOverride: ((DiaryID, DiaryTier) async -> PhoneDiaryStore.CelebrationClaimOutcome)? = nil
+    /// Review screens only: the chest shows as opened this long ago.
+    var previewChestOpenedAgoMS: Int? = nil
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicType
@@ -34,6 +39,10 @@ struct PhoneDiaryCelebrationView: View {
     /// The celebration-clock instant the claim succeeded, which starts the
     /// lamp's hop into the Inventory satchel.
     @State private var claimedAtMS: Double?
+    /// When a claim failed, for the shut chest's small shake.
+    @State private var failedAtMS: Double?
+    /// A tap jumped the page to its settled state: the fireworks are gone.
+    @State private var skipped = false
     @State private var hapticPlayer = DiaryCelebrationHapticPlayer()
     /// DESIGN.md §5: "The celebration is a modal: focus lands on its title
     /// and one announcement is made." Set once per page in `startPage`.
@@ -109,18 +118,50 @@ struct PhoneDiaryCelebrationView: View {
         if reduceMotion { return 400 + (claimedAtMS.map { $0 + 100 } ?? 0) }
         let settle: Double
         switch page {
-        case .task(let taskPage): settle = TaskTimes(offset: taskPage.pageNumber > 1 ? -150 : 0).actions + 400
-        case .tier(let tierPage): settle = HeroTimes(big: tierPage.intensity == .eliteOrDiary).settled + 900
+        case .task(let taskPage): settle = TaskTimes(later: taskPage.pageNumber > 1).actions + 400
+        case .tier(let tierPage): settle = HeroTimes(tierPage).settled + 900
         case .catchUp: settle = 1_200
         }
-        return max(settle, fireworks.endMS, (claimedAtMS ?? 0) + 1_200)
+        return max(settle, skipped ? 0 : fireworks.endMS, (claimedAtMS ?? 0) + 3_000, (failedAtMS ?? 0) + 600)
+    }
+
+    private func currentElapsed() -> Double { elapsedMS(now: Date()) }
+
+    /// When the page has finished arriving.
+    private func settleMS(_ page: DiaryCelebrationPage) -> Double {
+        switch page {
+        case .task(let taskPage): TaskTimes(later: taskPage.pageNumber > 1).actions
+        case .tier(let tierPage): HeroTimes(tierPage).settled
+        case .catchUp: 800
+        }
+    }
+
+    /// A tap anywhere during the animation jumps to the settled state at
+    /// once (DESIGN.md §2): the fireworks and the rest of the haptic
+    /// pattern stop. Returns false when there was nothing to skip.
+    @discardableResult
+    private func skipToSettled(_ page: DiaryCelebrationPage) -> Bool {
+        guard previewElapsedMS == nil, !reduceMotion else { return false }
+        let settle = settleMS(page)
+        guard currentElapsed() < settle else { return false }
+        began = Date().addingTimeInterval(-settle / 1000)
+        skipped = true
+        timelinePaused = false
+        hapticPlayer.stop()
+        return true
     }
 
     private func startPage(_ page: DiaryCelebrationPage) {
         began = Date()
         claimState = .idle
         claimedAtMS = nil
+        failedAtMS = nil
+        skipped = false
         timelinePaused = false
+        if let previewChestOpenedAgoMS, let previewElapsedMS {
+            claimState = .claimed
+            claimedAtMS = Double(previewElapsedMS - previewChestOpenedAgoMS)
+        }
         chatFocused = true
         let beats: [DiaryCelebrationHapticBeat]
         if reduceMotion {
@@ -130,9 +171,10 @@ struct PhoneDiaryCelebrationView: View {
             case .task(let taskPage):
                 beats = DiaryCelebrationHaptics.taskBeats(
                     rowIndex: taskPage.pageNumber - 1, pageCount: taskPage.pageCount,
-                    isLastOfSession: taskPage.isSession && taskPage.isLastPage)
+                    isLastOfSession: taskPage.isSession && taskPage.isLastPage,
+                    startMS: Int(TaskTimes(later: taskPage.pageNumber > 1).pop))
             case .tier(let tierPage):
-                beats = DiaryCelebrationHaptics.beats(for: tierPage.intensity)
+                beats = DiaryCelebrationHaptics.beats(for: tierPage.intensity, timeline: HeroTimes(tierPage).timeline)
             case .catchUp:
                 beats = DiaryCelebrationHaptics.beats(for: .catchUp)
             }
@@ -193,22 +235,26 @@ struct PhoneDiaryCelebrationView: View {
 
     // MARK: - Task checklist card
 
+    /// The card's beats, from `DiaryCelebrationTaskTimeline`.
     private struct TaskTimes {
-        let offset: Double
-        var card: Double { 100 }
-        var list: Double { 140 }
-        var coin: Double { offset == 0 ? 200 : 60 }
-        var grow: Double { 380 + offset }
-        var chat: Double { 420 + offset }
-        var tick: Double { 700 + offset }
-        var progress: Double { 900 + offset }
-        var summary: Double { 1_080 + offset }
-        var actions: Double { 1_250 + offset }
+        let timeline: DiaryCelebrationTaskTimeline
+        init(later: Bool) { timeline = .init(isLaterPage: later) }
+        var card: Double { Double(timeline.card) }
+        var list: Double { Double(timeline.list) }
+        var coin: Double { Double(timeline.coin) }
+        var grow: Double { Double(timeline.grow) }
+        var growDuration: Double { Double(timeline.growDuration) }
+        var chat: Double { Double(timeline.chat) }
+        var tick: Double { Double(timeline.tick) }
+        var pop: Double { Double(timeline.pop) }
+        var progress: Double { Double(timeline.progress) }
+        var summary: Double { Double(timeline.summary) }
+        var actions: Double { Double(timeline.actions) }
     }
 
     private func taskCard(_ page: DiaryCelebrationTaskPage, elapsed: Double, size: CGSize, safeTop: CGFloat) -> some View {
         let later = page.pageNumber > 1
-        let times = TaskTimes(offset: later ? -150 : 0)
+        let times = TaskTimes(later: later)
         let current = page.rows.first { $0.id == page.tickedRowID } ?? page.rows.first
         let info = current.map { diaryInfo(forTaskID: $0.id) }
         let glyph = PixelSprite.glyph(forDiaryIcon: info?.icon ?? "book")
@@ -296,14 +342,16 @@ struct PhoneDiaryCelebrationView: View {
             .opacity(cardReveal.opacity)
             .offset(y: top + cardReveal.offset)
 
-            if !reduceMotion, let script = taskScript(page, size: size) {
+            if !reduceMotion, !skipped, let script = taskScript(page, size: size) {
                 DiaryFireworksLayer(script: script, elapsedMS: elapsed, front: true)
                     .frame(width: size.width, height: size.height)
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .contentShape(Rectangle())
-        .onTapGesture { if !page.isSession { queue.advance() } }
+        .onTapGesture {
+            if !skipToSettled(.task(page)), !page.isSession { queue.advance() }
+        }
     }
 
     /// Room kept under the card: the home indicator on Face ID phones.
@@ -454,7 +502,7 @@ struct PhoneDiaryCelebrationView: View {
             } else if tier == row.tier, total > 0 {
                 let before = max(0, after - remaining)
                 let now = before + 1
-                let growth = reduceMotion ? 1 : Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: 380))
+                let growth = reduceMotion ? 1 : Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: times.growDuration))
                 segment.fill = (Double(before) + Double(now - before) * growth) / Double(total)
                 segment.current = true
                 if !reduceMotion {
@@ -517,29 +565,38 @@ struct PhoneDiaryCelebrationView: View {
 
     // MARK: - Tier / Elite / diary hero
 
+    /// The hero's beats, from `DiaryCelebrationHeroTimeline`.
     private struct HeroTimes {
-        let big: Bool
-        var kicker: Double { 120 }
-        var crest: Double { 180 }
-        var bar: Double { 420 }
-        var grow: Double { 620 }
-        var complete: Double { 1_000 }
-        var glow: Double { big ? 1_060 : 1_010 }
-        var sweep: Double { 1_120 }
-        var chat: Double { 1_250 }
-        var typing: Double { 1_300 }
-        var goldRim: Double { 1_480 }
-        var headline: Double { big ? 1_500 : 1_150 }
-        var secondLine: Double { 2_150 }
-        var detail: Double { big ? 2_600 : 2_150 }
-        var reward: Double { big ? 2_850 : 2_350 }
-        var actions: Double { big ? 3_200 : 2_700 }
-        var settled: Double { big ? 3_500 : 2_900 }
+        let timeline: DiaryCelebrationHeroTimeline
+        init(_ page: DiaryCelebrationTierPage) {
+            timeline = .init(isBig: page.intensity == .eliteOrDiary, chatCharacters: page.chatLine.count,
+                             secondLineCharacters: page.secondChatLine?.count ?? 0)
+        }
+        var big: Bool { timeline.isBig }
+        var kicker: Double { Double(timeline.kicker) }
+        var crest: Double { Double(timeline.crest) }
+        var crestDuration: Double { Double(timeline.crestDuration) }
+        var bar: Double { Double(timeline.bar) }
+        var grow: Double { Double(timeline.grow) }
+        var growDuration: Double { Double(timeline.growDuration) }
+        var complete: Double { Double(timeline.complete) }
+        var glow: Double { Double(timeline.glow) }
+        var sweep: Double { Double(timeline.sweep) }
+        var sweepStep: Double { Double(timeline.sweepStep) }
+        var chat: Double { Double(timeline.chat) }
+        var typing: Double { Double(timeline.typing) }
+        var goldRim: Double { Double(timeline.goldRim) }
+        var headline: Double { Double(timeline.headline) }
+        var secondLine: Double { Double(timeline.secondLine) }
+        var detail: Double { Double(timeline.detail) }
+        var reward: Double { Double(timeline.reward) }
+        var actions: Double { Double(timeline.actions) }
+        var settled: Double { Double(timeline.settled) }
     }
 
     private func tierHero(_ page: DiaryCelebrationTierPage, elapsed: Double, size: CGSize, safeTop: CGFloat) -> some View {
-        let big = page.intensity == .eliteOrDiary
-        let times = HeroTimes(big: big)
+        let times = HeroTimes(page)
+        let big = times.big
         let diaryMode = page.isDiaryComplete
         let gold = page.tier == .elite || page.isDiaryComplete
         let wrap: CGFloat = diaryMode ? 120 : 144
@@ -551,7 +608,7 @@ struct PhoneDiaryCelebrationView: View {
                 coinBackdrop(centre: CGPoint(x: coin.midX, y: coin.midY), wrap: wrap, elapsed: elapsed,
                              glowAt: times.glow, bounceGlow: !big)
             }
-            if !reduceMotion, let script = heroScript(page, size: size) {
+            if !reduceMotion, !skipped, let script = heroScript(page, size: size) {
                 DiaryFireworksLayer(script: script, elapsedMS: elapsed, front: false)
                     .frame(width: size.width, height: size.height)
             }
@@ -559,7 +616,7 @@ struct PhoneDiaryCelebrationView: View {
                 VStack(spacing: diaryMode ? 8 : 10) {
                     heroKicker(page, elapsed: elapsed, at: times.kicker)
                     crest(glyph: PixelSprite.glyph(forDiaryIcon: page.icon), gold: gold, scale: diaryMode ? 3 : 4,
-                          elapsed: elapsed, at: times.crest, drop: true)
+                          elapsed: elapsed, at: times.crest, drop: true, dropDuration: times.crestDuration)
                         .frame(width: wrap, height: wrap)
                         .overlay { if reduceMotion { staticStars(wrap: wrap).opacity(fade(elapsed, group: 0)) } }
                         .reportFrame(CelebrationAnchors.coin)
@@ -577,8 +634,8 @@ struct PhoneDiaryCelebrationView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .opacity(r.opacity).offset(y: r.offset)
                     }
-                    rewardTray(page, elapsed: elapsed, at: times.reward)
-                    claimMessage
+                    rewardChest(page, elapsed: elapsed, at: times.reward)
+                    claimMessage(landed: rewardsLanded(page, elapsed: elapsed))
                     Spacer(minLength: 0)
                     heroActions(page, elapsed: elapsed, times: times)
                 }
@@ -589,22 +646,25 @@ struct PhoneDiaryCelebrationView: View {
                 .frame(minHeight: size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
+            chestFlights(page, elapsed: elapsed, size: size)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .onTapGesture { skipToSettled(.tier(page)) }
     }
 
     private func heroScript(_ page: DiaryCelebrationTierPage, size: CGSize) -> FireworksScript? {
         guard let coin = anchors.frames[CelebrationAnchors.coin] else { return nil }
-        let wells = anchors.rewardCentres
         // Built once per page from the coin's first settled layout (the
         // hero lays every element out from the first frame, fading them in
         // by opacity), so scrolling the hero never rebuilds the show.
         let key = "hero.\(DiaryCelebrationPage.tier(page).id)"
         return fireworks.script(for: key) {
             let centre = CGPoint(x: coin.midX, y: coin.midY)
+            let timeline = HeroTimes(page).timeline
             return page.intensity == .eliteOrDiary
-                ? DiaryFireworksPlan.eliteOrDiary(coin: centre, screen: size, rewardCentres: wells)
-                : DiaryFireworksPlan.tier(coin: centre, screen: size, rewardCentres: wells)
+                ? DiaryFireworksPlan.eliteOrDiary(coin: centre, screen: size, timeline: timeline)
+                : DiaryFireworksPlan.tier(coin: centre, screen: size, timeline: timeline)
         }
     }
 
@@ -619,14 +679,15 @@ struct PhoneDiaryCelebrationView: View {
 
     /// The pixel crest, dropping in with a thud on a hero (`crestIn(big)`)
     /// or popping on a task card.
-    private func crest(glyph: PixelSprite, gold: Bool, scale: CGFloat, elapsed: Double, at start: Double, drop: Bool) -> some View {
+    private func crest(glyph: PixelSprite, gold: Bool, scale: CGFloat, elapsed: Double, at start: Double, drop: Bool,
+                       dropDuration: Double = 340) -> some View {
         var opacity = reduceMotion ? fade(elapsed, group: 0) : 1.0, offset = 0.0, zoom = 1.0
         if !reduceMotion {
             let age = elapsed - start
             if age < 0 {
                 opacity = 0
-            } else if drop, age < 340 {
-                let p = Motion.bezier(0.3, 0.9, 0.4, 1, age / 340)
+            } else if drop, age < dropDuration {
+                let p = Motion.bezier(0.3, 0.9, 0.4, 1, age / dropDuration)
                 offset = Motion.keyframes(p, [(0, -30), (0.7, 4), (1, 0)])
                 zoom = Motion.keyframes(p, [(0, 1.45), (0.7, 0.96), (1, 1)])
                 opacity = Motion.keyframes(p, [(0, 0), (0.7, 1), (1, 1)])
@@ -714,7 +775,7 @@ struct PhoneDiaryCelebrationView: View {
             if tier == page.tier {
                 let complete = shown(elapsed, at: times.complete)
                 let almost = total > 0 ? Double(max(0, total - 1)) / Double(total) : 0
-                let growth = reduceMotion ? 1 : Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: 380))
+                let growth = reduceMotion ? 1 : Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: times.growDuration))
                 segment.fill = almost + (1 - almost) * growth
                 segment.current = true
                 segment.done = complete
@@ -734,7 +795,7 @@ struct PhoneDiaryCelebrationView: View {
                 segment.fill = marker?.fillFraction ?? 0
             }
             if page.isDiaryComplete, !reduceMotion {
-                let age = elapsed - times.sweep - Double(index) * 110
+                let age = elapsed - times.sweep - Double(index) * times.sweepStep
                 if age >= 0, age < 300 { segment.flash = max(segment.flash, Motion.keyframes(age / 300, [(0, 0), (0.5, 0.95), (1, 0)])) }
                 if age >= 0, age < 260 { segment.lift = -4 * Motion.keyframes((age / 260 * 3).rounded(.down) / 3, [(0, 0), (0.5, 1), (1, 0)]) }
             }
@@ -819,7 +880,7 @@ struct PhoneDiaryCelebrationView: View {
 
     private func typedLine(_ full: String, startAt: Double, elapsed: Double) -> Text {
         let characters = Array(full)
-        let count = reduceMotion ? characters.count : max(0, min(characters.count, Int((elapsed - startAt) / 10)))
+        let count = reduceMotion ? characters.count : max(0, min(characters.count, Int((elapsed - startAt) / Double(DiaryCelebrationHeroTimeline.msPerCharacter))))
         let leadLength = ["Well done!", "Congratulations!"].first { full.hasPrefix($0) }?.count ?? 0
         var highlight = 0..<0
         if let match = full.range(of: #"the [A-Z][a-z]+ Diary"#, options: .regularExpression) {
@@ -851,101 +912,133 @@ struct PhoneDiaryCelebrationView: View {
         return text
     }
 
-    // MARK: - Reward tray
+    // MARK: - Reward chest
 
-    private func rewardTray(_ page: DiaryCelebrationTierPage, elapsed: Double, at start: Double) -> some View {
-        let r = reveal(elapsed, at: start)
-        let elite = page.tier == .elite
-        let claimed = claimState == .claimed || page.alreadyClaimed
-        return VStack(spacing: 6) {
-            Text((page.rewardItems.count > 1 ? DiaryCopy.rewardsLabel : DiaryCopy.rewardLabel).uppercased())
-                .font(IronroadStyle.celebrationFont(size: 12)).tracking(2)
-                .foregroundStyle(CelebrationPalette.header)
-            HStack(alignment: .top, spacing: 16) {
-                ForEach(Array(page.rewardItems.enumerated()), id: \.element.id) { index, item in
-                    rewardSlot(item, index: index, tier: page.tier, elite: elite, claimed: claimed,
-                               alreadyClaimed: page.alreadyClaimed, elapsed: elapsed, arrival: start + Double(index) * 150)
-                }
-            }
-        }
-        .opacity(r.opacity).offset(y: r.offset)
-        .accessibilityElement(children: .combine)
+    /// Ollie, 28 Sep 2026: "have a chest as the reward, and then when you
+    /// press 'Open Chest', you get the items coming out of the chest like
+    /// you would conventionally." The Roadwarden casket rises in shut, bobs
+    /// gently and catches a glint. Open chest claims through the diary's
+    /// idempotent claim; then the lid swings open, gold light floods the
+    /// opening, and the rewards rise out one at a time — the lamp, then the
+    /// Elite cosmetic — each arcing into its well beside the chest with its
+    /// name, sub-label and a light tap. A failed claim leaves the chest shut
+    /// with a small shake. Reduce Motion opens the lid at once and fades the
+    /// rewards into their wells.
+    private enum Chest {
+        static let size: CGFloat = 124
+        static let lidMS = 600.0
+        static let firstRiseMS = 650.0
+        static let flightMS = 700.0
+        static let spacingMS = 700.0
+        /// Where the opening sits in the casket's square art.
+        static let opening = UnitPoint(x: 0.47, y: 0.5)
+
+        static func landing(_ index: Int) -> Double { firstRiseMS + Double(index) * spacingMS + flightMS }
+        static func allLanded(count: Int) -> Double { landing(max(0, count - 1)) + 150 }
     }
 
-    private func rewardSlot(_ item: DiaryRewardItemPayload, index: Int, tier: DiaryTier, elite: Bool, claimed: Bool,
-                            alreadyClaimed: Bool, elapsed: Double, arrival: Double) -> some View {
-        let cosmetic = !item.itemID.hasPrefix("lamp_")
-        // The claim: each slot 120 ms after the one before, the item hops
-        // and drops (480 ms), then at 420 ms the satchel pops in with "+1".
-        let claimAge: Double? = alreadyClaimed ? 10_000
-            : (claimedAtMS.map { elapsed - $0 - Double(index) * 120 } ?? (claimed ? 10_000 : nil))
-        var itemOpacity = 1.0, itemOffset = 0.0, itemScale = 1.0
-        var satchelOpacity = 0.0, satchelScale = 1.0, plusOpacity = 0.0, plusOffset = 0.0
-        if !reduceMotion {
-            let age = elapsed - arrival
-            if age < 0 { itemOpacity = 0 } else if age < 360 {
-                let p = Motion.bezier(0, 0, 0.58, 1, age / 360)
-                itemOffset = Motion.keyframes(p, [(0, 16), (0.6, -8), (1, 0)])
-                itemScale = Motion.keyframes(p, [(0, 0.3), (0.6, 1.15), (1, 1)])
-                itemOpacity = Motion.keyframes(p, [(0, 0), (0.6, 1), (1, 1)])
-            } else if age >= 380 {
-                // `.bob`: 1.2 s, three steps, alternating between 2 and -5 pt.
-                let cycle = (age - 380) / 1_200
-                let iteration = Int(cycle)
-                let directed = iteration % 2 == 0 ? cycle - Double(iteration) : 1 - (cycle - Double(iteration))
-                itemOffset = 2 - 7 * (directed * 3).rounded(.down) / 3
-            }
+    /// How long ago the chest was opened, if it has been; an
+    /// already-claimed tier (a replay) shows it long open.
+    private func chestAge(_ page: DiaryCelebrationTierPage, elapsed: Double) -> Double? {
+        if page.alreadyClaimed { return 100_000 }
+        guard claimState == .claimed else { return nil }
+        guard let claimedAtMS else { return 100_000 }
+        return reduceMotion ? 100_000 : elapsed - claimedAtMS
+    }
+
+    private func rewardsLanded(_ page: DiaryCelebrationTierPage, elapsed: Double) -> Bool {
+        guard let age = chestAge(page, elapsed: elapsed) else { return false }
+        return age >= Chest.allLanded(count: page.rewardItems.count)
+    }
+
+    private func slotWidth(_ page: DiaryCelebrationTierPage) -> CGFloat { page.rewardItems.count > 1 ? 100 : 124 }
+    private func wellSize(_ page: DiaryCelebrationTierPage) -> CGSize {
+        page.rewardItems.count > 1 ? CGSize(width: 80, height: 72) : CGSize(width: 88, height: 80)
+    }
+
+    private func rewardChest(_ page: DiaryCelebrationTierPage, elapsed: Double, at start: Double) -> some View {
+        let age = chestAge(page, elapsed: elapsed)
+        let count = page.rewardItems.count
+        let slotsWidth = CGFloat(count) * slotWidth(page) + CGFloat(max(0, count - 1)) * 8
+        // Arrival: the chest rises 30 pt into place and fades in.
+        var arrival = 1.0, rise = 0.0
+        if reduceMotion {
+            arrival = fade(elapsed, group: 2)
+        } else {
+            let p = Motion.linear(elapsed, from: start, duration: 450)
+            arrival = Motion.bezier(0, 0, 0.58, 1, p)
+            rise = 30 * (1 - Motion.bezier(0.2, 0.9, 0.3, 1.2, p))
         }
-        if let claimAge, claimAge >= 0 {
-            if reduceMotion || claimAge >= 480 {
-                itemOpacity = 0
-            } else {
-                let p = Motion.bezier(0.42, 0, 1, 1, claimAge / 480)
-                itemOffset = Motion.keyframes(p, [(0, 0), (0.35, -18), (1, 14)])
-                itemScale = Motion.keyframes(p, [(0, 1), (0.35, 1.15), (1, 0.2)])
-                itemOpacity = Motion.keyframes(p, [(0, 1), (0.35, 1), (1, 0)])
-            }
-            let popAge = claimAge - 420
-            if reduceMotion || popAge >= 0 {
-                satchelOpacity = 1
-                plusOpacity = 1
-                if !reduceMotion, popAge < 280 {
-                    satchelScale = Motion.keyframes(popAge / 280, [(0, 0.2), (0.6, 1.25), (1, 1)])
+        let lid = age.map { reduceMotion ? 1 : Motion.bezier(0.25, 0.8, 0.3, 1, min(1, $0 / Chest.lidMS)) } ?? 0
+        // The chest sits centred while shut and slides left as it opens to
+        // make room for the wells.
+        let shift = age.map { reduceMotion ? 1 : Motion.bezier(0.4, 0, 0.2, 1, min(1, $0 / 450)) } ?? 0
+        let bob = age == nil && !reduceMotion ? 2.5 * sin(max(0, elapsed - start - 450) / 1_000 * 2 * .pi / 2.4) : 0
+        var shake = 0.0
+        if let failedAtMS, !reduceMotion {
+            let failAge = elapsed - failedAtMS
+            if failAge >= 0, failAge < 450 { shake = sin(failAge / 28) * 6 * (1 - failAge / 450) }
+        }
+        return VStack(spacing: 6) {
+            Text((count > 1 ? DiaryCopy.rewardsLabel : DiaryCopy.rewardLabel).uppercased())
+                .font(IronroadStyle.celebrationFont(size: 12)).tracking(2)
+                .foregroundStyle(CelebrationPalette.header)
+            HStack(alignment: .center, spacing: 14) {
+                ZStack {
+                    RoadwardenCasketRig(progress: lid, reduceMotion: reduceMotion)
+                    if age == nil, !reduceMotion { chestGlint(elapsed: elapsed, from: start + 700) }
                 }
-                if !reduceMotion, popAge < 360 {
-                    plusOpacity = popAge / 360
-                    plusOffset = 6 - 12 * popAge / 360
-                } else { plusOffset = -6 }
+                .frame(width: Chest.size, height: Chest.size)
+                .reportFrame(CelebrationAnchors.chest)
+                .offset(x: (slotsWidth + 14) / 2 * (1 - shift) + shake, y: bob)
+                .accessibilityHidden(true)
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(Array(page.rewardItems.enumerated()), id: \.element.id) { index, item in
+                        rewardSlot(item, index: index, page: page, age: age, elapsed: elapsed)
+                    }
+                }
+                .opacity(age.map { reduceMotion ? 1 : Motion.linear($0, from: 300, duration: 300) } ?? 0)
             }
+            .offset(y: rise)
         }
-        let inInventory = claimAge.map { $0 >= 0 } ?? false
+        .opacity(arrival)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(page.rewardItems.map(\.name).joined(separator: ", "))
+    }
+
+    /// A glint sweeping across the shut chest every 2.6 s.
+    private func chestGlint(elapsed: Double, from start: Double) -> some View {
+        let cycle = max(0, elapsed - start).truncatingRemainder(dividingBy: 2_600) / 600
+        return LinearGradient(stops: [
+            .init(color: .clear, location: 0.42), .init(color: .white.opacity(0.38), location: 0.5),
+            .init(color: .clear, location: 0.58)
+        ], startPoint: .topLeading, endPoint: .bottomTrailing)
+        .frame(width: Chest.size * 0.8, height: Chest.size * 1.6)
+        .rotationEffect(.degrees(20))
+        .offset(x: Chest.size * (-1.1 + 2.2 * min(1, cycle)))
+        .opacity(cycle < 1 ? 1 : 0)
+        .blendMode(.plusLighter)
+        .mask(Image(RoadwardenCasketRig.closedImageName).resizable().scaledToFit())
+        .allowsHitTesting(false)
+    }
+
+    private func rewardSlot(_ item: DiaryRewardItemPayload, index: Int, page: DiaryCelebrationTierPage,
+                            age: Double?, elapsed: Double) -> some View {
+        let cosmetic = !item.itemID.hasPrefix("lamp_")
+        let landed = age.map { $0 >= Chest.landing(index) } ?? false
+        let labelOpacity = age.map { reduceMotion ? 1 : Motion.linear($0, from: Chest.landing(index), duration: 250) } ?? 0
+        let well = wellSize(page)
         return VStack(spacing: 5) {
             ZStack {
                 StoneBevel(fill: CelebrationPalette.well, inverted: true, cornerRadius: 3)
-                rewardSprite(item, cosmetic: cosmetic)
-                    .scaleEffect(itemScale)
-                    .offset(y: itemOffset)
-                    .opacity(itemOpacity)
-                VStack(spacing: 3) {
-                    PixelSpriteView(sprite: .satchel, scale: 3)
-                    Text(DiaryCopy.inventoryLabel)
-                        .font(IronroadStyle.celebrationFont(size: 10)).tracking(1)
-                        .foregroundStyle(CelebrationPalette.muted)
+                if landed {
+                    rewardSprite(item, cosmetic: cosmetic)
+                        .opacity(reduceMotion ? labelOpacity : 1)
                 }
-                .scaleEffect(satchelScale)
-                .opacity(satchelOpacity)
             }
-            .frame(width: 88, height: 80)
-            .overlay(alignment: .topTrailing) {
-                Text("+1")
-                    .font(IronroadStyle.celebrationFont(size: 15))
-                    .foregroundStyle(CelebrationPalette.gold)
-                    .shadow(color: CelebrationPalette.headlineShadow, radius: 0, x: 2, y: 2)
-                    .offset(x: -2, y: -4 + plusOffset)
-                    .opacity(plusOpacity)
-            }
+            .frame(width: well.width, height: well.height)
             .background {
-                if elite {
+                if page.tier == .elite {
                     RoundedRectangle(cornerRadius: 4).fill(CelebrationPalette.gold).padding(-1)
                         .shadow(color: Color(celebrationHex: 0xFFE93F, opacity: 0.35), radius: 7)
                 }
@@ -955,11 +1048,48 @@ struct PhoneDiaryCelebrationView: View {
                 .font(IronroadStyle.celebrationFont(size: 14))
                 .foregroundStyle(CelebrationPalette.cream)
                 .multilineTextAlignment(.center)
-            Text(inInventory ? DiaryCopy.inYourInventory : DiaryCopy.rewardSubLabel(tier: tier, isCosmetic: cosmetic))
+                .lineLimit(2).minimumScaleFactor(0.8)
+                .opacity(labelOpacity)
+            Text(landed ? DiaryCopy.inYourInventory : DiaryCopy.rewardSubLabel(tier: page.tier, isCosmetic: cosmetic))
                 .font(IronroadStyle.celebrationFont(size: 11))
                 .foregroundStyle(CelebrationPalette.muted)
+                .multilineTextAlignment(.center)
+                .opacity(labelOpacity)
         }
-        .frame(width: 132)
+        .frame(width: slotWidth(page))
+    }
+
+    /// The rewards in flight: each rises out of the chest's opening, then
+    /// arcs down into its well, one at a time.
+    private func chestFlights(_ page: DiaryCelebrationTierPage, elapsed: Double, size: CGSize) -> some View {
+        ZStack(alignment: .topLeading) {
+            if !reduceMotion, let age = chestAge(page, elapsed: elapsed), age < Chest.allLanded(count: page.rewardItems.count),
+               let chest = anchors.frames[CelebrationAnchors.chest] {
+                ForEach(Array(page.rewardItems.enumerated()), id: \.element.id) { index, item in
+                    let t = (age - Chest.firstRiseMS - Double(index) * Chest.spacingMS) / Chest.flightMS
+                    if t >= 0, t < 1, let well = anchors.frames[CelebrationAnchors.well(index)] {
+                        let from = CGPoint(x: chest.minX + chest.width * Chest.opening.x, y: chest.minY + chest.height * Chest.opening.y)
+                        let top = CGPoint(x: from.x, y: from.y - 44)
+                        let to = CGPoint(x: well.midX, y: well.midY)
+                        let point: CGPoint = t < 0.4
+                            ? { let q = Motion.bezier(0.2, 0.8, 0.4, 1, t / 0.4)
+                                return CGPoint(x: from.x, y: from.y + (top.y - from.y) * q) }()
+                            : { let q = Motion.bezier(0.4, 0, 0.6, 1, (t - 0.4) / 0.6)
+                                let apex = CGPoint(x: (top.x + to.x) / 2, y: min(top.y, to.y) - 26)
+                                let a = 1 - q
+                                return CGPoint(x: a * a * top.x + 2 * a * q * apex.x + q * q * to.x,
+                                               y: a * a * top.y + 2 * a * q * apex.y + q * q * to.y) }()
+                        let scale = t < 0.4 ? 0.3 + 0.8 * Motion.bezier(0.2, 0.8, 0.4, 1, t / 0.4) : 1.1 - 0.1 * (t - 0.4) / 0.6
+                        rewardSprite(item, cosmetic: !item.itemID.hasPrefix("lamp_"))
+                            .scaleEffect(scale)
+                            .position(point)
+                    }
+                }
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// The reward's pixel sprite: the prototype's lamp for every tier lamp,
@@ -976,16 +1106,17 @@ struct PhoneDiaryCelebrationView: View {
         }
     }
 
-    /// `.msg`: the line under the rewards after a claim, or its failure.
-    private var claimMessage: some View {
+    /// `.msg`: the line under the rewards once they have landed, or the
+    /// claim's failure.
+    private func claimMessage(landed: Bool) -> some View {
         Group {
             switch claimState {
-            case .claimed:
+            case .claimed where landed:
                 Text(DiaryCopy.claimedIntoInventory).foregroundStyle(CelebrationPalette.greenHi)
             case .failed:
                 Text(DiaryCopy.claimOfflineMessage).foregroundStyle(CelebrationPalette.error)
                     .multilineTextAlignment(.center)
-            case .idle, .claiming:
+            default:
                 Text(" ")
             }
         }
@@ -997,7 +1128,8 @@ struct PhoneDiaryCelebrationView: View {
         let r = reveal(elapsed, at: times.actions)
         let live = shown(elapsed, at: times.actions)
         let settled = shown(elapsed, at: times.settled)
-        // Claim now's one gentle pulse as the show settles: a 4.5% swell
+        let landed = rewardsLanded(page, elapsed: elapsed)
+        // Open chest's one gentle pulse as the show settles: a 4.5% swell
         // and a gold ring spreading out, over 900 ms.
         var pulseScale = 1.0, pulseRing = 0.0
         if !reduceMotion {
@@ -1009,21 +1141,21 @@ struct PhoneDiaryCelebrationView: View {
             }
         }
         return VStack(spacing: 8) {
-            if claimState == .claimed || page.alreadyClaimed || claimState == .failed {
+            if (claimState == .claimed && landed) || page.alreadyClaimed || claimState == .failed {
                 Button(DiaryCopy.continueAction, action: queue.advance)
                     .buttonStyle(CelebrationButtonStyle(kind: .primary, big: true))
                     .accessibilityIdentifier("phone.diary.celebration.continue")
             } else {
-                Button(claimState == .claiming ? DiaryCopy.claiming : DiaryCopy.claimNow) {
+                Button(claimState == .idle ? DiaryCopy.openChest : DiaryCopy.openingChest) {
                     // Set synchronously, in the tap's own closure, not
                     // inside the awaited `claim` — a `Task { await ... }`
                     // does not run its first line until the next MainActor
                     // turn, so two fast taps could both read `claimState`
                     // as not-yet-`.claiming` and both call the claim.
                     claimState = .claiming
-                    Task { await claim(diary: page.diaryID, tier: page.tier, elapsedAtTap: elapsed) }
+                    Task { await claim(page: page) }
                 }
-                .buttonStyle(CelebrationButtonStyle(kind: .primary, big: true, pulse: settled))
+                .buttonStyle(CelebrationButtonStyle(kind: .primary, big: true, pulse: settled && claimState == .idle))
                 .background {
                     if pulseRing > 0 {
                         RoundedRectangle(cornerRadius: 6 + 7 * pulseRing)
@@ -1032,10 +1164,12 @@ struct PhoneDiaryCelebrationView: View {
                     }
                 }
                 .scaleEffect(pulseScale)
-                .disabled(claimState == .claiming)
-                .accessibilityIdentifier("phone.diary.celebration.claim-now")
+                .disabled(claimState != .idle)
+                .accessibilityIdentifier("phone.diary.celebration.open-chest")
                 Button(DiaryCopy.seeDiary, action: queue.advance)
                     .buttonStyle(CelebrationButtonStyle(kind: .quiet))
+                    .opacity(claimState == .idle ? 1 : 0)
+                    .disabled(claimState != .idle)
                     .accessibilityIdentifier("phone.diary.celebration.see-diary")
             }
         }
@@ -1083,7 +1217,7 @@ struct PhoneDiaryCelebrationView: View {
                         .padding(.horizontal, 10).padding(.vertical, 8)
                         .background(StoneBevel(fill: CelebrationPalette.stone, dark: IronroadStyle.skillEdge))
                     }
-                    claimMessage
+                    claimMessage(landed: true)
                     Spacer(minLength: 0)
                     if shown(elapsed, at: 800) {
                         VStack(spacing: 8) {
@@ -1153,22 +1287,34 @@ struct PhoneDiaryCelebrationView: View {
     /// tier is already in flight ("treat already in flight as in-flight,
     /// never as offline") — capped rather than recursing forever if the
     /// in-flight call never resolves.
-    private func claim(diary: DiaryID, tier: DiaryTier, elapsedAtTap: Double, attempt: Int = 0) async {
+    private func claim(page: DiaryCelebrationTierPage, attempt: Int = 0) async {
         claimState = .claiming
-        switch await diaries.claimForCelebration(diary: diary, tier: tier) {
+        let outcome: PhoneDiaryStore.CelebrationClaimOutcome
+        if let claimOverride {
+            outcome = await claimOverride(page.diaryID, page.tier)
+        } else {
+            outcome = await diaries.claimForCelebration(diary: page.diaryID, tier: page.tier)
+        }
+        switch outcome {
         case .succeeded:
-            hapticPlayer.play(DiaryCelebrationHaptics.claimBeats())
-            claimedAtMS = previewElapsedMS.map(Double.init) ?? began.map { Date().timeIntervalSince($0) * 1000 } ?? elapsedAtTap
+            let landings = page.rewardItems.indices.map { Int(Chest.landing($0)) }
+            hapticPlayer.play(reduceMotion ? DiaryCelebrationHaptics.claimBeats()
+                                           : DiaryCelebrationHaptics.chestOpenBeats(landingsMS: landings))
+            claimedAtMS = currentElapsed()
             timelinePaused = false
             claimState = .claimed
         case .failed:
             hapticPlayer.play(DiaryCelebrationHaptics.claimBeats())
+            failedAtMS = currentElapsed()
+            timelinePaused = false
             claimState = .failed
         case .inFlight where attempt < 5:
             try? await Task.sleep(for: .milliseconds(600))
-            await claim(diary: diary, tier: tier, elapsedAtTap: elapsedAtTap, attempt: attempt + 1)
+            await claim(page: page, attempt: attempt + 1)
         case .inFlight:
             hapticPlayer.play(DiaryCelebrationHaptics.claimBeats())
+            failedAtMS = currentElapsed()
+            timelinePaused = false
             claimState = .failed
         }
     }
@@ -1359,6 +1505,7 @@ struct CelebrationAnchors {
     static let space = "diaryCelebration"
     static let coin = "coin"
     static let box = "box"
+    static let chest = "chest"
     static func well(_ index: Int) -> String { "well.\(index)" }
 
     var frames: [String: CGRect] = [:]

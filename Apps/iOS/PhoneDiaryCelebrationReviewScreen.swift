@@ -36,6 +36,24 @@ struct PhoneDiaryCelebrationReviewScreen: View {
         }
     }
 
+    /// `IRONROAD_DIARY_CELEBRATION_REVIEW_CLAIM=succeed` (or `fail`) stands in
+    /// for the diary claim, so the chest's full open (or its shake) can be
+    /// seen without a server. Review mode only.
+    private static var claimOverride: ((DiaryID, DiaryTier) async -> PhoneDiaryStore.CelebrationClaimOutcome)? {
+        switch ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_CLAIM"] {
+        case "succeed": return { _, _ in try? await Task.sleep(for: .milliseconds(300)); return .succeeded }
+        case "fail": return { _, _ in try? await Task.sleep(for: .milliseconds(300)); return .failed }
+        default: return nil
+        }
+    }
+
+    /// `IRONROAD_DIARY_CELEBRATION_REVIEW_OPENED_MS` shows the chest already
+    /// opened this many milliseconds ago, for frozen screenshots of the
+    /// rewards rising out.
+    private static var chestOpenedAgoMS: Int? {
+        ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_OPENED_MS"].flatMap(Int.init)
+    }
+
     init() {
         let book = Self.book(for: Self.kind)
         let store = PhoneDiaryStore(settings: .preview(), initialBook: book)
@@ -51,7 +69,8 @@ struct PhoneDiaryCelebrationReviewScreen: View {
             }
             .fullScreenCover(isPresented: .constant(true)) {
                 PhoneDiaryCelebrationView(queue: queue, diaries: diaries,
-                    reduceMotionOverride: Self.reduceMotion, previewElapsedMS: Self.elapsedMS)
+                    reduceMotionOverride: Self.reduceMotion, previewElapsedMS: Self.elapsedMS,
+                    claimOverride: Self.claimOverride, previewChestOpenedAgoMS: Self.chestOpenedAgoMS)
             }
     }
 

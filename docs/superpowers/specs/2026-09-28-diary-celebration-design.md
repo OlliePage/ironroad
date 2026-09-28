@@ -4,7 +4,7 @@ Design for the moment an achievement diary task or tier completes in Ironroad. R
 
 ## The decision in brief
 
-Finishing a diary tier becomes a full-screen celebration in the Spending Stone mould. The screen goes dark, the diary's emblem (the coin) drops in, and the tier's bar segment fills and turns green. That green moment sets off a run of bright pixel fireworks in the space around and just above the coin. An OSRS-style chat box types "Congratulations! You have completed all of the medium tasks in the Barbell Diary." The lamp then rises into a reward slot above a glowing **Claim now** button. Claim now puts the reward straight into the Inventory.
+Finishing a diary tier becomes a full-screen celebration in the Spending Stone mould. The screen goes dark, the diary's emblem (the coin) drops in, and the tier's bar segment fills and turns green. That green moment sets off a run of bright pixel fireworks in the space around and just above the coin. An OSRS-style chat box types "Congratulations! You have completed all of the medium tasks in the Barbell Diary." A reward chest then rises in above a glowing **Open chest** button; opening it claims the tier, and the rewards come out of the chest into the Inventory (revised 28 September; the prototype showed a Claim now slot).
 
 The tier version takes about 2.9 seconds to reach its buttons and can be skipped or closed at any instant. Task ticks get a smaller card over the app. The card holds a checklist of every task the workout ticked. Each row fills its box with a green pixel tick, its task is struck through, sparks and confetti pop out of the box, and a line under the row says how close the next lamp is. Completing a whole diary gets the most extreme version, which only happens eight times in a career. Haptics carry the feeling as much as the picture does, and scale with it. Sound is off unless the player turns it on, and it is firework sound, never a melody.
 
@@ -78,7 +78,7 @@ The fireworks are drawn above the dim and pass behind the coin and text only whe
 5. A page is acknowledged when the player advances past it or closes the session, not when it appears. Acknowledgement posts the task ids to the existing seen route (`PhoneDiaryStore.markNoticesSeen`), which replaces today's "a few seconds after Achievements opens". Anything not acknowledged is offered again at the next safe moment.
 6. Backgrounding stops the particles at once. On return the page shows settled, and the fireworks do not replay.
 7. A notice whose task has since unticked drops silently from the queue.
-8. **Replay** on a completed tier in the diary page plays the hero without acknowledging or paying anything. Claim now appears only if the tier is still unclaimed.
+8. **Replay** on a completed tier in the diary page plays the hero without acknowledging or paying anything. Open chest appears only if the tier is still unclaimed.
 9. In-app celebrations ignore quiet hours, matching the 25 September rule that quiet hours hold only pop-up notifications.
 
 **The Watch** gets haptics only, carried by the tier notification it already mirrors. A tier gets a success tap; a whole diary gets a short Core Haptics run (see §4). There are no fireworks on the wrist in the first version, and single tasks produce nothing there.
@@ -87,74 +87,86 @@ The fireworks are drawn above the dim and pass behind the coin and text only whe
 
 Times are milliseconds from the start of the celebration. When it follows the result screen there is a lead-in: at −560 ms Close shows pressed, and at −420 ms the result sheet slides away (300 ms). A tap anywhere during the animation jumps to the settled state. The cross closes at any instant from 0 ms, and in a session it closes every remaining page. Every beat below appears live in the page's beat sheet.
 
-**Task card, first page** (a session's later pages run each beat 150 ms earlier. The card and checklist stay on screen, and at 0 ms the highlight moves to the next row while the coin, kicker and bar switch to its diary)
+**Pacing (revised 28 September after Ollie tried it live: "It's very fast. Everything happens all at once… slowed down a tad so the human can process it").** The tier and diary heroes now run about 1.6 times the prototype's pace, and their blocks no longer overlap: each lands after the one before has settled. Task cards, small moments, run about 1.3 times slower. Typing is 13 ms a letter. The beats live in one table, `DiaryCelebrationHeroTimeline` / `DiaryCelebrationTaskTimeline`, which the view, the fireworks and the haptics all read. A tap anywhere still jumps straight to the settled state, and Reduce Motion fades in the same order.
+
+**Task card, first page** (a session's later pages run each beat 195 ms earlier. The card and checklist stay on screen, and at 0 ms the highlight moves to the next row while the coin, kicker and bar switch to its diary)
 
 | ms | Beat |
 |---|---|
 | 0 | Screen dims to 88% |
-| 100 | Opaque card rises 18 px into place |
-| 140 | Header and checklist appear: every task from this workout, row 1 outlined in gold, the rest dimmed |
-| 200 | Coin pops (scale 0.4 → 1.12 → 1); kicker and bar show row 1's diary and its before-state |
-| 380 | The segment's orange fill grows by one task, with a bright edge running along it |
-| 420 | Chat line types, about 10 ms a letter |
-| 700 | **Row ticks**: the box fills green with a pixel tick and pops (scale 0.6 → 1.3 → 1); the task text is struck through; a green ring flashes round the row |
-| 740 | **Pop from the row's box**: a flash, a ring of sparks and confetti that pops up and flutters down, with a small ring at the coin. Each session page is bigger; on the last page a second ring leaves the box at +150 ms and a crackle bursts above the card at +220 ms |
-| 740 | Haptic flutter for this row (see §4) |
-| 900 | Progress line under the row: "4 of 6 medium · 2 more for the Standard Lamp" |
-| 1080 | Last page only: "3 tasks ticked this workout" |
-| 1250 | Next and Skip all, or Continue (on a single task, tap anywhere too) |
+| 130 | Opaque card rises 18 px into place |
+| 180 | Header and checklist appear: every task from this workout, row 1 outlined in gold, the rest dimmed |
+| 260 | Coin pops (scale 0.4 → 1.12 → 1); kicker and bar show row 1's diary and its before-state |
+| 490 | The segment's orange fill grows by one task (490 ms), with a bright edge running along it |
+| 550 | Chat line types, 13 ms a letter |
+| 910 | **Row ticks**: the box fills green with a pixel tick and pops (scale 0.6 → 1.3 → 1); the task text is struck through; a green ring flashes round the row |
+| 960 | **Pop from the row's box**: a flash, a ring of sparks and confetti, with a small ring at the coin. Each session page is bigger; on the last page a second ring leaves the box at +150 ms and a crackle bursts above the card at +220 ms |
+| 960 | Haptic flutter for this row (see §4) |
+| 1170 | Progress line under the row: "4 of 6 medium · 2 more for the Standard Lamp" (the count as of this row's tick) |
+| 1400 | Last page only: "3 tasks ticked this visit" |
+| 1625 | Next and Skip all, or Continue (on a single task, tap anywhere too) |
 
-**Tier complete.** Rockets rise from below the screen; each burst time is when it opens.
+**Tier complete.** Rockets rise from below the screen; each burst time is when it opens. The times after the chat depend on its length; these are for the Barbell medium sentence.
 
 | ms | Beat |
 |---|---|
 | 0 | Screen dims to 93% |
-| 120 | Kicker "BARBELL DIARY" |
-| 180 | Coin drops in from above with a slight overshoot (340 ms) |
-| 420 | Tier bar appears at 5 of 6, Medium in orange |
-| 440 | Haptic thud as the coin lands |
-| 560 | Rocket 1 launches at the coin |
-| 620 | Medium segment fills to 100% (380 ms) |
-| 1000 | Segment turns green, flashes white and rings gold. **Burst 1**: gold ring, 140 sparks, centred on the coin. Strong success haptic |
-| 1010 | Glow and slowly turning gold rays behind the coin |
-| 1150 | Headline "MEDIUM COMPLETE" pops |
-| 1250 | **Burst 2**: orange peony, upper left of the coin, with a haptic tap. The chat banner types until about 2100 |
-| 1450 | **Burst 3**: green ring, upper right, with a haptic tap |
-| 1650 | **Burst 4**: crackle just above the coin, with a haptic tap and a crackle ripple |
-| 1850 | **Burst 5**: gold peony, lower left, with a haptic tap |
-| 2050 | **Burst 6**: cream ring, lower right, with a haptic tap |
-| 2150 | "Last task: Bench press three quarters of your body mass…" |
-| 2350 | Reward slot rises; the lamp pops in and bobs in three-pixel steps; light haptic |
-| 2700 | **Claim now** appears; **See diary** below it, quieter |
-| 2900 | Settled. Claim now gets a gold edge and pulses once; embers drift up from the coin for 6 s, then everything stops |
+| 190 | Kicker "BARBELL DIARY" |
+| 290 | Coin drops in from above with a slight overshoot (540 ms) |
+| 670 | Tier bar appears at 5 of 6, Medium in orange |
+| 830 | Haptic thud as the coin lands |
+| 900 | Rocket 1 launches at the coin |
+| 1000 | Medium segment fills to 100% (600 ms) |
+| 1600 | Segment turns green, flashes white and rings gold. **Burst 1**: gold ring, 140 sparks, centred on the coin. Strong success haptic |
+| 1620 | Glow and slowly turning gold rays behind the coin |
+| 1800 | **Burst 2**: orange peony, upper left of the coin, with a haptic tap |
+| 1950 | **Burst 3**: green ring, upper right, with a haptic tap |
+| 2100 | **Burst 4**: crackle just above the coin, with a haptic tap and a crackle ripple |
+| 2250 | **Burst 5**: gold peony, lower left, with a haptic tap |
+| 2400 | **Burst 6**: cream ring, lower right, with a haptic tap |
+| 2600 | Headline "MEDIUM COMPLETE" pops, on its own |
+| 3000 | Chat banner in; it types from 3100 until about 4200 |
+| ≈4350 | "Last task: Bench press three quarters of your body mass…", once the chat has finished |
+| ≈4700 | The reward chest rises in, shut, with a gentle bob and a glint; a light haptic |
+| ≈5150 | **Open chest** appears; **See diary** below it, quieter |
+| ≈5400 | Settled. Open chest gets a gold edge and pulses once; embers drift up from the coin for 6 s, then everything stops |
 
-**Elite and diary complete**
+**Elite and diary complete.** The finale plays before any text appears.
 
 | ms | Beat |
 |---|---|
-| 0–440 | Screen dims to 95%; kicker; gold coin drops; bar appears with three green and Elite at 3 of 4; haptic thud |
-| 560 | Rocket 1 launches at the coin |
-| 620–1000 | Elite segment fills, under a build-up of five rising haptic taps |
-| 1000 | Segment turns green. **Burst 1**: double gold ring, 180 sparks, centred on the coin. Heavy hit and strong success haptic |
-| 1060 | Glow and rays |
-| 1120 | All four segments flash in turn, 110 ms apart |
-| 1150 | **Burst 2**: orange peony, upper left |
-| 1250 | Chat banner in; line 1 types |
-| 1300 | **Burst 3**: double green ring, upper right |
-| 1450 | **Burst 4**: gold willow above the coin, with a soft haptic swell |
-| 1480 / 1500 | Bar rim turns gold; headline "DIARY COMPLETE" |
-| 1600, 1750 | **Bursts 5 and 6**: crackles lower left and lower right, each with a crackle-ripple haptic |
-| 1900, 2050 | **Bursts 7 and 8**: cream ring high left, orange ring high right |
-| 2150 | Line 2 types: "You have now completed the Hills Diary in full." |
-| 2300 | **Finale**: 2.2 s of gold rain, a 210-spark double gold ring on the coin, and three crackles 90 ms apart. Heavy hit, then a rolling crackle of haptic taps over a fading rumble |
-| 2600 | Last task named |
-| 2850 | Rewards rise: the lamp, then the cosmetic, each with a light tap |
-| 3200 | Claim now ready |
-| 3500 | Settled; Claim now pulses once; embers for 6 s |
+| 0–830 | Screen dims to 95%; kicker; gold coin drops; bar appears with three green and Elite at 3 of 4; haptic thud |
+| 900 | Rocket 1 launches at the coin |
+| 1000–1600 | Elite segment fills, under a build-up of five rising haptic taps |
+| 1600 | Segment turns green. **Burst 1**: double gold ring, 180 sparks, centred on the coin. Heavy hit and strong success haptic |
+| 1700 | Glow and rays |
+| 1800 | All four segments flash in turn, 150 ms apart |
+| 1850 | **Burst 2**: orange peony, upper left |
+| 2000 | **Burst 3**: double green ring, upper right |
+| 2150 | **Burst 4**: gold willow above the coin, with a soft haptic swell |
+| 2300, 2450 | **Bursts 5 and 6**: crackles lower left and lower right, each with a crackle-ripple haptic |
+| 2400 | Bar rim turns gold |
+| 2600, 2750 | **Bursts 7 and 8**: cream ring high left, orange ring high right |
+| 3000 | **Finale**: 2.2 s of gold rain, a 210-spark double gold ring on the coin, and three crackles. Heavy hit, then a rolling crackle of haptic taps over a fading 1.4 s rumble |
+| 3200 | Headline "DIARY COMPLETE" |
+| 3450 | Chat banner in; line 1 types from 3550 |
+| ≈4800 | Line 2 types: "You have now completed the Hills Diary in full." |
+| ≈5550 | Last task named |
+| ≈5900 | The reward chest rises in |
+| ≈6350 | Open chest ready |
+| ≈6600 | Settled; Open chest pulses once; embers for 6 s |
 
-**Claim now** skips to the settled state if needed, then shows "Claiming…". The lamp hops and drops into its slot, which turns into the Inventory satchel (the INVENTORY tab's brown backpack, labelled "INVENTORY") with a "+1". The slot's sub-label becomes "In your inventory", the line under the rewards reads "Added to your inventory.", a medium haptic plays, and the primary button becomes **Continue**.
+**The reward chest (revised 28 September, Ollie: "have a chest as the reward, and then when you press 'Open Chest', you get the items coming out of the chest like you would conventionally").** The reward arrives as the Roadwarden casket, shut. **Open chest** claims through the diary's existing idempotent claim and shows "Opening…". Then:
 
-If the server cannot be reached, the reward stays in its slot, the line reads "Couldn't reach the server. Your reward waits in the diary.", and the primary button becomes Continue; the diary keeps its Claim button. Claiming uses the diary's existing idempotent claim, so a double tap pays once. Continue never appears before the player has claimed or the claim has failed. The player can still leave with the cross, and the reward then waits in the diary.
+1. the lid swings open (600 ms);
+2. gold light floods the opening (the same light as the Roadwarden casket);
+3. the rewards rise out one at a time, the lamp first and then the Elite cosmetic, each arcing into its well beside the chest with its name, "In your inventory" and a light haptic;
+4. "Added to your inventory." appears;
+5. the primary button becomes **Continue**.
+
+See diary stays as the quiet option until the chest is opened. Reduce Motion opens the lid at once and fades the rewards into their wells.
+
+If the server cannot be reached, the chest stays shut with a small shake and nothing comes out, the line reads "Couldn't reach the server. Your reward waits in the diary.", and the primary button becomes Continue; the diary keeps its Claim button. Claiming uses the diary's existing idempotent claim, so a double tap pays once. Continue never appears before the player has claimed or the claim has failed. The player can still leave with the cross, and the reward then waits in the diary.
 
 ## 4. Haptics and sound
 
@@ -198,7 +210,7 @@ Everything scales with the display: a task makes a pop, a diary makes a volley. 
 - The same static version is used at accessibility text sizes, as the forge does (`reduceMotion || dynamicType.isAccessibilitySize`).
 
 **VoiceOver.** The celebration is a modal: focus lands on its title and one announcement is made. The fireworks and typing are hidden from VoiceOver, and the chat box's label is always the full sentence. Examples:
-- "Congratulations! You have completed all of the medium tasks in the Barbell Diary. Reward: Standard Lamp. Claim now, button."
+- "Congratulations! You have completed all of the medium tasks in the Barbell Diary. Reward: Standard Lamp. Open chest, button."
 - After claiming: "Claimed. Standard Lamp added to your inventory. Continue, button."
 - "Well done! You have completed an easy task in the Road Diary. Run 5 km in one outing. 3 of 4 easy tasks. 1 more for the Lesser Lamp. Continue, button."
 - The bar reads "Barbell Diary progress: Easy 6 of 6, Medium 6 of 6, Hard 1 of 7, Elite 0 of 6", so its state never depends on colour alone.
@@ -219,7 +231,8 @@ New or changed strings, registered at the instruction tier in `DiaryCopy.noticeS
 
 | Where | Text |
 |---|---|
-| Primary action before claiming | Claim now |
+| Primary action before claiming | Open chest (was Claim now) |
+| While opening | Opening… |
 | While claiming | Claiming… |
 | After a claim | Added to your inventory. |
 | Reward slot sub-label after a claim | In your inventory |

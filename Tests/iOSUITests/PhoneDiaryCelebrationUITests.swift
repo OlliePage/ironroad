@@ -37,18 +37,38 @@ final class PhoneDiaryCelebrationUITests: XCTestCase {
         XCTAssertFalse(chat.waitForExistence(timeout: 2), "the celebration should be gone as soon as the cross is tapped")
     }
 
-    /// A tier celebration's primary action is Claim now (DESIGN.md §3).
-    func testTierCelebrationOffersClaimNow() {
-        launch(kind: "tier", ms: 2_900)
-        let claim = app.descendants(matching: .any)["phone.diary.celebration.claim-now"]
-        XCTAssertTrue(claim.waitForExistence(timeout: 10), "a settled tier page should offer Claim now")
+    /// A settled tier celebration offers the reward chest: Open chest
+    /// (Ollie, 28 Sep 2026) rather than the old Claim now.
+    func testTierCelebrationOffersOpenChest() {
+        launch(kind: "tier", ms: 6_000)
+        let open = app.descendants(matching: .any)["phone.diary.celebration.open-chest"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "a settled tier page should offer Open chest")
         let headline = app.descendants(matching: .any)["phone.diary.celebration.headline"]
-        XCTAssertTrue(headline.exists, "the tier headline should be visible alongside Claim now")
+        XCTAssertTrue(headline.exists, "the tier headline should be visible alongside Open chest")
+    }
+
+    /// Opening the chest claims, lets the rewards out, then offers Continue.
+    func testOpeningTheChestEndsOnContinue() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-diary-celebration-review"]
+        app.launchEnvironment = ["IRONROAD_DIARY_CELEBRATION_REVIEW_KIND": "tier",
+                                 "IRONROAD_DIARY_CELEBRATION_REVIEW_MS": "live",
+                                 "IRONROAD_DIARY_CELEBRATION_REVIEW_CLAIM": "succeed"]
+        app.launch()
+        let open = app.descendants(matching: .any)["phone.diary.celebration.open-chest"]
+        XCTAssertTrue(open.waitForExistence(timeout: 15), "Open chest should appear once the tier has played")
+        let hittable = NSPredicate(format: "isHittable == true")
+        expectation(for: hittable, evaluatedWith: open)
+        waitForExpectations(timeout: 10)
+        open.tap()
+        let proceed = app.descendants(matching: .any)["phone.diary.celebration.continue"]
+        XCTAssertTrue(proceed.waitForExistence(timeout: 10), "Continue should follow once the rewards have landed")
     }
 
     /// DESIGN.md §1/§3: a multi-task session advances one row per page via Next.
     func testMultiTaskChecklistAdvances() {
-        launch(kind: "session", ms: 1_300)
+        launch(kind: "session", ms: 1_800)
         let next = app.descendants(matching: .any)["phone.diary.celebration.next"]
         XCTAssertTrue(next.waitForExistence(timeout: 10), "a session page should offer Next")
         let firstRow = app.descendants(matching: .any)["phone.diary.celebration.row.b1"]

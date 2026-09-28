@@ -36,6 +36,16 @@ struct RoadwardenCasketRig: View, Animatable {
         self.progress = isOpen ? 1 : 0
         self.reduceMotion = reduceMotion
     }
+    /// A lid part-way open, for a caller that drives the swing from its own
+    /// clock (the diary celebration's reward chest).
+    init(progress: Double, reduceMotion: Bool) {
+        self.progress = progress
+        self.reduceMotion = reduceMotion
+    }
+
+    /// The closed casket. Only this one closed image exists today; when
+    /// closed-state art matching the lit casket arrives, swap it here.
+    static let closedImageName = "RoadwardenCasketClosed"
     nonisolated var animatableData: Double {
         get { progress }
         set { progress = newValue }
@@ -78,7 +88,7 @@ struct RoadwardenCasketRig: View, Animatable {
                     }
                     .opacity(opening)
             }
-            Image("RoadwardenCasketClosed").resizable().scaledToFit()
+            Image(Self.closedImageName).resizable().scaledToFit()
                 .opacity(1 - opening)
         }
         .aspectRatio(1, contentMode: .fit)

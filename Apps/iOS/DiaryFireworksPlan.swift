@@ -114,41 +114,45 @@ enum DiaryFireworksPlan {
 
     // MARK: Pages
 
-    /// A tier hero (DESIGN.md §3, "Tier complete"): six rocket bursts around
-    /// and just above the coin, then embers once it settles at 2,900 ms.
-    static func tier(coin c: CGPoint, screen: CGSize, rewardCentres: [CGPoint]) -> FireworksScript {
+    /// A tier hero (DESIGN.md §3, "Tier complete"), on the paced timeline:
+    /// the gold ring on the coin as the segment turns green, five more
+    /// bursts around and above it, all spent before the headline; embers
+    /// once it settles.
+    static func tier(coin c: CGPoint, screen: CGSize, timeline: DiaryCelebrationHeroTimeline) -> FireworksScript {
         var b = Builder(seed: 0x71E2, screen: screen)
-        b.shot(at: 1_000, coin: c, dx: 0, dy: 0, .init(palette: Palette.gold, count: 140, kind: .ring, speed: 0.5, size: 5, life: 1_700, flash: 190), duration: 440)
-        b.shot(at: 1_250, coin: c, dx: -112, dy: -58, .init(palette: Palette.orange, count: 120, kind: .peony, speed: 0.26, size: 5, life: 1_600))
-        b.shot(at: 1_450, coin: c, dx: 112, dy: -64, .init(palette: Palette.green, count: 120, kind: .ring, speed: 0.25, size: 5, life: 1_600))
-        b.shot(at: 1_650, coin: c, dx: 0, dy: -100, .init(palette: Palette.mixed, count: 120, kind: .crackle, speed: 0.27, size: 5, life: 1_600))
-        b.shot(at: 1_850, coin: c, dx: -92, dy: 30, .init(palette: Palette.gold, count: 110, kind: .peony, speed: 0.24, size: 5, life: 1_500))
-        b.shot(at: 2_050, coin: c, dx: 92, dy: 26, .init(palette: Palette.cream, count: 110, kind: .ring, speed: 0.24, size: 5, life: 1_500))
-        b.rewardSparks(at: 2_350, centres: rewardCentres)
-        b.embers(at: 2_900, coin: c)
+        let t = timeline.bursts.map(Double.init)
+        b.shot(at: t[0], coin: c, dx: 0, dy: 0, .init(palette: Palette.gold, count: 140, kind: .ring, speed: 0.5, size: 5, life: 1_700, flash: 190), duration: 700)
+        b.shot(at: t[1], coin: c, dx: -112, dy: -58, .init(palette: Palette.orange, count: 120, kind: .peony, speed: 0.26, size: 5, life: 1_600), duration: 420)
+        b.shot(at: t[2], coin: c, dx: 112, dy: -64, .init(palette: Palette.green, count: 120, kind: .ring, speed: 0.25, size: 5, life: 1_600), duration: 420)
+        b.shot(at: t[3], coin: c, dx: 0, dy: -100, .init(palette: Palette.mixed, count: 120, kind: .crackle, speed: 0.27, size: 5, life: 1_600), duration: 420)
+        b.shot(at: t[4], coin: c, dx: -92, dy: 30, .init(palette: Palette.gold, count: 110, kind: .peony, speed: 0.24, size: 5, life: 1_500), duration: 420)
+        b.shot(at: t[5], coin: c, dx: 92, dy: 26, .init(palette: Palette.cream, count: 110, kind: .ring, speed: 0.24, size: 5, life: 1_500), duration: 420)
+        b.embers(at: Double(timeline.settled), coin: c)
         return b.script
     }
 
     /// An Elite or whole-diary hero (DESIGN.md §3, "Elite and diary
     /// complete"): nine bursts, then the finale of gold rain, a huge double
-    /// ring on the coin and three crackles.
-    static func eliteOrDiary(coin c: CGPoint, screen: CGSize, rewardCentres: [CGPoint]) -> FireworksScript {
+    /// ring on the coin and three crackles, which now plays before the
+    /// headline and chat rather than under them.
+    static func eliteOrDiary(coin c: CGPoint, screen: CGSize, timeline: DiaryCelebrationHeroTimeline) -> FireworksScript {
         var b = Builder(seed: 0xD1A2, screen: screen)
-        b.shot(at: 1_000, coin: c, dx: 0, dy: 0, .init(palette: Palette.gold, count: 180, kind: .double, speed: 0.56, size: 6, life: 2_000, flash: 230), duration: 440)
-        b.shot(at: 1_150, coin: c, dx: -115, dy: -55, .init(palette: Palette.orange, count: 150, kind: .peony, speed: 0.3, size: 6, life: 1_800))
-        b.shot(at: 1_300, coin: c, dx: 115, dy: -62, .init(palette: Palette.green, count: 150, kind: .double, speed: 0.29, size: 6, life: 1_800))
-        b.shot(at: 1_450, coin: c, dx: 0, dy: -105, .init(palette: Palette.gold, count: 170, kind: .willow, speed: 0.3, size: 6, life: 1_800))
-        b.shot(at: 1_600, coin: c, dx: -95, dy: 28, .init(palette: Palette.mixed, count: 150, kind: .crackle, speed: 0.28, size: 6, life: 1_700))
-        b.shot(at: 1_750, coin: c, dx: 95, dy: 24, .init(palette: Palette.mixed, count: 150, kind: .crackle, speed: 0.28, size: 6, life: 1_700))
-        b.shot(at: 1_900, coin: c, dx: -45, dy: -85, .init(palette: Palette.cream, count: 140, kind: .ring, speed: 0.27, size: 6, life: 1_700))
-        b.shot(at: 2_050, coin: c, dx: 50, dy: -88, .init(palette: Palette.orange, count: 140, kind: .ring, speed: 0.27, size: 6, life: 1_700))
-        b.rain(at: 2_300, durationMS: 2_200)
-        b.burst(at: 2_300, x: c.x, y: c.y, .init(palette: Palette.gold, count: 210, kind: .double, speed: 0.62, size: 6, life: 2_100, flash: 260))
-        b.burst(at: 2_390, x: c.x - 105, y: c.y - 40, .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
-        b.burst(at: 2_480, x: c.x, y: c.y - 115, .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
-        b.burst(at: 2_570, x: c.x + 105, y: c.y - 40, .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
-        b.rewardSparks(at: 2_850, centres: rewardCentres)
-        b.embers(at: 3_500, coin: c)
+        let t = timeline.bursts.map(Double.init)
+        let finale = Double(timeline.finale)
+        b.shot(at: t[0], coin: c, dx: 0, dy: 0, .init(palette: Palette.gold, count: 180, kind: .double, speed: 0.56, size: 6, life: 2_000, flash: 230), duration: 700)
+        b.shot(at: t[1], coin: c, dx: -115, dy: -55, .init(palette: Palette.orange, count: 150, kind: .peony, speed: 0.3, size: 6, life: 1_800), duration: 420)
+        b.shot(at: t[2], coin: c, dx: 115, dy: -62, .init(palette: Palette.green, count: 150, kind: .double, speed: 0.29, size: 6, life: 1_800), duration: 420)
+        b.shot(at: t[3], coin: c, dx: 0, dy: -105, .init(palette: Palette.gold, count: 170, kind: .willow, speed: 0.3, size: 6, life: 1_800), duration: 420)
+        b.shot(at: t[4], coin: c, dx: -95, dy: 28, .init(palette: Palette.mixed, count: 150, kind: .crackle, speed: 0.28, size: 6, life: 1_700), duration: 420)
+        b.shot(at: t[5], coin: c, dx: 95, dy: 24, .init(palette: Palette.mixed, count: 150, kind: .crackle, speed: 0.28, size: 6, life: 1_700), duration: 420)
+        b.shot(at: t[6], coin: c, dx: -45, dy: -85, .init(palette: Palette.cream, count: 140, kind: .ring, speed: 0.27, size: 6, life: 1_700), duration: 420)
+        b.shot(at: t[7], coin: c, dx: 50, dy: -88, .init(palette: Palette.orange, count: 140, kind: .ring, speed: 0.27, size: 6, life: 1_700), duration: 420)
+        b.rain(at: finale, durationMS: 2_200)
+        b.burst(at: finale, x: c.x, y: c.y, .init(palette: Palette.gold, count: 210, kind: .double, speed: 0.62, size: 6, life: 2_100, flash: 260))
+        b.burst(at: finale + 140, x: c.x - 105, y: c.y - 40, .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
+        b.burst(at: finale + 290, x: c.x, y: c.y - 115, .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
+        b.burst(at: finale + 430, x: c.x + 105, y: c.y - 40, .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
+        b.embers(at: Double(timeline.settled), coin: c)
         return b.script
     }
 
@@ -175,14 +179,14 @@ enum DiaryFireworksPlan {
                      size: rowIndex + 1 == 3 ? 5 : 4, r0: 30, lifeK: 1 + 0.08 * k, confettiK: 1 + 0.12 * k, flash: 55 + 12 * k)
     }
 
-    /// A task page's pop (`beatsTask`): the ticked row's box pops at 740 ms
-    /// (590 ms on a session's later pages), with a small ring at the coin;
+    /// A task page's pop (`beatsTask`): the ticked row's box pops at the
+    /// timeline's pop beat, with a small ring at the coin;
     /// the session's last page adds a second ring and a crackle above the
     /// card.
     static func task(box: CGPoint, coin: CGPoint, rowIndex: Int, pageCount: Int, isLastOfSession: Bool,
                      isLaterPage: Bool, screen: CGSize) -> FireworksScript {
         var b = Builder(seed: 0x7A5C &+ UInt64(rowIndex), screen: screen)
-        let at = isLaterPage ? 590.0 : 740.0
+        let at = Double(DiaryCelebrationTaskTimeline(isLaterPage: isLaterPage).pop)
         var cfg = taskPopConfig(rowIndex: rowIndex, pageCount: pageCount)
         cfg.r0 = 14
         b.emblemPop(at: at, x: box.x, y: box.y, cfg)
@@ -309,15 +313,6 @@ enum DiaryFireworksPlan {
                 add(FireworkParticle(t0: t, x0: x, y0: y, vx: cos(a) * sp, vy: sin(a) * sp - speed * 0.4,
                                      life: life * rnd(0.7, 1.1), drag: 0.996, gravity: DiaryFireworksPlan.gravity * 0.9,
                                      size: size, colour: pick(palette), trail: 2, front: front))
-            }
-        }
-
-        /// A reward item's arrival sparkle (`rewardIn`), the second item
-        /// 150 ms after the first.
-        mutating func rewardSparks(at t: Double, centres: [CGPoint]) {
-            for (index, centre) in centres.enumerated() {
-                spark(at: t + Double(index) * 150, x: centre.x, y: centre.y, count: 16, palette: Palette.gold,
-                      speed: 0.12, life: 520, size: 3, front: false)
             }
         }
 
