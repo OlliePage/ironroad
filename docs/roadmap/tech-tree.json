@@ -3746,7 +3746,8 @@
         "nt-diary-notices",
         "nt-diary-celebration",
         "sh-lift-row-tap",
-        "it-loot-casket-art"
+        "it-loot-casket-art",
+        "sh-lift-badges-removed"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -8280,6 +8281,22 @@
       ],
       "evidence": [],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-lift-badges-removed",
+      "area": "shell",
+      "title": "No equipment badges on lifts",
+      "status": "branch",
+      "size": "S",
+      "summary": "Lift rows in Skills and the Log tab, and each lift's history, no longer show two-letter equipment badges (BB, DB, MC...); Ollie judged they add no value.",
+      "depends": [
+        "sh-lift-history"
+      ],
+      "evidence": [
+        "Apps/Shared/Orchestration/SkillLiftsPresentation.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/remove-lift-badges"
     }
   ],
   "branches": [
