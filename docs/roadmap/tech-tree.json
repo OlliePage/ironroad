@@ -6727,6 +6727,7 @@
         "pr-health-activity"
       ],
       "evidence": [
+        "HANDOVER.md",
         "Tests/IronroadPersistenceTests/ActivityIdentityTests.swift",
         "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift",
