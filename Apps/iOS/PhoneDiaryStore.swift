@@ -54,6 +54,13 @@ final class PhoneDiaryStore: ObservableObject {
     private let outingLedger: PhoneDiaryOutingLedger
     private let submitOutingsCall: SubmitOutings
     private let now: @Sendable () -> Date
+    /// When the last live `GET /diaries` attempt started (set whether it
+    /// succeeded, failed, or answered "disabled") — read only by
+    /// `refreshIfStale` (review R2, PR #227) to skip a redundant live fetch
+    /// on a passive on-appear nudge. `refresh()` itself is never throttled:
+    /// an explicit pull-to-refresh, or Challenges' own `.task` on the
+    /// Achievements tab, always calls it directly.
+    private var lastRefreshedAt: Date?
     private var scope: String?
     private var loadedCacheForScope: String?
     private var generation = 0
@@ -142,6 +149,7 @@ final class PhoneDiaryStore: ObservableObject {
         guard let connection = settings.configuration else { return }
         let configurationVersion = settings.configurationVersion
         isLoading = true
+        lastRefreshedAt = now()
         defer { if generation == owner { isLoading = false } }
         do {
             let payload = try await fetchDiaries(connection.url, connection.key)
@@ -166,6 +174,20 @@ final class PhoneDiaryStore: ObservableObject {
             // A failed read proves nothing about whether diaries are
             // switched on, or that the cached book is stale: keep both.
         }
+    }
+
+    /// A cheap on-appear nudge (review R2, PR #227): opening the Log tab's
+    /// Lifts list or a lift record calls this rather than `refresh()`
+    /// directly, so repeatedly opening either — each of which re-judges the
+    /// whole history inside a write transaction — does not re-hit the
+    /// server more than once every `cooldown` seconds. Within the cooldown
+    /// this is a no-op and the book already held (live, or the disk cache)
+    /// is used as-is. An explicit pull-to-refresh, or Challenges' own
+    /// `.task` on the Achievements tab, calls `refresh()` directly and is
+    /// never throttled by this.
+    func refreshIfStale(cooldown: TimeInterval = 60) async {
+        if let lastRefreshedAt, now().timeIntervalSince(lastRefreshedAt) < cooldown { return }
+        await refresh()
     }
 
     /// Swipe left on a ticked task. On failure the row springs back: `book`

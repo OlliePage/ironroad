@@ -129,6 +129,15 @@ struct IronroadApp: App {
                 ) {
                     PhoneDiaryReviewScreen()
                 } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-diaries-review-lifts"
+                ) {
+                    // The Log tab's Lifts list and a lift's record page,
+                    // seeded from the same fixed review book
+                    // `--ironroad-diaries-review` uses, so a screenshot can
+                    // show the diary mark and "Counts towards" with no
+                    // simulator interaction (it-diaries-polish task 3).
+                    PhoneLogLiftsReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-diaries-review-shell"
                 ) {
                     // The real app shell (top/bottom navigation intact),

@@ -387,6 +387,71 @@ struct PhoneDiaryStoreTests {
     /// resolves afterwards. The refresh is held open with `AsyncGate` until
     /// after the strike has already landed, so its answer is provably the
     /// older one.
+    /// Review R2, PR #227: opening the Log tab's Lifts list or a lift
+    /// record calls `refreshIfStale`, not `refresh`, so a live `GET
+    /// /diaries` (a full judge pass inside a write transaction) does not
+    /// fire on every repeat visit. This would fail if `refreshIfStale`
+    /// called through to `refresh()` unconditionally: the second call
+    /// would fetch again inside the cooldown, and `fetchCount` would read 2
+    /// instead of 1.
+    @Test("refreshIfStale skips the live fetch inside its cooldown, and fetches again once the cooldown has passed")
+    func refreshIfStaleRespectsItsCooldown() async throws {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        let beforeBook = Self.book(taskDone: false)
+        let afterBook = Self.book(taskDone: true)
+        let fetchCount = CallCounter()
+        let clock = Clock(Date(timeIntervalSince1970: 1_700_000_000))
+        let store = PhoneDiaryStore(
+            settings: settings,
+            fetchDiaries: { _, _ in await fetchCount.increment() == 1 ? beforeBook : afterBook },
+            now: { clock.now }
+        )
+
+        await store.refreshIfStale()
+        #expect(await fetchCount.value() == 1)
+        #expect(store.book == beforeBook)
+
+        // 30 seconds later, well inside the 60-second default cooldown: the
+        // cached book is kept as-is, with no live fetch.
+        clock.advance(seconds: 30)
+        await store.refreshIfStale()
+        #expect(await fetchCount.value() == 1)
+        #expect(store.book == beforeBook)
+
+        // 31 seconds further on — 61 after the first attempt — the cooldown
+        // has elapsed, so this visit does refresh live.
+        clock.advance(seconds: 31)
+        await store.refreshIfStale()
+        #expect(await fetchCount.value() == 2)
+        #expect(store.book == afterBook)
+    }
+
+    /// An explicit refresh (the same call Challenges' own Achievements tab
+    /// makes) is never throttled by `refreshIfStale`'s cooldown, whichever
+    /// one ran first.
+    @Test("An explicit refresh() always fetches live, even seconds after refreshIfStale already did")
+    func explicitRefreshIgnoresTheCooldown() async throws {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        let book = Self.book(taskDone: false)
+        let fetchCount = CallCounter()
+        let clock = Clock(Date(timeIntervalSince1970: 1_700_000_000))
+        let store = PhoneDiaryStore(
+            settings: settings, fetchDiaries: { _, _ in await fetchCount.increment(); return book },
+            now: { clock.now }
+        )
+
+        await store.refreshIfStale()
+        #expect(await fetchCount.value() == 1)
+
+        clock.advance(seconds: 1)
+        await store.refresh()
+        #expect(await fetchCount.value() == 2)
+    }
+
     @Test("A strike made while a refresh is in flight is not overwritten by that refresh's stale answer")
     func strikeDuringInFlightRefreshWinsOverStaleAnswer() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -495,4 +560,20 @@ private actor AsyncGate {
     }
 
     func release() { releaseContinuation?.resume(); releaseContinuation = nil }
+}
+
+/// A wall clock the test moves, for `PhoneDiaryStore`'s injectable `now`
+/// (the same pattern `CardioAwardStoreTests.Clock` uses).
+private final class Clock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var instant: Date
+    init(_ instant: Date) { self.instant = instant }
+    var now: Date {
+        lock.lock(); defer { lock.unlock() }
+        return instant
+    }
+    func advance(seconds: Double) {
+        lock.lock(); defer { lock.unlock() }
+        instant = instant.addingTimeInterval(seconds)
+    }
 }

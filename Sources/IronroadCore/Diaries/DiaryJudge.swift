@@ -38,10 +38,25 @@ public struct DiaryProgress: Sendable, Equatable {
     /// 0 to 1, for a progress bar.
     public let fraction: Double
     public let text: String
+    /// For a requirement whose progress counts distinct things (different
+    /// lifts, different activity kinds): the record-tier name of each thing
+    /// counted so far, in the order it was first seen. A lift names its
+    /// whole lift row (`LiftMovement.name`, e.g. "Squat"), not the specific
+    /// equipment template that ticked it — owner decision, 28 Sep 2026: two
+    /// equipment versions of one lift are one lift, not two. Nil for every
+    /// other requirement kind (it-diaries-polish, task 2).
+    public let counted: [String]?
+    /// `counted`'s own identity keys — for a distinct-lifts count, each
+    /// counted lift's `LiftMovement.key`; never serialised to the wire
+    /// payload, read only by `DiaryAdvancement` to exclude every template
+    /// of an already-counted lift from a counting task's advancing set.
+    let countedIdentities: Set<String>?
 
-    public init(fraction: Double, text: String) {
+    public init(fraction: Double, text: String, counted: [String]? = nil, countedIdentities: Set<String>? = nil) {
         self.fraction = fraction.isFinite ? min(1, max(0, fraction)) : 0
         self.text = text
+        self.counted = counted
+        self.countedIdentities = countedIdentities
     }
 }
 
@@ -259,14 +274,26 @@ private struct Context {
 
     private func distinctLifts(_ matcher: DiaryLiftMatcher, count: Int) -> (DiaryCompletion?, DiaryProgress?) {
         var seen = Set<String>()
+        var countedNames: [String] = []
         for set in sets where matcher.matches(set) {
-            seen.insert((set.templateID ?? set.title).lowercased())
+            // Owner decision, 28 Sep 2026: "different lifts" counts distinct
+            // LIFTS as the Lifts list groups them (`LiftMovement.parse`, the
+            // same key `LiftRecords`/`LiftAggregation` fold equipment
+            // variants under) — "Squat (Barbell)" and "Squat (Dumbbell)" are
+            // one lift, not two. `countedIdentities` below carries this same
+            // key, read by `DiaryAdvancement` so a library template of an
+            // already-counted lift never marks a Lifts-list row.
+            let movement = LiftMovement.parse(title: set.title, templateType: set.templateType)
+            if seen.insert(movement.key).inserted {
+                countedNames.append(movement.name)
+            }
             if seen.count >= count {
                 return (completion(set, "\(count) different lifts"), nil)
             }
         }
         return (nil, DiaryProgress(fraction: Double(seen.count) / Double(max(1, count)),
-                                   text: "\(seen.count) of \(count) lifts"))
+                                   text: "\(seen.count) of \(count) lifts",
+                                   counted: countedNames, countedIdentities: seen))
     }
 
     private func repetitionsInSet(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
@@ -436,16 +463,19 @@ private struct Context {
 
     private func logEachOuting(_ groups: [Set<DiaryOutingKind>]) -> (DiaryCompletion?, DiaryProgress?) {
         var satisfied = Set<Int>()
+        var countedNames: [String] = []
         for outing in rawOutings {
             for (index, group) in groups.enumerated() where group.contains(outing.kind) {
-                satisfied.insert(index)
+                if satisfied.insert(index).inserted {
+                    countedNames.append(outing.kind.summaryName)
+                }
             }
             if satisfied.count == groups.count {
                 return (completion(outing, "Every kind logged, the last: \(DiaryJudge.summary(of: outing))"), nil)
             }
         }
         return (nil, DiaryProgress(fraction: Double(satisfied.count) / Double(max(1, groups.count)),
-                                   text: "\(satisfied.count) of \(groups.count) logged"))
+                                   text: "\(satisfied.count) of \(groups.count) logged", counted: countedNames))
     }
 
     private func reaches(_ outing: DiaryOutingEvidence, metres: Double) -> Bool {
