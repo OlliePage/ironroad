@@ -11,6 +11,12 @@ import UIKit
 /// the clue scroll in the bag by id, `ClueScrollBag.idPrefix`-prefixed, with
 /// no owned `EquipmentStatePayload` item behind it, so `WatchInventoryCell`
 /// fell through to the generic "reserved / available on iPhone" box.
+///
+/// PR #166's own review flagged the same bug for the phone's other kind of
+/// bag-only entry — canonical `bag:`-prefixed stacks (lamps first, then
+/// fragments and the session table's ledger-side potions) — as untracked;
+/// `sh-watch-bag-stack-art` is that follow-up, covered from
+/// `everyStackableItemResolvesToRealWatchArt` down.
 @Suite("Watch bag art for a slot with no owned-item record")
 struct WatchBagArtTests {
     @Test("A clue scroll or casket bag id draws the Quests glyph, the same art the phone reuses for the scroll",
@@ -48,6 +54,57 @@ struct WatchBagArtTests {
             #expect(!ClueScrollBag.isClueID(definition.assetName))
             #expect(!ClueScrollBag.isClueID(definition.id.rawValue))
         }
+    }
+
+    /// Every catalog item that can actually reach the bag as a canonical
+    /// `bag:`-prefixed stack with no owned-item record: no worn slot, and
+    /// ledger-side (`SessionDropTable.default`, `FragmentSets.all` — lamps,
+    /// fragments, the session table's two potions). This excludes the
+    /// Ironbound Barbell, the catalog's one other `ledgerSide` entry, which
+    /// has a worn slot and so a real `OwnedEquipmentItemPayload` instead.
+    private static var stackableItems: [ItemDefinition] {
+        ItemCatalog.all.filter { $0.ledgerSide && $0.slot == nil }
+    }
+
+    @Test("Every stackable bag item kind the phone can hold resolves to a real Watch image, not the empty reserved box",
+          arguments: stackableItems)
+    func everyStackableItemResolvesToRealWatchArt(item: ItemDefinition) throws {
+        let id = BagInventoryProjection.Row.id(for: item.id)
+        let entry = try #require(WatchBagArt.entry(forUnownedBagID: id), "no Watch art mapped for \(item.id.rawValue)")
+        #expect(entry.label == item.name)
+        if entry.isSystemImage {
+            #expect(UIImage(systemName: entry.assetName) != nil, "\(entry.assetName)")
+        } else {
+            #expect(UIImage(named: entry.assetName) != nil, "\(entry.assetName)")
+        }
+    }
+
+    @Test("Every lamp grade draws its own compact Roadwarden icon, not a shared placeholder")
+    func everyLampGradeHasItsOwnDistinctArt() {
+        let entries = LampGrade.allCases.map { grade in
+            WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: grade.itemID))
+        }
+        #expect(entries.allSatisfy { $0 != nil && $0?.isSystemImage == false })
+        #expect(Set(entries.compactMap { $0?.assetName }).count == LampGrade.allCases.count)
+    }
+
+    @Test("A ledger-side item with its own worn slot (the Ironbound Barbell) is never treated as a bag stack, even under the bag: prefix")
+    func wornLedgerSideItemIsExcludedFromStackArt() {
+        #expect(WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: "ironbound_barbell")) == nil)
+    }
+
+    @MainActor
+    @Test("A held stack's count renders through WatchInventoryCell's stackQuantity, not silently ignored")
+    func stackQuantityChangesTheRenderedCell() throws {
+        let entry = try #require(WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: "lamp_lesser")))
+        func pixels(quantity: Int?) throws -> Data {
+            let renderer = ImageRenderer(content: WatchInventoryCell(item: nil, balance: nil, index: 0,
+                large: false, unownedArt: entry, stackQuantity: quantity).frame(width: 60))
+            let image = try #require(renderer.cgImage)
+            let data = try #require(image.dataProvider?.data)
+            return Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
+        }
+        #expect(try pixels(quantity: 4) != pixels(quantity: nil))
     }
 
     @MainActor

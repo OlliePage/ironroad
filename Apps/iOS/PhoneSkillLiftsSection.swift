@@ -123,6 +123,31 @@ struct PhoneSkillLiftsSection: View {
     }
 }
 
+/// The diary mark itself (it-diaries-polish task 3, owner request 28 Sep
+/// 2026): the Challenges tab's own icon, miniaturised, on a lift where
+/// training it would tick or advance an unfinished, non-struck diary task
+/// — Hades' Fated List treatment, so the link to Challenges is obvious at a
+/// glance. The exact asset `ShellDestination.quests.navigationAssetName`
+/// ("NavQuests") draws on the tab bar, pixel-crisp the same way
+/// (`PhoneNavigationIcon`, `PhoneRootScreen.swift`). Shared by the Log
+/// tab's Lifts-list row and a lift record's "Counts towards" heading.
+struct DiaryMarkIcon: View {
+    var size: CGFloat = 17
+    let identifier: String
+
+    var body: some View {
+        Image(ShellDestination.quests.navigationAssetName)
+            .resizable()
+            .renderingMode(.original)
+            .interpolation(.none)
+            .antialiased(false)
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityLabel(DiaryCopy.diaryMarkAccessibilityLabel)
+            .accessibilityIdentifier(identifier)
+    }
+}
+
 /// One lift row's content — picture, name, its equipment marks and best
 /// text, and the lifetime count on the right — shared between a skill's own
 /// lifts list (`PhoneSkillLiftsSection`, above) and the Log tab's merged
@@ -134,6 +159,11 @@ struct PhoneLiftRowContent: View {
     let row: SkillLiftRow
     let skill: Skill
     var subtitle: String?
+    /// Hades' Fated List treatment (it-diaries-polish task 3): a small
+    /// scroll glyph in diary gold on a lift where training it would tick or
+    /// advance an unfinished, non-struck diary task. False on every row not
+    /// sourced from the Log tab's Lifts list.
+    var diaryMark: Bool = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -141,10 +171,15 @@ struct PhoneLiftRowContent: View {
                 .frame(width: 46, height: 46)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(row.name)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(row.name)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(IronroadStyle.cream)
+                        .lineLimit(1)
+                    if diaryMark {
+                        DiaryMarkIcon(identifier: "phone.log.lifts.lift.diary-mark")
+                    }
+                }
                 if let subtitle {
                     Text(subtitle.uppercased())
                         .font(.system(size: 9, weight: .heavy))

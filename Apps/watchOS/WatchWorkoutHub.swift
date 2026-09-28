@@ -199,6 +199,7 @@ final class WatchWorkoutHub: ObservableObject {
     let source: WatchScopedRead<WorkoutSyncPayload>
     let results: WatchResultStore
     let equipment: WatchEquipmentReadModel
+    let bag: WatchBagReadModel
     let character: WatchScopedRead<WatchCharacterPayload>
     let journey: WatchScopedRead<JourneyStatePayload>
     let quests: WatchScopedRead<QuestsPayload>
@@ -219,6 +220,7 @@ final class WatchWorkoutHub: ObservableObject {
          skills: SkillGridViewModel? = nil, history: WatchWorkoutListViewModel? = nil,
          source: WatchScopedRead<WorkoutSyncPayload>? = nil, results: WatchResultStore? = nil,
          equipment: WatchEquipmentReadModel? = nil,
+         bag: WatchBagReadModel? = nil,
          character: WatchScopedRead<WatchCharacterPayload>? = nil,
          journey: WatchScopedRead<JourneyStatePayload>? = nil,
          quests: WatchScopedRead<QuestsPayload>? = nil,
@@ -233,6 +235,7 @@ final class WatchWorkoutHub: ObservableObject {
             request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).workoutSync() })
         self.results = results ?? WatchResultStore(settings: settings)
         self.equipment = equipment ?? WatchEquipmentReadModel(settings: settings)
+        self.bag = bag ?? WatchBagReadModel(settings: settings)
         self.character = character ?? WatchScopedRead(settings: settings,
             cache: .init(kind: "watch-character", validate: WatchResourceValidation.character),
             validate: WatchResourceValidation.character,
@@ -276,7 +279,13 @@ final class WatchWorkoutHub: ObservableObject {
 
     private func refreshEquipmentIfRequested() async {
         guard equipmentRequested else { return }
-        await equipment.refresh()
+        // Bag stacks (lamps, fragments, ledger potions) ride the same demand
+        // gate as equipment: both are read only for the Inventory screen, and
+        // Worn Equipment's own `refreshEquipment()` call not needing a bag
+        // read is an acceptable extra fetch, not a second gate to track.
+        async let gear: Void = equipment.refresh()
+        async let stacks: Void = bag.refresh()
+        _ = await (gear, stacks)
     }
 
     private func beginRefresh() -> Task<Void, Never>? {
@@ -334,6 +343,7 @@ final class WatchWorkoutHub: ObservableObject {
         source.configurationDidChange(version: version)
         results.configurationDidChange(version: version)
         equipment.configurationDidChange(version: version)
+        bag.configurationDidChange(version: version)
         character.configurationDidChange(version: version)
         journey.configurationDidChange(version: version)
         quests.configurationDidChange(version: version)
@@ -346,7 +356,7 @@ final class WatchWorkoutHub: ObservableObject {
         cycle?.cancel(); cycle = nil
         scheduled?.cancel(); scheduled = nil
         skills.cancelRefresh(); history.cancelRefresh(); source.cancelRefresh(); results.cancelRefresh()
-        equipment.cancelRefresh()
+        equipment.cancelRefresh(); bag.cancelRefresh()
         character.cancelRefresh(); journey.cancelRefresh(); quests.cancelRefresh()
         needsFollowUp = false
         isRefreshing = false

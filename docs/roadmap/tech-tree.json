@@ -650,18 +650,20 @@
       "id": "pr-weigh-ins",
       "area": "progression",
       "title": "Weigh-ins",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Body mass readings with a date from Health behind the BodyMassProviding seam, entering scoring as a seven-day rolling average with the last known figure as fallback; mass older than 14 days greys out the standards. The reward-the-act framing is withdrawn (decision 35). Decisions 6 and 35.",
       "depends": [
         "pr-strength-standards"
       ],
       "evidence": [
+        "Apps/iOS/SettingsBodyMassHealthSyncSection.swift",
+        "Tests/IronroadPersistenceTests/SQLiteBodyMassStoreTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average",
         "ironroad-app-spec.md#weigh-ins",
-        "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
+        "teardown 2026-09-28: build output and worktree removed (ignored-file check clean)"
       ],
-      "updated": "2026-09-28",
-      "session": "claude/pr-weigh-ins — Health-sourced weigh-ins: phone reads dated body-mass samples from HealthKit and sends them through the existing manual body-mass route"
+      "updated": "2026-09-28"
     },
     {
       "id": "pr-cardio-attribution",
@@ -3660,10 +3662,12 @@
         "ch-kinetics-pouch-lore",
         "sh-fitness-wiki-native",
         "fi-aura-sight",
-        "sh-panel-back-header"
+        "sh-panel-back-header",
+        "it-examine-hospitality",
+        "sh-pause-curtains"
       ],
       "evidence": [],
-      "updated": "2026-09-25"
+      "updated": "2026-09-28"
     },
     {
       "id": "go-collections",
@@ -3740,7 +3744,9 @@
         "it-diaries-polish",
         "it-diaries-rebalance",
         "sh-lift-history",
-        "sh-inventory-wording"
+        "sh-inventory-wording",
+        "nt-diary-notices",
+        "nt-diary-celebration"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -5376,6 +5382,34 @@
         "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md"
       ],
       "updated": "2026-09-23"
+    },
+    {
+      "id": "nt-diary-notices",
+      "area": "outcomes",
+      "title": "Diary tier notifications",
+      "status": "active",
+      "size": "M",
+      "summary": "After each scored workout or Health outing the server judges the diaries; finishing a tier or a whole diary sends one phone notification that opens that tier's celebration. Quiet hours respected.",
+      "session": "claude/diary-notices — server judges diaries after each scored workout and sends a tier/diary-complete notification (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries-live"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "nt-diary-celebration",
+      "area": "outcomes",
+      "title": "Diary celebration and reward light",
+      "status": "active",
+      "size": "L",
+      "summary": "Full-screen OSRS-style celebration for diary ticks, tiers and whole diaries with escalating pixel fireworks and haptics, Claim now into the inventory, and a gold-light reveal for every reward container.",
+      "session": "claude/diary-celebration — diary celebration (fireworks, checklist, haptics, claim now) and gold-light reward reveal (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries-polish"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-inventory-grid",
@@ -7241,15 +7275,19 @@
       "id": "qa-ui-suite-green-sep28",
       "area": "quality",
       "title": "iPhone UI suite green again after Challenges tab",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Four iPhone UI tests fail on clean master on 28 Sep 2026: three Roadwarden acceptance tests and one skills-grid layout assertion. Root-cause each (test expectation versus app behaviour) and fix it.",
-      "session": "claude/uitest-master-failures — reproducing and root-causing the four iPhone UI tests failing on clean master",
       "depends": [
         "qa-ui-suite-green"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Apps/iOS/PhoneRoadwardenProof.swift",
+        "Tests/iOSUITests/IronroadRoadwardenAcceptanceTests.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/uitest-master-failures"
     },
     {
       "id": "sh-watch-skill-grid-align",
@@ -7287,15 +7325,17 @@
       "id": "sh-watch-bag-stack-art",
       "area": "shell",
       "title": "Watch art for phone bag stacks (lamps first)",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
       "depends": [
         "sh-watch-inventory-parity"
       ],
-      "evidence": [],
-      "updated": "2026-09-28",
-      "session": "claude/sh-watch-bag-stack-art — Watch draws real art, label and count for phone bag stacks (lamps, fragments, ledger potions) instead of an empty reserved box"
+      "evidence": [
+        "Apps/watchOS/WatchEquipmentScreens.swift",
+        "teardown 2026-09-28: build output and worktree removed"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-muscle-memory-tag",
@@ -7448,7 +7488,7 @@
       "id": "it-diaries-polish",
       "area": "items",
       "title": "Diary progress bars and lift marks",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Diary list rows show OSRS-style four-segment progress bars; part-done counting tasks name what already counts; lifts in the Log that would advance an unfinished diary task carry a diary mark.",
       "depends": [
@@ -7457,13 +7497,13 @@
       ],
       "evidence": [
         "Apps/iOS/PhoneLiftRecordScreen.swift",
+        "Apps/iOS/PhoneLogLiftsSection.swift",
         "AppsTests/iOS/PhoneDiaryStoreTests.swift",
         "Tests/IronroadCoreTests/DiaryAdvancementTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
         "Tests/iOSUITests/IronroadDiariesPolishTests.swift"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/diaries-polish"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-diaries-rebalance",
@@ -7481,6 +7521,23 @@
         "https://github.com/OlliePage/ironroad/pull/226"
       ],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "it-examine-hospitality",
+      "area": "items",
+      "title": "Everyday item Examine writing pilot",
+      "status": "branch",
+      "size": "S",
+      "summary": "Five existing obtainable inventory items gain authored descriptions; unknown and unauthored IDs keep the current fallback.",
+      "depends": [
+        "it-bag-ui"
+      ],
+      "evidence": [
+        "Apps/iOS/PhoneBagItemDetail.swift",
+        "Sources/IronroadCore/ItemExamine.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/examine-hospitality"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
@@ -7705,6 +7762,20 @@
       "evidence": [
         "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift"
       ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-pause-curtains",
+      "area": "shell",
+      "title": "Velvet pause curtains",
+      "status": "active",
+      "size": "M",
+      "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
+      "session": "Codex/pause-curtains — Build the approved pause artwork, native opening and closing animation, and confirmed pause-state integration.",
+      "depends": [
+        "pr-pause"
+      ],
+      "evidence": [],
       "updated": "2026-09-28"
     },
     {

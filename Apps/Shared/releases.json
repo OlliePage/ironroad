@@ -8,8 +8,12 @@
         "New: achievement diaries in Challenges tick off tasks from your workouts and Apple Health.",
         "The Notice Board tab is now called Challenges.",
         "Achievement diaries are rebalanced, and a new Core diary covers planks, leg raises and L-sits.",
+        "Diaries show a progress bar for each tier, and lifts that count towards a diary are marked.",
         "Each lift's page lists every time you did it, with the weight and reps of each set.",
-        "The game now says inventory everywhere it used to say bag."
+        "The game now says inventory everywhere it used to say bag.",
+        "Different versions of one lift now count once in diaries, so a few ticks may clear.",
+        "Lamps and other stacked items now show their pictures and counts in the Watch inventory.",
+        "You can now sync weigh-ins from Apple Health in Settings → Body weight."
       ]
     },
     {
