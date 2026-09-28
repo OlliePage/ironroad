@@ -11,11 +11,16 @@ import SwiftUI
 struct PhoneLiftRecordScreen: View {
     let record: LiftRecordPayload
     let skill: Skill
+    /// Nil when diaries are off or not yet loaded: the "Counts towards"
+    /// card then simply does not show (it-diaries-polish task 3).
+    var diaries: PhoneDiaryStore?
     /// Review builds only: shown instead of fetching.
     var reviewHistory: LiftSessionsPayload?
     @EnvironmentObject private var settings: ConnectionSettings
     @State private var history: [LiftHistoryRow]?
     @State private var historyFailed = false
+
+    private var variantTemplateIDs: Set<String> { Set(record.variants.map(\.templateID)) }
 
     var body: some View {
         ZStack {
@@ -28,6 +33,16 @@ struct PhoneLiftRecordScreen: View {
                     HStack(spacing: 10) {
                         bestTile
                         volumeTile
+                    }
+                    // Observes the store live (review finding 2, PR #227):
+                    // if the task this card names finishes or is struck
+                    // while this screen is open, the card disappears on its
+                    // own next refresh rather than staying stale.
+                    DiaryBookObserving(diaries: diaries) { book in
+                        let rows = DiaryCountsTowardsPresentation.rows(book, variantTemplateIDs: variantTemplateIDs)
+                        if !rows.isEmpty {
+                            countsTowardsCard(rows)
+                        }
                     }
                     if !record.milestones.isEmpty {
                         milestonesCard
@@ -46,6 +61,9 @@ struct PhoneLiftRecordScreen: View {
         .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .accessibilityIdentifier("phone.lift.\(record.key).record")
+        // `refreshIfStale` (review R2, PR #227): opening a lift record
+        // skips the live fetch within a minute of the last one.
+        .task { await diaries?.refreshIfStale() }
         .task(id: settings.configurationVersion) { await loadHistory() }
     }
 
@@ -307,6 +325,45 @@ struct PhoneLiftRecordScreen: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .stoneSurface(IronroadStyle.phoneWell, border: IronroadStyle.phoneBronze.opacity(0.6), cornerRadius: 4, seed: skill.designSeed &+ 2_804)
+    }
+
+    /// "Counts towards": diary name, tier and task text for every open,
+    /// non-struck task this lift's equipment variants would tick or advance
+    /// (owner decision, 28 Sep 2026) — the same list a Lifts-list scroll
+    /// mark promises.
+    private func countsTowardsCard(_ rows: [DiaryCountsTowardsRow]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                DiaryMarkIcon(size: 16, identifier: "phone.lift.\(record.key).counts-towards.icon")
+                Text(DiaryCopy.countsTowardsHeading)
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(0.5)
+                    .foregroundStyle(IronroadStyle.header)
+            }
+
+            ForEach(rows) { row in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(row.diaryName) · \(row.tierName)")
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(0.3)
+                        .foregroundStyle(IronroadStyle.muted)
+                    Text(row.taskText)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(IronroadStyle.cream)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("phone.lift.\(record.key).counts-towards.\(row.id)")
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .stoneSurface(IronroadStyle.phoneWell, border: IronroadStyle.phoneBronze.opacity(0.76), cornerRadius: 4,
+                      seed: skill.designSeed &+ 2_806)
+        // `.contain`, not the default: an identifier on this container
+        // would otherwise hide each row's own identifier beneath it (the
+        // switch-container pattern every screen in this feature follows).
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("phone.lift.\(record.key).counts-towards")
     }
 
     private var milestonesCard: some View {
