@@ -154,7 +154,7 @@ final class IronroadRoadwardenAcceptanceTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Your reward awaits."].exists)
         case "lamp":
             XCTAssertTrue(app.staticTexts["Greater lamp"].exists)
-            XCTAssertEqual(app.staticTexts["event.reward-in-bag"].label, "Added to your bag")
+            XCTAssertEqual(app.staticTexts["event.reward-in-bag"].label, "Added to your inventory")
         case "cosmetic":
             XCTAssertTrue(app.staticTexts["Roadwarden's Boots"].exists)
             XCTAssertTrue(app.staticTexts["Cosmetic"].exists)

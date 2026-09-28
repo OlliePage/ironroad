@@ -58,7 +58,7 @@ struct SealedRewardRevealTests {
         let opened = OpenedWorkoutDrop(workoutID: "w1", items: [ItemStack(itemID: "lamp_lesser", quantity: 1)],
                                        alreadyOpened: false)
         #expect(fresh.state == .opened(opened))
-        #expect(SealedRewardRevealCopy.result(for: opened) == "Added to your bag.")
+        #expect(SealedRewardRevealCopy.result(for: opened) == "Added to your inventory.")
 
         var repeated = try #require(SealedRewardReveal(reward: .sealed(dropID: "w1")))
         _ = repeated.beginOpening()
@@ -67,7 +67,7 @@ struct SealedRewardRevealTests {
             Issue.record("A repeat open is still an opened drop"); return
         }
         #expect(again.alreadyOpened)
-        #expect(SealedRewardRevealCopy.result(for: again) == "Already opened. These items are in your bag.")
+        #expect(SealedRewardRevealCopy.result(for: again) == "Already opened. These items are in your inventory.")
 
         let empty = OpenedWorkoutDrop(workoutID: "w1", items: [], alreadyOpened: false)
         #expect(SealedRewardRevealCopy.result(for: empty) == "Nothing inside.")

@@ -43,7 +43,7 @@ final class IronroadWorkoutDropTests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 5), "Tapping the strip must open the drop, not the row.")
         XCTAssertTrue(element(labelBeginningWith: "Lesser Lamp").waitForExistence(timeout: 5))
         XCTAssertTrue(element(labelBeginningWith: "Iron Frame Fragment").exists)
-        XCTAssertTrue(app.staticTexts["Added to your bag."].exists)
+        XCTAssertTrue(app.staticTexts["Added to your inventory."].exists)
         capture("02-opened-drop-sheet")
 
         app.buttons["phone.workout.drop.result.done"].tap()
