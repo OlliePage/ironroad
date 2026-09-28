@@ -313,23 +313,23 @@
       "id": "in-scoring-version",
       "area": "ingest",
       "title": "Formula version on every workout",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Every workout_log row carries the version of the scoring formulas that scored it, from a ScoringVersion registry in IronroadCore; replay reads the stamped version, so tuning a constant touches only later sessions, and a deliberate re-score of history is a named, announced one-off. Decision 5.",
       "depends": [
         "in-ledger"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/ScoringVersionTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#5-every-workout-is-stamped-with-its-formula-version"
       ],
-      "updated": "2026-09-09",
-      "session": "codex/scoring-replay-repairs — S1-R and W4: continue preserved S1 implementation, repair ingestion/replay agreement and finish correction triggers before release"
+      "updated": "2026-09-28"
     },
     {
       "id": "in-projection",
       "area": "ingest",
       "title": "XP as a projection of the raw stream",
-      "status": "active",
+      "status": "merged",
       "size": "L",
       "summary": "The raw workout stream is the only authoritative state. XP, levels, peaks, the decay log, the muscle-memory ledger, fitness level and Move Points are deterministic projections replayed from it under each workout's stamped version; a Hevy correction re-runs the projection. World state (visited nodes, fights, gathers, purchases, sales, opened drops, pets won, region progress) never replays. Decision 4.",
       "depends": [
@@ -339,16 +339,16 @@
         "pr-muscle-memory"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/IncrementalProjectionTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
       ],
-      "updated": "2026-09-09",
-      "session": "codex/scoring-replay-repairs — S1-R: unify raw stream, frozen rows, pending awards and chronological materialization; complete actual correction triggers"
+      "updated": "2026-09-28"
     },
     {
       "id": "in-strength-term",
       "area": "ingest",
       "title": "Absolute-strength term",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "setXP gains × (e1RM / bodyMass)^0.5 under the new scoring version; body mass is the seven-day rolling average of readings, the last known figure as fallback; a reading dated before scored workouts re-scores them, bounded to a week by the average. Decisions 6 and 35. Assumption A1: the term is part of base XP, so Move Points and drop odds read it. A2: bodyweight exercises get no special case.",
       "depends": [
@@ -356,11 +356,11 @@
         "pr-weigh-ins"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#6-lifting-xp-gains-an-absolute-strength-term",
-        "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
+        "Tests/IronroadCoreTests/LiftingXPTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average",
+        "docs/product/2026-09-06-grill-session-decisions.md#6-lifting-xp-gains-an-absolute-strength-term"
       ],
-      "updated": "2026-09-09",
-      "session": "codex/workout-body-mass — Enable and verify the literal strength term with dated provider inputs and honest shared-scorer calibration"
+      "updated": "2026-09-28"
     },
     {
       "id": "in-backfill",
@@ -404,15 +404,16 @@
       "id": "in-unopened-drop-replay",
       "area": "ingest",
       "title": "Preserve deterministic unopened rewards during replay",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Replay only unopened workout reward bundles using preserved rolls and causal base XP; opened rewards and other world state remain fixed.",
-      "session": "codex/replay-unopened-drops — Implement deterministic unopened workout reward replay helper and direct SQLite regressions; S1 owns scoring call sites.",
       "depends": [
         "in-projection"
       ],
-      "evidence": [],
-      "updated": "2026-09-09"
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteProjectedSessionDropTests.swift"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "pr-skills",
@@ -597,19 +598,19 @@
       "id": "pr-level-multiplier",
       "area": "progression",
       "title": "Level multiplier P",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Ollie retained the current formula on 2026-09-09 and deferred pacing calibration; the older milestone estimates are not first-slice release targets. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
       "depends": [
         "in-xp-engine"
       ],
       "evidence": [
-        "ironroad-app-spec.md#level-scaled-set-xp",
         "Tests/IronroadCoreTests/JourneyTests.swift",
-        "docs/product/2026-09-06-grill-session-decisions.md#27-the-earn-rate-is-recalibrated-to-a-five-year-max"
+        "Tests/IronroadCoreTests/ProjectionTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#27-the-earn-rate-is-recalibrated-to-a-five-year-max",
+        "ironroad-app-spec.md#level-scaled-set-xp"
       ],
-      "updated": "2026-09-09",
-      "session": "codex/scoring-replay-repairs — S1-R: apply stamped level multiplier consistently at ingestion and replay, preserving pre-P economic awards"
+      "updated": "2026-09-28"
     },
     {
       "id": "pr-pause",
@@ -659,8 +660,8 @@
         "ironroad-app-spec.md#weigh-ins",
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
       ],
-      "updated": "2026-09-09",
-      "session": "codex/workout-body-mass — Build dated body-mass average, atomic reading/replay and authenticated routes alongside S1 receipt repair"
+      "updated": "2026-09-28",
+      "session": "claude/pr-weigh-ins — Health-sourced weigh-ins: phone reads dated body-mass samples from HealthKit and sends them through the existing manual body-mass route"
     },
     {
       "id": "pr-cardio-attribution",
@@ -1726,18 +1727,18 @@
       "id": "wd-move-points-projection",
       "area": "world",
       "title": "Move Points as a projection",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "The balance is the replayed award history minus the spend log plus recorded sales; after a correction it may go negative, and walking resumes only when training has brought it back above zero. Income rises 2.5× under decision 27 and spans 10× across a career. Decisions 4 and 27.",
+      "summary": "The balance is the replayed award history minus the spend log plus recorded sales; after a correction it may go negative, and walking resumes only when training has brought it back above zero. Income rises 2.5× under decision 27 and spans 10× across a career. Decisions 4 and 27. Scope note 2026-09-28: item sales now pay Kinetics, not Move Points (wd-move-point-economy, Ollie 24 Sep), so the balance is replayed awards minus the spend log; the sales term is retired.",
       "depends": [
         "in-projection",
         "wd-move-points"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/JourneyTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
       ],
-      "updated": "2026-09-09",
-      "session": "codex/scoring-replay-repairs — S1-R: read replayed base awards before P, preserve world spend and sale history through corrections"
+      "updated": "2026-09-28"
     },
     {
       "id": "wd-region-tiers",
@@ -2554,7 +2555,7 @@
       "id": "fi-flee",
       "area": "fights",
       "title": "Flee as an endurance gamble",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "CombatRules v3: each species carries a pursuit rating (about 20, 45, 70 by tier) and P(escape) = clamp(0.15, 0.90, 0.5 + (endurance − pursuit) × 0.01); a failed attempt gives the monster a free uncontested turn and costs Stamina; the button shows the percentage, or a padlock and the endurance level it wants below the unlock threshold (Assumption 20 until set). Decision 10a.",
       "depends": [
@@ -2564,7 +2565,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28",
+      "session": "claude/fi-flee — Flee as an endurance gamble: endurance-only P(escape) against a per-tier pursuit rating, a global unlock floor, and a Stamina cost per attempt (decision 10a, CombatRules v3)"
     },
     {
       "id": "fi-damage-skills",
@@ -2978,10 +2980,9 @@
       "id": "pl-deploy-energy-push",
       "area": "platform",
       "title": "Deploy Energy, outcomes and push",
-      "status": "blocked",
+      "status": "live",
       "size": "M",
       "summary": "The v10 migration and the new routes with PUSH_ENABLED=false, after staging APP_WRITE_API_KEY and NOTIFICATION_WRITE_API_KEY. Production still runs the pre-Energy build.",
-      "blocker": "Sequenced after in-projection, in-scoring-version, in-strength-term, pr-level-multiplier and pr-flex-prayer land (decision 15): one deploy, not two",
       "depends": [
         "en-finalisation",
         "nt-outbox",
@@ -2992,9 +2993,10 @@
         "pr-level-multiplier"
       ],
       "evidence": [
-        "docs/operations/production-runbook.md#4-energy-equipment-and-notification-deployment-order"
+        "docs/operations/production-runbook.md#4-energy-equipment-and-notification-deployment-order",
+        "flyctl releases 2026-09-28: Fly v21 runs master e7288f2d with PUSH_ENABLED=true; APP_WRITE_API_KEY and NOTIFICATION_WRITE_API_KEY staged; pushes accepted on both devices since the 9 Sept rollout"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28"
     },
     {
       "id": "pl-physical-devices",
@@ -3563,7 +3565,8 @@
         "qa-fullscreen-outcome-flake",
         "qa-fixture-tests-linux-skip",
         "qa-linux-test-image-data",
-        "qa-python-pin"
+        "qa-python-pin",
+        "qa-ui-suite-green-sep28"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -3735,7 +3738,8 @@
         "sh-achievements-tab-home",
         "it-diaries-polish",
         "it-diaries-rebalance",
-        "sh-lift-history"
+        "sh-lift-history",
+        "sh-inventory-wording"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -6423,16 +6427,17 @@
       "id": "pr-flexibility-xp",
       "area": "progression",
       "title": "Flexibility XP",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
       "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve (60 minutes full, 30 at half, nothing beyond 90). Ollie set the rate at 68 base XP a credited minute, half of Prayer's, on 2026-09-22 in the activity-scoring plan (D3): yoga feeds Flexibility, Pilates splits 50/50 with Core, and duration is the measurement, so there is no duration-only discount. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105.",
       "depends": [
         "pr-derived-awards"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/ActivityScoringTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-28"
     },
     {
       "id": "pr-cardio-source-agnostic-plan",
@@ -7230,6 +7235,20 @@
       "updated": "2026-09-25"
     },
     {
+      "id": "qa-ui-suite-green-sep28",
+      "area": "quality",
+      "title": "iPhone UI suite green again after Challenges tab",
+      "status": "active",
+      "size": "S",
+      "summary": "Four iPhone UI tests fail on clean master on 28 Sep 2026: three Roadwarden acceptance tests and one skills-grid layout assertion. Root-cause each (test expectation versus app behaviour) and fix it.",
+      "session": "claude/uitest-master-failures — reproducing and root-causing the four iPhone UI tests failing on clean master",
+      "depends": [
+        "qa-ui-suite-green"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
@@ -7488,15 +7507,20 @@
       "id": "sh-skill-history-refresh",
       "area": "shell",
       "title": "Skill training history keeps refreshing",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "A skill's training history on the iPhone stopped refreshing (Biceps, 25 Sep 2026: 'Training history couldn't be updated'). Find which layer fails - server, wire decode or network - and fix it with a test.",
-      "session": "claude/nervous-galileo-96b646 — Progress: live server is Fly v11 (19 Sep); its logs show no ledger error since 24 Sep 12:10 UTC; probe now times each request to test the app's 15s timeout",
       "depends": [
         "sh-skill-panel"
       ],
-      "evidence": [],
-      "updated": "2026-09-25"
+      "evidence": [
+        "Apps/Shared/Orchestration/ServerReadRefresh.swift",
+        "Apps/iOS/PhoneSkillDetailScreen.swift",
+        "PR #229 (358f46b7)",
+        "Tests/IronroadAppOrchestrationTests/ServerReadRefreshTests.swift",
+        "tools/qa/skill_ledger_probe.py"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "pl-release-preapproval",
@@ -7647,6 +7671,20 @@
       ],
       "updated": "2026-09-28",
       "branch": "claude/exercise-history-ledger-1fe6f7"
+    },
+    {
+      "id": "sh-inventory-wording",
+      "area": "shell",
+      "title": "Inventory, never bag",
+      "status": "active",
+      "size": "S",
+      "summary": "Every player-facing line that said bag says inventory, including the in-fight tab, sealed rewards, equipment finds and lamp rubbing.",
+      "session": "claude/inventory-wording — say inventory, never bag, in player-facing copy (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-3",
