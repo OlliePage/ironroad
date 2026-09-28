@@ -3871,10 +3871,11 @@
         "go-living-world",
         "go-friends",
         "qa-release-rehearsal",
-        "sh-power-forge-feedback"
+        "sh-power-forge-feedback",
+        "ui-log-back"
       ],
       "evidence": [],
-      "updated": "2026-09-08"
+      "updated": "2026-09-28"
     },
     {
       "id": "qa-roadmap-pages",
@@ -7323,7 +7324,7 @@
       "id": "qa-xcode27-test-compile",
       "area": "quality",
       "title": "Test suite compiles on Xcode 27",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Xcode 27.0 (Swift 6.4) auto-installed on the M5 Mac on 28 Sep. Persistence tests written since 24 Sep again return non-Sendable GRDB Rows from async reads; move them to SQLiteTestRowSnapshot so ./scripts/test.sh compiles and passes on the new toolchain. No behaviour change.",
       "depends": [
@@ -7333,10 +7334,10 @@
         "Apps/Shared/Orchestration/SkillLiftsPresentation.swift",
         "HANDOVER.md",
         "Tests/IronroadAppOrchestrationTests/SkillLiftsPresentationTests.swift",
-        "Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift"
+        "Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift",
+        "teardown 2026-09-28: freed 3.2 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/gracious-bun-c4be3d"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-skill-grid-align",
@@ -8325,6 +8326,20 @@
       ],
       "updated": "2026-09-28",
       "branch": "claude/remove-lift-badges"
+    },
+    {
+      "id": "ui-log-back",
+      "area": "shell",
+      "title": "Back returns from a lift record to its parent log",
+      "status": "active",
+      "size": "S",
+      "summary": "Fix stacked sibling lift navigation in the phone Log and cover parent Back behaviour.",
+      "session": "Codex/ui-log-back — Reproduce the recorded sibling lift stack and restore parent Back navigation",
+      "depends": [
+        "sh-log-lifts"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
     },
     {
       "id": "pl-ssd-1tb-paths",
