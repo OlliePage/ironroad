@@ -13,6 +13,8 @@ struct FightEncounterCard: View {
 
     private var species: Species { encounter.species }
     private var character: CombatStatistics { encounter.character }
+    private var rules: CombatRules { CombatRules.supported(schemaVersion: encounter.rulesVersion) ?? .default }
+    private var fleeLocked: Bool { Flee.locked(escape: character.escape, species: species, rules: rules) }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -42,7 +44,7 @@ struct FightEncounterCard: View {
                 .multilineTextAlignment(.center)
             Text(fleeLine)
                 .font(.system(size: 12))
-                .foregroundStyle(character.escape < species.escapeThreshold ? IronroadStyle.decayText : IronroadStyle.muted)
+                .foregroundStyle(fleeLocked ? IronroadStyle.decayText : IronroadStyle.muted)
             if encounter.isResuming {
                 Text("This fight is still open. Nothing else can start until it ends.")
                     .font(.system(size: 12))
@@ -114,8 +116,8 @@ struct FightEncounterCard: View {
     }
 
     private var fleeLine: String {
-        character.escape < species.escapeThreshold
-            ? "Flee is locked. It needs escape \(species.escapeThreshold)."
+        fleeLocked
+            ? "Flee is locked. It needs escape \(Flee.unlockLevel(species: species, rules: rules))."
             : "Flee is open."
     }
 }
