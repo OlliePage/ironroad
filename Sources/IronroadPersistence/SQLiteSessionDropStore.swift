@@ -68,7 +68,7 @@ public struct SQLiteSessionDropStore: SessionDropStore {
             // A real workout that simply rolled nothing: a no-op, not a 404.
             guard !rows.isEmpty else {
                 return .opened(OpenDropsResponse(
-                    workoutID: workoutID, items: [], opened: true, duplicate: false
+                    workoutID: workoutID, items: [], opened: true, duplicate: false, newItemIDs: []
                 ))
             }
 
@@ -80,7 +80,18 @@ public struct SQLiteSessionDropStore: SessionDropStore {
                 SessionDropItemPayload(itemID: row["item_id"], quantity: row["quantity"])
             }
 
+            var newItemIDs: [String]? = []
             if !alreadyOpened {
+                // Read before granting, inside this writer transaction. A
+                // corrupt unrelated ledger must not prevent opening loot;
+                // omit metadata when first-find evidence is unavailable.
+                if let before = try? readItemLog(from: db, for: user) {
+                    let known = Dictionary(uniqueKeysWithValues: before.groups.flatMap(\.entries)
+                        .map { ($0.id, $0.obtained) })
+                    newItemIDs = items.map(\.itemID).filter { known[$0] == false }
+                } else {
+                    newItemIDs = nil
+                }
                 for row in rows {
                     let itemID = ItemID(rawValue: row["item_id"] as String)
                     let quantity: Int = row["quantity"]
@@ -96,7 +107,7 @@ public struct SQLiteSessionDropStore: SessionDropStore {
             }
 
             return .opened(OpenDropsResponse(
-                workoutID: workoutID, items: items, opened: true, duplicate: alreadyOpened
+                workoutID: workoutID, items: items, opened: true, duplicate: alreadyOpened, newItemIDs: newItemIDs
             ))
         }
     }
