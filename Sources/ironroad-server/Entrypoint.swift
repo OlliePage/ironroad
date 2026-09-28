@@ -181,6 +181,16 @@ struct Entrypoint {
             } catch SQLiteActivityCorrectionError.workoutAlreadyScoresActivities {
                 logger.error("This workout is already stamped with an activity-scoring version; the correction is only for a pre-v6 row")
                 exit(65)
+            } catch SQLiteActivityCorrectionError.operationTargetMismatch {
+                // Review fix (finding 7, PR #228, 28 Sep 2026).
+                logger.error("This operation name was already used for a different workout, exercise or digest; choose a new --operation name for this row")
+                exit(65)
+            } catch SQLiteActivityCorrectionError.settlementNotWaived {
+                // Review fix (finding 8, PR #228, 28 Sep 2026): the parent
+                // Hevy workout's Energy is still pending, so settlement
+                // held rather than waiving. Nothing was applied.
+                logger.error("The corrected row's parent workout has not reached a terminal Energy outcome yet; wait for it, then retry")
+                exit(65)
             } catch {
                 logger.error("Apply did not complete: \(error)")
                 exit(74)
