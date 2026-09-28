@@ -43,69 +43,84 @@ struct RoadwardenCasketRig: View, Animatable {
     private var opening: Double { min(1, max(0, progress)) }
 
     /// The art agent's lit variant (`RoadwardenCasketOpenLit`, same 1254 ×
-    /// 1254 registration) drops in without a code change once it lands in
-    /// the asset catalogue; until then this draws the light over the
-    /// existing `RoadwardenCasketOpen` art.
-    private var openCasketImageName: String {
-        UIImage(named: "RoadwardenCasketOpenLit") != nil ? "RoadwardenCasketOpenLit" : "RoadwardenCasketOpen"
-    }
+    /// 1254 registration) replaces the drawn interior light once it lands
+    /// in the asset catalogue; the haze and motes still rise over it.
+    private static let hasLitArt = UIImage(named: "RoadwardenCasketOpenLit") != nil
+    private var openCasketImageName: String { Self.hasLitArt ? "RoadwardenCasketOpenLit" : "RoadwardenCasketOpen" }
+    private var lidAngle: Double { reduceMotion ? 0 : (1 - opening) * 72 }
 
+    /// Back to front: the open body; the molten-gold interior and the glow
+    /// spilling over its front rim; the lid, whose inner face is warmed by
+    /// the light; then the haze and motes, which may drift over the lid's
+    /// inner face but are cut away from its outer face, so no light ever
+    /// crosses the outside of the lid (Ollie, 28 Sep: "looks like the
+    /// lights are going straight through the lid"). No disc or glow sits
+    /// behind the chest.
     var body: some View {
         ZStack {
             Image(openCasketImageName).resizable().scaledToFit()
                 .mask(CasketHingeRegion(lid: false))
                 .opacity(opening)
-            // The gold-light reveal (nt-diary-celebration, 28 Sep): reads as
-            // full of light rather than an empty interior. Drawn above the
-            // open base and below the lid/motes so the light sits inside
-            // the box, not floating in front of it. Clipped to the box's
-            // own interior opening (Ollie, 28 Sep: "the lights are going
-            // the wrong way ... straight through the lid") rather than the
-            // view's full square, so it reads as coming from inside the
-            // chest instead of floating free of it.
-            if opening > 0.05 {
-                RewardLightView(isOpen: true, reduceMotion: reduceMotion,
-                                openingCenterUnit: RoadwardenCasketGeometry.openingCenterUnit)
+            if opening > 0.05, !Self.hasLitArt {
+                RewardLightView(opening: .roadwardenOpen, layer: .interior, isOpen: true, reduceMotion: reduceMotion)
                     .opacity(opening)
             }
-            Image(openCasketImageName).resizable().scaledToFit()
-                .mask(CasketHingeRegion(lid: true))
-                // The lid's inner face reads as lit from inside (point C):
-                // a warm ellipse, masked to the same lid region and blended
-                // additively, brightest near the hinge where it is closest
-                // to the opening.
-                .overlay {
-                    Ellipse()
-                        .fill(RadialGradient(colors: [IronroadStyle.levelUp.opacity(0.4 * opening), .clear],
-                                             center: UnitPoint(x: 0.5, y: 0.78), startRadius: 4, endRadius: 240))
-                        .blendMode(.plusLighter)
-                        .mask(CasketHingeRegion(lid: true))
-                }
-                .rotation3DEffect(.degrees(reduceMotion ? 0 : (1 - opening) * 72),
-                                  axis: (x: 1, y: 0.16, z: 0),
-                                  anchor: UnitPoint(x: 0.58, y: 0.45), perspective: 0.12)
+            lid
                 .opacity(opening)
+            if opening > 0.05 {
+                RewardLightView(opening: .roadwardenOpen, layer: .haze, isOpen: true, reduceMotion: reduceMotion)
+                    .mask {
+                        ZStack {
+                            Rectangle()
+                            lidOuterFace.blendMode(.destinationOut)
+                        }
+                        .compositingGroup()
+                    }
+                    .opacity(opening)
+            }
             Image("RoadwardenCasketClosed").resizable().scaledToFit()
                 .opacity(1 - opening)
         }
         .aspectRatio(1, contentMode: .fit)
     }
-}
 
-/// The casket art's own interior opening (`RoadwardenCasketOpen`/`Base`,
-/// both registered at the same 1254 × 1254 canvas), measured by eye against
-/// the source art rather than pixel-sampled (coordinator review 28 Sep,
-/// point C: "measure the polygon from the RoadwardenCasketOpen/Base art at
-/// 1254 registration") — an [ASSUMPTION], close enough that
-/// `RewardLightView`'s rays and motes rise from the real opening rather
-/// than a generic screen fraction, not a pixel-exact trace. Shared by the
-/// open-casket rig and the sealed-casket icon, whose base art shares the
-/// same framing. Normalized 0–1 unit-square coordinates: the corners trace
-/// the visible interior rim (back-left, back-right, front-right, front-left
-/// going clockwise from the hinge), and `openingCenterUnit` is their
-/// centroid — the point `RewardLightView` actually anchors on.
-enum RoadwardenCasketGeometry {
-    static let openingCenterUnit = UnitPoint(x: 0.4925, y: 0.455)
+    private func hinged<Content: View>(_ content: Content) -> some View {
+        content.rotation3DEffect(.degrees(lidAngle), axis: (x: 1, y: 0.16, z: 0),
+                                 anchor: UnitPoint(x: 0.58, y: 0.45), perspective: 0.12)
+    }
+
+    /// The lid, its inner face warmed from below by an additive glow that
+    /// is brightest at the hinge line, nearest the light.
+    private var lid: some View {
+        hinged(
+            Image(openCasketImageName).resizable().scaledToFit()
+                .mask(CasketHingeRegion(lid: true))
+                .overlay {
+                    if !Self.hasLitArt {
+                        LinearGradient(stops: [
+                            .init(color: Color(celebrationHex: 0xFFE93F, opacity: 0.05), location: 0.18),
+                            .init(color: Color(celebrationHex: 0xFFD23F, opacity: 0.55), location: 0.48)
+                        ], startPoint: .top, endPoint: .bottom)
+                        .mask(CasketPolygonShape(polygon: CasketOpening.roadwardenLidInnerFace).blur(radius: 3))
+                        .blendMode(.plusLighter)
+                    }
+                }
+        )
+    }
+
+    /// The lid's outside (its strapped top band and the right end's disc):
+    /// the lid's own pixels minus its inner face.
+    private var lidOuterFace: some View {
+        hinged(
+            ZStack {
+                Image(openCasketImageName).resizable().scaledToFit()
+                    .mask(CasketHingeRegion(lid: true))
+                CasketPolygonShape(polygon: CasketOpening.roadwardenLidInnerFace)
+                    .blendMode(.destinationOut)
+            }
+            .compositingGroup()
+        )
+    }
 }
 
 private struct CasketHingeRegion: Shape {

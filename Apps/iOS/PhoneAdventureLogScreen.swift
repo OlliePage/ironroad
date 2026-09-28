@@ -1705,28 +1705,29 @@ struct PhoneDropCasketIcon: View {
     var reduceMotion = false
 
     /// The art agent's lit base (`RoadwardenCasketBaseLit`, same 1254 ×
-    /// 1254 registration) drops in without a code change once it lands in
-    /// the asset catalogue.
-    private var baseImageName: String {
-        isOpen && UIImage(named: "RoadwardenCasketBaseLit") != nil ? "RoadwardenCasketBaseLit" : "RoadwardenCasketBase"
-    }
+    /// 1254 registration) replaces the drawn interior light once it lands
+    /// in the asset catalogue; the haze and motes still rise over it.
+    private static let hasLitArt = UIImage(named: "RoadwardenCasketBaseLit") != nil
 
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
             ZStack {
-                Image(baseImageName)
+                Image(isOpen && Self.hasLitArt ? "RoadwardenCasketBaseLit" : "RoadwardenCasketBase")
                     .resizable()
                     .scaledToFit()
                 // The gold-light reveal (nt-diary-celebration, 28 Sep): the
-                // interior reads as full of light, never empty, the instant
-                // the lid opens. Same opening geometry as the full casket
-                // rig (coordinator review 28 Sep, point C) — this icon's
-                // base art shares that art's framing — so the light stays
-                // inside the box at this ~54 pt row size too.
+                // same molten-gold fill, rim spill, haze and motes as the
+                // Roadwarden casket, traced to this art's own opening and
+                // clipped to the icon's square so nothing bleeds into the
+                // row's text beside it.
                 if isOpen {
-                    RewardLightView(isOpen: true, reduceMotion: reduceMotion,
-                                    openingCenterUnit: RoadwardenCasketGeometry.openingCenterUnit)
+                    if !Self.hasLitArt {
+                        RewardLightView(opening: .roadwardenBase, layer: .interior, isOpen: true,
+                                        reduceMotion: reduceMotion, animatesContinuously: false)
+                    }
+                    RewardLightView(opening: .roadwardenBase, layer: .haze, isOpen: true,
+                                    reduceMotion: reduceMotion, animatesContinuously: false)
                 }
                 if !isOpen {
                     Image("RoadwardenCasketLid")
@@ -1736,6 +1737,7 @@ struct PhoneDropCasketIcon: View {
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
+            .clipped()
         }
         .accessibilityHidden(true)
     }
