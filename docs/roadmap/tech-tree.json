@@ -8285,16 +8285,21 @@
       "id": "it-loot-casket-art",
       "area": "items",
       "title": "Canonical lit loot casket",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Integrate Ollie's approved 28 Sep canonical loot casket: the open and lidless lit masters become RoadwardenCasketOpenLit and RoadwardenCasketBaseLit, the Roadwarden reveal and the workout's sealed casket show the lit open art, and the old lid and closed art are measured against the new master so the art chat knows what closed-state and separate-lid art is still needed.",
-      "session": "claude/loot-casket-art — integrating the owner-approved canonical lit loot casket (AD record, image sets, reveal wiring, lid mismatch evidence)",
       "depends": [
         "nt-reward-reveal",
         "it-roadwarden-native-acceptance"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "design/items/approved/loot-casket-v1/manifest.json",
+        "design/reviews/2026-09-28-loot-casket/README.md",
+        "docs/art/2026-09-28-loot-casket-closed-and-lid-brief.md",
+        "native simulator captures 28 Sep: reveal, Reduce Motion, sealed drop; iOS and Watch compile gates pass; art validator passes; device acceptance and closed/lid art outstanding"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/loot-casket-art"
     },
     {
       "id": "sh-lift-badges-removed",
@@ -8311,6 +8316,23 @@
       ],
       "updated": "2026-09-28",
       "branch": "claude/remove-lift-badges"
+    },
+    {
+      "id": "pl-ssd-1tb-paths",
+      "area": "platform",
+      "title": "1 TB SSD path compliance",
+      "status": "branch",
+      "size": "S",
+      "summary": "Point active tools, storage guards, tests and instructions at the replacement 1TB_SSD_Storage volume (UUID F4A058E2) after the 2 TB drive was retired on 25 September 2026.",
+      "depends": [
+        "pl-ssd-mount-rename"
+      ],
+      "evidence": [
+        "tools/roadmap/storage.py"
+      ],
+      "updated": "2026-09-28",
+      "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
+      "branch": "claude/ssd-1tb-paths"
     }
   ],
   "branches": [
