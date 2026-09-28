@@ -7423,16 +7423,18 @@
       "id": "it-diaries-polish",
       "area": "items",
       "title": "Diary progress bars and lift marks",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Diary list rows show OSRS-style four-segment progress bars; part-done counting tasks name what already counts; lifts in the Log that would advance an unfinished diary task carry a diary mark.",
-      "session": "claude/diaries-polish — OSRS-style diary progress bars, which lifts already count, diary marks on the Lifts list (Ollie, 28 Sep)",
       "depends": [
         "it-diaries",
         "sh-log-lifts"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Tests/IronroadCoreTests/DiaryAdvancementTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/diaries-polish"
     },
     {
       "id": "it-diaries-rebalance",
