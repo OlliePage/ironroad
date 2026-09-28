@@ -7454,6 +7454,7 @@
         "sh-log-lifts"
       ],
       "evidence": [
+        "Apps/iOS/PhoneLiftRecordScreen.swift",
         "Tests/IronroadCoreTests/DiaryAdvancementTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
         "Tests/iOSUITests/IronroadDiariesPolishTests.swift"
