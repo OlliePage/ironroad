@@ -4,11 +4,13 @@ import SwiftUI
 
 /// A lifting skill's lifts, replacing the "History unavailable" panel a
 /// lifting skill's detail screen showed before `sh-skill-records`
-/// (`design/concepts/records/2026-09-22-1-skill-lifts.png`).
+/// (`design/concepts/records/2026-09-22-1-skill-lifts.png`). Only lifts
+/// already logged, each opening its record and history; Ollie dropped the
+/// never-tried lifts and their filter bar on 28 Sep 2026 because Hevy is
+/// where new exercises are found (sh-lift-history).
 struct PhoneSkillLiftsSection: View {
     let skill: Skill
     @ObservedObject var model: PhoneSkillLiftsViewModel
-    @State private var filter: SkillLiftsFilter = .all
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -22,12 +24,10 @@ struct PhoneSkillLiftsSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                filterBar(payload)
-
-                let rows = SkillLiftsPresentation.rows(payload, filter: filter)
-                let lifts = filteredLifts(payload)
+                let rows = SkillLiftsPresentation.rows(payload)
+                let lifts = SkillLiftsPresentation.loggedLifts(payload)
                 if rows.isEmpty {
-                    Text(LiftRecordCopy.neverTried)
+                    Text(LiftRecordCopy.noneLogged)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(IronroadStyle.muted)
                         .padding(.vertical, 6)
@@ -65,7 +65,7 @@ struct PhoneSkillLiftsSection: View {
                 .foregroundStyle(IronroadStyle.figure)
             Spacer(minLength: 8)
             if let payload = model.payload {
-                Text(LiftRecordCopy.triedSummary(tried: payload.tried, total: payload.total))
+                Text(LiftRecordCopy.liftsSummary(payload.tried))
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.5)
                     .foregroundStyle(IronroadStyle.header)
@@ -73,46 +73,15 @@ struct PhoneSkillLiftsSection: View {
         }
     }
 
-    private func filterBar(_ payload: SkillLiftsPayload) -> some View {
-        HStack(spacing: 6) {
-            ForEach(SkillLiftsFilter.allCases, id: \.self) { candidate in
-                Button {
-                    filter = candidate
-                } label: {
-                    Text(SkillLiftsPresentation.filterLabel(candidate, payload: payload))
-                        .font(.system(size: 10, weight: .heavy))
-                        .tracking(0.4)
-                        .foregroundStyle(filter == candidate ? IronroadStyle.figure : IronroadStyle.muted)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .stoneSurface(
-                            filter == candidate ? IronroadStyle.phoneSelectedTile : IronroadStyle.phoneRail,
-                            border: IronroadStyle.phoneBronze.opacity(filter == candidate ? 1 : 0.55),
-                            cornerRadius: 3,
-                            seed: skill.designSeed &+ 2_710 &+ UInt64(SkillLiftsFilter.allCases.firstIndex(of: candidate) ?? 0)
-                        )
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.skill.\(skill.rawValue).lifts.filter.\(identifier(candidate))")
-            }
-        }
-    }
-
-    @ViewBuilder
     private func liftRow(_ row: SkillLiftRow, lift: LiftRecordPayload) -> some View {
-        if row.isTried {
-            NavigationLink {
-                PhoneLiftRecordScreen(record: lift, skill: skill)
-                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
-            } label: {
-                liftRowContent(row)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(rowIdentifier(row))
-        } else {
+        NavigationLink {
+            PhoneLiftRecordScreen(record: lift, skill: skill)
+                .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+        } label: {
             liftRowContent(row)
-                .opacity(0.45)
-                .accessibilityIdentifier(rowIdentifier(row))
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(rowIdentifier(row))
     }
 
     private func liftRowContent(_ row: SkillLiftRow) -> some View {
@@ -149,24 +118,8 @@ struct PhoneSkillLiftsSection: View {
         .padding(.vertical, 4)
     }
 
-    private func filteredLifts(_ payload: SkillLiftsPayload) -> [LiftRecordPayload] {
-        switch filter {
-        case .all: payload.lifts
-        case .logged: payload.lifts.filter { $0.sessions > 0 }
-        case .never: payload.lifts.filter { $0.sessions == 0 }
-        }
-    }
-
     private func rowIdentifier(_ row: SkillLiftRow) -> String {
         "phone.skill.\(skill.rawValue).lift.\(row.id.replacingOccurrences(of: " ", with: "-"))"
-    }
-
-    private func identifier(_ filter: SkillLiftsFilter) -> String {
-        switch filter {
-        case .all: "all"
-        case .logged: "logged"
-        case .never: "never"
-        }
     }
 }
 

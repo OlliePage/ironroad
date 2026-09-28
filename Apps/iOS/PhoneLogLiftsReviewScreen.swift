@@ -15,6 +15,7 @@ import SwiftUI
 /// lift's record page (its `LiftRecordPayload.key`) so a screenshot can
 /// show "Counts towards" with no tap.
 struct PhoneLogLiftsReviewScreen: View {
+    @StateObject private var settings: ConnectionSettings
     @StateObject private var model: PhoneLogLiftsViewModel
     @StateObject private var diaries: PhoneDiaryStore
     @State private var path: [String] = []
@@ -25,6 +26,7 @@ struct PhoneLogLiftsReviewScreen: View {
 
     init() {
         let settings = ConnectionSettings.preview()
+        _settings = StateObject(wrappedValue: settings)
         _model = StateObject(wrappedValue: PhoneLogLiftsViewModel(
             settings: settings, initialPayloads: DiarySamples.reviewLifts(now: Date())))
         _diaries = StateObject(wrappedValue: PhoneDiaryStore(
@@ -47,6 +49,12 @@ struct PhoneLogLiftsReviewScreen: View {
             }
         }
         .preferredColorScheme(.dark)
+        // `PhoneLiftRecordScreen` reads `ConnectionSettings` from the
+        // environment (sh-lift-history's own lift-sessions fetch) — this
+        // harness has no live server, so `loadHistory()` simply fails
+        // closed (`historyFailed`) rather than the screen crashing for
+        // want of an environment object.
+        .environmentObject(settings)
         .onAppear {
             guard path.isEmpty, let pushKey else { return }
             path = [pushKey]

@@ -4,8 +4,7 @@ import SwiftUI
 
 /// Which top-level content the phone's Log tab shows. Ollie: lift logs
 /// belong in the Log tab rather than Skills tab > skill > lifts (plan
-/// sh-log-lifts). Workouts is the default; the switch mirrors
-/// `SkillLiftsFilter`'s filter bar in `PhoneSkillLiftsSection`.
+/// sh-log-lifts). Workouts is the default.
 enum PhoneLogTab: CaseIterable, Hashable {
     case workouts
     case lifts

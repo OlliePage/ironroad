@@ -1,13 +1,6 @@
 import Foundation
 import IronroadCore
 
-/// Which lifts `SkillLiftsPresentation.rows(_:filter:)` keeps.
-public enum SkillLiftsFilter: CaseIterable, Sendable, Equatable, Hashable {
-    case all
-    case logged
-    case never
-}
-
 /// One row of a skill's lifts list, everything already formatted for
 /// display (`design/concepts/records/2026-09-22-1-skill-lifts.png`).
 public struct SkillLiftRow: Identifiable, Equatable, Sendable {
@@ -25,18 +18,59 @@ public struct SkillLiftRow: Identifiable, Equatable, Sendable {
     public let isTried: Bool
 }
 
+/// One run of same-variant sets inside a history entry. `mark` is nil
+/// unless the lift's history spans more than one variant.
+public struct LiftHistoryGroup: Equatable, Sendable {
+    public let mark: String?
+    /// "12.5 kg × 10", one per working set, in the order lifted.
+    public let sets: [String]
+}
+
+/// One workout in a lift's history, newest first.
+public struct LiftHistoryRow: Identifiable, Equatable, Sendable {
+    public let id: String
+    /// "14 Sep 2026"
+    public let dateText: String
+    public let groups: [LiftHistoryGroup]
+}
+
 /// Pure formatting and filtering for the skill lifts list and one lift's
 /// record page, over the payloads `LiftRecords` builds server-side. Plan
 /// 2026-09-27, Task 11.
 public enum SkillLiftsPresentation {
-    public static func rows(_ payload: SkillLiftsPayload, filter: SkillLiftsFilter) -> [SkillLiftRow] {
-        let lifts: [LiftRecordPayload]
-        switch filter {
-        case .all: lifts = payload.lifts
-        case .logged: lifts = payload.lifts.filter { $0.sessions > 0 }
-        case .never: lifts = payload.lifts.filter { $0.sessions == 0 }
+    /// Only lifts already logged: the server still lists never-tried lifts
+    /// for older builds, but browsing new exercises is Hevy's job.
+    public static func loggedLifts(_ payload: SkillLiftsPayload) -> [LiftRecordPayload] {
+        payload.lifts.filter { $0.sessions > 0 }
+    }
+
+    public static func rows(_ payload: SkillLiftsPayload) -> [SkillLiftRow] {
+        loggedLifts(payload).map(row)
+    }
+
+    public static func historyRows(_ payload: LiftSessionsPayload) -> [LiftHistoryRow] {
+        let distinctMarks = Set(payload.sessions.flatMap { $0.sets.map(\.mark) })
+        let showMarks = distinctMarks.count > 1
+        return payload.sessions.map { session in
+            var groups: [(mark: String?, sets: [String])] = []
+            for set in session.sets {
+                let text = LiftRecordCopy.historySet(
+                    kilograms: set.weightKilograms.flatMap { $0 > 0 ? kilograms($0) : nil },
+                    loadKind: set.loadKind,
+                    reps: set.repetitions.flatMap { $0 > 0 ? trimmedDecimal($0) : nil }
+                )
+                if let last = groups.indices.last, groups[last].mark == set.mark {
+                    groups[last].sets.append(text)
+                } else {
+                    groups.append((set.mark, [text]))
+                }
+            }
+            return LiftHistoryRow(
+                id: session.workoutID,
+                dateText: date(session.endedAt),
+                groups: groups.map { LiftHistoryGroup(mark: showMarks ? $0.mark : nil, sets: $0.sets) }
+            )
         }
-        return lifts.map(row)
     }
 
     /// Not `private`: `LogLiftsPresentation` (the Log tab's merged Lifts
@@ -74,14 +108,6 @@ public enum SkillLiftsPresentation {
             pictureTemplateIDs: pictureTemplateIDs,
             isTried: lift.sessions > 0
         )
-    }
-
-    public static func filterLabel(_ filter: SkillLiftsFilter, payload: SkillLiftsPayload) -> String {
-        switch filter {
-        case .all: LiftRecordCopy.filterAll(payload.total)
-        case .logged: LiftRecordCopy.filterLogged(payload.tried)
-        case .never: LiftRecordCopy.filterNever(payload.total - payload.tried)
-        }
     }
 
     /// "112.5 kg", "100 kg": en_GB, at most one decimal.
