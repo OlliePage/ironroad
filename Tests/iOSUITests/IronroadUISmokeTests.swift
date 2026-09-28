@@ -129,7 +129,11 @@ final class IronroadUISmokeTests: XCTestCase {
         let last = element("phone.inventory.slot.27")
         XCTAssertTrue(first.isHittable)
         XCTAssertTrue(last.isHittable)
-        XCTAssertGreaterThan(first.frame.union(last.frame).height,
+        // The bag shares the panel with its Bag | Pets switch (PR #155), so
+        // the switch counts towards the height the inventory fills.
+        let bagTab = button("phone.inventory.tab.bag")
+        XCTAssertLessThan(bagTab.frame.maxY, first.frame.minY)
+        XCTAssertGreaterThan(bagTab.frame.union(last.frame).height,
                              element("phone.shell.overlay").frame.height * 0.65)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "Full inventory"; shot.lifetime = .keepAlways; add(shot)
