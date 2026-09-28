@@ -131,7 +131,7 @@ struct WatchInventoryScreen: View {
             }
         if isClue && movingID == nil {
             // Not draggable yet (it never joins `availableIDs` above). With
-            // no move pending, the slot opens the Notice Board, which
+            // no move pending, the slot opens Challenges, which
             // already has the scroll's full detail, instead of the dead tap
             // a plain "reserved" slot would give it. Gating the
             // `NavigationLink` on `movingID == nil` (rather than a gesture
@@ -142,7 +142,7 @@ struct WatchInventoryScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Slot \(index + 1), \(label)")
-                .accessibilityHint("Open Notice Board")
+                .accessibilityHint("Open Challenges")
                 .accessibilityIdentifier("watch.inventory.slot.\(index)")
         } else if isClue {
             // A move is pending: place the moved item here, the same swap

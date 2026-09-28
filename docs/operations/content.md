@@ -1,6 +1,6 @@
 # Editing the diary content file
 
-The seven achievement diaries — what tasks they hold, what ticks each one, what a tier pays out — no
+The achievement diaries — what tasks they hold, what ticks each one, what a tier pays out — no
 longer live in the app's Swift code. They live in one file in the repository,
 `content/ironroad-content.sqlite`, that you edit directly in DataGrip. Adding a task, retiming a hold,
 adding a whole new diary: all of it is editing rows in that file, then running one check and one publish
@@ -24,8 +24,8 @@ whole number, not "2.5"`).
 
 ## The four tables
 
-- **`diary`** — one row per diary (seven today: Barbell, Dumbbell, Calisthenics, Road, Hills, Water,
-  Mobility). `id` is the short lowercase name used everywhere else (`barbell`, `road`, …); `position` sets
+- **`diary`** — one row per diary (eight today: Barbell, Dumbbell, Calisthenics, Core, Road, Hills,
+  Water, Mobility). `id` is the short lowercase name used everywhere else (`barbell`, `road`, …); `position` sets
   left-to-right order on the phone; `name` and `motto` are what Achievements shows; `icon` picks one of
   the app's built-in pictures (see "What still needs code" for an icon name the app doesn't recognise).
 - **`movement`** — one row per barbell, dumbbell or bodyweight lift a diary task can recognise in a Hevy
@@ -188,8 +188,8 @@ normal pull request:
   task needing a twenty-third kind of rule needs that rule built into the judge first.
 - **A new activity kind.** Today's set is running, walking, hiking, swimming, rowing, paddling, yoga,
   pilates, stretching and mindAndBody; a genuinely new one needs the same kind of work.
-- **A new icon picture.** A diary's `icon` can only name a picture the app already carries (the seven
-  diaries' own icons, plus four spares: star, flame, shield, compass). Typing a name the app doesn't have
+- **A new icon picture.** A diary's `icon` can only name a picture the app already carries (the diaries' own
+  icons, plus four spares: star, flame, shield, compass). Typing a name the app doesn't have
   doesn't break anything — `check` warns about it, and the phone just shows a plain book — but a real new
   picture needs an app update.
 

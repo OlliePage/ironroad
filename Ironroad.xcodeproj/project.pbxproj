@@ -69,6 +69,7 @@
 		23360641F6C7674B2CC84CD0 /* PhoneDiaryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F4429E717C2A9005D5781CB /* PhoneDiaryViews.swift */; };
 		24741C17FF13DE166AC62849 /* WatchHoneycombLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36A97B09CFB21892F94CEC31 /* WatchHoneycombLauncher.swift */; };
 		24ADAF33F0294C9C02A22CD4 /* PhoneNotificationArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22F7C2BD74FB5D97F57A283D /* PhoneNotificationArchive.swift */; };
+		24C291CBD86E73B851F84E28 /* IronroadAchievementsTabTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3468A3B2642CC26FD4F3EBEA /* IronroadAchievementsTabTests.swift */; };
 		25199BB1CFF86F055363AB41 /* StoredWorldCredentialsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90E826ECBE742D022C3E2E07 /* StoredWorldCredentialsTests.swift */; };
 		26357D8BDABA5F826F98A14C /* PhoneEquipmentDiscoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8139AFCBC5F829ABF96ADD40 /* PhoneEquipmentDiscoveryTests.swift */; };
 		266B22F0A10796385CEB34C7 /* PhoneShellLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D0D81DB6D39223B0670326 /* PhoneShellLayoutTests.swift */; };
@@ -614,6 +615,7 @@
 		2F7B55951752DBBDC889E833 /* StoneTwoWaySwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoneTwoWaySwitch.swift; sourceTree = "<group>"; };
 		30282E1DAB4E607454EFEE85 /* IronroadNativeReviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadNativeReviewTests.swift; sourceTree = "<group>"; };
 		3435F24D77110B1EAD342907 /* WatchResourceReadModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchResourceReadModels.swift; sourceTree = "<group>"; };
+		3468A3B2642CC26FD4F3EBEA /* IronroadAchievementsTabTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadAchievementsTabTests.swift; sourceTree = "<group>"; };
 		364343DCB6B46F23A0C7CD32 /* IronroadTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IronroadTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		36A97B09CFB21892F94CEC31 /* WatchHoneycombLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHoneycombLauncher.swift; sourceTree = "<group>"; };
 		372E8CC90552C3ECA8374A25 /* LampSpendPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LampSpendPresentation.swift; sourceTree = "<group>"; };
@@ -1276,6 +1278,7 @@
 			isa = PBXGroup;
 			children = (
 				169513B844C99148B446F133 /* AvatarRuntimeProofUITests.swift */,
+				3468A3B2642CC26FD4F3EBEA /* IronroadAchievementsTabTests.swift */,
 				93B9E6E156EC6B0DCFFAEDDC /* IronroadActivityReceiptAcceptanceTests.swift */,
 				EC5E682F7E5DC9C1431F0A91 /* IronroadDecayWarningAcceptanceTests.swift */,
 				B54A4E06F38D743616B41900 /* IronroadEquipmentDiscoveryUITests.swift */,
@@ -1833,6 +1836,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9798E1B4CE6449C359741F91 /* AvatarRuntimeProofUITests.swift in Sources */,
+				24C291CBD86E73B851F84E28 /* IronroadAchievementsTabTests.swift in Sources */,
 				816667EDEC47C5BB1520E942 /* IronroadActivityReceiptAcceptanceTests.swift in Sources */,
 				7EFA49B7D7211ED36152A394 /* IronroadDecayWarningAcceptanceTests.swift in Sources */,
 				A781CD732DD1D7C61E9FBFAE /* IronroadEquipmentDiscoveryUITests.swift in Sources */,

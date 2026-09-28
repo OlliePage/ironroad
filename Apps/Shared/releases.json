@@ -2,6 +2,15 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-09-28",
+      "label": "Server v20",
+      "notes": [
+        "New: achievement diaries in Challenges tick off tasks from your workouts and Apple Health.",
+        "The Notice Board tab is now called Challenges.",
+        "Achievement diaries are rebalanced, and a new Core diary covers planks, leg raises and L-sits."
+      ]
+    },
+    {
       "date": "2026-09-27",
       "label": "Server v17",
       "notes": [

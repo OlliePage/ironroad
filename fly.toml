@@ -36,6 +36,10 @@ kill_timeout = 300
   # boot a mismatch (review finding 15) where current carries activity rules
   # but this flag is off.
   ACTIVITY_SCORING_ENABLED = "true"
+  # Ollie switched the achievement diaries on on 28 September 2026 (PR #125):
+  # tasks tick from real Hevy and Apple Health activity. Publishing a new list
+  # still needs CONTENT_PUBLISH_API_KEY, which stays unset.
+  DIARIES_ENABLED = "true"
 
 [http_service]
   internal_port = 8080

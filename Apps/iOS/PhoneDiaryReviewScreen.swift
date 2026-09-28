@@ -66,7 +66,7 @@ struct PhoneDiaryReviewScreen: View {
                     PhoneDiaryPageScreen(diary: diary, diaries: diaries, scrollToTaskID: scrollTarget(diary))
                 }
             } else {
-                PhoneAchievementsScreen(diaries: diaries)
+                PhoneAchievementsScreen(diaries: diaries, path: .constant([]))
             }
         }
         .preferredColorScheme(.dark)

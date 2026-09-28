@@ -3729,7 +3729,12 @@
         "ch-lift-art-batch-27",
         "ch-lift-art-batch-26",
         "ch-lift-art-batch-28",
-        "ch-lift-art-approved-integration"
+        "ch-lift-art-approved-integration",
+        "it-diaries-live",
+        "sh-challenges-tab",
+        "sh-achievements-tab-home",
+        "it-diaries-polish",
+        "it-diaries-rebalance"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7400,6 +7405,55 @@
       "updated": "2026-09-27"
     },
     {
+      "id": "it-diaries-live",
+      "area": "items",
+      "title": "Diaries switched on",
+      "status": "merged",
+      "size": "S",
+      "summary": "DIARIES_ENABLED on the live server, so tasks tick from real Hevy and Apple Health activity; proven when a real walk or run ticks a task on the phone.",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [
+        "fly.toml"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "it-diaries-polish",
+      "area": "items",
+      "title": "Diary progress bars and lift marks",
+      "status": "branch",
+      "size": "M",
+      "summary": "Diary list rows show OSRS-style four-segment progress bars; part-done counting tasks name what already counts; lifts in the Log that would advance an unfinished diary task carry a diary mark.",
+      "depends": [
+        "it-diaries",
+        "sh-log-lifts"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/DiaryAdvancementTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/diaries-polish"
+    },
+    {
+      "id": "it-diaries-rebalance",
+      "area": "items",
+      "title": "Diary difficulty rebalance",
+      "status": "merged",
+      "size": "M",
+      "summary": "Every diary task audited against real strength and endurance standards; each tier's hardest task previews the next tier's easiest; a Core diary joins the seven; diaries for Cycling, Conditioning and Prayer are specified.",
+      "depends": [
+        "it-diaries-live"
+      ],
+      "evidence": [
+        "content/ironroad-content.sqlite",
+        "docs/product/2026-09-28-diary-rebalance.md",
+        "https://github.com/OlliePage/ironroad/pull/226"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
       "id": "sh-watch-muscle-memory-tag",
       "area": "shell",
       "title": "Muscle memory tag on the Watch's workout summary",
@@ -7543,6 +7597,36 @@
         "Tests/IronroadAppOrchestrationTests/LogLiftsPresentationTests.swift"
       ],
       "updated": "2026-09-27"
+    },
+    {
+      "id": "sh-challenges-tab",
+      "area": "shell",
+      "title": "Notice Board tab renamed Challenges",
+      "status": "merged",
+      "size": "S",
+      "summary": "The top tab holding the visitor board and the achievement diaries is called Challenges on iPhone and Watch: shorter on small screens, and the word quest stays free for multi-step storylines.",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-achievements-tab-home",
+      "area": "shell",
+      "title": "Achievements tab goes home",
+      "status": "merged",
+      "size": "S",
+      "summary": "Tapping the Achievements tab in Challenges always returns to the diary list; the diary page has no separate back button.",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadAchievementsTabTests.swift"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-3",
