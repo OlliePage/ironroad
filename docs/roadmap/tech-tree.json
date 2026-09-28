@@ -7778,6 +7778,7 @@
         "pr-pause"
       ],
       "evidence": [
+        "Apps/iOS/PhoneCurtainFoldMath.h",
         "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
         "docs/art/pause-curtains/celestial-tapestry.provenance.json",
         "docs/reviews/2026-09-28-pause-curtains.md",
