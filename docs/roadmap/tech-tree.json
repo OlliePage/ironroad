@@ -6747,17 +6747,18 @@
       "id": "sh-activity-receipts",
       "area": "shell",
       "title": "Explained activity receipts and switch-on",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Stage 5: receipts on phone and Watch that name the method and both sources, v6 becomes current, server before phone, the single previewed 19 September correction, then ACTIVITY_SCORING_ENABLED on.",
       "depends": [
         "in-activity-identity"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/ActivityRolloutTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
       "updated": "2026-09-28",
-      "session": "claude/activity-stage5 — stage 5: receipts on phone and Watch, 19 Sep correction, v6 current and switch-on"
+      "branch": "claude/activity-stage5"
     },
     {
       "id": "sh-bag-menu-placement",
