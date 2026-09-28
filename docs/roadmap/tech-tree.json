@@ -1156,7 +1156,7 @@
       "id": "it-collection-log",
       "area": "items",
       "title": "Collection log of items",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Re-briefed 2026-09-22 to match OSRS: the log answers 'what have I obtained?'. Every obtainable item from the catalogue, grouped by where it came from (Workouts, Monsters, Clues, Visitors, Pets), obtained/total per group and overall, a count of how many times each item was found, missing items as dark silhouettes, and a banner when a new item enters the log. Per-lift bests moved to sh-skill-records; strength standards moved to it-achievements.",
       "depends": [
@@ -1165,12 +1165,12 @@
         "it-repeat-drops"
       ],
       "evidence": [
+        "docs/operations/2026-09-28-item-log-review.md",
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "ironroad-app-spec.md#collection-log"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/it-collection-log",
-      "session": "claude/it-collection-log — Resume PR 238: correct obtained-item lifetimes, journey grants and phone cache/reveal isolation"
+      "branch": "claude/it-collection-log"
     },
     {
       "id": "it-pets",
@@ -5416,15 +5416,17 @@
       "id": "nt-diary-celebration",
       "area": "outcomes",
       "title": "Diary celebration and reward light",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Full-screen OSRS-style celebration for diary ticks, tiers and whole diaries with escalating pixel fireworks and haptics, Claim now into the inventory, and a gold-light reveal for every reward container.",
-      "session": "claude/diary-celebration — diary celebration (fireworks, checklist, haptics, claim now) and gold-light reward reveal (Ollie, 28 Sep)",
       "depends": [
         "it-diaries-polish"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/diary-celebration"
     },
     {
       "id": "sh-watch-inventory-grid",
@@ -7290,7 +7292,7 @@
       "id": "qa-ui-suite-green-sep28",
       "area": "quality",
       "title": "iPhone UI suite green again after Challenges tab",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Four iPhone UI tests fail on clean master on 28 Sep 2026: three Roadwarden acceptance tests and one skills-grid layout assertion. Root-cause each (test expectation versus app behaviour) and fix it.",
       "depends": [
@@ -7298,13 +7300,14 @@
       ],
       "evidence": [
         "Apps/iOS/PhoneRoadwardenProof.swift",
+        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
+        "AppsTests/iOS/WorkoutLogDropTests.swift",
         "Tests/iOSUITests/IronroadRoadwardenAcceptanceTests.swift",
         "Tests/iOSUITests/IronroadUISmokeTests.swift",
-        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
-        "AppsTests/iOS/WorkoutLogDropTests.swift"
+        "master df0e81be (PR #236); pre-rule names: simulator, worktree and ~11 GB Scratch/ironroad/uitest-master-failures removed by hand",
+        "teardown 2026-09-28: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/uitest-master-failures"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-skill-grid-align",
@@ -7563,14 +7566,15 @@
       "id": "sh-watch-muscle-memory-tag",
       "area": "shell",
       "title": "Muscle memory tag on the Watch's workout summary",
-      "status": "open",
+      "status": "active",
       "size": "S",
       "summary": "The Watch's skillSplit rows have no muscle-memory tag; the phone got one (sh-muscle-memory-tag). Needs a look at the rendered watch face before fitting a second line/tag onto its tight 13/14pt HStack rows.",
       "depends": [
         "sh-muscle-memory-tag"
       ],
       "evidence": [],
-      "updated": "2026-09-25"
+      "updated": "2026-09-28",
+      "session": "codex/watch-muscle-memory-tag — Add the accepted per-skill muscle-memory label to Watch workout results; native verification pending serial build slot"
     },
     {
       "id": "sh-panel-back-header",
@@ -7803,24 +7807,28 @@
       ],
       "evidence": [
         "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
-        "docs/reviews/2026-09-28-pause-curtains.md"
+        "docs/reviews/2026-09-28-pause-curtains.md",
+        "tools/art/tests/test_curtain_fold_math.py"
       ],
       "updated": "2026-09-28",
       "branch": "Codex/pause-curtains",
-      "session": "Codex/pause-curtains — Build slower cloth folding animation from a nearly flat closed panel; star direction remains provisional"
+      "session": "Codex/pause-curtains — Use owner-selected celestial tapestry and restore readable closed folds and gathering"
     },
     {
       "id": "sh-lift-row-tap",
       "area": "shell",
       "title": "Whole lift row opens the lift",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "In a skill's lifts list and the Log tab's Lifts list, a tap anywhere on a row, including the empty space between the name and the count, opens that lift's page.",
-      "session": "claude/lift-row-tap-area — Make the whole lift row tappable, including the empty middle",
       "depends": [
         "sh-lift-history"
       ],
-      "evidence": [],
+      "evidence": [
+        "Apps/iOS/PhoneSkillLiftsSection.swift",
+        "iPhone build 3296 installed 2026-09-28",
+        "teardown 2026-09-28: freed 2.3 GB; worktree kept (no worktree at that path)"
+      ],
       "updated": "2026-09-28"
     },
     {
