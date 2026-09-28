@@ -1385,17 +1385,18 @@
       "id": "it-movement-table",
       "area": "items",
       "title": "Curated movement table",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "About 200 authored canonical movements; each of Hevy's 451 built-in templates maps to one movement and a variant mark (barbell, dumbbell, machine, Smith); bench press is one slot however performed; custom templates feed attribution and sit outside the log. The strength standards match through the same table. Decision 21.",
       "depends": [
         "it-collection-log-server"
       ],
       "evidence": [
+        "docs/analysis/2026-09-28-canonical-lift-records.md",
         "docs/product/2026-09-06-grill-session-decisions.md#21-the-collection-log-is-a-curated-movement-table"
       ],
       "updated": "2026-09-28",
-      "session": "Codex/canonical-lift-records — Implement owner-approved canonical movement mapping and grouped lift records with equipment variants"
+      "branch": "Codex/canonical-lift-records"
     },
     {
       "id": "it-equipment-ladder",
@@ -7843,12 +7844,13 @@
         "Apps/iOS/PhonePauseCurtain.swift",
         "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
         "docs/art/pause-curtains/celestial-tapestry.provenance.json",
+        "docs/reviews/2026-09-28-pause-curtains-integration.md",
         "docs/reviews/2026-09-28-pause-curtains.md",
         "tools/art/tests/test_curtain_fold_math.py"
       ],
       "updated": "2026-09-28",
       "branch": "Codex/pause-curtains",
-      "session": "Codex/pause-curtains — Integrate approved celestial curtains with current app and verify complete pause lifecycle"
+      "session": "Codex/pause-curtains — Wait for the world to be fully visible before playing a Settings pause curtain"
     },
     {
       "id": "sh-lift-row-tap",
@@ -8275,31 +8277,38 @@
       "id": "it-strength-achievements",
       "area": "items",
       "title": "Five strength standards in Achievements",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
-      "session": "Codex/strength-achievements — Expose the five server-calculated strength standards in the existing achievements surface",
       "depends": [
         "pr-strength-standards",
         "it-diaries"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "docs/operations/2026-09-28-strength-achievements.md"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/strength-achievements"
     },
     {
       "id": "it-loot-casket-art",
       "area": "items",
       "title": "Canonical lit loot casket",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Integrate Ollie's approved 28 Sep canonical loot casket: the open and lidless lit masters become RoadwardenCasketOpenLit and RoadwardenCasketBaseLit, the Roadwarden reveal and the workout's sealed casket show the lit open art, and the old lid and closed art are measured against the new master so the art chat knows what closed-state and separate-lid art is still needed.",
-      "session": "claude/loot-casket-art — integrating the owner-approved canonical lit loot casket (AD record, image sets, reveal wiring, lid mismatch evidence)",
       "depends": [
         "nt-reward-reveal",
         "it-roadwarden-native-acceptance"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "design/items/approved/loot-casket-v1/manifest.json",
+        "design/reviews/2026-09-28-loot-casket/README.md",
+        "docs/art/2026-09-28-loot-casket-closed-and-lid-brief.md",
+        "native simulator captures 28 Sep: reveal, Reduce Motion, sealed drop; iOS and Watch compile gates pass; art validator passes; device acceptance and closed/lid art outstanding"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/loot-casket-art"
     },
     {
       "id": "sh-lift-badges-removed",
@@ -8316,6 +8325,23 @@
       ],
       "updated": "2026-09-28",
       "branch": "claude/remove-lift-badges"
+    },
+    {
+      "id": "pl-ssd-1tb-paths",
+      "area": "platform",
+      "title": "1 TB SSD path compliance",
+      "status": "branch",
+      "size": "S",
+      "summary": "Point active tools, storage guards, tests and instructions at the replacement 1TB_SSD_Storage volume (UUID F4A058E2) after the 2 TB drive was retired on 25 September 2026.",
+      "depends": [
+        "pl-ssd-mount-rename"
+      ],
+      "evidence": [
+        "tools/roadmap/storage.py"
+      ],
+      "updated": "2026-09-28",
+      "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
+      "branch": "claude/ssd-1tb-paths"
     }
   ],
   "branches": [
