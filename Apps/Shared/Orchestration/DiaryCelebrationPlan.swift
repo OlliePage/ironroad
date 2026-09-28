@@ -191,7 +191,14 @@ public enum DiaryCelebrationPlan {
     private static func taskPages(for notices: [DiaryNoticePayload], book: DiariesPayload, workoutName: String)
     -> [DiaryCelebrationPage] {
         guard !notices.isEmpty else { return [] }
-        let allRows = notices.map { notice in row(for: notice, book: book, state: .upcoming) }
+        // The book is the state after the whole visit, so each row's count
+        // takes off the ticks of the same tier still to come after it:
+        // "4 of 6", then "5 of 6", never "5 of 6" twice.
+        let allRows = notices.indices.map { index in
+            let notice = notices[index]
+            let laterTicks = notices[(index + 1)...].filter { $0.diary == notice.diary && $0.tier == notice.tier }.count
+            return row(for: notice, book: book, state: .upcoming, laterTicks: laterTicks)
+        }
 
         if notices.count > 3 {
             // ">3 tasks collapse into one card ... a long list scrolls
@@ -226,11 +233,11 @@ public enum DiaryCelebrationPlan {
         }
     }
 
-    private static func row(for notice: DiaryNoticePayload, book: DiariesPayload, state: DiaryCelebrationChecklistRow.State)
-    -> DiaryCelebrationChecklistRow {
+    private static func row(for notice: DiaryNoticePayload, book: DiariesPayload, state: DiaryCelebrationChecklistRow.State,
+                            laterTicks: Int) -> DiaryCelebrationChecklistRow {
         let diaryName = book.diaries.first { $0.id == notice.diary }?.name ?? notice.diary.rawValue.capitalized
         let taskText = task(id: notice.taskID, in: book)?.text ?? notice.message
-        let progress = progressLine(diary: notice.diary, tier: notice.tier, book: book)
+        let progress = progressLine(diary: notice.diary, tier: notice.tier, book: book, laterTicks: laterTicks)
         return .init(id: notice.taskID, diaryName: diaryName, tier: notice.tier, taskText: taskText,
                      state: state, progressLine: progress)
     }
@@ -294,12 +301,13 @@ public enum DiaryCelebrationPlan {
         return highestTierByDiary[id] == notice.tier
     }
 
-    private static func progressLine(diary id: DiaryID, tier: DiaryTier, book: DiariesPayload) -> String {
+    private static func progressLine(diary id: DiaryID, tier: DiaryTier, book: DiariesPayload, laterTicks: Int) -> String {
         guard let diary = book.diaries.first(where: { $0.id == id }),
               let tierPayload = diary.tiers.first(where: { $0.tier == tier }) else {
             return ""
         }
         let lampName = tierPayload.reward.items.first?.name ?? "reward"
-        return DiaryCopy.checklistRowProgress(tier: tierPayload, lampName: lampName)
+        return DiaryCopy.checklistRowProgress(tier: tier, completed: max(0, tierPayload.completedCount - laterTicks),
+                                              total: tierPayload.taskCount, lampName: lampName)
     }
 }

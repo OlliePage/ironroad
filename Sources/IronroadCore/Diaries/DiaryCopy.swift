@@ -86,9 +86,14 @@ public enum DiaryCopy {
     /// complete" once the tier has nothing left. `lampName` is the tier's
     /// first reward item; falls back to "reward" if the catalogue has none.
     public static func checklistRowProgress(tier: DiaryTierPayload, lampName: String) -> String {
-        guard !tier.isComplete else { return "\(tierName(tier.tier)) tier complete" }
-        let remaining = tier.taskCount - tier.completedCount
-        return "\(tier.completedCount) of \(tier.taskCount) \(tierName(tier.tier).lowercased()) · \(remaining) more for the \(lampName)"
+        checklistRowProgress(tier: tier.tier, completed: tier.completedCount, total: tier.taskCount, lampName: lampName)
+    }
+
+    /// The same line for an explicit count, so a session's earlier rows can
+    /// say how the tier stood at their own tick.
+    public static func checklistRowProgress(tier: DiaryTier, completed: Int, total: Int, lampName: String) -> String {
+        guard completed < total else { return "\(tierName(tier)) tier complete" }
+        return "\(completed) of \(total) \(tierName(tier).lowercased()) · \(total - completed) more for the \(lampName)"
     }
 
     public static func sessionSummary(count: Int) -> String { "\(count) tasks ticked this visit" }

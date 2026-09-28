@@ -71,6 +71,22 @@ struct DiaryCelebrationPlanTests {
         #expect(last.summaryLine == "3 tasks ticked this visit")
     }
 
+    @Test("Each session row's progress line counts the tier as of that row's own tick, not the whole visit")
+    func sessionProgressLinesCountAtEachTick() {
+        // Four of six medium tasks were already ticked before the visit;
+        // the visit ticks m4 and m5, so the book now says five of six.
+        let tasks = (1...6).map { Self.task(id: "m\($0)", completedAt: $0 <= 5 ? Date() : nil) }
+        let book = DiariesPayload(catalogueVersion: 1, evidenceSince: nil,
+                                  diaries: [Self.diary(tiers: [Self.tier(.medium, tasks: tasks)])], notices: [])
+        let notices = ["m4", "m5"].map { Self.notice(taskID: $0, diary: "barbell", tier: .medium) }
+        let pages = DiaryCelebrationPlan.pages(notices: notices, book: book)
+        guard case .task(let page) = pages.last else { Issue.record("expected a task page"); return }
+        #expect(page.rows.map(\.progressLine) == [
+            "4 of 6 medium · 2 more for the Standard Lamp",
+            "5 of 6 medium · 1 more for the Standard Lamp"
+        ])
+    }
+
     @Test("More than three task notices collapse into one already-ticked page")
     func collapsedSession() {
         let tasks = (1...4).map { Self.task(id: "t\($0)") }
