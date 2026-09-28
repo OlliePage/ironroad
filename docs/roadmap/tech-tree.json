@@ -7319,6 +7319,20 @@
       "updated": "2026-09-28"
     },
     {
+      "id": "qa-xcode27-test-compile",
+      "area": "quality",
+      "title": "Test suite compiles on Xcode 27",
+      "status": "active",
+      "size": "S",
+      "summary": "Xcode 27.0 (Swift 6.4) auto-installed on the M5 Mac on 28 Sep. Persistence tests written since 24 Sep again return non-Sendable GRDB Rows from async reads; move them to SQLiteTestRowSnapshot so ./scripts/test.sh compiles and passes on the new toolchain. No behaviour change.",
+      "session": "claude/gracious-bun-c4be3d — Make every SwiftPM test target compile under Xcode 27 / Swift 6.4 on the M5 Mac",
+      "depends": [
+        "qa-test-row-sendable"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
