@@ -170,6 +170,31 @@ struct PhoneSkillLiftsSection: View {
     }
 }
 
+/// The diary mark itself (it-diaries-polish task 3, owner request 28 Sep
+/// 2026): the Challenges tab's own icon, miniaturised, on a lift where
+/// training it would tick or advance an unfinished, non-struck diary task
+/// — Hades' Fated List treatment, so the link to Challenges is obvious at a
+/// glance. The exact asset `ShellDestination.quests.navigationAssetName`
+/// ("NavQuests") draws on the tab bar, pixel-crisp the same way
+/// (`PhoneNavigationIcon`, `PhoneRootScreen.swift`). Shared by the Log
+/// tab's Lifts-list row and a lift record's "Counts towards" heading.
+struct DiaryMarkIcon: View {
+    var size: CGFloat = 17
+    let identifier: String
+
+    var body: some View {
+        Image(ShellDestination.quests.navigationAssetName)
+            .resizable()
+            .renderingMode(.original)
+            .interpolation(.none)
+            .antialiased(false)
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityLabel(DiaryCopy.diaryMarkAccessibilityLabel)
+            .accessibilityIdentifier(identifier)
+    }
+}
+
 /// One lift row's content — picture, name, its equipment marks and best
 /// text, and the lifetime count on the right — shared between a skill's own
 /// lifts list (`PhoneSkillLiftsSection`, above) and the Log tab's merged
@@ -199,11 +224,7 @@ struct PhoneLiftRowContent: View {
                         .foregroundStyle(IronroadStyle.cream)
                         .lineLimit(1)
                     if diaryMark {
-                        Image(systemName: "scroll.fill")
-                            .font(.system(size: 11))
-                            .foregroundStyle(IronroadStyle.figure)
-                            .accessibilityLabel(DiaryCopy.diaryMarkAccessibilityLabel)
-                            .accessibilityIdentifier("phone.log.lifts.lift.diary-mark")
+                        DiaryMarkIcon(identifier: "phone.log.lifts.lift.diary-mark")
                     }
                 }
                 if let subtitle {

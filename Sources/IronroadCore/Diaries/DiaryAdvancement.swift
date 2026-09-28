@@ -50,11 +50,12 @@ extension DiaryRequirement {
     }
 
     /// True only for `.distinctLifts`: the one requirement kind whose
-    /// advancing set excludes a library template already counted towards
-    /// it (`DiaryProgress.countedIdentities`). Every other matcher-kind
-    /// requirement has no such exclusion — a fresh set always moves its own
-    /// number (a new best ratio, a longer hold), so a lift already trained
-    /// still marks while the task stays open.
+    /// advancing set excludes every library template of a lift already
+    /// counted towards it (`DiaryProgress.countedIdentities`, lift keys —
+    /// owner decision, 28 Sep 2026), not merely the one template trained.
+    /// Every other matcher-kind requirement has no such exclusion — a fresh
+    /// set always moves its own number (a new best ratio, a longer hold),
+    /// so a lift already trained still marks while the task stays open.
     var advancementExcludesCountedTemplates: Bool {
         if case .distinctLifts = self { return true }
         return false
@@ -89,7 +90,15 @@ public enum DiaryAdvancement {
                     $0.matches(title: template.title, type: template.type,
                                primaryMuscleGroup: template.primaryMuscleGroup, isCustom: template.isCustom)
                 }) else { continue }
-                if excludesCounted, alreadyCounted.contains(template.id.lowercased()) { continue }
+                // Excludes the WHOLE lift a counted template belongs to
+                // (its `LiftMovement` key), not just that one template id —
+                // an untrained sibling variant of an already-counted lift
+                // (a barbell version once the dumbbell one is logged) must
+                // not still promise it would advance the task.
+                if excludesCounted,
+                   alreadyCounted.contains(LiftMovement.parse(title: template.title, templateType: template.type).key) {
+                    continue
+                }
                 ids.insert(template.id)
             }
             guard !ids.isEmpty else { continue }

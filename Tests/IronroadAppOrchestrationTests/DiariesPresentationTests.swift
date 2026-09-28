@@ -46,17 +46,24 @@ struct DiariesPresentationTests {
             Self.tier(.hard, tasks: [Self.task(id: "h1"), Self.task(id: "h2")]),
         ])
         let row = DiariesPresentation.listRow(payload)
-        #expect(row.markers.map(\.id) == DiaryTier.allCases)
+        // Elite has no tasks defined at all for this diary, so it gets no
+        // marker (review finding 8) — three markers, not four.
+        #expect(row.markers.map(\.id) == [.easy, .medium, .hard])
         #expect(row.markers[0].kind == .done)
         #expect(row.markers[0].label == "Easy")
         #expect(row.markers[1].kind == .partial)
         #expect(row.markers[1].label == "Medium 1/5")
         #expect(row.markers[2].kind == .notStarted)
         #expect(row.markers[2].label == "Hard")
-        // Elite has no tasks defined at all for this diary; still not started,
-        // and still labelled, so a reader can tell every marker apart.
-        #expect(row.markers[3].kind == .notStarted)
-        #expect(row.markers[3].label == "Elite")
+    }
+
+    @Test("A diary missing a tier renders only its real tiers, not a segment that can never fill")
+    func missingTierRendersNoMarker() {
+        let row = DiariesPresentation.listRow(Self.diary(tiers: [
+            Self.tier(.easy, tasks: [Self.task(id: "e1", completedAt: Date(), evidence: "done")]),
+        ]))
+        #expect(row.markers.map(\.id) == [.easy])
+        #expect(row.accessibilityLabel == "Barbell, 1 of 1 tasks; Easy complete")
     }
 
     // MARK: - OSRS-style bar segments (it-diaries-polish)
@@ -75,7 +82,6 @@ struct DiariesPresentationTests {
         #expect(row.markers[0].fillFraction == 1)
         #expect(row.markers[1].fillFraction == 0.2)
         #expect(row.markers[2].fillFraction == 0)
-        #expect(row.markers[3].fillFraction == 0) // Elite: no tasks defined at all
     }
 
     @Test("A row's fraction text is compact 'done/total'; the row and its count turn complete only when every tier is done")
@@ -102,21 +108,22 @@ struct DiariesPresentationTests {
                 Self.task(id: "m2"), Self.task(id: "m3"),
             ]),
             Self.tier(.hard, tasks: [Self.task(id: "h1")]),
+            Self.tier(.elite, tasks: [Self.task(id: "x1")]),
         ])
         let row = DiariesPresentation.listRow(payload)
         #expect(row.accessibilityLabel ==
-            "Barbell, 2 of 5 tasks; Easy complete, Medium 1 of 3, Hard not started, Elite not started")
+            "Barbell, 2 of 6 tasks; Easy complete, Medium 1 of 3, Hard not started, Elite not started")
     }
 
     // MARK: - Counted items (it-diaries-polish task 2)
 
-    @Test("An open counting task with a counted list shows 'Counted: …' in the same record wording as evidence")
+    @Test("An open counting task with a counted list shows 'Counted: …' naming each lift once, not each equipment template")
     func countedLineShowsOnOpenCountingTask() {
         let row = DiariesPresentation.taskRow(Self.task(
             id: "t4", progress: DiaryProgressPayload(fraction: 0.6, text: "3 of 5 lifts",
-                counted: ["Bench Press (Barbell)", "Deadlift (Barbell)", "Bent Over Row (Barbell)"])
+                counted: ["Bench Press", "Deadlift", "Bent Over Row"])
         ))
-        #expect(row.countedLine == "Counted: Bench Press (Barbell), Deadlift (Barbell), Bent Over Row (Barbell)")
+        #expect(row.countedLine == "Counted: Bench Press, Deadlift, Bent Over Row")
     }
 
     @Test("No counted line when the progress carries no counted list")

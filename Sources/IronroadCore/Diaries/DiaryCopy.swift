@@ -93,6 +93,10 @@ public enum DiaryCopy {
         "Counted: \(names.joined(separator: ", "))"
     }
 
+    /// The overflow note `DiaryBook.cappedCounted` appends once a counted
+    /// list passes its cap: "and 3 more".
+    public static func andMoreNote(_ count: Int) -> String { "and \(count) more" }
+
     /// The heading above a lift's "Counts towards" list on its record page.
     public static let countsTowardsHeading = "Counts towards"
 
@@ -167,8 +171,9 @@ public enum DiaryCopy {
             "2 of 3 logged", "best 4.94 km of 5 km", "best 25:30 of 25:00", "longest 3.2 km of 5 km",
             "best 45 of 60 minutes", "best 320 m of 1,345 m", "30 km of 100 km", "2.5 of 10 hours",
             "620 m of 978 m", "best 2,100 m of 3,064 m inside 24 hours", "best 2 of 3 weeks in a row",
-            countedLine(["Bench Press (Barbell)", "Deadlift (Barbell)", "Bent Over Row (Barbell)"]),
+            countedLine(["Bench Press", "Deadlift", "Bent Over Row"]),
             countedLine(["Swim", "Row"]),
+            andMoreNote(3),
             tierPhrase(.easy, isComplete: true, completed: 5, total: 5),
             tierPhrase(.medium, isComplete: false, completed: 3, total: 5),
             tierPhrase(.hard, isComplete: false, completed: 0, total: 6),

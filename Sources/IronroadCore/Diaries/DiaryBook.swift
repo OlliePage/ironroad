@@ -201,7 +201,7 @@ public enum DiaryBook {
 
     static func cappedCounted(_ names: [String]?) -> [String]? {
         guard let names, names.count > maximumCountedNames else { return names }
-        return Array(names.prefix(maximumCountedNames)) + ["and \(names.count - maximumCountedNames) more"]
+        return Array(names.prefix(maximumCountedNames)) + [DiaryCopy.andMoreNote(names.count - maximumCountedNames)]
     }
 
     /// The most recently struck evidence per task, ties broken arbitrarily —

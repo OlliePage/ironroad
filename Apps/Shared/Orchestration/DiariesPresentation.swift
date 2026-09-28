@@ -201,7 +201,13 @@ public enum DiariesPresentation {
     }
 
     public static func listRow(_ diary: DiaryPayload) -> DiaryListRow {
-        let markers = DiaryTier.allCases.map { marker(diary, $0) }
+        // Only the tiers this diary actually defines: a tier the catalogue
+        // gives no tasks at all (`DiaryBook.payload` never emits one) would
+        // otherwise draw a segment that can never fill and a "not started"
+        // VoiceOver clause for a tier that does not exist (review finding
+        // 8). Every one of the 8 live diaries defines all four today; this
+        // only guards the content checker's allowance for fewer.
+        let markers = DiaryTier.allCases.compactMap { tier in marker(diary, tier) }
         let isComplete = diary.taskCount > 0 && diary.completedCount == diary.taskCount
         let tierPhrases = markers.map {
             DiaryCopy.tierPhrase($0.id, isComplete: $0.kind == .done, completed: $0.completedCount, total: $0.taskCount)
@@ -216,11 +222,11 @@ public enum DiariesPresentation {
         )
     }
 
-    private static func marker(_ diary: DiaryPayload, _ tier: DiaryTier) -> DiaryTierMarker {
+    /// Nil when `diary` defines no tasks at all for `tier` — the tier does
+    /// not exist for this diary, rather than reading as an untouched one.
+    private static func marker(_ diary: DiaryPayload, _ tier: DiaryTier) -> DiaryTierMarker? {
+        guard let tierPayload = diary.tiers.first(where: { $0.tier == tier }) else { return nil }
         let name = DiaryCopy.tierName(tier)
-        guard let tierPayload = diary.tiers.first(where: { $0.tier == tier }) else {
-            return DiaryTierMarker(id: tier, kind: .notStarted, label: name, completedCount: 0, taskCount: 0)
-        }
         if tierPayload.isComplete {
             return DiaryTierMarker(id: tier, kind: .done, label: name,
                                    completedCount: tierPayload.completedCount, taskCount: tierPayload.taskCount)

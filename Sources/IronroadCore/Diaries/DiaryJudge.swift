@@ -40,13 +40,16 @@ public struct DiaryProgress: Sendable, Equatable {
     public let text: String
     /// For a requirement whose progress counts distinct things (different
     /// lifts, different activity kinds): the record-tier name of each thing
-    /// counted so far, in the order it was first seen. Nil for every other
-    /// requirement kind (it-diaries-polish, task 2).
+    /// counted so far, in the order it was first seen. A lift names its
+    /// whole lift row (`LiftMovement.name`, e.g. "Squat"), not the specific
+    /// equipment template that ticked it — owner decision, 28 Sep 2026: two
+    /// equipment versions of one lift are one lift, not two. Nil for every
+    /// other requirement kind (it-diaries-polish, task 2).
     public let counted: [String]?
-    /// `counted`'s own lowercased identity keys (a lift's template id, or
-    /// its title when no template id is known) — never serialised to the
-    /// wire payload, read only by `DiaryAdvancement` to exclude a lift
-    /// already counted from a counting task's advancing template set.
+    /// `counted`'s own identity keys — for a distinct-lifts count, each
+    /// counted lift's `LiftMovement.key`; never serialised to the wire
+    /// payload, read only by `DiaryAdvancement` to exclude every template
+    /// of an already-counted lift from a counting task's advancing set.
     let countedIdentities: Set<String>?
 
     public init(fraction: Double, text: String, counted: [String]? = nil, countedIdentities: Set<String>? = nil) {
@@ -273,9 +276,16 @@ private struct Context {
         var seen = Set<String>()
         var countedNames: [String] = []
         for set in sets where matcher.matches(set) {
-            let identity = (set.templateID ?? set.title).lowercased()
-            if seen.insert(identity).inserted {
-                countedNames.append(set.title)
+            // Owner decision, 28 Sep 2026: "different lifts" counts distinct
+            // LIFTS as the Lifts list groups them (`LiftMovement.parse`, the
+            // same key `LiftRecords`/`LiftAggregation` fold equipment
+            // variants under) — "Squat (Barbell)" and "Squat (Dumbbell)" are
+            // one lift, not two. `countedIdentities` below carries this same
+            // key, read by `DiaryAdvancement` so a library template of an
+            // already-counted lift never marks a Lifts-list row.
+            let movement = LiftMovement.parse(title: set.title, templateType: set.templateType)
+            if seen.insert(movement.key).inserted {
+                countedNames.append(movement.name)
             }
             if seen.count >= count {
                 return (completion(set, "\(count) different lifts"), nil)

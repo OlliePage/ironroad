@@ -315,6 +315,27 @@ struct SQLiteDiaryStoreTests {
         #expect(task(payload, "test.easy.lift-a")?.advancingTemplateIDs == nil)
     }
 
+    @Test("A struck task's advancingTemplateIDs is nil through the real store, even though it now reads as open")
+    func advancingTemplateIDsNilWhileStruck() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
+
+        // Ticked, then struck: the task reads as open again, and its own
+        // matcher ("press") still matches the cached library template — the
+        // struck exclusion, not completion, must be what keeps it from
+        // marking (review finding 3, PR #227: proving `DiaryBook.payload`'s
+        // real struck-task set, not a directly-passed one).
+        _ = try await store.diaries(at: now, for: .owner)
+        let struckPayload = try await store.strike(taskID: "test.easy.lift-a", at: now, for: .owner)
+        let struckTask = task(struckPayload, "test.easy.lift-a")
+
+        #expect(struckTask?.completedAt == nil)
+        #expect(struckTask?.strike != nil)
+        #expect(struckTask?.advancingTemplateIDs == nil)
+    }
+
     @Test("A soft-deleted workout drops out of evidence: the next read shows the task it ticked as unticked")
     func deletedWorkoutUnticks() async throws {
         let database = try IronroadDatabase.inMemory()

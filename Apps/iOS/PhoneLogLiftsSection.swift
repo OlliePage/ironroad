@@ -123,6 +123,34 @@ final class PhoneLogLiftsViewModel: ObservableObject {
     }
 }
 
+/// Observes `diaries` (when present) so a `@Published var book` change
+/// redraws whatever `content` reads from it — an optional `PhoneDiaryStore`
+/// itself cannot be held behind `@ObservedObject` (SwiftUI requires the
+/// wrapped type, not `Optional<Wrapped>`, to conform to `ObservableObject`),
+/// so this is the one place that unwraps it into a genuinely reactive
+/// child. Review finding 2, PR #227: without this, a view merely holding
+/// `var diaries: PhoneDiaryStore?` never redraws when the book changes —
+/// the diary mark and "Counts towards" both need it, live, in
+/// `PhoneLogLiftsSection` and `PhoneLiftRecordScreen`.
+struct DiaryBookObserving<Content: View>: View {
+    var diaries: PhoneDiaryStore?
+    @ViewBuilder var content: (DiariesPayload?) -> Content
+
+    var body: some View {
+        if let diaries {
+            Observed(diaries: diaries, content: content)
+        } else {
+            content(nil)
+        }
+    }
+
+    private struct Observed: View {
+        @ObservedObject var diaries: PhoneDiaryStore
+        @ViewBuilder var content: (DiariesPayload?) -> Content
+        var body: some View { content(diaries.book) }
+    }
+}
+
 /// The Log tab's "Lifts" content: every lift the player has done across
 /// every lifting skill, most-done first, with a name search
 /// (`design/concepts/records/2026-09-22-1-skill-lifts.png` is the row look
@@ -145,7 +173,7 @@ struct PhoneLogLiftsSection: View {
             }
 
             if model.hasLoadedOnce {
-                loadedContent
+                DiaryBookObserving(diaries: diaries) { book in loadedContent(book: book) }
             } else if model.isLoading {
                 loadingPanel
             } else if let errorMessage = model.errorMessage {
@@ -162,6 +190,12 @@ struct PhoneLogLiftsSection: View {
         )
         .accessibilityIdentifier("phone.log.lifts")
         .task { await model.loadIfNeeded() }
+        // Loads the diary book — cache first, then live
+        // (`PhoneDiaryStore.refresh()`) — the moment the Lifts view
+        // appears, not only once Challenges has been opened first (review
+        // finding 2, PR #227): a cold launch shows yesterday's marks at
+        // once and today's soon after.
+        .task { await diaries?.refresh() }
     }
 
     private var mergedLifts: [LiftRecordPayload] {
@@ -169,7 +203,7 @@ struct PhoneLogLiftsSection: View {
     }
 
     @ViewBuilder
-    private var loadedContent: some View {
+    private func loadedContent(book: DiariesPayload?) -> some View {
         header(count: mergedLifts.count)
         searchField
 
@@ -185,7 +219,7 @@ struct PhoneLogLiftsSection: View {
                 .foregroundStyle(IronroadStyle.muted)
                 .padding(.vertical, 6)
         } else {
-            let rows = LogLiftsPresentation.rows(mergedLifts, query: query, diaries: diaries?.book)
+            let rows = LogLiftsPresentation.rows(mergedLifts, query: query, diaries: book)
             if rows.isEmpty {
                 Text(LiftRecordCopy.logLiftsNoMatch(query.trimmingCharacters(in: .whitespacesAndNewlines)))
                     .font(.system(size: 12, weight: .medium))

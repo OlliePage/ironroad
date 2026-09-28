@@ -186,11 +186,35 @@ struct LogLiftsPresentationTests {
         #expect(rows.first?.isDiaryMarked == false)
     }
 
-    @Test("A completed or struck task's nil advancing set marks nothing for it")
-    func noMarkWhenTaskHasNoAdvancingSet() {
-        let lifts = [Self.liftWithVariants(key: "bench press", variants: [Self.variant("t-bench-bb")])]
-        let book = Self.book(advancing: nil)
-        let rows = LogLiftsPresentation.rows(lifts, query: "", diaries: book)
-        #expect(rows.first?.isDiaryMarked == false)
+    // Whether a task is finished or struck is decided server-side
+    // (`DiaryAdvancement`, `SQLiteDiaryStoreTests`) and reaches the phone as
+    // a nil `advancingTemplateIDs`; this only proves the presentation layer
+    // reads that signal. The book carries a second, genuinely open task
+    // naming a different lift's template, so a bug that stopped reading
+    // `advancingTemplateIDs` at all (not only one that happened to leave
+    // the whole book empty) fails this: Squat would then wrongly go
+    // unmarked too, or Bench Press would wrongly mark.
+    @Test("A completed or struck task's nil advancing set marks nothing for it, beside a task that does mark")
+    func noMarkWhenTaskHasNoAdvancingSetAmongOthers() {
+        let benchPress = Self.liftWithVariants(key: "bench press", variants: [Self.variant("t-bench-bb")])
+        let squat = Self.liftWithVariants(key: "squat", variants: [Self.variant("t-squat-bb")])
+        let book = Self.twoTaskBook(firstAdvancing: nil, secondAdvancing: ["t-squat-bb"])
+        let rows = LogLiftsPresentation.rows([benchPress, squat], query: "", diaries: book)
+        #expect(rows.first { $0.id == "bench press" }?.isDiaryMarked == false)
+        #expect(rows.first { $0.id == "squat" }?.isDiaryMarked == true)
+    }
+
+    private static func twoTaskBook(firstAdvancing: [String]?, secondAdvancing: [String]?) -> DiariesPayload {
+        let first = DiaryTaskPayload(id: "t1", text: "Log a working set of the barbell bench press.", detail: nil,
+                                     completedAt: nil, evidence: nil, progress: nil, strike: nil,
+                                     advancingTemplateIDs: firstAdvancing)
+        let second = DiaryTaskPayload(id: "t2", text: "Squat your body mass for five repetitions.", detail: nil,
+                                      completedAt: nil, evidence: nil, progress: nil, strike: nil,
+                                      advancingTemplateIDs: secondAdvancing)
+        let tier = DiaryTierPayload(tier: .easy, name: "Easy", tasks: [first, second], completedCount: 0, taskCount: 2,
+                                    reward: DiaryRewardPayload(items: [], claimable: false, claimedAt: nil))
+        let diary = DiaryPayload(id: "barbell", name: "Barbell", motto: "Iron sharpens iron.", icon: "barbell",
+                                 tiers: [tier])
+        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [diary], notices: [])
     }
 }

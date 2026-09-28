@@ -73,21 +73,22 @@ final class IronroadDiariesPolishTests: XCTestCase {
     }
 
     /// Tapping through to a marked lift's record page shows "Counts
-    /// towards": the diary, tier and task text it would advance.
+    /// towards": the diary, tier and task text it would advance. Bench
+    /// Press: still open threshold tasks at higher tiers advance it
+    /// unrelated to the lift-key counting fix (28 Sep 2026), so it stays a
+    /// reliably-marked lift in the review sample.
     func testMarkedLiftShowsACountsTowardsList() {
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-diaries-review-lifts"]
-        app.launchEnvironment = ["IRONROAD_LIFTS_REVIEW_PUSH_KEY": "bulgarian split squat"]
+        app.launchEnvironment = ["IRONROAD_LIFTS_REVIEW_PUSH_KEY": "bench press"]
         app.launch()
 
-        let countsTowards = app.descendants(matching: .any)["phone.lift.bulgarian split squat.counts-towards"]
+        let countsTowards = app.descendants(matching: .any)["phone.lift.bench press.counts-towards"]
         XCTAssertTrue(countsTowards.waitForExistence(timeout: 10),
                       "pushing straight to the marked lift should show its Counts towards list")
 
-        let row = app.descendants(matching: .any)[
-            "phone.lift.bulgarian split squat.counts-towards.dumbbell.medium.four-one-side"
-        ]
+        let row = app.descendants(matching: .any)["phone.lift.bench press.counts-towards.barbell.hard.bench-150pc"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the advancing task's own row should be in the list")
-        XCTAssertTrue(row.label.contains("Dumbbell"), "the row should name the diary: \(row.label)")
+        XCTAssertTrue(row.label.contains("Barbell"), "the row should name the diary: \(row.label)")
     }
 }

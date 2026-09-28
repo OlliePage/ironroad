@@ -14,10 +14,7 @@ struct PhoneLiftRecordScreen: View {
     /// card then simply does not show (it-diaries-polish task 3).
     var diaries: PhoneDiaryStore?
 
-    private var countsTowards: [DiaryCountsTowardsRow] {
-        DiaryCountsTowardsPresentation.rows(
-            diaries?.book, variantTemplateIDs: Set(record.variants.map(\.templateID)))
-    }
+    private var variantTemplateIDs: Set<String> { Set(record.variants.map(\.templateID)) }
 
     var body: some View {
         ZStack {
@@ -31,8 +28,15 @@ struct PhoneLiftRecordScreen: View {
                         bestTile
                         volumeTile
                     }
-                    if !countsTowards.isEmpty {
-                        countsTowardsCard
+                    // Observes the store live (review finding 2, PR #227):
+                    // if the task this card names finishes or is struck
+                    // while this screen is open, the card disappears on its
+                    // own next refresh rather than staying stale.
+                    DiaryBookObserving(diaries: diaries) { book in
+                        let rows = DiaryCountsTowardsPresentation.rows(book, variantTemplateIDs: variantTemplateIDs)
+                        if !rows.isEmpty {
+                            countsTowardsCard(rows)
+                        }
                     }
                     if !record.milestones.isEmpty {
                         milestonesCard
@@ -50,6 +54,7 @@ struct PhoneLiftRecordScreen: View {
         .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .accessibilityIdentifier("phone.lift.\(record.key).record")
+        .task { await diaries?.refresh() }
     }
 
     private var hero: some View {
@@ -220,14 +225,17 @@ struct PhoneLiftRecordScreen: View {
     /// non-struck task this lift's equipment variants would tick or advance
     /// (owner decision, 28 Sep 2026) — the same list a Lifts-list scroll
     /// mark promises.
-    private var countsTowardsCard: some View {
+    private func countsTowardsCard(_ rows: [DiaryCountsTowardsRow]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(DiaryCopy.countsTowardsHeading)
-                .font(.system(size: 10, weight: .heavy))
-                .tracking(0.5)
-                .foregroundStyle(IronroadStyle.header)
+            HStack(spacing: 6) {
+                DiaryMarkIcon(size: 16, identifier: "phone.lift.\(record.key).counts-towards.icon")
+                Text(DiaryCopy.countsTowardsHeading)
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(0.5)
+                    .foregroundStyle(IronroadStyle.header)
+            }
 
-            ForEach(countsTowards) { row in
+            ForEach(rows) { row in
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(row.diaryName) · \(row.tierName)")
                         .font(.system(size: 9, weight: .heavy))

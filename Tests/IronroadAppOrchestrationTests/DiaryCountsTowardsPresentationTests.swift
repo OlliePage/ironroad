@@ -37,10 +37,20 @@ struct DiaryCountsTowardsPresentationTests {
         #expect(DiaryCountsTowardsPresentation.rows(book, variantTemplateIDs: ["t-bench-bb"]).isEmpty)
     }
 
-    @Test("A finished or struck task (nil advancing set) never appears")
-    func nilAdvancingSetIsExcluded() {
-        let book = Self.book([Self.task(id: "t1", text: "Log a working set of the barbell bench press.", advancing: nil)])
-        #expect(DiaryCountsTowardsPresentation.rows(book, variantTemplateIDs: ["t-bench-bb"]).isEmpty)
+    // Whether a task is finished or struck is decided server-side
+    // (`DiaryAdvancement`, `SQLiteDiaryStoreTests`) and reaches the phone as
+    // a nil `advancingTemplateIDs`; this only proves the presentation layer
+    // reads that signal. Put beside a task whose set does name the lift, so
+    // a bug that stopped filtering by advancing set entirely — not only one
+    // that happened to leave the whole result empty — fails this.
+    @Test("A task with a nil advancing set (server: finished or struck) is left out, even beside a matching task")
+    func nilAdvancingSetIsExcludedAmongOthers() {
+        let book = Self.book([
+            Self.task(id: "t1", text: "Log a working set of the barbell bench press.", advancing: nil),
+            Self.task(id: "t2", text: "Squat your body mass for five repetitions.", advancing: ["t-bench-bb"])
+        ])
+        let rows = DiaryCountsTowardsPresentation.rows(book, variantTemplateIDs: ["t-bench-bb"])
+        #expect(rows.map(\.id) == ["t2"])
     }
 
     @Test("No book, or no variant ids, means an empty list and no error")

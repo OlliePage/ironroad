@@ -69,17 +69,15 @@ public enum DiarySamples {
     }
 
     /// Every sample title's library entry, deduplicated by id, plus one
-    /// deliberately **untrained** variant the review Lifts list and lift
-    /// record screens need to show a diary mark and a "Counts towards" list
-    /// with no simulator interaction (it-diaries-polish): the sample trains
-    /// "Bulgarian Split Squat (Dumbbell)" (sample-2), one of only two lifts
-    /// that currently count towards the still-open "four different
-    /// single-arm or single-leg lifts" task (`dumbbell.medium.four-one-side`,
-    /// movement `unilateral`, count 4) — never a barbell split squat. This
-    /// untrained "Bulgarian Split Squat (Barbell)" shares that trained
-    /// lift's row (same base name, so `LiftMovement.parse` groups them) and
-    /// still matches `unilateral`'s "split squat" substring, so the row
-    /// marks even though this specific variant has never been trained.
+    /// deduplicated by id. The Lifts list naturally marks several of these
+    /// rows (Bench Press, Squat, Deadlift, Overhead Press, …) through real
+    /// open threshold tasks each already-trained lift has at a higher
+    /// tier — no injected untrained fixture is needed for that demo. (A
+    /// deliberately untrained sibling template was tried here for the
+    /// distinct-lifts case and removed once the counting rule became
+    /// lift-key-based, 28 Sep 2026: an untrained sibling of an
+    /// already-counted lift correctly never advances that kind of task any
+    /// more, so it could no longer demonstrate a mark.)
     static func libraryTemplates(now: Date) -> [DiaryLibraryTemplate] {
         var seen = Set<String>()
         var templates: [DiaryLibraryTemplate] = []
@@ -88,9 +86,6 @@ public enum DiarySamples {
             guard seen.insert(id).inserted else { return }
             templates.append(DiaryLibraryTemplate(id: id, title: title, type: type, primaryMuscleGroup: primary, isCustom: false))
         }
-        templates.append(DiaryLibraryTemplate(
-            id: "sample-Bulgarian Split Squat (Barbell)", title: "Bulgarian Split Squat (Barbell)", type: "weight_reps",
-            primaryMuscleGroup: "quadriceps", isCustom: false))
         return templates
     }
 
