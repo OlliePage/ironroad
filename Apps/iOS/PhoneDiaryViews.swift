@@ -1,6 +1,27 @@
 import IronroadCore
 import SwiftUI
 
+/// The parchment page's own ink colours (review round 3): several of the
+/// app-wide dark-background tokens read fine there but are close to
+/// unreadable on the cream parchment (`IronroadStyle.cream`, #F2E6C9) — the
+/// mint `IronroadStyle.progress` for evidence/strike-through/the completed
+/// heading, and the bright `IronroadStyle.decayText` for the struck-out
+/// note. Every colour below is checked at ≥4.5:1 against #F2E6C9.
+private enum ParchmentInk {
+    /// Done evidence text, and the completed tier's heading/count. 5.0:1.
+    static let doneGreen = Color(red: 0x3F / 255, green: 0x6B / 255, blue: 0x3A / 255)
+    /// A done task's own (struck-through) sentence. 4.9:1.
+    static let doneText = Color(red: 0x6E / 255, green: 0x60 / 255, blue: 0x48 / 255)
+    /// Secondary text: counts, captions, the reward row, the motto. 6.9:1.
+    static let secondaryText = Color(red: 0x5A / 255, green: 0x4A / 255, blue: 0x30 / 255)
+    /// A task's italic detail line. Darkened from the drawing's #7A6848
+    /// (4.34:1, just under the 4.5:1 bar) to #736244 (4.76:1) so it still
+    /// passes the bar the drawing itself asks every parchment colour to meet.
+    static let detailText = Color(red: 0x73 / 255, green: 0x62 / 255, blue: 0x44 / 255)
+    /// The struck-out note. 7.5:1.
+    static let struckRed = Color(red: 0x8B / 255, green: 0x1A / 255, blue: 0x10 / 255)
+}
+
 /// The Achievements tab's icon for one of `ContentChecker.diaryIcons`
 /// (`DiariesPresentation.icon` has already folded any unknown name to
 /// `"book"`, so this always matches).
@@ -110,13 +131,13 @@ struct PhoneAchievementsScreen: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
                     if let book = diaries.book {
                         if !book.notices.isEmpty {
                             noticesStrip(book.notices)
                         }
                         Text(DiaryCopy.screenTitle)
-                            .font(IronroadStyle.gameFont(size: 18))
+                            .font(IronroadStyle.gameFont(size: 15))
                             .textCase(.uppercase)
                             .foregroundStyle(IronroadStyle.header)
                             .accessibilityAddTraits(.isHeader)
@@ -142,8 +163,11 @@ struct PhoneAchievementsScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(IronroadStyle.background)
-            .navigationTitle(DiaryCopy.achievementsTab)
-            .navigationBarTitleDisplayMode(.inline)
+            // No title of its own (review round 3, fix 3a): the drawing has
+            // none here, the switch above already reads "Achievements", and
+            // the diary page's own back button (fix 1) now carries that
+            // word directly rather than reading it from a navigation title.
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: DiaryID.self) { id in
                 if let diary = diaries.book?.diaries.first(where: { $0.id == id }) {
                     PhoneDiaryPageScreen(
@@ -160,16 +184,23 @@ struct PhoneAchievementsScreen: View {
         }
     }
 
+    /// The latest three notices only (fix 3b): enough to greet the player
+    /// without pushing the diary list below the fold.
     private func noticesStrip(_ notices: [DiaryNoticePayload]) -> some View {
+        // Capped at the latest three *lines* (fix 3b), not merely the
+        // latest three notice objects: a notice that finishes a tier
+        // contributes both its own line and a tier line, so capping the
+        // input objects alone could still show more than three lines.
         let tierLines = Set(notices.compactMap(\.tierMessage))
-        return VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(DiaryCopy.noticeLines(notices).enumerated()), id: \.offset) { _, line in
+        let lines = Array(DiaryCopy.noticeLines(notices).suffix(3))
+        return VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 Text(line)
-                    .font(.subheadline)
+                    .font(.system(size: 13))
                     .foregroundStyle(tierLines.contains(line) ? IronroadStyle.progress : IronroadStyle.cream)
             }
         }
-        .padding(12)
+        .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(IronroadStyle.well)
         .clipShape(RoundedRectangle(cornerRadius: 6))
@@ -184,15 +215,15 @@ struct DiaryListRowView: View {
     let row: DiaryListRow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
                 Image(systemName: DiarySymbol.name(for: row.icon))
-                    .font(.title2)
+                    .font(.body)
                     .foregroundStyle(IronroadStyle.phoneBronze)
-                    .frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.name).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
-                    Text(row.countText).font(.caption).foregroundStyle(IronroadStyle.muted)
+                    .frame(width: 20)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(row.name).font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.cream)
+                    Text(row.countText).font(.caption2).foregroundStyle(IronroadStyle.muted)
                 }
                 Spacer(minLength: 0)
             }
@@ -203,7 +234,7 @@ struct DiaryListRowView: View {
                 }
             }
         }
-        .padding(12)
+        .padding(8)
         .background(IronroadStyle.phoneTile)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .accessibilityElement(children: .combine)
@@ -223,7 +254,7 @@ struct DiaryTierMarkerView: View {
     }
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 1) {
             switch marker.kind {
             case .done:
                 Image(systemName: "checkmark.circle.fill")
@@ -235,8 +266,10 @@ struct DiaryTierMarkerView: View {
             Text(marker.label)
                 .font(.system(size: 9))
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
+        .font(.system(size: 15))
         .foregroundStyle(color)
         .accessibilityElement(children: .combine)
     }
@@ -257,28 +290,20 @@ struct PhoneDiaryPageScreen: View {
     /// screenshots, never taps or swipes).
     var scrollToTaskID: String?
 
+    @Environment(\.dismiss) private var dismiss
     private var page: DiaryPageRow { DiariesPresentation.page(diary) }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    ForEach(Array(page.tiers.enumerated()), id: \.element.id) { index, tier in
-                        if index > 0 {
-                            Rectangle()
-                                .fill(IronroadStyle.phoneBronze.opacity(0.5))
-                                .frame(height: 1)
-                                .padding(.horizontal, 20)
-                        }
-                        tierBlock(tier)
-                    }
+                VStack(alignment: .leading, spacing: 12) {
+                    // Fix 1 (review round 3): an inline stone back button
+                    // that scrolls with the page, so it can never end up
+                    // floating over parchment text the way the system nav
+                    // bar's back chevron did once scrolled.
+                    backButton
+                    parchment
                 }
-                .padding(.vertical, 20)
-                .background(IronroadStyle.cream)
-                .clipShape(RoundedRectangle(cornerRadius: 3))
-                .overlay(RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze.opacity(0.8), lineWidth: 2))
-                .shadow(color: .black.opacity(0.28), radius: 5, y: 3)
                 .padding(16)
             }
             .background(IronroadStyle.background)
@@ -289,10 +314,10 @@ struct PhoneDiaryPageScreen: View {
                 }
             }
         }
-        // No title of its own: the drawing's nav chrome here is only the
-        // "‹ Achievements" back button, and the diary's own title lives on
-        // the parchment below.
-        .navigationBarTitleDisplayMode(.inline)
+        // The drawing's only nav chrome here is the "‹ Achievements" back
+        // button, now built by hand above and never a system one.
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("notice-board.diary-page.\(page.id.rawValue)")
         .alert(diaries.actionMessage ?? "", isPresented: Binding(
             get: { diaries.actionMessage != nil },
@@ -300,6 +325,45 @@ struct PhoneDiaryPageScreen: View {
         )) {
             Button("OK", role: .cancel) {}
         }
+    }
+
+    private var backButton: some View {
+        Button { dismiss() } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "chevron.left")
+                Text(DiaryCopy.achievementsTab)
+            }
+            .font(IronroadStyle.gameFont(size: 12))
+            .foregroundStyle(IronroadStyle.figure)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .stoneSurface(
+                IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze.opacity(0.8),
+                cornerRadius: 3, seed: 4_500
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("notice-board.diary-page.back")
+    }
+
+    private var parchment: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            ForEach(Array(page.tiers.enumerated()), id: \.element.id) { index, tier in
+                if index > 0 {
+                    Rectangle()
+                        .fill(IronroadStyle.phoneBronze.opacity(0.5))
+                        .frame(height: 1)
+                        .padding(.horizontal, 20)
+                }
+                tierBlock(tier)
+            }
+        }
+        .padding(.vertical, 20)
+        .background(IronroadStyle.cream)
+        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .overlay(RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze.opacity(0.8), lineWidth: 2))
+        .shadow(color: .black.opacity(0.28), radius: 5, y: 3)
     }
 
     private var header: some View {
@@ -310,12 +374,13 @@ struct PhoneDiaryPageScreen: View {
                     .foregroundStyle(IronroadStyle.phoneBronze)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(page.name).font(.system(.title, design: .serif).bold())
+                        .foregroundStyle(IronroadStyle.darkLabel)
                     Text(page.motto).font(.subheadline.italic())
+                        .foregroundStyle(ParchmentInk.secondaryText)
                 }
             }
-            Text(page.countText).font(.subheadline)
+            Text(page.countText).font(.subheadline).foregroundStyle(ParchmentInk.secondaryText)
         }
-        .foregroundStyle(IronroadStyle.darkLabel)
         .padding(.horizontal, 20)
         .padding(.bottom, 14)
     }
@@ -325,12 +390,12 @@ struct PhoneDiaryPageScreen: View {
             HStack(spacing: 6) {
                 Text(tier.name).font(.system(.headline, design: .serif))
                 if tier.isComplete {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(IronroadStyle.progress)
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(ParchmentInk.doneGreen)
                 }
                 Spacer()
                 Text(tier.countText).font(.subheadline)
             }
-            .foregroundStyle(tier.isComplete ? IronroadStyle.progress : IronroadStyle.darkLabel)
+            .foregroundStyle(tier.isComplete ? ParchmentInk.doneGreen : IronroadStyle.darkLabel)
             .padding(.top, 14)
 
             ForEach(tier.tasks) { task in
@@ -354,14 +419,14 @@ struct PhoneDiaryPageScreen: View {
                 ItemArtwork(itemID: ItemID(rawValue: first.id)).frame(width: 36, height: 36)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(DiaryCopy.rewardLabel).font(.caption).foregroundStyle(IronroadStyle.darkLabel.opacity(0.7))
+                Text(DiaryCopy.rewardLabel).font(.caption).foregroundStyle(ParchmentInk.secondaryText)
                 Text(tier.reward.items.map(\.text).joined(separator: ", "))
                     .font(.subheadline)
                     .foregroundStyle(IronroadStyle.darkLabel)
             }
             Spacer()
             if let claimedText = tier.reward.claimedText {
-                Text(claimedText).font(.caption).foregroundStyle(IronroadStyle.darkLabel.opacity(0.7))
+                Text(claimedText).font(.caption).foregroundStyle(ParchmentInk.secondaryText)
             } else if tier.reward.claimable {
                 DiaryClaimButton(seed: UInt64(abs(claimKey.hashValue)) % 5_000) {
                     Task { await diaries.claim(diary: page.id, tier: tier.id) }
@@ -408,22 +473,22 @@ private struct DiaryTaskContentView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: task.isDone ? "checkmark.square.fill" : "square")
-                .foregroundStyle(task.isDone ? IronroadStyle.progress : IronroadStyle.darkLabel.opacity(0.6))
+                .foregroundStyle(task.isDone ? ParchmentInk.doneGreen : IronroadStyle.darkLabel.opacity(0.6))
             VStack(alignment: .leading, spacing: 2) {
                 Text(task.text)
                     .font(.body)
-                    .strikethrough(task.isDone, color: IronroadStyle.progress)
-                    .foregroundStyle(IronroadStyle.darkLabel)
+                    .strikethrough(task.isDone, color: ParchmentInk.doneText)
+                    .foregroundStyle(task.isDone ? ParchmentInk.doneText : IronroadStyle.darkLabel)
                 if !task.isDone, let detail = task.detail {
-                    Text(detail).font(.caption).foregroundStyle(IronroadStyle.darkLabel.opacity(0.7))
+                    Text(detail).font(.caption).foregroundStyle(ParchmentInk.detailText)
                 }
                 if let evidenceLine = task.evidenceLine {
-                    Text(evidenceLine).font(.caption).foregroundStyle(IronroadStyle.progress)
+                    Text(evidenceLine).font(.caption).foregroundStyle(ParchmentInk.doneGreen)
                 } else if let struckNote = task.struckNote {
-                    Text(struckNote).font(.caption).foregroundStyle(IronroadStyle.decayText)
+                    Text(struckNote).font(.caption).foregroundStyle(ParchmentInk.struckRed)
                 } else if let progressText = task.progressText {
                     ProgressView(value: task.progressFraction ?? 0).tint(IronroadStyle.phoneBronze)
-                    Text(progressText).font(.caption).foregroundStyle(IronroadStyle.darkLabel.opacity(0.7))
+                    Text(progressText).font(.caption).foregroundStyle(ParchmentInk.secondaryText)
                 }
             }
             Spacer(minLength: 4)
