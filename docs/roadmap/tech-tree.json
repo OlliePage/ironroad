@@ -7510,6 +7510,9 @@
         "sh-skill-panel"
       ],
       "evidence": [
+        "Apps/Shared/Orchestration/ServerReadRefresh.swift",
+        "Apps/iOS/PhoneSkillDetailScreen.swift",
+        "Tests/IronroadAppOrchestrationTests/ServerReadRefreshTests.swift",
         "tools/qa/skill_ledger_probe.py"
       ],
       "updated": "2026-09-28",
