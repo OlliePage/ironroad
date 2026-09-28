@@ -79,7 +79,8 @@ struct MigrationLedgerTests {
         "v60-activity-revision-and-settlement",
         "v61-activity-energy",
         "v62-diaries",
-        "v63-activity-revision-related-id"
+        "v63-activity-revision-related-id",
+        "v64-activity-correction-operation"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")
@@ -217,6 +218,69 @@ struct MigrationLedgerTests {
                 INSERT INTO body_mass_reading
                     (id, user_id, reading_id, kilograms, measured_at, source, received_at, projection_run_id)
                 VALUES (2, 'owner', 'reading-2', 81.0, 300.0, 'manual', 300.0, 3)
+                """)
+        }
+    }
+
+    /// Minor fix 10 (PR #228 review, 28 Sep 2026): v63 (a plain, nullable
+    /// `ADD COLUMN`) and v64 (a plain `CREATE TABLE`) had no upgrade test —
+    /// neither renames a table or touches a foreign key, so both are
+    /// portable in principle, but nothing proved it. `legacy_alter_table =
+    /// OFF` reproduces production's Linux libsqlite3, the same pragma
+    /// `v60RebuildsProjectionRunWithoutBreakingForeignKeys` above forces for
+    /// the same reason.
+    @Test("v63 and v64 upgrade a real v62 schema under production's stricter ALTER TABLE pragma")
+    func v63AndV64UpgradeUnderLegacyAlterTableOff() throws {
+        var configuration = Configuration()
+        configuration.prepareDatabase { db in try db.execute(sql: "PRAGMA legacy_alter_table = OFF") }
+        let queue = try DatabaseQueue(configuration: configuration)
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v62-diaries")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO activity (
+                    user_id, activity_id, activity_type, occurred_at, scoring_version, rules_version,
+                    revision, scored_record_id, method, explanation, speed_factor, founding_base_xp,
+                    settle_after, energy_workout_id
+                ) VALUES (
+                    'owner', 'activity-hevy-w-4', 'rowing', 100.0, 6, 6,
+                    1, 'hevy-w-4', 'performanceDistance', 'scoredFromDistance', 1.0, 700.0,
+                    200.0, NULL
+                )
+                """)
+            try db.execute(sql: """
+                INSERT INTO activity_revision (
+                    user_id, activity_id, revision, cause, cause_key, scored_record_id, method,
+                    base_xp_json, recorded_at
+                ) VALUES ('owner', 'activity-hevy-w-4', 1, 'initial', 'test:1', 'hevy-w-4', 'performanceDistance', '{}', 100.0)
+                """)
+        }
+        try IronroadDatabase.migrator.migrate(queue)
+        try queue.read { db in
+            let foreignKeyViolations = try String.fetchAll(db, sql: "PRAGMA foreign_key_check")
+            #expect(foreignKeyViolations.isEmpty)
+            let revisionColumns = try db.columns(in: "activity_revision").map(\.name)
+            #expect(revisionColumns.contains("related_activity_id"))
+            #expect(try db.tableExists("activity_correction_operation"))
+            let operationColumns = try db.columns(in: "activity_correction_operation").map(\.name).sorted()
+            #expect(operationColumns == [
+                "activity_id", "applied_at", "credited_xp_json", "digest", "exercise_index",
+                "knock_on_xp_json", "operation_id", "user_id", "workout_id"
+            ])
+            // The existing row survives the ADD COLUMN with the new column
+            // reading nil, exactly the v61 pattern (`MigrationPortabilityTests`).
+            let survivingRevisionCount = try Int64.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM activity_revision WHERE user_id = 'owner' AND activity_id = 'activity-hevy-w-4'
+                """)
+            #expect(survivingRevisionCount == 1)
+        }
+        // A post-migration insert into the new table (the shape apply's own
+        // write uses) must succeed.
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO activity_correction_operation (
+                    user_id, operation_id, workout_id, exercise_index, digest, activity_id,
+                    credited_xp_json, knock_on_xp_json, applied_at
+                ) VALUES ('owner', 'op-1', 'incident', 4, 'digest', 'activity-hevy-incident-4', '{}', '{}', 300.0)
                 """)
         }
     }

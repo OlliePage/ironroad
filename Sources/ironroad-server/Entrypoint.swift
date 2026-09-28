@@ -133,10 +133,22 @@ struct Entrypoint {
         // correction for the 19 September incident row. Same administrative
         // shape as `.rescore` above — no server composition, exits after
         // printing its result.
+        // Review fix (finding 1a, PR #228, 28 Sep 2026): the raw configured
+        // constant, wrapped exactly as `SQLiteStoreSet` wraps it for
+        // `rescore` and the live server below (`SQLiteBodyMassProvider`'s
+        // `resolver` prefers a dated `body_mass_reading` row and falls back
+        // to this constant only when none exists). Passing the raw constant
+        // directly, as this used to, ignores every dated weigh-in and
+        // regrades every bodyweight set the correction's replay touches at
+        // today's configured mass instead of what was actually recorded.
+        let correctionBodyMassResolver = SQLiteBodyMassProvider(
+            database: database,
+            configured: { _, _, user in configuration.bodyMassKilograms(for: user) }
+        ).resolver
         if case let .activityCorrectionPreview(workoutID, exerciseIndex) = command {
             let correction = SQLiteActivityCorrectionStore(
                 database: database,
-                bodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+                bodyMassResolver: correctionBodyMassResolver,
                 deliveryCreationEnabled: configuration.pushEnabled
             )
             do {
@@ -151,7 +163,7 @@ struct Entrypoint {
         if case let .activityCorrectionApply(workoutID, exerciseIndex, digest, operationID) = command {
             let correction = SQLiteActivityCorrectionStore(
                 database: database,
-                bodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+                bodyMassResolver: correctionBodyMassResolver,
                 deliveryCreationEnabled: configuration.pushEnabled
             )
             do {

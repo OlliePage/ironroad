@@ -23,17 +23,28 @@ public struct ActivityCorrectionPreview: Sendable, Equatable {
     public let evidence: ActivityCorrectionEvidence
     public let rulesVersion: Int
     public let baseXPBySkill: [Skill: Double]
-    /// Credited at the levels immediately before the workout — informational
-    /// only: never part of the digest, which covers only the inputs that
-    /// determine the correction, not a snapshot of current progress.
+    /// What the correction itself credited, from an actual replay at its
+    /// real, historical placement (review fix, findings 1(b)/4, PR #228, 28
+    /// Sep 2026: previously read from today's levels, which is what apply
+    /// actually credits only when nothing else has been trained since).
+    /// Informational only: never part of the digest, which covers only the
+    /// inputs that determine the correction, not a snapshot of current
+    /// progress.
     public let creditedXPBySkill: [Skill: Double]
+    /// Every other workout's own level-multiplier drift the backpay causes
+    /// — real and expected under replay-based backpay (finding 1(b)), not
+    /// a bug: crediting Back on 19 September raises the level multiplier
+    /// (P) for every later session that also trains Back. Empty when the
+    /// correction's skills never recur later. Also excluded from the
+    /// digest for the same reason `creditedXPBySkill` is.
+    public let knockOnXPBySkill: [Skill: Double]
     public let secondaryEffects: String
     public let digest: String
 
     public init(
         workoutID: String, exerciseIndex: Int, templateID: String, activity: ActivityType,
         evidence: ActivityCorrectionEvidence, rulesVersion: Int, baseXPBySkill: [Skill: Double],
-        creditedXPBySkill: [Skill: Double], secondaryEffects: String
+        creditedXPBySkill: [Skill: Double], knockOnXPBySkill: [Skill: Double] = [:], secondaryEffects: String
     ) {
         self.workoutID = workoutID
         self.exerciseIndex = exerciseIndex
@@ -43,6 +54,7 @@ public struct ActivityCorrectionPreview: Sendable, Equatable {
         self.rulesVersion = rulesVersion
         self.baseXPBySkill = baseXPBySkill
         self.creditedXPBySkill = creditedXPBySkill
+        self.knockOnXPBySkill = knockOnXPBySkill
         self.secondaryEffects = secondaryEffects
         self.digest = Self.digest(
             workoutID: workoutID, exerciseIndex: exerciseIndex, templateID: templateID,
@@ -91,6 +103,7 @@ public struct ActivityCorrectionPreview: Sendable, Equatable {
             let rulesVersion: Int
             let baseXPBySkill: [String: Double]
             let creditedXPBySkill: [String: Double]
+            let knockOnXPBySkill: [String: Double]
             let secondaryEffects: String
             let digest: String
         }
@@ -101,6 +114,7 @@ public struct ActivityCorrectionPreview: Sendable, Equatable {
             evidence: evidence, rulesVersion: rulesVersion,
             baseXPBySkill: Dictionary(uniqueKeysWithValues: baseXPBySkill.map { ($0.key.rawValue, $0.value) }),
             creditedXPBySkill: Dictionary(uniqueKeysWithValues: creditedXPBySkill.map { ($0.key.rawValue, $0.value) }),
+            knockOnXPBySkill: Dictionary(uniqueKeysWithValues: knockOnXPBySkill.map { ($0.key.rawValue, $0.value) }),
             secondaryEffects: secondaryEffects, digest: digest
         ))
     }

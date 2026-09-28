@@ -15,6 +15,16 @@ private let bench = HevyExerciseTemplate(id: "bench", title: "Barbell Bench Pres
                                          primaryMuscleGroup: .chest, secondaryMuscleGroups: [.triceps], isCustom: false)
 private let rowing = HevyExerciseTemplate(id: "0222DB42", title: "Rowing Machine", type: "distance_duration",
                                           primaryMuscleGroup: .cardio, secondaryMuscleGroups: [], isCustom: false)
+// Review fix (finding 9, PR #228, 28 Sep 2026): a bodyweight template (its
+// XP depends on resolved body mass) whose skill the correction never pays,
+// beside a *weighted* template (mass resolution never touches it, so any
+// change can only be the level-multiplier knock-on) whose skill the
+// correction does pay — the same pair that isolates the two effects in the
+// reviewer's own probe (`ReviewStage5ProbeTests.swift`, findings 1(a)/1(b)).
+private let pushUp = HevyExerciseTemplate(id: "pushup", title: "Push Up", type: "reps_only",
+                                          primaryMuscleGroup: .chest, secondaryMuscleGroups: [], isCustom: false)
+private let barbellRow = HevyExerciseTemplate(id: "bbrow", title: "Barbell Row", type: "weight_reps",
+                                              primaryMuscleGroup: .upperBack, secondaryMuscleGroups: [], isCustom: false)
 
 /// The same 19 September shape `Tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift`
 /// seeds — duplicated locally rather than shared across test targets, since
@@ -40,25 +50,70 @@ private func otherWorkout() -> HevyWorkout {
     ])
 }
 
-private func process(_ workout: HevyWorkout, version: ScoringVersion, database: IronroadDatabase) async throws {
+private func process(
+    _ workout: HevyWorkout, version: ScoringVersion, database: IronroadDatabase,
+    resolver: @escaping ProjectionBodyMassResolver = { _, _, _ in 80 }, configured: Double = 80
+) async throws {
     try await ScoringWorkoutProcessor(
         fetchWorkout: { _ in workout },
-        templates: Templates(values: ["bench": bench, "0222DB42": rowing]),
+        templates: Templates(values: [
+            "bench": bench, "0222DB42": rowing, "pushup": pushUp, "bbrow": barbellRow
+        ]),
         // `.immediateNeutral` (production's own policy, `fly.toml`): without
         // it Energy for "incident" stays pending, and `settleActivity`
         // silently declines to settle anything founded under it — exactly
         // review blocker 2's shape, reproduced here by a correction that
         // never wrote a settlement row and never threw.
-        scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 },
+        scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: resolver,
                                             workoutXPFinalizationPolicy: .immediateNeutral, user: .owner,
                                             pilotDropRoll: { 0.999 }),
-        configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+        configuration: BodyweightConfiguration(bodyMassKilograms: configured),
         scoringVersion: version, dropRoll: { 0.999 }
     ).process(workoutID: workout.id!)
 }
 
-private func store(_ database: IronroadDatabase) -> SQLiteActivityCorrectionStore {
-    SQLiteActivityCorrectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+private func store(_ database: IronroadDatabase, resolver: @escaping ProjectionBodyMassResolver = { _, _, _ in 80 }) -> SQLiteActivityCorrectionStore {
+    SQLiteActivityCorrectionStore(database: database, bodyMassResolver: resolver)
+}
+
+/// Review fix (finding 9, PR #228, 28 Sep 2026): the one dated weigh-in a
+/// production-shaped history has, read by `SQLiteBodyMassProvider` exactly
+/// as `Sources/ironroad-server/Entrypoint.swift`'s correction commands now
+/// build their own resolver — the fix for finding 1(a). 95 kg deliberately
+/// differs from the constant `configured: 80` fallback, so any read of the
+/// fallback instead of this row is visible.
+private func seedDatedWeighIn(_ database: IronroadDatabase, kilograms: Double = 95) async throws {
+    try await database.writer.write { db in
+        try db.execute(sql: """
+            INSERT INTO body_mass_reading (user_id, reading_id, kilograms, measured_at, source, received_at)
+            VALUES ('owner', 'weigh-1', ?, ?, 'manual', ?)
+            """, arguments: [kilograms, HevyTimestamp.parse("2026-09-01T07:00:00Z")!.timeIntervalSince1970,
+                             HevyTimestamp.parse("2026-09-01T07:00:00Z")!.timeIntervalSince1970])
+    }
+}
+
+/// A Hevy workout dated after the 19 September correction, with a
+/// bodyweight exercise sharing no skill with it (Push Up, chest) beside a
+/// weighted one that does (Barbell Row, upper back — Rowing's activity
+/// scoring pays Conditioning, Back, Hamstrings and Core).
+private func laterWorkout() -> HevyWorkout {
+    HevyWorkout(id: "later", startTime: "2026-09-21T09:00:00Z", endTime: "2026-09-21T10:00:00Z", exercises: [
+        HevyExercise(title: "Push Up", exerciseTemplateID: "pushup",
+                    sets: Array(repeating: HevySet(type: .normal, reps: 15), count: 3)),
+        HevyExercise(title: "Barbell Row", exerciseTemplateID: "bbrow",
+                    sets: Array(repeating: HevySet(type: .normal, weightKg: 70, reps: 8), count: 3))
+    ])
+}
+
+private func earnedXP(_ database: IronroadDatabase, workoutID: String) async throws -> [Skill: Double] {
+    try await database.writer.read { db in
+        try Row.fetchAll(db, sql: "SELECT skill, SUM(xp) AS xp FROM xp_event WHERE workout_id = ? AND kind = 'earned' GROUP BY skill",
+                         arguments: [workoutID])
+            .reduce(into: [Skill: Double]()) { result, row in
+                guard let skill = Skill(rawValue: row["skill"] as String) else { return }
+                result[skill] = row["xp"]
+            }
+    }
 }
 
 @Suite("Activity correction: the one previewed 19 September row")
@@ -140,14 +195,99 @@ struct ActivityCorrectionTests {
         #expect(before == after)
     }
 
+    /// Review fix (finding 1(a), PR #228, 28 Sep 2026): the CLI's own
+    /// resolver construction (`SQLiteBodyMassProvider` wrapping the
+    /// configured constant, exactly as `Sources/ironroad-server/Entrypoint.swift`
+    /// now builds it) must read the dated weigh-in, not the constant. A
+    /// later bodyweight workout that trains a skill the correction never
+    /// pays (Push Up → chest; Rowing's activity scoring pays Conditioning,
+    /// Back, Hamstrings and Core) can only move if the wrong mass regraded
+    /// it — the same shape as the reviewer's own probe, which found Chest
+    /// moving from 6487.6 to 6657.5 under the old raw-constant resolver.
+    @Test func correctionUsesTheDatedResolverForABodyweightSkillItNeverPays() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedDatedWeighIn(database, kilograms: 95)
+        let dated = SQLiteBodyMassProvider(database: database, configured: { _, _, _ in 80 }).resolver
+        try await process(incidentWorkout(), version: .v5, database: database, resolver: dated, configured: 95)
+        try await process(laterWorkout(), version: .v5, database: database, resolver: dated, configured: 95)
+        try await database.writer.write { db in
+            try performReplay(anchor: nil, reason: .devReplay, now: Date(timeIntervalSince1970: 1_790_000_000),
+                              in: db, for: .owner, bodyMassResolver: dated)
+        }
+        let before = try await earnedXP(database, workoutID: "later")
+        #expect(before[.chest] ?? 0 > 0, "the fixture must actually credit chest before asserting it never moves")
+
+        let correctionStore = store(database, resolver: dated)
+        let digest = try await correctionStore.preview(workoutID: "incident", exerciseIndex: 4, for: .owner).digest
+        _ = try await correctionStore.apply(workoutID: "incident", exerciseIndex: 4, digest: digest,
+                                            operationID: "activity-correction-2026-09-19-row",
+                                            now: Date(timeIntervalSince1970: 1_790_005_000), for: .owner)
+
+        let after = try await earnedXP(database, workoutID: "later")
+        #expect(before[.chest] == after[.chest],
+            "a bodyweight skill the correction never pays must not move once the dated resolver is honoured")
+    }
+
+    /// Review fix (findings 1(b) and 4, PR #228, 28 Sep 2026): the level
+    /// multiplier a shared skill picks up from the backpay is real and
+    /// expected (it follows from replay-based backpay: crediting Back on
+    /// 19 September raises P for every later session that also trains
+    /// Back) — the fix is disclosing it accurately, not suppressing it.
+    /// `preview.knockOnXPBySkill` must equal what `apply` actually moves
+    /// on the other workout, and `preview.creditedXPBySkill` must equal
+    /// what `apply` actually credits the corrected activity — both read
+    /// from a real dry-run replay now, not an approximation at today's
+    /// levels.
+    @Test func correctionPreviewDisclosesTheKnockOnAndMatchesWhatApplyWrites() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedDatedWeighIn(database, kilograms: 95)
+        let dated = SQLiteBodyMassProvider(database: database, configured: { _, _, _ in 80 }).resolver
+        try await process(incidentWorkout(), version: .v5, database: database, resolver: dated, configured: 95)
+        try await process(laterWorkout(), version: .v5, database: database, resolver: dated, configured: 95)
+        try await database.writer.write { db in
+            try performReplay(anchor: nil, reason: .devReplay, now: Date(timeIntervalSince1970: 1_790_000_000),
+                              in: db, for: .owner, bodyMassResolver: dated)
+        }
+        let before = try await earnedXP(database, workoutID: "later")
+
+        let correctionStore = store(database, resolver: dated)
+        let preview = try await correctionStore.preview(workoutID: "incident", exerciseIndex: 4, for: .owner)
+        #expect(!preview.knockOnXPBySkill.isEmpty,
+            "the fixture must actually share a skill (upper back) with the correction to prove disclosure")
+        _ = try await correctionStore.apply(workoutID: "incident", exerciseIndex: 4, digest: preview.digest,
+                                            operationID: "activity-correction-2026-09-19-row",
+                                            now: Date(timeIntervalSince1970: 1_790_005_000), for: .owner)
+
+        let after = try await earnedXP(database, workoutID: "later")
+        for (skill, disclosed) in preview.knockOnXPBySkill {
+            let actual = (after[skill] ?? 0) - (before[skill] ?? 0)
+            #expect(abs(actual - disclosed) < 1e-6,
+                "preview disclosed \(disclosed) for \(skill) but apply actually moved it by \(actual)")
+        }
+
+        let applied = try await earnedXP(database, workoutID: "activity-hevy-incident-4")
+        #expect(applied == preview.creditedXPBySkill,
+            "the previewed credited figures must equal what apply actually credited the corrected activity")
+    }
+
+    /// Review fix (findings 1(b)/4, PR #228, 28 Sep 2026): preview now runs
+    /// the same mutation apply would, inside a transaction it always rolls
+    /// back — so it hits this exact guard itself now, before the operator
+    /// ever sees a digest to apply with (previously only `apply` refused;
+    /// `preview` returned a normal preview for a workout that could never
+    /// actually be corrected).
     @Test func correctionRefusesAWorkoutAlreadyScoringActivities() async throws {
         let database = try IronroadDatabase.inMemory()
+        // Ingesting at v6 already founds "activity-hevy-incident-4" for
+        // real, through the ordinary activity route — one row, before
+        // preview ever runs.
         try await process(incidentWorkout(), version: .v6, database: database) // already stamped v6
-        let digest = try await store(database).preview(workoutID: "incident", exerciseIndex: 4, for: .owner).digest
+        let activityCountBefore = try await database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")! }
         await #expect(throws: SQLiteActivityCorrectionError.workoutAlreadyScoresActivities) {
-            try await store(database).apply(workoutID: "incident", exerciseIndex: 4, digest: digest,
-                                            operationID: "op", now: Date(timeIntervalSince1970: 1_790_000_000), for: .owner)
+            try await store(database).preview(workoutID: "incident", exerciseIndex: 4, for: .owner)
         }
+        let activityCountAfter = try await database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")! }
+        #expect(activityCountAfter == activityCountBefore, "a refused preview's dry run must still roll back completely")
     }
 
     @Test func correctionSettlesWaivedAndRollsNothing() async throws {
