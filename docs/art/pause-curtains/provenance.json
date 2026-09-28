@@ -2,7 +2,6 @@
   "tool": "OpenAI ImageGen",
   "licence": "Generated for Ironroad; usage subject to OpenAI terms",
   "date": "2026-09-28",
-  "asset": "Apps/iOS/WorldMapAssets.xcassets/PauseCurtainVelvet.imageset/velvet-panel.png",
   "sha256": "991c8627650caa13bebaeada58520378f7bfbf48bf3a0b7ddb318a68dae86e07",
   "bytes": 2716104,
   "dimensions": [
@@ -11,6 +10,8 @@
   ],
   "prompt": "docs/art/pause-curtains/velvet-panel.prompt.txt",
   "archive": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28",
-  "status": "Unapproved candidate for isolated native prototype review. No production appearance approval.",
-  "qualification": "Native simulator evidence recorded in docs/reviews/2026-09-28-pause-curtains.md. Physical-device review pending."
+  "status": "Retired preview material; removed from runtime bundle, original preserved in archive",
+  "qualification": "Native simulator evidence recorded in docs/reviews/2026-09-28-pause-curtains.md. Physical-device review pending.",
+  "retiredRuntimeAsset": "Apps/iOS/WorldMapAssets.xcassets/PauseCurtainVelvet.imageset/velvet-panel.png",
+  "asset": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/velvet-panel-v1.png"
 }

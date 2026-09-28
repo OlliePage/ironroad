@@ -16,6 +16,18 @@ private let activePayload = DecayPauseStatePayload(
 @Suite("Phone decay pause model", .serialized)
 @MainActor
 struct PhoneDecayPauseStoreTests {
+    @Test("Shell proof saves use its isolated profile writer")
+    func shellProofConnectionIsolation() {
+        var writes = 0
+        let settings = PhonePauseCurtainShellProof.makeSettings { _ in
+            writes += 1
+            return -50 // A controlled writer rejection, never the real Keychain.
+        }
+        #expect(!settings.save(serverURLString: "https://pause-proof.invalid", readKey: "isolated"))
+        #expect(writes == 1)
+        #expect(settings.configurationVersion == 0)
+    }
+
     @Test("refresh populates the snapshot from the API")
     func refreshPopulates() async throws {
         let fixture = DecayPauseModelFixture()

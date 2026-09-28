@@ -1,12 +1,12 @@
-# Pause curtain prototype — 28 September 2026
+# Approved pause curtain integration — 28 September 2026
 
-Status: the **celestial tapestry pattern is owner-selected**. Its native rendition and revised animation remain under review in an isolated branch. Nothing merged, deployed or installed on a physical phone.
+Status: **Ollie approved native v7 artwork and motion** ("Yeah that looks great") and requested full app implementation. Integration is being verified on the isolated branch; no physical-phone install or deployment is implied.
 
-Ollie commissioned a working curtain and explicitly clarified that the artwork must be seen working before approval. AD-037 records a proposed candidate, not appearance acceptance.
+The approved v7 preview includes the selected celestial tapestry, broad folds, continuous movement and a separate placard entrance 0.5 seconds after closure. AD-037 and the material provenance now record that approval.
 
-Ollie reviewed the first native video: the movement was liked, but the notice was too large and wordy, and the two leaves needed a visible natural parting. The revision reduces the notice to a small tag with a local day/month and adds distinct, slightly uneven inner edges. Final appearance acceptance remains pending.
+Ollie reviewed the first native video: the movement was liked, but the notice was too large and wordy, and the two leaves needed a visible natural parting. The accepted revision reduces the notice to a small tag with a local day/month and adds distinct, slightly uneven inner edges.
 
-The current v7 uses the owner-selected B-v2 celestial tapestry direction: gold compass stars, dotted celestial paths and a navy woven texture. A material rendition extracted from the selected concept completes the pattern under the notice and removes UI. Exact selected reference, owner quote, source attachment, prompt and hashes are retained. This selects the pattern direction, not an automatic acceptance of the derived material or animation.
+The current v7 uses the owner-selected B-v2 celestial tapestry direction: gold compass stars, dotted celestial paths and a navy woven texture. A material rendition extracted from the selected concept completes the pattern under the notice and removes UI. Exact selected reference, owner quote, source attachment, prompt and hashes are retained. Pattern selection and subsequent v7 material/motion approval are recorded separately in provenance.
 
 The renderer gives each closed leaf two broad resting folds, with nonuniform material projection and asymmetric shoulder/valley lighting. The same two folds deepen throughout the pull. Gathering and withdrawal happen together, removing the earlier velocity trough between two separate movement stages. Opening takes 2.60 seconds and closing 2.35 seconds, staggered by 60 ms. Material orientation is preserved across the centre seam. After the trailing curtain finishes closing, the cloth holds for 0.5 seconds before the linen placard fades in over 0.32 seconds. The short local date, narrow natural gap and native controls remain. There is no idle animation; Reduce Motion, backgrounding and Low Power settle directly. This is an illustrated material projection, not a physical cloth solver.
 
@@ -14,7 +14,7 @@ The integration responds only to confirmed pause/resume mutations. Cached, foreg
 
 The DEBUG display fixture launches with `--ironroad-pause-curtain-proof`, isolated from authentication, Health and live mutations. Add `--pause-curtain-sequence` for opening/closing, or `--pause-curtain-largest-text`, `--pause-curtain-reduce-motion`, `--pause-curtain-error` and `--pause-curtain-saving` for edge states. The tap target and counter are enabled only by `--pause-curtain-interaction-test`; ordinary visual previews have no test notice over the world.
 
-## Validation
+## Initial implementation validation (historical)
 
 - Pure presentation policy: 7 focused tests, including malformed allowance, expiry, cache trust and year boundary, passed after failing first.
 - Independent source review found a misleading error-fixture assurance; aligned the fixture with the real unconfirmed failure state.
@@ -39,7 +39,7 @@ CoreSimulator refused an external device set with NSCocoaErrorDomain 513 / NSPOS
 - Build output 1.70 GiB; own initial package fetch/cache about 378 MiB combined; screenshots and original recording about45MiB. Exact pinned dependencies reused from the existing external `ironroad-spm-packages` cache. Internal free space remains219GiB. Detailed ownership/retention in the adjacent scratch storage receipt.
 - CoreSimulator also refused direct SSD media capture and screenshot stdout. Task-specific files under `/private/tmp/ironroad-pause-curtains-20260928-*` were used briefly, copied and byte-verified externally, then removed. Largest temporary recording27,876,922 bytes. No generated media remains internally.
 
-Merge and deployment remain on hold for owner appearance approval.
+Owner appearance approval was subsequently received for v7. Integration checks and separate physical-device qualification are recorded below.
 
 The combined root view separates layout and lifecycle into two opaque expressions to stay within SwiftUI type-checking limits. Modifier order and state ownership are preserved; independent source review found no issues. The renderer and captured appearance are unchanged by the upstream reconciliation.
 

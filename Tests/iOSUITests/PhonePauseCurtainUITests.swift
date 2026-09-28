@@ -74,6 +74,94 @@ final class PhonePauseCurtainUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["pause-curtain.proof.tap-count"].label, "World taps: 1")
     }
 
+    func testShellSettingsPauseAndResumeRoundTrip() {
+        let app = launchShell()
+        defer { app.terminate() }
+        pauseFromSettings(app)
+        let resume = app.buttons["phone.pause-curtain.resume"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.descendants(matching: .any)["phone.settings.decay.screen"].exists)
+        attach(app, "shell-confirmed-closed")
+        app.buttons["phone.navigation.skills"].tap()
+        XCTAssertTrue(app.scrollViews["phone.skills.screen"].waitForExistence(timeout: 5))
+        app.buttons["phone.navigation.skills"].tap()
+        XCTAssertTrue(resume.isHittable)
+        resume.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
+                                             object: app.otherElements["phone.pause-curtain"])
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 6), .completed)
+        attach(app, "shell-resumed")
+        openPauseSettings(app)
+        XCTAssertEqual(app.switches["phone.settings.decay.toggle"].value as? String, "0")
+    }
+
+    func testShellFailedResumeKeepsPauseAndNavigation() {
+        let app = launchShell(["--pause-shell-fail-resume"])
+        defer { app.terminate() }
+        pauseFromSettings(app)
+        let resume = app.buttons["phone.pause-curtain.resume"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 8))
+        resume.tap()
+        XCTAssertTrue(app.staticTexts["Couldn't reach the server. Try again."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.otherElements["phone.pause-curtain"].exists)
+        XCTAssertTrue(resume.isHittable)
+        attach(app, "shell-failed-resume")
+        openPauseSettings(app)
+        XCTAssertEqual(app.switches["phone.settings.decay.toggle"].value as? String, "1")
+    }
+
+    func testShellLargestTextKeepsPlacardReachable() {
+        let app = launchShell(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        pauseFromSettings(app)
+        let resume = app.buttons["phone.pause-curtain.resume"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 8))
+        for _ in 0..<8 where !resume.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(resume.isHittable)
+        attach(app, "shell-largest-text")
+        resume.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
+                                             object: app.otherElements["phone.pause-curtain"])
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 6), .completed)
+    }
+
+    private func launchShell(_ flags: [String] = []) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        // The shell proof flag itself must enable isolation, without relying
+        // on --ironroad-ui-smoke to keep production services disconnected.
+        app.launchArguments = ["--ironroad-pause-curtain-shell-proof"] + flags
+        app.launch()
+        return app
+    }
+
+    private func openPauseSettings(_ app: XCUIApplication) {
+        let settings = app.buttons["phone.navigation.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 15))
+        settings.tap()
+        let atrophy = app.buttons["phone.settings.decay"]
+        for _ in 0..<8 where !atrophy.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(atrophy.isHittable)
+        atrophy.tap()
+        XCTAssertTrue(app.switches["phone.settings.decay.toggle"].waitForExistence(timeout: 5))
+    }
+
+    private func pauseFromSettings(_ app: XCUIApplication) {
+        openPauseSettings(app)
+        let toggle = app.switches["phone.settings.decay.toggle"]
+        XCTAssertEqual(toggle.value as? String, "0")
+        // SwiftUI exposes the label and switch as one wide accessibility frame.
+        // Tap the actual trailing switch, rather than the centre of its label.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+    }
+
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     private func launch(_ flags: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ironroad-pause-curtain-proof", "--pause-curtain-interaction-test"] + flags

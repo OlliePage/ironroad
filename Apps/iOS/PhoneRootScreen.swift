@@ -41,6 +41,7 @@ struct PhoneRootScreen: View {
         #endif
     }
     private let runsLiveRefreshes: Bool
+    private let runsPauseRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -88,13 +89,16 @@ struct PhoneRootScreen: View {
         cardioStore: CardioAwardStore? = nil,
         prayerStore: PrayerAwardStore? = nil,
         bodyMassHealthSync: BodyMassHealthSyncStore? = nil,
-        diaries: PhoneDiaryStore? = nil
+        diaries: PhoneDiaryStore? = nil,
+        pauseStore: (() -> PhoneDecayPauseStore)? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
         self.energyStore = energyStore
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
+        // An injected pause store may run independently of other live services.
+        self.runsPauseRefreshes = runsLiveRefreshes || pauseStore != nil
         if let workoutCoordinator {
             precondition(workoutCoordinator.skills === viewModel,
                 "The shell and workout coordinator must share Skills.")
@@ -109,7 +113,7 @@ struct PhoneRootScreen: View {
         _cardioStore = StateObject(wrappedValue: sharedCardioStore)
         _prayerStore = StateObject(wrappedValue: prayerStore ?? PrayerAwardStore(settings: settings))
         _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
-        _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
+        _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
@@ -479,13 +483,13 @@ struct PhoneRootScreen: View {
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.
         .task(id: "\(settings.configurationVersion)-\(scenePhase)") {
-            let active = runsLiveRefreshes && scenePhase == .active
+            let active = runsPauseRefreshes && scenePhase == .active
             decayPause.setActive(active)
             guard active else { return }
             await decayPause.refresh()
         }
         .task(id: decayPause.refreshDeadline) {
-            guard runsLiveRefreshes, let deadline = decayPause.refreshDeadline else { return }
+            guard runsPauseRefreshes, let deadline = decayPause.refreshDeadline else { return }
             let delay = deadline.timeIntervalSinceNow
             guard delay > 0 else { return }
             do { try await Task.sleep(for: .seconds(delay)) } catch { return }
@@ -521,7 +525,7 @@ struct PhoneRootScreen: View {
             petStore.setActive(runsLiveRefreshes && scenePhase == .active)
             itemLogStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
-            decayPause.setActive(runsLiveRefreshes && scenePhase == .active)
+            decayPause.setActive(runsPauseRefreshes && scenePhase == .active)
             diaries.setActive(runsLiveRefreshes && scenePhase == .active)
         }
         .onChange(of: scenePhase) { _, phase in
@@ -531,7 +535,7 @@ struct PhoneRootScreen: View {
             petStore.setActive(runsLiveRefreshes && phase == .active)
             itemLogStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
-            decayPause.setActive(runsLiveRefreshes && phase == .active)
+            decayPause.setActive(runsPauseRefreshes && phase == .active)
             diaries.setActive(runsLiveRefreshes && phase == .active)
             sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
