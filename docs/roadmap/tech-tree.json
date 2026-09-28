@@ -7290,7 +7290,7 @@
       "id": "qa-ui-suite-green-sep28",
       "area": "quality",
       "title": "iPhone UI suite green again after Challenges tab",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Four iPhone UI tests fail on clean master on 28 Sep 2026: three Roadwarden acceptance tests and one skills-grid layout assertion. Root-cause each (test expectation versus app behaviour) and fix it.",
       "depends": [
@@ -7298,13 +7298,14 @@
       ],
       "evidence": [
         "Apps/iOS/PhoneRoadwardenProof.swift",
+        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
+        "AppsTests/iOS/WorkoutLogDropTests.swift",
         "Tests/iOSUITests/IronroadRoadwardenAcceptanceTests.swift",
         "Tests/iOSUITests/IronroadUISmokeTests.swift",
-        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
-        "AppsTests/iOS/WorkoutLogDropTests.swift"
+        "master df0e81be (PR #236); pre-rule names: simulator, worktree and ~11 GB Scratch/ironroad/uitest-master-failures removed by hand",
+        "teardown 2026-09-28: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/uitest-master-failures"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-skill-grid-align",
