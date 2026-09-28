@@ -7310,14 +7310,16 @@
       "id": "qa-lamp-restart",
       "area": "quality",
       "title": "Lamp spends survive interrupted replies and restart",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Persist account-scoped unresolved lamp spends before sending; replay the original request after restart so a lost reply never spends again.",
-      "session": "Codex/lamp-restart-recovery — Implement owner-approved durable lamp retry recovery",
       "depends": [
         "it-lamps"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-28-lamp-restart-recovery.md",
+        "teardown 2026-09-28: kept resources — Retain this session worktree and shared verification receipts for physical-device acceptance and recoverable handover; no cleanup of concurrent workers authorized."
+      ],
       "updated": "2026-09-28"
     },
     {
@@ -7591,6 +7593,23 @@
       ],
       "updated": "2026-09-28",
       "branch": "Codex/examine-hospitality"
+    },
+    {
+      "id": "it-strength-achievements",
+      "area": "items",
+      "title": "Five strength standards in Achievements",
+      "status": "merged",
+      "size": "M",
+      "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
+      "depends": [
+        "pr-strength-standards",
+        "it-diaries"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-28-strength-achievements.md",
+        "teardown 2026-09-28: kept resources — Shared native verification outputs and worktree retained for the active lamp integration and physical-device acceptance; owner current continuation session."
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
@@ -8273,23 +8292,6 @@
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
       "updated": "2026-09-28"
-    },
-    {
-      "id": "it-strength-achievements",
-      "area": "items",
-      "title": "Five strength standards in Achievements",
-      "status": "branch",
-      "size": "M",
-      "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
-      "depends": [
-        "pr-strength-standards",
-        "it-diaries"
-      ],
-      "evidence": [
-        "docs/operations/2026-09-28-strength-achievements.md"
-      ],
-      "updated": "2026-09-28",
-      "branch": "Codex/strength-achievements"
     },
     {
       "id": "it-loot-casket-art",
