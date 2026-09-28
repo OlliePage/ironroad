@@ -5404,6 +5404,7 @@
         "it-diaries-polish"
       ],
       "evidence": [
+        "Tests/IronroadAppOrchestrationTests/DiaryCelebrationHapticsTests.swift",
         "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift"
       ],
       "updated": "2026-09-28",
