@@ -7672,15 +7672,17 @@
       "id": "sh-inventory-wording",
       "area": "shell",
       "title": "Inventory, never bag",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Every player-facing line that said bag says inventory, including the in-fight tab, sealed rewards, equipment finds and lamp rubbing.",
-      "session": "claude/inventory-wording — say inventory, never bag, in player-facing copy (Ollie, 28 Sep)",
       "depends": [
         "it-diaries"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/inventory-wording"
     },
     {
       "id": "ch-lift-art-batch-3",

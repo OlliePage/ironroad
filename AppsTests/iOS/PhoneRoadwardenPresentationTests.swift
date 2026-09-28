@@ -51,7 +51,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         let text = try await host.renderedText(test: self, name: "roadwarden-cosmetic-guard") {
             $0.contains("challenge verified")
         }
-        XCTAssertFalse(text.contains("added to your bag"), text)
+        XCTAssertFalse(text.contains("added to your inventory"), text)
     }
 
     func testFixtureSkipNeverAdvancesProofOrRewardFacts() {
@@ -133,7 +133,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         let text = try await host.renderedText(test: self, name: "roadwarden-checking") { $0.contains("checking progress") }
         XCTAssertTrue(text.contains("checking progress"), text)
         XCTAssertTrue(text.contains("8.4"), text)
-        XCTAssertFalse(text.contains("challenge verified") || text.contains("added to your bag"), text)
+        XCTAssertFalse(text.contains("challenge verified") || text.contains("added to your inventory"), text)
     }
 
     func testActualRewardViewsHaveReadableGradeAndSeparateCosmeticBeat() async throws {
@@ -141,11 +141,11 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
             let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(verified: true),
                 stage: stage, advance: {}, skip: {}))
             let text = try await host.renderedText(test: self, name: "roadwarden-\(stage.rawValue)") {
-                $0.contains("added to your bag")
+                $0.contains("added to your inventory")
             }
             host.close()
             XCTAssertTrue(text.contains(stage == .lamp ? "greater lamp" : "boots"), text)
-            XCTAssertTrue(text.contains("added to your bag"), text)
+            XCTAssertTrue(text.contains("added to your inventory"), text)
         }
     }
 
@@ -156,7 +156,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         let text = try await host.renderedText(test: self, name: "roadwarden-pending-stage-guard") {
             $0.contains("checking progress")
         }
-        XCTAssertFalse(text.contains("added to your bag"), text)
+        XCTAssertFalse(text.contains("added to your inventory"), text)
     }
 
     func testQuietBoardAndLargeTextKeepActionsReadable() async throws {

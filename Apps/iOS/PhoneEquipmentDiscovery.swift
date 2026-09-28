@@ -123,7 +123,7 @@ struct PhoneEquipmentDiscoveryScreen: View {
                             .accessibilityIdentifier("equipment.discovery.equip")
                     }
                     if find.seenAt == nil {
-                        Button("Keep in bag") { Task { await store.choose(.keep) } }
+                        Button("Keep in inventory") { Task { await store.choose(.keep) } }
                             .disabled(store.isActing)
                             .buttonStyle(.bordered)
                             .tint(IronroadStyle.figure)

@@ -18,8 +18,10 @@ extension ShellDestinationTests {
     @Test("The bag keeps its original identity when Settings joins the shell")
     func bag() {
         #expect(ShellDestination.bag.seed == 2_007)
-        #expect(ShellDestination.bag.title == "Bag")
-        #expect(ShellDestination.bag.compactTitle == "BAG")
+        // Labelled "Inventory" for the player (Ollie, 28 Sep 2026); its
+        // identity (seed, asset, accessibility id) is unchanged.
+        #expect(ShellDestination.bag.title == "Inventory")
+        #expect(ShellDestination.bag.compactTitle == "INVENTORY")
         #expect(ShellDestination.bag.navigationAssetName == "NavInventory")
         #expect(ShellDestination.bag.accessibilityIDComponent == "bag")
         #expect(ShellDestination.map.seed == 2_000)
