@@ -48,12 +48,14 @@ public struct LiftTemplate: Sendable, Equatable {
     public let title: String
     public let type: String?
     public let skill: Skill?
+    public let isCustom: Bool
 
-    public init(id: String, title: String, type: String?, skill: Skill?) {
+    public init(id: String, title: String, type: String?, skill: Skill?, isCustom: Bool = false) {
         self.id = id
         self.title = title
         self.type = type
         self.skill = skill
+        self.isCustom = isCustom
     }
 }
 
