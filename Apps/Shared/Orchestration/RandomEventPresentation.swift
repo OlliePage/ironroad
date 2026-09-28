@@ -61,7 +61,7 @@ public enum RandomEventPresentationCopy {
     public static let checking = "Checking progress"
     public static let verified = "Challenge verified"
     public static let recorded = "Progress recorded"
-    public static let bag = "Added to your bag"
+    public static let bag = "Added to your inventory"
     public static let quiet = "The road is quiet."
     public static let quietDetail = "Travellers appear when they have business with you."
     public static let all = [visitor, arrival, greeting, checking, verified, recorded, bag,

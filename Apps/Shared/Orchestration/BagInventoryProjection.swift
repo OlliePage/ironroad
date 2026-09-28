@@ -3,11 +3,25 @@ import IronroadCore
 /// Canonical bag stacks have their own identity namespace beside equipment.
 /// A repeated item ID is invalid, rather than accidentally doubling its count.
 public enum BagInventoryProjection {
+    /// Every canonical bag stack's slot id is this prefix plus its item id
+    /// (`Row.id`), the same convention `ClueScrollBag.idPrefix` uses for its
+    /// own bag-only entries. `WatchBagArt` reads both prefixes to tell a real
+    /// stack apart from an ordinary owned-equipment copy id or the currency slot.
+    public static let idPrefix = "bag:"
+
     public struct Row: Sendable, Equatable, Identifiable {
         public let stack: ItemStack
-        public var id: String { "bag:\(stack.itemID.rawValue)" }
+        public var id: String { Self.id(for: stack.itemID) }
+        public static func id(for itemID: ItemID) -> String { BagInventoryProjection.idPrefix + itemID.rawValue }
     }
     public struct InvalidPayload: Error, Sendable {}
+
+    /// The item id a bag slot's id names, or nil for an id outside this
+    /// namespace (an owned-equipment copy id, the currency slot, a clue id).
+    public static func stackItemID(fromBagID id: String) -> ItemID? {
+        guard id.hasPrefix(idPrefix) else { return nil }
+        return ItemID(rawValue: String(id.dropFirst(idPrefix.count)))
+    }
 
     public static func rows(_ payload: BagPayload) throws -> [Row] {
         guard payload.coins >= 0, Set(payload.stacks.map(\.itemID)).count == payload.stacks.count,

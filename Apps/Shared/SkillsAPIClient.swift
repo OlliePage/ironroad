@@ -302,6 +302,19 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    /// `GET /skills/{skill}/lifts/sessions?lift={key}`, the default decoder
+    /// for the same reason as `skillLifts`.
+    func liftSessions(for skill: Skill, key: String) async throws -> LiftSessionsPayload {
+        let path = baseURL.appendingPathComponent("skills").appendingPathComponent(skill.rawValue)
+            .appendingPathComponent("lifts").appendingPathComponent("sessions")
+        guard var components = URLComponents(url: path, resolvingAgainstBaseURL: false) else {
+            throw SkillsAPIError.malformedResponse
+        }
+        components.queryItems = [URLQueryItem(name: "lift", value: key)]
+        guard let url = components.url else { throw SkillsAPIError.malformedResponse }
+        return try await get(url, as: LiftSessionsPayload.self)
+    }
+
     /// `GET /workouts/{id}/counts`. A 404 means the workout has no lift
     /// lines (unknown, deleted, or nothing trained that maps to a lift);
     /// callers treat that the same as an empty panel.

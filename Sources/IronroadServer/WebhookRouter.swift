@@ -494,6 +494,54 @@ public enum WebhookRouter {
             }
         }
 
+        // One lift's session ledger (sh-lift-history), fetched when its page
+        // opens rather than carried in the list above, which would otherwise
+        // hold every set of every lift in the skill. The lift key is a
+        // lower-cased name with spaces ("drag curl"), so it travels as a
+        // query item rather than a path segment.
+        router.get("/skills/:skill/lifts/sessions") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let rawSkill = context.parameters.get("skill"),
+                  let skill = Skill(rawValue: rawSkill),
+                  Skill.lifting.contains(skill)
+            else {
+                return Response(status: .notFound)
+            }
+            guard let key = request.uri.queryParameters["lift"].map(String.init),
+                  !key.isEmpty, key.utf8.count <= 200
+            else {
+                return Response(status: .badRequest)
+            }
+            guard let liftRecords else {
+                return Response(status: .serviceUnavailable)
+            }
+            do {
+                guard let sessions = try await liftRecords.liftSessions(
+                    skill, key: key, historyEnabled: liftHistoryEnabled,
+                    for: currentUser.user(origin: .apiRequest)
+                ) else {
+                    return Response(status: .notFound)
+                }
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(sessions)
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read lift sessions", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
         // The OSRS-style count lines for one workout (plan 2026-09-27,
         // decision D2). Same workout ID validation as `GET /workouts/:workoutID`.
         router.get("/workouts/:workoutID/counts") { request, context -> Response in
