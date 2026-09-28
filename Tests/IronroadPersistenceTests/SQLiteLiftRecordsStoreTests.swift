@@ -152,6 +152,33 @@ struct SQLiteLiftRecordsStoreTests {
         #expect(payload.history.workoutsCounted == 2)
     }
 
+    @Test("A lift's history treats imported and scored workouts alike and skips deleted ones")
+    func liftSessionsUnionScoredAndHistory() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, [("BB", "Bench Press (Barbell)", "chest", "weight_reps")])
+        try await seedHistoryWorkout(database, id: "h1", endedAt: firstDay.addingTimeInterval(1 * day), templateID: "BB", reps: 8)
+        try await seedWorkout(
+            database, id: "w1", endedAt: firstDay.addingTimeInterval(3 * day),
+            exercises: [(templateID: "BB", sets: [("warmup", 60, 10), ("normal", 100, 5), ("normal", 102.5, 4)])]
+        )
+        try await seedWorkout(
+            database, id: "gone", endedAt: firstDay.addingTimeInterval(4 * day),
+            exercises: [(templateID: "BB", sets: [("normal", 100, 5)])]
+        )
+        try await markDeleted(database, workoutID: "gone", at: firstDay.addingTimeInterval(5 * day))
+
+        let store = SQLiteLiftRecordsStore(database: database)
+        let history = try await store.liftSessions(.chest, key: "bench press", historyEnabled: true, for: .owner)
+        #expect(history?.sessions.map(\.workoutID) == ["w1", "h1"])
+        #expect(history?.sessions.first?.sets.map(\.weightKilograms) == [100, 102.5])
+        #expect(history?.sessions.first?.sets.map(\.repetitions) == [5, 4])
+        #expect(history?.sessions.last?.sets.map(\.repetitions) == [8])
+
+        let scoredOnly = try await store.liftSessions(.chest, key: "bench press", historyEnabled: false, for: .owner)
+        #expect(scoredOnly?.sessions.map(\.workoutID) == ["w1"])
+        #expect(try await store.liftSessions(.chest, key: "nonsense", historyEnabled: true, for: .owner) == nil)
+    }
+
     @Test("A workout scored and also present in history counts once")
     func aScoredWorkoutInHistoryCountsOnce() async throws {
         let database = try IronroadDatabase.inMemory()

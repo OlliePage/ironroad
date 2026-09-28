@@ -4,12 +4,18 @@ import SwiftUI
 
 /// One lift's full record: lifetime counts, next milestone, best e1RM,
 /// lifetime volume and the milestone history
-/// (`design/concepts/records/2026-09-22-2-lift-record.png`). No fetch of its
-/// own — the skill's lifts list payload already carries everything a lift's
-/// page shows (plan 2026-09-27, Task 13).
+/// (`design/concepts/records/2026-09-22-2-lift-record.png`), all from the
+/// skill's lifts list payload, then the ledger of every time the lift was
+/// done, fetched when the page opens (sh-lift-history): Ollie expected "2
+/// times" to open onto those two workouts' weights and reps.
 struct PhoneLiftRecordScreen: View {
     let record: LiftRecordPayload
     let skill: Skill
+    /// Review builds only: shown instead of fetching.
+    var reviewHistory: LiftSessionsPayload?
+    @EnvironmentObject private var settings: ConnectionSettings
+    @State private var history: [LiftHistoryRow]?
+    @State private var historyFailed = false
 
     var body: some View {
         ZStack {
@@ -26,6 +32,7 @@ struct PhoneLiftRecordScreen: View {
                     if !record.milestones.isEmpty {
                         milestonesCard
                     }
+                    historyCard
                 }
                 .frame(maxWidth: 560)
                 .padding(.horizontal, 14)
@@ -39,6 +46,100 @@ struct PhoneLiftRecordScreen: View {
         .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .accessibilityIdentifier("phone.lift.\(record.key).record")
+        .task(id: settings.configurationVersion) { await loadHistory() }
+    }
+
+    private func loadHistory() async {
+        historyFailed = false
+        if let reviewHistory {
+            history = SkillLiftsPresentation.historyRows(reviewHistory)
+            return
+        }
+        guard let configuration = settings.configuration else {
+            historyFailed = true
+            return
+        }
+        do {
+            let payload = try await SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
+                .liftSessions(for: skill, key: record.key)
+            guard payload.skill == skill, payload.key == record.key else { throw SkillsAPIError.malformedResponse }
+            history = SkillLiftsPresentation.historyRows(payload)
+        } catch is CancellationError {
+            return
+        } catch {
+            if history == nil { historyFailed = true }
+        }
+    }
+
+    private var historyCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(LiftRecordCopy.historyHeading)
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(0.5)
+                .foregroundStyle(IronroadStyle.header)
+
+            if let history {
+                ForEach(history) { row in
+                    historyRow(row)
+                    if row.id != history.last?.id {
+                        Divider().overlay(IronroadStyle.phoneBronze.opacity(0.35))
+                    }
+                }
+            } else if historyFailed {
+                Text(LiftRecordCopy.historyUnavailable)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(IronroadStyle.muted)
+                Button {
+                    Task { await loadHistory() }
+                } label: {
+                    Text("TRY AGAIN")
+                        .font(IronroadStyle.gameFont(size: 13))
+                        .foregroundStyle(IronroadStyle.figure)
+                }
+                .buttonStyle(.plain)
+            } else {
+                HStack(spacing: 9) {
+                    ProgressView().controlSize(.small).tint(IronroadStyle.figure)
+                    Text(LiftRecordCopy.historyLoading)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(IronroadStyle.muted)
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .stoneSurface(IronroadStyle.phoneWell, border: IronroadStyle.phoneBronze.opacity(0.76), cornerRadius: 4, seed: skill.designSeed &+ 2_806)
+        .accessibilityIdentifier("phone.lift.\(record.key).history")
+    }
+
+    private func historyRow(_ row: LiftHistoryRow) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(row.dateText)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(IronroadStyle.cream)
+            ForEach(Array(row.groups.enumerated()), id: \.offset) { _, group in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    if let mark = group.mark {
+                        Text(mark)
+                            .font(.system(size: 8, weight: .heavy))
+                            .foregroundStyle(IronroadStyle.header)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 2)
+                                    .stroke(IronroadStyle.phoneBronze.opacity(0.7), lineWidth: 1)
+                            }
+                    }
+                    Text(group.sets.joined(separator: "  ·  "))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(IronroadStyle.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private var hero: some View {
@@ -229,3 +330,32 @@ struct PhoneLiftRecordScreen: View {
         .stoneSurface(IronroadStyle.phoneWell, border: IronroadStyle.phoneBronze.opacity(0.76), cornerRadius: 4, seed: skill.designSeed &+ 2_805)
     }
 }
+
+#if DEBUG
+/// `--ironroad-lift-history-review`: a Drag Curl page with two workouts of
+/// history, for simulator screenshots without a server.
+enum LiftHistoryReviewSamples {
+    static let record = LiftRecordPayload(
+        key: "drag curl", name: "Drag Curl", skill: .biceps,
+        variants: [LiftVariantPayload(templateID: "sample-drag-curl", title: "Drag Curl", mark: nil, sessions: 2)],
+        sessions: 2, workingSets: 5, repetitions: 94,
+        bestEstimatedOneRepMaxKilograms: 27.9, lifetimeVolumeKilograms: 1_400,
+        firstLoggedAt: Date(timeIntervalSince1970: 1_701_266_400),
+        milestones: [],
+        nextMilestone: LiftNextMilestonePayload(unit: .repetitions, threshold: 1_000, remaining: 906, progress: 0.094)
+    )
+
+    static let history = LiftSessionsPayload(skill: .biceps, key: "drag curl", name: "Drag Curl", sessions: [
+        LiftSessionPayload(workoutID: "sample-2", endedAt: Date(timeIntervalSince1970: 1_789_405_200), sets: [
+            set(15, 20), set(15, 18), set(15, 16),
+        ]),
+        LiftSessionPayload(workoutID: "sample-1", endedAt: Date(timeIntervalSince1970: 1_701_266_400), sets: [
+            set(12.5, 20), set(12.5, 20),
+        ]),
+    ])
+
+    private static func set(_ kilograms: Double, _ reps: Double) -> LiftSessionSetPayload {
+        LiftSessionSetPayload(mark: nil, loadKind: .load, weightKilograms: kilograms, repetitions: reps)
+    }
+}
+#endif
