@@ -7455,7 +7455,8 @@
       ],
       "evidence": [
         "Tests/IronroadCoreTests/DiaryAdvancementTests.swift",
-        "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift"
+        "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
+        "Tests/iOSUITests/IronroadDiariesPolishTests.swift"
       ],
       "updated": "2026-09-28",
       "branch": "claude/diaries-polish"
