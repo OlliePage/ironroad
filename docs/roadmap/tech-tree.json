@@ -1156,7 +1156,7 @@
       "id": "it-collection-log",
       "area": "items",
       "title": "Collection log of items",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Re-briefed 2026-09-22 to match OSRS: the log answers 'what have I obtained?'. Every obtainable item from the catalogue, grouped by where it came from (Workouts, Monsters, Clues, Visitors, Pets), obtained/total per group and overall, a count of how many times each item was found, missing items as dark silhouettes, and a banner when a new item enters the log. Per-lift bests moved to sh-skill-records; strength standards moved to it-achievements.",
       "depends": [
@@ -1165,12 +1165,12 @@
         "it-repeat-drops"
       ],
       "evidence": [
+        "docs/operations/2026-09-28-item-log-review.md",
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "ironroad-app-spec.md#collection-log"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/it-collection-log",
-      "session": "claude/it-collection-log — Resume PR 238: correct obtained-item lifetimes, journey grants and phone cache/reveal isolation"
+      "branch": "claude/it-collection-log"
     },
     {
       "id": "it-pets",
