@@ -3725,10 +3725,11 @@
         "ch-lift-art-batch-25",
         "ch-lift-art-batch-27",
         "ch-lift-art-batch-26",
-        "ch-lift-art-batch-28"
+        "ch-lift-art-batch-28",
+        "ch-lift-art-approved-integration"
       ],
       "evidence": [],
-      "updated": "2026-09-27"
+      "updated": "2026-09-28"
     },
     {
       "id": "go-companions",
@@ -7896,6 +7897,20 @@
       "size": "M",
       "summary": "Eight full-body exercise candidates with original and 64px review assets.",
       "session": "codex/lift-art-batch-28 — QA HOLD after owner anatomy rejection: eight raw candidates preserved; barbell and limb geometry audit required. No integration or approval qualification.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-approved-integration",
+      "area": "character",
+      "title": "Integrate owner-accepted lift artwork",
+      "status": "active",
+      "size": "L",
+      "summary": "Consolidated approved lift art integration with exact Hevy variants and provisional visual-quality debt recorded.",
+      "session": "codex/lift-art-approved-integration — Integrate owner-accepted batches 1–25 except Wide-Elbow Triceps Press, replace bench art with accepted control v3, verify every mapping and app build.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
