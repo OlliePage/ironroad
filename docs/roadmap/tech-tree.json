@@ -7438,7 +7438,7 @@
       "id": "it-diaries-rebalance",
       "area": "items",
       "title": "Diary difficulty rebalance",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Every diary task audited against real strength and endurance standards; each tier's hardest task previews the next tier's easiest; a Core diary joins the seven; diaries for Cycling, Conditioning and Prayer are specified.",
       "depends": [
@@ -7446,10 +7446,10 @@
       ],
       "evidence": [
         "content/ironroad-content.sqlite",
-        "docs/product/2026-09-28-diary-rebalance.md"
+        "docs/product/2026-09-28-diary-rebalance.md",
+        "https://github.com/OlliePage/ironroad/pull/226"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/achievement-logs-scaling-039295"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
