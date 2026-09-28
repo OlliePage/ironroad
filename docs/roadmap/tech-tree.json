@@ -7299,7 +7299,9 @@
       "evidence": [
         "Apps/iOS/PhoneRoadwardenProof.swift",
         "Tests/iOSUITests/IronroadRoadwardenAcceptanceTests.swift",
-        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+        "Tests/iOSUITests/IronroadUISmokeTests.swift",
+        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
+        "AppsTests/iOS/WorkoutLogDropTests.swift"
       ],
       "updated": "2026-09-28",
       "branch": "claude/uitest-master-failures"
