@@ -6645,12 +6645,13 @@
       "depends": [
         "it-diaries",
         "pr-strength-standards",
-        "sh-skill-records"
+        "sh-skill-records",
+        "it-strength-achievements"
       ],
       "evidence": [
         "docs/product/2026-09-22-collections-achievements-and-quests.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-item-concepts",
@@ -7566,6 +7567,21 @@
       ],
       "updated": "2026-09-28",
       "branch": "Codex/examine-hospitality"
+    },
+    {
+      "id": "it-strength-achievements",
+      "area": "items",
+      "title": "Five strength standards in Achievements",
+      "status": "active",
+      "size": "M",
+      "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
+      "session": "Codex/strength-achievements — Expose the five server-calculated strength standards in the existing achievements surface",
+      "depends": [
+        "pr-strength-standards",
+        "it-diaries"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
