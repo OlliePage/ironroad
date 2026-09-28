@@ -3737,7 +3737,8 @@
         "sh-achievements-tab-home",
         "it-diaries-polish",
         "it-diaries-rebalance",
-        "sh-lift-history"
+        "sh-lift-history",
+        "sh-inventory-wording"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7663,6 +7664,20 @@
       "depends": [
         "sh-skill-records",
         "sh-skill-records-resync"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-inventory-wording",
+      "area": "shell",
+      "title": "Inventory, never bag",
+      "status": "active",
+      "size": "S",
+      "summary": "Every player-facing line that said bag says inventory, including the in-fight tab, sealed rewards, equipment finds and lamp rubbing.",
+      "session": "claude/inventory-wording — say inventory, never bag, in player-facing copy (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries"
       ],
       "evidence": [],
       "updated": "2026-09-28"
