@@ -462,3 +462,25 @@ releases can pass it to `all` and `freshsnapshot`.
 
 Left for a reviewed cleanup: rehearsal Machine `845142f2433508` with volume
 `vol_vjy39p9nlqzp0wov`, plus the machines listed on 25 September.
+
+### 27 September late release receipt (v17)
+
+Released from the M5 Mac mini with Ollie's go-ahead, from the SSD checkout
+`Development/Worktrees/ironroad/release-0927b` at master `5b43a157`. It
+carried the lifetime-counts re-scan (PR #205, migration
+`v58-lift-history-rescan`) on top of v16, which already carried personal
+records (PR #122, `v57-lift-history`).
+
+| Step | Result |
+|---|---|
+| Rehearsal label | `0927-lh`. A first run under `0927b` reused another session's state, recorded v13 as the serving release and so refused `predeploy` once v14–v16 existed; it changed nothing but a snapshot (`vs_1G0mNKMBRAAGsZ3LDwKpl`). Pick an unused label. |
+| Rehearsal snapshot | `vs_RjvZbX7nGeejckwKlaoQA`, 22:30 UTC |
+| Rehearsal | attempt 1 passed, through `v58-lift-history-rescan`; integrity, foreign keys, protected rows and XP sum unchanged |
+| Boot check | passed on `registry.fly.io/ironroad@sha256:64d98cd8f3a263a6840f3c4be5c090f3acd40bc21228f450bb9fb7d49c8c0a3a`. The first pull of the tag, seconds after Depot's push (which also logged `error releasing builder: deadline_exceeded`), answered "not found"; the tag resolved a minute later and the resumed run passed |
+| Pre-deploy snapshot (rollback point) | `vs_Dg571lzxDKKgIkgBJLvQ6`, 22:45:11 UTC, retained 14 days |
+| Deploy | `fly deploy -a ironroad --image registry.fly.io/ironroad:rehearsed-5b43a1576f20 --only-machines 7811d23eb2e278 --ha=false --strategy immediate`; release **v17** |
+| Post-deploy `predeploy` | passed: serving Machine runs the boot-checked digest; ledger ends in `v58-lift-history-rescan` |
+| Public checks | `/health` 200; `/skills` without a key 401 |
+
+Left for a reviewed cleanup: rehearsal Machines `6839329c297e68` (volume
+`vol_vz836zk9p36wykqv`) and `84ed547f20e658` (volume `vol_vdel1q521ylzj6w4`).

@@ -1,0 +1,1 @@
+Prompt: Derived from decline-push-up.png using tools/art/clean_exercise_picture.py: black removal, square crop and padding, BOX resize64, hard alpha. Exact generation prompt: decline-push-up.prompt.txt

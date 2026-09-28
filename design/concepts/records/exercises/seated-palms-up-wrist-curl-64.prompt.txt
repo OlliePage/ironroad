@@ -1,0 +1,8 @@
+Status: candidate, awaiting Ollie approval.
+Tool: built-in image_gen, 2026-09-27.
+Reference: design/concepts/records/exercises/bench-press-barbell.png
+Reference role: character and rendering only.
+Processing: canonical clean_exercise_picture.py reduction to 64 px.
+Prompt:
+The man sits on a flat bench doing palms-up BARBELL wrist curls. Both forearms rest along thighs, palms face UP, wrists project beyond knees. Both hands hold one light iron-grey barbell, wrists flex upward slightly at hardest point while elbows remain on thighs. Three-quarter front side view exposes inner forearms; bar horizontal clear in front of shins, plates outside legs. Red: forearm flexors only. Match the reference exactly in style and character: the same man (short brown hair, warm tan skin, bare torso, dark grey shorts, black trainers with white soles), chunky retro pixel art with visible square pixels, a dark brown 1-2 pixel outline, three-to-four-tone shading, iron-grey equipment, side or three-quarter side view, centred and filling most of a square canvas, flat pure black background, no text, no border, no floor. Highlight ONLY the working muscles listed in saturated red. Show the hardest point of the movement. Equipment must never pass through the body.
+The reference supplies character and pixel rendering ONLY, not pose or red mask. ONLY listed muscles get saturated red. All chest, shoulders, abdomen and unrelated limbs stay natural tan. For hamstrings/glutes under grey shorts, use small localized anatomical red overlays on the clothing at the correct posterior thigh/buttock positions; keep shorts worn. No extra red on quadriceps, calves or hands. Black background with no floor line.
