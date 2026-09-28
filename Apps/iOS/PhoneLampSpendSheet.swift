@@ -50,7 +50,7 @@ struct PhoneLampSpendSheet: View {
                 Section {
                     HStack(spacing: 16) {
                         PhoneBagItemArt(stack: ItemStack(itemID: grade.itemID, quantity: held)).frame(width: 56, height: 56)
-                        Text("\(held.formatted()) in the bag").font(.headline)
+                        Text("\(held.formatted()) in your inventory").font(.headline)
                     }
                     if let range {
                         Stepper(value: $quantity, in: range) {

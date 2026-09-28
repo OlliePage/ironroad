@@ -4,8 +4,7 @@ import SwiftUI
 
 /// Which top-level content the phone's Log tab shows. Ollie: lift logs
 /// belong in the Log tab rather than Skills tab > skill > lifts (plan
-/// sh-log-lifts). Workouts is the default; the switch mirrors
-/// `SkillLiftsFilter`'s filter bar in `PhoneSkillLiftsSection`.
+/// sh-log-lifts). Workouts is the default.
 enum PhoneLogTab: CaseIterable, Hashable {
     case workouts
     case lifts
@@ -31,12 +30,21 @@ final class PhoneLogLiftsViewModel: ObservableObject {
 
     init(
         settings: ConnectionSettings,
+        // Seeds `payloads` directly, bypassing the network (the no-network
+        // review harness `PhoneLogLiftsReviewScreen` uses, the same pattern
+        // `PhoneDiaryStore`'s `initialBook` follows) — `hasLoadedOnce` is
+        // set too, so the view renders the seeded rows immediately.
+        initialPayloads: [SkillLiftsPayload]? = nil,
         request: @escaping @Sendable (URL, String, Skill) async throws -> SkillLiftsPayload = {
             try await SkillsAPIClient(baseURL: $0, readKey: $1).skillLifts(for: $2)
         }
     ) {
         self.settings = settings
         self.request = request
+        if let initialPayloads {
+            payloads = initialPayloads
+            hasLoadedOnce = true
+        }
     }
 
     var historyStatus: LiftHistoryStatusPayload? {
@@ -114,12 +122,44 @@ final class PhoneLogLiftsViewModel: ObservableObject {
     }
 }
 
+/// Observes `diaries` (when present) so a `@Published var book` change
+/// redraws whatever `content` reads from it — an optional `PhoneDiaryStore`
+/// itself cannot be held behind `@ObservedObject` (SwiftUI requires the
+/// wrapped type, not `Optional<Wrapped>`, to conform to `ObservableObject`),
+/// so this is the one place that unwraps it into a genuinely reactive
+/// child. Review finding 2, PR #227: without this, a view merely holding
+/// `var diaries: PhoneDiaryStore?` never redraws when the book changes —
+/// the diary mark and "Counts towards" both need it, live, in
+/// `PhoneLogLiftsSection` and `PhoneLiftRecordScreen`.
+struct DiaryBookObserving<Content: View>: View {
+    var diaries: PhoneDiaryStore?
+    @ViewBuilder var content: (DiariesPayload?) -> Content
+
+    var body: some View {
+        if let diaries {
+            Observed(diaries: diaries, content: content)
+        } else {
+            content(nil)
+        }
+    }
+
+    private struct Observed: View {
+        @ObservedObject var diaries: PhoneDiaryStore
+        @ViewBuilder var content: (DiariesPayload?) -> Content
+        var body: some View { content(diaries.book) }
+    }
+}
+
 /// The Log tab's "Lifts" content: every lift the player has done across
 /// every lifting skill, most-done first, with a name search
 /// (`design/concepts/records/2026-09-22-1-skill-lifts.png` is the row look
 /// this reuses via `PhoneLiftRowContent`; this screen is new).
 struct PhoneLogLiftsSection: View {
     @ObservedObject var model: PhoneLogLiftsViewModel
+    /// Nil when diaries are off or the store has not loaded a book yet, in
+    /// which case no row is ever marked and nothing errors (it-diaries-polish
+    /// task 3).
+    var diaries: PhoneDiaryStore?
     @State private var query = ""
 
     var body: some View {
@@ -132,7 +172,7 @@ struct PhoneLogLiftsSection: View {
             }
 
             if model.hasLoadedOnce {
-                loadedContent
+                DiaryBookObserving(diaries: diaries) { book in loadedContent(book: book) }
             } else if model.isLoading {
                 loadingPanel
             } else if let errorMessage = model.errorMessage {
@@ -149,6 +189,13 @@ struct PhoneLogLiftsSection: View {
         )
         .accessibilityIdentifier("phone.log.lifts")
         .task { await model.loadIfNeeded() }
+        // Loads the diary book — cache first, then live
+        // (`PhoneDiaryStore.refresh()`) — the moment the Lifts view
+        // appears, not only once Challenges has been opened first (review
+        // finding 2, PR #227): a cold launch shows yesterday's marks at
+        // once and today's soon after. `refreshIfStale` (review R2) skips
+        // the live fetch on a repeat visit within the last minute.
+        .task { await diaries?.refreshIfStale() }
     }
 
     private var mergedLifts: [LiftRecordPayload] {
@@ -156,7 +203,7 @@ struct PhoneLogLiftsSection: View {
     }
 
     @ViewBuilder
-    private var loadedContent: some View {
+    private func loadedContent(book: DiariesPayload?) -> some View {
         header(count: mergedLifts.count)
         searchField
 
@@ -172,7 +219,7 @@ struct PhoneLogLiftsSection: View {
                 .foregroundStyle(IronroadStyle.muted)
                 .padding(.vertical, 6)
         } else {
-            let rows = LogLiftsPresentation.rows(mergedLifts, query: query)
+            let rows = LogLiftsPresentation.rows(mergedLifts, query: query, diaries: book)
             if rows.isEmpty {
                 Text(LiftRecordCopy.logLiftsNoMatch(query.trimmingCharacters(in: .whitespacesAndNewlines)))
                     .font(.system(size: 12, weight: .medium))
@@ -234,10 +281,11 @@ struct PhoneLogLiftsSection: View {
 
     private func liftRow(_ logRow: LogLiftRow) -> some View {
         NavigationLink {
-            PhoneLiftRecordScreen(record: logRow.lift, skill: logRow.skill)
+            PhoneLiftRecordScreen(record: logRow.lift, skill: logRow.skill, diaries: diaries)
                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
         } label: {
-            PhoneLiftRowContent(row: logRow.row, skill: logRow.skill, subtitle: logRow.skill.displayName)
+            PhoneLiftRowContent(row: logRow.row, skill: logRow.skill, subtitle: logRow.skill.displayName,
+                               diaryMark: logRow.isDiaryMarked)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.log.lifts.lift.\(logRow.id.replacingOccurrences(of: " ", with: "-"))")

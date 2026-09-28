@@ -1,0 +1,23 @@
+{
+  "images": [
+    {
+      "filename": "RoadwardenLampRadiantIcon@1x.png",
+      "idiom": "universal",
+      "scale": "1x"
+    },
+    {
+      "filename": "RoadwardenLampRadiantIcon@2x.png",
+      "idiom": "universal",
+      "scale": "2x"
+    },
+    {
+      "filename": "RoadwardenLampRadiantIcon@3x.png",
+      "idiom": "universal",
+      "scale": "3x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

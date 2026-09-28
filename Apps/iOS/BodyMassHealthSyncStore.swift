@@ -5,10 +5,11 @@ import Foundation
 /// Turns weigh-ins recorded in Apple Health into `POST /body-mass` readings
 /// on the server, through the exact same authenticated route and request
 /// shape the manual weight field in Settings already uses — only the
-/// `source` differs (`healthKit` instead of `manual`). Manual entry stays an
-/// independent override/fallback: this store never reads or clears it, and
-/// the server's seven-day rolling average simply folds together whichever
-/// readings exist for a day, from either source.
+/// `source` differs (`healthKit` instead of `manual`). Manual entry stays
+/// independent: this store never reads or clears it, and a manual entry
+/// does not override a Health reading or vice versa — the server's
+/// seven-day rolling average simply folds together whichever readings
+/// exist for a day, from either source.
 ///
 /// The shape follows `CardioAwardStore` deliberately: one serialized refresh
 /// loop, a scope per server connection, a durable local outbox committed

@@ -4,8 +4,9 @@ import SwiftUI
 /// Weigh-ins from Apple Health, built like `SettingsCardioSection`: a toggle
 /// and the connection state. Lives on the Body weight screen itself, beside
 /// the manual field it never replaces — turning this on does not hide or
-/// disable manual entry, which stays the override/fallback for a day
-/// without a Health weigh-in, or a scale that never leaves Health at all.
+/// disable manual entry. Every reading, from either source, is simply
+/// averaged into the same seven-day window; entering a weight adds another
+/// reading rather than overriding a Health one, or vice versa.
 struct SettingsBodyMassHealthSyncSection: View {
     @ObservedObject var store: BodyMassHealthSyncStore
 
@@ -56,7 +57,7 @@ struct SettingsBodyMassHealthSyncSection: View {
             Text("From Apple Health").font(IronroadStyle.gameFont(size: 17))
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Weigh-ins recorded in Apple Health are sent automatically, the same way a manual entry is. Enter a weight below any time to add or override a day's reading.")
+                Text("Weigh-ins recorded in Apple Health are sent automatically, the same way a manual entry is. Enter a weight below any time to add another reading for the day.")
                 if let error = store.errorMessage {
                     Text(error)
                         .foregroundStyle(.red)

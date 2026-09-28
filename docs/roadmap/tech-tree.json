@@ -1156,7 +1156,7 @@
       "id": "it-collection-log",
       "area": "items",
       "title": "Collection log of items",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Re-briefed 2026-09-22 to match OSRS: the log answers 'what have I obtained?'. Every obtainable item from the catalogue, grouped by where it came from (Workouts, Monsters, Clues, Visitors, Pets), obtained/total per group and overall, a count of how many times each item was found, missing items as dark silhouettes, and a banner when a new item enters the log. Per-lift bests moved to sh-skill-records; strength standards moved to it-achievements.",
       "depends": [
@@ -1168,7 +1168,8 @@
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "ironroad-app-spec.md#collection-log"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-28",
+      "session": "claude/it-collection-log — Build the OSRS-style item collection log: catalogue grouped by source, obtained/total counts, repeat-drop counts, silhouettes, new-item banner hook"
     },
     {
       "id": "it-pets",
@@ -2557,7 +2558,7 @@
       "id": "fi-flee",
       "area": "fights",
       "title": "Flee as an endurance gamble",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "CombatRules v3: each species carries a pursuit rating (about 20, 45, 70 by tier) and P(escape) = clamp(0.15, 0.90, 0.5 + (endurance − pursuit) × 0.01); a failed attempt gives the monster a free uncontested turn and costs Stamina; the button shows the percentage, or a padlock and the endurance level it wants below the unlock threshold (Assumption 20 until set). Decision 10a.",
       "depends": [
@@ -2567,7 +2568,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28",
+      "session": "claude/fi-flee — Flee as an endurance gamble: endurance-only P(escape) against a per-tier pursuit rating, a global unlock floor, and a Stamina cost per attempt (decision 10a, CombatRules v3)"
     },
     {
       "id": "fi-damage-skills",
@@ -3739,7 +3741,10 @@
         "sh-achievements-tab-home",
         "it-diaries-polish",
         "it-diaries-rebalance",
-        "sh-lift-history"
+        "sh-lift-history",
+        "sh-inventory-wording",
+        "nt-diary-notices",
+        "nt-diary-celebration"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -4962,12 +4967,13 @@
         "go-collections",
         "go-companions",
         "go-living-world",
-        "go-friends"
+        "go-friends",
+        "pl-teardown-gate"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-09-28",
       "releaseRequired": true
     },
     {
@@ -5374,6 +5380,34 @@
         "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md"
       ],
       "updated": "2026-09-23"
+    },
+    {
+      "id": "nt-diary-notices",
+      "area": "outcomes",
+      "title": "Diary tier notifications",
+      "status": "active",
+      "size": "M",
+      "summary": "After each scored workout or Health outing the server judges the diaries; finishing a tier or a whole diary sends one phone notification that opens that tier's celebration. Quiet hours respected.",
+      "session": "claude/diary-notices — server judges diaries after each scored workout and sends a tier/diary-complete notification (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries-live"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "nt-diary-celebration",
+      "area": "outcomes",
+      "title": "Diary celebration and reward light",
+      "status": "active",
+      "size": "L",
+      "summary": "Full-screen OSRS-style celebration for diary ticks, tiers and whole diaries with escalating pixel fireworks and haptics, Claim now into the inventory, and a gold-light reveal for every reward container.",
+      "session": "claude/diary-celebration — diary celebration (fireworks, checklist, haptics, claim now) and gold-light reward reveal (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries-polish"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-inventory-grid",
@@ -6760,6 +6794,7 @@
         "in-activity-identity"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
         "Tests/IronroadPersistenceTests/ActivityRolloutTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
@@ -7284,14 +7319,17 @@
       "id": "sh-watch-bag-stack-art",
       "area": "shell",
       "title": "Watch art for phone bag stacks (lamps first)",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
       "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
       "depends": [
         "sh-watch-inventory-parity"
       ],
-      "evidence": [],
-      "updated": "2026-09-25"
+      "evidence": [
+        "Apps/watchOS/WatchEquipmentScreens.swift",
+        "teardown 2026-09-28: build output and worktree removed"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-muscle-memory-tag",
@@ -7444,7 +7482,7 @@
       "id": "it-diaries-polish",
       "area": "items",
       "title": "Diary progress bars and lift marks",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Diary list rows show OSRS-style four-segment progress bars; part-done counting tasks name what already counts; lifts in the Log that would advance an unfinished diary task carry a diary mark.",
       "depends": [
@@ -7452,10 +7490,14 @@
         "sh-log-lifts"
       ],
       "evidence": [
-        "Tests/IronroadCoreTests/DiaryAdvancementTests.swift"
+        "Apps/iOS/PhoneLiftRecordScreen.swift",
+        "Apps/iOS/PhoneLogLiftsSection.swift",
+        "AppsTests/iOS/PhoneDiaryStoreTests.swift",
+        "Tests/IronroadCoreTests/DiaryAdvancementTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
+        "Tests/iOSUITests/IronroadDiariesPolishTests.swift"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/diaries-polish"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-diaries-rebalance",
@@ -7574,6 +7616,18 @@
       "updated": "2026-09-27"
     },
     {
+      "id": "pl-teardown-gate",
+      "area": "platform",
+      "title": "Tear down build resources before an item counts as done",
+      "status": "active",
+      "size": "M",
+      "summary": "claim.py refuses merged/live while the item's scratch build output or worktree remain; --teardown clears them with a receipt; a nightly sweep clears abandoned build output over 48 hours old.",
+      "session": "claude/pl-teardown-gate — Teardown gate: build output and worktree must be gone before merged/live",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
       "id": "sh-release-log",
       "area": "shell",
       "title": "What's new: an in-app release log",
@@ -7658,15 +7712,33 @@
       "id": "sh-lift-history",
       "area": "shell",
       "title": "Session history on each lift",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "A skill's lifts list shows only lifts you have logged; each lift's page lists every session newest first with the weight and reps of each working set.",
-      "session": "claude/exercise-history-ledger-1fe6f7 — Show only logged lifts in each skill and add a per-session history ledger to each lift's page",
       "depends": [
         "sh-skill-records",
         "sh-skill-records-resync"
       ],
-      "evidence": [],
+      "evidence": [
+        "PR #230 (722034e5)",
+        "Tests/IronroadCoreTests/LiftRecordsTests.swift",
+        "design/reviews/2026-09-28-lift-history/drag-curl-history.png"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-inventory-wording",
+      "area": "shell",
+      "title": "Inventory, never bag",
+      "status": "merged",
+      "size": "S",
+      "summary": "Every player-facing line that said bag says inventory, including the in-fight tab, sealed rewards, equipment finds and lamp rubbing.",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift"
+      ],
       "updated": "2026-09-28"
     },
     {

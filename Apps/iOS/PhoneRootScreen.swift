@@ -777,7 +777,8 @@ struct PhoneRootScreen: View {
                 // The log's drop and the bag's clue casket are two doors onto
                 // one bundle, so both must learn it has been opened.
                 dropOpened: { await bagStore.refresh(); await clueScrolls.refresh() },
-                outcomeInbox: outcomeInbox
+                outcomeInbox: outcomeInbox,
+                diaries: diaries
             )
         case .quests:
             PhoneNoticeBoardScreen(diaries: diaries) {

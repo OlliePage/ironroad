@@ -61,6 +61,14 @@ enum IronroadStyle {
     static let phoneTileInset = skillBevel
     static let phoneJunction = skillCanvas
 
+    // The Achievements list's OSRS-style diary progress bar (it-diaries-polish):
+    // a segment's own empty fill and border, kept apart from the rest of the
+    // phone palette since nothing else needs a tile this dark. `progress`
+    // (green) and `lagging` (orange) already serve the done/partial fills.
+    static let diaryBarEmpty = Color(hex: 0x2A2620)
+    static let diaryBarEmptyBorder = Color(hex: 0x171109)
+    static let diaryBarGap = Color(hex: 0x0A0906)
+
     static func gameFont(size: CGFloat) -> Font {
         if let runeScapeFontName {
             return .custom(runeScapeFontName, size: size, relativeTo: .body)

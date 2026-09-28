@@ -133,4 +133,88 @@ struct LogLiftsPresentationTests {
 
         #expect(LogLiftsPresentation.historyStatus([]) == nil)
     }
+
+    // MARK: - Diary marks (it-diaries-polish task 3)
+
+    private static func variant(_ templateID: String, sessions: Int = 1) -> LiftVariantPayload {
+        LiftVariantPayload(templateID: templateID, title: templateID, mark: nil, sessions: sessions)
+    }
+
+    private static func liftWithVariants(key: String, variants: [LiftVariantPayload]) -> LiftRecordPayload {
+        LiftRecordPayload(
+            key: key, name: key, skill: .chest, variants: variants,
+            sessions: 1, workingSets: 1, repetitions: 5,
+            bestEstimatedOneRepMaxKilograms: nil, lifetimeVolumeKilograms: 0,
+            firstLoggedAt: Date(timeIntervalSince1970: 0), milestones: [], nextMilestone: nil
+        )
+    }
+
+    /// A minimal book with one open task carrying `advancingTemplateIDs`.
+    private static func book(advancing: [String]?) -> DiariesPayload {
+        let task = DiaryTaskPayload(id: "t1", text: "Log a working set of the barbell bench press.", detail: nil,
+                                    completedAt: nil, evidence: nil,
+                                    progress: nil, strike: nil, advancingTemplateIDs: advancing)
+        let tier = DiaryTierPayload(tier: .easy, name: "Easy", tasks: [task], completedCount: 0, taskCount: 1,
+                                    reward: DiaryRewardPayload(items: [], claimable: false, claimedAt: nil))
+        let diary = DiaryPayload(id: "barbell", name: "Barbell", motto: "Iron sharpens iron.", icon: "barbell",
+                                 tiers: [tier])
+        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [diary], notices: [])
+    }
+
+    @Test("No diaries book means no row is ever marked")
+    func noMarksWithoutDiaries() {
+        let lifts = [Self.liftWithVariants(key: "bench press", variants: [Self.variant("t-bench-bb")])]
+        let rows = LogLiftsPresentation.rows(lifts, query: "", diaries: nil)
+        #expect(rows.allSatisfy { !$0.isDiaryMarked })
+    }
+
+    @Test("A lift whose variant template id advances an open task is marked, trained or not")
+    func marksWhenAVariantAdvancesAnOpenTask() {
+        let lifts = [Self.liftWithVariants(key: "bench press", variants: [
+            Self.variant("t-bench-db", sessions: 5), Self.variant("t-bench-bb", sessions: 0),
+        ])]
+        let book = Self.book(advancing: ["t-bench-bb"])
+        let rows = LogLiftsPresentation.rows(lifts, query: "", diaries: book)
+        #expect(rows.first?.isDiaryMarked == true)
+    }
+
+    @Test("A lift with no variant in any task's advancing set is not marked")
+    func noMarkWhenNoVariantAdvancesAnything() {
+        let lifts = [Self.liftWithVariants(key: "squat", variants: [Self.variant("t-squat-bb")])]
+        let book = Self.book(advancing: ["t-bench-bb"])
+        let rows = LogLiftsPresentation.rows(lifts, query: "", diaries: book)
+        #expect(rows.first?.isDiaryMarked == false)
+    }
+
+    // Whether a task is finished or struck is decided server-side
+    // (`DiaryAdvancement`, `SQLiteDiaryStoreTests`) and reaches the phone as
+    // a nil `advancingTemplateIDs`; this only proves the presentation layer
+    // reads that signal. The book carries a second, genuinely open task
+    // naming a different lift's template, so a bug that stopped reading
+    // `advancingTemplateIDs` at all (not only one that happened to leave
+    // the whole book empty) fails this: Squat would then wrongly go
+    // unmarked too, or Bench Press would wrongly mark.
+    @Test("A completed or struck task's nil advancing set marks nothing for it, beside a task that does mark")
+    func noMarkWhenTaskHasNoAdvancingSetAmongOthers() {
+        let benchPress = Self.liftWithVariants(key: "bench press", variants: [Self.variant("t-bench-bb")])
+        let squat = Self.liftWithVariants(key: "squat", variants: [Self.variant("t-squat-bb")])
+        let book = Self.twoTaskBook(firstAdvancing: nil, secondAdvancing: ["t-squat-bb"])
+        let rows = LogLiftsPresentation.rows([benchPress, squat], query: "", diaries: book)
+        #expect(rows.first { $0.id == "bench press" }?.isDiaryMarked == false)
+        #expect(rows.first { $0.id == "squat" }?.isDiaryMarked == true)
+    }
+
+    private static func twoTaskBook(firstAdvancing: [String]?, secondAdvancing: [String]?) -> DiariesPayload {
+        let first = DiaryTaskPayload(id: "t1", text: "Log a working set of the barbell bench press.", detail: nil,
+                                     completedAt: nil, evidence: nil, progress: nil, strike: nil,
+                                     advancingTemplateIDs: firstAdvancing)
+        let second = DiaryTaskPayload(id: "t2", text: "Squat your body mass for five repetitions.", detail: nil,
+                                      completedAt: nil, evidence: nil, progress: nil, strike: nil,
+                                      advancingTemplateIDs: secondAdvancing)
+        let tier = DiaryTierPayload(tier: .easy, name: "Easy", tasks: [first, second], completedCount: 0, taskCount: 2,
+                                    reward: DiaryRewardPayload(items: [], claimable: false, claimedAt: nil))
+        let diary = DiaryPayload(id: "barbell", name: "Barbell", motto: "Iron sharpens iron.", icon: "barbell",
+                                 tiers: [tier])
+        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [diary], notices: [])
+    }
 }
