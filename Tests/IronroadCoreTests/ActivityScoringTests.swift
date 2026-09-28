@@ -337,4 +337,37 @@ struct ActivityScoringTests {
         #expect(tennis.method == .heartRateFallback)
         #expect(tennis.baseXP == 0)
     }
+
+    // Stage 3, Task 1: heart-rate samples stay on the phone (decision 16), so
+    // a Health summary carries only the heart-rate path's figure.
+
+    @Test func attestedHeartRateScoresLikeTheSegmentsItCameFrom() throws {
+        let reference = CardioXP.HeartRateReference(maximumHeartRate: 190, restingHeartRate: 60)
+        let onPhone = try score(ActivityEvidence(
+            activity: .tennis, source: .health, activeSeconds: 3600,
+            heartRateSegments: [CardioXP.HeartRateSegment(beatsPerMinute: 150, duration: 3600)],
+            heartRateReference: reference))
+        let onServer = try score(ActivityEvidence(
+            activity: .tennis, source: .health, activeSeconds: 3600, attestedHeartRateBaseXP: onPhone.baseXP))
+        #expect(onServer == onPhone)
+    }
+
+    @Test func attestedHeartRateNeverOutranksPerformance() throws {
+        let row = try score(ActivityEvidence(activity: .rowing, source: .health, activeSeconds: 300,
+                                             distanceMetres: 1000, attestedHeartRateBaseXP: 5000))
+        #expect(row.method == .performanceDistance && abs(row.baseXP - 700) < 1e-9)
+    }
+
+    @Test func attestedHeartRateAboveTheBandCeilingIsRefused() throws {
+        let cardio = ScoringVersion.v6.cardio
+        let ceiling = (cardio.pointsPerMinuteByBand.max() ?? 0) * cardio.mepScale * 60
+        let over = try score(ActivityEvidence(activity: .tennis, source: .health, activeSeconds: 3600,
+                                              attestedHeartRateBaseXP: ceiling + 1))
+        #expect(over.method == .invalid && over.explanation == .heartRateUnscoreable)
+        let noTime = try score(ActivityEvidence(activity: .tennis, source: .health, attestedHeartRateBaseXP: 10))
+        #expect(noTime.method == .invalid)
+        let negative = try score(ActivityEvidence(activity: .tennis, source: .health, activeSeconds: 60,
+                                                  attestedHeartRateBaseXP: -1))
+        #expect(negative.method == .invalid && negative.explanation == .invalidMeasurement)
+    }
 }

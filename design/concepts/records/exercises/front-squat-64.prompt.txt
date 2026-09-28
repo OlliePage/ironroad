@@ -1,0 +1,1 @@
+Prompt: Derived from front-squat.png using tools/art/clean_exercise_picture.py: black removal, square crop and padding, BOX resize64, hard alpha. Exact generation prompt: front-squat.prompt.txt

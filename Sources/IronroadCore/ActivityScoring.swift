@@ -29,6 +29,11 @@ public struct ActivityEvidence: Sendable, Equatable {
     public var averageWatts: Double?
     public var heartRateSegments: [CardioXP.HeartRateSegment]?
     public var heartRateReference: CardioXP.HeartRateReference?
+    /// Stage 3: the heart-rate path's own figure, attested by the phone
+    /// because the samples that produced it never leave it (decision 16).
+    /// Bounded against the top band for the session's duration; never
+    /// combined with, or allowed to outrank, a performance method.
+    public var attestedHeartRateBaseXP: Double?
     /// Flexibility minutes already credited on this local day, so a second
     /// session continues decision 8's daily curve instead of restarting it.
     public var flexibilityMinutesEarlierToday: Double
@@ -42,6 +47,7 @@ public struct ActivityEvidence: Sendable, Equatable {
         averageWatts: Double? = nil,
         heartRateSegments: [CardioXP.HeartRateSegment]? = nil,
         heartRateReference: CardioXP.HeartRateReference? = nil,
+        attestedHeartRateBaseXP: Double? = nil,
         flexibilityMinutesEarlierToday: Double = 0
     ) {
         self.activity = activity
@@ -52,6 +58,7 @@ public struct ActivityEvidence: Sendable, Equatable {
         self.averageWatts = averageWatts
         self.heartRateSegments = heartRateSegments
         self.heartRateReference = heartRateReference
+        self.attestedHeartRateBaseXP = attestedHeartRateBaseXP
         self.flexibilityMinutesEarlierToday = flexibilityMinutesEarlierToday
     }
 }
@@ -185,6 +192,32 @@ public enum ActivityScoring {
             )
         }
 
+        // Heart-rate samples stay on the phone (decision 16), so a Health
+        // summary carries the heart-rate path's figure, never the series.
+        // It is bounded by the top band held for the whole session.
+        if let attested = evidence.attestedHeartRateBaseXP {
+            guard let seconds = evidence.activeSeconds ?? evidence.elapsedSeconds, seconds > 0 else {
+                return .unscored(.invalid, .heartRateUnscoreable)
+            }
+            // Review finding 14 (PR #187, 28 Sep 2026): bounded by the
+            // session's whole elapsed span, not active time. The phone's own
+            // heart-rate figure is computed from segments across start to
+            // end (decision 16), pauses included, while `activeSeconds`
+            // (`HKWorkout.duration`) excludes them — a hard session with
+            // real rest breaks can legitimately attest more than the
+            // active-time bound allows, and was refused outright (0 XP)
+            // even though the phone recorded and displayed real XP for it.
+            let boundSeconds = evidence.elapsedSeconds ?? seconds
+            guard attested <= (cardio.pointsPerMinuteByBand.max() ?? 0) * cardio.mepScale * boundSeconds / 60 else {
+                return .unscored(.invalid, .heartRateUnscoreable)
+            }
+            return ActivityScore(
+                method: .heartRateFallback, baseXP: attested,
+                skillShares: shares(attested, entry: entry, activeSeconds: seconds, rules: rules),
+                explanation: .scoredFromHeartRate, speedFactor: nil
+            )
+        }
+
         // Compendium intensities already average an activity's normal
         // pauses, so elapsed time counts whole (Ollie, 22 September 2026).
         if let seconds = evidence.activeSeconds ?? evidence.elapsedSeconds,
@@ -208,7 +241,7 @@ public enum ActivityScoring {
     private static func invalidityReason(for evidence: ActivityEvidence, rules: Rules) -> ActivityScoreCopy? {
         let measurements = [
             evidence.activeSeconds, evidence.elapsedSeconds, evidence.distanceMetres,
-            evidence.averageWatts, evidence.flexibilityMinutesEarlierToday,
+            evidence.averageWatts, evidence.attestedHeartRateBaseXP, evidence.flexibilityMinutesEarlierToday,
         ]
         if measurements.contains(where: { $0.map { !$0.isFinite || $0 < 0 } ?? false }) {
             return .invalidMeasurement

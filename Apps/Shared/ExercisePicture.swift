@@ -121,6 +121,225 @@ enum ExercisePicture {
         "B60A678F": "ExerciseSwimming",
         "243710DE": "ExerciseTreadmill",
         "33EDD7DB": "ExerciseWalking",
+
+        // Owner-accepted lift artwork, 28 Sep 2026 (batches 3–25; exclusions in approval manifest)
+        "F8356514": "ExerciseHangingLegRaise", // Hanging Leg Raise
+        "567FB505": "ExerciseHeelTaps", // Heel Taps
+        "970ADF87": "ExerciseHollowRock", // Hollow Rock
+        "D410F649": "ExerciseJackKnife", // Jack Knife
+        "32B0B590": "ExerciseJackknifeSitUp", // Jackknife Sit Up
+        "98237BA2": "ExerciseKneeRaiseParallelBars", // Knee Raise Parallel Bars
+        "6D54A050": "ExerciseLSitHold", // L-Sit Hold
+        "923874CA": "ExerciseLandmine180", // Landmine 180
+        "0482DA98": "ExerciseLegRaiseParallelBars", // Leg Raise Parallel Bars
+        "BD5935CF": "ExerciseLyingKneeRaise", // Lying Knee Raise
+        "09C9F635": "ExerciseLyingLegRaise", // Lying Leg Raise
+        "DBE341AA": "ExerciseObliqueCrunch", // Oblique Crunch
+        "7952B5CD": "ExerciseReverseCrunch", // Reverse Crunch
+        "99B49684": "ExerciseReversePlank", // Reverse Plank
+        "37F9EDA7": "ExerciseSideBend", // Side Bend
+        "026FD047": "ExerciseSideBend", // Side Bend
+        "E3EDA509": "ExerciseSidePlank", // Side Plank
+        "022DF610": "ExerciseSitUp", // Sit Up
+        "9237BA12": "ExerciseSitUp", // Sit Up
+        "C10A5AC9": "ExerciseSpiderman", // Spiderman
+        "75BAC5C3": "ExerciseToeTouch", // Toe Touch
+        "B94E35E1": "ExerciseToesToBar", // Toes to Bar
+        "FBB62888": "ExerciseTorsoRotation", // Torso Rotation
+        "6BE68B62": "ExerciseVUp", // V Up
+        "A05C064D": "ExerciseBackExtension", // Back Extension
+        "4F5866F8": "ExerciseBackExtensionHyperextension", // Back Extension (Hyperextension)
+        "091737FA": "ExerciseBackExtensionWeightedHyperextension", // Back Extension (Weighted Hyperextension)
+        "6A8D3193": "ExerciseChestSupportedTBarRow", // Chest Supported T Bar Row
+        "29083183": "ExerciseChinUp", // Chin Up
+        "D23C609B": "ExerciseChinUp", // Chin Up
+        "023943F1": "ExerciseChinUp", // Chin Up
+        "B9380898": "ExerciseDeadHang", // Dead Hang
+        "F1E57334": "ExerciseDumbbellRow", // Dumbbell Row
+        "05487216": "ExerciseGorillaRow", // Gorilla Row
+        "BC3492DA": "ExerciseIsoLateralHighRow", // Iso-Lateral High Row
+        "91FAFBA3": "ExerciseIsoLateralLowRow", // Iso-Lateral Low Row
+        "AA1EB7D8": "ExerciseIsoLateralRow", // Iso-Lateral Row
+        "A91838C0": "ExerciseKippingPullUp", // Kipping Pull Up
+        "D82EA543": "ExerciseKneelingPulldown", // Kneeling Pulldown
+        "D7D7FCCE": "ExerciseLandmineRow", // Landmine Row
+        "4E5257DE": "ExerciseLatPulldownCloseGrip", // Lat Pulldown - Close Grip
+        "8A2E6481": "ExerciseLowRow", // Low Row
+        "C732C341": "ExerciseMeadowsRows", // Meadows Rows
+        "F60BDDF8": "ExerciseNegativePullUp", // Negative Pull Up
+        "018ADC12": "ExercisePendlayRow", // Pendlay Row
+        "FE389074": "ExerciseRackPull", // Rack Pull
+        "1B89CA1B": "ExerciseRenegadeRow", // Renegade Row
+        "046E25A2": "ExerciseReverseGripLatPulldown", // Reverse Grip Lat Pulldown
+        "5F09F0FC": "ExerciseRingPullUp", // Ring Pull Up
+        "9273BA17": "ExerciseRopeStraightArmPulldown", // Rope Straight Arm Pulldown
+        "DF3BDB9C": "ExerciseSealRow", // Seal Row
+        "7E93E23F": "ExerciseSealRow", // Seal Row
+        "C3BCABB3": "ExerciseSeatedCableRowBarWideGrip", // Seated Cable Row - Bar Wide Grip
+        "0393F233": "ExerciseSeatedCableRowVGrip", // Seated Cable Row - V Grip
+        "1DF4A847": "ExerciseSeatedRow", // Seated Row
+        "D0C4A899": "ExerciseSingleArmCableRow", // Single Arm Cable Row
+        "2EE45F81": "ExerciseSingleArmLatPulldown", // Single Arm Lat Pulldown
+        "EE2938D1": "ExerciseSternumPullUpGironda", // Sternum Pull up (Gironda)
+        "D2387AB1": "ExerciseStraightArmLatPulldown", // Straight Arm Lat Pulldown
+        "218DA87C": "ExerciseSuperman", // Superman
+        "08A2974E": "ExerciseTBarRow", // T Bar Row
+        "72880C57": "ExerciseVerticalTraction", // Vertical Traction
+        "7C50F118": "ExerciseWidePullUp", // Wide Pull Up
+        "5BFF35BA": "ExerciseAssistedPistolSquats", // Assisted Pistol Squats
+        "3D1CDC75": "ExerciseBeltSquat", // Belt Squat
+        "56092DD1": "ExerciseBoxJump", // Box Jump
+        "38FC1AB9": "ExerciseBoxSquat", // Box Squat
+        "D39EC9EB": "ExerciseCurtsyLunge", // Curtsy Lunge
+        "BF6ECE89": "ExerciseDumbbellStepUp", // Dumbbell Step Up
+        "207DC636": "ExerciseFrogJumps", // Frog Jumps
+        "5046D0A9": "ExerciseFrontSquat", // Front Squat
+        "1283BBA6": "ExerciseFullSquat", // Full Squat
+        "AC5A4C58": "ExerciseHackSquat", // Hack Squat
+        "1E42FD5F": "ExerciseHackSquat", // Hack Squat
+        "70D4EBBF": "ExerciseJumpSquat", // Jump Squat
+        "5CC07A1F": "ExerciseJumpingLunge", // Jumping Lunge
+        "A127DA73": "ExerciseKettlebellGobletSquat", // Kettlebell Goblet Squat
+        "07EBC4DC": "ExerciseLateralBoxJump", // Lateral Box Jump
+        "F2A37357": "ExerciseLateralLunge", // Lateral Lunge
+        "D731CCA8": "ExerciseLateralSquat", // Lateral Squat
+        "0EB695C9": "ExerciseLegPressHorizontal", // Leg Press Horizontal
+        "4C6721B9": "ExerciseOverheadDumbbellLunge", // Overhead Dumbbell Lunge
+        "CE1054CE": "ExercisePauseSquat", // Pause Squat
+        "30E293E3": "ExercisePendulumSquat", // Pendulum Squat
+        "3FF6A22E": "ExercisePistolSquat", // Pistol Squat
+        "C284D923": "ExerciseReverseLunge", // Reverse Lunge
+        "818BA121": "ExerciseReverseLunge", // Reverse Lunge
+        "FFDA283B": "ExerciseReverseLunge", // Reverse Lunge
+        "629AE73D": "ExerciseSingleLegExtensions", // Single Leg Extensions
+        "3FD83744": "ExerciseSingleLegPress", // Single Leg Press
+        "F5DEF1EB": "ExerciseSissySquat", // Sissy Squat
+        "20C1A3CB": "ExerciseSplitSquat", // Split Squat
+        "128A2381": "ExerciseStepUp", // Step Up
+        "3F5F8D40": "ExerciseSumoSquat", // Sumo Squat
+        "6622E5A0": "ExerciseSumoSquat", // Sumo Squat
+        "05293BCA": "ExerciseSumoSquat", // Sumo Squat
+        "5E10D0E6": "ExerciseSumoSquat", // Sumo Squat
+        "32HKJ34K": "ExerciseWalkingLunge", // Walking Lunge
+        "A733CC5B": "ExerciseWalkingLunge", // Walking Lunge
+        "F30A4F01": "ExerciseWalkingLunge", // Walking Lunge
+        "C8706C80": "ExerciseWallSit", // Wall Sit
+        "40C6A9FC": "ExerciseZercherSquat", // Zercher Squat
+        "E644F828": "ExerciseBenchPressWideGrip", // Bench Press - Wide Grip
+        "9DCE2D64": "ExerciseButterflyPecDeck", // Butterfly (Pec Deck)
+        "10D76E8F": "ExerciseClapPushUps", // Clap Push Ups
+        "DA0F0470": "ExerciseDeclineBenchPress", // Decline Bench Press
+        "18487FA7": "ExerciseDeclineBenchPress", // Decline Bench Press
+        "FAF31231": "ExerciseDeclineBenchPress", // Decline Bench Press
+        "FFC106CB": "ExerciseDeclineBenchPress", // Decline Bench Press
+        "A351AED7": "ExerciseDeclineChestFly", // Decline Chest Fly
+        "C43825EA": "ExerciseDeclinePushUp", // Decline Push Up
+        "F72FA239": "ExerciseDumbbellSqueezePress", // Dumbbell Squeeze Press
+        "867AC3B6": "ExerciseFeetUpBenchPress", // Feet Up Bench Press
+        "D53F2886": "ExerciseFloorPress", // Floor Press
+        "756EE329": "ExerciseFloorPress", // Floor Press
+        "BE89C631": "ExerciseHexPress", // Hex Press
+        "D3E2AB55": "ExerciseInclineChestFly", // Incline Chest Fly
+        "FBF92739": "ExerciseInclineChestPress", // Incline Chest Press
+        "39C99849": "ExerciseInclinePushUps", // Incline Push Ups
+        "24706DCD": "ExerciseIsoLateralChestPress", // Iso-Lateral Chest Press
+        "B74A95BB": "ExerciseKneelingPushUp", // Kneeling Push Up
+        "B140095E": "ExerciseOneArmPushUp", // One Arm Push Up
+        "31436F5D": "ExercisePlankPushup", // Plank Pushup
+        "982734D4": "ExercisePlatePress", // Plate Press
+        "9373FSD1": "ExercisePlateSqueezeSvendPress", // Plate Squeeze (Svend Press)
+        "947DAC23": "ExercisePushUpCloseGrip", // Push Up - Close Grip
+        "51A0EDAA": "ExerciseRingDips", // Ring Dips
+        "AEA56BDC": "ExerciseRingPushUp", // Ring Push Up
+        "6B4C797E": "ExerciseSeatedChestFlys", // Seated Chest Flys
+        "8372BBCC": "ExerciseSingleArmCableCrossover", // Single Arm Cable Crossover
+        "BD0AD077": "ExerciseBirdDog", // Bird Dog
+        "8C331CD8": "ExerciseCablePullThrough", // Cable Pull Through
+        "CC016611": "ExerciseClamshell", // Clamshell
+        "2AF8B552": "ExerciseFireHydrants", // Fire Hydrants
+        "F6948F17": "ExerciseFrogPumps", // Frog Pumps
+        "CDA23948": "ExerciseGluteBridge", // Glute Bridge
+        "49C922A1": "ExerciseGluteBridge", // Glute Bridge
+        "CBA02382": "ExerciseGluteKickback", // Glute Kickback
+        "987234AB": "ExerciseGluteKickbackOnFloor", // Glute Kickback on Floor
+        "92B8C7E1": "ExerciseHipThrust", // Hip Thrust
+        "D57C2EC7": "ExerciseHipThrust", // Hip Thrust
+        "DA5430FC": "ExerciseHipThrust", // Hip Thrust
+        "68CE0B9B": "ExerciseHipThrust", // Hip Thrust
+        "291ABA92": "ExerciseHipThrust", // Hip Thrust
+        "EC02979E": "ExerciseLateralBandWalks", // Lateral Band Walks
+        "DC59D143": "ExerciseLateralLegRaises", // Lateral Leg Raises
+        "FBEE8279": "ExercisePartialGluteBridge", // Partial Glute Bridge
+        "1ADF8723": "ExerciseRearKick", // Rear Kick
+        "CBC0D834": "ExerciseSingleLegGluteBridge", // Single Leg Glute Bridge
+        "487B3755": "ExerciseSingleLegHipThrust", // Single Leg Hip Thrust
+        "D1CD146F": "ExerciseSingleLegHipThrust", // Single Leg Hip Thrust
+        "ACB2751D": "ExerciseStandingCableGluteKickbacks", // Standing Cable Glute Kickbacks
+        "D20D7BBE": "ExerciseSumoDeadlift", // Sumo Deadlift
+        "3BC06AD3": "Exercise21sBicepCurl", // 21s Bicep Curl
+        "2DBCA395": "ExerciseBehindTheBackCurl", // Behind the Back Curl
+        "724CDE60": "ExerciseConcentrationCurl", // Concentration Curl
+        "32C4D4A2": "ExerciseCrossBodyHammerCurl", // Cross Body Hammer Curl
+        "4E239ED8": "ExerciseKettlebellCurl", // Kettlebell Curl
+        "582ADA23": "ExerciseOverheadCurl", // Overhead Curl
+        "942BAD12": "ExercisePinwheelCurl", // Pinwheel Curl
+        "9283ABD5": "ExercisePlateCurl", // Plate Curl
+        "112FC6B7": "ExerciseReverseCurl", // Reverse Curl
+        "9F48F858": "ExerciseReverseCurl", // Reverse Curl
+        "B567DD46": "ExerciseReverseCurl", // Reverse Curl
+        "1FF4097B": "ExerciseReverseGripConcentrationCurl", // Reverse Grip Concentration Curl
+        "234897AB": "ExerciseRopeCableCurl", // Rope Cable Curl
+        "C01F58D1": "ExerciseSeatedInclineHammerCurl", // Seated Incline Hammer Curl
+        "B33B526E": "ExerciseSingleArmCurl", // Single Arm Curl
+        "72297E8C": "ExerciseWaiterCurl", // Waiter Curl
+        "123EE239": "ExerciseZottmanCurl", // Zottman Curl
+        "35B51B87": "ExerciseBenchPressCloseGrip", // Bench Press - Close Grip
+        "6575F52D": "ExerciseDiamondPushUp", // Diamond Push Up
+        "A57D38D5": "ExerciseFloorTricepsDip", // Floor Triceps Dip
+        "74103F24": "ExerciseJMPress", // JM Press
+        "B5EFBF9C": "ExerciseOverheadTricepsExtension", // Overhead Triceps Extension
+        "8B5BED30": "ExerciseReverseGripTricepsPushdown", // Reverse Grip Triceps Pushdown
+        "9ca4b1da-17cf-4bc1-b1ce-eb29c2a29998": "ExerciseReverseSkullCrusher", // Reverse Skull Crusher
+        "5122E7D9": "ExerciseSeatedDipMachine", // Seated Dip Machine
+        "234BC743": "ExerciseSeatedTricepsPress", // Seated Triceps Press
+        "552AB030": "ExerciseSingleArmTricepsPushdown", // Single Arm Triceps Pushdown
+        "2F8D3067": "ExerciseTricepsExtension", // Triceps Extension
+        "21310F5F": "ExerciseTricepsExtension", // Triceps Extension
+        "3765684D": "ExerciseTricepsExtension", // Triceps Extension
+        "3092FADD": "ExerciseTricepsExtension", // Triceps Extension
+        "6182EE83": "ExerciseTricepsExtension", // Triceps Extension
+        "EC3B69A3": "ExerciseTricepsKickback", // Triceps Kickback
+        "6127A3AD": "ExerciseTricepsKickback", // Triceps Kickback
+        "CDC472B1": "ExerciseTricepsPressdown", // Triceps Pressdown
+        "94B7239B": "ExerciseTricepsRopePushdown", // Triceps Rope Pushdown
+        "90B04F96": "ExerciseHandstandPushUp", // Handstand Push Up
+        "55BA475A": "ExerciseKettlebellAroundTheWorld", // Kettlebell Around the World
+        "4288G454": "ExerciseKettlebellHalo", // Kettlebell Halo
+        "6433CD93": "ExerciseKettlebellShoulderPress", // Kettlebell Shoulder Press
+        "54E60954": "ExerciseOverheadPlateRaise", // Overhead Plate Raise
+        "0EFE8162": "ExercisePikePushup", // Pike Pushup
+        "DBF9273A": "ExercisePlateFrontRaise", // Plate Front Raise
+        "542F3CD5": "ExercisePushPress", // Push Press
+        "C315DC2A": "ExerciseRearDeltReverseFly", // Rear Delt Reverse Fly
+        "E5988A0A": "ExerciseRearDeltReverseFly", // Rear Delt Reverse Fly
+        "D8281C62": "ExerciseRearDeltReverseFly", // Rear Delt Reverse Fly
+        "9264ADA1": "ExerciseReverseFlySingleArm", // Reverse Fly Single Arm
+        "9237BAD1": "ExerciseSeatedShoulderPress", // Seated Shoulder Press
+        "502FCE31": "ExerciseShoulderTaps", // Shoulder Taps
+        "1837BA23": "ExerciseSingleArmLandminePress", // Single Arm Landmine Press
+        "28927A36": "ExerciseStandingYRaise", // Standing Y Raise
+        "7AB9A362": "ExerciseUprightRow", // Upright Row
+        "286C1D0B": "ExerciseUprightRow", // Upright Row
+        "797F0782": "ExerciseUprightRow", // Upright Row
+        "68B83EE0": "ExerciseGluteHamRaise", // Glute Ham Raise
+        "4180C405": "ExerciseGoodMorning", // Good Morning
+        "108D7A14": "ExerciseNordicHamstringsCurls", // Nordic Hamstrings Curls
+        "93472AC1": "ExerciseSingleLegRomanianDeadlift", // Single Leg Romanian Deadlift
+        "937292AB": "ExerciseSingleLegRomanianDeadlift", // Single Leg Romanian Deadlift
+        "6120CAAB": "ExerciseStandingLegCurls", // Standing Leg Curls
+        "DDB29047": "ExerciseBehindTheBackWristCurl", // Behind the Back Wrist Curl
+        "D8460FA6": "ExerciseReverseWristCurl", // Reverse Wrist Curl
+        "1006DF48": "ExerciseSeatedPalmsUpWristCurl", // Seated Palms Up Wrist Curl
     ]
 
     static func assetName(templateID: String?) -> String? {

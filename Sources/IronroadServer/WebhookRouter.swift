@@ -66,6 +66,18 @@ public enum WebhookRouter {
         decayPause: (any DecayPauseStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
         derivedAwardConstants: DerivedAwardConstants = .default,
+        // `POST /activities/health` (stage 3). Optional for the same reason
+        // `derivedAwards` above is: a router built without it serves the
+        // route as 503. `activityScoringEnabled` is a second, independent
+        // gate — `ACTIVITY_SCORING_ENABLED` — so an operator can switch the
+        // route off without rebuilding the store graph.
+        healthActivities: (any HealthActivityStore)? = nil,
+        activityScoringEnabled: Bool = false,
+        // `POST /activities/questions/{recordID}/answer` (stage 4 Task 7).
+        // Optional for the same reason `healthActivities` above is: a router
+        // built without it serves the route as 503, gated by the same
+        // `activityScoringEnabled` flag.
+        activityAnswers: (any ActivityAnswerStore)? = nil,
         skillPets: (any SkillPetStore)? = nil,
         // `GET /drops` and `POST /drops/{workoutID}/open`. Optional for the
         // same reason every other read/write pair here is: a router built
@@ -2518,6 +2530,108 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func healthActivityUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "Health activities are temporarily unavailable.")
+        }
+
+        // Stage 3 (D6): the phone's Health workout summary. Off unless both
+        // `ACTIVITY_SCORING_ENABLED` and the store are present, entirely
+        // independent of the phone's own `ScoringVersion.current.activity`
+        // gate — the phone stays on `/awards/derived` at v5 regardless.
+        router.post("/activities/health") { request, _ -> Response in
+            guard activityScoringEnabled, let healthActivities, appWriteAPIKey != nil else {
+                return healthActivityUnavailable()
+            }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            let receivedAt = now()
+            do {
+                let data = try await collectHealthActivityBody(request)
+                let submission = try decodeSubsetJSON(
+                    HealthActivitySubmission.self, from: data, allowedKeys: Set(HealthActivities.keys)
+                )
+                let record: ActivityRecord
+                do {
+                    record = try HealthActivities.validate(submission, now: receivedAt)
+                } catch let reason as HealthActivityValidationError {
+                    return apiError(.badRequest, code: "health_activity_invalid",
+                        message: healthActivityInvalidMessage(reason),
+                        reason: healthActivityInvalidReason(reason))
+                }
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await healthActivities.record(submission, record: record, receivedAt: receivedAt, for: user) {
+                case .recorded(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .duplicate(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .conflict:
+                    return apiError(.conflict, code: "health_activity_conflict",
+                        message: "This submission id was already recorded with a different body.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(HealthActivities.maximumBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the Health activity contract.")
+            } catch {
+                logger.error("Could not record a Health activity", metadata: ["error": .string(String(describing: error))])
+                return healthActivityUnavailable()
+            }
+        }
+
+        @Sendable func activityAnswerUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "Activity questions are temporarily unavailable.")
+        }
+
+        // Stage 4 (D4 Task 7): answers "Same activity?" for a doubtful
+        // candidate. Off unless both `ACTIVITY_SCORING_ENABLED` and the store
+        // are present, exactly like `/activities/health` above.
+        router.post("/activities/questions/:recordID/answer") { request, context -> Response in
+            guard activityScoringEnabled, let activityAnswers, appWriteAPIKey != nil else {
+                return activityAnswerUnavailable()
+            }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let recordID = context.parameters.get("recordID"), !recordID.isEmpty else {
+                return apiError(.notFound, code: "activity_question_not_found", message: "No such activity question.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let answerRequest = try decodeExactJSON(ActivityAnswerRequest.self, from: data, keys: ["answer"])
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await activityAnswers.answer(recordID: recordID, answerRequest, answeredAt: now(), for: user) {
+                case .answered(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .duplicate(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .conflict:
+                    return apiError(.conflict, code: "activity_answer_conflict",
+                        message: "This activity question already has a different answer.")
+                case .notFound:
+                    return apiError(.notFound, code: "activity_question_not_found", message: "No such activity question.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request body is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the activity answer contract.")
+            } catch {
+                logger.error("Could not record an activity answer", metadata: ["error": .string(String(describing: error))])
+                return activityAnswerUnavailable()
+            }
+        }
+
         @Sendable func shopUnavailable() -> Response {
             apiError(.serviceUnavailable, code: "service_unavailable",
                 message: "The shop is temporarily unavailable.")
@@ -2758,6 +2872,68 @@ private func collectDerivedAwardBody(
         return Data(buffer.readableBytesView)
     } catch {
         throw StrictJSONError.tooLarge
+    }
+}
+
+private func collectHealthActivityBody(_ request: Request) async throws -> Data {
+    do {
+        let buffer = try await request.body.collect(upTo: HealthActivities.maximumBodyBytes)
+        return Data(buffer.readableBytesView)
+    } catch {
+        throw StrictJSONError.tooLarge
+    }
+}
+
+/// Exact JSON shape, but a *subset* of `allowedKeys` rather than all of
+/// them: `HealthActivitySubmission`'s own encoder always writes all twelve
+/// (`HealthActivities.keys`, explicit `null` for an absent optional), but a
+/// future client that never has a given field — say, `averageWatts` on a
+/// workout type that never carries power — should not need a matching
+/// server release first. An unknown key still refuses.
+private func decodeSubsetJSON<Value: Decodable>(
+    _ type: Value.Type,
+    from data: Data,
+    allowedKeys: Set<String>
+) throws -> Value {
+    try validateJSONShape(data)
+    guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+          Set(object.keys).isSubset(of: allowedKeys) else {
+        throw StrictJSONError.invalid
+    }
+    return try APIJSONCoding.decode(type, from: data)
+}
+
+private func healthActivityInvalidReason(_ error: HealthActivityValidationError) -> String {
+    switch error {
+    case .malformedID: "malformed_id"
+    case .invalidInterval: "invalid_interval"
+    case .occurredInTheFuture: "occurred_in_the_future"
+    case .invalidMeasurement: "invalid_measurement"
+    case .heartRateFigureWithoutHeartRateMethod: "heart_rate_figure_without_heart_rate_method"
+    case .missingHeartRateFigure: "missing_heart_rate_figure"
+    case .unsupportedFormulaVersion: "unsupported_formula_version"
+    case .unsupportedRevision: "unsupported_revision"
+    }
+}
+
+private func healthActivityInvalidMessage(_ error: HealthActivityValidationError) -> String {
+    switch error {
+    case .malformedID:
+        "submissionID must be 'health-' followed by workoutUUID, a lowercase UUID."
+    case .invalidInterval:
+        "startedAt, endedAt and activeSeconds do not describe a valid window."
+    case .occurredInTheFuture:
+        "endedAt is too far in the future."
+    case .invalidMeasurement:
+        "A measurement was negative or unreadable."
+    case .heartRateFigureWithoutHeartRateMethod:
+        "heartRateBaseXP was supplied for a method other than heartRateFallback."
+    case .missingHeartRateFigure:
+        "method was heartRateFallback but heartRateBaseXP was missing."
+    case .unsupportedFormulaVersion:
+        "formulaVersion does not name a scoring version with activity rules."
+    case .unsupportedRevision:
+        "sourceRevision must be 1 or greater."
     }
 }
 

@@ -221,50 +221,145 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 baseXPBySkill: [request.skill: request.xp],
                 occurredAt: request.occurredAt, clueScrollRules: clueScrollRules, dropRoll: dropRoll
             )
-            try validate(unitRolls: draws.unitRolls)
-            try validate(petRolls: draws.petRolls)
-            try validate(sessionDrops: draws.sessionDrops)
-            try validate(clueScrollRoll: draws.clueScrollRoll, clueScrollChance: draws.clueScrollChance)
-            // Replay (below) materialises unopened drops from these exact rolls.
-            try writeSessionDropRolls(draws.unitRolls, workoutID: request.awardID, to: db, for: user)
-            try performReplay(anchor: request.occurredAt, reason: .derivedAward, now: receivedAt,
-                              in: db, for: user, bodyMassResolver: bodyMassResolver)
-            try forgeKinetics(workoutID: request.awardID,
-                xp: kineticsEligibleXP(workoutID: request.awardID, in: db, for: user),
-                occurredAt: request.occurredAt, in: db, for: user)
-            let committedXP: [Skill: Double] = try Row.fetchAll(db, sql: """
-                SELECT skill, xp FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned'
-                """, arguments: [user.rawValue, request.awardID]).reduce(into: [:]) { result, row in
-                guard let skill = Skill(rawValue: row["skill"] as String) else { throw WorkoutScoring.Error.invalidProgression }
-                result[skill] = row["xp"] as Double
-            }
-            for drop in draws.equipmentDrops {
-                try writeEquipmentDrop(drop, workoutID: request.awardID, to: db, for: user)
-            }
-            _ = try writeSkillPetDrops(draws.petRolls, xpBySkill: committedXP, workoutID: request.awardID,
-                                       acquiredAt: request.occurredAt, to: db, for: user)
-            // Scrolls ask for evidence, never for the source: no scored sets, so
-            // set and volume scrolls find nothing; it is still a sitting.
-            try judgeClueScrolls(db: db, workoutID: request.awardID, occurredAt: request.occurredAt,
-                                 session: ClueScrollSession(scoredSetCountBySkill: [:], volumeBySkill: [:]), for: user)
-            if let roll = draws.clueScrollRoll {
-                _ = try issueClueScroll(db: db, user: user, at: request.occurredAt, source: .session,
-                                        sourceRef: request.awardID, rules: clueScrollRules,
-                                        roll: roll, chance: draws.clueScrollChance)
-            }
-            if randomEventsEnabled {
-                try issueRoadwardenAfterDerivedAward(request, receivedAt: receivedAt,
-                    rules: randomEventRules, in: db, for: user)
-            }
-            // Decision B: the same result, congratulations and pushes as a
-            // workout, in this same transaction; a retry above never reaches here.
-            try openAndFinishHealthOutcome(
+            // Stage 3, Task 4: a legacy Health award arrives the Roadwarden
+            // only from an endurance-workout source, exactly as before —
+            // `issueRoadwardenAfterDerivedAward` still holds that guard, now
+            // as a thin wrapper over the generalised arrival function.
+            let roadwarden: (proofID: String, enduranceBaseXP: Double)? =
+                (request.skill == .endurance && request.source == "healthkit.workout.endurance")
+                    ? (proofID: request.awardID, enduranceBaseXP: request.xp) : nil
+            let context = SessionRewardContext(
                 awardID: request.awardID, title: DerivedAwards.sessionTitle(for: source),
                 occurredAt: request.occurredAt, receivedAt: receivedAt, beforeTotals: beforeTotals,
-                eventID: eventIDGenerator(), finalizer: outcomeFinalizer, in: db, for: user
+                baseXPBySkill: [request.skill: request.xp], draws: draws,
+                roadwarden: roadwarden, opensOutcome: true, eventID: eventIDGenerator()
+            )
+            try recordSessionRewards(
+                context,
+                rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
+                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                finalizer: outcomeFinalizer,
+                replay: {
+                    try performReplay(anchor: request.occurredAt, reason: .derivedAward, now: receivedAt,
+                                      in: db, for: user, bodyMassResolver: bodyMassResolver)
+                },
+                in: db, for: user
             )
             return .recorded(try totals(for: request.skill, in: db, for: user))
         }
+    }
+}
+
+/// The rules `recordSessionRewards` needs beyond the context itself,
+/// bundled so a caller passes one value rather than three: `clueScrollRules`
+/// is the same value `SQLiteStoreSet` threads into `workoutScores` and
+/// `clueScrolls`, so the cap and generation numbers never diverge by source.
+public struct HealthSessionRewardRules: Sendable {
+    public let clueScrollRules: ClueScrollRules
+    public let randomEventsEnabled: Bool
+    public let randomEventRules: RandomEventRules
+
+    public init(clueScrollRules: ClueScrollRules, randomEventsEnabled: Bool, randomEventRules: RandomEventRules) {
+        self.clueScrollRules = clueScrollRules
+        self.randomEventsEnabled = randomEventsEnabled
+        self.randomEventRules = randomEventRules
+    }
+}
+
+/// Everything one session's one-off reward roll needs, whichever store is
+/// recording it: the legacy `/awards/derived` path today, stage 4's
+/// settlement tomorrow.
+public struct SessionRewardContext: Sendable {
+    public let awardID: String
+    public let title: String
+    public let occurredAt: Date
+    public let receivedAt: Date
+    public let beforeTotals: [SkillTotals]
+    public let baseXPBySkill: [Skill: Double]
+    /// Already drawn: the caller rolls (random for the legacy path, seeded
+    /// for stage 4's settlement) before building this context, so this
+    /// function itself never touches randomness.
+    public let draws: SessionRewardDraws
+    /// Non-nil only for a session that can arrive the Roadwarden: an
+    /// Endurance session from a HealthKit endurance source, whichever store
+    /// recorded it.
+    public let roadwarden: (proofID: String, enduranceBaseXP: Double)?
+    /// False when the caller opens and finishes the workout outcome itself
+    /// (stage 4 settles many activities inside one workout's outcome).
+    public let opensOutcome: Bool
+    public let eventID: String
+
+    public init(awardID: String, title: String, occurredAt: Date, receivedAt: Date, beforeTotals: [SkillTotals],
+                baseXPBySkill: [Skill: Double], draws: SessionRewardDraws,
+                roadwarden: (proofID: String, enduranceBaseXP: Double)?, opensOutcome: Bool, eventID: String) {
+        self.awardID = awardID
+        self.title = title
+        self.occurredAt = occurredAt
+        self.receivedAt = receivedAt
+        self.beforeTotals = beforeTotals
+        self.baseXPBySkill = baseXPBySkill
+        self.draws = draws
+        self.roadwarden = roadwarden
+        self.opensOutcome = opensOutcome
+        self.eventID = eventID
+    }
+}
+
+/// The reward sequence every recorded session runs, once its XP is
+/// committed and replay has folded it: equipment drops, Kinetics, skill
+/// pets, clue scrolls, the Roadwarden's arrival, then the workout outcome.
+/// Extracted from `SQLiteDerivedAwardStore.record` (stage 3, Task 3) without
+/// changing its behaviour, so stage 4's settlement can call it a second way
+/// — with seeded draws and no random reward at founding (owner decision 2,
+/// 27 September 2026) — while the legacy route keeps calling it exactly as
+/// today. `replay` runs where `performReplay` ran in the original, inline
+/// sequence, so the caller supplies its own anchor and reason.
+func recordSessionRewards(_ context: SessionRewardContext, rules: HealthSessionRewardRules,
+                          finalizer: SQLiteWorkoutOutcomeFinalizer, replay: () throws -> Void,
+                          in db: Database, for user: UserID) throws {
+    try validate(unitRolls: context.draws.unitRolls)
+    try validate(petRolls: context.draws.petRolls)
+    try validate(sessionDrops: context.draws.sessionDrops)
+    try validate(clueScrollRoll: context.draws.clueScrollRoll, clueScrollChance: context.draws.clueScrollChance)
+    // Replay (below) materialises unopened drops from these exact rolls.
+    try writeSessionDropRolls(context.draws.unitRolls, workoutID: context.awardID, to: db, for: user)
+    try replay()
+    try forgeKinetics(workoutID: context.awardID,
+        xp: kineticsEligibleXP(workoutID: context.awardID, in: db, for: user),
+        occurredAt: context.occurredAt, in: db, for: user)
+    let committedXP: [Skill: Double] = try Row.fetchAll(db, sql: """
+        SELECT skill, xp FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned'
+        """, arguments: [user.rawValue, context.awardID]).reduce(into: [:]) { result, row in
+        guard let skill = Skill(rawValue: row["skill"] as String) else { throw WorkoutScoring.Error.invalidProgression }
+        result[skill] = row["xp"] as Double
+    }
+    for drop in context.draws.equipmentDrops {
+        try writeEquipmentDrop(drop, workoutID: context.awardID, to: db, for: user)
+    }
+    _ = try writeSkillPetDrops(context.draws.petRolls, xpBySkill: committedXP, workoutID: context.awardID,
+                               acquiredAt: context.occurredAt, to: db, for: user)
+    // Scrolls ask for evidence, never for the source: no scored sets, so
+    // set and volume scrolls find nothing; it is still a sitting.
+    try judgeClueScrolls(db: db, workoutID: context.awardID, occurredAt: context.occurredAt,
+                         session: ClueScrollSession(scoredSetCountBySkill: [:], volumeBySkill: [:]), for: user)
+    if let roll = context.draws.clueScrollRoll {
+        _ = try issueClueScroll(db: db, user: user, at: context.occurredAt, source: .session,
+                                sourceRef: context.awardID, rules: rules.clueScrollRules,
+                                roll: roll, chance: context.draws.clueScrollChance)
+    }
+    if rules.randomEventsEnabled, let roadwarden = context.roadwarden {
+        try issueRoadwardenAfterHealthSession(proofID: roadwarden.proofID, enduranceBaseXP: roadwarden.enduranceBaseXP,
+                                              occurredAt: context.occurredAt, receivedAt: context.receivedAt,
+                                              rules: rules.randomEventRules, in: db, for: user)
+    }
+    if context.opensOutcome {
+        // Decision B: the same result, congratulations and pushes as a
+        // workout, in this same transaction; a retry above never reaches here.
+        try openAndFinishHealthOutcome(
+            awardID: context.awardID, title: context.title,
+            occurredAt: context.occurredAt, receivedAt: context.receivedAt, beforeTotals: context.beforeTotals,
+            eventID: context.eventID, finalizer: finalizer, in: db, for: user
+        )
     }
 }
 

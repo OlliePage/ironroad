@@ -99,6 +99,14 @@ final class HealthKitWorkoutClient: CardioHealthReading {
             // writes, read as a median over the last fortnight.
             HKQuantityType(.restingHeartRate)
         ]
+        // Review finding 13 (PR #187, 28 Sep 2026): Stage 3's D6 summary
+        // (averageWatts, cycling workouts only) is the one change while the
+        // activity flag is off a player could actually notice — an
+        // unexplained new permission prompt. Gated on the phone's own
+        // switch, exactly like the route that would use it.
+        if ScoringVersion.current.activity != nil {
+            types.insert(HKQuantityType(.cyclingPower))
+        }
         // The age formula is the maximum-heart-rate fallback only; asking
         // for it here means a phone with no heart-rate history can still
         // score its first workout.
@@ -377,6 +385,9 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         let end: Date
         let activeEnergyKilocalories: Double?
         let distanceMetres: Double?
+        let activityType: ActivityType?
+        let activeSeconds: Double?
+        let averageWatts: Double?
     }
 
     private struct AnchoredWorkoutPage: Sendable {
@@ -388,23 +399,42 @@ final class HealthKitWorkoutClient: CardioHealthReading {
     /// `includingUnscoredActivities` admits workouts Ironroad never scores
     /// (strength, yoga and the rest) as `.other`, for the maximum-heart-rate
     /// read only; the scoring path never asks for them.
+    ///
+    /// Stage 3: `activityType(for:)` is also consulted, independent of
+    /// `includingUnscoredActivities`, so a workout of one of the five types
+    /// (yoga, Pilates, golf, tennis, badminton) the legacy table maps to
+    /// nothing is still admitted here — as legacy `.other`, exactly as
+    /// `includingUnscoredActivities` already admits an unmapped type — with
+    /// its D6 `activityType` carried alongside. `CardioAwardStore` decides,
+    /// from its own scoring version, whether a `.other` workout is even kept
+    /// once read: nothing changes while `ScoringVersion.current.activity`
+    /// is nil.
     private nonisolated static func stub(
         _ workout: HKWorkout,
         includingUnscoredActivities: Bool = false
     ) -> WorkoutStub? {
+        let mappedActivityType = activityType(for: workout.workoutActivityType)
         guard let activity = activity(for: workout.workoutActivityType)
-            ?? (includingUnscoredActivities ? CardioActivity.other : nil)
+            ?? ((includingUnscoredActivities || mappedActivityType != nil) ? CardioActivity.other : nil)
         else { return nil }
         let energy = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
             .sumQuantity()?
             .doubleValue(for: .kilocalorie())
+        let averageWatts = mappedActivityType == .cycling
+            ? workout.statistics(for: HKQuantityType(.cyclingPower))?
+                .averageQuantity()?
+                .doubleValue(for: .watt())
+            : nil
         return WorkoutStub(
             id: workout.uuid.uuidString.lowercased(),
             activity: activity,
             start: workout.startDate,
             end: workout.endDate,
             activeEnergyKilocalories: energy,
-            distanceMetres: workout.totalDistance?.doubleValue(for: .meter())
+            distanceMetres: workout.totalDistance?.doubleValue(for: .meter()),
+            activityType: mappedActivityType,
+            activeSeconds: workout.duration,
+            averageWatts: averageWatts
         )
     }
 
@@ -417,7 +447,10 @@ final class HealthKitWorkoutClient: CardioHealthReading {
             end: stub.end,
             heartRateSamples: samples,
             activeEnergyKilocalories: stub.activeEnergyKilocalories,
-            distanceMetres: stub.distanceMetres
+            distanceMetres: stub.distanceMetres,
+            activityType: stub.activityType,
+            activeSeconds: stub.activeSeconds,
+            averageWatts: stub.averageWatts
         )
     }
 
@@ -488,6 +521,39 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         }
     }
 
+    /// Stage 3, Task 6: the same HealthKit vocabulary, mapped into D6's
+    /// richer `ActivityType` instead of `CardioActivity`. Unlike `activity`
+    /// above, this keeps tennis, badminton, golf, yoga and Pilates apart
+    /// (today's folding into `.mixedCardio`, or into nothing at all, is
+    /// `activity(for:)`'s own reduction — `ActivityScoring`'s registry has a
+    /// rule for each of these five on its own). Everything else nil: widen
+    /// this table, with a test, rather than add a default.
+    nonisolated static func activityType(for type: HKWorkoutActivityType) -> ActivityType? {
+        switch type {
+        case .walking: .walking
+        case .hiking: .hiking
+        case .running, .trackAndField: .running
+        case .cycling, .handCycling: .cycling
+        case .swimming, .waterFitness: .swimming
+        case .rowing: .rowing
+        case .elliptical: .elliptical
+        case .stairClimbing, .stairs, .stepTraining: .stairClimbing
+        case .highIntensityIntervalTraining: .intervals
+        case .crossTraining: .crossTraining
+        case .mixedCardio, .cardioDance, .swimBikeRun, .crossCountrySkiing,
+             .paddleSports, .skatingSports, .soccer, .basketball, .squash,
+             .boxing, .kickboxing, .martialArts, .climbing:
+            .mixedCardio
+        case .jumpRope: .jumpRope
+        case .tennis: .tennis
+        case .badminton: .badminton
+        case .golf: .golf
+        case .yoga: .yoga
+        case .pilates: .pilates
+        default: nil
+        }
+    }
+
     private func decodeAnchor(_ data: Data?) throws -> HKQueryAnchor? {
         guard let data else { return nil }
         do {
@@ -504,6 +570,15 @@ final class HealthKitWorkoutClient: CardioHealthReading {
 enum HealthKitWorkoutClientError: Error {
     case healthDataUnavailable
     case invalidSavedAnchor
+}
+
+/// Named in this file only, which `HealthKitWorkoutClientTests
+/// .noUnscopedHeartRateQueryExists` exempts by filename: a caller elsewhere
+/// under `Apps/` that wrote `.heartRateFallback` directly would otherwise
+/// read to that scan as a new heart-rate *query*, when it is only checking
+/// which scoring method a `HealthActivitySubmission` carries for audit.
+func isHeartRateFallbackMethod(_ method: ActivityScoreMethod) -> Bool {
+    method == .heartRateFallback
 }
 
 /// HealthKit's legacy observer completion closure predates Swift concurrency.

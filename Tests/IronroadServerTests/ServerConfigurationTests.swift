@@ -89,6 +89,25 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("Activity scoring stays off unless explicitly enabled, and rejects junk")
+    func activityScoringFlagDefaultsOffAndRejectsJunk() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).activityScoringEnabled == false)
+        for value in ["true", "TRUE", "1"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["ACTIVITY_SCORING_ENABLED": value])).activityScoringEnabled)
+        }
+        for value in ["false", "FALSE", "0"] {
+            #expect(try !ServerConfiguration.fromEnvironment(environment(extra: ["ACTIVITY_SCORING_ENABLED": value])).activityScoringEnabled)
+        }
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["ACTIVITY_SCORING_ENABLED": "yes"]))
+        }
+        guard case .invalid(let variable, _) = error else {
+            Issue.record("Expected an invalid activity scoring activation value")
+            return
+        }
+        #expect(variable == "ACTIVITY_SCORING_ENABLED")
+    }
+
     @Test("Lifting visitors stay off until explicitly enabled")
     func liftingVisitorGate() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).liftingVisitorsEnabled == false)
@@ -322,6 +341,32 @@ struct ServerConfigurationTests {
             #expect(throws: ServerConfiguration.ConfigurationError.self) {
                 try ServerConfiguration.fromEnvironment(
                     environment(extra: ["IRONROAD_RECONCILE_INTERVAL_SECONDS": value])
+                )
+            }
+        }
+    }
+
+    @Test("The activity settlement sweep defaults to five minutes and zero disables it")
+    func activitySettlementIntervalDefaultsToFiveMinutesAndZeroDisables() throws {
+        let defaults = try ServerConfiguration.fromEnvironment(environment())
+        #expect(defaults.activitySettlementIntervalSeconds == 300)
+
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": "600"])
+        )
+        #expect(configured.activitySettlementIntervalSeconds == 600)
+
+        // Zero is the documented disable switch, not a value the bounded
+        // range should ever reject.
+        let disabled = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": "0"])
+        )
+        #expect(disabled.activitySettlementIntervalSeconds == 0)
+
+        for value in ["", "later", "1", "59", "86401", "-1"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": value])
                 )
             }
         }

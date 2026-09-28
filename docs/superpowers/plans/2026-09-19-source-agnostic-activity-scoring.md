@@ -338,6 +338,22 @@ Use Swift/Swift Testing, existing HevyKit and GRDB; no new service is proposed.
 literal request fields, enums, endpoints and database constraints. The table is
 a requirements matrix, not a claim that these interfaces already exist.
 
+**D4's literal contract (built, 27 September 2026):** stage 4
+(`docs/superpowers/plans/2026-09-27-activity-stage4-activity-identity.md`,
+*The matching rule*) is where the "explicit D4 resolution/credit policy" the
+"Unproven overlap" row asks for actually lives — `ActivityMatching.decide`
+(`Sources/IronroadCore/ActivityMatching.swift`), pure and total: same
+type, the Health window inside the Hevy window widened by a five-minute
+grace, figures agreeing within 5 per cent decide *sure* vs *doubtful*, and
+the richer evidence pays (power > distance > heart rate > duration, ties to
+Health). The persistence resolver (`resolveActivity`, `linkRecord`,
+`Sources/IronroadPersistence/SQLiteActivityIdentity.swift`) and the
+one-time settlement that keeps loot order-independent
+(`Sources/IronroadPersistence/SQLiteActivitySettlement.swift`) are stage
+4's answer to this table's "Hevy ingest", "Health outbox", "Provider
+retry", "Same source identity" and "Unproven overlap" rows. "Operator
+requests today's correction" remains stage 5's.
+
 | Trigger / state | Action and existing integration surface | Identity / stale guard / recovery | Batch policy and proof |
 |---|---|---|---|
 | Hevy ingest; unseen source revision | Adapt, resolve activity, score and commit through `ScoringWorkoutProcessor` and the workout score store. Receipt identifies the method. | User + provider workout + stable exercise/set identity; revision and canonical activity checked in the writer. Commit evidence, award, audit and secondary rewards atomically. D4 must resolve set reorder identity. | Independent activities only; one transaction per resolved activity. `providerRetryIsIdempotent`, `embeddedCardioUsesItsOwnEvidence`. |

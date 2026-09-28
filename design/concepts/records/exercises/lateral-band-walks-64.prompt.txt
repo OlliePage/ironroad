@@ -1,0 +1,8 @@
+Status: candidate, awaiting Ollie approval.
+Tool: built-in image_gen, 2026-09-27.
+Reference: design/concepts/records/exercises/bench-press-barbell.png
+Reference role: character/rendering only.
+Processing: canonical clean_exercise_picture.py black removal/crop/pad/BOX64/hard alpha.
+Prompt:
+The man performs a lateral resistance-band walk. A dark grey elastic loop surrounds both legs just above the knees. Hips slightly back in a quarter squat, knees softly bent, feet separated wider than shoulder width; one foot steps sideways stretching the band while torso remains upright. Hands clasped at chest. Three-quarter rear view showing outer hips. Exactly one continuous loop band. Red: gluteus medius on both outer hips. Match the reference exactly in style and character: the same man (short brown hair, warm tan skin, bare torso, dark grey shorts, black trainers with white soles), chunky retro pixel art with visible square pixels, a dark brown 1-2 pixel outline, three-to-four-tone shading, iron-grey equipment, side or three-quarter side view, centred and filling most of a square canvas, flat pure black background, no text, no border, no floor. Highlight ONLY the working muscles listed in saturated red. Show the hardest point of the movement. Equipment must never pass through the body.
+The reference supplies character/rendering ONLY. Replace its bench press pose, equipment and red chest mask. Chest, arms, back, abdomen, thighs and calves stay natural tan; red only on specified glute muscles. Keep shorts worn; place a small anatomical red glute overlay over the relevant seat/outer-hip area of the dark shorts to show working muscle, never remove clothing. No arrows, labels or floor shadow.

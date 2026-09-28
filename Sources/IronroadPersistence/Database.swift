@@ -2044,7 +2044,6 @@ public struct IronroadDatabase: Sendable {
                 try db.execute(sql: "ALTER TABLE \(table) ADD COLUMN silent_sent INTEGER NOT NULL DEFAULT 0")
             }
         }
-
         // `sh-skill-records` (plan 2026-09-27, D6): Hevy workouts from before
         // Ironroad, copied for counting only. Deliberately no foreign key to
         // `workout_log` or `xp_award` and no `kind` column: nothing here is an
@@ -2127,16 +2126,183 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // Activity scoring stages 2–5: one canonical activity per real
+        // effort, whichever sources recorded it (D4), with its base XP by
+        // skill as the scorer priced it and every change audited (D5).
+        // Replay grades `activity_award_skill`; it never re-scores
+        // `activity_record`. `rules_version` is whose ActivityScoring.Rules
+        // priced the base and is never moved by `rescore`; `scoring_version`
+        // grades P and may be. `founding_base_xp` is what one-off rewards
+        // were rolled against and never changes.
+        // Renumbered v57 -> v58 -> v59 across two merges with master
+        // (2026-09-27): master registered its own unrelated `v57-lift-history`
+        // and then `v58-lift-history-rescan` while this branch was open, so
+        // this migration moves to the next free number after master's actual
+        // highest at merge time.
+        migrator.registerMigration("v59-activity-awards") { db in
+            let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            try db.execute(sql: """
+                CREATE TABLE activity (
+                    user_id TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    activity_type TEXT NOT NULL,
+                    occurred_at DOUBLE NOT NULL,
+                    scoring_version INTEGER NOT NULL,
+                    rules_version INTEGER NOT NULL,
+                    revision INTEGER NOT NULL CHECK (revision >= 1),
+                    scored_record_id TEXT NOT NULL,
+                    method TEXT NOT NULL,
+                    explanation TEXT NOT NULL,
+                    speed_factor DOUBLE,
+                    founding_base_xp DOUBLE NOT NULL CHECK (founding_base_xp >= 0),
+                    PRIMARY KEY (user_id, activity_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE activity_award_skill (
+                    user_id TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    skill TEXT NOT NULL CHECK (skill IN (\(skills))),
+                    base_xp DOUBLE NOT NULL CHECK (base_xp > 0),
+                    PRIMARY KEY (user_id, activity_id, skill),
+                    FOREIGN KEY (user_id, activity_id) REFERENCES activity (user_id, activity_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE activity_record (
+                    user_id TEXT NOT NULL,
+                    record_id TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    source TEXT NOT NULL CHECK (source IN ('hevy', 'health')),
+                    source_workout_id TEXT NOT NULL,
+                    activity_type TEXT NOT NULL,
+                    window_start DOUBLE NOT NULL,
+                    window_end DOUBLE NOT NULL,
+                    window_is_exact INTEGER NOT NULL,
+                    occurred_at DOUBLE NOT NULL,
+                    active_seconds DOUBLE,
+                    elapsed_seconds DOUBLE,
+                    distance_metres DOUBLE,
+                    average_watts DOUBLE,
+                    heart_rate_base_xp DOUBLE,
+                    rules_version INTEGER NOT NULL,
+                    link_state TEXT NOT NULL CHECK (link_state IN ('founding', 'linked', 'pending', 'separated')),
+                    recorded_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, record_id),
+                    FOREIGN KEY (user_id, activity_id) REFERENCES activity (user_id, activity_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_activity_record_match
+                ON activity_record (user_id, activity_type, source, window_start)
+                """)
+            try db.execute(sql: """
+                CREATE TABLE activity_revision (
+                    user_id TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    revision INTEGER NOT NULL,
+                    cause TEXT NOT NULL CHECK (cause IN ('initial', 'linked', 'confirmedSame', 'separated', 'correction')),
+                    cause_key TEXT NOT NULL,
+                    scored_record_id TEXT NOT NULL,
+                    method TEXT NOT NULL,
+                    base_xp_json TEXT NOT NULL,
+                    recorded_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, activity_id, revision),
+                    UNIQUE (user_id, cause_key),
+                    FOREIGN KEY (user_id, activity_id) REFERENCES activity (user_id, activity_id)
+                )
+                """)
+        }
+
+        // Stage 4 (`in-activity-identity`): linking, "Same activity?" and
+        // settlement each replay the projection, so `projection_run.reason`
+        // gains two entries; the table is rebuilt exactly as v34 rebuilt it
+        // (`projection_run_repaired`), row ids preserved for the existing FK
+        // from `scoring_rescore_operation`. `activity` gains its settlement
+        // deadline (owner question 10, defaulted to six hours — see
+        // `ActivitySettlement.windowSeconds`), and `activity_settlement`
+        // records the one loot roll each activity is ever given, seeded by
+        // its settled record set so two arrival orders that reach the same
+        // set produce identical loot (owner decision 2).
+        migrator.registerMigration("v60-activity-revision-and-settlement", foreignKeyChecks: .deferred) { db in
+            // v34's order, not "rename the live table first": on SQLite
+            // 3.26+ with `legacy_alter_table=0` (production's Linux
+            // libsqlite3; Apple's system SQLite defaults the other way,
+            // which is why this only ever failed off-Mac), a rename while
+            // `PRAGMA foreign_keys = OFF` (this migration's own `.deferred`)
+            // rewrites every child table's `REFERENCES projection_run`
+            // clause to the renamed name. Renaming the live table first,
+            // then dropping it once the new one is copied, leaves
+            // `body_mass_reading` and `correction_event` pointing at a table
+            // that no longer exists — `PRAGMA foreign_key_check` then fails
+            // every row with a non-null `projection_run_id`, and the
+            // migration (and the boot) fails on production's SQLite even
+            // though it passes on macOS. Create the new table under its own
+            // name, copy, drop the *old* table, then rename the new one into
+            // place — the child tables' FK clauses name `projection_run`
+            // throughout and are never rewritten.
+            try db.execute(sql: """
+                CREATE TABLE projection_run_rebuilt (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    reason TEXT NOT NULL CHECK (reason IN (
+                        'hevy_edit', 'hevy_delete', 'weigh_in', 'rescore', 'dev_replay',
+                        'hevy_import', 'energy_finalized', 'derived_award', 'decay_evaluation',
+                        'activity_revision', 'activity_settlement'
+                    )),
+                    from_workout_id TEXT,
+                    started_at DOUBLE NOT NULL,
+                    finished_at DOUBLE NOT NULL,
+                    workouts_replayed INTEGER NOT NULL,
+                    levels_changed_json TEXT NOT NULL
+                )
+                """)
+            try db.execute(sql: "INSERT INTO projection_run_rebuilt SELECT * FROM projection_run")
+            try db.execute(sql: "DROP TABLE projection_run")
+            try db.execute(sql: "ALTER TABLE projection_run_rebuilt RENAME TO projection_run")
+            // v24's FK from `correction_event` needs this unique index; it
+            // is dropped along with the table it was defined on above.
+            try db.execute(sql: "CREATE UNIQUE INDEX idx_projection_run_user_id ON projection_run (user_id, id)")
+
+            try db.execute(sql: "ALTER TABLE activity ADD COLUMN settle_after DOUBLE")
+            try db.execute(sql: "UPDATE activity SET settle_after = occurred_at + 21600")
+            try db.execute(sql: """
+                CREATE TABLE activity_settlement (
+                    user_id TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    cause TEXT NOT NULL CHECK (cause IN ('complete', 'deadline', 'waived')),
+                    seed_key TEXT NOT NULL,
+                    loot_base_xp DOUBLE NOT NULL CHECK (loot_base_xp >= 0),
+                    settled_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, activity_id),
+                    FOREIGN KEY (user_id, activity_id) REFERENCES activity (user_id, activity_id)
+                )
+                """)
+        }
+
+        // Addendum Task A3, owner decision 1 (27 September 2026): a
+        // Hevy-founded activity takes its workout's Energy tier and keeps it
+        // through every later link (D5); a Health-founded activity never
+        // gets one, and reads as the neutral multiplier 1
+        // (`readActivityEntries`). Additive column, no CHECK — see
+        // `MigrationPortabilityTests`. Numbered v61, not v58 as the addendum
+        // itself says: this branch's own v58/v59 migrations were renumbered
+        // to v59/v60 across two merges with master, so this one moves to the
+        // next free number after them.
+        migrator.registerMigration("v61-activity-energy") { db in
+            try db.execute(sql: "ALTER TABLE activity ADD COLUMN energy_workout_id TEXT")
+        }
+
         // `it-diaries`: seven achievement diaries, ticked live from the Hevy
         // and Health trace, with strikes, notices and published content
-        // versions. Renumbered from v43 to v57, then to v59 on merge with
-        // master (2026-09-28): master had reserved v42 for another branch by
-        // the time this was first written, and had gone on to register v42
-        // through v58 (`v58-lift-history-rescan`) by the time this merge
-        // landed, so this moves to the next free number after master's
-        // actual highest at merge time, to stay after every migration a
-        // production database has already applied.
-        migrator.registerMigration("v59-diaries") { db in
+        // versions. Renumbered from v43 to v57, then to v59, then to v62
+        // across three merges with master (2026-09-28): PR #187 landed on
+        // master registering v59-activity-awards, v60-activity-revision-
+        // and-settlement and v61-activity-energy while this branch was
+        // still open, so this migration moves to the next free number
+        // after master's actual highest at merge time, to stay after every
+        // migration a production database has already applied.
+        migrator.registerMigration("v62-diaries") { db in
             try migrateDiaries(in: db)
         }
         return migrator

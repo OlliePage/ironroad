@@ -319,6 +319,30 @@ struct ProjectionTests {
         #expect(state.rollingBests["bench"] != nil)
     }
 
+    @Test("A derived award (an activity) with a pending Energy outcome credits nothing yet")
+    func derivedEntryWithPendingEnergyCreditsNothingYet() throws {
+        let pending = DerivedAwardEntry(
+            id: "activity-pending", occurredAt: epoch, scoringVersion: ScoringVersion.v6.id,
+            xpBySkill: [.endurance: 500], source: "activity-hevy", energyMultiplier: nil
+        )
+        let pendingState = try Projection.replay(
+            stream: [.derivedAward(pending)], versions: versions, evaluateDecayThrough: epoch
+        )
+        #expect((pendingState.totals[.endurance]?.total ?? 0) == 0)
+        #expect(pendingState.movePointAwards.isEmpty)
+
+        let half = DerivedAwardEntry(
+            id: "activity-half", occurredAt: epoch, scoringVersion: ScoringVersion.v6.id,
+            xpBySkill: [.endurance: 500], source: "activity-hevy", energyMultiplier: 0.5
+        )
+        let halfState = try Projection.replay(
+            stream: [.derivedAward(half)], versions: versions, evaluateDecayThrough: epoch
+        )
+        let factor = ScoringVersion.v6.levelMultiplier(forLevel: 1)
+        close(halfState.totals[.endurance]?.total, 500 * 0.5 * factor, tolerance: 1e-6)
+        #expect(!halfState.movePointAwards.isEmpty)
+    }
+
     @Test("A deleted workout contributes nothing and its sets never touch rolling bests")
     func deletedWorkoutContributesNothingAndBestsIgnoreIt() throws {
         let baseline = exercise(id: "bench", sets: [normalSet(weight: 100, reps: 5)])

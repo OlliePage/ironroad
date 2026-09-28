@@ -72,6 +72,10 @@ public struct SQLiteProjectionStore: ProjectionStore {
             let beforeTotals = try readTotals(in: db, for: user)
             try db.execute(sql: "UPDATE workout_log SET scoring_version = ? WHERE user_id = ?", arguments: [toScoringVersion, user.rawValue])
             try db.execute(sql: "UPDATE derived_award SET scoring_version = ? WHERE user_id = ?", arguments: [toScoringVersion, user.rawValue])
+            // `rules_version` never moves: it is whichever ActivityScoring.Rules
+            // priced the base at founding time, and rescore only ever
+            // restamps grading (`scoring_version`, which prices P).
+            try db.execute(sql: "UPDATE activity SET scoring_version = ? WHERE user_id = ?", arguments: [toScoringVersion, user.rawValue])
             let receipt = try performReplay(anchor: nil, reason: .rescore, now: now, in: db, for: user,
                                             bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals,
                                             causeKey: "rescore:\(operationID)", deliveryCreationEnabled: deliveryCreationEnabled)
@@ -105,6 +109,7 @@ struct ProjectionStreamContext {
     var omittedSetsByWorkoutID: [String: [WorkoutSetCoordinate: String]] = [:]
     var deletedWorkoutIDs: Set<String> = []
     var derivedAwardIDs: Set<String> = []
+    var activityAwardIDs: Set<String> = []
 }
 
 func projectionState(before entry: ProjectionEntry, at date: Date, in db: Database, for user: UserID,
@@ -236,8 +241,20 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
         WHERE roll.user_id = ?
         """, arguments: [user.rawValue]))
     for id in ids where !context.derivedAwardIDs.contains(id) || rolledDerivedIDs.contains(id) {
+        // Stage 4: an activity's loot is rolled once, at settlement, from
+        // `activity_settlement.loot_base_xp` — never from its (possibly
+        // since-revised) `unmodified_base_xp`, and never before it has
+        // settled at all (owner decision 2: order-independent loot).
+        let baseWorkoutXP: Double?
+        if ActivityAwards.isActivityAwardID(id) {
+            baseWorkoutXP = context.deletedWorkoutIDs.contains(id) ? 0 : try Double.fetchOne(db, sql: """
+                SELECT loot_base_xp FROM activity_settlement WHERE user_id = ? AND activity_id = ?
+                """, arguments: [user.rawValue, id])
+        } else {
+            baseWorkoutXP = context.deletedWorkoutIDs.contains(id) ? 0 : bases[id]?.unmodifiedBaseXP
+        }
         try reconcileUnopenedSessionDrops(workoutID: id,
-            baseWorkoutXP: context.deletedWorkoutIDs.contains(id) ? 0 : bases[id]?.unmodifiedBaseXP,
+            baseWorkoutXP: baseWorkoutXP,
             occurredAt: context.occurredAtByWorkoutID[id]!, in: db, for: user)
     }
     _ = try materializeProjectedDecay(state.decayEvents, in: db, for: user)
@@ -343,6 +360,13 @@ func readProjectionStream(from db: Database, for user: UserID,
                                           xpBySkill: [try storedSkill(row["skill"]): row["xp"]], source: row["source"])))
         context.occurredAtByWorkoutID[id] = date
     }
+    for entry in try readActivityEntries(in: db, for: user) {
+        derivedIDs.insert(entry.id)
+        context.derivedAwardIDs.insert(entry.id)
+        context.activityAwardIDs.insert(entry.id)
+        context.occurredAtByWorkoutID[entry.id] = entry.occurredAt
+        entries.append(.derivedAward(entry))
+    }
     let workouts = try Row.fetchAll(db, sql: """
         SELECT workout_id, ended_at, scoring_version, deleted_at FROM workout_log WHERE user_id = ?
         """, arguments: [user.rawValue])
@@ -422,7 +446,12 @@ private func recordedAmounts(table: String, column: String, workoutID: String, d
     return result
 }
 
-private func terminalEnergy(workoutID: String, db: Database, user: UserID) throws -> Double? {
+/// Not `private`: stage 4 addendum Task A3's `readActivityEntries`
+/// (`SQLiteActivityAwards.swift`) reads the same terminal Energy for a Hevy
+/// workout an activity's `energy_workout_id` names, so a Hevy-founded
+/// activity's credited XP follows its workout's tier exactly as a workout's
+/// own entry does.
+func terminalEnergy(workoutID: String, db: Database, user: UserID) throws -> Double? {
     guard let row = try Row.fetchOne(db, sql: "SELECT status, multiplier_numerator, multiplier_denominator FROM recovery_energy_xp_outcome WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workoutID]) else { return 1 }
     let status: String = row["status"]
     if status == "pending" { return nil }
