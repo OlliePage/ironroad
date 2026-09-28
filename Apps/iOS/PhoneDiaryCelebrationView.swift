@@ -26,6 +26,12 @@ struct PhoneDiaryCelebrationView: View {
     /// DESIGN.md §5: "The celebration is a modal: focus lands on its title
     /// and one announcement is made." Set once per page in `startPage`.
     @AccessibilityFocusState private var chatFocused: Bool
+    /// The tier/Elite/diary hero's coin, in the hero's own coordinate space
+    /// — read live from the coin's real layout via `HeroCoinFrameKey`
+    /// (coordinator review, 28 Sep) so the fireworks aim at wherever the
+    /// coin actually sits, not a guessed fixed point, regardless of how the
+    /// surrounding content (bar, chat banner, reward slot) has grown.
+    @State private var heroCoinFrame: CGRect = .zero
 
     enum ClaimState: Equatable { case idle, claiming, claimed, failed }
 
@@ -66,6 +72,7 @@ struct PhoneDiaryCelebrationView: View {
         began = Date()
         claimState = .idle
         chatFocused = true
+        heroCoinFrame = .zero
         let beats: [DiaryCelebrationHapticBeat]
         if reduceMotion {
             beats = DiaryCelebrationHaptics.reduceMotionBeats()
@@ -235,66 +242,176 @@ struct PhoneDiaryCelebrationView: View {
 
     // MARK: - Tier / Elite / diary hero
 
-    /// Fixed distance from the safe area's top edge to the coin's own
-    /// centre (kicker text + spacing + half the coin's 72 pt height) — the
-    /// content below is pinned to the top rather than centred in the
-    /// screen, so this stays true regardless of how much of the later
-    /// content (headline, chat, reward, buttons) has appeared yet. DESIGN.md
-    /// §1 "Layering": "the bursts are aimed at the empty space between the
-    /// kicker ... and the tier bar", i.e. anchored on the coin, not a guess
-    /// at the screen's vertical centre.
-    private static let heroTopPadding: CGFloat = 64
-    private static let heroCoinCenterY: CGFloat = heroTopPadding + 14 + 10 + 36
-
     private func tierHero(_ page: DiaryCelebrationTierPage, elapsed: Int, size: CGSize) -> some View {
         let dim = page.isDiaryComplete ? 0.95 : 0.93
         let buttonsAt = reduceMotion ? 320 : (page.intensity == .eliteOrDiary ? 3_200 : 2_700)
-        let center = CGPoint(x: size.width / 2, y: Self.heroCoinCenterY)
+        // DESIGN.md §1 "Layering": "the bursts are aimed at the empty space
+        // between the kicker ... and the tier bar" — anchored on the coin's
+        // own live position (coordinator review, 28 Sep), read via
+        // `HeroCoinFrameKey` below, not a guessed fixed point. Falls back to
+        // a reasonable fraction of the screen only for the one frame before
+        // the coin has reported its layout.
+        let coinCenter = heroCoinFrame == .zero
+            ? CGPoint(x: size.width / 2, y: size.height * 0.34)
+            : CGPoint(x: heroCoinFrame.midX, y: heroCoinFrame.midY)
         return ZStack {
             Color.black.opacity(dimOpacity(dim, elapsed: elapsed))
 
             if !reduceMotion {
-                DiaryFireworksView(bursts: DiaryFireworksPlan.bursts(for: page.intensity), anchor: center,
+                DiaryFireworksView(bursts: DiaryFireworksPlan.bursts(for: page.intensity), anchor: coinCenter,
                                    previewElapsedMS: elapsed)
                     .frame(width: size.width, height: size.height)
             } else {
-                staticStars(around: center)
+                staticStars(around: coinCenter)
             }
 
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
                 Text(page.diaryName.uppercased())
                     .font(.system(size: 11, weight: .heavy)).tracking(1.1).foregroundStyle(IronroadStyle.header)
-                coinGlyph(gold: page.tier == .elite || page.isDiaryComplete)
-                    .frame(width: 72, height: 72)
-                    .scaleEffect(reduceMotion || elapsed >= 180 ? 1 : 0.4)
+                    .accessibilityIdentifier("phone.diary.celebration.kicker")
+
+                coinEmblem(page: page, elapsed: elapsed)
+                    .frame(width: 84, height: 84)
+                    .background(GeometryReader { proxy in
+                        Color.clear.preference(key: HeroCoinFrameKey.self,
+                                               value: proxy.frame(in: .named("diaryCelebrationHero")))
+                    })
+
+                if reduceMotion || elapsed >= 420 {
+                    tierBar(page: page, elapsed: elapsed)
+                }
                 if reduceMotion || elapsed >= 1_150 {
                     Text(page.headline).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("phone.diary.celebration.headline")
                 }
                 if reduceMotion || elapsed >= 1_250 {
-                    VStack(spacing: 4) {
-                        Text(page.chatLine).font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.cream)
-                            .multilineTextAlignment(.center)
-                        if let second = page.secondChatLine { Text(second).font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.cream) }
-                    }
-                    .accessibilityFocused($chatFocused)
-                    .accessibilityIdentifier("phone.diary.celebration.chat")
+                    chatBanner(page: page, elapsed: elapsed)
                 }
                 if let lastTask = page.lastTaskText, reduceMotion || elapsed >= 2_150 {
                     Text(lastTask).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
+                        .multilineTextAlignment(.center)
                 }
                 if reduceMotion || elapsed >= 2_350 {
-                    rewardSlot(items: page.rewardItems, claimed: claimState == .claimed || page.alreadyClaimed)
+                    rewardSlot(items: page.rewardItems, claimed: claimState == .claimed || page.alreadyClaimed,
+                              goldEdge: page.intensity == .eliteOrDiary)
                 }
                 if reduceMotion || elapsed >= buttonsAt {
                     heroActions(diary: page.diaryID, tier: page.tier, alreadyClaimed: page.alreadyClaimed)
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.top, Self.heroTopPadding)
-            .frame(maxWidth: 460)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: 420)
         }
+        .coordinateSpace(name: "diaryCelebrationHero")
+        .onPreferenceChange(HeroCoinFrameKey.self) { frame in
+            guard let frame, frame != .zero else { return }
+            heroCoinFrame = frame
+        }
+    }
+
+    private func coinEmblem(page: DiaryCelebrationTierPage, elapsed: Int) -> some View {
+        let gold = page.tier == .elite || page.isDiaryComplete
+        let glowOn = reduceMotion || elapsed >= 1_010
+        return ZStack {
+            if glowOn {
+                rays(gold: gold)
+                Ellipse()
+                    .fill(RadialGradient(colors: [IronroadStyle.levelUp.opacity(0.55), .clear],
+                                         center: .center, startRadius: 4, endRadius: 62))
+                    .blendMode(.plusLighter)
+            }
+            Circle().fill(gold ? IronroadStyle.levelUp : IronroadStyle.phoneBronze)
+            Circle().stroke(gold ? IronroadStyle.figure : IronroadStyle.cream.opacity(0.55), lineWidth: gold ? 3 : 2)
+            Image(systemName: DiarySymbol.name(for: page.icon))
+                .font(.system(size: 30, weight: .bold))
+                .foregroundStyle(IronroadStyle.darkLabel)
+        }
+        .scaleEffect(reduceMotion || elapsed >= 180 ? 1 : 0.4)
+        .accessibilityHidden(true)
+    }
+
+    /// Slowly turning gold rays behind the coin (DESIGN.md §3, "1010 Glow
+    /// and slowly turning gold rays behind the coin").
+    private func rays(gold: Bool) -> some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion || scenePhase != .active)) { context in
+            let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 24) / 24
+            ZStack {
+                ForEach(0..<8, id: \.self) { index in
+                    Rectangle()
+                        .fill((gold ? IronroadStyle.levelUp : IronroadStyle.phoneBronze).opacity(0.35))
+                        .frame(width: 3, height: 130)
+                        .rotationEffect(.degrees(Double(index) * 45))
+                }
+            }
+            .rotationEffect(.degrees(turn * 360))
+            .blendMode(.plusLighter)
+        }
+    }
+
+    /// The diary's own four-segment tier bar, reused from the Achievements
+    /// list (`DiaryProgressBarView`, coordinator review 28 Sep): the just-
+    /// finished tier shows one task short of done (orange) until the 1000 ms
+    /// beat, then flips to done (green); a whole diary's rim turns gold at
+    /// 1480 ms (DESIGN.md §3).
+    private func tierBar(page: DiaryCelebrationTierPage, elapsed: Int) -> some View {
+        let segmentDone = reduceMotion || elapsed >= 1_000
+        let markers = page.tierMarkers.map { marker -> DiaryTierMarker in
+            guard marker.id == page.tier, !segmentDone else { return marker }
+            let almost = max(0, marker.taskCount - 1)
+            return DiaryTierMarker(id: marker.id, kind: almost > 0 ? .partial : .notStarted,
+                                   label: marker.label, completedCount: almost, taskCount: marker.taskCount)
+        }
+        let goldRim = page.isDiaryComplete && (reduceMotion || elapsed >= 1_480)
+        return DiaryProgressBarView(markers: markers, height: 14)
+            .frame(maxWidth: 260)
+            .padding(3)
+            .overlay(RoundedRectangle(cornerRadius: 3).stroke(goldRim ? IronroadStyle.levelUp : .clear, lineWidth: 2))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(barAccessibilityLabel(page: page, markers: markers))
+            .accessibilityIdentifier("phone.diary.celebration.bar")
+    }
+
+    private func barAccessibilityLabel(page: DiaryCelebrationTierPage, markers: [DiaryTierMarker]) -> String {
+        let phrases = markers.map {
+            DiaryCopy.tierPhrase($0.id, isComplete: $0.kind == .done, completed: $0.completedCount, total: $0.taskCount)
+        }
+        return "\(page.diaryName) Diary progress: " + phrases.joined(separator: ", ")
+    }
+
+    /// The OSRS-style chat banner: a bordered parchment box with the line
+    /// typed out a letter at a time (DESIGN.md §3, "~10 ms a letter"),
+    /// matching the prototype rather than plain centred text (coordinator
+    /// review, 28 Sep).
+    private func chatBanner(page: DiaryCelebrationTierPage, elapsed: Int) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(typedText(page.chatLine, startAt: 1_250, elapsed: elapsed))
+                .font(IronroadStyle.gameFont(size: 16))
+            if let second = page.secondChatLine {
+                Text(typedText(second, startAt: 2_150, elapsed: elapsed))
+                    .font(IronroadStyle.gameFont(size: 14))
+            }
+        }
+        .foregroundStyle(Self.chatInk)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: 4).fill(Self.chatParchment)
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(IronroadStyle.phoneBronze, lineWidth: 3))
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(page.chatLine + (page.secondChatLine.map { " " + $0 } ?? ""))
+        .accessibilityFocused($chatFocused)
+        .accessibilityIdentifier("phone.diary.celebration.chat")
+    }
+
+    private static let chatParchment = Color(red: 0.86, green: 0.78, blue: 0.58)
+    private static let chatInk = Color(red: 0.16, green: 0.12, blue: 0.08)
+
+    private func typedText(_ full: String, startAt: Int, elapsed: Int) -> String {
+        guard !reduceMotion else { return full }
+        let charsElapsed = max(0, (elapsed - startAt) / 10)
+        guard charsElapsed < full.count else { return full }
+        return String(full.prefix(charsElapsed))
     }
 
     private func catchUpHero(_ page: DiaryCelebrationCatchUpPage, elapsed: Int, size: CGSize) -> some View {
@@ -334,12 +451,6 @@ struct PhoneDiaryCelebrationView: View {
         }
     }
 
-    private func coinGlyph(gold: Bool) -> some View {
-        Circle().fill(gold ? IronroadStyle.levelUp : IronroadStyle.phoneBronze)
-            .overlay(Circle().stroke(IronroadStyle.cream.opacity(0.5), lineWidth: 2))
-            .accessibilityHidden(true)
-    }
-
     private func staticStars(around center: CGPoint) -> some View {
         ZStack {
             ForEach(0..<6, id: \.self) { index in
@@ -351,14 +462,19 @@ struct PhoneDiaryCelebrationView: View {
         .accessibilityHidden(true)
     }
 
-    private func rewardSlot(items: [DiaryRewardItemPayload], claimed: Bool) -> some View {
+    private func rewardSlot(items: [DiaryRewardItemPayload], claimed: Bool, goldEdge: Bool) -> some View {
         VStack(spacing: 4) {
             HStack(spacing: 10) {
                 ForEach(items) { item in
                     VStack(spacing: 2) {
-                        RoundedRectangle(cornerRadius: 6).fill(IronroadStyle.well)
-                            .frame(width: 46, height: 46)
-                            .overlay { if claimed { RewardLightView(isOpen: true, reduceMotion: reduceMotion) } }
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 6).fill(IronroadStyle.well)
+                            if claimed { RewardLightView(isOpen: true, reduceMotion: reduceMotion) }
+                            ItemArtwork(itemID: ItemID(rawValue: item.itemID)).padding(9)
+                        }
+                        .frame(width: 54, height: 54)
+                        .overlay(RoundedRectangle(cornerRadius: 6)
+                            .stroke(goldEdge ? IronroadStyle.levelUp : IronroadStyle.phoneBronze, lineWidth: goldEdge ? 2 : 1))
                         Text(item.name).font(.system(size: 9)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
                     }
                 }
@@ -443,6 +559,20 @@ struct PhoneDiaryCelebrationView: View {
 private struct TickBoxAnchorKey: PreferenceKey {
     static var defaultValue: Anchor<CGPoint>? { nil }
     static func reduce(value: inout Anchor<CGPoint>?, nextValue: () -> Anchor<CGPoint>?) {
+        value = nextValue() ?? value
+    }
+}
+
+/// The tier/Elite/diary hero's coin reports its own frame here (in the
+/// `"diaryCelebrationHero"` named coordinate space), read back via
+/// `.onPreferenceChange` into `heroCoinFrame` rather than an
+/// `overlayPreferenceValue`/`backgroundPreferenceValue`, since the fireworks
+/// must render behind the coin/text (DESIGN.md §1) while the coin itself
+/// renders in front — two different z-positions no single preference-value
+/// insertion point can produce, but plain `@State` can.
+private struct HeroCoinFrameKey: PreferenceKey {
+    static var defaultValue: CGRect? { nil }
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
         value = nextValue() ?? value
     }
 }

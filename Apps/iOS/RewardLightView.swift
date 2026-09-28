@@ -70,17 +70,29 @@ struct RewardLightView: View {
             .blendMode(.plusLighter)
     }
 
+    /// A soft column rising clearly above the opening (coordinator review,
+    /// 28 Sep: "make the column clearly visible above the rim") — a bright
+    /// core plus a wider, dimmer halo, offset up far enough that its top
+    /// clears the container entirely rather than fading out mid-box.
     @ViewBuilder
     private func column(stage: RewardLightStage, elapsed: Int, scale: CGFloat) -> some View {
         let flicker = 0.85 + 0.15 * sin(Double(elapsed) / 70.0)
-        let fade = stage == .settled ? 0.35 : 1.0
-        Rectangle()
-            .fill(LinearGradient(colors: [IronroadStyle.levelUp.opacity(0), IronroadStyle.figure.opacity(0.6 * flicker * fade),
-                                          IronroadStyle.levelUp.opacity(0)],
-                                 startPoint: .bottom, endPoint: .top))
-            .frame(width: 46 * scale, height: 150 * scale)
-            .blendMode(.plusLighter)
-            .offset(y: -60 * scale)
+        let fade = stage == .settled ? 0.5 : 1.0
+        ZStack {
+            Rectangle()
+                .fill(LinearGradient(colors: [IronroadStyle.levelUp.opacity(0), IronroadStyle.levelUp.opacity(0.5 * flicker * fade),
+                                              IronroadStyle.levelUp.opacity(0)],
+                                     startPoint: .bottom, endPoint: .top))
+                .frame(width: 100 * scale, height: 260 * scale)
+                .blendMode(.plusLighter)
+            Rectangle()
+                .fill(LinearGradient(colors: [IronroadStyle.figure.opacity(0), IronroadStyle.figure.opacity(0.85 * flicker * fade),
+                                              IronroadStyle.figure.opacity(0)],
+                                     startPoint: .bottom, endPoint: .top))
+                .frame(width: 42 * scale, height: 230 * scale)
+                .blendMode(.plusLighter)
+        }
+        .offset(y: -120 * scale)
     }
 
     private func motes(elapsed: Int, scale: CGFloat) -> some View {
@@ -88,19 +100,19 @@ struct RewardLightView: View {
             let time = Double(elapsed) / 1000.0
             let width = Double(size.width)
             let height = Double(size.height)
-            for index in 0..<10 {
+            for index in 0..<16 {
                 let seed = Double(index)
-                let x = width / 2 + (sin(seed * 2.3) * 26 * Double(scale))
-                let travel = (time * 0.55 + seed * 0.11).truncatingRemainder(dividingBy: 1)
-                let y = height * (1 - travel) * 0.6
-                let radius = (1.4 + (seed.truncatingRemainder(dividingBy: 3)) * 0.3) * Double(scale)
-                canvas.opacity = sin(travel * .pi) * 0.9
+                let x = width / 2 + (sin(seed * 2.3) * 34 * Double(scale))
+                let travel = (time * 0.45 + seed * 0.08).truncatingRemainder(dividingBy: 1)
+                let y = height * 0.55 - travel * height * 1.1
+                let radius = (1.6 + (seed.truncatingRemainder(dividingBy: 3)) * 0.35) * Double(scale)
+                canvas.opacity = sin(travel * .pi) * 0.95
                 canvas.fill(Path(ellipseIn: CGRect(x: CGFloat(x), y: CGFloat(y), width: CGFloat(radius * 2), height: CGFloat(radius * 2))),
                             with: .color(IronroadStyle.figure))
             }
         }
-        .frame(width: 120 * scale, height: 130 * scale)
+        .frame(width: 160 * scale, height: 260 * scale)
         .blendMode(.plusLighter)
-        .offset(y: -20 * scale)
+        .offset(y: -70 * scale)
     }
 }

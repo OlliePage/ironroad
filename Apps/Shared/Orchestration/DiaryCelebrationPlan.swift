@@ -66,6 +66,9 @@ public struct DiaryCelebrationTaskPage: Sendable, Equatable {
 public struct DiaryCelebrationTierPage: Sendable, Equatable {
     public let diaryID: DiaryID
     public let diaryName: String
+    /// The diary's icon name (`ContentChecker.diaryIcons`), so the hero's
+    /// coin can show the same glyph `DiarySymbol`/the Achievements list use.
+    public let icon: String
     public let tier: DiaryTier
     public let intensity: DiaryCelebrationIntensity
     public let isDiaryComplete: Bool
@@ -75,6 +78,11 @@ public struct DiaryCelebrationTierPage: Sendable, Equatable {
     public let lastTaskText: String?
     public let rewardItems: [DiaryRewardItemPayload]
     public let alreadyClaimed: Bool
+    /// The diary's own four-tier bar, in its state *after* this tier
+    /// completed — the same `DiaryTierMarker`s the Achievements list and
+    /// diary page draw with `DiaryProgressBarView` (coordinator review,
+    /// 28 Sep: "the tier bar belongs between the coin and the headline").
+    public let tierMarkers: [DiaryTierMarker]
     /// The task whose notice finished this tier — never shown as its own
     /// checklist row (DESIGN.md §1: "A task that finishes a tier never
     /// gets its own card"), but still owed an acknowledgement.
@@ -241,12 +249,15 @@ public enum DiaryCelebrationPlan {
         let secondLine = diaryDone ? definition.map(DiaryCopy.diaryCompleteNotice) : nil
         let headline = diaryDone ? DiaryCopy.diaryCompleteHeadline : DiaryCopy.tierCompleteHeadline(notice.tier)
         let lastTaskText = task(id: notice.taskID, in: book)?.text
+        let markers = diaryPayload.map { DiariesPresentation.listRow($0).markers } ?? []
         return .init(
-            diaryID: notice.diary, diaryName: diaryName, tier: notice.tier, intensity: intensity,
+            diaryID: notice.diary, diaryName: diaryName, icon: diaryPayload.map { DiariesPresentation.icon($0.icon) } ?? "book",
+            tier: notice.tier, intensity: intensity,
             isDiaryComplete: diaryDone, headline: headline, chatLine: chatLine, secondChatLine: secondLine,
             lastTaskText: lastTaskText.map(DiaryCopy.lastTaskLine),
             rewardItems: tierPayload?.reward.items ?? [],
             alreadyClaimed: tierPayload?.reward.claimedAt != nil,
+            tierMarkers: markers,
             finishingTaskID: notice.taskID)
     }
 

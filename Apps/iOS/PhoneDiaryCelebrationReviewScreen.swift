@@ -58,12 +58,26 @@ struct PhoneDiaryCelebrationReviewScreen: View {
                          evidence: completedAt == nil ? nil : "done", progress: nil, strike: nil)
     }
 
+    /// `lampName` picks the real inventory art too (`ItemArtworkAsset`,
+    /// coordinator review 28 Sep point 3: "use the real lamp asset the
+    /// inventory uses" — the review fixture previously sent a bare "lamp"
+    /// itemID that matched nothing, so the reward slot fell back to the
+    /// generic box glyph even though the production `rewardSlot` view was
+    /// already correct).
     private static func tierPayload(_ tier: DiaryTier, tasks: [DiaryTaskPayload], lampName: String,
                                     claimedAt: Date? = nil) -> DiaryTierPayload {
         let completed = tasks.filter(\.isComplete).count
+        let itemID: String
+        switch lampName {
+        case "Lesser Lamp": itemID = "lamp_lesser"
+        case "Standard Lamp": itemID = "lamp_standard"
+        case "Greater Lamp": itemID = "lamp_greater"
+        case "Radiant Lamp": itemID = "lamp_radiant"
+        default: itemID = "lamp_standard"
+        }
         return DiaryTierPayload(tier: tier, name: DiaryCopy.tierName(tier), tasks: tasks, completedCount: completed,
                                 taskCount: tasks.count, reward: DiaryRewardPayload(
-                                    items: [DiaryRewardItemPayload(itemID: "lamp", name: lampName, quantity: 1)],
+                                    items: [DiaryRewardItemPayload(itemID: itemID, name: lampName, quantity: 1)],
                                     claimable: completed == tasks.count, claimedAt: claimedAt))
     }
 
@@ -104,15 +118,18 @@ struct PhoneDiaryCelebrationReviewScreen: View {
     }
 
     private static func tierBook() -> DiariesPayload {
-        // Easy and Hard stay incomplete: a lone tier in the fixture would
-        // read as the whole diary finishing too (isDiaryComplete is
-        // trivially true when it is the diary's only defined tier), which
-        // is not this variant.
+        // Easy already done (the typical order a real player reaches
+        // Medium in), Hard and Elite still to come: a lone tier in the
+        // fixture would read as the whole diary finishing too
+        // (isDiaryComplete is trivially true when it is the diary's only
+        // defined tier), which is not this variant — and all four tiers
+        // defined shows the real four-segment bar (coordinator review).
         let tasks = (1...5).map { task(id: "m\($0)", text: "Medium task \($0)") }
         let diary = DiaryPayload(id: "barbell", name: "Barbell", motto: "Iron sharpens iron.", icon: "barbell",
-                                 tiers: [tierPayload(.easy, tasks: [task(id: "e1", text: "easy", completedAt: nil)], lampName: "Lesser Lamp"),
+                                 tiers: [tierPayload(.easy, tasks: [task(id: "e1", text: "easy")], lampName: "Lesser Lamp"),
                                         tierPayload(.medium, tasks: tasks, lampName: "Standard Lamp"),
-                                        tierPayload(.hard, tasks: [task(id: "h1", text: "hard", completedAt: nil)], lampName: "Greater Lamp")])
+                                        tierPayload(.hard, tasks: [task(id: "h1", text: "hard", completedAt: nil)], lampName: "Greater Lamp"),
+                                        tierPayload(.elite, tasks: [task(id: "x1", text: "elite", completedAt: nil)], lampName: "Radiant Lamp")])
         let definition = DiaryCatalogue.builtIn.diaries.first { $0.id == "barbell" }!
         let notice = DiaryNoticePayload(taskID: "m5", diary: "barbell", tier: .medium, completedAt: Date(),
                                         message: DiaryCopy.taskNotice(definition, .medium),
@@ -135,18 +152,21 @@ struct PhoneDiaryCelebrationReviewScreen: View {
         return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [diary], notices: [notice])
     }
 
+    /// Elite finishes the diary — "usually Elite is last" (DESIGN.md §1) —
+    /// rather than Hard, so the fixture's copy ("all of the elite tasks")
+    /// and the diary-complete headline agree (coordinator review, 28 Sep).
     private static func diaryCompleteBook() -> DiariesPayload {
-        let hard = tierPayload(.hard, tasks: [task(id: "h1", text: "Hike with 1,345 m of ascent in one outing")],
-                               lampName: "Greater Lamp")
+        let elite = tierPayload(.elite, tasks: [task(id: "x1", text: "Hike with 1,345 m of ascent in one outing")],
+                                lampName: "Radiant Lamp")
         let others = [tierPayload(.easy, tasks: [task(id: "e1", text: "easy")], lampName: "Lesser Lamp"),
                       tierPayload(.medium, tasks: [task(id: "m1", text: "medium")], lampName: "Standard Lamp"),
-                      tierPayload(.elite, tasks: [task(id: "x1", text: "elite")], lampName: "Radiant Lamp")]
+                      tierPayload(.hard, tasks: [task(id: "h1", text: "hard")], lampName: "Greater Lamp")]
         let diary = DiaryPayload(id: "hills", name: "Hills", motto: "Up is the only way.", icon: "hills",
-                                 tiers: others + [hard])
+                                 tiers: others + [elite])
         let definition = DiaryCatalogue.builtIn.diaries.first { $0.id == "hills" }!
-        let notice = DiaryNoticePayload(taskID: "h1", diary: "hills", tier: .hard, completedAt: Date(),
-                                        message: DiaryCopy.taskNotice(definition, .hard),
-                                        tierMessage: DiaryCopy.tierNotice(definition, .hard))
+        let notice = DiaryNoticePayload(taskID: "x1", diary: "hills", tier: .elite, completedAt: Date(),
+                                        message: DiaryCopy.taskNotice(definition, .elite),
+                                        tierMessage: DiaryCopy.tierNotice(definition, .elite))
         return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [diary], notices: [notice])
     }
 
