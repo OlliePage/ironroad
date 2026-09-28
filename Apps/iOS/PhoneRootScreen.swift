@@ -415,6 +415,13 @@ struct PhoneRootScreen: View {
             PhoneDiaryCelebrationView(queue: diaryCelebration, diaries: diaries)
         }
         .task(id: diaryCelebrationPresentationKey) {
+            // Rule 3: a notice arriving mid-session joins its end if its
+            // page has not been reached yet; presenting from cold only
+            // happens at a safe moment.
+            if diaryCelebration.isPresenting {
+                diaryCelebration.refreshIfPossible()
+                return
+            }
             guard canPresentDiaryCelebration else { return }
             diaryCelebration.presentIfNeeded()
         }

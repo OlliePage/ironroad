@@ -23,6 +23,9 @@ struct PhoneDiaryCelebrationView: View {
     @State private var began: Date?
     @State private var claimState: ClaimState = .idle
     @State private var hapticPlayer = DiaryCelebrationHapticPlayer()
+    /// DESIGN.md §5: "The celebration is a modal: focus lands on its title
+    /// and one announcement is made." Set once per page in `startPage`.
+    @AccessibilityFocusState private var chatFocused: Bool
 
     enum ClaimState: Equatable { case idle, claiming, claimed, failed }
 
@@ -62,6 +65,7 @@ struct PhoneDiaryCelebrationView: View {
     private func startPage(_ page: DiaryCelebrationPage) {
         began = Date()
         claimState = .idle
+        chatFocused = true
         let beats: [DiaryCelebrationHapticBeat]
         if reduceMotion {
             beats = DiaryCelebrationHaptics.reduceMotionBeats()
@@ -141,6 +145,8 @@ struct PhoneDiaryCelebrationView: View {
                 Text(page.chatLine)
                     .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($chatFocused)
                     .accessibilityIdentifier("phone.diary.celebration.chat")
                 if let summary = page.summaryLine, reduceMotion || elapsed >= 1_080 {
                     Text(summary).font(.system(size: 13, weight: .semibold)).foregroundStyle(IronroadStyle.levelUp)
@@ -251,6 +257,7 @@ struct PhoneDiaryCelebrationView: View {
                             .multilineTextAlignment(.center)
                         if let second = page.secondChatLine { Text(second).font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.cream) }
                     }
+                    .accessibilityFocused($chatFocused)
                     .accessibilityIdentifier("phone.diary.celebration.chat")
                 }
                 if let lastTask = page.lastTaskText, reduceMotion || elapsed >= 2_150 {
@@ -278,6 +285,8 @@ struct PhoneDiaryCelebrationView: View {
             }
             VStack(spacing: 14) {
                 Text("SEVERAL DIARIES ADVANCED").font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.figure)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($chatFocused)
                 ForEach(page.items) { item in
                     HStack {
                         Text("\(item.diaryName) · \(DiaryCopy.tierName(item.tier))")
