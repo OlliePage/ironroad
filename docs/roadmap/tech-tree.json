@@ -632,22 +632,6 @@
       "updated": "2026-09-15"
     },
     {
-      "id": "pr-aerobic-efficiency",
-      "area": "progression",
-      "title": "Aerobic efficiency",
-      "status": "active",
-      "size": "M",
-      "summary": "Power or pace per heartbeat as a trend line with HealthKit's VO2 max alongside: measured, never levelled, never decayed, and shown inside the endurance skill detail and nowhere else. Decision 14.",
-      "depends": [
-        "pr-cardio"
-      ],
-      "evidence": [
-        "ironroad-app-spec.md#headline-numbers"
-      ],
-      "updated": "2026-09-28",
-      "session": "Codex/remove-aerobic-card — Remove the aerobic card from product scope at owner request; reconcile spec and roadmap"
-    },
-    {
       "id": "pr-weigh-ins",
       "area": "progression",
       "title": "Weigh-ins",
@@ -2796,7 +2780,7 @@
       "title": "Onboarding",
       "status": "designed",
       "size": "M",
-      "summary": "Everyone starts at level 1: capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing; aerobic efficiency lives inside the endurance detail. Decisions 7, 14, 19 and 27.",
+      "summary": "Everyone starts at level 1: capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
         "sh-iphone"
       ],
@@ -3596,7 +3580,7 @@
       "size": "L",
       "gate": true,
       "tier": 2,
-      "summary": "Lifting, cardio, flexibility and prayer all move levels; decay, muscle memory and the level multiplier shape them; the comeback, neglect and weekend bonuses, the pause, strength standards, weigh-ins and aerobic efficiency exist; decay is announced before it lands.",
+      "summary": "Lifting, cardio, flexibility and prayer all move levels; decay, muscle memory and the level multiplier shape them; the comeback, neglect and weekend bonuses, the pause, strength standards, and weigh-ins exist; decay is announced before it lands.",
       "depends": [
         "pr-decay",
         "pr-cardio",
@@ -3608,7 +3592,6 @@
         "pr-pause",
         "pr-strength-standards",
         "pr-weigh-ins",
-        "pr-aerobic-efficiency",
         "pr-derived-awards",
         "nt-decay-warnings",
         "in-custom-templates",
