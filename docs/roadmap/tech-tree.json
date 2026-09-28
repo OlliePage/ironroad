@@ -7666,6 +7666,7 @@
         "sh-skill-records-resync"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/LiftRecordsTests.swift",
         "design/reviews/2026-09-28-lift-history/drag-curl-history.png"
       ],
       "updated": "2026-09-28",
