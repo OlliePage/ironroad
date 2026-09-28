@@ -21,8 +21,12 @@ struct PhoneDiaryCelebrationReviewScreen: View {
 
     private static var kind: String { ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_KIND"] ?? "task" }
     private static var reduceMotion: Bool { ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_REDUCE_MOTION"] == "1" }
-    private static var elapsedMS: Int {
-        if let raw = ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_MS"], let value = Int(raw) { return value }
+    /// `IRONROAD_DIARY_CELEBRATION_REVIEW_MS=live` plays the celebration in
+    /// real time so it can be tapped through by hand in a simulator.
+    private static var elapsedMS: Int? {
+        let raw = ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_MS"]
+        if raw == "live" { return nil }
+        if let raw, let value = Int(raw) { return value }
         switch kind {
         case "session": return 950
         case "tier": return 1_450
