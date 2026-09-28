@@ -152,7 +152,7 @@ struct ScoringWorkoutProcessorTests {
         ).process(workoutID: "w1")
         let v1Chest = try #require(await v1Store.commits.first?.xpBySkill[.chest])
 
-        #expect(ScoringVersion.current == .v5)
+        #expect(ScoringVersion.current == .v6)
         #expect(v1Chest > 0)
         let strength = sqrt((100 * (1 + 5.0 / 30)) / 80)
         #expect(abs(defaultChest - v1Chest * 2.5 * strength * (1 + 9 / pow(99.0, 2))) < 1e-9)

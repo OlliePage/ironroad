@@ -218,7 +218,14 @@ private struct Harness {
     let clock: Clock
     let store: CardioAwardStore
 
-    init(constants: CardioAwardStore.Constants = .default, version: ScoringVersion = .current) {
+    // Task 6 (stage 5 plan): `.current` now means `.v6`, which every one of
+    // this suite's un-parameterized `Harness()` calls predates and did not
+    // intend to exercise — they were written when `.current` meant the
+    // legacy, no-activity route. Pinned to `.v5` explicitly so those call
+    // sites keep testing exactly what they always tested; a case that wants
+    // the activity route already passes `version: .v6` (or, for
+    // `currentVersionNowUsesTheActivityRoute` below, `.current` itself).
+    init(constants: CardioAwardStore.Constants = .default, version: ScoringVersion = .v5) {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let health = FakeCardioHealth()
         let submissions = SubmissionLog()
@@ -280,7 +287,7 @@ struct CardioAwardStoreTests {
         #expect(request.source == "healthkit.workout.endurance")
         #expect(request.skill == .endurance)
         #expect(request.xp == 2_100)
-        #expect(request.formulaVersion == ScoringVersion.current.id)
+        #expect(request.formulaVersion == ScoringVersion.v5.id)
         #expect(harness.store.recordedAwardCount == 1)
         #expect(harness.store.awardRevision == 1)
         #expect(harness.store.lastRecordedAward?.skill == .endurance)
@@ -479,7 +486,7 @@ struct CardioAwardStoreTests {
         bare.health.queued = [ride(endingAt: bare.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
         await bare.store.start()
         await bare.store.setEnabled(true)
-        #expect(bare.store.restingHeartRate == ScoringVersion.current.cardio.assumedRestingHeartRate)
+        #expect(bare.store.restingHeartRate == ScoringVersion.v5.cardio.assumedRestingHeartRate)
         #expect(bare.store.restingHeartRateSource == .assumed)
         #expect(bare.store.lastRecordedAward?.restingHeartRate == 60)
     }
@@ -547,18 +554,23 @@ struct CardioAwardStoreTests {
 
     // MARK: - Stage 3: the D6 activity path
 
-    @Test("With the current version, a new run queues a legacy award and nothing in the activity outbox")
-    func currentVersionNeverUsesTheActivityRoute() async throws {
-        #expect(ScoringVersion.current.activity == nil)
-        let harness = Harness()
+    // Task 6 (stage 5 plan): `.current` moved to `.v6` with the switch-on,
+    // so a run under the current version now queues the D6 activity summary,
+    // not a legacy derived award — the opposite of what this test pinned
+    // before. Renamed from `currentVersionNeverUsesTheActivityRoute`.
+    @Test("With the current version, a new run queues only the D6 activity summary")
+    func currentVersionNowUsesTheActivityRoute() async throws {
+        #expect(ScoringVersion.current.activity != nil)
+        let harness = Harness(version: .current)
         defer { harness.tearDown() }
         harness.health.queued = [run(endingAt: harness.clock.now.addingTimeInterval(-600))]
         await harness.store.start()
         await harness.store.setEnabled(true)
-        #expect(harness.submissions.bodies.count == 1)
-        #expect(harness.activitySubmissions.bodies.isEmpty)
-        let request = try APIJSONCoding.decode(DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.first))
-        #expect(request.awardID == "derived-" + workoutID)
+        #expect(harness.submissions.bodies.isEmpty)
+        #expect(harness.activitySubmissions.bodies.count == 1)
+        let submission = try APIJSONCoding.decode(
+            HealthActivitySubmission.self, from: try #require(harness.activitySubmissions.bodies.first))
+        #expect(submission.submissionID == "health-" + workoutID)
     }
 
     @Test("With an activity-capable version, a run with distance queues only the D6 summary")

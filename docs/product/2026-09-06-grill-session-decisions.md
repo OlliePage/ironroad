@@ -185,11 +185,15 @@ At endurance 40 that is 70 per cent against a tier-one bandit and 20 per cent ag
 
 **What ambient reading would have cost.** Four hours a day of ordinary life above 50 per cent of maximum heart rate is 240 points, 14,400 XP a day, 5.3 million a year, and endurance level 89 for existing.
 
+**Amended (v6, stage 5, applied 28 September 2026).** Recorded activities from Hevy or Health both count now, still never ambient samples: Health summaries (type, times, distance, active duration, power, method, source ID) may reach the server, raw heart-rate samples never do. See `docs/product/2026-09-22-activity-scoring-amendment.md`.
+
 ## 17. Cardio attributes to muscle groups; the rate drops
 
 **Decided.** Running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling feeds quads and glutes; swimming feeds back, shoulders and core; rowing feeds back, hamstrings and core. Replaces the ascent token. *(Rate subsequently revised — see decision 28.)*
 
 **Why.** At the old rate an hour's gentle walk paid endurance 3,600 while a heavy leg session paid each of five muscles 1,840. More importantly, a distance runner's calves, quads and hamstrings earned nothing at all, in a product whose home screen is fifteen muscle tiles.
+
+**Amended (v6, stage 5, applied 28 September 2026).** The map applies to the activity whatever its source, Hevy or Health; running's 33 per cent to the other cardio skill follows the new Conditioning/Endurance split by activity and length (see decision 39's amendment). See `docs/product/2026-09-22-activity-scoring-amendment.md`.
 
 **Note against §5.1.** The claim of no hand-maintained mapping needs qualifying: lifting attribution stays automatic from Hevy's data; the cardio modality map is authored, though at perhaps ten modalities it is small enough to maintain.
 
@@ -406,6 +410,8 @@ remain; the current visual standard defines accessible static alternatives.
 **What it produces.** Skill names follow the split, which under v4 sits at band two: a steady session whose median is at band two or above credits Conditioning, and Endurance is fed by band-one sessions and by every walk and hike whatever its heart rate. So five hours a week at band two reach Conditioning 99 in about a year; three interval sessions a week reach Conditioning 99 in 3.4 years; two ten-minute rides a week in 14.5 years, against 80 years under the flat rule; five hours a week of band-one walking or hiking reach Endurance 99 in about 1.6 years; a muscle trained twice a week reaches 99 in 4.9. The "1.2 of a working set" figure is for the 14 September ride as Fitness banded it, 31.6 points over 10.1 minutes, about 3.1 points a minute; a steadier or harder ten minutes lands nearby but not on it. These are arithmetic from the constants, not runs of the career simulator, which models v2 only until `pr-xp-pacing-calibration` extends it. Volume out-levelling lifting is intended (decision 38's ruling). The cost sits at the start: the 14 September ride pays 1,062 base XP against the flat rule's 1,580 until Conditioning passes about level 22, the same start every new muscle gets. Ollie's own words: it is fine for XP to mean you have used the app for a long time; that is how RuneScape works too.
 
 **Mechanics.** The phone still submits base XP; the server's `WorkoutScoring.grade` applies `P` to a derived award for every skill the stamped version lists, so the change is two skills added to v4's list and one rate constant. Prayer's and flexibility's rows are untouched. The offline calibration runner (`pr-xp-pacing-calibration`) should report the cardio-parity ratio and the years-to-99 figures above under v4 to confirm them; the flat rule, and `P` at 23 or 50 a point, are the alternatives it measures against.
+
+**Amended (v6, stage 5, applied 28 September 2026).** Unchanged in rate: a reference minute (measured performance's fixed unit, `qa/calibration/activity-scoring/report.md`) is priced at 35 a point on the activity's own published intensity, so ten reference minutes are 1.5 working sets rowing or swimming, 2.2 running, 0.7 walking (working set 946.6 base XP by the lifting formula). The Conditioning/Endurance split moves from the heart-rate band to the activity and its length: 10 active minutes or less, intervals and stop-start sports credit Conditioning; longer continuous efforts credit Endurance; walks and hikes stay Endurance regardless. See `docs/product/2026-09-22-activity-scoring-amendment.md`.
 
 ## 40. Gear is the engine across the late gaps; pacing is counted in workouts
 
