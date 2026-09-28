@@ -104,7 +104,25 @@ struct PhoneDecayPauseStoreTests {
         await fixture.model.start()
         #expect(fixture.model.curtainAnimationID != nil)
         #expect(fixture.model.presentation(at: Date(timeIntervalSince1970: 4_000)).isConfirmed)
+        let confirmedEvent = fixture.model.curtainAnimationID
         await fixture.model.refresh()
+        #expect(fixture.model.curtainAnimationID == confirmedEvent)
+    }
+
+    @Test("Refresh and failed undo preserve an unconsumed successful pause event")
+    func deferredEventSurvivesRefreshAndFailedUndo() async throws {
+        let fixture = DecayPauseModelFixture()
+        defer { fixture.close() }
+        await fixture.model.start()
+        let event = try #require(fixture.model.curtainAnimationID)
+        await fixture.api.setState(activePayload)
+        await fixture.model.refresh()
+        #expect(fixture.model.curtainAnimationID == event)
+        await fixture.api.failEnd(DecayPauseClientError.transport)
+        await fixture.model.end()
+        #expect(fixture.model.curtainAnimationID == event)
+        #expect(fixture.model.presentation(at: Date(timeIntervalSince1970: 4_000)).isClosed)
+        fixture.model.setActive(false)
         #expect(fixture.model.curtainAnimationID == nil)
     }
 

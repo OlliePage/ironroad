@@ -56,6 +56,7 @@ struct PhonePauseCurtainProof: View {
                     PhonePauseCurtain(
                         isClosed: isClosed, animationID: animationID,
                         allowsMotion: !arguments.contains("--pause-curtain-reduce-motion"),
+                        isWorldVisible: selectedDestination == nil,
                         title: arguments.contains("--pause-curtain-error") ? "Pause status unconfirmed" : "Your place is kept",
                         pauseDescription: arguments.contains("--pause-curtain-error")
                             ? "Last known: until 30 September."

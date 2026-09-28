@@ -46,6 +46,9 @@ struct PhoneRootScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var shell: ShellOverlayPresentation
+    // Remains true throughout the panel's closing animation, not just while
+    // its logical destination is selected.
+    @State private var shellOverlayVisible: Bool
     @State private var fitnessGuideSource: String?
     @State private var fitnessAnchors: [String: CGRect] = [:]
     @State private var wikiTopic: PhoneWikiTopic?
@@ -179,6 +182,7 @@ struct PhoneRootScreen: View {
             }
         #endif
         _shell = State(initialValue: initialShell)
+        _shellOverlayVisible = State(initialValue: initialShell.openDestination != nil)
     }
 
     private var shellPresentation: some View {
@@ -242,9 +246,9 @@ struct PhoneRootScreen: View {
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipped()
-                        .allowsHitTesting(shell.isShowingJourney)
+                        .allowsHitTesting(shell.isShowingJourney && !shellOverlayVisible)
                         .accessibilityElement(children: .contain)
-                        .accessibilityHidden(!shell.isShowingJourney)
+                        .accessibilityHidden(!shell.isShowingJourney || shellOverlayVisible)
                         PhoneShellPillar(isTrailing: true).frame(width: PhoneShellOverlayLayout.sideRailWidth)
                     }
                     .frame(width: proxy.size.width, height: well.height)
@@ -257,6 +261,7 @@ struct PhoneRootScreen: View {
                             height: max(0, well.height - (showsResourceIsland ? 52 : 0))),
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
+                            shellOverlayVisible = false
                             focusedTab = $0
                             if $0 == .settings { settingsPresentationID = UUID() }
                         }
@@ -496,11 +501,8 @@ struct PhoneRootScreen: View {
             guard !Task.isCancelled, scenePhase == .active else { return }
             await decayPause.refresh()
         }
-        .onChange(of: decayPause.curtainAnimationID) { _, token in
-            guard token != nil, scenePhase == .active, shell.openDestination == .settings else { return }
-            // Only a confirmed user action reveals the ceremony. Restoration,
-            // background reads and unrelated navigation never close a panel.
-            shell.dismiss()
+        .onChange(of: shell.openDestination) { _, destination in
+            if destination != nil { shellOverlayVisible = true }
         }
         .task(id: settings.configurationVersion) {
             guard runsLiveRefreshes else { return }
@@ -667,6 +669,7 @@ struct PhoneRootScreen: View {
         PhonePauseCurtain(
             isClosed: presentation.isClosed,
             animationID: decayPause.curtainAnimationID,
+            isWorldVisible: shell.openDestination == nil && !shellOverlayVisible,
             title: !presentation.isClosed ? "Welcome back" :
                 (presentation.isConfirmed ? "Your place is kept" :
                     (decayPause.errorMessage == nil ? "Checking your pause" : "Pause status unconfirmed")),

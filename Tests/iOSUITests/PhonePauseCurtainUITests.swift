@@ -85,14 +85,49 @@ final class PhonePauseCurtainUITests: XCTestCase {
         app.buttons["phone.navigation.skills"].tap()
         XCTAssertTrue(app.scrollViews["phone.skills.screen"].waitForExistence(timeout: 5))
         app.buttons["phone.navigation.skills"].tap()
-        XCTAssertTrue(resume.isHittable)
-        resume.tap()
+        let panelGone = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: app.otherElements["phone.shell.overlay"])
+        XCTAssertEqual(XCTWaiter.wait(for: [panelGone], timeout: 5), .completed)
+        XCTAssertTrue(resume.waitForExistence(timeout: 5))
+        // iOS 27 can report no accessibility hit point after a retained shell
+        // panel closes. Exercise a real touch and verify its complete outcome.
+        resume.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
                                              object: app.otherElements["phone.pause-curtain"])
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 6), .completed)
         attach(app, "shell-resumed")
         openPauseSettings(app)
         XCTAssertEqual(app.switches["phone.settings.decay.toggle"].value as? String, "0")
+    }
+
+    func testHiddenPauseWaitsForReturnBeforeRenderingCloth() {
+        let app = launch(["--pause-curtain-open"])
+        defer { app.terminate() }
+        let settings = app.buttons["pause-curtain.proof.nav.settings"]
+        settings.tap()
+        app.buttons["pause-curtain.proof.toggle"].tap()
+        // This fixture does not hide the world from accessibility: absence
+        // proves the cloth was not rendered, rather than merely obscured.
+        XCTAssertFalse(app.otherElements["phone.pause-curtain"].exists)
+        settings.tap()
+        XCTAssertTrue(app.otherElements["phone.pause-curtain"].waitForExistence(timeout: 5))
+        let resume = app.buttons["phone.pause-curtain.resume"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: resume)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 6), .completed)
+    }
+
+    func testHiddenPauseThenUndoLeavesWorldImmediatelyUsable() {
+        let app = launch(["--pause-curtain-open"])
+        defer { app.terminate() }
+        let settings = app.buttons["pause-curtain.proof.nav.settings"]
+        settings.tap()
+        app.buttons["pause-curtain.proof.toggle"].tap()
+        app.buttons["pause-curtain.proof.toggle"].tap()
+        settings.tap()
+        XCTAssertFalse(app.otherElements["phone.pause-curtain"].exists)
+        app.buttons["pause-curtain.proof.world"].tap()
+        XCTAssertEqual(app.staticTexts["pause-curtain.proof.tap-count"].label, "World taps: 1")
     }
 
     func testShellFailedResumeKeepsPauseAndNavigation() {
@@ -153,6 +188,11 @@ final class PhonePauseCurtainUITests: XCTestCase {
         // SwiftUI exposes the label and switch as one wide accessibility frame.
         // Tap the actual trailing switch, rather than the centre of its label.
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["phone.settings.decay.screen"].exists,
+                      "Confirming Pause must leave Settings open until the player returns to the world")
+        let confirmed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [confirmed], timeout: 5), .completed)
+        app.buttons["phone.navigation.settings"].tap()
     }
 
     private func attach(_ app: XCUIApplication, _ name: String) {

@@ -8,6 +8,7 @@ struct PhonePauseCurtain: View {
     let isClosed: Bool
     let animationID: UUID?
     let allowsMotion: Bool
+    let isWorldVisible: Bool
     let title: String
     let pauseDescription: String
     let isSaving: Bool
@@ -27,6 +28,7 @@ struct PhonePauseCurtain: View {
         isClosed: Bool,
         animationID: UUID? = nil,
         allowsMotion: Bool = true,
+        isWorldVisible: Bool = true,
         title: String = "Your place is kept",
         pauseDescription: String,
         isSaving: Bool = false,
@@ -36,6 +38,7 @@ struct PhonePauseCurtain: View {
         self.isClosed = isClosed
         self.animationID = animationID
         self.allowsMotion = allowsMotion
+        self.isWorldVisible = isWorldVisible
         self.title = title
         self.pauseDescription = pauseDescription
         self.isSaving = isSaving
@@ -52,11 +55,13 @@ struct PhonePauseCurtain: View {
         let isClosed: Bool
         let animationID: UUID?
         let motionAllowed: Bool
+        let isWorldVisible: Bool
     }
 
     private var request: TransitionRequest {
         .init(isClosed: isClosed, animationID: animationID,
-              motionAllowed: allowsMotion && !reduceMotion && !lowPower && scenePhase == .active)
+              motionAllowed: allowsMotion && !reduceMotion && !lowPower && scenePhase == .active,
+              isWorldVisible: isWorldVisible)
     }
 
     var body: some View {
@@ -187,8 +192,13 @@ struct PhonePauseCurtain: View {
 
     @MainActor private func updatePresentation(_ next: TransitionRequest) async {
         let hasNewEvent = next.animationID != nil && next.animationID != lastAnimationID
+        // A confirmed Settings mutation applies immediately, but its visual
+        // event remains unconsumed until the panel has completely disappeared.
+        if hasNewEvent, next.motionAllowed, !next.isWorldVisible { return }
         lastAnimationID = next.animationID
-        guard hasNewEvent, next.motionAllowed else {
+        // Pause followed by Resume while hidden must not create an invisible
+        // opening animation (and tap shield) over an already open world.
+        guard hasNewEvent, next.motionAllowed, isRendered || next.isClosed else {
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) {

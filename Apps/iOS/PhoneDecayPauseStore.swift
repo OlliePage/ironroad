@@ -17,8 +17,9 @@ final class PhoneDecayPauseStore: ObservableObject {
     @Published private(set) var isSaving = false
     @Published private(set) var isActive = false
     @Published private(set) var errorMessage: String?
-    /// Only accepted user start/end responses produce a token. Restores,
-    /// refreshes, account changes and expiry must never replay the ceremony.
+    /// Only accepted user start/end responses produce a token. The renderer
+    /// consumes each UUID once, possibly after Settings closes. Reads and
+    /// failed mutations retain it; account/lifecycle invalidation clears it.
     @Published private(set) var curtainAnimationID: UUID?
 
     func presentation(at date: Date) -> DecayPausePresentation {
@@ -63,7 +64,6 @@ final class PhoneDecayPauseStore: ObservableObject {
     func refresh() async {
         guard isActive, !Task.isCancelled, !isSaving else { return }
         configurationDidChange()
-        curtainAnimationID = nil
         guard let client = clientProvider(), let identity = activeIdentity,
               identity.scope != "unconfigured" else {
             errorMessage = DecayPauseClientError.readNotConfigured.errorDescription
@@ -105,7 +105,6 @@ final class PhoneDecayPauseStore: ObservableObject {
         // including failures, rather than allowing it to repaint mid-write.
         readGeneration &+= 1
         isLoading = false
-        curtainAnimationID = nil
         writeGeneration &+= 1
         let owner = writeGeneration
         isSaving = true
