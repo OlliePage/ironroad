@@ -5424,6 +5424,7 @@
         "it-diaries-polish"
       ],
       "evidence": [
+        "Apps/Shared/Orchestration/DiaryCelebrationPlan.swift",
         "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift",
         "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift",
         "tools/design/diary_celebration_compare.py"
