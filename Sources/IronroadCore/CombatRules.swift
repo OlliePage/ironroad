@@ -83,12 +83,13 @@ public struct CombatRules: Sendable, Equatable {
     public let minimumEscapePercent: Int
     public let maximumEscapePercent: Int
     public let fleeIsEnduranceGamble: Bool
-    /// v4 only. [ASSUMPTION] 20: the fi-flee brief flags this as Ollie's to
-    /// set; not yet decided (grill-session-decisions.md's "Still open" list).
+    /// v4 only. Ollie, 28 September 2026: unlock at Endurance 50 (grill-
+    /// session-decisions.md's decision 10a amendment; closes what had been
+    /// the "Still open" list's flee-unlock item).
     public let fleeUnlockEnduranceLevel: Int
-    /// v4 only. [ASSUMPTION] 3: also awaiting Ollie's calibration. Spent on
-    /// every Flee attempt, success or failure, so repeated attempts are
-    /// self-limiting (decision 10a). Zero under v2 and v3, unchanged.
+    /// v4 only. Ollie, 28 September 2026: 10 Stamina. Spent on every Flee
+    /// attempt, success or failure, so repeated attempts are self-limiting
+    /// (decision 10a). Zero under v2 and v3, unchanged.
     public let fleeStaminaCost: Int
 
     // Buffs and prayers.
@@ -157,7 +158,7 @@ public struct CombatRules: Sendable, Equatable {
         minimumEscapePercent: Int = 10,
         maximumEscapePercent: Int = 95,
         fleeIsEnduranceGamble: Bool = false,
-        fleeUnlockEnduranceLevel: Int = 20,
+        fleeUnlockEnduranceLevel: Int = 50,
         fleeStaminaCost: Int = 0,
         buffDurationTurns: Int = 3,
         redemptionThresholdPercent: Int = 25,
@@ -278,11 +279,12 @@ public struct CombatRules: Sendable, Equatable {
     /// the same result, so nothing here may change again.
     public static let v3 = CombatRules(schemaVersion: 3, damageFromWeaponSkills: true)
     /// Frozen. v3 plus Flee as an endurance gamble (decision 10a, fi-flee): a
-    /// flat 20-endurance unlock floor, escape 1 percentage point per
+    /// flat 50-endurance unlock floor, escape 1 percentage point per
     /// endurance point over the species' pursuit rating clamped to
-    /// 15–90 percent, and 3 Stamina spent on every attempt. Both figures are
-    /// [ASSUMPTION]s pending Ollie's confirmation, named as their own
-    /// `CombatRules` fields above rather than inlined here.
+    /// 15–90 percent, and 10 Stamina spent on every attempt. Both figures are
+    /// Ollie's decision, 28 September 2026 (grill-session-decisions.md's
+    /// decision 10a amendment), named as their own `CombatRules` fields above
+    /// rather than inlined here.
     public static let v4 = CombatRules(
         schemaVersion: 4,
         damageFromWeaponSkills: true,
@@ -290,8 +292,8 @@ public struct CombatRules: Sendable, Equatable {
         minimumEscapePercent: 15,
         maximumEscapePercent: 90,
         fleeIsEnduranceGamble: true,
-        fleeUnlockEnduranceLevel: 20,
-        fleeStaminaCost: 3
+        fleeUnlockEnduranceLevel: 50,
+        fleeStaminaCost: 10
     )
     /// The rules a new fight opens under, for a client that can play them.
     public static let `default` = v4

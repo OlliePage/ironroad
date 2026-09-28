@@ -133,6 +133,8 @@ At endurance 40 that is 70 per cent against a tier-one bandit and 20 per cent ag
 
 **Endurance rather than conditioning,** because a chase is sustained rather than explosive, and conditioning already feeds Stamina — this gives the two cardio skills distinct jobs.
 
+> **Ollie, 28 September 2026:** unlock at Endurance 50; each attempt costs 10 Stamina. Closes the "endurance level at which Flee unlocks" item on the still-open list below. (Implemented in `fi-flee`: `CombatRules.v4.fleeUnlockEnduranceLevel` and `fleeStaminaCost`.)
+
 ## 11. Character style: painterly, over 3D-authored geometry
 
 **Decided.** The body is generated geometry driven by shape keys; style is applied through material and post rather than drawn.
@@ -504,7 +506,9 @@ already lists.
 
 ## Still open
 
-The flexibility rate, which has never been set. The endurance level at which Flee unlocks. The exact bonus-weekend figure within the ≤ 2× ceiling. Whether the drop table's 1,250 XP cap is inert — checkable in the code. Re-pricing tiered terrain against the new Move Point span.
+The flexibility rate, which has never been set. The exact bonus-weekend figure within the ≤ 2× ceiling. Whether the drop table's 1,250 XP cap is inert — checkable in the code. Re-pricing tiered terrain against the new Move Point span.
+
+(The endurance level at which Flee unlocks was closed 28 September 2026 — see decision 10a's amendment.)
 
 **Accepted risks, carried forward:** no invariant test on loot-derived Move Points; distance-to-next-level shown on the wrist at high heart rate; friend leaderboards ranked on total level.
 

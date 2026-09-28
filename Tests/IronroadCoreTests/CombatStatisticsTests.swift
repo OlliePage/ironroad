@@ -117,8 +117,9 @@ struct CombatStatisticsTests {
         #expect(CombatRules.v3.fleeStaminaCost == 0)
         #expect(!CombatRules.v2.fleeIsEnduranceGamble)
         #expect(CombatRules.v4.fleeIsEnduranceGamble)
-        #expect(CombatRules.v4.fleeUnlockEnduranceLevel == 20)
-        #expect(CombatRules.v4.fleeStaminaCost == 3)
+        // Ollie, 28 September 2026: unlock at Endurance 50; 10 Stamina per attempt.
+        #expect(CombatRules.v4.fleeUnlockEnduranceLevel == 50)
+        #expect(CombatRules.v4.fleeStaminaCost == 10)
         #expect(CombatRules.supported(schemaVersion: 2) == CombatRules.v2)
         #expect(CombatRules.supported(schemaVersion: 3) == CombatRules.v3)
         #expect(CombatRules.supported(schemaVersion: 4) == CombatRules.v4)
@@ -127,7 +128,7 @@ struct CombatStatisticsTests {
         #expect(CombatRules(
             schemaVersion: 4, damageFromWeaponSkills: true,
             escapePerPointPercent: 1, minimumEscapePercent: 15, maximumEscapePercent: 90,
-            fleeIsEnduranceGamble: true, fleeUnlockEnduranceLevel: 20, fleeStaminaCost: 3
+            fleeIsEnduranceGamble: true, fleeUnlockEnduranceLevel: 50, fleeStaminaCost: 10
         ) == CombatRules.v4)
     }
 

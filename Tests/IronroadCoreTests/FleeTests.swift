@@ -73,10 +73,10 @@ struct FleeTests {
     func lockedBelowFloor() {
         let bandit = SpeciesRegistry.species("moor_bandit")!  // tier 1
         let reeve = SpeciesRegistry.species("reeve")!         // tier 3
-        #expect(Flee.locked(escape: 19, species: bandit, rules: .v4))
-        #expect(Flee.locked(escape: 19, species: reeve, rules: .v4))
-        #expect(!Flee.locked(escape: 20, species: bandit, rules: .v4))
-        #expect(!Flee.locked(escape: 20, species: reeve, rules: .v4))
+        #expect(Flee.locked(escape: 49, species: bandit, rules: .v4))
+        #expect(Flee.locked(escape: 49, species: reeve, rules: .v4))
+        #expect(!Flee.locked(escape: 50, species: bandit, rules: .v4))
+        #expect(!Flee.locked(escape: 50, species: reeve, rules: .v4))
     }
 
     @Test("A locked Flee refuses to roll, in a real fight")
@@ -92,10 +92,12 @@ struct FleeTests {
         var found = false
         var seed: UInt64 = 1
         while !found && seed < 50 {
-            // Escape 25 against the Reeve's pursuit rating 70 floors the
-            // chance at 15%, so most seeds fail.
-            var state = try FightState(input: Self.input(escape: 25, species: "reeve", seed: seed))
-            #expect(state.escapeChancePercent == 15)
+            // Escape 50 (the unlock floor itself) against the Reeve's pursuit
+            // rating 70 is the lowest chance reachable while unlocked at
+            // all -- 30%, since no species' pursuit exceeds 70 -- so most
+            // seeds still fail.
+            var state = try FightState(input: Self.input(escape: 50, species: "reeve", seed: seed))
+            #expect(state.escapeChancePercent == 30)
             let staminaBefore = state.stamina
             let events = try state.apply(.run)
             guard case .ranAway(let success, let chance)? = events.first else {
@@ -103,7 +105,7 @@ struct FleeTests {
                 seed += 1
                 continue
             }
-            #expect(chance == 15)
+            #expect(chance == 30)
             if !success {
                 found = true
                 #expect(state.stamina == staminaBefore - CombatRules.v4.fleeStaminaCost,
@@ -117,7 +119,7 @@ struct FleeTests {
             }
             seed += 1
         }
-        #expect(found, "expected at least one failed Flee within 50 seeds at a 15% chance")
+        #expect(found, "expected at least one failed Flee within 50 seeds at a 30% chance")
     }
 
     @Test("A successful Flee ends the fight with no death and no pile, and still spends Stamina")
