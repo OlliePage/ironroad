@@ -312,9 +312,9 @@ struct SQLiteActivityAwardTests {
         #expect(ledgerAwards.count == 1)
         #expect(abs((ledgerAwards.first?.xp ?? 0) - expected) < 1e-6)
 
-        // 3. Atrophy's legacy pre-projection evaluator: the exact query
-        // `legacyDecayPlan` runs, reusing its own shared join and Energy
-        // projection fragments rather than restating the logic.
+        // 3. Atrophy's legacy pre-projection evaluator: calls its own real
+        // `legacyPeakXP` (review finding 9) rather than restating the query,
+        // so a future regression in the join breaks this test too.
         let hasRecordedInputs = try await database.writer.read { db in
             try Bool.fetchOne(db, sql: """
                 SELECT EXISTS (SELECT 1 FROM workout_scoring_input) OR EXISTS (SELECT 1 FROM derived_award)
@@ -322,14 +322,8 @@ struct SQLiteActivityAwardTests {
         }
         #expect(!hasRecordedInputs, "this account must take the legacy decay path for this test to mean anything")
         let decayPeak = try await database.writer.read { db in
-            try Double.fetchOne(db, sql: """
-                SELECT COALESCE(SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))), 0)
-                FROM xp_event event
-                LEFT JOIN recovery_energy_xp_outcome outcome
-                  ON \(activityAwareEnergyOutcomeJoinSQL())
-                WHERE event.user_id = ? AND event.skill = ?
-                """, arguments: [UserID.owner.rawValue, Skill.conditioning.rawValue])
-        } ?? 0
+            try legacyPeakXP(.conditioning, in: db, for: .owner)
+        }
         #expect(abs(decayPeak - expected) < 1e-6)
 
         // 4. The decay digest's own snapshot (same legacy fallback, since

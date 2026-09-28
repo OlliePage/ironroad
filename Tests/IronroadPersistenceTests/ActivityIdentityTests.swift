@@ -147,7 +147,7 @@ struct ActivityIdentityTests {
             .record(submission, record: record, receivedAt: t0.addingTimeInterval(3400), for: .owner)
         // Settle it at its deadline so there is loot to protect (Task 5).
         #expect(try await database.writer.write({ db in
-            try settleDueActivities(now: t0.addingTimeInterval(3320 + 6 * 3600), in: db, for: .owner)
+            try settleDueActivities(now: t0.addingTimeInterval(3320 + 6 * 3600), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }) == 1)
         func rewards() async throws -> [String] {
             try await database.writer.read { db in
@@ -164,7 +164,8 @@ struct ActivityIdentityTests {
         // distance with time outranks duration only. The award falls.
         try arrive(hevyRow(active: 300, metres: 500), database)
         _ = try await database.writer.write { db in
-            try answerActivityQuestion(recordID: "hevy-w-4", answer: .same, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+            try answerActivityQuestion(recordID: "hevy-w-4", answer: .same, answeredAt: t0.addingTimeInterval(9000),
+                                       bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }
         try await database.writer.write { db in
             try performReplay(anchor: nil, reason: .devReplay, now: t0.addingTimeInterval(86_400), in: db, for: .owner)
@@ -230,7 +231,7 @@ struct ActivityIdentityTests {
         try arrive(hevyRow(active: 300, metres: nil), database)
         try arrive(healthRow(active: 250), database)                     // active 17 % apart: doubtful
         let outcome = try database.writer.write { db in
-            try answerActivityQuestion(recordID: "health-a", answer: .same, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+            try answerActivityQuestion(recordID: "health-a", answer: .same, answeredAt: t0.addingTimeInterval(9000), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }
         guard case .answered = outcome else { Issue.record("\(outcome)"); return }
         #expect(try database.writer.read { db in try String.fetchOne(db, sql: "SELECT link_state FROM activity_record WHERE record_id = 'health-a'") } == "linked")
@@ -242,7 +243,7 @@ struct ActivityIdentityTests {
         try arrive(hevyRow(), database)
         try arrive(healthRow(metres: 800), database)
         _ = try database.writer.write { db in
-            try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+            try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }
         let result = try state(database)
         #expect(result.activities == 2)
@@ -259,7 +260,7 @@ struct ActivityIdentityTests {
         try arrive(healthRow(metres: 800), database)
         func answer(_ a: ActivityAnswer) throws -> IronroadPersistence.ActivityAnswerOutcome {
             try database.writer.write { db in
-                try answerActivityQuestion(recordID: "health-a", answer: a, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+                try answerActivityQuestion(recordID: "health-a", answer: a, answeredAt: t0.addingTimeInterval(9000), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
             }
         }
         guard case .answered = try answer(.separate) else { Issue.record("first"); return }

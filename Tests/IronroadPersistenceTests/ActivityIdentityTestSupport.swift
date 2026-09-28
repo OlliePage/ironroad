@@ -28,7 +28,8 @@ func healthRow(_ id: String = "health-a", activity: ActivityType = .rowing, star
 }
 
 @discardableResult
-func arrive(_ request: ActivityAwardRequest, _ database: IronroadDatabase, randomEvents: RandomEventRules? = nil) throws -> ActivityResolution {
+func arrive(_ request: ActivityAwardRequest, _ database: IronroadDatabase, randomEvents: RandomEventRules? = nil,
+           bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }) throws -> ActivityResolution {
     let settlementRules = HealthSessionRewardRules(
         clueScrollRules: .default,
         randomEventsEnabled: randomEvents != nil,
@@ -36,9 +37,11 @@ func arrive(_ request: ActivityAwardRequest, _ database: IronroadDatabase, rando
     )
     return try database.writer.write { db in
         let resolution = try resolveActivity(request, causeKey: "test:\(request.record.recordID)",
-                                             recordedAt: request.record.occurredAt, settlementRules: settlementRules, in: db, for: .owner)
+                                             recordedAt: request.record.occurredAt, settlementRules: settlementRules,
+                                             bodyMassResolver: bodyMassResolver, in: db, for: .owner)
         if let anchor = resolution.replayAnchor {
-            try performReplay(anchor: anchor, reason: .activityRevision, now: t0.addingTimeInterval(86_400), in: db, for: .owner)
+            try performReplay(anchor: anchor, reason: .activityRevision, now: t0.addingTimeInterval(86_400), in: db, for: .owner,
+                              bodyMassResolver: bodyMassResolver)
         }
         return resolution
     }

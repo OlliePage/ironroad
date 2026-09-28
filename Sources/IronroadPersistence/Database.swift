@@ -2225,9 +2225,24 @@ public struct IronroadDatabase: Sendable {
         // its settled record set so two arrival orders that reach the same
         // set produce identical loot (owner decision 2).
         migrator.registerMigration("v60-activity-revision-and-settlement", foreignKeyChecks: .deferred) { db in
-            try db.execute(sql: "ALTER TABLE projection_run RENAME TO projection_run_v34")
+            // v34's order, not "rename the live table first": on SQLite
+            // 3.26+ with `legacy_alter_table=0` (production's Linux
+            // libsqlite3; Apple's system SQLite defaults the other way,
+            // which is why this only ever failed off-Mac), a rename while
+            // `PRAGMA foreign_keys = OFF` (this migration's own `.deferred`)
+            // rewrites every child table's `REFERENCES projection_run`
+            // clause to the renamed name. Renaming the live table first,
+            // then dropping it once the new one is copied, leaves
+            // `body_mass_reading` and `correction_event` pointing at a table
+            // that no longer exists — `PRAGMA foreign_key_check` then fails
+            // every row with a non-null `projection_run_id`, and the
+            // migration (and the boot) fails on production's SQLite even
+            // though it passes on macOS. Create the new table under its own
+            // name, copy, drop the *old* table, then rename the new one into
+            // place — the child tables' FK clauses name `projection_run`
+            // throughout and are never rewritten.
             try db.execute(sql: """
-                CREATE TABLE projection_run (
+                CREATE TABLE projection_run_rebuilt (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     user_id TEXT NOT NULL,
                     reason TEXT NOT NULL CHECK (reason IN (
@@ -2242,8 +2257,9 @@ public struct IronroadDatabase: Sendable {
                     levels_changed_json TEXT NOT NULL
                 )
                 """)
-            try db.execute(sql: "INSERT INTO projection_run SELECT * FROM projection_run_v34")
-            try db.execute(sql: "DROP TABLE projection_run_v34")
+            try db.execute(sql: "INSERT INTO projection_run_rebuilt SELECT * FROM projection_run")
+            try db.execute(sql: "DROP TABLE projection_run")
+            try db.execute(sql: "ALTER TABLE projection_run_rebuilt RENAME TO projection_run")
             // v24's FK from `correction_event` needs this unique index; it
             // is dropped along with the table it was defined on above.
             try db.execute(sql: "CREATE UNIQUE INDEX idx_projection_run_user_id ON projection_run (user_id, id)")

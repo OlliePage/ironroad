@@ -77,6 +77,24 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
                 guard let linkState = ActivityLinkState(rawValue: existing["link_state"] as String) else {
                     throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID)
                 }
+                // Review finding 11 (PR #187, 28 Sep 2026): a still-pending
+                // record pays nothing, exactly as its first response says
+                // (`baseXP: []`, below in `.pending`). `receipt(...)` reads
+                // the *target* activity's own base XP — whichever record is
+                // actually paying it — so calling it here for a pending
+                // duplicate would report XP this record was never paid.
+                // Method/explanation still describe the activity's current
+                // score, same as the first response.
+                guard linkState != .pending else {
+                    guard let row = try Row.fetchOne(db, sql: "SELECT method, explanation FROM activity WHERE user_id = ? AND activity_id = ?",
+                                                     arguments: [user.rawValue, activityID]),
+                          let method = ActivityScoreMethod(rawValue: row["method"] as String),
+                          let explanation = ActivityScoreCopy(rawValue: row["explanation"] as String)
+                    else { throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID) }
+                    return .duplicate(HealthActivityReceiptPayload(
+                        submissionID: submission.submissionID, activityID: activityID, linkState: linkState,
+                        method: method, explanation: explanation.message, baseXP: [], duplicate: true))
+                }
                 return .duplicate(try receipt(submissionID: submission.submissionID, activityID: activityID,
                                               linkState: linkState, duplicate: true, in: db, for: user))
             }
@@ -86,6 +104,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                     randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
                 settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
+                bodyMassResolver: bodyMassResolver,
                 in: db, for: user
             )
             if let anchor = resolution.replayAnchor {

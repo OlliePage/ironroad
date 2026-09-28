@@ -39,6 +39,13 @@ func resolveActivity(_ request: ActivityAwardRequest, causeKey: String, recorded
                      settlementFinalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(),
                      settlementEventID: @escaping @Sendable () -> String = makeWorkoutOutcomeEventID,
                      settleImmediately: Bool = true,
+                     // Defaulted here (unlike `settleActivity`/`answerActivityQuestion`):
+                     // every production caller already has its own dated
+                     // resolver in scope and passes it explicitly (review
+                     // blocker 2); this default only ever matters when
+                     // `settleImmediately` is false, or in a test with no
+                     // real lifting history, where it is never invoked.
+                     bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
                      in db: Database, for user: UserID) throws -> ActivityResolution {
     let record = request.record
     if let existingActivityID = try String.fetchOne(
@@ -56,7 +63,7 @@ func resolveActivity(_ request: ActivityAwardRequest, causeKey: String, recorded
         }
         if settleImmediately {
             try settleActivity(request.activityID, now: recordedAt, rules: settlementRules, finalizer: settlementFinalizer,
-                               eventIDGenerator: settlementEventID, in: db, for: user)
+                               eventIDGenerator: settlementEventID, bodyMassResolver: bodyMassResolver, in: db, for: user)
         }
         return ActivityResolution(kind: .founded(score), replayAnchor: record.occurredAt)
     case .sure(let candidate):
@@ -65,7 +72,7 @@ func resolveActivity(_ request: ActivityAwardRequest, causeKey: String, recorded
             cause: .linked, causeKey: causeKey, existingPendingRecord: false,
             recordedAt: recordedAt, failpoint: failpoint,
             settlementRules: settlementRules, settlementFinalizer: settlementFinalizer, settlementEventID: settlementEventID,
-            settleImmediately: settleImmediately,
+            settleImmediately: settleImmediately, bodyMassResolver: bodyMassResolver,
             in: db, for: user
         )
         return ActivityResolution(kind: .linked(activityID: candidate.activityID, revision: revision), replayAnchor: anchor)
@@ -150,6 +157,7 @@ func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activity
                 settlementFinalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(),
                 settlementEventID: @escaping @Sendable () -> String = makeWorkoutOutcomeEventID,
                 settleImmediately: Bool = true,
+                bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
                 in db: Database, for user: UserID) throws -> (revision: Int, anchor: Date) {
     if existingPendingRecord {
         try db.execute(sql: "UPDATE activity_record SET link_state = 'linked' WHERE user_id = ? AND record_id = ?",
@@ -191,7 +199,7 @@ func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activity
     if failpoint == .afterRevisionRow { throw ActivityRevisionFailpointError.injected }
     if settleImmediately {
         try settleActivity(activityID, now: recordedAt, rules: settlementRules, finalizer: settlementFinalizer,
-                           eventIDGenerator: settlementEventID, in: db, for: user)
+                           eventIDGenerator: settlementEventID, bodyMassResolver: bodyMassResolver, in: db, for: user)
     }
     return (nextRevision, occurredAt)
 }
@@ -214,6 +222,10 @@ func answerActivityQuestion(
     settlementFinalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(),
     settlementEventID: @escaping @Sendable () -> String = makeWorkoutOutcomeEventID,
     failpoint: ActivityRevisionFailpoint = .none,
+    // Review blocker 2: no default. See `settleActivity`'s own doc comment —
+    // this function's own two `performReplay` calls below hit the identical
+    // `bodyMassRequired` throw on an account with real lifting history.
+    bodyMassResolver: @escaping ProjectionBodyMassResolver,
     in db: Database, for user: UserID
 ) throws -> ActivityAnswerOutcome {
     let causeKey = "answer:\(recordID)"
@@ -242,9 +254,11 @@ func answerActivityQuestion(
             cause: .confirmedSame, causeKey: causeKey, existingPendingRecord: true,
             recordedAt: answeredAt, failpoint: failpoint,
             settlementRules: settlementRules, settlementFinalizer: settlementFinalizer, settlementEventID: settlementEventID,
+            bodyMassResolver: bodyMassResolver,
             in: db, for: user
         )
-        try performReplay(anchor: anchor, reason: .activityRevision, now: answeredAt, in: db, for: user)
+        try performReplay(anchor: anchor, reason: .activityRevision, now: answeredAt, in: db, for: user,
+                          bodyMassResolver: bodyMassResolver)
         return .answered(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer, activityIDs: [pendingActivityID], duplicate: false))
 
     case .separate:
@@ -287,7 +301,8 @@ func answerActivityQuestion(
         try insertActivityRevision(activityID: newActivityID, revision: 1, cause: .separated, causeKey: causeKey,
                                   scoredRecordID: recordID, score: score, recordedAt: answeredAt, in: db, for: user)
         if failpoint == .afterRevisionRow { throw ActivityRevisionFailpointError.injected }
-        try performReplay(anchor: record.occurredAt, reason: .activityRevision, now: answeredAt, in: db, for: user)
+        try performReplay(anchor: record.occurredAt, reason: .activityRevision, now: answeredAt, in: db, for: user,
+                          bodyMassResolver: bodyMassResolver)
         // Neither side is settled here: a Separate answer never completes
         // anything (both activities stay single-source), so both wait for
         // their own deadline, exactly as a single-source activity always does.
@@ -306,6 +321,8 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
     private let content: any WorkoutOutcomeContentProviding
     private let deliveryCreationEnabled: Bool
     private let clueScrollRules: ClueScrollRules
+    // Review blocker 2: no default. See `settleActivity`'s own doc comment.
+    private let bodyMassResolver: ProjectionBodyMassResolver
 
     public init(
         database: IronroadDatabase,
@@ -313,7 +330,8 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
         randomEventRules: RandomEventRules = .default,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
-        clueScrollRules: ClueScrollRules = .default
+        clueScrollRules: ClueScrollRules = .default,
+        bodyMassResolver: @escaping ProjectionBodyMassResolver
     ) {
         self.database = database
         self.randomEventsEnabled = randomEventsEnabled
@@ -321,6 +339,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
         self.content = content
         self.deliveryCreationEnabled = deliveryCreationEnabled
         self.clueScrollRules = clueScrollRules
+        self.bodyMassResolver = bodyMassResolver
     }
 
     public func answer(
@@ -332,6 +351,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                     randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
                 settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
+                bodyMassResolver: bodyMassResolver,
                 in: db, for: user
             )
             switch outcome {

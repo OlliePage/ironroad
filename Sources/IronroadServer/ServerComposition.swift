@@ -129,6 +129,17 @@ public struct ServerSettings: Sendable, Equatable {
 /// `Application` is deliberately not here: address and TLS belong to each
 /// entrypoint, not to the composition they both share.
 ///
+/// Review finding 15 (PR #187, 28 Sep 2026): Hevy founding is gated by
+/// `ScoringVersion.current.activity` (the phone's own scoring-version
+/// switch); the settlement sweep, the Health route and the answer route are
+/// gated by the independent `ACTIVITY_SCORING_ENABLED` environment flag. A
+/// release that moves `current` to a version with activity rules before the
+/// flag is set would found and credit Hevy activities with no way to
+/// settle, answer or sweep them.
+public enum ServerCompositionError: Error, Equatable {
+    case activityScoringVersionAheadOfFlag
+}
+
 /// Not `Sendable`: it holds `router`, a class, and is meant to be consumed
 /// once on the entrypoint's own task.
 public struct ServerComposition {
@@ -185,6 +196,10 @@ public struct ServerComposition {
         // today and `WorldMapRegionTests.journeyMirrorsTheNodeKinds` already
         // pins it against the authored map.
         try Journey.Constants.default.validate()
+        // See `ServerCompositionError`'s own doc comment (review finding 15).
+        guard ScoringVersion.current.activity == nil || settings.activityScoringEnabled else {
+            throw ServerCompositionError.activityScoringVersionAheadOfFlag
+        }
 
         let runner = DetachedBackgroundRunner()
 

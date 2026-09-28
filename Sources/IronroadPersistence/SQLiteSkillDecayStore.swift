@@ -109,6 +109,26 @@ private func evaluateOneSkill(
     return (appended, removed)
 }
 
+/// The peak: earned + granted, with the same recovery-energy projection
+/// multiplier `SQLiteSkillXPStore.totals` applies, so decay measures against
+/// the same total the app ever displays. Extracted from `legacyDecayPlan` so
+/// a test can call the real query directly (review finding 9, PR #187, 28
+/// Sep 2026) instead of restating it, which would stay green if the two
+/// drifted apart again.
+func legacyPeakXP(_ skill: Skill, in db: Database, for user: UserID) throws -> Double {
+    try Double.fetchOne(
+        db,
+        sql: """
+            SELECT COALESCE(SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))), 0)
+            FROM xp_event event
+            LEFT JOIN recovery_energy_xp_outcome outcome
+              ON \(activityAwareEnergyOutcomeJoinSQL())
+            WHERE event.user_id = ? AND event.skill = ?
+            """,
+        arguments: [user.rawValue, skill.rawValue]
+    ) ?? 0
+}
+
 /// Read-only legacy plan shared by nightly materialization and digest forecasts.
 /// Existing append-only checkpoints retain their historical semantics.
 func legacyDecayPlan(
@@ -133,20 +153,7 @@ func legacyDecayPlan(
     }
     let lastFedAt = Date(timeIntervalSince1970: lastFedAtSeconds)
 
-    // The peak: earned + granted, with the same recovery-energy projection
-    // multiplier `SQLiteSkillXPStore.totals` applies, so decay measures
-    // against the same total the app ever displays.
-    let peakXP = try Double.fetchOne(
-        db,
-        sql: """
-            SELECT COALESCE(SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))), 0)
-            FROM xp_event event
-            LEFT JOIN recovery_energy_xp_outcome outcome
-              ON \(activityAwareEnergyOutcomeJoinSQL())
-            WHERE event.user_id = ? AND event.skill = ?
-            """,
-        arguments: [user.rawValue, skill.rawValue]
-    ) ?? 0
+    let peakXP = try legacyPeakXP(skill, in: db, for: user)
     guard peakXP.isFinite, peakXP > 0 else { return [] }
 
     // Atrophy's manual pause: paused seconds are removed from elapsed time

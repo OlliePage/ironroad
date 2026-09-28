@@ -158,6 +158,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// `it-random-events-server`: whether the Quarryman and the Ironbelly are
     /// drawn and judged beside the clue scrolls, and the rules they read.
     private let liftingVisitorsEnabled: Bool
+    /// `ROADWARDEN_ENABLED`: gates the Roadwarden's arrival at an activity's
+    /// settlement, exactly as `SQLiteHealthActivityStore`, the answer store
+    /// and the sweep already do. Review finding 4 (PR #187, 28 Sep 2026):
+    /// this used to reuse `liftingVisitorsEnabled` (`LIFTING_VISITORS_ENABLED`)
+    /// for that gate, so which flag decided a linked activity's loot depended
+    /// on whether Hevy or Health arrived first — a whichever-arrived-first
+    /// difference owner decision 2 forbids.
+    private let randomEventsEnabled: Bool
     private let randomEventRules: RandomEventRules
     /// Where a skipped visitor step is reported; the workout still scores.
     private let visitorLogger: Logger
@@ -175,6 +183,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
+        randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
@@ -190,6 +199,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.user = user
         self.clueScrollRules = clueScrollRules
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.randomEventsEnabled = randomEventsEnabled
         self.randomEventRules = randomEventRules
         self.visitorLogger = visitorLogger
         self.pilotDropRoll = pilotDropRoll
@@ -221,6 +231,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
         terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none,
         liftingVisitorsEnabled: Bool = false,
+        randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
@@ -228,6 +239,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.randomEventsEnabled = randomEventsEnabled
         self.randomEventRules = randomEventRules
         self.visitorLogger = visitorLogger
         self.pilotDropRoll = pilotDropRoll
@@ -748,9 +760,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 let resolution = try resolveActivity(request, causeKey: "hevy-import:\(workoutID):\(request.record.recordID)",
                                                      recordedAt: committedAt,
                                                      settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
-                                                         randomEventsEnabled: liftingVisitorsEnabled, randomEventRules: randomEventRules),
+                                                         randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
                                                      settlementFinalizer: outcomeFinalizer, settlementEventID: eventIDGenerator,
-                                                     settleImmediately: false,
+                                                     settleImmediately: false, bodyMassResolver: bodyMassResolver,
                                                      in: db, for: user)
                 if let anchor = resolution.replayAnchor {
                     activityReplayAnchor = activityReplayAnchor.map { min($0, anchor) } ?? anchor
@@ -821,8 +833,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             for activityID in activityIDsToSettle {
                 try settleActivity(activityID, now: committedAt,
                                    rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
-                                       randomEventsEnabled: liftingVisitorsEnabled, randomEventRules: randomEventRules),
-                                   finalizer: outcomeFinalizer, eventIDGenerator: eventIDGenerator, in: db, for: user)
+                                       randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                                   finalizer: outcomeFinalizer, eventIDGenerator: eventIDGenerator,
+                                   bodyMassResolver: bodyMassResolver, in: db, for: user)
             }
             for equipmentDrop in equipmentDrops {
                 try writeEquipmentDrop(

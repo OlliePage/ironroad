@@ -97,10 +97,16 @@ final class HealthKitWorkoutClient: CardioHealthReading {
             HKQuantityType(.activeEnergyBurned),
             // The reserve scale's resting rate: a daily figure the Watch
             // writes, read as a median over the last fortnight.
-            HKQuantityType(.restingHeartRate),
-            // Stage 3: the D6 summary's averageWatts, cycling workouts only.
-            HKQuantityType(.cyclingPower)
+            HKQuantityType(.restingHeartRate)
         ]
+        // Review finding 13 (PR #187, 28 Sep 2026): Stage 3's D6 summary
+        // (averageWatts, cycling workouts only) is the one change while the
+        // activity flag is off a player could actually notice — an
+        // unexplained new permission prompt. Gated on the phone's own
+        // switch, exactly like the route that would use it.
+        if ScoringVersion.current.activity != nil {
+            types.insert(HKQuantityType(.cyclingPower))
+        }
         // The age formula is the maximum-heart-rate fallback only; asking
         // for it here means a phone with no heart-rate history can still
         // score its first workout.

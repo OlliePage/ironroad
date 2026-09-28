@@ -24,6 +24,7 @@ private func settleDue(_ database: IronroadDatabase, at now: Date) throws -> Int
     try database.writer.write { db in
         try settleDueActivities(now: now, rules: .init(clueScrollRules: .default, randomEventsEnabled: false, randomEventRules: .default),
                                 finalizer: SQLiteWorkoutOutcomeFinalizer(content: EnglishWorkoutOutcomeContentV1(), deliveryCreationEnabled: false),
+                                bodyMassResolver: { _, _, _ in nil },
                                 in: db, for: .owner)
     }
 }
@@ -44,8 +45,22 @@ private func seedPendingEnergy(workoutID: String, in db: Database) throws {
     )
 }
 
+/// Review finding 8 (PR #187, 28 Sep 2026): this used to call
+/// `finalizeNeutralUnavailable`, which always finalises at the neutral 1/1
+/// regardless of the `numerator`/`denominator` passed in, so a test naming
+/// itself "at 3/4" was silently finalising at 1/1 instead. Applies the
+/// requested tier directly, the same way `SQLiteActivityAwardTests.swift`'s
+/// `applyEnergy` does.
 private func finalizeEnergy(workoutID: String, numerator: Int, denominator: Int, in db: Database) throws {
-    _ = try finalizeNeutralUnavailable(workoutID: workoutID, finalizedAt: t0.addingTimeInterval(999_999_999), for: .owner, in: db)
+    try db.execute(sql: """
+        UPDATE recovery_energy_xp_outcome
+        SET status = 'applied', pre_workout_balance = 100, tier = 'freshLegs',
+            multiplier_numerator = ?, multiplier_denominator = ?, energy_rules_version = 1,
+            store_instance_id = 'settlement-test', ledger_revision = 1, workout_cursor = 1,
+            computed_at = ?, evidence_status = 'complete', finalized_at = ?
+        WHERE user_id = ? AND workout_id = ?
+        """, arguments: [numerator, denominator, t0.addingTimeInterval(999_999_999).timeIntervalSince1970,
+                         t0.addingTimeInterval(999_999_999).timeIntervalSince1970, UserID.owner.rawValue, workoutID])
 }
 
 @Suite("Activity settlement: one loot roll per activity")
@@ -70,7 +85,7 @@ struct ActivitySettlementTests {
             let database = try IronroadDatabase.inMemory()
             for request in order { try arrive(request, database) }
             _ = try database.writer.write { db in
-                try answerActivityQuestion(recordID: question, answer: .same, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+                try answerActivityQuestion(recordID: question, answer: .same, answeredAt: t0.addingTimeInterval(9000), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
             }
             return try loot(database)
         }
@@ -83,7 +98,7 @@ struct ActivitySettlementTests {
         let database = try IronroadDatabase.inMemory()
         try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
         _ = try database.writer.write { db in
-            try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+            try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }
         #expect(try settleDue(database, at: t0.addingTimeInterval(86_400)) == 2)
         let keys = try database.writer.read { db in try String.fetchAll(db, sql: "SELECT seed_key FROM activity_settlement ORDER BY seed_key") }

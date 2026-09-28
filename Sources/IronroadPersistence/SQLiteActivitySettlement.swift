@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 import IronroadCore
 import IronroadServer
+import Logging
 
 /// One activity settles once. Owner decision 2 (27 September 2026): its loot
 /// must be the same whichever app's record arrives first, so nothing is
@@ -21,6 +22,14 @@ func settleActivity(
     finalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(),
     eventIDGenerator: @Sendable () -> String = makeWorkoutOutcomeEventID,
     waive: Bool = false,
+    // Review blocker 2 (PR #187, 28 Sep 2026): no default. Settlement's
+    // replay (`performReplay` below) resolves body mass for every non-frozen
+    // workout at v2+ ever scored, not only those after its own anchor, so an
+    // account with real lifting history throws `bodyMassRequired` under the
+    // old default resolver (`{ _, _, _ in nil }`) the instant any activity
+    // settles or answers. Every caller must supply the store's own dated
+    // resolver so this cannot recur silently.
+    bodyMassResolver: @escaping ProjectionBodyMassResolver,
     in db: Database, for user: UserID
 ) throws -> ActivitySettlementCause? {
     guard try Bool.fetchOne(db, sql: """
@@ -117,9 +126,36 @@ func settleActivity(
     try writeEquipmentPilotRolls(workoutID: activityID, baseWorkoutXP: lootBaseXP, acquiredAt: occurredAt,
                                  pilotDropRoll: roller.next, in: db, for: user)
     try recordSessionRewards(context, rules: rules, finalizer: finalizer, replay: {
-        try performReplay(anchor: occurredAt, reason: .activitySettlement, now: now, in: db, for: user)
+        try performReplay(anchor: occurredAt, reason: .activitySettlement, now: now, in: db, for: user,
+                          bodyMassResolver: bodyMassResolver)
     }, in: db, for: user)
+    // Review finding 5 (PR #187, 28 Sep 2026): a Hevy-held activity opens no
+    // outcome of its own (`opensOutcome == false`, owner decision 6), so
+    // `recordSessionRewards`'s own finalisation — reached only through
+    // `openAndFinishHealthOutcome` when `context.opensOutcome` is true —
+    // never runs for it, and the Hevy workout's own outcome was already
+    // finalised under its own id before this activity even existed. Without
+    // this, a pilot win rolled here stays `won = 1, finalized_at IS NULL`
+    // forever: no bag item, no push. Finalise it directly under the
+    // activity's own id.
+    if !opensOutcome {
+        _ = try finalizeEquipmentDiscoveries(workoutID: activityID, finalizedAt: now, in: db, for: user)
+    }
     return cause
+}
+
+/// Read-only: today's not-yet-settled activities, in `activity_id` order,
+/// bounded by `limit` — the sweep's own store settles each one in its own
+/// transaction (review finding 6), so this is the shared list both that
+/// per-activity loop and the atomic `settleDueActivities` below read from.
+func dueActivityIDs(limit: Int = 500, in db: Database, for user: UserID) throws -> [String] {
+    try String.fetchAll(db, sql: """
+        SELECT a.activity_id FROM activity a
+        WHERE a.user_id = ?
+          AND NOT EXISTS (SELECT 1 FROM activity_settlement s WHERE s.user_id = a.user_id AND s.activity_id = a.activity_id)
+        ORDER BY a.activity_id
+        LIMIT ?
+        """, arguments: [user.rawValue, limit])
 }
 
 /// Sweeps every not-yet-settled activity, in `activity_id` order, and asks
@@ -129,24 +165,27 @@ func settleActivity(
 /// complete-but-held activity once its Hevy workout's Energy outcome turns
 /// terminal (nothing else re-checks that hold; the initial link already
 /// found the activity complete and was refused only by the hold).
+///
+/// All in the caller's single transaction — direct tests use this for atomic
+/// before/after inspection of a whole batch. `ActivitySettlementService`'s
+/// production sweep does not: `SQLiteActivitySettlementStore.settleDue`
+/// settles each id in its own transaction instead (review finding 6), so one
+/// bad activity cannot block the rest, and the writer lock is never held for
+/// N full replays at once.
 @discardableResult
 func settleDueActivities(
     now: Date,
     rules: HealthSessionRewardRules = HealthSessionRewardRules(clueScrollRules: .default, randomEventsEnabled: false, randomEventRules: .default),
     finalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(),
     eventIDGenerator: @Sendable () -> String = makeWorkoutOutcomeEventID,
+    bodyMassResolver: @escaping ProjectionBodyMassResolver,
     in db: Database, for user: UserID
 ) throws -> Int {
-    let ids = try String.fetchAll(db, sql: """
-        SELECT a.activity_id FROM activity a
-        WHERE a.user_id = ?
-          AND NOT EXISTS (SELECT 1 FROM activity_settlement s WHERE s.user_id = a.user_id AND s.activity_id = a.activity_id)
-        ORDER BY a.activity_id
-        """, arguments: [user.rawValue])
+    let ids = try dueActivityIDs(in: db, for: user)
     var settled = 0
     for id in ids {
         if try settleActivity(id, now: now, rules: rules, finalizer: finalizer, eventIDGenerator: eventIDGenerator,
-                              in: db, for: user) != nil {
+                              bodyMassResolver: bodyMassResolver, in: db, for: user) != nil {
             settled += 1
         }
     }
@@ -159,12 +198,22 @@ func settleDueActivities(
 /// `SQLiteStoreSet` can build every activity-related store from one set of
 /// arguments.
 public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
+    /// The largest number of activities one `settleDue` call settles. Review
+    /// finding 6: bounds one sweep pass, so a large backlog (a cold start, or
+    /// the flag switched on for the first time) cannot hold the process busy
+    /// indefinitely in a single call — later ids are simply picked up on the
+    /// service's next tick.
+    static let maximumBatchSize = 500
+
     private let database: IronroadDatabase
     private let randomEventsEnabled: Bool
     private let randomEventRules: RandomEventRules
     private let content: any WorkoutOutcomeContentProviding
     private let deliveryCreationEnabled: Bool
     private let clueScrollRules: ClueScrollRules
+    // Review blocker 2: no default. See `settleActivity`'s own doc comment.
+    private let bodyMassResolver: ProjectionBodyMassResolver
+    private let logger: Logger
 
     public init(
         database: IronroadDatabase,
@@ -172,7 +221,9 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
         randomEventRules: RandomEventRules = .default,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
-        clueScrollRules: ClueScrollRules = .default
+        clueScrollRules: ClueScrollRules = .default,
+        bodyMassResolver: @escaping ProjectionBodyMassResolver,
+        logger: Logger = Logger(label: "ironroad.activity-settlement-store")
     ) {
         self.database = database
         self.randomEventsEnabled = randomEventsEnabled
@@ -180,18 +231,40 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
         self.content = content
         self.deliveryCreationEnabled = deliveryCreationEnabled
         self.clueScrollRules = clueScrollRules
+        self.bodyMassResolver = bodyMassResolver
+        self.logger = logger
     }
 
+    /// One transaction per activity (review finding 6): a single bad
+    /// activity — corrupt evidence, a missing body-mass reading, anything —
+    /// is logged and skipped rather than rolling back every other
+    /// settlement in the pass, and the writer lock is only ever held for one
+    /// replay at a time rather than the whole backlog's.
     public func settleDue(now: Date, for user: UserID) async throws -> Int {
-        try await database.writer.write { db in
-            try settleDueActivities(
-                now: now,
-                rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
-                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
-                finalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
-                in: db, for: user
-            )
+        let ids = try await database.writer.read { db in
+            try dueActivityIDs(limit: Self.maximumBatchSize, in: db, for: user)
         }
+        var settled = 0
+        for id in ids {
+            do {
+                let cause = try await database.writer.write { db in
+                    try settleActivity(
+                        id, now: now,
+                        rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
+                            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                        finalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
+                        bodyMassResolver: bodyMassResolver, in: db, for: user
+                    )
+                }
+                if cause != nil { settled += 1 }
+            } catch {
+                logger.error("Could not settle activity; skipping and continuing the sweep", metadata: [
+                    "activityID": .string(id),
+                    "error": .string(String(describing: error))
+                ])
+            }
+        }
+        return settled
     }
 }
 

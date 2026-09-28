@@ -196,8 +196,19 @@ public enum ActivityScoring {
         // summary carries the heart-rate path's figure, never the series.
         // It is bounded by the top band held for the whole session.
         if let attested = evidence.attestedHeartRateBaseXP {
-            guard let seconds = evidence.activeSeconds ?? evidence.elapsedSeconds, seconds > 0,
-                  attested <= (cardio.pointsPerMinuteByBand.max() ?? 0) * cardio.mepScale * seconds / 60 else {
+            guard let seconds = evidence.activeSeconds ?? evidence.elapsedSeconds, seconds > 0 else {
+                return .unscored(.invalid, .heartRateUnscoreable)
+            }
+            // Review finding 14 (PR #187, 28 Sep 2026): bounded by the
+            // session's whole elapsed span, not active time. The phone's own
+            // heart-rate figure is computed from segments across start to
+            // end (decision 16), pauses included, while `activeSeconds`
+            // (`HKWorkout.duration`) excludes them — a hard session with
+            // real rest breaks can legitimately attest more than the
+            // active-time bound allows, and was refused outright (0 XP)
+            // even though the phone recorded and displayed real XP for it.
+            let boundSeconds = evidence.elapsedSeconds ?? seconds
+            guard attested <= (cardio.pointsPerMinuteByBand.max() ?? 0) * cardio.mepScale * boundSeconds / 60 else {
                 return .unscored(.invalid, .heartRateUnscoreable)
             }
             return ActivityScore(

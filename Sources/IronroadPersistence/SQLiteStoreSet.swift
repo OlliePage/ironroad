@@ -140,6 +140,7 @@ public struct SQLiteStoreSet: Sendable {
             content: workoutOutcomeContent,
             deliveryCreationEnabled: deliveryCreationEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
+            randomEventsEnabled: randomEventsEnabled,
             randomEventRules: randomEventRules
         )
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
@@ -213,11 +214,11 @@ public struct SQLiteStoreSet: Sendable {
         self.activityAnswers = SQLiteActivityAnswerStore(database: database,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
-            clueScrollRules: clueScrollRules)
+            clueScrollRules: clueScrollRules, bodyMassResolver: datedBodyMassResolver)
         self.activitySettlement = SQLiteActivitySettlementStore(database: database,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
-            clueScrollRules: clueScrollRules)
+            clueScrollRules: clueScrollRules, bodyMassResolver: datedBodyMassResolver)
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
