@@ -132,26 +132,29 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             completionHandler()
             return
         }
-        // Tapping an update opens the app normally, without a workout lookup,
-        // inbox fallback or seen receipt for a nonexistent workout event.
-        if response.notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
-            completionHandler()
-            return
-        }
         let userInfo = response.notification.request.content.userInfo
-        if response.notification.request.content.categoryIdentifier
-            == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
-            completionHandler()
-            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo,
-                categoryIdentifier: response.notification.request.content.categoryIdentifier)
-            return
-        }
         completionHandler()
-        Task { @MainActor in
-            await PhoneNotificationCoordinator.shared.receive(
-                userInfo: userInfo,
-                origin: .response
-            )
+        // `PhoneDiaryPushRouter` hands a diaryPush route to whichever
+        // `PhoneRootScreen` is mounted, which refreshes the book and opens
+        // that tier's celebration, or the diary's own page if it is already
+        // acknowledged (`PhoneDiaryCelebrationQueue.handlePushTap`,
+        // nt-diary-celebration / nt-diary-notices).
+        switch RemoteNotificationRouting.tapRoute(
+            categoryIdentifier: response.notification.request.content.categoryIdentifier, userInfo: userInfo
+        ) {
+        case .ignoredUpdate:
+            // Tapping an update opens the app normally, without a workout
+            // lookup, inbox fallback or seen receipt for a nonexistent
+            // workout event.
+            return
+        case .diaryPush(let payload):
+            PhoneDiaryPushRouter.shared.pendingPush = payload
+        case .equipmentFound(let categoryIdentifier):
+            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo, categoryIdentifier: categoryIdentifier)
+        case .outcome:
+            Task { @MainActor in
+                await PhoneNotificationCoordinator.shared.receive(userInfo: userInfo, origin: .response)
+            }
         }
     }
 }

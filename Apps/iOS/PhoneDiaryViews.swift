@@ -54,6 +54,11 @@ enum DiarySymbol {
 /// game font per the drawing.
 struct PhoneNoticeBoardScreen<Board: View>: View {
     @ObservedObject var diaries: PhoneDiaryStore
+    /// nt-diary-notices: set when a tapped tier/diary push is already
+    /// acknowledged (`PhoneDiaryCelebrationQueue.handlePushTap`'s
+    /// `.openDiary` outcome) — switches to Achievements and pushes this
+    /// diary's own page, then clears itself. `.constant(nil)` elsewhere.
+    var openDiaryID: Binding<DiaryID?> = .constant(nil)
     @ViewBuilder var board: () -> Board
 
     enum Tab: Hashable { case board, achievements }
@@ -119,6 +124,20 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
         .onChange(of: diaries.showsAchievementsSwitch) { _, shows in
             if !shows { tab = .board }
         }
+        .onChange(of: openDiaryID.wrappedValue) { _, id in openDiaryPage(id) }
+        // `.onChange` never fires for a value a view already carries on its
+        // first appearance (review finding: this screen is only ever built
+        // once `.quests` is first opened — `shell.retainedDestinations` — so
+        // a push tap that opens it for the first time in the same update as
+        // setting `openDiaryID` would otherwise never navigate).
+        .onAppear { openDiaryPage(openDiaryID.wrappedValue) }
+    }
+
+    private func openDiaryPage(_ id: DiaryID?) {
+        guard let id else { return }
+        tab = .achievements
+        achievementsPath = [id]
+        openDiaryID.wrappedValue = nil
     }
 }
 

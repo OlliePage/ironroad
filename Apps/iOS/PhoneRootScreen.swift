@@ -22,6 +22,11 @@ struct PhoneRootScreen: View {
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     @StateObject private var diaryCelebration: PhoneDiaryCelebrationQueue
+    @ObservedObject private var diaryPushRouter = PhoneDiaryPushRouter.shared
+    /// Set by `handlePushTap`'s `.openDiary` outcome (the tapped tier is
+    /// already acknowledged): switches the Notice Board tab to Achievements
+    /// and pushes this diary's own page, consumed by `PhoneNoticeBoardScreen`.
+    @State private var pendingDiaryPushRoute: DiaryID?
     @State private var presentsRandomEvent = false
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
@@ -425,6 +430,21 @@ struct PhoneRootScreen: View {
             guard canPresentDiaryCelebration else { return }
             diaryCelebration.presentIfNeeded()
         }
+        // nt-diary-notices: a tapped diaryTier/diaryComplete push, handed
+        // here by `IronroadAppDelegate` through `PhoneDiaryPushRouter`.
+        // `handlePushTap` refreshes the book itself, so this never races
+        // the ordinary safe-moment presentation above.
+        .task(id: diaryPushRouter.pendingPush) {
+            guard let push = diaryPushRouter.pendingPush else { return }
+            diaryPushRouter.pendingPush = nil
+            switch await diaryCelebration.handlePushTap(push) {
+            case .openedCelebration:
+                break // the fullScreenCover above is already bound to diaryCelebration.isPresenting
+            case .openDiary(let id):
+                openDestination(.quests)
+                pendingDiaryPushRoute = id
+            }
+        }
         .overlay(alignment: .top) {
             if announcesRandomEvent {
                 PhoneRandomEventArrivalBanner()
@@ -807,7 +827,7 @@ struct PhoneRootScreen: View {
                 diaries: diaries
             )
         case .quests:
-            PhoneNoticeBoardScreen(diaries: diaries) {
+            PhoneNoticeBoardScreen(diaries: diaries, openDiaryID: $pendingDiaryPushRoute) {
                 PhoneRandomEventBoard(notice: randomEventNotice,
                     stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
                         guard randomEventNotice?.verified == true else { return }

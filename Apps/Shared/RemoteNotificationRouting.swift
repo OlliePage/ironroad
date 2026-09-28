@@ -24,6 +24,20 @@ enum RemoteNotificationRoute: Equatable {
     case outcome
 }
 
+/// Where a *tapped* notification (`userNotificationCenter(_:didReceive
+/// response:)`) sends the player, as opposed to `RemoteNotificationRoute`
+/// above, which is the silent/foreground delivery decision. A diaryTier or
+/// whole-diary push (nt-diary-celebration/nt-diary-notices) carries none of
+/// the workout-outcome shape's `schema_version`/`event_id`/`route` fields at
+/// all — it is custom `"ironroad"` data alongside the ordinary alert — so it
+/// is checked ahead of, and instead of, the outcome/equipment categories.
+enum RemoteNotificationTapRoute: Equatable {
+    case ignoredUpdate
+    case diaryPush(DiaryTierPushPayload)
+    case equipmentFound(categoryIdentifier: String)
+    case outcome
+}
+
 enum RemoteNotificationRouting {
     /// Reads `aps.category` directly rather than a `UNNotification`'s own
     /// `categoryIdentifier`: a `.silentBackground` delivery (D4 follow-up,
@@ -34,6 +48,23 @@ enum RemoteNotificationRouting {
         let categoryIdentifier = (userInfo["aps"] as? [String: Any])?["category"] as? String
         guard categoryIdentifier != AppBuildInfo.updateNotificationCategory else {
             return .ignoredUpdate
+        }
+        if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+            return .equipmentFound(categoryIdentifier: categoryIdentifier ?? "")
+        }
+        return .outcome
+    }
+
+    /// `categoryIdentifier` comes from the tapped `UNNotification` itself
+    /// (`response.notification.request.content.categoryIdentifier`), never
+    /// re-read from `userInfo["aps"]["category"]` — `IronroadAppDelegate`
+    /// is the one place that distinction matters, and this keeps it exact.
+    static func tapRoute(categoryIdentifier: String?, userInfo: [AnyHashable: Any]) -> RemoteNotificationTapRoute {
+        guard categoryIdentifier != AppBuildInfo.updateNotificationCategory else {
+            return .ignoredUpdate
+        }
+        if let diaryPush = DiaryTierPushPayload.from(userInfo: userInfo) {
+            return .diaryPush(diaryPush)
         }
         if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
             return .equipmentFound(categoryIdentifier: categoryIdentifier ?? "")
