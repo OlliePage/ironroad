@@ -106,6 +106,23 @@ struct SkillLiftsPresentationTests {
         #expect(SkillLiftsPresentation.volume(1_479_000) == "1,479 t")
     }
 
+    // Swift Testing runs tests in parallel; a whole-number weight formatted on
+    // one thread once turned 112.5 kg into "112 kg" on another (28 September).
+    @Test("Formatting is safe from several threads at once")
+    func concurrentFormatting() async {
+        let results = await withTaskGroup(of: (String, String).self) { group in
+            for index in 0..<4_000 {
+                group.addTask {
+                    index.isMultiple(of: 2)
+                        ? ("100 kg", SkillLiftsPresentation.kilograms(100))
+                        : ("112.5 kg", SkillLiftsPresentation.kilograms(112.5))
+                }
+            }
+            return await group.reduce(into: []) { $0.append($1) }
+        }
+        #expect(results.filter { $0.0 != $0.1 }.isEmpty)
+    }
+
     @Test("Count groups thousands")
     func countFormatting() {
         #expect(SkillLiftsPresentation.count(20_036) == "20,036")

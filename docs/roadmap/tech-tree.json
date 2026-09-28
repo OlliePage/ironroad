@@ -1385,17 +1385,18 @@
       "id": "it-movement-table",
       "area": "items",
       "title": "Curated movement table",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "About 200 authored canonical movements; each of Hevy's 451 built-in templates maps to one movement and a variant mark (barbell, dumbbell, machine, Smith); bench press is one slot however performed; custom templates feed attribution and sit outside the log. The strength standards match through the same table. Decision 21.",
       "depends": [
         "it-collection-log-server"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#21-the-collection-log-is-a-curated-movement-table"
+        "docs/analysis/2026-09-28-canonical-lift-records.md",
+        "docs/product/2026-09-06-grill-session-decisions.md#21-the-collection-log-is-a-curated-movement-table",
+        "teardown 2026-09-28: kept resources — Shared verification outputs and worktree retained for the active lamp and strength integration checks; owner current continuation session."
       ],
-      "updated": "2026-09-28",
-      "session": "Codex/canonical-lift-records — Implement owner-approved canonical movement mapping and grouped lift records with equipment variants"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-equipment-ladder",
@@ -3870,10 +3871,11 @@
         "go-living-world",
         "go-friends",
         "qa-release-rehearsal",
-        "sh-power-forge-feedback"
+        "sh-power-forge-feedback",
+        "ui-log-back"
       ],
       "evidence": [],
-      "updated": "2026-09-08"
+      "updated": "2026-09-28"
     },
     {
       "id": "qa-roadmap-pages",
@@ -7308,28 +7310,35 @@
       "id": "qa-lamp-restart",
       "area": "quality",
       "title": "Lamp spends survive interrupted replies and restart",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Persist account-scoped unresolved lamp spends before sending; replay the original request after restart so a lost reply never spends again.",
-      "session": "Codex/lamp-restart-recovery — Implement owner-approved durable lamp retry recovery",
       "depends": [
         "it-lamps"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-28-lamp-restart-recovery.md",
+        "teardown 2026-09-28: kept resources — Retain this session worktree and shared verification receipts for physical-device acceptance and recoverable handover; no cleanup of concurrent workers authorized."
+      ],
       "updated": "2026-09-28"
     },
     {
       "id": "qa-xcode27-test-compile",
       "area": "quality",
       "title": "Test suite compiles on Xcode 27",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Xcode 27.0 (Swift 6.4) auto-installed on the M5 Mac on 28 Sep. Persistence tests written since 24 Sep again return non-Sendable GRDB Rows from async reads; move them to SQLiteTestRowSnapshot so ./scripts/test.sh compiles and passes on the new toolchain. No behaviour change.",
-      "session": "claude/gracious-bun-c4be3d — Make every SwiftPM test target compile under Xcode 27 / Swift 6.4 on the M5 Mac",
       "depends": [
         "qa-test-row-sendable"
       ],
-      "evidence": [],
+      "evidence": [
+        "Apps/Shared/Orchestration/SkillLiftsPresentation.swift",
+        "HANDOVER.md",
+        "Tests/IronroadAppOrchestrationTests/SkillLiftsPresentationTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift",
+        "teardown 2026-09-28: freed 3.2 GB; worktree kept (no worktree at that path)"
+      ],
       "updated": "2026-09-28"
     },
     {
@@ -7584,6 +7593,23 @@
       ],
       "updated": "2026-09-28",
       "branch": "Codex/examine-hospitality"
+    },
+    {
+      "id": "it-strength-achievements",
+      "area": "items",
+      "title": "Five strength standards in Achievements",
+      "status": "merged",
+      "size": "M",
+      "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
+      "depends": [
+        "pr-strength-standards",
+        "it-diaries"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-28-strength-achievements.md",
+        "teardown 2026-09-28: kept resources — Shared native verification outputs and worktree retained for the active lamp integration and physical-device acceptance; owner current continuation session."
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
@@ -8268,21 +8294,6 @@
       "updated": "2026-09-28"
     },
     {
-      "id": "it-strength-achievements",
-      "area": "items",
-      "title": "Five strength standards in Achievements",
-      "status": "active",
-      "size": "M",
-      "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
-      "session": "Codex/strength-achievements — Expose the five server-calculated strength standards in the existing achievements surface",
-      "depends": [
-        "pr-strength-standards",
-        "it-diaries"
-      ],
-      "evidence": [],
-      "updated": "2026-09-28"
-    },
-    {
       "id": "it-loot-casket-art",
       "area": "items",
       "title": "Canonical lit loot casket",
@@ -8317,6 +8328,22 @@
       ],
       "updated": "2026-09-28",
       "branch": "claude/remove-lift-badges"
+    },
+    {
+      "id": "ui-log-back",
+      "area": "shell",
+      "title": "Back returns from a lift record to its parent log",
+      "status": "branch",
+      "size": "S",
+      "summary": "Fix stacked sibling lift navigation in the phone Log and cover parent Back behaviour.",
+      "depends": [
+        "sh-log-lifts"
+      ],
+      "evidence": [
+        "docs/qa/2026-09-28-log-back.md"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/ui-log-back"
     },
     {
       "id": "pl-ssd-1tb-paths",

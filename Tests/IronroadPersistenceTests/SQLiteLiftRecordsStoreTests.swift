@@ -1,5 +1,7 @@
 import Foundation
 import GRDB
+import Hummingbird
+import HummingbirdTesting
 import IronroadCore
 import IronroadServer
 import Testing
@@ -317,5 +319,120 @@ struct SQLiteLiftRecordsStoreTests {
         let payload = try await store.skillLifts(.chest, historyEnabled: true, for: other)
         let bench = payload.lifts.first { $0.key == "bench press" }
         #expect(bench?.sessions == 0)
+    }
+}
+
+
+extension SQLiteLiftRecordsStoreTests {
+    @Test("Canonical groups combine scored and imported variants without counting a workout twice")
+    func canonicalMovementAcrossStoredSources() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, [
+            ("79D0BB3A", "Renamed barbell", "chest", "weight_reps"),
+            ("7EB3F7C3", "Renamed machine", "chest", "weight_reps")
+        ])
+        try await seedWorkout(database, id: "scored", endedAt: firstDay.addingTimeInterval(2 * day), exercises: [
+            (templateID: "79D0BB3A", sets: [("normal", 100, 5)]),
+            (templateID: "7EB3F7C3", sets: [("normal", 60, 10)])
+        ])
+        // The counting import must not double-count the already-scored ID.
+        try await seedHistoryWorkout(database, id: "scored", endedAt: firstDay.addingTimeInterval(2 * day),
+                                     templateID: "79D0BB3A", reps: 999)
+        try await seedHistoryWorkout(database, id: "history", endedAt: firstDay.addingTimeInterval(day),
+                                     templateID: "7EB3F7C3", reps: 3)
+        let store = SQLiteLiftRecordsStore(database: database)
+        let result = try await store.skillLifts(.chest, historyEnabled: true, for: .owner)
+        let bench = try #require(result.lifts.first)
+        #expect(result.total == 1)
+        #expect(bench.key == "bench-press")
+        #expect(bench.sessions == 2)
+        #expect(bench.workingSets == 3)
+        #expect(bench.repetitions == 18)
+        #expect(bench.lifetimeVolumeKilograms == 1400)
+        let legacy = try await store.liftSessions(.chest, key: "chest press", historyEnabled: true, for: .owner)
+        #expect(legacy?.key == "chest press")
+        #expect(legacy?.sessions.map(\.workoutID) == ["scored", "history"])
+        let counts = try await store.workoutCounts(workoutID: "scored", historyEnabled: true, for: .owner)
+        #expect(counts?.lines.count == 1)
+        #expect(counts?.lines.first?.sessions == 2)
+        let withoutHistory = try await store.skillLifts(.chest, historyEnabled: false, for: .owner)
+        #expect(withoutHistory.lifts.first?.sessions == 1)
+        #expect(withoutHistory.lifts.first?.repetitions == 15)
+    }
+
+    @Test("The database custom flag bypasses the built-in mapping and retains its history")
+    func customFlagPreservesHistoricalCounting() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, [("79D0BB3A", "My Custom Movement", "chest", "weight_reps")])
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE exercise_template SET is_custom = 1 WHERE id = '79D0BB3A'")
+        }
+        try await seedWorkout(database, id: "custom", endedAt: firstDay, exercises: [
+            (templateID: "79D0BB3A", sets: [("normal", 100, 5)])
+        ])
+        let result = try await SQLiteLiftRecordsStore(database: database)
+            .skillLifts(.chest, historyEnabled: false, for: .owner)
+        #expect(result.lifts.first?.key == "my custom movement")
+        #expect(result.lifts.first?.sessions == 1)
+    }
+}
+
+
+private struct LiftHistoryRouteNoProcessor: WorkoutProcessor {
+    func process(workoutID: String) async throws {}
+}
+
+extension SQLiteLiftRecordsStoreTests {
+    @Test("Legacy and encoded canonical history links traverse the router and real SQLite store")
+    func legacyAndCanonicalHistoryKeysThroughRouter() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, [
+            ("C6272009", "Deadlift (Barbell)", "glutes", "weight_reps"),
+            ("B923B230", "Deadlift (Trap bar)", "glutes", "weight_reps")
+        ])
+        try await seedWorkout(database, id: "shared", endedAt: firstDay.addingTimeInterval(day), exercises: [
+            (templateID: "C6272009", sets: [("normal", 100, 5)]),
+            (templateID: "B923B230", sets: [("normal", 120, 6)])
+        ])
+        try await seedHistoryWorkout(database, id: "trap-only", endedAt: firstDay,
+                                     templateID: "B923B230", reps: 4)
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: "test-webhook"),
+            ledger: InMemoryIngestLedger(), processor: LiftHistoryRouteNoProcessor(),
+            archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
+        let readKey = "canonical-records-read-key-for-testing"
+        let app = Application(router: WebhookRouter.build(
+            ingest: ingest, webhookPath: "/webhooks/hevy", xpStore: InMemorySkillXPStore(),
+            readAPIKey: readKey, liftRecords: SQLiteLiftRecordsStore(database: database), liftHistoryEnabled: true))
+        try await app.test(.router) { client in
+            let listResponse = try await client.execute(uri: "/skills/glutes/lifts", method: .get,
+                                                        headers: [.authorization: readKey])
+            #expect(listResponse.status == .ok)
+            let list = try JSONDecoder().decode(SkillLiftsPayload.self, from: Data(buffer: listResponse.body))
+            let conventional = try #require(list.lifts.first { $0.variants.contains { $0.templateID == "C6272009" } })
+            #expect(conventional.key == "movement:deadlift")
+            // Same URLComponents/URLQueryItem path used by SkillsAPIClient;
+            // also exercise a percent-encoded colon through the router.
+            var components = URLComponents()
+            components.path = "/skills/glutes/lifts/sessions"
+            components.queryItems = [URLQueryItem(name: "lift", value: conventional.key)]
+            let generatedURI = try #require(components.string)
+            for uri in [generatedURI, "/skills/glutes/lifts/sessions?lift=movement%3Adeadlift"] {
+                let response = try await client.execute(uri: uri, method: .get, headers: [.authorization: readKey])
+                #expect(response.status == .ok)
+                let payload = try JSONDecoder().decode(LiftSessionsPayload.self, from: Data(buffer: response.body))
+                #expect(payload.key == conventional.key)
+                #expect(payload.sessions.map(\.workoutID) == ["shared"])
+                #expect(payload.sessions.first?.sets.map(\.mark) == ["BB"])
+            }
+            let oldResponse = try await client.execute(uri: "/skills/glutes/lifts/sessions?lift=deadlift",
+                                                       method: .get, headers: [.authorization: readKey])
+            #expect(oldResponse.status == .ok)
+            let old = try JSONDecoder().decode(LiftSessionsPayload.self, from: Data(buffer: oldResponse.body))
+            #expect(old.key == "deadlift")
+            #expect(old.sessions.map(\.workoutID) == ["shared", "trap-only"])
+            #expect(old.sessions.flatMap(\.sets).count == 3)
+            #expect(old.sessions.first?.sets.map(\.mark) == ["BB", "TB"])
+        }
     }
 }

@@ -21,9 +21,10 @@ struct PhoneRootScreen: View {
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
     @StateObject private var itemLogStore: PhoneItemLogStore
-    @StateObject private var lampSpends = PhoneLampSpendBook()
+    @StateObject private var lampSpends: PhoneLampSpendBook
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
+    @StateObject private var strengthStandards: PhoneStrengthStandardsStore
     @State private var presentsRandomEvent = false
     @State private var widgetDefersRandomEvent = false
     @State private var widgetPresentationRevision = 0
@@ -121,7 +122,9 @@ struct PhoneRootScreen: View {
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
+        _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook(settings: settings))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
+        _strengthStandards = StateObject(wrappedValue: PhoneStrengthStandardsStore(settings: settings))
         _diaries = StateObject(wrappedValue: diaries ?? PhoneDiaryStore(
             settings: settings, healthEnabled: { sharedCardioStore.enabled }
         ))
@@ -883,7 +886,7 @@ struct PhoneRootScreen: View {
                 diaries: diaries
             )
         case .quests:
-            PhoneNoticeBoardScreen(diaries: diaries) {
+            PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: strengthStandards) {
                 PhoneRandomEventBoard(notice: randomEventNotice,
                     stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
                         guard randomEventNotice?.verified == true else { return }

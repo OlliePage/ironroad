@@ -15,6 +15,7 @@ import SwiftUI
 /// holding its struck task).
 struct PhoneDiaryReviewScreen: View {
     @StateObject private var diaries: PhoneDiaryStore
+    @StateObject private var strengthStandards = PhoneStrengthStandardsStore(settings: .preview())
 
     init() {
         _diaries = StateObject(wrappedValue: PhoneDiaryStore(
@@ -66,7 +67,7 @@ struct PhoneDiaryReviewScreen: View {
                     PhoneDiaryPageScreen(diary: diary, diaries: diaries, scrollToTaskID: scrollTarget(diary))
                 }
             } else {
-                PhoneAchievementsScreen(diaries: diaries, path: .constant([]))
+                PhoneAchievementsScreen(diaries: diaries, strengthStandards: strengthStandards, path: .constant([]))
             }
         }
         .preferredColorScheme(.dark)
