@@ -116,9 +116,10 @@ public enum SkillLiftsPresentation {
     }
 
     /// At most one decimal place, trailing zero dropped, en_GB grouping.
+    /// The shared formatter is never reconfigured per call: callers format from
+    /// several threads, and its zero-to-one fraction digits already drop ".0".
     private static func trimmedDecimal(_ value: Double) -> String {
         let rounded = (value * 10).rounded() / 10
-        oneDecimalFormatter.maximumFractionDigits = rounded == rounded.rounded() ? 0 : 1
         return oneDecimalFormatter.string(from: NSNumber(value: rounded)) ?? String(rounded)
     }
 
