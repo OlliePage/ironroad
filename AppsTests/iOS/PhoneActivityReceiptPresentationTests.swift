@@ -103,7 +103,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
                 ])
             ],
             detailsAvailable: true, detailMessage: nil,
-            activities: [Self.rowingReceipt(question: nil, settled: true, activityID: "activity-hevy-w-1")]
+            activities: [Self.rowingReceipt(question: nil, settled: true, activityID: "activity-hevy-w-1", hevyExerciseIndex: 1)]
         )
         let host = try WorkoutViewHost(NavigationStack {
             PhoneWorkoutDetailScreen(
@@ -127,6 +127,95 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
         // awarded" beside a receipt that says otherwise.
         XCTAssertFalse(text.contains("no xp"), text)
         XCTAssertTrue(text.contains("701"), text)
+    }
+
+    /// Review fix (finding 1, PR #228 re-review, 28 Sep 2026): a Health-
+    /// *founded* activity id (`"activity-health-a"`, no `"hevy-<workoutID>-"`
+    /// shape at all) that a Hevy record has since linked to must still sit
+    /// under that Hevy exercise, exactly like a Hevy-founded one — the whole
+    /// point of `hevyExerciseIndex` living on the receipt instead of being
+    /// parsed from `activityID`.
+    func testHealthFoundedActivityLinkedToAHevyExerciseStillSitsUnderIt() async throws {
+        let settings = Self.settings()
+        let detail = WorkoutDetailPayload(
+            id: "w", title: "Full body", startedAt: nil, endedAt: Date(timeIntervalSince1970: 1_789_700_000),
+            attributions: [], exercises: [
+                .init(index: 0, title: "Bench Press", templateID: nil, sets: [
+                    .init(index: 0, type: "normal", weightKilograms: 60, repetitions: 8,
+                          distanceMetres: nil, durationSeconds: nil, rpe: nil,
+                          attributions: [.init(skill: .chest, xp: 83)], isScored: true, message: nil)
+                ]),
+                .init(index: 1, title: "Rowing", templateID: nil, sets: [
+                    .init(index: 0, type: "cardio", weightKilograms: nil, repetitions: nil,
+                          distanceMetres: 1_000, durationSeconds: 300, rpe: nil,
+                          attributions: [], isScored: false, message: nil)
+                ])
+            ],
+            detailsAvailable: true, detailMessage: nil,
+            activities: [Self.rowingReceipt(
+                question: nil, settled: true, activityID: "activity-health-a",
+                source: .health, hevyExerciseIndex: 1
+            )]
+        )
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutDetailScreen(
+                summary: .init(id: "w", title: "Full body", startedAt: nil, endedAt: detail.endedAt,
+                    exerciseCount: 2, attributions: [], detailsAvailable: true),
+                settings: settings, xpFinalizationRevision: 0,
+                detailRequest: { _, _, _ in detail }
+            )
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "activity-receipt-health-founded-under-exercise", until: {
+            $0.contains("bench press") && $0.contains("rowing")
+        })
+        XCTAssertTrue(text.contains("bench press"), text)
+        XCTAssertTrue(text.contains("rowing"), text)
+        // Before the fix, `byExerciseIndex` found no match for a
+        // "activity-health-…" id and dropped the receipt entirely — this
+        // would be 0.
+        XCTAssertEqual(text.components(separatedBy: "reference pace").count - 1, 1, text)
+        XCTAssertFalse(text.contains("no xp"), text)
+        XCTAssertTrue(text.contains("701"), text)
+    }
+
+    /// Same shape, but the Hevy record is still `pending` ("Same activity?"
+    /// unanswered) — the question must be answerable from under the Hevy
+    /// exercise it actually belongs to, not stranded because the server's
+    /// own standalone Health entry is intentionally hidden once a Hevy
+    /// record touches it (finding 6, PR #228 first review).
+    func testHealthFoundedActivityPendingOnAHevyExerciseShowsItsQuestion() async throws {
+        let settings = Self.settings()
+        let detail = WorkoutDetailPayload(
+            id: "w", title: "Full body", startedAt: nil, endedAt: Date(timeIntervalSince1970: 1_789_700_000),
+            attributions: [], exercises: [
+                .init(index: 0, title: "Rowing", templateID: nil, sets: [
+                    .init(index: 0, type: "cardio", weightKilograms: nil, repetitions: nil,
+                          distanceMetres: 1_000, durationSeconds: 300, rpe: nil,
+                          attributions: [], isScored: false, message: nil)
+                ])
+            ],
+            detailsAvailable: true, detailMessage: nil,
+            activities: [Self.rowingReceipt(
+                question: Self.question(recordID: "hevy-w-0"), settled: false,
+                activityID: "activity-health-a", source: .health, hevyExerciseIndex: 0
+            )]
+        )
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutDetailScreen(
+                summary: .init(id: "w", title: "Full body", startedAt: nil, endedAt: detail.endedAt,
+                    exerciseCount: 1, attributions: [], detailsAvailable: true),
+                settings: settings, xpFinalizationRevision: 0,
+                detailRequest: { _, _, _ in detail }
+            )
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "activity-receipt-health-founded-pending", until: {
+            $0.contains("same activity?")
+        })
+        XCTAssertTrue(text.contains("rowing"), text)
+        XCTAssertTrue(text.contains("same activity?"), text)
+        XCTAssertTrue(text.contains("same") && text.contains("separate"), text)
     }
 
     func testFindsPendingUntilSettled() async throws {
@@ -179,7 +268,14 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     private static func rowingReceipt(
         question: ActivityQuestionPayload?, settled: Bool,
         finds: [SessionDropItemPayload] = [.init(itemID: "fragment_iron_frame", quantity: 1)],
-        activityID: String = "activity-hevy-w-4"
+        activityID: String = "activity-hevy-w-4",
+        // Review fix (finding 1, PR #228 re-review, 28 Sep 2026): placement
+        // now reads this field, never `activityID` — defaults to 4 to match
+        // the old activityID-derived default, but a Health-founded fixture
+        // (`activityID` not shaped `"activity-hevy-…"`) must always pass it
+        // explicitly, since there is nothing to derive it from.
+        source: ActivitySource = .hevy,
+        hevyExerciseIndex: Int? = 4
     ) -> ActivityReceiptPayload {
         ActivityReceiptPayload(
             activityID: activityID, activity: .rowing, title: "Rowing",
@@ -188,13 +284,14 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
             evidenceLabel: ActivityReceipts.evidenceLabel(for: .performanceDistance),
             speedFactor: 1.02,
             credited: [WorkoutXPAttributionPayload(skill: .conditioning, xp: 701)],
-            sources: [ActivitySourcePayload(source: .hevy, state: .founding, isPaying: true)],
+            sources: [ActivitySourcePayload(source: source, state: .founding, isPaying: true)],
             sourcesLine: ActivityReceiptCopy.recordedInHevy.message,
             revisions: [ActivityRevisionPayload(revision: 1, cause: .initial, reason: nil,
                 recordedAt: Date(timeIntervalSince1970: 1_789_776_000))],
             question: question,
             settled: settled,
-            finds: settled ? finds : []
+            finds: settled ? finds : [],
+            hevyExerciseIndex: hevyExerciseIndex
         )
     }
 

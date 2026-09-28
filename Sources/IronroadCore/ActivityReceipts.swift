@@ -114,6 +114,15 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
     public let settled: Bool
     /// The activity's session drops once settled; empty before.
     public let finds: [SessionDropItemPayload]
+    /// The exercise index of this activity's Hevy record within its Hevy
+    /// workout (review fix, finding 1, PR #228 re-review, 28 Sep 2026) —
+    /// `nil` when the activity has no Hevy record at all (Health-only).
+    /// Read from that record's own `record_id`/`source_workout_id`, never
+    /// from `activityID`: a Health-*founded* activity's id never carries a
+    /// Hevy shape, even once a Hevy record links to or waits on it, so a
+    /// client that tried to parse the index out of `activityID` silently
+    /// dropped this activity's receipt from its exercise row.
+    public let hevyExerciseIndex: Int?
 
     public init(
         activityID: String, activity: ActivityType, title: String,
@@ -121,7 +130,7 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         speedFactor: Double?, credited: [WorkoutXPAttributionPayload],
         sources: [ActivitySourcePayload], sourcesLine: String,
         revisions: [ActivityRevisionPayload], question: ActivityQuestionPayload?,
-        settled: Bool, finds: [SessionDropItemPayload]
+        settled: Bool, finds: [SessionDropItemPayload], hevyExerciseIndex: Int? = nil
     ) {
         self.activityID = activityID
         self.activity = activity
@@ -134,6 +143,7 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         self.sources = sources
         self.sourcesLine = sourcesLine
         self.revisions = revisions
+        self.hevyExerciseIndex = hevyExerciseIndex
         self.question = question
         self.settled = settled
         self.finds = finds

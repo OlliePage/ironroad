@@ -134,14 +134,25 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                       -- question is answered does not list twice either. An
                       -- activity with no Hevy record at all (Health-only)
                       -- keeps its own row; the exclusion mirrors
-                      -- activityHasAHevyRecord's own check exactly.
+                      -- activityHasAHevyRecord's own check exactly, right
+                      -- down to requiring the Hevy workout that touch names
+                      -- to still exist and carry no deleted_at (finding 5,
+                      -- PR #228 re-review) — once it is deleted, this
+                      -- activity's own row is the only place left to show
+                      -- XP that skill totals still (correctly, per D4:
+                      -- "Hevy edits and deletions remain detection-only")
+                      -- keep counting.
                       AND NOT (
                           award.workout_id LIKE 'activity-%' AND EXISTS(
                               SELECT 1 FROM activity_record record
+                              JOIN workout_log parent_workout
+                                ON parent_workout.user_id = record.user_id
+                               AND parent_workout.workout_id = record.source_workout_id
                               WHERE record.user_id = award.user_id
                                 AND record.activity_id = award.workout_id
                                 AND record.source = 'hevy'
                                 AND record.link_state IN ('founding', 'linked', 'pending', 'separated')
+                                AND parent_workout.deleted_at IS NULL
                           )
                       )
                     ORDER BY award.occurred_at DESC, award.workout_id ASC

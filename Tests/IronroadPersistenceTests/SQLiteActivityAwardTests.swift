@@ -148,6 +148,21 @@ struct SQLiteActivityAwardTests {
     /// covers with "w" seeded.
     @Test func aHevyFoundedActivityNeverListsItsOwnRow() async throws {
         let database = try IronroadDatabase.inMemory()
+        // Review fix (finding 5, PR #228 re-review, 28 Sep 2026): the
+        // exclusion now requires the parent Hevy workout's own `workout_log`
+        // row to exist and be live (a real Hevy touch always has one in
+        // production) — seeded here so this test exercises that path
+        // rather than the "no parent row at all" one, which is not a real
+        // shape and belongs to `aDeletedHevyWorkoutsActivityFallsBackToItsOwnRow`
+        // (`ActivityReceiptTests.swift`) instead.
+        try await database.writer.write { db in
+            try claimAward(workoutID: "w", kind: .earned, occurredAt: Self.end, in: db, for: .owner)
+            try writeWorkoutHistory(
+                WorkoutDetailPayload(id: "w", title: "Full body", startedAt: Self.end.addingTimeInterval(-5400), endedAt: Self.end,
+                                     attributions: [], exercises: [], detailsAvailable: true, detailMessage: nil),
+                scoringVersion: 6, to: db, for: .owner
+            )
+        }
         _ = try Self.found(Self.row(), in: database)
         let store = SQLiteWorkoutHistoryStore(database: database)
         let recent = try await store.recentWorkouts(limit: 10, for: .owner)

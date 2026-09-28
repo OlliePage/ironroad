@@ -60,8 +60,22 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID) 
     // treats it.
     var sources: [ActivitySourcePayload] = []
     var question: ActivityQuestionPayload?
+    // Review fix (finding 1, PR #228 re-review, 28 Sep 2026): the exercise
+    // this activity's Hevy record came from, read from that record's own
+    // `record_id` (`"hevy-<workoutID>-<index>"`) and its own
+    // `source_workout_id` column — never from `activityID` itself.
+    // `ActivityAwards.exerciseIndex(forActivityID:hevyWorkoutID:)` only
+    // parses a Hevy-*founded* id (`"activity-hevy-<workoutID>-<index>"`);
+    // a Health-founded activity's id (`"activity-health-<uuid>"`) never
+    // matches that shape even once a Hevy record links to or waits on it,
+    // so its receipt silently failed to place under any exercise at all —
+    // the header's total counted it, but no row carried it, and a pending
+    // "Same activity?" question had nowhere to be answered. Carrying the
+    // index on the receipt itself, computed here from the Hevy record's own
+    // columns, works for every founding shape alike.
+    var hevyExerciseIndex: Int?
     for row in try Row.fetchAll(db, sql: """
-        SELECT record_id, source, link_state FROM activity_record
+        SELECT record_id, source, link_state, source_workout_id FROM activity_record
         WHERE user_id = ? AND activity_id = ? AND link_state IN ('founding', 'linked', 'pending', 'separated')
         ORDER BY rowid
         """, arguments: [user.rawValue, activityID]) {
@@ -71,6 +85,13 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID) 
         }
         let recordID: String = row["record_id"]
         sources.append(ActivitySourcePayload(source: source, state: linkState, isPaying: recordID == payingRecordID))
+        if hevyExerciseIndex == nil, source == .hevy {
+            let sourceWorkoutID: String = row["source_workout_id"]
+            let prefix = "hevy-\(sourceWorkoutID)-"
+            if recordID.hasPrefix(prefix) {
+                hevyExerciseIndex = Int(recordID.dropFirst(prefix.count))
+            }
+        }
         if question == nil, linkState == .pending {
             question = ActivityQuestionPayload(
                 recordID: recordID, source: source,
@@ -113,28 +134,46 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID) 
         method: method, explanation: explanationCopy.message,
         evidenceLabel: ActivityReceipts.evidenceLabel(for: method), speedFactor: speedFactor,
         credited: credited, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(for: sources),
-        revisions: revisions, question: question, settled: settled, finds: finds
+        revisions: revisions, question: question, settled: settled, finds: finds,
+        hevyExerciseIndex: hevyExerciseIndex
     )
 }
 
 /// Whether this activity has ever had a Hevy-sourced record pay, found or
-/// still doubtfully match it — owner decision 6: such an activity's
-/// receipt sits inside that Hevy workout's own detail, never on an entry
-/// of its own. `pending` is included (review fix, finding 6, PR #228, 28
-/// Sep 2026): a Hevy row waiting on "Same activity?" still names the
-/// exercise it came from (`hevy-<workoutID>-<index>`), so it belongs under
-/// that exercise from the moment it arrives, not only once answered —
-/// otherwise the only place to see or answer the question is the other
-/// app's own standalone entry, and once the window forces a `.deadline`
-/// settlement with the question still unanswered, this activity's own
-/// award would list separately from — and contradict — the Hevy workout
-/// its Hevy record actually belongs to.
+/// still doubtfully match it, from a Hevy workout that still exists —
+/// owner decision 6: such an activity's receipt sits inside that Hevy
+/// workout's own detail, never on an entry of its own. `pending` is
+/// included (review fix, finding 6, PR #228, 28 Sep 2026): a Hevy row
+/// waiting on "Same activity?" still names the exercise it came from
+/// (`hevy-<workoutID>-<index>`), so it belongs under that exercise from
+/// the moment it arrives, not only once answered — otherwise the only
+/// place to see or answer the question is the other app's own standalone
+/// entry, and once the window forces a `.deadline` settlement with the
+/// question still unanswered, this activity's own award would list
+/// separately from — and contradict — the Hevy workout its Hevy record
+/// actually belongs to.
+///
+/// Review fix (finding 5, PR #228 re-review, 28 Sep 2026): requiring the
+/// referenced `workout_log` row to exist and carry no `deleted_at` closes
+/// a display gap the plan's own D4 ("Hevy edits and deletions remain
+/// detection-only") makes visible: deleting the Hevy workout after the
+/// switch-on does not retroactively un-happen the activity it detected —
+/// `readActivityEntries`/skill totals keep its XP exactly as scored — but
+/// with no live parent workout to nest inside, keeping this `true` would
+/// hide the activity from the Adventure Log altogether (both the parent
+/// row, correctly gone, and this activity's own row, wrongly excluded).
+/// Once its only Hevy touch belongs to a deleted workout, this activity
+/// reverts to listing on its own, exactly like a Health-only activity —
+/// XP and visible rows agree again.
 func activityHasAHevyRecord(activityID: String, in db: Database, for user: UserID) throws -> Bool {
     try Bool.fetchOne(db, sql: """
         SELECT EXISTS(
-            SELECT 1 FROM activity_record
-            WHERE user_id = ? AND activity_id = ? AND source = 'hevy'
-              AND link_state IN ('founding', 'linked', 'pending', 'separated')
+            SELECT 1 FROM activity_record record
+            JOIN workout_log history
+              ON history.user_id = record.user_id AND history.workout_id = record.source_workout_id
+            WHERE record.user_id = ? AND record.activity_id = ? AND record.source = 'hevy'
+              AND record.link_state IN ('founding', 'linked', 'pending', 'separated')
+              AND history.deleted_at IS NULL
         )
         """, arguments: [user.rawValue, activityID]) ?? false
 }

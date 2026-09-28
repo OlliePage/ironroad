@@ -100,6 +100,44 @@ struct ActivityReceiptTests {
         #expect(ownDetail?.activity == nil, "a Hevy-held activity's own detail carries no receipt of its own")
     }
 
+    /// Review fix (finding 1, PR #228 re-review, 28 Sep 2026): the reverse
+    /// of `hevyWorkoutDetailCarriesItsRowReceipts` above — Health founds
+    /// first, so the activity's own id (`"activity-health-a"`) never has a
+    /// `"activity-hevy-…"` shape, then a Hevy record links to it (a sure
+    /// match). `hevyExerciseIndex` must still resolve to 4, read from the
+    /// Hevy record's own `record_id`/`source_workout_id`, not from
+    /// `activityID` — the id itself gives no exercise away at all.
+    @Test func healthFoundedActivityLinkedByHevyCarriesItsExerciseIndex() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try seedHevyWorkout("w", database)
+        try arrive(healthRow(), database)
+        try arrive(hevyRow(), database)
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        let workoutDetail = try #require(try await store.workout(id: "w", for: .owner))
+        let receipt = try #require(workoutDetail.activities?.first)
+        #expect(receipt.activityID == "activity-health-a")
+        #expect(receipt.hevyExerciseIndex == 4)
+        #expect(receipt.question == nil)
+    }
+
+    /// Same reversed founding, but the Hevy record is a doubtful match
+    /// (`.pending`, per `ActivityIdentityTests`' own 17%-apart threshold) —
+    /// `hevyExerciseIndex` must resolve even before the question is
+    /// answered, since that is what lets the phone/Watch place the
+    /// question under the right exercise at all (finding 6, first review).
+    @Test func healthFoundedActivityWithAPendingHevyRecordCarriesItsExerciseIndex() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try seedHevyWorkout("w", database)
+        try arrive(healthRow(), database)
+        try arrive(hevyRow(active: 250), database) // 17% apart: doubtful
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        let workoutDetail = try #require(try await store.workout(id: "w", for: .owner))
+        let receipt = try #require(workoutDetail.activities?.first)
+        #expect(receipt.activityID == "activity-health-a")
+        #expect(receipt.hevyExerciseIndex == 4)
+        #expect(receipt.question?.recordID == "hevy-w-4")
+    }
+
     /// Review fix (finding 1, PR #187, 28 Sep 2026): a Hevy-held activity's
     /// credited XP is stored under its own ledger id
     /// (`SQLiteActivitySettlement`'s `awardID: activityID`), so
@@ -155,6 +193,46 @@ struct ActivityReceiptTests {
             summaries.first(where: { $0.id == "activity-hevy-w-4" }) == nil,
             "a Hevy-held activity's own row must not list separately from its parent Hevy workout: \(summaries.map(\.id))"
         )
+    }
+
+    /// Review fix (finding 5, PR #228 re-review, 28 Sep 2026): deleting the
+    /// Hevy workout after switch-on must not orphan its held activity's XP
+    /// from the Adventure Log. Per the plan's own D4 ("Hevy edits and
+    /// deletions remain detection-only"), the activity keeps its credited
+    /// XP in skill totals — this pins that skill totals and the list agree
+    /// both before and after the delete: before, the credit is folded into
+    /// the (still-live) parent Hevy row; after, with no live Hevy touch
+    /// left, the activity reverts to listing on its own.
+    @Test func aDeletedHevyWorkoutsActivityFallsBackToItsOwnRow() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try seedHevyWorkout("w", database)
+        try arrive(hevyRow(), database)
+        try arrive(healthRow(), database)
+        let store = SQLiteWorkoutHistoryStore(database: database)
+
+        let before = try await store.recentWorkouts(limit: 10, for: .owner)
+        #expect(before.contains { $0.id == "w" })
+        #expect(!before.contains { $0.id == "activity-hevy-w-4" },
+            "while 'w' is live, the activity's receipt sits under it, not on its own row")
+        let totalsBefore = try await database.writer.read { db in try readTotals(in: db, for: .owner) }
+        let skillSumBefore = totalsBefore.reduce(0) { $0 + $1.total }
+        #expect(abs(before.reduce(0) { $0 + $1.totalXP } - skillSumBefore) < 1e-6)
+
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE user_id = ? AND workout_id = ?",
+                           arguments: [t0.addingTimeInterval(90_000).timeIntervalSince1970, UserID.owner.rawValue, "w"])
+        }
+
+        let after = try await store.recentWorkouts(limit: 10, for: .owner)
+        #expect(!after.contains { $0.id == "w" }, "the deleted parent workout itself must not list")
+        let activityRow = try #require(after.first { $0.id == "activity-hevy-w-4" },
+            "with no live Hevy workout left to nest under, the activity must fall back to its own row")
+        let totalsAfter = try await database.writer.read { db in try readTotals(in: db, for: .owner) }
+        let skillSumAfter = totalsAfter.reduce(0) { $0 + $1.total }
+        #expect(abs(skillSumAfter - skillSumBefore) < 1e-6,
+            "D4: a Hevy deletion is detection-only and must not change the activity's credited XP")
+        #expect(abs(activityRow.totalXP - skillSumAfter) < 1e-6,
+            "the activity's own row must now carry exactly the XP skill totals still credit it")
     }
 
     /// Review fix (finding 2, PR #228, 28 Sep 2026): the probe that found

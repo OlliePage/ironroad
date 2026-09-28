@@ -10,16 +10,28 @@ import IronroadCore
 /// up into never contradict the receipt sitting right beneath (or, on the
 /// watch, right after) them.
 enum ActivityReceiptLookup {
-    /// `detail.activities` keyed by the exercise index embedded in each
-    /// receipt's id (owner decision 6) — shared by the phone, which places
-    /// a receipt directly under its exercise, and the watch, which places
-    /// it after the whole exercise list but still needs to know which row
-    /// it belongs to.
+    /// `detail.activities` keyed by the exercise index of each receipt's own
+    /// Hevy record (owner decision 6) — shared by the phone, which places a
+    /// receipt directly under its exercise, and the watch, which places it
+    /// after the whole exercise list but still needs to know which row it
+    /// belongs to.
+    ///
+    /// Review fix (finding 1, PR #228 re-review, 28 Sep 2026): this used to
+    /// call `ActivityAwards.exerciseIndex(forActivityID:hevyWorkoutID:)`,
+    /// which only parses a Hevy-*founded* activity id
+    /// (`"activity-hevy-<workoutID>-<index>"`). A Health-founded activity's
+    /// id (`"activity-health-<uuid>"`) never has that shape, even once a
+    /// Hevy record has linked to it or is waiting on "Same activity?" — so
+    /// that receipt silently never placed under any exercise, though the
+    /// server did include it in `detail.activities` and the merged totals
+    /// above already counted its XP. `receipt.hevyExerciseIndex` is read
+    /// server-side from the Hevy record's own columns instead, so it works
+    /// for every founding shape alike.
     static func byExerciseIndex(in detail: WorkoutDetailPayload) -> [Int: ActivityReceiptPayload] {
         guard let activities = detail.activities else { return [:] }
         var result: [Int: ActivityReceiptPayload] = [:]
         for receipt in activities {
-            if let index = ActivityAwards.exerciseIndex(forActivityID: receipt.activityID, hevyWorkoutID: detail.id) {
+            if let index = receipt.hevyExerciseIndex {
                 result[index] = receipt
             }
         }

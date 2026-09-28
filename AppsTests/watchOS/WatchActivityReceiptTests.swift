@@ -72,6 +72,62 @@ struct WatchActivityReceiptTests {
         )
     }
 
+    /// Review fix (finding 1, PR #228 re-review, 28 Sep 2026): a Health-
+    /// *founded* activity (`"activity-health-a"`, no `"hevy-<workoutID>-"`
+    /// shape) that a Hevy record has since linked to must still merge into
+    /// that exercise's own row on the Watch, exactly like the phone —
+    /// `ActivityReceiptLookup` is the one shared implementation both apps
+    /// call, so this proves it resolves by `hevyExerciseIndex` when
+    /// compiled and run inside the Watch target too, not only the phone's.
+    @Test("A Health-founded, Hevy-linked activity merges into its own exercise row's XP, on the Watch too")
+    func watchExerciseRowMergesAHealthFoundedLinkedActivity() async throws {
+        let detail = WorkoutDetailPayload(
+            id: "w", title: "Full body", startedAt: nil, endedAt: Date(timeIntervalSince1970: 1_789_776_000),
+            attributions: [], exercises: [
+                .init(index: 0, title: "Rowing", templateID: nil, sets: [])
+            ],
+            detailsAvailable: true, detailMessage: nil,
+            activities: [Self.rowingReceipt(
+                question: nil, activityID: "activity-health-a", source: .health, hevyExerciseIndex: 0
+            )]
+        )
+        let byExercise = ActivityReceiptLookup.byExerciseIndex(in: detail)
+        #expect(byExercise[0]?.activityID == "activity-health-a")
+        #expect(ActivityReceiptLookup.creditedTotalXP(byExercise[0]) == 701)
+
+        // Render the real screen too, proving the Watch's own composition
+        // does not regress for this shape.
+        let settings = Self.settings()
+        let viewModel = WatchWorkoutDetailViewModel(workoutID: "w", settings: settings, request: { _, _, _ in detail })
+        await viewModel.refresh()
+        try export(
+            WatchWorkoutDetailScreen(workoutID: "w", settings: settings, readModel: viewModel),
+            width: 162, name: "watch-activity-receipt-health-founded-linked.png"
+        )
+    }
+
+    /// Same shape, but the Hevy record is still `pending` — the question
+    /// (unanswerable from the Watch, per Task 3's review-focus item 3, but
+    /// still correctly placed) must resolve to the same exercise row, not
+    /// be dropped for want of a `"activity-hevy-…"`-shaped id.
+    @Test("A Health-founded activity pending on a Hevy exercise still resolves its row, on the Watch too")
+    func watchExerciseRowMergesAHealthFoundedPendingActivity() {
+        let detail = WorkoutDetailPayload(
+            id: "w", title: "Full body", startedAt: nil, endedAt: Date(timeIntervalSince1970: 1_789_776_000),
+            attributions: [], exercises: [
+                .init(index: 0, title: "Rowing", templateID: nil, sets: [])
+            ],
+            detailsAvailable: true, detailMessage: nil,
+            activities: [Self.rowingReceipt(
+                question: Self.question(recordID: "hevy-w-0"), activityID: "activity-health-a",
+                source: .health, hevyExerciseIndex: 0, settled: false
+            )]
+        )
+        let byExercise = ActivityReceiptLookup.byExerciseIndex(in: detail)
+        #expect(byExercise[0]?.activityID == "activity-health-a")
+        #expect(byExercise[0]?.question?.recordID == "hevy-w-0")
+    }
+
     @Test("An activity id (Hevy-held or Health-only) never reads as old history")
     func activityIDsAreNotOldHistory() {
         let hevyHeld = WatchWorkoutDetailCopy.emptyExercisePanel(workoutID: "activity-hevy-w-4", detailMessage: nil)
@@ -108,7 +164,15 @@ struct WatchActivityReceiptTests {
     }
 
     private static func rowingReceipt(
-        question: ActivityQuestionPayload?, activityID: String = "activity-hevy-w-4"
+        question: ActivityQuestionPayload?, activityID: String = "activity-hevy-w-4",
+        // Review fix (finding 1, PR #228 re-review, 28 Sep 2026): placement
+        // (both the phone's and the Watch's own exercise-row XP merge) reads
+        // this field now, never `activityID` — default 4 matches the old
+        // activityID-derived default; a Health-founded fixture must always
+        // pass it explicitly.
+        source: ActivitySource = .hevy,
+        hevyExerciseIndex: Int? = 4,
+        settled: Bool = true
     ) -> ActivityReceiptPayload {
         ActivityReceiptPayload(
             activityID: activityID, activity: .rowing, title: "Rowing",
@@ -116,14 +180,15 @@ struct WatchActivityReceiptTests {
             explanation: ActivityScoreCopy.scoredFromDistance.message,
             evidenceLabel: ActivityReceipts.evidenceLabel(for: .performanceDistance),
             speedFactor: 1.02,
-            credited: [WorkoutXPAttributionPayload(skill: .conditioning, xp: 701)],
-            sources: [ActivitySourcePayload(source: .hevy, state: .founding, isPaying: true)],
+            credited: settled ? [WorkoutXPAttributionPayload(skill: .conditioning, xp: 701)] : [],
+            sources: [ActivitySourcePayload(source: source, state: .founding, isPaying: true)],
             sourcesLine: ActivityReceiptCopy.recordedInHevy.message,
             revisions: [ActivityRevisionPayload(revision: 1, cause: .initial, reason: nil,
                 recordedAt: Date(timeIntervalSince1970: 1_789_776_000))],
             question: question,
-            settled: true,
-            finds: [SessionDropItemPayload(itemID: "fragment_iron_frame", quantity: 1)]
+            settled: settled,
+            finds: settled ? [SessionDropItemPayload(itemID: "fragment_iron_frame", quantity: 1)] : [],
+            hevyExerciseIndex: hevyExerciseIndex
         )
     }
 
