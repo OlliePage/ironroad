@@ -22,7 +22,7 @@ Coordinated native GREEN passed **19 tests in three suites in 150.210 seconds**,
 
 The coordinator inspected both production-panel renders in `lamp-fixtures/lamp-8F327C5D-CDC8-4B4E-A800-DD11A101BED7`: `recovery-large.png` and `recovery-accessibility3.png`. Both were readable at 320 points with no clipping or overlap. This is simulator-render evidence, not physical-device or VoiceOver qualification.
 
-The separate Swift run of `SQLiteLampStoreTests` and `LampSpendPresentationTests` is **pending**. Its `zeroStockRestartReplay` regression checks the real persistence authority after consuming the last lamp; native fake-server coverage does not replace this gate.
+The separate Swift run of `SQLiteLampStoreTests` and `LampSpendPresentationTests` **passed all 25 tests**. Its `zeroStockRestartReplay` regression checks the real persistence authority after consuming the last lamp; the full receipt is recorded below.
 
 Native fixtures use `IRONROAD_LAMP_RECOVERY_TEST_ROOT` set to the external run's `lamp-fixtures` directory. The coordinator measured **22 files, 174,032 bytes**, including generated fixture JSON and the two PNGs. No production account, network service, credential or database is touched. Preserve failing fixtures until resolved and then fourteen days; retain the small result report at least ninety days. No cleanup, commit, push, roadmap publication, deployment or device installation was performed by this implementer.
 
