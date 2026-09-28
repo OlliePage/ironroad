@@ -110,6 +110,7 @@ struct Entrypoint {
                 decayDigestEnabled: configuration.decayDigestEnabled,
                 projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
                 diariesEnabled: configuration.diariesEnabled,
+                diaryPushEnabled: configuration.diaryPushEnabled,
                 refreshExerciseTemplates: { [] }
             )
             do {
@@ -162,6 +163,7 @@ struct Entrypoint {
                 try MonitoringFilesystem.archiveFileCount(in: configuration.archiveDirectory)
             },
             diariesEnabled: configuration.diariesEnabled,
+            diaryPushEnabled: configuration.diaryPushEnabled,
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)

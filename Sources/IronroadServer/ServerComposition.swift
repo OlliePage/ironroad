@@ -226,7 +226,20 @@ public struct ServerComposition {
                 return reading.kilograms
             },
             clueScrollRules: settings.clueScrollRules,
-            logger: logger
+            logger: logger,
+            // `nt-diary-notices`: re-judges this user's diaries once the
+            // score commit has returned, so a tier or whole-diary push can
+            // fire off the workout that finished it rather than waiting for
+            // the phone's next `GET /diaries`. `stores.diaries` is nil when
+            // no diary store is wired at all (`ServerStores.diaries`'s own
+            // doc comment), and otherwise its own gate
+            // (`DIARIES_ENABLED`/`DIARY_PUSH_ENABLED`), so this closure needs
+            // no flag check of its own beyond that nil check.
+            diaryMaterialise: { date in
+                guard let diaries = stores.diaries else { return }
+                let user = try currentUser.user(origin: .webhookDelivery)
+                _ = try await diaries.diaries(at: date, for: user)
+            }
         )
 
         let ingest = WebhookIngestService(

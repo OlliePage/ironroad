@@ -556,6 +556,15 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let clueScrollRules: ClueScrollRules
     private let logger: Logger
     private let serialization = ScoringSerializationGate()
+    /// `nt-diary-notices`: re-runs diary materialisation for this workout's
+    /// owner after the score commit returns — never inside it, so a diary
+    /// hiccup can never roll back or delay XP. `nil` (every existing call
+    /// site) means no diary work runs here at all, exactly today's
+    /// behaviour; production wires this to `stores.diaries.diaries(at:for:)`
+    /// for the current user. A thrown error is logged and swallowed, the
+    /// same "a bonus, never a condition of it" treatment lifting visitors
+    /// already get just above this call site.
+    private let diaryMaterialise: (@Sendable (Date) async throws -> Void)?
 
     /// Production initializer. Its store commits XP and rolling bests together.
     public init(
@@ -569,7 +578,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             Double.random(in: 0..<1)
         },
         clueScrollRules: ClueScrollRules = .default,
-        logger: Logger = Logger(label: "ironroad.scoring")
+        logger: Logger = Logger(label: "ironroad.scoring"),
+        diaryMaterialise: (@Sendable (Date) async throws -> Void)? = nil
     ) {
         self.fetchWorkout = fetchWorkout
         self.templates = templates
@@ -580,6 +590,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.dropRoll = dropRoll
         self.clueScrollRules = clueScrollRules
         self.logger = logger
+        self.diaryMaterialise = diaryMaterialise
     }
 
     /// Compatibility initializer for independent in-memory stores and tests.
@@ -938,6 +949,24 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                     result.xpBySkill.values.reduce(0, +)
                 )
             ])
+        }
+
+        // `nt-diary-notices`: after the score commit has returned — never
+        // inside it, so a diary hiccup can never roll back or delay XP.
+        // Real wall-clock time, not `occurredAt`: a backfilled workout's own
+        // end date could already be outside a queued push's 24-hour
+        // delivery window by the time this runs. A bonus on the workout,
+        // never a condition of it, exactly like the lifting-visitor pass
+        // above: any failure is logged and the workout still scored.
+        if let diaryMaterialise {
+            do {
+                try await diaryMaterialise(Date())
+            } catch {
+                logger.error("Diary materialisation after score commit failed; the workout still scored", metadata: [
+                    "workoutID": .string(workoutID),
+                    "errorType": .string(String(reflecting: type(of: error)))
+                ])
+            }
         }
         return nil
     }

@@ -47,14 +47,25 @@ public struct SQLiteDiaryStore: DiaryStore {
     private let source: DiaryCatalogueSource
     private let enabled: Bool
     private let rules: DiaryRules
+    /// `DIARY_PUSH_ENABLED` (`nt-diary-notices`), default off so the push
+    /// ships dark and is switched on at release. Independent of `enabled`
+    /// (`DIARIES_ENABLED`): materialisation only ever runs while diaries are
+    /// enabled at all, but a push additionally needs this flag *and*
+    /// `deliveryCreationEnabled` (the server-wide APNs master switch every
+    /// other notification kind already gates on).
+    private let pushEnabled: Bool
+    private let deliveryCreationEnabled: Bool
 
     public init(database: IronroadDatabase, bodyMass: SQLiteBodyMassProvider, source: DiaryCatalogueSource,
-                enabled: Bool = false, rules: DiaryRules = .default) {
+                enabled: Bool = false, rules: DiaryRules = .default,
+                pushEnabled: Bool = false, deliveryCreationEnabled: Bool = false) {
         self.database = database
         self.bodyMass = bodyMass
         self.source = source
         self.enabled = enabled
         self.rules = rules
+        self.pushEnabled = pushEnabled
+        self.deliveryCreationEnabled = deliveryCreationEnabled
     }
 
     public func diaries(at date: Date, for user: UserID) async throws -> DiariesPayload {
@@ -270,6 +281,26 @@ public struct SQLiteDiaryStore: DiaryStore {
                 taskID: forcedSeenTaskID, evidenceRef: completion.evidenceRef, linkedRefs: completion.linkedRefs,
                 noticedAt: date, seenAt: date
             ), for: user)
+        }
+
+        // `nt-diary-notices`: a tier or whole-diary lock-screen push, never a
+        // single task. Gated on `pushEnabled` (`DIARY_PUSH_ENABLED`) so the
+        // whole feature — including recording an announced-at row — ships
+        // dark; `materialise` itself already runs only while `enabled`
+        // (`DIARIES_ENABLED`) is true. Every call site shares this one path
+        // (`GET /diaries`, `POST /diaries/outings`, a strike, a restore, a
+        // claim, and the post-score-commit hook), so a tier's completion is
+        // announced from whichever of them next observes it, exactly once.
+        if pushEnabled {
+            let candidates = try newlyCompleteDiaryTiers(standings: standings, catalogue: snapshot.catalogue, in: db, for: user)
+            if !candidates.isEmpty {
+                try enqueueDiaryTierPushes(candidates, diaryComplete: { diary in
+                    DiaryTier.allCases.allSatisfy {
+                        DiaryBook.tierIsComplete(diary, $0, standings: standings, catalogue: snapshot.catalogue)
+                    }
+                }, catalogue: snapshot.catalogue, pushEnabled: pushEnabled, deliveryCreationEnabled: deliveryCreationEnabled,
+                    at: date, in: db, for: user)
+            }
         }
 
         let refreshedStates = try readNoticeStates(in: db, for: user)
