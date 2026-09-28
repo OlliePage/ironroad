@@ -91,6 +91,11 @@ func migrateDiaryTierPush(in db: Database) throws {
 /// transaction, so every tier this backfills is already recorded — and so
 /// invisible to that pass — by the time it runs. Returns whether this call
 /// performed the backfill (always at most once per user, ever).
+///
+/// Accepted gap (final review, PR #240): if a brand-new player's very
+/// first diary read is the after-workout hook itself, and that workout
+/// also completes a tier, this backfill cannot tell that apart from real
+/// backlog — that tier is baselined silently, with no push.
 @discardableResult
 func baselineDiaryTierPushIfNeeded(
     standings: [DiaryStanding], catalogue: DiaryCatalogue, at date: Date, in db: Database, for user: UserID

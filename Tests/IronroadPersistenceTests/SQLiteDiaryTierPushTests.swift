@@ -294,6 +294,14 @@ struct SQLiteDiaryTierPushTests {
             source: makeSource(), enabled: true, pushEnabled: false, deliveryCreationEnabled: true)
         let date = Date(timeIntervalSince1970: 1_788_267_600)
 
+        // Prime the one-time baseline with nothing complete (final review,
+        // PR #240): without this, this test's own first-ever call would be
+        // the completion below, and the baseline alone — never the
+        // "record even with push off" logic this test exists to prove —
+        // would explain the zero deliveries, so the test would keep
+        // passing even if that logic were deleted.
+        _ = try await store.diaries(at: date, for: .owner)
+
         try await seedWorkout(database, id: "w1", endedAt: date, exercises: [("press", [(60, 5)]), ("row", [(40, 5)])])
         let payload = try await store.diaries(at: date, for: .owner)
         #expect(task(payload, "notify.easy.press")?.isComplete == true)
@@ -315,6 +323,12 @@ struct SQLiteDiaryTierPushTests {
         // Easy (2 tasks) and Medium (1 task) both finish while push is off.
         let pushOff = SQLiteDiaryStore(database: database, bodyMass: SQLiteBodyMassProvider(database: database),
             source: makeSource(), enabled: true, pushEnabled: false, deliveryCreationEnabled: true)
+        // Prime the one-time baseline with nothing complete (final review,
+        // PR #240): without this, the completion just below would be this
+        // test's first-ever call, and the baseline alone — never the
+        // "record even with push off" logic — would explain the zero
+        // deliveries, masking a deleted fix.
+        _ = try await pushOff.diaries(at: date, for: .owner)
         try await seedWorkout(database, id: "w1", endedAt: date, exercises: [
             ("press", [(60, 5)]), ("row", [(40, 5)]), ("squat", [(80, 5)])
         ])
@@ -351,6 +365,13 @@ struct SQLiteDiaryTierPushTests {
         }
         let store = makeStore(database)
         let date = Date(timeIntervalSince1970: 1_788_267_600)
+
+        // Prime the one-time baseline with nothing complete (final review,
+        // PR #240): without this, the completion just below would be this
+        // test's first-ever call, and the baseline alone — never the
+        // level-ups preference check — would explain the zero deliveries,
+        // masking a deleted fix.
+        _ = try await store.diaries(at: date, for: .owner)
 
         try await seedWorkout(database, id: "w1", endedAt: date, exercises: [("press", [(60, 5)]), ("row", [(40, 5)])])
         _ = try await store.diaries(at: date, for: .owner)
