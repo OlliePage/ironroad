@@ -144,4 +144,45 @@ struct LiftRecordsTests {
         let data = try JSONEncoder().encode(payload)
         #expect(try JSONDecoder().decode(SkillLiftsPayload.self, from: data) == payload)
     }
+
+    @Test("A lift's history lists exactly the sessions it counts, newest first, working sets in lifted order")
+    func sessionHistory() throws {
+        let observations = [
+            set("w1", 1, "BB", 0, 0, "warmup", kg: 60, reps: 10),
+            set("w1", 1, "BB", 0, 2, kg: 100, reps: 4),
+            set("w1", 1, "BB", 0, 1, kg: 100, reps: 5),
+            set("w1", 1, "DB", 2, 0, kg: 40, reps: 8),
+            set("w2", 3, "DB", 0, 0, kg: 42, reps: 7),
+            set("w3", 5, "BB", 0, 0, "warmup", kg: 60, reps: 10), // warm-up only: not a session
+            set("w4", 6, "FLY", 0, 0, kg: 15, reps: 12),
+        ]
+        let history = try #require(LiftRecords.liftSessions(
+            skill: .chest, key: "bench press", templates: templates, observations: observations
+        ))
+        let record = LiftRecords.skillLifts(skill: .chest, templates: templates, observations: observations, history: noHistory)
+            .lifts.first { $0.key == "bench press" }
+
+        #expect(history.name == "Bench Press")
+        #expect(history.sessions.count == record?.sessions)
+        #expect(history.sessions.map(\.workoutID) == ["w2", "w1"])
+        #expect(history.sessions.map(\.endedAt) == [day(3), day(1)])
+        #expect(history.sessions.last?.sets == [
+            LiftSessionSetPayload(mark: "BB", loadKind: .load, weightKilograms: 100, repetitions: 5),
+            LiftSessionSetPayload(mark: "BB", loadKind: .load, weightKilograms: 100, repetitions: 4),
+            LiftSessionSetPayload(mark: "DB", loadKind: .load, weightKilograms: 40, repetitions: 8),
+        ])
+        #expect(history.sessions.flatMap(\.sets).count == record?.workingSets)
+    }
+
+    @Test("Assisted weight is marked as assistance; an unknown lift or another skill's lift has no history")
+    func sessionHistoryEdges() {
+        let observations = [set("w1", 1, "DIP", 0, 0, kg: 20, reps: 8)]
+        let dip = LiftRecords.liftSessions(skill: .chest, key: "chest dip", templates: templates, observations: observations)
+        #expect(dip?.sessions.first?.sets.first?.loadKind == .assisted)
+        #expect(LiftRecords.liftSessions(skill: .chest, key: "nonsense", templates: templates, observations: observations) == nil)
+        #expect(LiftRecords.liftSessions(skill: .back, key: "chest dip", templates: templates, observations: observations) == nil)
+        #expect(LiftLoadKind(templateType: "bodyweight_weighted") == .added)
+        #expect(LiftLoadKind(templateType: "bodyweight_assisted") == .assisted)
+        #expect(LiftLoadKind(templateType: "weight_reps") == .load)
+    }
 }

@@ -24,8 +24,8 @@ struct SkillLiftsPresentationTests {
         )
     }
 
-    @Test("Filter counts and row order match the payload order")
-    func filterCountsAndOrder() {
+    @Test("Only logged lifts are listed, in payload order")
+    func onlyLoggedLifts() {
         let payload = SkillLiftsPayload(
             skill: .chest,
             lifts: [
@@ -35,24 +35,44 @@ struct SkillLiftsPresentationTests {
             ],
             tried: 2, total: 3, history: Self.noHistory
         )
-        #expect(SkillLiftsPresentation.rows(payload, filter: .all).map(\.id) == ["bench press", "chest fly", "chest dip"])
-        #expect(SkillLiftsPresentation.rows(payload, filter: .logged).map(\.id) == ["bench press", "chest dip"])
-        #expect(SkillLiftsPresentation.rows(payload, filter: .never).map(\.id) == ["chest fly"])
-        #expect(SkillLiftsPresentation.filterLabel(.all, payload: payload) == "ALL 3")
-        #expect(SkillLiftsPresentation.filterLabel(.logged, payload: payload) == "LOGGED 2")
-        #expect(SkillLiftsPresentation.filterLabel(.never, payload: payload) == "NEVER 1")
+        #expect(SkillLiftsPresentation.rows(payload).map(\.id) == ["bench press", "chest dip"])
+        #expect(SkillLiftsPresentation.loggedLifts(payload).map(\.key) == ["bench press", "chest dip"])
+        #expect(LiftRecordCopy.liftsSummary(payload.tried) == "2 LIFTS")
+        #expect(LiftRecordCopy.liftsSummary(1) == "1 LIFT")
     }
 
-    @Test("A never-tried row has no best text and reads zero")
-    func neverTriedRow() {
-        let payload = SkillLiftsPayload(
-            skill: .chest, lifts: [Self.lift(key: "chest fly", name: "Chest Fly", sessions: 0)],
-            tried: 0, total: 1, history: Self.noHistory
-        )
-        let row = SkillLiftsPresentation.rows(payload, filter: .all).first!
-        #expect(row.bestText == nil)
-        #expect(row.countText == "0")
-        #expect(row.isTried == false)
+    @Test("History reads weight × reps per set, and shows variant marks only when the lift has several")
+    func historyRows() {
+        func set(_ mark: String?, _ kind: LiftLoadKind = .load, kg: Double?, reps: Double?) -> LiftSessionSetPayload {
+            LiftSessionSetPayload(mark: mark, loadKind: kind, weightKilograms: kg, repetitions: reps)
+        }
+        // 14 Sep 2026, 18:00 London.
+        let evening = Date(timeIntervalSince1970: 1_789_405_200)
+        let mixed = LiftSessionsPayload(skill: .biceps, key: "bicep curl", name: "Bicep Curl", sessions: [
+            LiftSessionPayload(workoutID: "w2", endedAt: evening, sets: [
+                set("DB", kg: 12.5, reps: 10), set("DB", kg: 12.5, reps: 9), set("BB", kg: 30, reps: 8),
+            ]),
+            LiftSessionPayload(workoutID: "w1", endedAt: evening.addingTimeInterval(-86_400), sets: [
+                set("DB", kg: nil, reps: 12), set("DB", kg: 0, reps: 12), set("DB", kg: 20, reps: nil),
+            ]),
+        ])
+        let rows = SkillLiftsPresentation.historyRows(mixed)
+        #expect(rows.map(\.id) == ["w2", "w1"])
+        #expect(rows[0].dateText == "14 Sep 2026")
+        #expect(rows[0].groups == [
+            LiftHistoryGroup(mark: "DB", sets: ["12.5 kg × 10", "12.5 kg × 9"]),
+            LiftHistoryGroup(mark: "BB", sets: ["30 kg × 8"]),
+        ])
+        #expect(rows[1].groups == [LiftHistoryGroup(mark: "DB", sets: ["12 reps", "12 reps", "20 kg"])])
+
+        let single = LiftSessionsPayload(skill: .chest, key: "chest dip", name: "Chest Dip", sessions: [
+            LiftSessionPayload(workoutID: "w1", endedAt: evening, sets: [
+                set(nil, .assisted, kg: 20, reps: 8), set(nil, .added, kg: 10, reps: 6),
+            ]),
+        ])
+        #expect(SkillLiftsPresentation.historyRows(single).first?.groups == [
+            LiftHistoryGroup(mark: nil, sets: ["\u{2212}20 kg × 8", "+10 kg × 6"]),
+        ])
     }
 
     @Test("Marks de-duplicate and best text distinguishes loaded from bodyweight")
@@ -72,7 +92,7 @@ struct SkillLiftsPresentationTests {
             ],
             tried: 2, total: 2, history: Self.noHistory
         )
-        let rows = SkillLiftsPresentation.rows(payload, filter: .all)
+        let rows = SkillLiftsPresentation.rows(payload)
         #expect(rows[0].marks == ["BB", "DB"])
         #expect(rows[0].bestText == "best 112.5 kg")
         #expect(rows[0].pictureTemplateIDs == ["BB", "BB2", "DB"])
