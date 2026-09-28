@@ -7660,7 +7660,7 @@
       "id": "sh-lift-history",
       "area": "shell",
       "title": "Session history on each lift",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "A skill's lifts list shows only lifts you have logged; each lift's page lists every session newest first with the weight and reps of each working set.",
       "depends": [
@@ -7668,11 +7668,11 @@
         "sh-skill-records-resync"
       ],
       "evidence": [
+        "PR #230 (722034e5)",
         "Tests/IronroadCoreTests/LiftRecordsTests.swift",
         "design/reviews/2026-09-28-lift-history/drag-curl-history.png"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/exercise-history-ledger-1fe6f7"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-inventory-wording",
