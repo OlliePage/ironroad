@@ -224,6 +224,10 @@ struct PhoneLiftRowContent: View {
             }
         }
         .padding(.vertical, 8)
+        // Both callers wrap this row in a plain-style NavigationLink, which
+        // only hit-tests drawn pixels; without this the empty band between
+        // the name and the count ignored taps (Ollie, 28 Sep 2026).
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
