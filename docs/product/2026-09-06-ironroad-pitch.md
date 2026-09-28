@@ -1,5 +1,9 @@
 # Ironroad
 
+> Scope amendment, 28 September 2026: Ollie removed the aerobic-efficiency card,
+> trend lines and accompanying VO2 max display. References below record the
+> earlier proposal and are superseded by `ironroad-app-spec.md#headline-numbers`.
+
 ## The pitch, for a panel that intends to break it
 
 *Prepared 6 September 2026 from the repository, its design documents, its build history and its working notes. Every number below is taken from a file in the repo or from a recorded test run, and the source is named in Appendix C. Anything marked **proposal** has not been decided by the owner and is offered to the panel to improve or reject.*
