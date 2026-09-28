@@ -61,3 +61,44 @@ enum WatchEquipmentReadValidation {
         }
     }
 }
+
+/// Read-only canonical bag stacks — lamps, fragments, the session table's
+/// ledger-side potions — for the Inventory screen's `WatchBagArt` quantities
+/// (`sh-watch-bag-stack-art`). Requested lazily, exactly like `equipment`
+/// (`WatchWorkoutHub.refreshEquipment`), since only the Inventory tab needs it.
+@MainActor
+final class WatchBagReadModel: ObservableObject {
+    var stacks: [ItemStack] {
+        guard let payload = read.value, let rows = try? BagInventoryProjection.rows(payload) else { return [] }
+        return rows.map(\.stack)
+    }
+    var isLoading: Bool { read.isLoading }
+    var hasLoadedOnce: Bool { read.value != nil }
+    var requestIdentity: ReadRequestIdentity { .current(settings) }
+    private let settings: ConnectionSettings
+    private let read: WatchScopedRead<BagPayload>
+    private var observation: AnyCancellable?
+
+    init(settings: ConnectionSettings, rootURL: URL? = nil,
+         now: @escaping @Sendable () -> Date = Date.init,
+         request: @escaping @Sendable (URL, String) async throws -> BagPayload = {
+             try await SkillsAPIClient(baseURL: $0, readKey: $1).bag()
+         }) {
+        self.settings = settings
+        read = .init(settings: settings,
+            cache: .init(kind: "watch-bag", rootURL: rootURL, validate: { _ = try BagInventoryProjection.rows($0) }),
+            validate: { _ = try BagInventoryProjection.rows($0) }, now: now, request: request)
+        observation = read.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+    }
+
+    /// nil for an item this stack read has never held, which is exactly how
+    /// an item the Watch has no read for at all behaves too — both draw
+    /// without a count, never as a claimed zero.
+    func quantity(for itemID: ItemID) -> Int? {
+        stacks.first { $0.itemID == itemID }?.quantity
+    }
+
+    func refresh() async { await read.refresh() }
+    func cancelRefresh() { read.cancelRefresh() }
+    func configurationDidChange(version: Int? = nil) { read.configurationDidChange(version: version) }
+}

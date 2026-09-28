@@ -1795,7 +1795,8 @@ enum WatchOSRSStyle {
 
     #Preview("Inventory") {
         NavigationStack {
-            WatchInventoryScreen(model: .init(settings: .preview()), skills: .preview(), settings: .preview(), refresh: {})
+            WatchInventoryScreen(model: .init(settings: .preview()), skills: .preview(), settings: .preview(),
+                bag: .init(settings: .preview()), refresh: {})
         }
         .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 10 (46mm)"))
     }

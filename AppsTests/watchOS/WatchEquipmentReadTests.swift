@@ -229,6 +229,106 @@ struct WatchEquipmentReadTests {
     }
 }
 
+/// `WatchBagReadModel` (`sh-watch-bag-stack-art`): the read `WatchBagArt` needs
+/// for a stack's held count. A thin wrapper over the same `WatchScopedRead`
+/// `WatchEquipmentReadModel` uses, so this covers its own validation and the
+/// hub's demand-gated cadence rather than re-proving `WatchScopedRead` itself
+/// (already exercised above).
+@MainActor
+@Suite("Watch bag reads", .serialized)
+struct WatchBagReadTests {
+    @Test("A held stack's quantity resolves after refresh; an item never held resolves to nil, never zero")
+    func quantityResolvesAfterRefresh() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let model = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(stacks: [.init(itemID: "lamp_lesser", quantity: 3)], worn: [], coins: 0) })
+        #expect(!model.hasLoadedOnce)
+        #expect(model.quantity(for: "lamp_lesser") == nil)
+        await model.refresh()
+        #expect(model.hasLoadedOnce)
+        #expect(model.quantity(for: "lamp_lesser") == 3)
+        #expect(model.quantity(for: "lamp_standard") == nil)
+    }
+
+    @Test("A successful bag read survives offline reconstruction")
+    func cacheSurvivesOfflineRelaunch() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let model = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(stacks: [.init(itemID: "fragment_iron_frame", quantity: 2)], worn: [], coins: 0) })
+        await model.refresh()
+        let restored = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in throw SkillsAPIError.transport })
+        #expect(restored.quantity(for: "fragment_iron_frame") == 2)
+        await restored.refresh()
+        #expect(restored.quantity(for: "fragment_iron_frame") == 2)
+    }
+
+    @Test("A malformed bag payload (a duplicated item id) cannot replace the last successful stacks")
+    func malformedPayloadPreservesSavedFacts() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let values = EquipmentBagSequence([
+            .init(stacks: [.init(itemID: "lamp_lesser", quantity: 1)], worn: [], coins: 0),
+            .init(stacks: [.init(itemID: "lamp_lesser", quantity: 1), .init(itemID: "lamp_lesser", quantity: 1)], worn: [], coins: 0)
+        ])
+        let model = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in await values.next() })
+        await model.refresh()
+        #expect(model.quantity(for: "lamp_lesser") == 1)
+        await model.refresh()
+        #expect(model.quantity(for: "lamp_lesser") == 1)
+    }
+
+    @Test("Inventory's bag demand reads through the existing hub and joins equipment's own cadence")
+    func inventoryDemandRefreshesBagAlongsideEquipment() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let equipmentRecorder = EquipmentRequestRecorder()
+        let bagRecorder = EquipmentRequestRecorder()
+        let equipment = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { url, key in await equipmentRecorder.record(url, key); return equipmentFixture(equipped: true) })
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { url, key in await bagRecorder.record(url, key); return .empty })
+        let coordinator = WatchNotificationCoordinator(center: WatchNotificationCenterFake(state: .denied),
+            application: WatchRemoteApplicationFake(), haptics: WatchHapticFake(),
+            installation: .init(platform: .watchos, storage: WatchMemoryInstallationStorage()),
+            environmentProvider: { nil }, appVersion: "test", receiptStorage: .memory())
+        let api = WatchOutcomeAPIFake()
+        coordinator.configure(settings: fixture.settings, clientFactory: { _, _, _ in api }, retryImmediately: false)
+        let payload = SkillsPayload(skills: Skill.allCases.map {
+            .init(skill: $0.rawValue, displayName: $0.displayName, level: 1, earnedXP: 0,
+                  grantedXP: 0, totalXP: 0, xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: 0), progress: 0)
+        }, totalLevel: 15)
+        let page = try APIJSONCoding.decode(WorkoutOutcomeListPayload.self,
+            from: Data(#"{"schemaVersion":1,"items":[],"outcomes":[],"unseenCount":0,"hasMore":false}"#.utf8))
+        let hub = WatchWorkoutHub(settings: fixture.settings, notifications: coordinator,
+            skills: .init(settings: fixture.settings, cache: .skills(rootURL: fixture.root),
+                          request: { _, _ in payload }),
+            history: .init(settings: fixture.settings, cache: .history(rootURL: fixture.root),
+                           request: { _, _ in .init(workouts: []) }),
+            source: .init(settings: fixture.settings, cache: .syncStatus(rootURL: fixture.root),
+                          validate: ReadPayloadValidation.syncStatus,
+                          request: { _, _ in .init(configured: false) }),
+            results: .init(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in page }),
+            equipment: equipment, bag: bag, sleep: { _ in try await Task.sleep(for: .seconds(60)) })
+        hub.setActive(true)
+        defer { hub.setActive(false) }
+        await hub.refresh()
+        #expect(await bagRecorder.values().isEmpty)
+        await hub.refreshEquipment()
+        #expect(await equipmentRecorder.values().count == 1)
+        #expect(await bagRecorder.values().count == 1)
+    }
+}
+
+private actor EquipmentBagSequence {
+    private var values: [BagPayload]
+    init(_ values: [BagPayload]) { self.values = values }
+    func next() -> BagPayload { values.removeFirst() }
+}
+
 @MainActor
 private struct EquipmentReadFixture {
     let settings: ConnectionSettings

@@ -9,6 +9,7 @@ struct SettingsScreen: View {
     private let prayerStore: PrayerAwardStore?
     private let decayPauseStore: PhoneDecayPauseStore?
     private let bodyMassStore: PhoneBodyMassStore?
+    private let bodyMassHealthSyncStore: BodyMassHealthSyncStore?
     private let skillModel: SkillGridViewModel?
     private let syncStatus: PhoneWorkoutSyncStatusViewModel?
     private let refreshWorkoutProgress: () async -> Void
@@ -47,6 +48,7 @@ struct SettingsScreen: View {
         energyStore: RecoveryEnergyStore? = nil,
         notifications: PhoneNotificationCoordinator,
         bodyMassStore: PhoneBodyMassStore? = nil,
+        bodyMassHealthSyncStore: BodyMassHealthSyncStore? = nil,
         skillModel: SkillGridViewModel? = nil,
         syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
         refreshWorkoutProgress: @escaping () async -> Void = {},
@@ -61,6 +63,7 @@ struct SettingsScreen: View {
         self.prayerStore = prayerStore
         self.decayPauseStore = decayPauseStore
         self.bodyMassStore = bodyMassStore
+        self.bodyMassHealthSyncStore = bodyMassHealthSyncStore
         self.skillModel = skillModel
         self.syncStatus = syncStatus
         self.refreshWorkoutProgress = refreshWorkoutProgress
@@ -142,7 +145,8 @@ struct SettingsScreen: View {
                     VStack(spacing: 0) {
                         if let bodyMassStore {
                             settingsLink("Body weight", detail: "Measurements used for your training", icon: "scalemass", id: "body-mass") {
-                                PhoneBodyMassScreen(store: bodyMassStore, refresh: refreshWorkoutProgress)
+                                PhoneBodyMassScreen(store: bodyMassStore, healthSync: bodyMassHealthSyncStore,
+                                                    refresh: refreshWorkoutProgress)
                             }
                             settingsDivider
                         }
