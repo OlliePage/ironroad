@@ -41,7 +41,7 @@ struct SkillLiftsPresentationTests {
         #expect(LiftRecordCopy.liftsSummary(1) == "1 LIFT")
     }
 
-    @Test("History reads weight × reps per set, and shows variant marks only when the lift has several")
+    @Test("History reads weight × reps per set, in the order lifted, with no equipment marks")
     func historyRows() {
         func set(_ mark: String?, _ kind: LiftLoadKind = .load, kg: Double?, reps: Double?) -> LiftSessionSetPayload {
             LiftSessionSetPayload(mark: mark, loadKind: kind, weightKilograms: kg, repetitions: reps)
@@ -59,24 +59,19 @@ struct SkillLiftsPresentationTests {
         let rows = SkillLiftsPresentation.historyRows(mixed)
         #expect(rows.map(\.id) == ["w2", "w1"])
         #expect(rows[0].dateText == "14 Sep 2026")
-        #expect(rows[0].groups == [
-            LiftHistoryGroup(mark: "DB", sets: ["12.5 kg × 10", "12.5 kg × 9"]),
-            LiftHistoryGroup(mark: "BB", sets: ["30 kg × 8"]),
-        ])
-        #expect(rows[1].groups == [LiftHistoryGroup(mark: "DB", sets: ["12 reps", "12 reps", "20 kg"])])
+        #expect(rows[0].sets == ["12.5 kg × 10", "12.5 kg × 9", "30 kg × 8"])
+        #expect(rows[1].sets == ["12 reps", "12 reps", "20 kg"])
 
         let single = LiftSessionsPayload(skill: .chest, key: "chest dip", name: "Chest Dip", sessions: [
             LiftSessionPayload(workoutID: "w1", endedAt: evening, sets: [
                 set(nil, .assisted, kg: 20, reps: 8), set(nil, .added, kg: 10, reps: 6),
             ]),
         ])
-        #expect(SkillLiftsPresentation.historyRows(single).first?.groups == [
-            LiftHistoryGroup(mark: nil, sets: ["\u{2212}20 kg × 8", "+10 kg × 6"]),
-        ])
+        #expect(SkillLiftsPresentation.historyRows(single).first?.sets == ["\u{2212}20 kg × 8", "+10 kg × 6"])
     }
 
-    @Test("Marks de-duplicate and best text distinguishes loaded from bodyweight")
-    func marksAndBestText() {
+    @Test("Best text distinguishes loaded from bodyweight")
+    func bestText() {
         let payload = SkillLiftsPayload(
             skill: .chest,
             lifts: [
@@ -93,7 +88,6 @@ struct SkillLiftsPresentationTests {
             tried: 2, total: 2, history: Self.noHistory
         )
         let rows = SkillLiftsPresentation.rows(payload)
-        #expect(rows[0].marks == ["BB", "DB"])
         #expect(rows[0].bestText == "best 112.5 kg")
         #expect(rows[0].pictureTemplateIDs == ["BB", "BB2", "DB"])
         #expect(rows[1].bestText == "Best: bodyweight")
