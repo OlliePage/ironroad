@@ -5,6 +5,7 @@
       "date": "2026-09-28",
       "label": "Server v20",
       "notes": [
+        "Unfinished lamp spends can be safely checked after restarting, even when no lamps remain.",
         "Add a Skills widget to your iPhone Home Screen, with your character in the large size.",
         "Workout summaries on Watch show which skills earned a muscle-memory boost.",
         "New: achievement diaries in Challenges tick off tasks from your workouts and Apple Health.",
