@@ -7852,15 +7852,17 @@
       "id": "sh-lift-badges-removed",
       "area": "shell",
       "title": "No equipment badges on lifts",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Lift rows in Skills and the Log tab, and each lift's history, no longer show two-letter equipment badges (BB, DB, MC...); Ollie judged they add no value.",
-      "session": "claude/remove-lift-badges — Remove the equipment badges from lift rows and lift history",
       "depends": [
         "sh-lift-history"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Apps/Shared/Orchestration/SkillLiftsPresentation.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/remove-lift-badges"
     },
     {
       "id": "ch-lift-art-batch-3",
