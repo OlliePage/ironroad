@@ -9,6 +9,7 @@ struct PhoneRootScreen: View {
     @ObservedObject var notifications: PhoneNotificationCoordinator
     @ObservedObject private var outcomeInbox: PhoneOutcomeInbox
     @StateObject private var equipmentModel: PhoneEquipmentViewModel
+    @StateObject private var widgetPublisher: PhoneSkillsWidgetPublisher
     @StateObject private var fight: PhoneFightCoordinator
     @StateObject private var journey: PhoneJourneyStore
     @StateObject private var workoutCoordinator: PhoneWorkoutRefreshCoordinator
@@ -19,10 +20,13 @@ struct PhoneRootScreen: View {
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
+    @StateObject private var itemLogStore: PhoneItemLogStore
     @StateObject private var lampSpends = PhoneLampSpendBook()
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     @State private var presentsRandomEvent = false
+    @State private var widgetDefersRandomEvent = false
+    @State private var widgetPresentationRevision = 0
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
     @State private var keyboardVisible = false
@@ -109,24 +113,29 @@ struct PhoneRootScreen: View {
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
+        _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
         _diaries = StateObject(wrappedValue: diaries ?? PhoneDiaryStore(
             settings: settings, healthEnabled: { sharedCardioStore.enabled }
         ))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
+        let sharedEquipment: PhoneEquipmentViewModel
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
-            _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel.preview(
-                equipped: CommandLine.arguments.contains("--ironroad-review-equipped")))
+            sharedEquipment = PhoneEquipmentViewModel.preview(
+                equipped: CommandLine.arguments.contains("--ironroad-review-equipped"))
             _bagStore = StateObject(wrappedValue: PhoneBagStore.preview())
         } else {
-            _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+            sharedEquipment = PhoneEquipmentViewModel(settings: settings)
             _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         }
         #else
-        _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+        sharedEquipment = PhoneEquipmentViewModel(settings: settings)
         _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         #endif
+        _equipmentModel = StateObject(wrappedValue: sharedEquipment)
+        _widgetPublisher = StateObject(wrappedValue: PhoneSkillsWidgetPublisher(
+            settings: settings, skills: viewModel, equipment: sharedEquipment, enabled: runsLiveRefreshes))
         #if DEBUG
             let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
         #else
@@ -358,7 +367,20 @@ struct PhoneRootScreen: View {
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
                    value: outcomeInbox.banner?.id)
+        .task { widgetPublisher.synchronize() }
+        .onOpenURL { url in
+            PhoneSkillsWidgetRoute.open(url, shell: &shell) {
+                fitnessGuideSource = nil
+                outcomeInbox.presentedDetail = nil
+                outcomeInbox.isShowingInbox = false
+                presentsRandomEvent = false
+                announcesRandomEvent = false
+                widgetDefersRandomEvent = true
+                widgetPresentationRevision &+= 1
+            }
+        }
         .onChange(of: shell.openDestination) { old, destination in
+            if destination != .skills { widgetDefersRandomEvent = false }
             if destination == .inventory, runsLiveRefreshes {
                 Task {
                     async let bag: Void = bagStore.refresh()
@@ -387,10 +409,11 @@ struct PhoneRootScreen: View {
                 performStoredAction: routeStoredAction,
                 openAdventureLog: { openDestination(.adventureLog) },
                 openSealedReward: openSealedReward,
+                itemLog: itemLogStore,
                 settings: settings
             )
         }
-        .modifier(PhoneDiscoveryNoticeModifier(settings: settings))
+        .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision))
         .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
             guard runsLiveRefreshes, action.matches(settings) else { return }
             Task {
@@ -487,6 +510,7 @@ struct PhoneRootScreen: View {
             await randomEvents.refresh()
             await bagStore.refresh()
             await petStore.refresh()
+            await itemLogStore.refresh()
             await clueScrolls.refresh()
             if Self.previewsWorld { await journey.refresh() }
         }
@@ -495,6 +519,7 @@ struct PhoneRootScreen: View {
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
             petStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            itemLogStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
             decayPause.setActive(runsLiveRefreshes && scenePhase == .active)
             diaries.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -504,6 +529,7 @@ struct PhoneRootScreen: View {
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
             bagStore.setActive(runsLiveRefreshes && phase == .active)
             petStore.setActive(runsLiveRefreshes && phase == .active)
+            itemLogStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
             decayPause.setActive(runsLiveRefreshes && phase == .active)
             diaries.setActive(runsLiveRefreshes && phase == .active)
@@ -521,6 +547,7 @@ struct PhoneRootScreen: View {
                     await randomEvents.refresh()
                     await bagStore.refresh()
                     await petStore.refresh()
+                    await itemLogStore.refresh()
                     await clueScrolls.refresh()
                     if Self.previewsWorld { await journey.refresh() }
                 }
@@ -615,7 +642,8 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentRandomEvent: Bool {
-        guard runsLiveRefreshes, randomEvents.currentEvent != nil, !presentsRandomEvent else { return false }
+        guard runsLiveRefreshes, randomEvents.currentEvent != nil, !presentsRandomEvent,
+              !widgetDefersRandomEvent else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
@@ -737,6 +765,9 @@ struct PhoneRootScreen: View {
             destination = .quests
         case .viewEquipment:
             destination = .inventory
+        case .viewDiary:
+            // Achievement diaries live on the Challenges tab (nt-diary-notices).
+            destination = .quests
         }
         // A stored destination action opens its panel; tab-button taps keep
         // their existing toggle behavior when that panel is already selected.
@@ -860,7 +891,7 @@ struct PhoneRootScreen: View {
             }
         case .inventory:
             NavigationStack {
-                PhoneBagTabs(pets: petStore) {
+                PhoneBagTabs(pets: petStore, itemLog: itemLogStore) {
                     PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
                         lampSpends: lampSpends, clueScrolls: clueScrolls,
                         isActive: shell.openDestination == .inventory, bagItems: bagStore.items,

@@ -4,7 +4,7 @@ import IronroadCore
 import IronroadServer
 
 enum SQLiteNotificationEventKind: Sendable {
-    case workout, correction, levelUp, decayDigest, visitorArrival, equipmentFound
+    case workout, correction, levelUp, decayDigest, visitorArrival, equipmentFound, diaryTier
     var deliveryTable: String {
         switch self {
         case .workout: "push_delivery"
@@ -13,6 +13,7 @@ enum SQLiteNotificationEventKind: Sendable {
         case .decayDigest: "decay_digest_push_delivery"
         case .visitorArrival: "random_event_push_delivery"
         case .equipmentFound: "equipment_discovery_push_delivery"
+        case .diaryTier: "diary_tier_push_delivery"
         }
     }
     var eventTable: String {
@@ -22,6 +23,7 @@ enum SQLiteNotificationEventKind: Sendable {
         case .visitorArrival: "random_event_arrival_notice"
         case .equipmentFound: "equipment_discovery_notice"
         case .workout, .levelUp: "game_event"
+        case .diaryTier: "diary_tier_notice"
         }
     }
     /// The switch whose opt-out cancels this kind's queued deliveries before
@@ -31,6 +33,11 @@ enum SQLiteNotificationEventKind: Sendable {
         case .decayDigest: "decay_warnings"
         case .visitorArrival: "bonus_events"
         case .equipmentFound: "loot_ready"
+        // `nt-diary-notices` review (PR #240): no diary-specific switch
+        // exists, and the phone is being edited in parallel, so a finished
+        // tier rides the existing level-ups preference — a progress
+        // milestone of the same kind.
+        case .diaryTier: "level_ups"
         case .workout, .correction, .levelUp: nil
         }
     }
@@ -482,16 +489,25 @@ private func loadClaim(
           let owner = try? UserID(row["user_id"] as String) else { throw PushContractError.unavailable }
     let presentation: WorkoutOutcomePresentationPayload
     let levelUpNotification: LevelUpNotificationPreview?
+    let diaryTierNotification: DiaryTierPushPayload?
     if kind == .levelUp {
         guard let notificationID: String = row["notification_id"],
               let stored = try readStoredWorkoutLevelUpNotice(eventID: row["event_id"],
                   notificationID: notificationID, for: owner, from: db) else { throw PushContractError.unavailable }
         (levelUpNotification, presentation) = stored
+        diaryTierNotification = nil
+    } else if kind == .diaryTier {
+        guard let stored = try readStoredDiaryTierNotice(eventID: row["event_id"], for: owner, from: db)
+        else { throw PushContractError.unavailable }
+        presentation = stored.presentation
+        diaryTierNotification = stored.payload
+        levelUpNotification = nil
     } else {
         guard let stored = try readNotificationPresentation(kind: kind, eventID: row["event_id"],
             for: owner, from: db) else { throw PushContractError.unavailable }
         presentation = stored
         levelUpNotification = nil
+        diaryTierNotification = nil
     }
 
     return ClaimedPushDelivery(
@@ -514,6 +530,7 @@ private func loadClaim(
         leaseID: leaseID,
         attempt: row["attempts"],
         levelUpNotification: levelUpNotification,
+        diaryTierNotification: diaryTierNotification,
         intent: intent
     )
 }
@@ -603,5 +620,9 @@ private func readNotificationPresentation(kind: SQLiteNotificationEventKind, eve
     case .decayDigest: return try readStoredDecayDigest(eventID: eventID, for: user, from: db)?.presentation
     case .visitorArrival: return try readStoredVisitorArrival(eventID: eventID, for: user, from: db)
     case .equipmentFound: return try readStoredEquipmentDiscoveryPresentation(eventID: eventID, for: user, from: db)
+    // Handled specially in `loadClaim`, which also needs the `"ironroad"`
+    // custom payload `readStoredDiaryTierNotice` returns alongside the
+    // presentation; never reached in practice.
+    case .diaryTier: throw PushContractError.unavailable
     }
 }

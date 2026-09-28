@@ -41,11 +41,33 @@ public struct FightPreviewPayload: Codable, Sendable, Equatable {
     public let species: Species
     public let character: CombatStatistics
     public let weapon: ItemID?
+    /// What `open` would snapshot into `FightInput.rulesVersion` right now, so
+    /// the card's Flee lock line reads the same rules a real fight would
+    /// (`Flee.locked`/`Flee.unlockLevel`) without opening one to find out.
+    public let rulesVersion: Int
 
-    public init(species: Species, character: CombatStatistics, weapon: ItemID?) {
+    public init(species: Species, character: CombatStatistics, weapon: ItemID?, rulesVersion: Int) {
         self.species = species
         self.character = character
         self.weapon = weapon
+        self.rulesVersion = rulesVersion
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case species, character, weapon, rulesVersion
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        species = try container.decode(Species.self, forKey: .species)
+        character = try container.decode(CombatStatistics.self, forKey: .character)
+        weapon = try container.decodeIfPresent(ItemID.self, forKey: .weapon)
+        // Servers predating v4 omit the version from their seedless preview.
+        // v2 and v3 share the same Flee lock and odds, so v3 displays either
+        // legacy preview correctly. Actual play always uses the ticket's
+        // explicit version; this fallback never chooses a replay's rules.
+        rulesVersion = try container.decodeIfPresent(Int.self, forKey: .rulesVersion)
+            ?? CombatRules.v3.schemaVersion
     }
 }
 

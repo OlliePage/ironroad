@@ -47,14 +47,25 @@ public struct SQLiteDiaryStore: DiaryStore {
     private let source: DiaryCatalogueSource
     private let enabled: Bool
     private let rules: DiaryRules
+    /// `DIARY_PUSH_ENABLED` (`nt-diary-notices`), default off so the push
+    /// ships dark and is switched on at release. Independent of `enabled`
+    /// (`DIARIES_ENABLED`): materialisation only ever runs while diaries are
+    /// enabled at all, but a push additionally needs this flag *and*
+    /// `deliveryCreationEnabled` (the server-wide APNs master switch every
+    /// other notification kind already gates on).
+    private let pushEnabled: Bool
+    private let deliveryCreationEnabled: Bool
 
     public init(database: IronroadDatabase, bodyMass: SQLiteBodyMassProvider, source: DiaryCatalogueSource,
-                enabled: Bool = false, rules: DiaryRules = .default) {
+                enabled: Bool = false, rules: DiaryRules = .default,
+                pushEnabled: Bool = false, deliveryCreationEnabled: Bool = false) {
         self.database = database
         self.bodyMass = bodyMass
         self.source = source
         self.enabled = enabled
         self.rules = rules
+        self.pushEnabled = pushEnabled
+        self.deliveryCreationEnabled = deliveryCreationEnabled
     }
 
     public func diaries(at date: Date, for user: UserID) async throws -> DiariesPayload {
@@ -270,6 +281,38 @@ public struct SQLiteDiaryStore: DiaryStore {
                 taskID: forcedSeenTaskID, evidenceRef: completion.evidenceRef, linkedRefs: completion.linkedRefs,
                 noticedAt: date, seenAt: date
             ), for: user)
+        }
+
+        // `nt-diary-notices`: a tier or whole-diary lock-screen push, never a
+        // single task. The announced-at row is recorded whenever `materialise`
+        // runs at all — which is only while `enabled` (`DIARIES_ENABLED`) is
+        // true — regardless of `pushEnabled`: recording is what makes the
+        // dedupe durable, and it must happen even with push off, or
+        // switching `DIARY_PUSH_ENABLED` on later would find every tier
+        // Ollie has already finished looking "newly complete" and queue a
+        // push for each of them (review, PR #240, blocker). Only the actual
+        // delivery is gated on `pushEnabled` (`enqueueDiaryTierPushes` reads
+        // it internally). Every call site shares this one path (`GET
+        // /diaries`, `POST /diaries/outings`, a strike, a restore, a claim,
+        // and the post-score-commit hook), so a tier's completion is
+        // announced from whichever of them next observes it, exactly once.
+        //
+        // The one-time per-user baseline (re-review, PR #240) runs first,
+        // in this same write: it silently records every tier already
+        // complete the first time this user is ever materialised, so a
+        // deployment that starts with `DIARY_PUSH_ENABLED=true` — never
+        // having been off — cannot flood a real account with its entire
+        // history. After it runs, everything it just backfilled is already
+        // recorded, so the ordinary pass below finds nothing new for it.
+        try baselineDiaryTierPushIfNeeded(standings: standings, catalogue: snapshot.catalogue, at: date, in: db, for: user)
+        let diaryTierCandidates = try newlyCompleteDiaryTiers(standings: standings, catalogue: snapshot.catalogue, in: db, for: user)
+        if !diaryTierCandidates.isEmpty {
+            try enqueueDiaryTierPushes(diaryTierCandidates, diaryComplete: { diary in
+                DiaryTier.allCases.allSatisfy {
+                    DiaryBook.tierIsComplete(diary, $0, standings: standings, catalogue: snapshot.catalogue)
+                }
+            }, catalogue: snapshot.catalogue, pushEnabled: pushEnabled, deliveryCreationEnabled: deliveryCreationEnabled,
+                at: date, in: db, for: user)
         }
 
         let refreshedStates = try readNoticeStates(in: db, for: user)
