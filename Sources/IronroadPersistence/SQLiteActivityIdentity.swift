@@ -233,11 +233,17 @@ func answerActivityQuestion(
     let causeKey = "answer:\(recordID)"
     let expectedCause: ActivityRevisionCause = answer == .same ? .confirmedSame : .separated
     if let existing = try Row.fetchOne(db, sql: """
-        SELECT activity_id, cause FROM activity_revision WHERE user_id = ? AND cause_key = ?
+        SELECT activity_id, cause, related_activity_id FROM activity_revision WHERE user_id = ? AND cause_key = ?
         """, arguments: [user.rawValue, causeKey]) {
         guard (existing["cause"] as String) == expectedCause.rawValue else { return .conflict }
         let activityID: String = existing["activity_id"]
-        return .duplicate(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer, activityIDs: [activityID], duplicate: true))
+        // Review finding 10 (PR #187, 28 Sep 2026): a repeated Separate
+        // answer must return the same two-id shape as the first answer
+        // (`ActivityAnswerReceiptPayload`'s own doc comment), not just the
+        // revision row's own activity.
+        let relatedActivityID: String? = existing["related_activity_id"]
+        let activityIDs = relatedActivityID.map { [$0, activityID] } ?? [activityID]
+        return .duplicate(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer, activityIDs: activityIDs, duplicate: true))
     }
     guard let recordRow = try Row.fetchOne(db, sql: """
         SELECT activity_id, link_state, rules_version FROM activity_record WHERE user_id = ? AND record_id = ?
@@ -301,7 +307,8 @@ func answerActivityQuestion(
             UPDATE activity_record SET activity_id = ?, link_state = 'separated' WHERE user_id = ? AND record_id = ?
             """, arguments: [newActivityID, user.rawValue, recordID])
         try insertActivityRevision(activityID: newActivityID, revision: 1, cause: .separated, causeKey: causeKey,
-                                  scoredRecordID: recordID, score: score, recordedAt: answeredAt, in: db, for: user)
+                                  scoredRecordID: recordID, score: score, recordedAt: answeredAt,
+                                  relatedActivityID: pendingActivityID, in: db, for: user)
         if failpoint == .afterRevisionRow { throw ActivityRevisionFailpointError.injected }
         try performReplay(anchor: record.occurredAt, reason: .activityRevision, now: answeredAt, in: db, for: user,
                           bodyMassResolver: bodyMassResolver)

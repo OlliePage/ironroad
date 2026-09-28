@@ -138,15 +138,23 @@ func insertActivityRecord(_ record: ActivityRecord, activityID: String, rulesVer
 
 func insertActivityRevision(activityID: String, revision: Int, cause: ActivityRevisionCause, causeKey: String,
                             scoredRecordID: String, score: ActivityScore, recordedAt: Date,
+                            // Review finding 10 (PR #187, 28 Sep 2026): the
+                            // original pending activity a Separate answer
+                            // left behind, captured here because
+                            // `activity_record.activity_id` is overwritten
+                            // to point at the new activity and cannot be
+                            // read back on a retried answer. Nil for every
+                            // other cause.
+                            relatedActivityID: String? = nil,
                             in db: Database, for user: UserID) throws {
     let sorted = score.skillShares.filter { $0.value > 0 }
         .sorted { $0.key.rawValue < $1.key.rawValue }
         .map { "\"\($0.key.rawValue)\":\($0.value)" }.joined(separator: ",")
     try db.execute(sql: """
         INSERT INTO activity_revision (user_id, activity_id, revision, cause, cause_key, scored_record_id,
-            method, base_xp_json, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            method, base_xp_json, recorded_at, related_activity_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, arguments: [user.rawValue, activityID, revision, cause.rawValue, causeKey, scoredRecordID,
-                         score.method.rawValue, "{\(sorted)}", recordedAt.timeIntervalSince1970])
+                         score.method.rawValue, "{\(sorted)}", recordedAt.timeIntervalSince1970, relatedActivityID])
 }
 
 func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAwardEntry] {

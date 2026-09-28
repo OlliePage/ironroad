@@ -2305,6 +2305,19 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v62-diaries") { db in
             try migrateDiaries(in: db)
         }
+
+        // Review finding 10 (PR #187, 28 Sep 2026), fixed in stage 5: a
+        // repeated Separate answer must return the same two-id
+        // `activityIDs` shape (`ActivityAnswerReceiptPayload`'s own doc
+        // comment) as the first answer. The original pending activity's id
+        // is overwritten out of `activity_record.activity_id` by the first
+        // Separate answer, so it has to be captured somewhere immutable —
+        // the revision row itself. Additive column, no CHECK, nil for every
+        // cause but `separated` (`MigrationPortabilityTests` pattern, as v61
+        // above).
+        migrator.registerMigration("v63-activity-revision-related-id") { db in
+            try db.execute(sql: "ALTER TABLE activity_revision ADD COLUMN related_activity_id TEXT")
+        }
         return migrator
     }
 }
