@@ -110,6 +110,9 @@ struct RoadwardenProof<Shell: View>: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { controls }
             .environment(\.dynamicTypeSize, configuration.largestText ? .accessibility5 : systemTextSize)
             .preferredColorScheme(.dark)
+            // Without a container boundary SwiftUI copies this identifier onto
+            // every child, replacing the review buttons' own identifiers.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("roadwarden.proof.\(state.beat.rawValue)")
     }
 
