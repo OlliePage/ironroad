@@ -128,6 +128,79 @@ struct ActivityReceiptTests {
             summary.totalXP == workoutDetail.totalXP + creditedTotal,
             "the Adventure Log list row must include what a Hevy-held activity credited it, not just the workout's own raw XP"
         )
+        // Review fix (finding 2, PR #228, 28 Sep 2026): the activity's own
+        // synthetic id must never also list — its XP is already folded into
+        // "w" above, and it double-counts if both rows show.
+        #expect(
+            summaries.first(where: { $0.id == "activity-hevy-w-4" }) == nil,
+            "a Hevy-held activity's own row must not list separately from its parent Hevy workout: \(summaries.map(\.id))"
+        )
+    }
+
+    /// Review fix (finding 2, PR #228, 28 Sep 2026): the probe that found
+    /// the Adventure Log listing every Hevy-held activity twice (once as
+    /// its own `activity-hevy-…` row, once folded into its parent Hevy
+    /// workout) — list rows summed to 8256.0 against 6827.6 in skill
+    /// totals. Covers all three shapes finding 9 named: a Hevy-founded
+    /// activity with no Health record, one founded by Health then linked
+    /// by Hevy (a `linked`, not `founding`, Hevy record — the other id
+    /// pattern `activityHasAHevyRecord` must also catch), and a Health-only
+    /// activity with no Hevy record at all, which must still list once.
+    @Test func listXPSumMatchesSkillTotalsAcrossHevyHealthAndMixedActivities() async throws {
+        let database = try IronroadDatabase.inMemory()
+        // `hevyRow` always names its own workout "w" (`sourceWorkoutID:
+        // "w"` is fixed in the fixture), so both Hevy-touching activities
+        // below share one parent workout, at different exercise indices —
+        // the same shape as the reviewer's own "Rowing"/"Assault Bike"
+        // probe, two activities under one Hevy session.
+        try seedHevyWorkout("w", database)
+
+        // Every activity below gets its own type, so none can accidentally
+        // cross-match another below (`hevyRow`'s window is fixed to
+        // `[t0, t0 + 5400]` regardless of index, so two same-typed Hevy
+        // rows would otherwise be indistinguishable match candidates).
+
+        // Hevy-founded, single source (walking): settles only once its
+        // window passes.
+        try arrive(hevyRow(1, activity: .walking), database)
+
+        // Founded by Health, then linked by a Hevy record (rowing) —
+        // completes immediately (both sources), and its Hevy record's
+        // link_state is "linked", not "founding": the other id pattern the
+        // exclusion must also catch.
+        try arrive(healthRow("health-mixed", activity: .rowing, sourceWorkoutID: "health-mixed"), database)
+        try arrive(hevyRow(2, activity: .rowing), database)
+
+        // Health-only (cycling): no Hevy record ever touches it.
+        try arrive(healthRow("health-only", activity: .cycling, sourceWorkoutID: "health-only"), database)
+
+        // The single-source Hevy-founded activity needs its deadline to
+        // pass before it settles and earns an xp_award row at all
+        // (`resolveActivity`'s isComplete requires both sources).
+        _ = try await database.writer.write { db in
+            try settleDueActivities(now: t0.addingTimeInterval(90_000),
+                                    rules: .init(clueScrollRules: .default, randomEventsEnabled: false, randomEventRules: .default),
+                                    finalizer: SQLiteWorkoutOutcomeFinalizer(content: EnglishWorkoutOutcomeContentV1(), deliveryCreationEnabled: false),
+                                    bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+        }
+
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        let summaries = try await store.recentWorkouts(limit: 20, for: .owner)
+
+        let hevyHeldRows = summaries.filter { $0.id.hasPrefix("activity-hevy-") || $0.id.hasPrefix("activity-health-mixed") }
+        #expect(hevyHeldRows.isEmpty,
+            "no Hevy-held activity's own row may list — its receipt sits inside its parent Hevy workout: \(summaries.map(\.id))")
+        #expect(summaries.contains { $0.id == "activity-health-only" },
+            "a genuinely Health-only activity must still list once: \(summaries.map(\.id))")
+
+        let listTotal = summaries.reduce(0) { $0 + $1.totalXP }
+        let skillTotals = try await database.writer.read { db in try readTotals(in: db, for: .owner) }
+        let skillSum = skillTotals.reduce(0) { $0 + $1.earned + $1.granted + $1.muscleMemory - $1.decayed }
+        // Two different summation orders over the same floating-point
+        // terms can differ in the last bit or two; the list and the
+        // ledger must agree to XP precision, not to the bit.
+        #expect(abs(listTotal - skillSum) < 1e-6,
+            "the Adventure Log list's XP sum must equal the skill ledger's own totals, never double-counted: list \(listTotal), skills \(skillSum)")
     }
 
     @Test func healthOnlyActivityHasItsOwnReceipt() async throws {

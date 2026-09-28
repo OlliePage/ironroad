@@ -136,13 +136,22 @@ struct SQLiteActivityAwardTests {
         }
     }
 
-    @Test func workoutListShowsTheActivityWithItsTitleAndNoExercises() async throws {
+    /// Review fix (finding 2, PR #228, 28 Sep 2026): a Hevy-founded
+    /// activity's own synthetic id used to list on its own row too — the
+    /// double-listing the review caught (list rows summing 8256.0 against
+    /// 6827.6 in skill totals). Its receipt belongs inside its parent Hevy
+    /// workout's own row instead (owner decision 6), so the list must never
+    /// show this id at all. This fixture never seeds "w"'s own `xp_award`
+    /// row (`Self.found` only writes the activity's), so the list comes
+    /// back empty here; a real Hevy workout always carries its own award,
+    /// which is what `ActivityReceiptTests.hevyWorkoutListTotalIncludesItsActivityCredit`
+    /// covers with "w" seeded.
+    @Test func aHevyFoundedActivityNeverListsItsOwnRow() async throws {
         let database = try IronroadDatabase.inMemory()
         _ = try Self.found(Self.row(), in: database)
         let store = SQLiteWorkoutHistoryStore(database: database)
         let recent = try await store.recentWorkouts(limit: 10, for: .owner)
-        let item = try #require(recent.first { $0.id == "activity-hevy-w-4" })
-        #expect(item.title == "Rowing")
+        #expect(!recent.contains { $0.id == "activity-hevy-w-4" })
         let detail = try #require(try await store.workout(id: "activity-hevy-w-4", for: .owner))
         #expect(detail.exercises.isEmpty)
     }
