@@ -29,21 +29,26 @@ struct State {
 
 inline State state(float progress) {
     const float p = clampUnit(progress);
-    const float gather = smooth(0.0f, 0.84f, p);
-    return {1.0f - 0.86f * gather, -0.16f * smooth(0.82f, 1.0f, p),
+    const float gather = smooth(0.0f, 0.88f, p);
+    return {1.0f - 0.78f * gather, -0.24f * smooth(0.85f, 1.0f, p),
             gather, 0.84f * gather};
 }
 
 inline float projected(float u, float amplitude) {
-    const float frequency = 2.0f * 3.14159265358979323846f * 7.0f;
+    const float broadFrequency = 2.0f * 3.14159265358979323846f * 2.0f;
+    const float gatheredFrequency = broadFrequency * 2.0f;
+    const float broadAmplitude = 0.25f * (1.0f - clampUnit(amplitude / 0.84f));
 #if defined(__METAL_VERSION__)
-    const float wave = metal::sin(frequency * u);
+    const float broad = metal::sin(broadFrequency * u);
+    const float gathered = metal::sin(gatheredFrequency * u);
 #else
-    const float wave = std::sin(frequency * u);
+    const float broad = std::sin(broadFrequency * u);
+    const float gathered = std::sin(gatheredFrequency * u);
 #endif
-    // Its derivative stays positive for the supported amplitude (0...0.84),
-    // so inverse sampling remains continuous even in the gathered bundle.
-    return u + amplitude * wave / frequency;
+    // Two broad resting waves become four deeper gathered folds. The summed
+    // amplitudes stay below 1, so the material projection never folds backward.
+    return u + broadAmplitude * broad / broadFrequency
+             + amplitude * gathered / gatheredFrequency;
 }
 
 inline float inverse(float target, float amplitude) {

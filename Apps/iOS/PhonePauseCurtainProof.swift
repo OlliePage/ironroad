@@ -99,7 +99,7 @@ struct PhonePauseCurtainProof: View {
                     setClosed(false)
                     try await Task.sleep(for: .milliseconds(650))
                     setClosed(true)
-                    try await Task.sleep(for: .seconds(2.3))
+                    try await Task.sleep(for: .seconds(2.8))
                     reversalComplete = true
                 } catch { }
                 return

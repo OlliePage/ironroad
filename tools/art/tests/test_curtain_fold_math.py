@@ -29,12 +29,14 @@ int main(int argc, char **argv) {
     if (check == "closed") {
         const State s = state(0);
         if (!require(near(s.width, 1) && near(s.offset, 0) &&
-                     near(s.gather, 0) && near(s.amplitude, 0), "Closed state is not flat")) return 1;
+                     near(s.gather, 0) && near(s.amplitude, 0), "Closed state does not cover the opening")) return 1;
         for (int i = 0; i <= 200; ++i) {
             const float u = i / 200.0f;
-            if (!require(near(projected(u, s.amplitude), u) &&
-                         near(sourceCoordinate(u, s), u), "Closed cloth moves its material")) return 1;
+            const float x = projected(u, s.amplitude);
+            if (!require(near(sourceCoordinate(x, s), u), "Closed fold loses its material coordinates")) return 1;
         }
+        if (!require(std::abs(projected(0.125f, s.amplitude) - 0.125f) > 0.01f,
+                     "Closed cloth has no broad fold projection")) return 1;
     } else if (check == "monotonic") {
         for (int p = 0; p <= 100; ++p) {
             const State s = state(p / 100.0f);
@@ -53,10 +55,10 @@ int main(int argc, char **argv) {
                      "Open bundle remains inside the viewport")) return 1;
     } else if (check == "nonuniform") {
         const State s = state(0.7f);
-        const float step = 1.0f / 28.0f;
+        const float step = 1.0f / 16.0f;
         const float first = projected(step, s.amplitude) - projected(0, s.amplitude);
         const float second = projected(2 * step, s.amplitude) - projected(step, s.amplitude);
-        if (!require(first > second * 2, "Gathered material is uniformly compressed")) return 1;
+        if (!require(first > second * 2, "Gathered folds are too narrow or uniformly compressed")) return 1;
     } else if (check == "roundtrip") {
         for (int p = 0; p <= 100; ++p) {
             const State s = state(p / 100.0f);
@@ -110,7 +112,7 @@ class CurtainFoldMathTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_closed_cloth_is_flat_identity(self):
+    def test_closed_cloth_has_broad_folds_and_full_coverage(self):
         self.check_projection("closed")
 
     def test_projection_is_monotonic_at_every_progress(self):

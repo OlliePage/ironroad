@@ -1,14 +1,14 @@
 # Pause curtain prototype — 28 September 2026
 
-Status: artwork and animation are **unapproved**, prepared for owner review in an isolated branch. Nothing merged, deployed or installed on a physical phone.
+Status: the **celestial tapestry pattern is owner-selected**. Its native rendition and revised animation remain under review in an isolated branch. Nothing merged, deployed or installed on a physical phone.
 
 Ollie commissioned a working curtain and explicitly clarified that the artwork must be seen working before approval. AD-037 records a proposed candidate, not appearance acceptance.
 
 Ollie reviewed the first native video: the movement was liked, but the notice was too large and wordy, and the two leaves needed a visible natural parting. The revision reduces the notice to a small tag with a local day/month and adds distinct, slightly uneven inner edges. Final appearance acceptance remains pending.
 
-The current v4 motion study uses a flat 1024 × 1536 midnight-blue pinprick texture, with a different half mapped onto each curtain leaf. This is a provisional material for demonstrating motion; Ollie has not selected a star treatment. The previous burgundy source and all eight star concepts remain archived. Native linen-tag text and controls remain independent of the artwork.
+The current v5 uses the owner-selected B-v2 celestial tapestry direction: gold compass stars, dotted celestial paths and a navy woven texture. A material rendition extracted from the selected concept completes the pattern under the notice and removes UI. Exact selected reference, owner quote, source attachment, prompt and hashes are retained. This selects the pattern direction, not an automatic acceptance of the derived material or animation.
 
-The Metal renderer projects the flat material into increasingly narrow folds rather than uniformly scaling a pleated photograph. Stars stay bound to the material coordinates; fold lighting deepens during gathering. A 14% gathered bundle slips beyond the outer edge near the end. Opening takes 2.15 seconds and closing 1.90 seconds, with a 60 ms stagger. The 236 pt tag, short local date and uneven narrow centre gap remain. There is no idle animation; Reduce Motion, backgrounding and Low Power settle directly. This is an illustrated material projection, not a physical cloth solver.
+The renderer gives each closed leaf two broad resting folds, with nonuniform material projection and asymmetric shoulder/valley lighting. These deepen into four gathered folds, with a wider 22% bundle retained before clearing the edge. Opening takes 2.60 seconds and closing 2.35 seconds, staggered by 60 ms. Material orientation is preserved across the centre seam. The small linen tag, short local date, narrow natural gap and native controls remain. There is no idle animation; Reduce Motion, backgrounding and Low Power settle directly. This is an illustrated material projection, not a physical cloth solver.
 
 The integration responds only to confirmed pause/resume mutations. Cached, foreground and account-restored states settle without replay. Expiry uses remaining allowance and the UTC year boundary. Last-known data is labelled unconfirmed. Failed Resume retains the last-known closed presentation without claiming the server accepted it. Workouts and rewards continue; only skill decay pauses.
 
@@ -32,8 +32,8 @@ CoreSimulator refused an external device set with NSCocoaErrorDomain 513 / NSPOS
 
 ## Final evidence
 
-- Preview: `/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/curtain-preview-v4.mp4`
-- Original native capture and SHA-256 receipt: `curtain-motion-v4.mp4`, `capture-receipt-v4.json` in the same archive. The first candidate is preserved separately.
+- Preview: `/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/curtain-preview-v5.mp4`
+- Original native capture and SHA-256 receipt: `curtain-motion-v5.mp4`, `capture-receipt-v5.json` in the same archive. The first candidate is preserved separately.
 - Focused native result: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pause-curtains-20260928/pause-tests-postmerge.xcresult`.
 - Art pipeline passes. Xcode project regeneration reproduced byte-for-byte; its 5 script tests pass. Release JSON dates and note lengths pass.
 - Build output 1.70 GiB; own initial package fetch/cache about 378 MiB combined; screenshots and original recording about45MiB. Exact pinned dependencies reused from the existing external `ironroad-spm-packages` cache. Internal free space remains219GiB. Detailed ownership/retention in the adjacent scratch storage receipt.
@@ -55,3 +55,12 @@ For the v3 fixture correction, the native build and all 3 curtain UI checks pass
 - Native recording inspected across opening, gathering, closed and reopened frames. Independent integration review found no blockers. Shader sampling is bounded to each leaf, with alpha preserved at the animated edge.
 - The inverse projection uses 12 bounded steps per visible pixel. Physical-device frame pacing, thermal cost, VoiceOver and owner appearance/motion acceptance remain unverified. No claim of physical-device qualification is made.
 - V4 media and SHA-256 capture receipt live in the existing external archive. Original generated material and exact prompt are retained there, with `night-flat-study.provenance.json` recording provisional status in the repository.
+
+## V5 selected celestial tapestry verification
+
+- Owner selected B-v2 in an attached screenshot, rejecting the pinprick study as too flat with insufficiently visible folds. Selection, exact reference hash and original screenshot are retained with `celestial-tapestry.provenance.json`.
+- Closed material now projects into two broad waves per leaf rather than a flat identity. Four wider gathered folds retain a 22% bundle before withdrawing. Six tests pass against the shared shader header; the new closed-fold requirement failed on v4 first (`celestial-fold-red.log`), then passed (`celestial-fold-green.log`).
+- Native build and all 4 interaction tests passed in `pause-tests-celestial.xcresult`, covering reversal, tap shielding, restored world taps, navigation and reduced motion with large text. Final lighting-only refinement was rebuilt and recaptured; interaction code stayed unchanged.
+- Independent source review found no blockers. Visual review identified even shading in the first pass; the final rendition adds a narrow asymmetric shoulder beside each valley. Native closed and transitional frames were inspected against the selected reference; final owner motion review is still required.
+- Art validation, whitespace checks and reproducible project generation (including its 5 tests) pass. Physical-device frame time and VoiceOver remain pending. The projection now uses two sine terms per inverse step; simulator correctness is not device performance qualification.
+- Final v5 recording and closed capture are retained in the external archive with `capture-receipt-v5.json`. The first native celestial lighting pass remains in task scratch as `captures/celestial-first-pass.mp4` for comparison. No live pause mutation or deployment occurred.

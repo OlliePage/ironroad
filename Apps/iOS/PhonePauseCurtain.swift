@@ -205,8 +205,8 @@ struct PhonePauseCurtain: View {
         // has its own identity rather than appearing already at the destination.
         do { try await Task.sleep(for: .milliseconds(20)) }
         catch { return }
-        let duration = next.isClosed ? 1.90 : 2.15
-        let glide = Animation.timingCurve(0.42, 0, 0.30, 1, duration: duration)
+        let duration = next.isClosed ? 2.35 : 2.60
+        let glide = Animation.timingCurve(0.28, 0.04, 0.58, 1, duration: duration)
         if !next.isClosed {
             withAnimation(.easeOut(duration: 0.14)) { tagOpacity = 0 }
         }
@@ -215,7 +215,7 @@ struct PhonePauseCurtain: View {
             try await Task.sleep(for: .milliseconds(60))
             withAnimation(glide) { trailingProgress = next.isClosed ? 0 : 1 }
             if next.isClosed {
-                try await Task.sleep(for: .milliseconds(1_580))
+                try await Task.sleep(for: .seconds(duration - 0.32))
                 withAnimation(.easeOut(duration: 0.32)) { tagOpacity = 1 }
                 try await Task.sleep(for: .milliseconds(320))
             } else {
@@ -243,12 +243,15 @@ private struct VelvetPanel: View, Animatable {
     var body: some View {
         GeometryReader { geometry in
             // Each leaf uses a different half of the same flat material source.
-            Image("PauseCurtainNightStudy")
+            Image("PauseCurtainCelestial")
                 .resizable()
                 .frame(width: geometry.size.width * 2, height: geometry.size.height)
                 .offset(x: -geometry.size.width * textureHalf)
                 .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
                 .clipped()
+                // Undo the outer leaf mirror for the material only, keeping
+                // the selected celestial pattern continuous across the seam.
+                .scaleEffect(x: textureHalf == 1 ? -1 : 1, y: 1)
                 .layerEffect(
                     ShaderLibrary.pauseCurtainFold(
                         .float2(geometry.size), .float(Float(progress)),

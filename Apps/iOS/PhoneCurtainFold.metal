@@ -24,12 +24,19 @@ using namespace metal;
     float u = curtain_fold::sourceCoordinate(position.x / size.x, fold);
     half4 colour = layer.sample(float2(u * size.x, position.y));
 
-    // Broad, faint waves when extended; deeper, closely packed valleys only
+    // Broad, clearly lit drapery when extended; deeper, gathered valleys only
     // appear as the same material folds. Lighting never alters the alpha.
-    float broad = 0.97 + 0.075 * cos(4.0 * pi * u + 0.18 * sin(y * pi));
-    float phase = 14.0 * pi * u;
+    float restingPhase = 4.0 * pi * u;
+    float restingFace = 0.5 + 0.5 * cos(restingPhase);
+    // A narrow off-centre shoulder catches the light next to each valley,
+    // rather than reading as evenly painted vertical bands.
+    float shoulder = pow(0.5 + 0.5 * cos(restingPhase - 0.72), 12.0);
+    float valley = pow(1.0 - restingFace, 8.0);
+    float broad = 0.40 + 0.70 * pow(restingFace, 0.9)
+                + 0.65 * shoulder - 0.09 * valley;
+    float phase = 8.0 * pi * u;
     float face = 0.5 + 0.5 * cos(phase);
-    float gatheredLight = 0.35 + 0.94 * pow(face, 0.65);
+    float gatheredLight = 0.24 + 1.16 * pow(face, 0.65);
     float light = mix(broad, gatheredLight, fold.gather);
     colour.rgb *= half(light);
     return colour * half(coverage);
