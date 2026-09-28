@@ -27,23 +27,37 @@ public enum LiftRecords {
         // name, then never-tried lifts by name.
         let tried = lifts.filter { $0.sessions > 0 }.sorted { lhs, rhs in
             if lhs.sessions != rhs.sessions { return lhs.sessions > rhs.sessions }
-            return lhs.name < rhs.name
+            return (lhs.name, lhs.key) < (rhs.name, rhs.key)
         }
-        let neverTried = lifts.filter { $0.sessions == 0 }.sorted { $0.name < $1.name }
+        let neverTried = lifts.filter { $0.sessions == 0 }.sorted { ($0.name, $0.key) < ($1.name, $1.key) }
         let ordered = tried + neverTried
         return SkillLiftsPayload(skill: skill, lifts: ordered, tried: tried.count, total: ordered.count, history: history)
     }
 
     /// One lift's sessions, newest first, each with its working sets in the
     /// order lifted. Nil when `skill` has no lift keyed `key`. Built from the
-    /// same grouping as `skillLifts`, so the history always holds exactly
-    /// the sessions the lift's count says it does.
+    /// same grouping as `skillLifts` for fresh keys. A saved legacy key whose
+    /// former group was split retains its original combined session history.
     public static func liftSessions(
         skill: Skill,
         key: String,
         templates: [LiftTemplate],
         observations: [LiftObservation]
     ) -> LiftSessionsPayload? {
+        if CanonicalLiftMovements.isSplitLegacyKey(key) {
+            // Reconstruct the previous projection before aggregation, using
+            // captured titles so a later rename cannot erase a saved link.
+            // The existing fold deduplicates shared workouts and retains set
+            // order across variants; merging finished group payloads would not.
+            let legacyTemplates = templates.map { template in
+                let captured = template.isCustom ? nil : CanonicalLiftMovements.entry(for: template.id)
+                return LiftTemplate(id: template.id, title: captured?.capturedTitle ?? template.title,
+                                    type: template.type, skill: template.skill, isCustom: template.isCustom)
+            }
+            return LiftAggregation(templates: legacyTemplates, observations: observations,
+                epleyRepetitionDivisor: LiftingXP.Constants.default.epleyRepetitionDivisor,
+                useCanonicalMovements: false).sessionsPayload(skill: skill, key: key)
+        }
         let aggregation = LiftAggregation(
             templates: templates,
             observations: observations,
@@ -109,6 +123,7 @@ private struct LiftAggregation {
         let skill: Skill
         let name: String
         let variants: [Variant]
+        let legacyKeys: Set<String>
         var sessions: [Session] = []
         var workingSets = 0
         var bestEstimatedOneRepMaxKilograms: Double?
@@ -124,13 +139,16 @@ private struct LiftAggregation {
     /// in that workout, for ordering a workout's count lines.
     private let exerciseIndexByLiftWorkout: [String: [String: Int]]
 
-    init(templates: [LiftTemplate], observations: [LiftObservation], epleyRepetitionDivisor: Double) {
+    init(templates: [LiftTemplate], observations: [LiftObservation], epleyRepetitionDivisor: Double,
+         useCanonicalMovements: Bool = true) {
         struct Mapped {
             let liftKey: String
             let skill: Skill
             let mark: String?
             let name: String
             let templateType: String?
+            let publicKey: String
+            let isCanonical: Bool
         }
 
         struct OrderedSet {
@@ -142,18 +160,88 @@ private struct LiftAggregation {
         var mapping: [String: Mapped] = [:]
         var templatesByLift: [String: [LiftTemplate]] = [:]
 
+        // Alias matching is only a compatibility bridge for the title-based
+        // fallback. Captured built-ins always use their ID, even when renamed.
+        // Keep custom same-title records with the group they counted beside
+        // before this catalogue, provided that old title names only one group.
+        var canonicalByAlias: [String: Set<String>] = [:]
+        var canonicalMovements: [String: LiftMovement] = [:]
+        for template in templates where useCanonicalMovements && !template.isCustom {
+            guard let skill = template.skill, Skill.lifting.contains(skill),
+                  let entry = CanonicalLiftMovements.entry(for: template.id) else { continue }
+            let liftKey = "canonical|\(skill.rawValue)|\(entry.movement.key)"
+            canonicalMovements[liftKey] = entry.movement
+            canonicalByAlias["\(skill.rawValue)|\(entry.legacyKey)", default: []].insert(liftKey)
+        }
+        var aliasesByLift: [String: Set<String>] = [:]
         for template in templates {
             guard let skill = template.skill, Skill.lifting.contains(skill) else { continue }
-            let movement = LiftMovement.parse(title: template.title, templateType: template.type)
-            let liftKey = "\(skill.rawValue)|\(movement.key)"
+            let fallback = LiftMovement.parse(title: template.title, templateType: template.type)
+            let entry = !useCanonicalMovements || template.isCustom ? nil : CanonicalLiftMovements.entry(for: template.id)
+            var movement = entry?.movement ?? fallback
+            var isCanonical = entry != nil
+            if entry == nil, let candidates = canonicalByAlias["\(skill.rawValue)|\(fallback.key)"],
+               candidates.count == 1, let candidate = candidates.first,
+               let canonical = canonicalMovements[candidate] {
+                movement = LiftMovement(name: canonical.name, key: canonical.key, mark: fallback.mark)
+                isCanonical = true
+            }
+            let identityKind = isCanonical ? "canonical" : "fallback"
+            let liftKey = "\(identityKind)|\(skill.rawValue)|\(movement.key)"
             mapping[template.id] = Mapped(
-                liftKey: liftKey, skill: skill, mark: movement.mark, name: movement.name, templateType: template.type
+                liftKey: liftKey, skill: skill, mark: movement.mark, name: movement.name,
+                templateType: template.type,
+                publicKey: isCanonical ? CanonicalLiftMovements.publicKey(forMovementID: movement.key) : movement.key,
+                isCanonical: isCanonical
             )
+            aliasesByLift[liftKey, default: []].insert(fallback.key)
+            if let entry { aliasesByLift[liftKey, default: []].insert(entry.legacyKey) }
             templatesByLift[liftKey, default: []].append(template)
         }
 
-        // Seed every lift with at least one template of the skill, so
-        // never-tried lifts are still listed (rule 7).
+        // Canonical and fallback identities are separate even when their
+        // strings coincide. Allocate wire keys independently of template ID
+        // order, preserving old title links where possible and never letting
+        // a fresh fallback row enter the split-legacy projection by accident.
+        var mappedByLift: [String: Mapped] = [:]
+        for mapped in mapping.values { mappedByLift[mapped.liftKey] = mapped }
+        var aliasOwners: [String: Set<String>] = [:]
+        for (liftKey, aliases) in aliasesByLift {
+            guard let mapped = mappedByLift[liftKey] else { continue }
+            for alias in aliases {
+                aliasOwners["\(mapped.skill.rawValue)|\(alias)", default: []].insert(liftKey)
+            }
+        }
+        var publicKeysByLift: [String: String] = [:]
+        var usedPublicKeys = Set<String>()
+        for liftKey in mappedByLift.keys.sorted() where mappedByLift[liftKey]!.isCanonical {
+            let mapped = mappedByLift[liftKey]!
+            var key = mapped.publicKey
+            // A custom title may itself equal a canonical slug or a reserved
+            // prefix. Do not shadow its pre-existing saved title link either.
+            while !(aliasOwners["\(mapped.skill.rawValue)|\(key)"] ?? []).subtracting([liftKey]).isEmpty
+                    || usedPublicKeys.contains("\(mapped.skill.rawValue)|\(key)") {
+                key = "movement:\(key)"
+            }
+            publicKeysByLift[liftKey] = key
+            usedPublicKeys.insert("\(mapped.skill.rawValue)|\(key)")
+        }
+        for liftKey in mappedByLift.keys.sorted() where !mappedByLift[liftKey]!.isCanonical {
+            let mapped = mappedByLift[liftKey]!
+            var key = mapped.publicKey
+            if useCanonicalMovements && (CanonicalLiftMovements.isSplitLegacyKey(key)
+                    || usedPublicKeys.contains("\(mapped.skill.rawValue)|\(key)")) {
+                repeat { key = "fallback:\(key)" }
+                while usedPublicKeys.contains("\(mapped.skill.rawValue)|\(key)")
+                    || aliasOwners["\(mapped.skill.rawValue)|\(key)"] != nil
+                    || CanonicalLiftMovements.isSplitLegacyKey(key)
+            }
+            publicKeysByLift[liftKey] = key
+            usedPublicKeys.insert("\(mapped.skill.rawValue)|\(key)")
+        }
+
+        // Seed never-tried lifts too; an explicit public key survives title
+        // edits and does not depend on which equipment variant sorts first.
         for (liftKey, liftTemplates) in templatesByLift {
             let orderedTemplates = liftTemplates.sorted { $0.id < $1.id }
             guard let first = orderedTemplates.first, let mapped = mapping[first.id] else { continue }
@@ -161,7 +249,8 @@ private struct LiftAggregation {
                 guard let templateMapping = mapping[template.id] else { return nil }
                 return Variant(templateID: template.id, title: template.title, mark: templateMapping.mark)
             }
-            lifts[liftKey] = Lift(key: mapped.name.lowercased(), skill: mapped.skill, name: mapped.name, variants: variants)
+            lifts[liftKey] = Lift(key: publicKeysByLift[liftKey] ?? mapped.publicKey, skill: mapped.skill, name: mapped.name,
+                                  variants: variants, legacyKeys: aliasesByLift[liftKey] ?? [])
         }
 
         struct WorkoutAccumulator {
@@ -286,10 +375,15 @@ private struct LiftAggregation {
     }
 
     func sessionsPayload(skill: Skill, key: String) -> LiftSessionsPayload? {
-        guard let lift = lifts.values.first(where: { $0.skill == skill && $0.key == key }) else { return nil }
+        let candidates = lifts.values.filter { $0.skill == skill }
+        let exact = candidates.first { $0.key == key }
+        let aliases = candidates.filter { $0.legacyKeys.contains(key) }
+        guard let lift = exact ?? (aliases.count == 1 ? aliases.first : nil) else { return nil }
         return LiftSessionsPayload(
             skill: skill,
-            key: lift.key,
+            // Installed clients validate the echoed key against their saved
+            // record. Fresh lists advertise the canonical key above.
+            key: key,
             name: lift.name,
             sessions: lift.sessions.reversed().map { session in
                 LiftSessionPayload(workoutID: session.workoutID, endedAt: session.endedAt, sets: session.sets)
@@ -310,7 +404,9 @@ private struct LiftAggregation {
                 milestones: session.milestones
             )))
         }
-        return candidates.sorted { $0.exerciseIndex < $1.exerciseIndex }.map(\.line)
+        return candidates.sorted {
+            ($0.exerciseIndex, $0.line.key) < ($1.exerciseIndex, $1.line.key)
+        }.map(\.line)
     }
 
     private func payload(for lift: Lift) -> LiftRecordPayload {

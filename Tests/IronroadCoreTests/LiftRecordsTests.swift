@@ -186,3 +186,232 @@ struct LiftRecordsTests {
         #expect(LiftLoadKind(templateType: "weight_reps") == .load)
     }
 }
+
+
+@Suite("Canonical lift records")
+struct CanonicalLiftRecordsTests {
+    @Test("Captured IDs survive renamed titles and combine horizontal press variants once per workout")
+    func stableIdentityAndDistinctSessions() throws {
+        let library = [
+            LiftTemplate(id: "79D0BB3A", title: "Renamed barbell movement", type: "weight_reps", skill: .chest),
+            LiftTemplate(id: "7EB3F7C3", title: "Translated machine movement", type: "weight_reps", skill: .chest),
+            LiftTemplate(id: "50DFDFAB", title: "Incline Bench Press (Barbell)", type: "weight_reps", skill: .chest)
+        ]
+        let observations = [set("w1", 1, "79D0BB3A", 0, 0, kg: 100, reps: 5),
+                            set("w1", 1, "7EB3F7C3", 1, 0, kg: 60, reps: 10),
+                            set("w2", 2, "79D0BB3A", 0, 0, kg: 110, reps: 1)]
+        let payload = LiftRecords.skillLifts(skill: .chest, templates: library,
+                                             observations: observations, history: noHistory)
+        let bench = try #require(payload.lifts.first { $0.key == "bench-press" })
+        #expect(bench.name == "Bench Press")
+        #expect(bench.sessions == 2)
+        #expect(bench.workingSets == 3)
+        #expect(bench.repetitions == 16)
+        #expect(bench.lifetimeVolumeKilograms == 1210)
+        #expect(bench.bestEstimatedOneRepMaxKilograms == 100 * (1 + 5.0 / 30))
+        #expect(Set(bench.variants.compactMap(\.mark)) == ["BB", "MC"])
+        #expect(payload.total == 2)
+        let counts = LiftRecords.workoutCounts(workoutID: "w1", templates: library, observations: observations)
+        #expect(counts?.lines.count == 1)
+        #expect(counts?.lines.first?.key == "bench-press")
+        #expect(counts?.lines.first?.sessions == 1)
+        let oldLink = LiftRecords.liftSessions(skill: .chest, key: "chest press", templates: library, observations: observations)
+        #expect(oldLink?.key == "chest press")
+        #expect(oldLink?.sessions.count == 2)
+    }
+}
+
+
+extension CanonicalLiftRecordsTests {
+    @Test("Every captured built-in keeps its authored identity and mark after a title change",
+          .enabled(if: ExerciseTemplatesFixture.fixturesDirectoryExists))
+    func entireCapturedLibraryIsStable() throws {
+        let library = try ExerciseTemplatesFixture.rows().filter { !$0.isCustom }
+        func records(renamed: Bool) -> SkillLiftsPayload {
+            LiftRecords.skillLifts(skill: .chest, templates: library.map {
+                LiftTemplate(id: $0.id, title: renamed ? "Renamed \($0.id)" : $0.title,
+                             type: $0.type, skill: .chest)
+            }, observations: [], history: noHistory)
+        }
+        let original = records(renamed: false)
+        let renamed = records(renamed: true)
+        #expect(original.lifts.map(\.key).sorted() == renamed.lifts.map(\.key).sorted())
+        #expect(original.lifts.map(\.name).sorted() == renamed.lifts.map(\.name).sorted())
+        #expect(Set(renamed.lifts.flatMap(\.variants).map(\.templateID)) == Set(library.map(\.id)))
+        #expect(renamed.lifts.flatMap(\.variants).allSatisfy { $0.mark != nil })
+        #expect(Set(renamed.lifts.map(\.key)).count == renamed.total)
+    }
+
+    @Test("Incline, close-grip, decline and plain presses keep separate records")
+    func distinctPatternsStaySeparate() {
+        let ids = ["79D0BB3A", "35B51B87", "50DFDFAB", "DA0F0470"]
+        let library = ids.map { LiftTemplate(id: $0, title: "Same label", type: "weight_reps", skill: .chest) }
+        let payload = LiftRecords.skillLifts(skill: .chest, templates: library, observations: [], history: noHistory)
+        #expect(Set(payload.lifts.map(\.key)) == ["bench-press", "close-grip-bench-press", "incline-bench-press", "decline-bench-press"])
+    }
+
+    @Test("Custom and uncatalogued history survives without claiming a captured ID's identity")
+    func customAndUnknownHistory() {
+        let library = [
+            LiftTemplate(id: "79D0BB3A", title: "My Custom Lift", type: "weight_reps", skill: .chest, isCustom: true),
+            LiftTemplate(id: "new-library-id", title: "New Lift (Cable)", type: "weight_reps", skill: .chest)
+        ]
+        let payload = LiftRecords.skillLifts(skill: .chest, templates: library,
+            observations: [set("custom", 1, "79D0BB3A", 0, 0), set("new", 2, "new-library-id", 0, 0)], history: noHistory)
+        #expect(Set(payload.lifts.map(\.key)) == ["my custom lift", "new lift"])
+        #expect(payload.lifts.allSatisfy { $0.sessions == 1 })
+    }
+
+    @Test("A custom same-title variant continues counting beside the built-in without duplicate rows")
+    func customSameTitleStillCounts() throws {
+        let library = [
+            LiftTemplate(id: "79D0BB3A", title: "Bench Press (Barbell)", type: "weight_reps", skill: .chest),
+            LiftTemplate(id: "custom", title: "Bench Press (Dumbbell)", type: "weight_reps", skill: .chest, isCustom: true)
+        ]
+        let payload = LiftRecords.skillLifts(skill: .chest, templates: library,
+            observations: [set("w1", 1, "79D0BB3A", 0, 0), set("w1", 1, "custom", 1, 0)], history: noHistory)
+        let record = try #require(payload.lifts.first)
+        #expect(payload.total == 1)
+        #expect(record.key == "bench-press")
+        #expect(record.sessions == 1)
+        #expect(record.workingSets == 2)
+    }
+
+    @Test("Strength standards use captured identity despite title changes and retain strict variants")
+    func standardsUseCanonicalIdentity() throws {
+        let bench = try #require(StrengthStandardsRegistry.standards.first { $0.id == "bench-press" })
+        let rows: [(String, String, String?, String?, Bool)] = [
+            ("79D0BB3A", "Renamed", "weight_reps", "chest", false),
+            ("7EB3F7C3", "Bench Press (Barbell)", "weight_reps", "chest", false),
+            ("35B51B87", "Bench Press (Barbell)", "weight_reps", "chest", false),
+            ("custom", "Bench Press (Barbell)", "weight_reps", "chest", true)
+        ]
+        #expect(StrengthStandards.templateIDs(for: bench, templates: rows) == ["79D0BB3A"])
+    }
+}
+
+
+extension CanonicalLiftRecordsTests {
+    @Test("Saved deadlift history keeps trap-bar sets when new canonical groups split the movement")
+    func savedDeadliftKeyDoesNotLoseTrapBarHistory() throws {
+        let library = [
+            LiftTemplate(id: "C6272009", title: "Deadlift (Barbell)", type: "weight_reps", skill: .glutes),
+            LiftTemplate(id: "B923B230", title: "Deadlift (Trap bar)", type: "weight_reps", skill: .glutes)
+        ]
+        let observations = [
+            set("shared", 1, "C6272009", 0, 0, kg: 100, reps: 5),
+            set("shared", 1, "B923B230", 1, 0, kg: 120, reps: 6),
+            set("trap-only", 2, "B923B230", 0, 0, kg: 130, reps: 4),
+            set("bar-only", 3, "C6272009", 0, 0, kg: 110, reps: 5)
+        ]
+        let oldLink = try #require(LiftRecords.liftSessions(
+            skill: .glutes, key: "deadlift", templates: library, observations: observations))
+        #expect(oldLink.key == "deadlift")
+        #expect(oldLink.sessions.map(\.workoutID) == ["bar-only", "trap-only", "shared"])
+        #expect(oldLink.sessions.flatMap(\.sets).count == 4)
+        #expect(oldLink.sessions.last?.sets.map(\.mark) == ["BB", "TB"])
+        let renamed = library.map {
+            LiftTemplate(id: $0.id, title: "Renamed \($0.id)", type: $0.type, skill: $0.skill)
+        }
+        let renamedLegacy = LiftRecords.liftSessions(skill: .glutes, key: "deadlift",
+                                                     templates: renamed, observations: observations)
+        #expect(renamedLegacy?.sessions == oldLink.sessions)
+        let fresh = LiftRecords.skillLifts(skill: .glutes, templates: library,
+                                           observations: observations, history: noHistory)
+        let conventional = try #require(fresh.lifts.first { $0.variants.contains { $0.templateID == "C6272009" } })
+        #expect(conventional.key != "deadlift")
+        #expect(conventional.sessions == 2)
+        let freshLink = try #require(LiftRecords.liftSessions(
+            skill: .glutes, key: conventional.key, templates: library, observations: observations))
+        #expect(freshLink.sessions.map(\.workoutID) == ["bar-only", "shared"])
+        #expect(freshLink.sessions.flatMap(\.sets).count == 2)
+    }
+}
+
+
+extension CanonicalLiftRecordsTests {
+    @Test("Ambiguous custom deadlifts cannot change a canonical row's key or open another group's history",
+          arguments: ["000-custom", "zzz-custom"])
+    func customSplitAliasHasItsOwnIdentity(customID: String) throws {
+        let library = [
+            LiftTemplate(id: "C6272009", title: "Deadlift (Barbell)", type: "weight_reps", skill: .glutes),
+            LiftTemplate(id: "B923B230", title: "Deadlift (Trap bar)", type: "weight_reps", skill: .glutes),
+            LiftTemplate(id: customID, title: "Deadlift (Dumbbell)", type: "weight_reps", skill: .glutes, isCustom: true)
+        ]
+        let observations = [
+            set("bar-only", 1, "C6272009", 0, 0),
+            set("trap-only", 2, "B923B230", 0, 0),
+            set("custom-only", 3, customID, 0, 0)
+        ]
+        for templates in [library, Array(library.reversed())] {
+            let fresh = LiftRecords.skillLifts(skill: .glutes, templates: templates,
+                                               observations: observations, history: noHistory)
+            #expect(fresh.total == 3)
+            #expect(Set(fresh.lifts.map(\.key)).count == 3)
+            #expect(!fresh.lifts.contains { $0.key == "deadlift" })
+            let expectedOrder = ["fallback:deadlift", "movement:deadlift", "trap-bar-deadlift"]
+            #expect(fresh.lifts.map(\.key) == expectedOrder)
+            let neverTried = LiftRecords.skillLifts(skill: .glutes, templates: templates,
+                                                    observations: [], history: noHistory)
+            #expect(neverTried.lifts.map(\.key) == expectedOrder)
+            for (id, expectedWorkout) in [("C6272009", "bar-only"), ("B923B230", "trap-only"), (customID, "custom-only")] {
+                let record = try #require(fresh.lifts.first { $0.variants.contains { $0.templateID == id } })
+                #expect(record.sessions == 1)
+                #expect(record.variants.count == 1)
+                if id == "C6272009" { #expect(record.key == "movement:deadlift") }
+                let detail = try #require(LiftRecords.liftSessions(
+                    skill: .glutes, key: record.key, templates: templates, observations: observations))
+                #expect(detail.key == record.key)
+                #expect(detail.sessions.count == record.sessions)
+                #expect(detail.sessions.map(\.workoutID) == [expectedWorkout])
+            }
+            let old = try #require(LiftRecords.liftSessions(
+                skill: .glutes, key: "deadlift", templates: templates, observations: observations))
+            #expect(old.sessions.map(\.workoutID) == ["custom-only", "trap-only", "bar-only"])
+        }
+    }
+}
+
+
+extension CanonicalLiftRecordsTests {
+    @Test("A custom title equal to a canonical slug retains its own saved link")
+    func fallbackTitleEqualToCanonicalPublicKey() throws {
+        let library = [
+            LiftTemplate(id: "79D0BB3A", title: "Bench Press (Barbell)", type: "weight_reps", skill: .chest),
+            LiftTemplate(id: "000-custom", title: "bench-press", type: "weight_reps", skill: .chest, isCustom: true)
+        ]
+        let observations = [set("bar", 1, "79D0BB3A", 0, 0), set("custom", 2, "000-custom", 0, 0)]
+        let fresh = LiftRecords.skillLifts(skill: .chest, templates: library, observations: observations, history: noHistory)
+        #expect(fresh.total == 2)
+        #expect(Set(fresh.lifts.map(\.key)).count == 2)
+        for (id, expected) in [("79D0BB3A", "bar"), ("000-custom", "custom")] {
+            let record = try #require(fresh.lifts.first { $0.variants.contains { $0.templateID == id } })
+            let detail = try #require(LiftRecords.liftSessions(skill: .chest, key: record.key,
+                templates: library, observations: observations))
+            #expect(detail.sessions.map(\.workoutID) == [expected])
+            #expect(detail.sessions.count == record.sessions)
+        }
+        let oldCustomLink = LiftRecords.liftSessions(skill: .chest, key: "bench-press", templates: library, observations: observations)
+        #expect(oldCustomLink?.sessions.map(\.workoutID) == ["custom"])
+    }
+
+    @Test("A custom title using the fallback prefix cannot collide with a disambiguated deadlift")
+    func fallbackPrefixIsAlsoDisambiguated() throws {
+        let library = [
+            LiftTemplate(id: "C6272009", title: "Deadlift (Barbell)", type: "weight_reps", skill: .glutes),
+            LiftTemplate(id: "B923B230", title: "Deadlift (Trap bar)", type: "weight_reps", skill: .glutes),
+            LiftTemplate(id: "custom", title: "Deadlift (Dumbbell)", type: "weight_reps", skill: .glutes, isCustom: true),
+            LiftTemplate(id: "prefix", title: "fallback:deadlift", type: "weight_reps", skill: .glutes, isCustom: true)
+        ]
+        let observations = [set("custom", 1, "custom", 0, 0), set("prefix", 2, "prefix", 0, 0)]
+        let fresh = LiftRecords.skillLifts(skill: .glutes, templates: library, observations: observations, history: noHistory)
+        #expect(fresh.total == 4)
+        #expect(Set(fresh.lifts.map(\.key)).count == 4)
+        for id in ["custom", "prefix"] {
+            let record = try #require(fresh.lifts.first { $0.variants.contains { $0.templateID == id } })
+            let detail = try #require(LiftRecords.liftSessions(skill: .glutes, key: record.key,
+                templates: library, observations: observations))
+            #expect(detail.sessions.map(\.workoutID) == [id])
+        }
+    }
+}
