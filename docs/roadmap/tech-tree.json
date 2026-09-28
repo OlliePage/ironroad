@@ -3733,7 +3733,8 @@
         "it-diaries-live",
         "sh-challenges-tab",
         "sh-achievements-tab-home",
-        "it-diaries-polish"
+        "it-diaries-polish",
+        "it-diaries-rebalance"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7429,6 +7430,20 @@
       "depends": [
         "it-diaries",
         "sh-log-lifts"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "it-diaries-rebalance",
+      "area": "items",
+      "title": "Diary difficulty rebalance",
+      "status": "active",
+      "size": "M",
+      "summary": "Every diary task audited against real strength and endurance standards; each tier's hardest task previews the next tier's easiest; a Core diary joins the seven; diaries for Cycling, Conditioning and Prayer are specified.",
+      "session": "claude/achievement-logs-scaling-039295 — Coach's audit of every diary task: re-tier the seven diaries, add a Core diary, propose Cycling, Conditioning and Prayer diaries",
+      "depends": [
+        "it-diaries-live"
       ],
       "evidence": [],
       "updated": "2026-09-28"
