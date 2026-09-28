@@ -12,10 +12,10 @@ spec.loader.exec_module(runner)
 
 
 class BuildStorageTests(unittest.TestCase):
-    volume = Path("/Volumes/2TB_SSD_Storage")
+    volume = Path("/Volumes/1TB_SSD_Storage")
     build = volume / "MacOffload/Development/Scratch/ironroad/test-storage-guard"
     metadata = {
-        "VolumeUUID": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+        "VolumeUUID": "F4A058E2-EB97-4268-A3B0-E4D8147C3AD2",
         "MountPoint": str(volume),
         "ReadOnlyVolume": False,
     }

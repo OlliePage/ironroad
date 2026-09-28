@@ -379,7 +379,7 @@ other release attempts. After merging master at `f8bc9af0`, all 2,618 Swift test
 and both generic iPhone/Watch simulator compile gates pass; the real rehearsal
 also passes again through v49. Local implementation and verification are complete.
 The morning SSD rename follow-up at `1f9edb4f` updates its guards to
-`/Volumes/2TB_SSD_Storage` and repeats all 2,618 Swift tests plus both native
+`/Volumes/1TB_SSD_Storage` and repeats all 2,618 Swift tests plus both native
 compile gates successfully; 29 helper/caller checks and the real storage
 preflight pass. PR #172 carries the general path defaults.
 An unchanged nightly session should select the next ready unclaimed roadmap item.

@@ -22,25 +22,25 @@ def check_build_storage(directory):
         print("[WARN] Internal free space is below 30 GiB; the target is 40 GiB.", flush=True)
     elif internal_free < 40 * 1024**3:
         print("[INFO] Internal free space is below the 40 GiB target.", flush=True)
-    volume = Path("/Volumes/2TB_SSD_Storage")
+    volume = Path("/Volumes/1TB_SSD_Storage")
     build = directory.resolve()
     if build.is_relative_to(volume):
         scratch_root = volume / "MacOffload/Development/Scratch/ironroad"
         if build == scratch_root or not build.is_relative_to(scratch_root):
             raise SystemExit(
                 "External build directories must be scoped below "
-                "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad."
+                "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad."
             )
         info = execute(["diskutil", "info", "-plist", str(volume)], capture_output=True, check=True)
         state = plistlib.loads(info.stdout)
-        if state.get("VolumeUUID") != "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851" or state.get("MountPoint") != str(volume) or state.get("ReadOnlyVolume"):
+        if state.get("VolumeUUID") != "F4A058E2-EB97-4268-A3B0-E4D8147C3AD2" or state.get("MountPoint") != str(volume) or state.get("ReadOnlyVolume"):
             raise SystemExit("The approved external build volume is unavailable or mismatched.")
         if shutil.disk_usage(volume).free < 20 * 1024**3:
             raise SystemExit("External free space is below the 20 GiB build reserve.")
         build.mkdir(parents=True, exist_ok=True)
         execute(["tmutil", "addexclusion", str(build)], check=True)
     elif build.is_relative_to(Path("/Volumes")):
-        raise SystemExit("Use the approved 2TB SSD or a local build directory.")
+        raise SystemExit("Use the approved 1TB SSD or a local build directory.")
 
 
 def main():

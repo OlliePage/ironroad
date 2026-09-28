@@ -14,7 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PROFILE = (
-    "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/armoury-chrome"
+    "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/armoury-chrome"
 )
 RARITY = {
     "junk": "#8b857a",

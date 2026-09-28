@@ -491,7 +491,7 @@ python3 scripts/rehearse_sqlite.py
 It asks for the absolute disposable database path, an absolute build/cache work
 directory, and confirmation. Paths containing spaces are passed directly to the
 helper without shell interpolation. On the SSD machine, use a task directory
-under `/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad` after
+under `/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad` after
 checking its mount, UUID and capacity; the documented laptop exception still
 applies. The helper verifies the designated SSD is mounted with the expected
 UUID before creating any directory there. Allow about 6 GiB for a fresh build

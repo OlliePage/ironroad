@@ -83,7 +83,7 @@ class MigrationRehearsalTests(unittest.TestCase):
 import os, plistlib, sys
 mode = os.environ.get('SSD_MODE', '')
 if mode == 'missing': sys.exit(1)
-info = {'MountPoint': '/Volumes/2TB_SSD_Storage', 'VolumeUUID': '74D12A56-7E2E-3D69-8DC7-16D8FA0AA851',
+info = {'MountPoint': '/Volumes/1TB_SSD_Storage', 'VolumeUUID': 'F4A058E2-EB97-4268-A3B0-E4D8147C3AD2',
         'Writable': True, 'WritableMedia': True, 'WritableVolume': True, 'FreeSpace': 8*1024**3}
 if mode == 'wrong': info['VolumeUUID'] = 'wrong-volume'
 if mode == 'unmounted': info.pop('MountPoint')
@@ -138,7 +138,7 @@ sys.stdout.buffer.write(plistlib.dumps(info))
                 self.assertEqual(self.fingerprint(), before)
 
     def test_external_storage_failure_stops_before_directory_creation_or_swift(self):
-        if not self.base.is_relative_to('/Volumes/2TB_SSD_Storage'):
+        if not self.base.is_relative_to('/Volumes/1TB_SSD_Storage'):
             self.skipTest('External-volume guard requires the SSD test TMPDIR')
         original = self.database.read_bytes()
         for mode in ['missing', 'wrong', 'unmounted', 'readonly', 'full']:
@@ -168,7 +168,7 @@ sys.stdout.buffer.write(plistlib.dumps(info))
                 self.assertEqual(self.fingerprint(), before)
 
     def test_ssd_path_resolving_off_volume_stops_before_mkdir(self):
-        if not self.base.is_relative_to('/Volumes/2TB_SSD_Storage'):
+        if not self.base.is_relative_to('/Volumes/1TB_SSD_Storage'):
             self.skipTest('External-volume guard requires the SSD test TMPDIR')
         self.work.symlink_to('/', target_is_directory=True)
         # A regressed guard records the attempted mkdir without writing outside

@@ -88,7 +88,7 @@ import plistlib
 import subprocess
 import sys
 
-mount = Path("/Volumes/2TB_SSD_Storage")
+mount = Path("/Volumes/1TB_SSD_Storage")
 path = Path(sys.argv[1])
 try:
     resolved = path.resolve()
@@ -106,7 +106,7 @@ try:
         info = plistlib.loads(result.stdout)
         if info.get("MountPoint") != str(mount) or not os.path.ismount(mount):
             raise ValueError("the SSD is not mounted at its expected path")
-        if info.get("VolumeUUID") != "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851":
+        if info.get("VolumeUUID") != "F4A058E2-EB97-4268-A3B0-E4D8147C3AD2":
             raise ValueError("the SSD UUID does not match")
         if not all(info.get(key) is True for key in ("Writable", "WritableMedia", "WritableVolume")) or not os.access(mount, os.W_OK):
             raise ValueError("the SSD is not writable")

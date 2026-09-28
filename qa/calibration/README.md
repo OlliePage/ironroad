@@ -203,7 +203,7 @@ parity comparison and weekly schedule it prints is declared inside
 repository root, after deleting the existing file:
 
 ```text
-swift run --cache-path "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/swiftpm" \
+swift run --cache-path "/Volumes/1TB_SSD_Storage/MacOffload/Development/Cache/swiftpm" \
   ironroad-activity-calibrate --output qa/calibration/activity-scoring/report.md
 ```
 
