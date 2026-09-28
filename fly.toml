@@ -29,6 +29,10 @@ kill_timeout = 300
   # Ollie switched the Roadwarden on on 27 September 2026, after approving the
   # redrawn lamp grades (PR #176). The phone's own capability gate still applies.
   ROADWARDEN_ENABLED = "true"
+  # Ollie switched the achievement diaries on on 28 September 2026 (PR #125):
+  # tasks tick from real Hevy and Apple Health activity. Publishing a new list
+  # still needs CONTENT_PUBLISH_API_KEY, which stays unset.
+  DIARIES_ENABLED = "true"
 
 [http_service]
   internal_port = 8080
