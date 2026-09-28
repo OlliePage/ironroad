@@ -7446,7 +7446,7 @@
       "id": "it-diaries-polish",
       "area": "items",
       "title": "Diary progress bars and lift marks",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Diary list rows show OSRS-style four-segment progress bars; part-done counting tasks name what already counts; lifts in the Log that would advance an unfinished diary task carry a diary mark.",
       "depends": [
@@ -7460,7 +7460,8 @@
         "Tests/iOSUITests/IronroadDiariesPolishTests.swift"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/diaries-polish"
+      "branch": "claude/diaries-polish",
+      "session": "claude/diaries-polish — Re-review round 2: releases.json line, 60s Lifts-view refresh cooldown"
     },
     {
       "id": "it-diaries-rebalance",

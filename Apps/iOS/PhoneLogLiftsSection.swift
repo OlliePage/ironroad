@@ -193,8 +193,9 @@ struct PhoneLogLiftsSection: View {
         // (`PhoneDiaryStore.refresh()`) — the moment the Lifts view
         // appears, not only once Challenges has been opened first (review
         // finding 2, PR #227): a cold launch shows yesterday's marks at
-        // once and today's soon after.
-        .task { await diaries?.refresh() }
+        // once and today's soon after. `refreshIfStale` (review R2) skips
+        // the live fetch on a repeat visit within the last minute.
+        .task { await diaries?.refreshIfStale() }
     }
 
     private var mergedLifts: [LiftRecordPayload] {

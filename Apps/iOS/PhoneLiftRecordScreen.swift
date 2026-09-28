@@ -61,7 +61,9 @@ struct PhoneLiftRecordScreen: View {
         .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .accessibilityIdentifier("phone.lift.\(record.key).record")
-        .task { await diaries?.refresh() }
+        // `refreshIfStale` (review R2, PR #227): opening a lift record
+        // skips the live fetch within a minute of the last one.
+        .task { await diaries?.refreshIfStale() }
         .task(id: settings.configurationVersion) { await loadHistory() }
     }
 
