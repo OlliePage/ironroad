@@ -3734,7 +3734,8 @@
         "sh-challenges-tab",
         "sh-achievements-tab-home",
         "it-diaries-polish",
-        "it-diaries-rebalance"
+        "it-diaries-rebalance",
+        "sh-lift-history"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7627,6 +7628,21 @@
       "evidence": [
         "Tests/iOSUITests/IronroadAchievementsTabTests.swift"
       ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-lift-history",
+      "area": "shell",
+      "title": "Session history on each lift",
+      "status": "active",
+      "size": "M",
+      "summary": "A skill's lifts list shows only lifts you have logged; each lift's page lists every session newest first with the weight and reps of each working set.",
+      "session": "claude/exercise-history-ledger-1fe6f7 — Show only logged lifts in each skill and add a per-session history ledger to each lift's page",
+      "depends": [
+        "sh-skill-records",
+        "sh-skill-records-resync"
+      ],
+      "evidence": [],
       "updated": "2026-09-28"
     },
     {
