@@ -1209,7 +1209,7 @@
       "id": "it-diaries",
       "area": "items",
       "title": "Diaries",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
@@ -1222,8 +1222,7 @@
         "ironroad-app-spec.md#diaries"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/tech-tree-ambitious-task-0d0f3b",
-      "session": "claude/tech-tree-ambitious-task-0d0f3b — phone screens: review fixes after merging master (log lifts stone switch)"
+      "branch": "claude/tech-tree-ambitious-task-0d0f3b"
     },
     {
       "id": "it-collection-log-server",
