@@ -1,6 +1,6 @@
 # Approved pause curtain integration — 28 September 2026
 
-Status: **Ollie approved native v7 artwork and motion** ("Yeah that looks great") and requested full app implementation. Integration is being verified on the isolated branch; no physical-phone install or deployment is implied.
+Status: **Ollie approved native v7 artwork and motion** ("Yeah that looks great") and requested full app implementation. The real Settings/store/root flow has passed native simulator checks; no physical-phone install or deployment is implied. See [the final integration receipt](2026-09-28-pause-curtains-integration.md).
 
 The approved v7 preview includes the selected celestial tapestry, broad folds, continuous movement and a separate placard entrance 0.5 seconds after closure. AD-037 and the material provenance now record that approval.
 
