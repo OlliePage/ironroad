@@ -5406,18 +5406,18 @@
       "id": "nt-diary-celebration",
       "area": "outcomes",
       "title": "Diary celebration and reward light",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Full-screen OSRS-style celebration for diary ticks, tiers and whole diaries with escalating pixel fireworks and haptics, Claim now into the inventory, and a gold-light reveal for every reward container.",
       "depends": [
         "it-diaries-polish"
       ],
       "evidence": [
+        "AppsTests/iOS/CelebrationFontTests.swift",
         "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/diary-celebration",
-      "session": "claude/diary-celebration — fix-first round: merge master, performance, small phones, ack timing, font test, reduce motion"
+      "branch": "claude/diary-celebration"
     },
     {
       "id": "sh-watch-inventory-grid",
