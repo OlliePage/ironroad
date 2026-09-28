@@ -49,6 +49,26 @@ struct ActivityReceiptTests {
         #expect(receipt.explanation == ActivityScoreCopy(rawValue: stored["explanation"] as String)!.message)
         #expect(receipt.sourcesLine == ActivityReceiptCopy.recordedInBoth.message)
         #expect(receipt.revisions.map(\.cause) == [.initial, .linked])
+        // Review fix (finding 9, PR #228, 28 Sep 2026): the assertion above
+        // compares the receipt against the same xp_event query the receipt
+        // itself runs, so it can only ever fail if the receipt's own code
+        // changes — it cannot catch the receipt drifting from the skill
+        // ledger (finding 5's shape: a raw, unprojected xp_event read next
+        // to readTotals' Energy-projected one). This activity is the only
+        // thing in this fresh database, so the ledger's own total per skill
+        // must equal exactly what the receipt says it credited.
+        let totals = try database.writer.read { db in try readTotals(in: db, for: .owner) }
+        let totalBySkill = Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.total) })
+        for attribution in receipt.credited {
+            guard let skill = Skill(rawValue: attribution.skill) else {
+                Issue.record("receipt credited an unknown skill \(attribution.skill)")
+                continue
+            }
+            #expect(
+                abs((totalBySkill[skill] ?? 0) - attribution.xp) < 1e-6,
+                "\(skill): the receipt says \(attribution.xp) but the skill ledger says \(totalBySkill[skill] ?? 0)"
+            )
+        }
     }
 
     @Test func pendingQuestionAppearsOnTheReceipt() throws {
