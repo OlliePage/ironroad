@@ -8316,6 +8316,23 @@
       ],
       "updated": "2026-09-28",
       "branch": "claude/remove-lift-badges"
+    },
+    {
+      "id": "pl-ssd-1tb-paths",
+      "area": "platform",
+      "title": "1 TB SSD path compliance",
+      "status": "branch",
+      "size": "S",
+      "summary": "Point active tools, storage guards, tests and instructions at the replacement 1TB_SSD_Storage volume (UUID F4A058E2) after the 2 TB drive was retired on 25 September 2026.",
+      "depends": [
+        "pl-ssd-mount-rename"
+      ],
+      "evidence": [
+        "tools/roadmap/storage.py"
+      ],
+      "updated": "2026-09-28",
+      "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
+      "branch": "claude/ssd-1tb-paths"
     }
   ],
   "branches": [
