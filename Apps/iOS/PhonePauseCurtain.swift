@@ -70,8 +70,8 @@ struct PhonePauseCurtain: View {
                             .onTapGesture { /* Block taps on the covered world. */ }
                             .accessibilityHidden(true)
                         HStack(spacing: 1.5) {
-                            VelvetPanel(progress: leadingProgress, selvedgeVariation: 1)
-                            VelvetPanel(progress: trailingProgress, selvedgeVariation: 0.72)
+                            VelvetPanel(progress: leadingProgress, selvedgeVariation: 1, textureHalf: 0)
+                            VelvetPanel(progress: trailingProgress, selvedgeVariation: 0.72, textureHalf: 1)
                                 .scaleEffect(x: -1, y: 1)
                         }
                         .accessibilityHidden(true)
@@ -205,8 +205,8 @@ struct PhonePauseCurtain: View {
         // has its own identity rather than appearing already at the destination.
         do { try await Task.sleep(for: .milliseconds(20)) }
         catch { return }
-        let duration = next.isClosed ? 0.74 : 0.94
-        let glide = Animation.timingCurve(0.33, 0.02, 0.18, 1, duration: duration)
+        let duration = next.isClosed ? 1.90 : 2.15
+        let glide = Animation.timingCurve(0.42, 0, 0.30, 1, duration: duration)
         if !next.isClosed {
             withAnimation(.easeOut(duration: 0.14)) { tagOpacity = 0 }
         }
@@ -215,11 +215,11 @@ struct PhonePauseCurtain: View {
             try await Task.sleep(for: .milliseconds(60))
             withAnimation(glide) { trailingProgress = next.isClosed ? 0 : 1 }
             if next.isClosed {
-                try await Task.sleep(for: .milliseconds(500))
-                withAnimation(.easeOut(duration: 0.24)) { tagOpacity = 1 }
-                try await Task.sleep(for: .milliseconds(240))
+                try await Task.sleep(for: .milliseconds(1_580))
+                withAnimation(.easeOut(duration: 0.32)) { tagOpacity = 1 }
+                try await Task.sleep(for: .milliseconds(320))
             } else {
-                try await Task.sleep(for: .milliseconds(940))
+                try await Task.sleep(for: .seconds(duration))
                 guard !Task.isCancelled else { return }
                 // There is no residual transparent overlay or backing plate.
                 isRendered = false
@@ -228,69 +228,34 @@ struct PhonePauseCurtain: View {
     }
 }
 
-/// A compressed hanging panel, not a rigid sheet translating across the map.
-/// The bowed inner edge and increasing fold shadows give the gathering weight.
-private struct VelvetPanel: View {
-    let progress: CGFloat
+/// A flat material is projected into gathering folds. Interpolating the shader's
+/// material coordinates keeps stars attached to cloth instead of scaling a photo.
+private struct VelvetPanel: View, Animatable {
+    nonisolated var progress: CGFloat
     let selvedgeVariation: CGFloat
+    let textureHalf: CGFloat
 
-    var body: some View {
-        GeometryReader { geometry in
-            Image("PauseCurtainVelvet")
-                .resizable()
-                .frame(width: geometry.size.width, height: geometry.size.height)
-                .overlay {
-                    HStack(spacing: 0) {
-                        ForEach(0..<7) { _ in
-                            LinearGradient(colors: [.black.opacity(0.38 * Double(progress)), .clear,
-                                                    .white.opacity(0.06 * Double(progress)), .black.opacity(0.2 * Double(progress))],
-                                           startPoint: .leading, endPoint: .trailing)
-                        }
-                    }
-                }
-                .overlay(alignment: .trailing) {
-                    LinearGradient(colors: [.clear, .black.opacity(0.35)],
-                                   startPoint: .leading, endPoint: .trailing)
-                        .frame(width: 14)
-                }
-                .clipShape(HangingVelvetEdge(progress: progress, variation: selvedgeVariation))
-                .shadow(color: .black.opacity(0.42), radius: 2, x: 1, y: 1)
-                .scaleEffect(x: 1 - 0.96 * progress, y: 1, anchor: .leading)
-                .offset(x: -geometry.size.width * 0.08 * progress)
-        }
-    }
-}
-
-private struct HangingVelvetEdge: Shape {
-    var progress: CGFloat
-    let variation: CGFloat
-    var animatableData: CGFloat {
+    nonisolated var animatableData: CGFloat {
         get { progress }
         set { progress = newValue }
     }
 
-    func path(in rect: CGRect) -> Path {
-        let pull = sin(progress * .pi) * rect.width * 0.18
-        // A small, unequal resting bow on each hem leaves actual air between
-        // the cloth panels. The world shows through; there is no painted seam.
-        let rest = (1 - progress) * variation
-        func point(_ inset: CGFloat, _ y: CGFloat, _ gathering: CGFloat) -> CGPoint {
-            CGPoint(x: rect.width - inset * rest - pull * gathering, y: rect.height * y)
+    var body: some View {
+        GeometryReader { geometry in
+            // Each leaf uses a different half of the same flat material source.
+            Image("PauseCurtainNightStudy")
+                .resizable()
+                .frame(width: geometry.size.width * 2, height: geometry.size.height)
+                .offset(x: -geometry.size.width * textureHalf)
+                .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
+                .clipped()
+                .layerEffect(
+                    ShaderLibrary.pauseCurtainFold(
+                        .float2(geometry.size), .float(Float(progress)),
+                        .float(Float(selvedgeVariation))
+                    ),
+                    maxSampleOffset: CGSize(width: geometry.size.width, height: 0)
+                )
         }
-        var path = Path()
-        path.move(to: .zero)
-        path.addLine(to: point(0.7, 0, 0))
-        path.addCurve(to: point(2.8, 0.3, 0.65),
-                      control1: point(1.3, 0.1, 0.3),
-                      control2: point(3.8, 0.2, 0.55))
-        path.addCurve(to: point(1.1, 0.59, 0.82),
-                      control1: point(2.7, 0.4, 0.8),
-                      control2: point(0.5, 0.5, 0.85))
-        path.addCurve(to: point(1.8, 1, 0.35),
-                      control1: point(3.6, 0.74, 0.8),
-                      control2: point(3.8, 0.88, 0.6))
-        path.addLine(to: CGPoint(x: 0, y: rect.height))
-        path.closeSubpath()
-        return path
     }
 }

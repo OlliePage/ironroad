@@ -1,0 +1,14 @@
+{
+  "tool": "OpenAI ImageGen",
+  "status": "Provisional pinprick artwork for folding motion study only; no owner selection or production approval",
+  "asset": "Apps/iOS/WorldMapAssets.xcassets/PauseCurtainNightStudy.imageset/night-flat.png",
+  "sha256": "371f9bb4a46fce517d184a33b0915dfea85ebe87150568157012137c850c2ede",
+  "bytes": 2948982,
+  "dimensions": [
+    1024,
+    1536
+  ],
+  "prompt": "docs/art/pause-curtains/night-flat-study.prompt.txt",
+  "archive": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/night-flat-pinpricks-motion-study-v1.png",
+  "qualification": "Native simulator motion review pending; star treatment not selected."
+}

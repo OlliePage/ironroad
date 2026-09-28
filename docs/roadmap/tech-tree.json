@@ -7771,7 +7771,7 @@
       "id": "sh-pause-curtains",
       "area": "shell",
       "title": "Velvet pause curtains",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
       "depends": [
@@ -7779,11 +7779,11 @@
       ],
       "evidence": [
         "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
-        "docs/reviews/2026-09-28-pause-curtains.md"
+        "docs/reviews/2026-09-28-pause-curtains.md",
+        "tools/art/tests/test_curtain_fold_math.py"
       ],
       "updated": "2026-09-28",
-      "branch": "Codex/pause-curtains",
-      "session": "Codex/pause-curtains — Build slower cloth folding animation from a nearly flat closed panel; star direction remains provisional"
+      "branch": "Codex/pause-curtains"
     },
     {
       "id": "ch-lift-art-batch-3",

@@ -16,6 +16,7 @@ struct PhonePauseCurtainProof: View {
     @State private var errorMessage: String?
     @State private var selectedDestination: ShellDestination?
     @State private var worldTaps = 0
+    @State private var reversalComplete = false
     private let arguments = ProcessInfo.processInfo.arguments
 
     init() {
@@ -92,6 +93,17 @@ struct PhonePauseCurtainProof: View {
         .environment(\.dynamicTypeSize,
                      arguments.contains("--pause-curtain-largest-text") ? .accessibility5 : systemTextSize)
         .task {
+            if arguments.contains("--pause-curtain-reversal") {
+                do {
+                    try await Task.sleep(for: .seconds(1))
+                    setClosed(false)
+                    try await Task.sleep(for: .milliseconds(650))
+                    setClosed(true)
+                    try await Task.sleep(for: .seconds(2.3))
+                    reversalComplete = true
+                } catch { }
+                return
+            }
             guard arguments.contains("--pause-curtain-sequence") else { return }
             do {
                 try await Task.sleep(for: .seconds(2))
@@ -150,6 +162,10 @@ struct PhonePauseCurtainProof: View {
                 Text("World taps: \(worldTaps)")
                     .font(.system(size: 10))
                     .accessibilityIdentifier("pause-curtain.proof.tap-count")
+            }
+            if reversalComplete {
+                Text("Reversal complete")
+                    .accessibilityIdentifier("pause-curtain.proof.reversal-complete")
             }
             Spacer(minLength: 0)
             Button(isClosed ? "Open" : "Close") { setClosed(!isClosed) }

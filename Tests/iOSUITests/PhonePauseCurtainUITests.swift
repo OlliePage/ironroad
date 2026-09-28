@@ -54,6 +54,23 @@ final class PhonePauseCurtainUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["pause-curtain.proof.tap-count"].label, "World taps: 1")
     }
 
+    func testOpeningCanReverseWithoutRemovingTheClosedCurtain() {
+        let app = launch(["--pause-curtain-reversal"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.staticTexts["pause-curtain.proof.reversal-complete"].waitForExistence(timeout: 15))
+        let curtain = app.otherElements["phone.pause-curtain"]
+        XCTAssertTrue(curtain.exists)
+        let resume = app.buttons["phone.pause-curtain.resume"]
+        XCTAssertTrue(resume.isHittable)
+        curtain.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        XCTAssertEqual(app.staticTexts["pause-curtain.proof.tap-count"].label, "World taps: 0")
+        resume.tap()
+        let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: curtain)
+        XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 5), .completed)
+        app.buttons["pause-curtain.proof.world"].tap()
+        XCTAssertEqual(app.staticTexts["pause-curtain.proof.tap-count"].label, "World taps: 1")
+    }
+
     private func launch(_ flags: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ironroad-pause-curtain-proof", "--pause-curtain-interaction-test"] + flags
