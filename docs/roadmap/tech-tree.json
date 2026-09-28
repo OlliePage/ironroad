@@ -650,19 +650,20 @@
       "id": "pr-weigh-ins",
       "area": "progression",
       "title": "Weigh-ins",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Body mass readings with a date from Health behind the BodyMassProviding seam, entering scoring as a seven-day rolling average with the last known figure as fallback; mass older than 14 days greys out the standards. The reward-the-act framing is withdrawn (decision 35). Decisions 6 and 35.",
       "depends": [
         "pr-strength-standards"
       ],
       "evidence": [
+        "Apps/iOS/SettingsBodyMassHealthSyncSection.swift",
         "Tests/IronroadPersistenceTests/SQLiteBodyMassStoreTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average",
-        "ironroad-app-spec.md#weigh-ins"
+        "ironroad-app-spec.md#weigh-ins",
+        "teardown 2026-09-28: build output and worktree removed (ignored-file check clean)"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/pr-weigh-ins"
+      "updated": "2026-09-28"
     },
     {
       "id": "pr-cardio-attribution",
@@ -1168,7 +1169,8 @@
         "ironroad-app-spec.md#collection-log"
       ],
       "updated": "2026-09-28",
-      "session": "claude/it-collection-log — Build the OSRS-style item collection log: catalogue grouped by source, obtained/total counts, repeat-drop counts, silhouettes, new-item banner hook"
+      "branch": "claude/it-collection-log",
+      "session": "claude/it-collection-log — Resume PR 238: correct obtained-item lifetimes, journey grants and phone cache/reveal isolation"
     },
     {
       "id": "it-pets",
@@ -3662,10 +3664,12 @@
         "ch-kinetics-pouch-lore",
         "sh-fitness-wiki-native",
         "fi-aura-sight",
-        "sh-panel-back-header"
+        "sh-panel-back-header",
+        "it-examine-hospitality",
+        "sh-pause-curtains"
       ],
       "evidence": [],
-      "updated": "2026-09-25"
+      "updated": "2026-09-28"
     },
     {
       "id": "go-collections",
@@ -7273,15 +7277,19 @@
       "id": "qa-ui-suite-green-sep28",
       "area": "quality",
       "title": "iPhone UI suite green again after Challenges tab",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Four iPhone UI tests fail on clean master on 28 Sep 2026: three Roadwarden acceptance tests and one skills-grid layout assertion. Root-cause each (test expectation versus app behaviour) and fix it.",
-      "session": "claude/uitest-master-failures — reproducing and root-causing the four iPhone UI tests failing on clean master",
       "depends": [
         "qa-ui-suite-green"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Apps/iOS/PhoneRoadwardenProof.swift",
+        "Tests/iOSUITests/IronroadRoadwardenAcceptanceTests.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/uitest-master-failures"
     },
     {
       "id": "sh-watch-skill-grid-align",
@@ -7517,6 +7525,23 @@
       "updated": "2026-09-28"
     },
     {
+      "id": "it-examine-hospitality",
+      "area": "items",
+      "title": "Everyday item Examine writing pilot",
+      "status": "branch",
+      "size": "S",
+      "summary": "Five existing obtainable inventory items gain authored descriptions; unknown and unauthored IDs keep the current fallback.",
+      "depends": [
+        "it-bag-ui"
+      ],
+      "evidence": [
+        "Apps/iOS/PhoneBagItemDetail.swift",
+        "Sources/IronroadCore/ItemExamine.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/examine-hospitality"
+    },
+    {
       "id": "sh-watch-muscle-memory-tag",
       "area": "shell",
       "title": "Muscle memory tag on the Watch's workout summary",
@@ -7622,10 +7647,11 @@
       "status": "active",
       "size": "M",
       "summary": "claim.py refuses merged/live while the item's scratch build output or worktree remain; --teardown clears them with a receipt; a nightly sweep clears abandoned build output over 48 hours old.",
-      "session": "claude/pl-teardown-gate — Teardown gate: build output and worktree must be gone before merged/live",
       "depends": [],
       "evidence": [],
-      "updated": "2026-09-28"
+      "updated": "2026-09-28",
+      "branch": "claude/pl-teardown-gate",
+      "session": "claude/pl-teardown-gate — Resume independent safety fixes: guard active and symlinked worktrees; hold unattended deletion without retention proof"
     },
     {
       "id": "sh-release-log",
@@ -7740,6 +7766,22 @@
         "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift"
       ],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-pause-curtains",
+      "area": "shell",
+      "title": "Velvet pause curtains",
+      "status": "branch",
+      "size": "M",
+      "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
+      "depends": [
+        "pr-pause"
+      ],
+      "evidence": [
+        "docs/reviews/2026-09-28-pause-curtains.md"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/pause-curtains"
     },
     {
       "id": "ch-lift-art-batch-3",

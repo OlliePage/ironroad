@@ -14,6 +14,7 @@ struct PhoneRootScreen: View {
     @StateObject private var workoutCoordinator: PhoneWorkoutRefreshCoordinator
     @StateObject private var cardioStore: CardioAwardStore
     @StateObject private var prayerStore: PrayerAwardStore
+    @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
@@ -82,6 +83,7 @@ struct PhoneRootScreen: View {
         initialDestination: ShellDestination? = nil,
         cardioStore: CardioAwardStore? = nil,
         prayerStore: PrayerAwardStore? = nil,
+        bodyMassHealthSync: BodyMassHealthSyncStore? = nil,
         diaries: PhoneDiaryStore? = nil
     ) {
         self.viewModel = viewModel
@@ -102,6 +104,7 @@ struct PhoneRootScreen: View {
         let sharedCardioStore = cardioStore ?? CardioAwardStore(settings: settings)
         _cardioStore = StateObject(wrappedValue: sharedCardioStore)
         _prayerStore = StateObject(wrappedValue: prayerStore ?? PrayerAwardStore(settings: settings))
+        _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
         _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
@@ -444,7 +447,8 @@ struct PhoneRootScreen: View {
             async let equipment: Void = equipmentModel.refresh()
             async let cardio: Void = cardioStore.start()
             async let prayer: Void = prayerStore.start()
-            _ = await (energy, equipment, cardio, prayer)
+            async let bodyMassHealth: Void = bodyMassHealthSync.start()
+            _ = await (energy, equipment, cardio, prayer, bodyMassHealth)
             await randomEvents.refresh()
             await bagStore.refresh()
             await petStore.refresh()
@@ -475,9 +479,10 @@ struct PhoneRootScreen: View {
                     async let equipment: Void = equipmentModel.refresh()
                     async let cardio: Void = cardioStore.refresh()
                     async let prayer: Void = prayerStore.refresh()
+                    async let bodyMassHealth: Void = bodyMassHealthSync.refresh()
                     async let notifications: Void = notifications
                         .refreshAuthorizationAndRegistration()
-                    _ = await (energy, equipment, cardio, prayer, notifications)
+                    _ = await (energy, equipment, cardio, prayer, bodyMassHealth, notifications)
                     await randomEvents.refresh()
                     await bagStore.refresh()
                     await petStore.refresh()
@@ -549,6 +554,13 @@ struct PhoneRootScreen: View {
         }
         // A recorded Prayer award moves the skill the same way.
         .onChange(of: prayerStore.awardRevision) { _, _ in
+            guard runsLiveRefreshes else { return }
+            workoutCoordinator.progressionDidChange()
+        }
+        // A Health weigh-in reaching the server moves the recorded average
+        // the Body weight screen shows; join the same follow-up refresh
+        // rather than waiting for the next scheduled poll.
+        .onChange(of: bodyMassHealthSync.syncRevision) { _, _ in
             guard runsLiveRefreshes else { return }
             workoutCoordinator.progressionDidChange()
         }
@@ -703,6 +715,7 @@ struct PhoneRootScreen: View {
                 settings: settings, energyStore: energyStore,
                 notifications: notifications,
                 bodyMassStore: bodyMass,
+                bodyMassHealthSyncStore: bodyMassHealthSync,
                 skillModel: viewModel,
                 syncStatus: workoutCoordinator.syncStatus,
                 refreshWorkoutProgress: { await workoutCoordinator.refresh() },
