@@ -1156,7 +1156,7 @@
       "id": "it-collection-log",
       "area": "items",
       "title": "Collection log of items",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Re-briefed 2026-09-22 to match OSRS: the log answers 'what have I obtained?'. Every obtainable item from the catalogue, grouped by where it came from (Workouts, Monsters, Clues, Visitors, Pets), obtained/total per group and overall, a count of how many times each item was found, missing items as dark silhouettes, and a banner when a new item enters the log. Per-lift bests moved to sh-skill-records; strength standards moved to it-achievements.",
       "depends": [
@@ -1170,7 +1170,7 @@
       ],
       "updated": "2026-09-28",
       "branch": "claude/it-collection-log",
-      "pauseReason": "Checkpoint: full ./scripts/test.sh passed (3247 tests, 374 suites) and iOS build-for-testing (Ironroad scheme) succeeded. Two fixes made after that but NOT yet re-verified: (1) PhoneItemLogStore now clears payload/isLastKnown on a 404, not just isAvailable; (2) PhoneItemLogStoreTests now injects an isolated ReadSnapshotCache per test (was leaking a real on-disk cache across tests). Next step: rerun ./scripts/test.sh and xcodebuild test-without-building -only-testing:IronroadTests/PhoneItemLogStoreTests to confirm both fixes, then claim.py --release branch, push, and mark the draft PR ready."
+      "session": "claude/it-collection-log — Resume PR 238: correct obtained-item lifetimes, journey grants and phone cache/reveal isolation"
     },
     {
       "id": "it-pets",
