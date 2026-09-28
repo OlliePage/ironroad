@@ -7490,7 +7490,7 @@
       "id": "it-diaries-polish",
       "area": "items",
       "title": "Diary progress bars and lift marks",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Diary list rows show OSRS-style four-segment progress bars; part-done counting tasks name what already counts; lifts in the Log that would advance an unfinished diary task carry a diary mark.",
       "depends": [
@@ -7503,7 +7503,8 @@
         "AppsTests/iOS/PhoneDiaryStoreTests.swift",
         "Tests/IronroadCoreTests/DiaryAdvancementTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
-        "Tests/iOSUITests/IronroadDiariesPolishTests.swift"
+        "Tests/iOSUITests/IronroadDiariesPolishTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7511,7 +7512,7 @@
       "id": "it-diaries-rebalance",
       "area": "items",
       "title": "Diary difficulty rebalance",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Every diary task audited against real strength and endurance standards; each tier's hardest task previews the next tier's easiest; a Core diary joins the seven; diaries for Cycling, Conditioning and Prayer are specified.",
       "depends": [
@@ -7519,6 +7520,7 @@
       ],
       "evidence": [
         "content/ironroad-content.sqlite",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/product/2026-09-28-diary-rebalance.md",
         "https://github.com/OlliePage/ironroad/pull/226"
       ],
@@ -7708,14 +7710,15 @@
       "id": "sh-challenges-tab",
       "area": "shell",
       "title": "Notice Board tab renamed Challenges",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The top tab holding the visitor board and the achievement diaries is called Challenges on iPhone and Watch: shorter on small screens, and the word quest stays free for multi-step storylines.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift"
+        "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7723,14 +7726,15 @@
       "id": "sh-achievements-tab-home",
       "area": "shell",
       "title": "Achievements tab goes home",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Tapping the Achievements tab in Challenges always returns to the diary list; the diary page has no separate back button.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/iOSUITests/IronroadAchievementsTabTests.swift"
+        "Tests/iOSUITests/IronroadAchievementsTabTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7756,14 +7760,15 @@
       "id": "sh-inventory-wording",
       "area": "shell",
       "title": "Inventory, never bag",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Every player-facing line that said bag says inventory, including the in-fight tab, sealed rewards, equipment finds and lamp rubbing.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift"
+        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
