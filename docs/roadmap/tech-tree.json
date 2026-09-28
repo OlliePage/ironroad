@@ -3729,7 +3729,8 @@
         "ch-lift-art-batch-27",
         "ch-lift-art-batch-26",
         "ch-lift-art-batch-28",
-        "ch-lift-art-approved-integration"
+        "ch-lift-art-approved-integration",
+        "it-diaries-live"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7398,6 +7399,20 @@
         "fly.toml"
       ],
       "updated": "2026-09-27"
+    },
+    {
+      "id": "it-diaries-live",
+      "area": "items",
+      "title": "Diaries switched on",
+      "status": "active",
+      "size": "S",
+      "summary": "DIARIES_ENABLED on the live server, so tasks tick from real Hevy and Apple Health activity; proven when a real walk or run ticks a task on the phone.",
+      "session": "claude/diaries-switch-on — switch diaries on in production (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
