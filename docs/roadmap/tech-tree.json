@@ -7771,15 +7771,17 @@
       "id": "sh-pause-curtains",
       "area": "shell",
       "title": "Velvet pause curtains",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
-      "session": "Codex/pause-curtains — Build the approved pause artwork, native opening and closing animation, and confirmed pause-state integration.",
       "depends": [
         "pr-pause"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "docs/reviews/2026-09-28-pause-curtains.md"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/pause-curtains"
     },
     {
       "id": "ch-lift-art-batch-3",
