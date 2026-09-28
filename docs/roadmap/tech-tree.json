@@ -7646,15 +7646,16 @@
       "id": "pl-teardown-gate",
       "area": "platform",
       "title": "Tear down build resources before an item counts as done",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Guarded explicit teardown preserves active, dirty, locked, unmerged and protected worktrees and their node Scratch; unattended sweep is report-only pending ownership, acceptance and retention proof.",
       "depends": [],
       "evidence": [
-        "docs/operations/2026-09-28-teardown-review.md"
+        "docs/operations/2026-09-28-teardown-review.md",
+        "https://github.com/OlliePage/ironroad/pull/232",
+        "teardown 2026-09-28: kept resources — Coordinator retains clean review worktree for ongoing roadmap follow-up; 3.8 MiB test logs held until acceptance review, due 2026-10-12. No deletion or schedule authorized."
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/pl-teardown-gate"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-release-log",
