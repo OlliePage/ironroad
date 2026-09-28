@@ -133,4 +133,14 @@ struct ItemLogTests {
         let granted = [ItemStack(itemID: "moor_cudgel", quantity: 1)]
         #expect(ItemLogBook.newEntries(in: granted, before: ["moor_cudgel": 9]).isEmpty)
     }
+    @Test("Open responses retain authoritative first-find IDs while legacy responses mean unknown")
+    func firstFindWireCompatibility() throws {
+        let legacy = Data(#"{"workoutID":"w1","items":[],"opened":true,"duplicate":false}"#.utf8)
+        #expect(try APIJSONCoding.decode(OpenDropsResponse.self, from: legacy).newItemIDs == nil)
+        let response = OpenDropsResponse(workoutID: "w1", items: [.init(itemID: "lamp_lesser", quantity: 1)],
+                                         opened: true, duplicate: false, newItemIDs: ["lamp_lesser"])
+        let roundTrip = try APIJSONCoding.decode(OpenDropsResponse.self, from: APIJSONCoding.encode(response))
+        #expect(roundTrip == response)
+    }
+
 }

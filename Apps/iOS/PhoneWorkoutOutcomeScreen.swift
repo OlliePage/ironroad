@@ -24,8 +24,8 @@ struct PhoneWorkoutOutcomeScreen: View {
     private let openSealedReward: SealedRewardOpener?
     /// Feeds the sealed reward's new-item banner (`it-collection-log`). Nil
     /// in previews/tests, where the reveal simply shows no "NEW" badges. A
-    /// plain reference, not `@ObservedObject`: `newEntries(in:)` is read
-    /// once, synchronously, when a drop opens, not observed for live redraw.
+    /// plain reference: authoritative first-find IDs from the open response
+    /// are retained with this reveal across later item-log refreshes.
     private let itemLog: PhoneItemLogStore?
     private let historyActionLabel: String
     private let renderIdentity: PhoneOutcomePresentationIdentity
@@ -42,6 +42,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     @State private var revealPhase = 0
     @State private var revealIdentity: PhoneOutcomeRenderTaskIdentity?
     @State private var sealedReward: (eventID: String, reveal: SealedRewardReveal)?
+    @State private var newlyObtained: (eventID: String, itemIDs: Set<String>)?
 
     init(
         detail: PhoneOutcomeDetail,
@@ -248,7 +249,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                         PhoneSealedRewardView(
                             reveal: reveal, canOpen: openSealedReward != nil,
                             open: { openReward(of: outcome) },
-                            newItemIDs: newItemIDs(for: reveal)
+                            newItemIDs: newlyObtained?.eventID == outcome.id ? (newlyObtained?.itemIDs ?? []) : []
                         )
                         .transition(.opacity)
                     }
@@ -323,15 +324,6 @@ struct PhoneWorkoutOutcomeScreen: View {
         return SealedRewardReveal(reward: outcome.reward)
     }
 
-    /// `it-collection-log`'s new-item banner: whichever of this reveal's
-    /// opened items the phone's item-log store has never seen obtained
-    /// before. Empty until the drop is actually open, and empty with no
-    /// `itemLog` wired in.
-    private func newItemIDs(for reveal: SealedRewardReveal) -> Set<String> {
-        guard let itemLog, case .opened(let opened) = reveal.state else { return [] }
-        return itemLog.newEntries(in: opened.items)
-    }
-
     /// While the drop is still shut here, the stored "Open loot" action opens
     /// it in place rather than leaving for the bag; once it is open, the
     /// action goes to the bag as before.
@@ -348,14 +340,29 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func openReward(of outcome: WorkoutOutcomePayload) {
         guard let openSealedReward, var reveal = rewardReveal(for: outcome), reveal.beginOpening() else { return }
         sealedReward = (outcome.id, reveal)
+        newlyObtained = nil
+        let requestIdentity = settings.map { ReadRequestIdentity.current($0) }
         Task { @MainActor in
+            guard !Task.isCancelled,
+                  requestIdentity == settings.map({ ReadRequestIdentity.current($0) }) else { return }
+            var newItemIDs: Set<String> = []
             do {
-                reveal.finish(try await openSealedReward(reveal.dropID))
+                let response = try await openSealedReward(reveal.dropID)
+                guard !Task.isCancelled,
+                      requestIdentity == settings.map({ ReadRequestIdentity.current($0) }) else { return }
+                reveal.finish(response)
+                if let requestIdentity {
+                    newItemIDs = itemLog?.newEntries(in: response, requestedWorkoutID: reveal.dropID,
+                                                    identity: requestIdentity) ?? []
+                }
             } catch {
                 reveal.fail(message: WorkoutLogDropCopy.failure(error))
             }
-            guard sealedReward?.eventID == outcome.id else { return }
+            guard !Task.isCancelled, sealedReward?.eventID == outcome.id,
+                  requestIdentity == settings.map({ ReadRequestIdentity.current($0) }) else { return }
             sealedReward = (outcome.id, reveal)
+            newlyObtained = (outcome.id, newItemIDs)
+            await itemLog?.refresh()
         }
     }
 

@@ -82,11 +82,17 @@ public struct OpenDropsResponse: Codable, Sendable, Equatable {
     public let items: [SessionDropItemPayload]
     public let opened: Bool
     public let duplicate: Bool
+    /// First finds proven by the same transaction that credited this bundle.
+    /// Nil means an older server or unavailable lifetime evidence; clients
+    /// must not guess from their cache. Duplicate opens always return [].
+    public let newItemIDs: [String]?
 
-    public init(workoutID: String, items: [SessionDropItemPayload], opened: Bool, duplicate: Bool) {
+    public init(workoutID: String, items: [SessionDropItemPayload], opened: Bool, duplicate: Bool,
+                newItemIDs: [String]? = nil) {
         self.workoutID = workoutID
         self.items = items
         self.opened = opened
         self.duplicate = duplicate
+        self.newItemIDs = newItemIDs
     }
 }

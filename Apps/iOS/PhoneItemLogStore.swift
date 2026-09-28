@@ -43,32 +43,18 @@ final class PhoneItemLogStore: ObservableObject {
 
     var isConfigured: Bool { currentScope != "unconfigured" && settings.configuration != nil }
 
-    /// True when `itemID` has never been seen obtained before `payload` last
-    /// changed — the phone's own "before" snapshot for the new-item banner
-    /// (`ItemLogBook.isNewEntry`), read just before a fresh payload replaces
-    /// the stored one.
-    func wasObtained(_ slotID: String) -> Bool {
-        (payload?.groups.flatMap(\.entries).first { $0.id == slotID }?.obtained) ?? false
-    }
-
-    /// The subset of a just-opened workout drop that is new to the log,
-    /// judged against the last item-log snapshot this store holds — the
-    /// hook `ItemLogBook.newEntries` needs, fed from the same place a drop
-    /// is revealed after a workout (`PhoneSealedRewardView`).
-    ///
-    /// [ASSUMPTION] The snapshot is whatever this store last read from
-    /// `GET /item-log`, not a read taken atomically alongside this specific
-    /// workout's own drop — on a phone that has not refreshed the log since
-    /// before this workout, that is exactly right; on one that already
-    /// refreshed afterwards (a second device, a pull-to-refresh on the log
-    /// screen in between), an item this workout genuinely introduced could
-    /// read as not-new. A full fix would need the server to say so directly;
-    /// out of scope here.
-    func newEntries(in items: [ItemStack]) -> Set<String> {
-        let counts = Dictionary(
-            uniqueKeysWithValues: payload?.groups.flatMap(\.entries).map { ($0.id, $0.timesFound) } ?? []
-        )
-        return Set(ItemLogBook.newEntries(in: items, before: counts))
+    /// Only the server's transaction can prove this grant was a first find.
+    /// Old servers omit the metadata; a duplicate, malformed or stale-account
+    /// response never manufactures a NEW badge from an incomplete local log.
+    func newEntries(in response: OpenDropsResponse, requestedWorkoutID: String,
+                    identity: ReadRequestIdentity) -> Set<String> {
+        guard identity == ReadRequestIdentity.current(settings),
+              let opened = try? WorkoutLogDrops.opened(response, requestedWorkoutID: requestedWorkoutID),
+              !opened.alreadyOpened, let newItemIDs = response.newItemIDs else { return [] }
+        let granted = Set(opened.items.map(\.itemID.rawValue))
+        let fresh = Set(newItemIDs)
+        guard fresh.count == newItemIDs.count, fresh.isSubset(of: granted) else { return [] }
+        return fresh
     }
 
     func setActive(_ value: Bool) {
@@ -107,6 +93,8 @@ final class PhoneItemLogStore: ObservableObject {
             payload = nil
             isLastKnown = false
             errorMessage = nil
+            do { try cache.invalidate(scope: scope) }
+            catch { errorMessage = "The saved item log couldn't be cleared." }
         } catch {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
             isAvailable = true
@@ -146,15 +134,30 @@ final class PhoneItemLogStore: ObservableObject {
 
 extension ReadPayloadValidation {
     static func itemLog(_ payload: ItemLogPayload) throws {
-        guard payload.obtainedCount >= 0, payload.totalCount >= 0, payload.obtainedCount <= payload.totalCount,
-              payload.totalCount == payload.groups.reduce(0, { $0 + $1.totalCount }),
-              payload.obtainedCount == payload.groups.reduce(0, { $0 + $1.obtainedCount })
-        else { throw SkillsAPIError.malformedResponse }
+        guard payload.obtainedCount >= 0, payload.totalCount >= 0,
+              payload.obtainedCount <= payload.totalCount else { throw SkillsAPIError.malformedResponse }
+        var total = 0
+        var obtained = 0
+        var groups = Set<ItemLogGroup>()
+        var entryIDs = Set<String>()
         for group in payload.groups {
-            guard group.obtainedCount >= 0, group.totalCount == group.entries.count,
-                  group.obtainedCount == group.entries.count(where: \.obtained),
-                  group.entries.allSatisfy({ $0.timesFound >= 0 && ($0.obtained == ($0.timesFound > 0)) })
-            else { throw SkillsAPIError.malformedResponse }
+            guard groups.insert(group.group).inserted,
+                  group.obtainedCount >= 0, group.totalCount == group.entries.count,
+                  group.obtainedCount == group.entries.count(where: \.obtained) else {
+                throw SkillsAPIError.malformedResponse
+            }
+            for entry in group.entries {
+                guard entryIDs.insert(entry.id).inserted, entry.timesFound >= 0,
+                      entry.obtained == (entry.timesFound > 0) else { throw SkillsAPIError.malformedResponse }
+            }
+            let (nextTotal, totalOverflow) = total.addingReportingOverflow(group.totalCount)
+            let (nextObtained, obtainedOverflow) = obtained.addingReportingOverflow(group.obtainedCount)
+            guard !totalOverflow, !obtainedOverflow else { throw SkillsAPIError.malformedResponse }
+            total = nextTotal
+            obtained = nextObtained
+        }
+        guard payload.totalCount == total, payload.obtainedCount == obtained else {
+            throw SkillsAPIError.malformedResponse
         }
     }
 }

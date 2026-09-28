@@ -101,9 +101,9 @@ struct SQLiteSealedRewardOutcomeTests {
         let drops = SQLiteSessionDropStore(database: database)
         let items = [SessionDropItemPayload(itemID: "lamp_lesser", quantity: 1)]
         #expect(try await drops.open(workoutID: "legs", at: now, for: .owner)
-                == .opened(.init(workoutID: "legs", items: items, opened: true, duplicate: false)))
+                == .opened(.init(workoutID: "legs", items: items, opened: true, duplicate: false, newItemIDs: ["lamp_lesser"])))
         #expect(try await drops.open(workoutID: "legs", at: now.addingTimeInterval(60), for: .owner)
-                == .opened(.init(workoutID: "legs", items: items, opened: true, duplicate: true)))
+                == .opened(.init(workoutID: "legs", items: items, opened: true, duplicate: true, newItemIDs: [])))
         let after = try #require(try await outcome(database, id: "legs"))
         #expect(try APIJSONCoding.encode(after) == APIJSONCoding.encode(before))
         let held = try await database.writer.read { db in
