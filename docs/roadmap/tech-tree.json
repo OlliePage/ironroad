@@ -7570,12 +7570,14 @@
       "title": "Muscle memory tag on the Watch's workout summary",
       "status": "branch",
       "size": "S",
-      "summary": "The Watch's skillSplit rows have no muscle-memory tag; the phone got one (sh-muscle-memory-tag). Needs a look at the rendered watch face before fitting a second line/tag onto its tight 13/14pt HStack rows.",
+      "summary": "Watch workout result rows identify each stored muscle-memory bonus using the phone wording and a combined accessibility label. Responsive rows keep full skill names and XP totals legible at small Watch widths and large text. Five native tests and four component renders passed; physical scrolling and VoiceOver remain device acceptance checks.",
       "depends": [
         "sh-muscle-memory-tag"
       ],
       "evidence": [
-        "docs/operations/2026-09-28-watch-muscle-memory-tag.md"
+        "docs/operations/2026-09-28-watch-muscle-memory-tag.md",
+        "Apps/watchOS/WatchWorkoutOutcomeScreen.swift",
+        "AppsTests/watchOS/WatchOutcomeReducerTests.swift"
       ],
       "updated": "2026-09-28",
       "branch": "codex/watch-muscle-memory-tag"
