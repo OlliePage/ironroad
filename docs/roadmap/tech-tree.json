@@ -1169,7 +1169,8 @@
         "ironroad-app-spec.md#collection-log"
       ],
       "updated": "2026-09-28",
-      "session": "claude/it-collection-log — Build the OSRS-style item collection log: catalogue grouped by source, obtained/total counts, repeat-drop counts, silhouettes, new-item banner hook"
+      "branch": "claude/it-collection-log",
+      "session": "claude/it-collection-log — Resume PR 238: correct obtained-item lifetimes, journey grants and phone cache/reveal isolation"
     },
     {
       "id": "it-pets",
@@ -2569,7 +2570,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble"
       ],
       "updated": "2026-09-28",
-      "session": "claude/fi-flee — Flee as an endurance gamble: endurance-only P(escape) against a per-tier pursuit rating, a global unlock floor, and a Stamina cost per attempt (decision 10a, CombatRules v3)"
+      "branch": "claude/fi-flee",
+      "session": "claude/fi-flee — Resume PR 237: approved Endurance 50 / 5 Stamina, frozen v3 replay, serial qualification"
     },
     {
       "id": "fi-damage-skills",
@@ -7488,7 +7490,7 @@
       "id": "it-diaries-polish",
       "area": "items",
       "title": "Diary progress bars and lift marks",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Diary list rows show OSRS-style four-segment progress bars; part-done counting tasks name what already counts; lifts in the Log that would advance an unfinished diary task carry a diary mark.",
       "depends": [
@@ -7501,7 +7503,8 @@
         "AppsTests/iOS/PhoneDiaryStoreTests.swift",
         "Tests/IronroadCoreTests/DiaryAdvancementTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
-        "Tests/iOSUITests/IronroadDiariesPolishTests.swift"
+        "Tests/iOSUITests/IronroadDiariesPolishTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7509,7 +7512,7 @@
       "id": "it-diaries-rebalance",
       "area": "items",
       "title": "Diary difficulty rebalance",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Every diary task audited against real strength and endurance standards; each tier's hardest task previews the next tier's easiest; a Core diary joins the seven; diaries for Cycling, Conditioning and Prayer are specified.",
       "depends": [
@@ -7517,6 +7520,7 @@
       ],
       "evidence": [
         "content/ironroad-content.sqlite",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/product/2026-09-28-diary-rebalance.md",
         "https://github.com/OlliePage/ironroad/pull/226"
       ],
@@ -7707,14 +7711,15 @@
       "id": "sh-challenges-tab",
       "area": "shell",
       "title": "Notice Board tab renamed Challenges",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The top tab holding the visitor board and the achievement diaries is called Challenges on iPhone and Watch: shorter on small screens, and the word quest stays free for multi-step storylines.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift"
+        "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7722,14 +7727,15 @@
       "id": "sh-achievements-tab-home",
       "area": "shell",
       "title": "Achievements tab goes home",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Tapping the Achievements tab in Challenges always returns to the diary list; the diary page has no separate back button.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/iOSUITests/IronroadAchievementsTabTests.swift"
+        "Tests/iOSUITests/IronroadAchievementsTabTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7755,14 +7761,15 @@
       "id": "sh-inventory-wording",
       "area": "shell",
       "title": "Inventory, never bag",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Every player-facing line that said bag says inventory, including the in-fight tab, sealed rewards, equipment finds and lamp rubbing.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift"
+        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7770,15 +7777,18 @@
       "id": "sh-pause-curtains",
       "area": "shell",
       "title": "Velvet pause curtains",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
-      "session": "Codex/pause-curtains — Build the approved pause artwork, native opening and closing animation, and confirmed pause-state integration.",
       "depends": [
         "pr-pause"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
+        "docs/reviews/2026-09-28-pause-curtains.md"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/pause-curtains"
     },
     {
       "id": "ch-lift-art-batch-3",
