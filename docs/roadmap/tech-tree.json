@@ -3730,7 +3730,8 @@
         "ch-lift-art-batch-26",
         "ch-lift-art-batch-28",
         "ch-lift-art-approved-integration",
-        "it-diaries-live"
+        "it-diaries-live",
+        "sh-challenges-tab"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7559,6 +7560,20 @@
         "Tests/IronroadAppOrchestrationTests/LogLiftsPresentationTests.swift"
       ],
       "updated": "2026-09-27"
+    },
+    {
+      "id": "sh-challenges-tab",
+      "area": "shell",
+      "title": "Notice Board tab renamed Challenges",
+      "status": "active",
+      "size": "S",
+      "summary": "The top tab holding the visitor board and the achievement diaries is called Challenges on iPhone and Watch: shorter on small screens, and the word quest stays free for multi-step storylines.",
+      "session": "claude/challenges-tab — rename the Notice Board tab to Challenges (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-3",
