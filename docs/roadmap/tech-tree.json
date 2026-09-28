@@ -635,7 +635,7 @@
       "id": "pr-aerobic-efficiency",
       "area": "progression",
       "title": "Aerobic efficiency",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Power or pace per heartbeat as a trend line with HealthKit's VO2 max alongside: measured, never levelled, never decayed, and shown inside the endurance skill detail and nowhere else. Decision 14.",
       "depends": [
@@ -644,7 +644,8 @@
       "evidence": [
         "ironroad-app-spec.md#headline-numbers"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28",
+      "session": "Codex/remove-aerobic-card — Remove the aerobic card from product scope at owner request; reconcile spec and roadmap"
     },
     {
       "id": "pr-weigh-ins",
