@@ -7642,14 +7642,14 @@
       "id": "pl-teardown-gate",
       "area": "platform",
       "title": "Tear down build resources before an item counts as done",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "claim.py refuses merged/live while the item's scratch build output or worktree remain; --teardown clears them with a receipt; a nightly sweep clears abandoned build output over 48 hours old.",
       "depends": [],
       "evidence": [],
       "updated": "2026-09-28",
       "branch": "claude/pl-teardown-gate",
-      "pauseReason": "Checkpoint at session close (budget), not incomplete work: the blocker (remove_worktree checked git status --porcelain without --ignored, so a worktree holding real credentials/a QA database looked clean) and all 12 should-fix items from the independent safety review are fixed and covered by tests -- 116 tests green (python3 -m unittest discover -s tools/roadmap/tests). Nothing from the review remains outstanding. The claude/pl-teardown-gate branch is pushed and PR 232 is mergeable (merged master in to take its roadmap files after a graph conflict). Do NOT run tools/roadmap/teardown.py install-schedule and do NOT run a real (non---dry-run) sweep until Ollie has independently verified the blocker fix. Next step: Ollie reviews PR 232, then releases to branch/merged and merges; install-schedule only after that."
+      "session": "claude/pl-teardown-gate — Resume independent safety fixes: guard active and symlinked worktrees; hold unattended deletion without retention proof"
     },
     {
       "id": "sh-release-log",
