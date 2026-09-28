@@ -1,5 +1,55 @@
 # Ironroad — handover
 
+**ACTIVITY SCORING, STAGE 5 — RECEIPTS AND THE CORRECTION TOOL, 2026-09-28.**
+A player tapping any activity now sees how it was worked out: method,
+whether it was measured or estimated, the XP each skill was credited, which
+apps recorded it, every revision (linked, confirmed same, separated,
+corrected), any pending "Same activity?" question, and its finds once
+settled. A Hevy row's receipt sits inside that workout's own Adventure Log
+entry, under the exercise that recorded it — only an activity with no Hevy
+record gets an entry of its own (owner decision 6, 27 Sep). The skill
+history names and opens the parent workout for a Hevy-held activity rather
+than showing it as a separate entry. The Watch shows the same credited
+figures and, for a pending question, `ActivityReceiptCopy.questionWaitingOnWatch`'s
+"Counted once. Answer Same activity? on your iPhone." with no answer
+buttons — Task 3's review-focus item 3.
+
+Two review findings from PR #187 were fixed on this branch first (both
+"acceptable while off", due before the flag goes on): **finding 5**, a
+Hevy-held activity's equipment-pilot win reached the bag but sent no
+discovery push — fixed, and along the way this fix's own test uncovered a
+second, worse defect the "reaches the bag" half depended on:
+`readEquipmentDiscovery`/`list` required a `game_event` row a Hevy-held
+activity's own id never gets, so every *real* win on that path threw
+`corruptStoredDiscovery` and rolled back the whole settlement, not merely
+the push — both fixed together
+(`Sources/IronroadPersistence/SQLiteEquipmentDiscoveryStore.swift`).
+**Finding 10**, a repeated Separate answer returned a different
+`activityIDs` shape than the first answer — fixed by capturing the left-
+behind pending activity's id on the revision row itself (migration
+`v63-activity-revision-related-id`), since `activity_record.activity_id` is
+overwritten by the first answer and cannot be read back on a retry.
+
+`ironroad-server activity-correction preview`/`apply` is built and tested
+(not yet run against production — that is Ollie's own step, per
+`docs/operations/production-runbook.md`'s new §12 "Activity scoring
+rollout"): a previewed, digest-checked, idempotent, one-row correction for
+the 19 September incident row, planned to run with operation id
+`activity-correction-2026-09-19-row`. It reads only stored `workout_log`/
+`workout_exercise`/`workout_set` rows — no Hevy fetch — and settles waived
+(owner decision, Loot 2: backpay is XP only, no drops/pets/clue
+scrolls/Kinetics/notices).
+
+Still switched off exactly as stages 2–4 left it at the top of this branch's
+own work: `ScoringVersion.current` stays `.v5` and `ACTIVITY_SCORING_ENABLED`
+still defaults false until this stage's own last commit flips both — see
+the entry immediately below once that commit lands. The rollback floor is
+unchanged from stage 4: an image older than `v59-activity-awards` cannot
+read an `activity` row once any exists, and must never be deployed once one
+does.
+
+Plan: `docs/superpowers/plans/2026-09-27-activity-stage5-receipts-and-switch-on.md`.
+
 **ACTIVITY SCORING, STAGE 4 — PRE-MERGE FIXES, 2026-09-28.** A re-review of
 the fixes below (verdict: safe to merge with the flag off after one more
 change) found the new `v60RebuildsProjectionRunWithoutBreakingForeignKeys`

@@ -971,3 +971,33 @@ On a populated rig, `GET /quests` returns active and completed scrolls with
 countable progress, without expiry fields. Scrolls live outside the bag.
 Completion still uses the completing workout's ordinary drop bundle; this
 change adds neither a state-writing QA route nor a scroll push notification.
+
+## Activity correction rehearsal
+
+Stage 5's `ironroad-server activity-correction preview`/`apply` (the one 19
+September backpay) is a database-administration command, not a rig route —
+it runs directly against a **private copy** of the production database file,
+never against the rig's own in-simulator store, and never against the
+canonical production file itself outside the operator's own deploy step in
+`docs/operations/production-runbook.md`.
+
+To rehearse it before the owner runs it for real:
+
+```bash
+cp /path/to/downloaded/production-snapshot.sqlite /tmp/activity-correction-rehearsal.sqlite
+DATABASE_PATH=/tmp/activity-correction-rehearsal.sqlite \
+  swift run ironroad-server --print-migrations   # confirm the copy is at head
+DATABASE_PATH=/tmp/activity-correction-rehearsal.sqlite \
+  swift run ironroad-server activity-correction preview --workout <real-workout-id> --exercise 4
+```
+
+Preview only reads (`workout_log`, `workout_exercise`, `workout_set`); it
+never opens a write transaction, so running it against the copy repeatedly is
+always safe. Check the printed `baseXPBySkill` and `secondaryEffects`
+("none: settled waived…") match what the runbook's own rollout section
+expects before the owner runs `apply` for real. Rehearsing `apply` itself
+against the copy is also safe — it is the copy, not the canonical file — and
+is the only way to see its printed receipt shape before the one real
+production run; delete the rehearsal copy afterwards rather than reusing it,
+so a second rehearsal always starts from a fresh snapshot rather than one
+that already carries a prior rehearsal's correction.
