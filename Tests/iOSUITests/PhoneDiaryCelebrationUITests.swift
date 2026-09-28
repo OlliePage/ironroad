@@ -37,17 +37,22 @@ final class PhoneDiaryCelebrationUITests: XCTestCase {
         XCTAssertFalse(chat.waitForExistence(timeout: 2), "the celebration should be gone as soon as the cross is tapped")
     }
 
-    /// A settled tier celebration offers the reward chest: Open chest
-    /// (Ollie, 28 Sep 2026) rather than the old Claim now.
-    func testTierCelebrationOffersOpenChest() {
+    /// A settled tier celebration shows the closed chest and Continue;
+    /// Continue opens the reward chest screen (Ollie, 28 Sep 2026).
+    func testTierContinueLeadsToTheChestScreen() {
         launch(kind: "tier", ms: 6_000)
-        let open = app.descendants(matching: .any)["phone.diary.celebration.open-chest"]
-        XCTAssertTrue(open.waitForExistence(timeout: 10), "a settled tier page should offer Open chest")
+        let chest = app.descendants(matching: .any)["phone.diary.celebration.chest"]
+        XCTAssertTrue(chest.waitForExistence(timeout: 10), "a settled tier page should show the closed chest")
         let headline = app.descendants(matching: .any)["phone.diary.celebration.headline"]
-        XCTAssertTrue(headline.exists, "the tier headline should be visible alongside Open chest")
+        XCTAssertTrue(headline.exists, "the tier headline should be visible alongside the chest")
+        let proceed = app.descendants(matching: .any)["phone.diary.celebration.continue"]
+        XCTAssertTrue(proceed.exists, "Continue should be offered")
+        proceed.tap()
+        let open = app.descendants(matching: .any)["phone.diary.chest.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "Continue should lead to the chest screen's Open chest")
     }
 
-    /// Opening the chest claims, lets the rewards out, then offers Continue.
+    /// Opening the chest claims, lets the rewards out, then Continue closes.
     func testOpeningTheChestEndsOnContinue() {
         continueAfterFailure = false
         app = XCUIApplication()
@@ -56,14 +61,21 @@ final class PhoneDiaryCelebrationUITests: XCTestCase {
                                  "IRONROAD_DIARY_CELEBRATION_REVIEW_MS": "live",
                                  "IRONROAD_DIARY_CELEBRATION_REVIEW_CLAIM": "succeed"]
         app.launch()
-        let open = app.descendants(matching: .any)["phone.diary.celebration.open-chest"]
-        XCTAssertTrue(open.waitForExistence(timeout: 15), "Open chest should appear once the tier has played")
-        let hittable = NSPredicate(format: "isHittable == true")
-        expectation(for: hittable, evaluatedWith: open)
-        waitForExpectations(timeout: 10)
-        open.tap()
         let proceed = app.descendants(matching: .any)["phone.diary.celebration.continue"]
-        XCTAssertTrue(proceed.waitForExistence(timeout: 10), "Continue should follow once the rewards have landed")
+        XCTAssertTrue(proceed.waitForExistence(timeout: 15), "Continue should appear once the tier has played")
+        let hittable = NSPredicate(format: "isHittable == true")
+        expectation(for: hittable, evaluatedWith: proceed)
+        waitForExpectations(timeout: 10)
+        proceed.tap()
+        let open = app.descendants(matching: .any)["phone.diary.chest.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "the chest screen should offer Open chest")
+        open.tap()
+        let added = app.descendants(matching: .any)["phone.diary.chest.added"]
+        XCTAssertTrue(added.waitForExistence(timeout: 10), "the rewards should come out and be added to the inventory")
+        let close = app.descendants(matching: .any)["phone.diary.chest.continue"]
+        XCTAssertTrue(close.exists)
+        close.tap()
+        XCTAssertFalse(close.waitForExistence(timeout: 3), "Continue should close the celebration")
     }
 
     /// DESIGN.md §1/§3: a multi-task session advances one row per page via Next.

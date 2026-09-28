@@ -47,11 +47,15 @@ struct PhoneDiaryCelebrationReviewScreen: View {
         }
     }
 
-    /// `IRONROAD_DIARY_CELEBRATION_REVIEW_OPENED_MS` shows the chest already
-    /// opened this many milliseconds ago, for frozen screenshots of the
+    /// `IRONROAD_DIARY_CELEBRATION_REVIEW_CHEST=closed` starts on the reward
+    /// chest screen, shut; `IRONROAD_DIARY_CELEBRATION_REVIEW_OPENED_MS` shows
+    /// it opened this many milliseconds ago, for frozen screenshots of the
     /// rewards rising out.
     private static var chestOpenedAgoMS: Int? {
         ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_OPENED_MS"].flatMap(Int.init)
+    }
+    private static var showsChest: Bool {
+        chestOpenedAgoMS != nil || ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_CHEST"] != nil
     }
 
     init() {
@@ -70,7 +74,8 @@ struct PhoneDiaryCelebrationReviewScreen: View {
             .fullScreenCover(isPresented: .constant(true)) {
                 PhoneDiaryCelebrationView(queue: queue, diaries: diaries,
                     reduceMotionOverride: Self.reduceMotion, previewElapsedMS: Self.elapsedMS,
-                    claimOverride: Self.claimOverride, previewChestOpenedAgoMS: Self.chestOpenedAgoMS)
+                    claimOverride: Self.claimOverride, previewShowsChest: Self.showsChest,
+                    previewChestOpenedAgoMS: Self.chestOpenedAgoMS)
             }
     }
 

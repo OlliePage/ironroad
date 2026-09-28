@@ -56,6 +56,11 @@ public enum DiaryCopy {
     /// 28 Sep 2026): opening it claims the tier's rewards.
     public static let openChest = "Open chest"
     public static let openingChest = "Opening…"
+    /// The label over the shut reward chest.
+    public static let rewardChestLabel = "Reward chest"
+
+    /// The reward chest screen's heading: "Hills Diary rewards".
+    public static func rewardChestTitle(diaryName: String) -> String { "\(diaryName) Diary rewards" }
     public static let claiming = "Claiming…"
     public static let claimedIntoInventory = "Added to your inventory."
     public static let inYourInventory = "In your inventory"
@@ -266,7 +271,7 @@ public enum DiaryCopy {
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
                     taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage,
                     taskChangedMessage, countsTowardsHeading, diaryMarkAccessibilityLabel,
-                    diaryCompleteHeadline, claimNow, claiming, openChest, openingChest, claimedIntoInventory, inYourInventory,
+                    diaryCompleteHeadline, claimNow, claiming, openChest, openingChest, rewardChestLabel, rewardChestTitle(diaryName: "Hills"), claimedIntoInventory, inYourInventory,
                     inventoryLabel, claimOfflineMessage, continueAction, seeDiary, nextAction, skipAll,
                     claimAll, celebrationSoundsSetting, taskCardHint, workoutHeader("Lower Body A"),
                     sessionSummary(count: 3), lastTaskLine("sample task"), rewardsLabel,

@@ -156,17 +156,9 @@ Times are milliseconds from the start of the celebration. When it follows the re
 | ≈6350 | Open chest ready |
 | ≈6600 | Settled; Open chest pulses once; embers for 6 s |
 
-**The reward chest (revised 28 September, Ollie: "have a chest as the reward, and then when you press 'Open Chest', you get the items coming out of the chest like you would conventionally").** The reward arrives as the Roadwarden casket, shut. **Open chest** claims through the diary's existing idempotent claim and shows "Opening…". Then:
+**The reward chest (revised 28 September; Ollie: "chest only. click continue. chest opens with items out of chest", reusing the random events' chest).** On the celebration page the reward area shows only a small closed casket with a gentle glint, under "REWARD CHEST". The primary button is **Continue**, with See diary quiet below it; nothing opens on this page. Continue leads to the **chest screen**, full screen, which is the Roadwarden casket reveal's layout, casket and lid animation, headed "Hills Diary rewards". **Open chest** there claims through the diary's existing idempotent claim. On success the lid opens (the approved lit casket art), gold light floods out, and the rewards rise out of the chest one at a time, the lamp first and then the Elite cosmetic, each with a light haptic. Their names and "Added to your inventory." follow, and Continue closes back to wherever the player was. Reduce Motion opens the lid without the swing and shows the rewards without the rise. Leaving the celebration with the cross or See diary leaves the chest unopened, and the reward waits in the diary.
 
-1. the lid swings open (600 ms);
-2. gold light floods the opening (the same light as the Roadwarden casket);
-3. the rewards rise out one at a time, the lamp first and then the Elite cosmetic, each arcing into its well beside the chest with its name, "In your inventory" and a light haptic;
-4. "Added to your inventory." appears;
-5. the primary button becomes **Continue**.
-
-See diary stays as the quiet option until the chest is opened. Reduce Motion opens the lid at once and fades the rewards into their wells.
-
-If the server cannot be reached, the chest stays shut with a small shake and nothing comes out, the line reads "Couldn't reach the server. Your reward waits in the diary.", and the primary button becomes Continue; the diary keeps its Claim button. Claiming uses the diary's existing idempotent claim, so a double tap pays once. Continue never appears before the player has claimed or the claim has failed. The player can still leave with the cross, and the reward then waits in the diary.
+If the server cannot be reached, the chest on the chest screen stays shut with a small shake and nothing comes out, the line reads "Couldn't reach the server. Your reward waits in the diary.", and the primary button becomes Continue; the diary keeps its Claim button. Claiming uses the diary's existing idempotent claim, so a double tap pays once. Continue never appears before the player has claimed or the claim has failed. The player can still leave with the cross, and the reward then waits in the diary.
 
 ## 4. Haptics and sound
 
