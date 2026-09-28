@@ -3733,7 +3733,8 @@
         "it-diaries-live",
         "sh-challenges-tab",
         "sh-achievements-tab-home",
-        "it-diaries-polish"
+        "it-diaries-polish",
+        "it-diaries-rebalance"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7431,6 +7432,23 @@
         "sh-log-lifts"
       ],
       "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "it-diaries-rebalance",
+      "area": "items",
+      "title": "Diary difficulty rebalance",
+      "status": "merged",
+      "size": "M",
+      "summary": "Every diary task audited against real strength and endurance standards; each tier's hardest task previews the next tier's easiest; a Core diary joins the seven; diaries for Cycling, Conditioning and Prayer are specified.",
+      "depends": [
+        "it-diaries-live"
+      ],
+      "evidence": [
+        "content/ironroad-content.sqlite",
+        "docs/product/2026-09-28-diary-rebalance.md",
+        "https://github.com/OlliePage/ironroad/pull/226"
+      ],
       "updated": "2026-09-28"
     },
     {
