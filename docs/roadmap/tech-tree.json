@@ -5416,15 +5416,17 @@
       "id": "nt-diary-celebration",
       "area": "outcomes",
       "title": "Diary celebration and reward light",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Full-screen OSRS-style celebration for diary ticks, tiers and whole diaries with escalating pixel fireworks and haptics, Claim now into the inventory, and a gold-light reveal for every reward container.",
-      "session": "claude/diary-celebration — diary celebration (fireworks, checklist, haptics, claim now) and gold-light reward reveal (Ollie, 28 Sep)",
       "depends": [
         "it-diaries-polish"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/diary-celebration"
     },
     {
       "id": "sh-watch-inventory-grid",
@@ -7797,7 +7799,7 @@
       "id": "sh-pause-curtains",
       "area": "shell",
       "title": "Velvet pause curtains",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
       "depends": [
@@ -7805,27 +7807,28 @@
       ],
       "evidence": [
         "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
-        "docs/reviews/2026-09-28-pause-curtains.md"
+        "docs/reviews/2026-09-28-pause-curtains.md",
+        "tools/art/tests/test_curtain_fold_math.py"
       ],
       "updated": "2026-09-28",
-      "branch": "Codex/pause-curtains",
-      "session": "Codex/pause-curtains — Build slower cloth folding animation from a nearly flat closed panel; star direction remains provisional"
+      "branch": "Codex/pause-curtains"
     },
     {
       "id": "sh-lift-row-tap",
       "area": "shell",
       "title": "Whole lift row opens the lift",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "In a skill's lifts list and the Log tab's Lifts list, a tap anywhere on a row, including the empty space between the name and the count, opens that lift's page.",
       "depends": [
         "sh-lift-history"
       ],
       "evidence": [
-        "Apps/iOS/PhoneSkillLiftsSection.swift"
+        "Apps/iOS/PhoneSkillLiftsSection.swift",
+        "iPhone build 3296 installed 2026-09-28",
+        "teardown 2026-09-28: freed 2.3 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/lift-row-tap-area"
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-3",
