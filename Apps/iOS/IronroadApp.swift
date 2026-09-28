@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import SwiftUI
 
 @main
@@ -119,6 +120,23 @@ struct IronroadApp: App {
                     "--ironroad-diaries-review"
                 ) {
                     PhoneDiaryReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-diaries-review-shell"
+                ) {
+                    // The real app shell (top/bottom navigation intact),
+                    // opened straight on Notice Board, with the diaries
+                    // store seeded from the fixed review book instead of a
+                    // fetch — for a screenshot that needs the whole chrome
+                    // around the Board | Achievements switch, not just the
+                    // isolated screen `--ironroad-diaries-review` shows.
+                    PhoneRootScreen(
+                        viewModel: viewModel, settings: settings, energyStore: energyStore,
+                        notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
+                        initialDestination: .quests, cardioStore: cardioStore, prayerStore: prayerStore,
+                        diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date()))
+                    )
+                    .environmentObject(settings)
+                    .preferredColorScheme(.dark)
                 } else {
                     rootScreen
                 }

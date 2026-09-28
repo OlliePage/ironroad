@@ -81,7 +81,8 @@ struct PhoneRootScreen: View {
         workoutCoordinator: PhoneWorkoutRefreshCoordinator? = nil,
         initialDestination: ShellDestination? = nil,
         cardioStore: CardioAwardStore? = nil,
-        prayerStore: PrayerAwardStore? = nil
+        prayerStore: PrayerAwardStore? = nil,
+        diaries: PhoneDiaryStore? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -106,7 +107,7 @@ struct PhoneRootScreen: View {
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
-        _diaries = StateObject(wrappedValue: PhoneDiaryStore(settings: settings))
+        _diaries = StateObject(wrappedValue: diaries ?? PhoneDiaryStore(settings: settings))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {

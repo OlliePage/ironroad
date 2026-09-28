@@ -48,12 +48,15 @@ struct DiariesPresentationTests {
         let row = DiariesPresentation.listRow(payload)
         #expect(row.markers.map(\.id) == DiaryTier.allCases)
         #expect(row.markers[0].kind == .done)
+        #expect(row.markers[0].label == "Easy")
         #expect(row.markers[1].kind == .partial)
-        #expect(row.markers[1].compactText == "Medium 1/5")
+        #expect(row.markers[1].label == "Medium 1/5")
         #expect(row.markers[2].kind == .notStarted)
-        // Elite has no tasks defined at all for this diary; still not started.
+        #expect(row.markers[2].label == "Hard")
+        // Elite has no tasks defined at all for this diary; still not started,
+        // and still labelled, so a reader can tell every marker apart.
         #expect(row.markers[3].kind == .notStarted)
-        #expect(row.markers[3].compactText == nil)
+        #expect(row.markers[3].label == "Elite")
     }
 
     // MARK: - Evidence vs progress vs struck

@@ -23,13 +23,16 @@ public enum DiaryTierMarkerKind: Equatable, Sendable {
 public struct DiaryTierMarker: Identifiable, Equatable, Sendable {
     public let id: DiaryTier
     public let kind: DiaryTierMarkerKind
-    /// "Medium 4/5": present only when `kind == .partial`.
-    public let compactText: String?
+    /// Always present, labelling which tier this marker is (drawing:
+    /// "✓ Easy", "◐ Medium 4/5", "○ Hard", "○ Elite"): the tier name alone
+    /// for `.done`/`.notStarted`, the tier name plus its fraction for
+    /// `.partial`.
+    public let label: String
 
-    public init(id: DiaryTier, kind: DiaryTierMarkerKind, compactText: String?) {
+    public init(id: DiaryTier, kind: DiaryTierMarkerKind, label: String) {
         self.id = id
         self.kind = kind
-        self.compactText = compactText
+        self.label = label
     }
 }
 
@@ -174,18 +177,18 @@ public enum DiariesPresentation {
     }
 
     private static func marker(_ diary: DiaryPayload, _ tier: DiaryTier) -> DiaryTierMarker {
+        let name = DiaryCopy.tierName(tier)
         guard let tierPayload = diary.tiers.first(where: { $0.tier == tier }) else {
-            return DiaryTierMarker(id: tier, kind: .notStarted, compactText: nil)
+            return DiaryTierMarker(id: tier, kind: .notStarted, label: name)
         }
         if tierPayload.isComplete {
-            return DiaryTierMarker(id: tier, kind: .done, compactText: nil)
+            return DiaryTierMarker(id: tier, kind: .done, label: name)
         }
         guard tierPayload.completedCount > 0 else {
-            return DiaryTierMarker(id: tier, kind: .notStarted, compactText: nil)
+            return DiaryTierMarker(id: tier, kind: .notStarted, label: name)
         }
         return DiaryTierMarker(
-            id: tier, kind: .partial,
-            compactText: "\(DiaryCopy.tierName(tier)) \(tierPayload.completedCount)/\(tierPayload.taskCount)"
+            id: tier, kind: .partial, label: "\(name) \(tierPayload.completedCount)/\(tierPayload.taskCount)"
         )
     }
 
