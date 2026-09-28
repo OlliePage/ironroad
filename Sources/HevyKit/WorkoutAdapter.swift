@@ -74,7 +74,8 @@ public enum WorkoutAdapter {
         templates: [String: HevyExerciseTemplate],
         configuration: BodyweightConfiguration,
         attributionConstants: MuscleGroupAttribution.Constants = .default,
-        lifting: LiftingXP.Constants = .default
+        lifting: LiftingXP.Constants = .default,
+        activityExerciseIndices: Set<Int> = []
     ) -> AdaptedWorkout {
         var setsByTemplateID: [String: [LiftingXP.Set]] = [:]
         var templateOrder: [String] = []
@@ -118,7 +119,9 @@ public enum WorkoutAdapter {
                 skipped.append(SkippedExercise(
                     exerciseTitle: title,
                     templateID: templateID,
-                    reason: IngestCopy.timedOrMeasuredNotScored.message,
+                    reason: activityExerciseIndices.contains(sourceExerciseIndex)
+                        ? IngestCopy.scoredAsSeparateActivity.message
+                        : IngestCopy.timedOrMeasuredNotScored.message,
                     sourceExerciseIndex: sourceExerciseIndex
                 ))
                 continue
@@ -140,7 +143,9 @@ public enum WorkoutAdapter {
                 skipped.append(SkippedExercise(
                     exerciseTitle: title,
                     templateID: templateID,
-                    reason: IngestCopy.timedOrMeasuredNotScored.message,
+                    reason: activityExerciseIndices.contains(sourceExerciseIndex)
+                        ? IngestCopy.scoredAsSeparateActivity.message
+                        : IngestCopy.timedOrMeasuredNotScored.message,
                     sourceExerciseIndex: sourceExerciseIndex
                 ))
                 continue
@@ -156,7 +161,9 @@ public enum WorkoutAdapter {
                 skipped.append(SkippedExercise(
                     exerciseTitle: title,
                     templateID: templateID,
-                    reason: IngestCopy.noMuscleGroupMapping.message,
+                    reason: activityExerciseIndices.contains(sourceExerciseIndex)
+                        ? IngestCopy.scoredAsSeparateActivity.message
+                        : IngestCopy.noMuscleGroupMapping.message,
                     sourceExerciseIndex: sourceExerciseIndex
                 ))
                 continue

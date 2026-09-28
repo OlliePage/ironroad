@@ -1,4 +1,5 @@
 import Testing
+import IronroadCore
 
 @testable import IronroadAppOrchestration
 
@@ -30,5 +31,24 @@ extension ShellDestinationTests {
         #expect(ShellDestination.bottomRow(inFight: false) == ShellDestination.bottomRow)
         #expect(ShellDestination.bottomRow(inFight: true) == [.bag, .home, .adventureLog, .settings])
         #expect(ShellDestination.topRow == [.skills, .quests, .inventory, .wornEquipment, .wiki])
+    }
+
+    @Test("The Quests tab is called Challenges; its identifiers are unchanged (Ollie, 28 Sep 2026)")
+    func noticeBoardRename() {
+        #expect(ShellDestination.quests.title == "Challenges")
+        #expect(ShellDestination.quests.compactTitle == "CHALLENGES")
+        #expect(ShellDestination.quests.accessibilityIDComponent == "quests")
+        #expect(ShellDestination.quests.navigationAssetName == "NavQuests")
+    }
+
+    @Test("Every registered shellDestinations string passes the app-wide speech rule")
+    func registeredCopyPassesPolicy() {
+        ShellDestination.registerDisplayStrings()
+        let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "shellDestinations" }
+        #expect(!entries.isEmpty)
+        for entry in entries {
+            let violations = DisplayCopyPolicy.violations(in: entry.text, context: entry.context)
+            #expect(violations.isEmpty, "\"\(entry.text)\" contains \(violations)")
+        }
     }
 }

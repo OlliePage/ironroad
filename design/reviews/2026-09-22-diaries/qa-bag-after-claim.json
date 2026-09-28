@@ -1,0 +1,10 @@
+{
+    "coins": 0,
+    "stacks": [
+        {
+            "itemID": "lamp_lesser",
+            "quantity": 1
+        }
+    ],
+    "worn": []
+}

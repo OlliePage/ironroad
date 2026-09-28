@@ -65,6 +65,8 @@ struct Entrypoint {
             exit(78) // EX_CONFIG
         }
 
+        ServerConfiguration.warnIfDiaryTimeZoneInvalid(diariesEnabled: configuration.diariesEnabled, logger: logger)
+
         // Step 2: open the database.
         let database: IronroadDatabase
         do {
@@ -107,6 +109,7 @@ struct Entrypoint {
                 deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
                 projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+                diariesEnabled: configuration.diariesEnabled,
                 refreshExerciseTemplates: { [] }
             )
             do {
@@ -142,6 +145,7 @@ struct Entrypoint {
             deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
             clueScrollRules: clueScrollRules,
+            randomEventsEnabled: configuration.roadwardenEnabled,
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
@@ -157,8 +161,10 @@ struct Entrypoint {
             monitoringArchiveCount: {
                 try MonitoringFilesystem.archiveFileCount(in: configuration.archiveDirectory)
             },
+            diariesEnabled: configuration.diariesEnabled,
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
+        ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
 
         let settings = ServerSettings(
             webhookSecret: configuration.webhookSecret,
@@ -166,6 +172,7 @@ struct Entrypoint {
             readAPIKey: configuration.readAPIKey,
             appWriteAPIKey: configuration.appWriteAPIKey,
             notificationWriteAPIKey: configuration.notificationWriteAPIKey,
+            contentPublishAPIKey: configuration.contentPublishAPIKey,
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
@@ -177,7 +184,10 @@ struct Entrypoint {
             shopRules: configuration.shopRules,
             journeyNodeRules: configuration.journeyNodeRules,
             clueScrollRules: clueScrollRules,
-            monitoringThresholds: monitoringThresholds
+            monitoringThresholds: monitoringThresholds,
+            activityScoringEnabled: configuration.activityScoringEnabled,
+            activitySettlementInterval: .seconds(configuration.activitySettlementIntervalSeconds),
+            liftHistoryImportEnabled: configuration.liftHistoryImportEnabled
         )
 
         // Step 4: build push delivery, if enabled. This stays in the

@@ -247,7 +247,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             // still throw `attributionMismatch` below. `detailsAvailable` is
             // false for a derived award, agreeing with the skill ledger's
             // untraced branch: there is no trace to open.
-            let isDerivedAward = DerivedAwards.isDerivedAwardID(workoutID)
+            let isDerivedAward = DerivedAwards.isDerivedAwardID(workoutID) || ActivityAwards.isActivityAwardID(workoutID)
             let detail = WorkoutDetailPayload(
                 id: workoutID,
                 title: title ?? "Workout",
@@ -507,8 +507,7 @@ private func readWorkoutAttributions(
                    SUM(event.xp * (\(recoveryEnergyXPProjectionSQL))) AS xp
             FROM xp_event event
             LEFT JOIN recovery_energy_xp_outcome outcome
-              ON outcome.workout_id = event.workout_id
-             AND outcome.user_id = event.user_id
+              ON \(activityAwareEnergyOutcomeJoinSQL())
             WHERE event.kind = 'earned' AND event.user_id = ?
               AND event.workout_id IN (\(placeholders))
             GROUP BY event.workout_id, event.skill

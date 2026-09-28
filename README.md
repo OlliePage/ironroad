@@ -137,6 +137,7 @@ override only the webhook-secret check locally.
 | `READ_API_KEY` | *required* | Separate credential sent by the app to authenticated read endpoints |
 | `APP_WRITE_API_KEY` | *required* | iPhone-only credential for body-mass readings, Energy finalisation and existing app mutations |
 | `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable and seen receipts |
+| `CONTENT_PUBLISH_API_KEY` | *unset* | Optional. Accepted only by `POST /content` (`tools/content/content.py publish`). Unset means publishing answers `503 content_publishing_unavailable`; the diary list still serves whatever was last published, or the built-in list. |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | Server-clock window for complete phone evidence before neutral `1.00x` finalisation; accepted range 60–604,800 seconds |
@@ -150,6 +151,7 @@ override only the webhook-secret check locally.
 | `LOG_LEVEL` | `info` | |
 | `PUSH_ENABLED` | `false` | Enables delivery-intent creation and the APNs worker; leave false through migration verification |
 | `DECAY_DIGEST_ENABLED` | `false` | Enables durable 48-hour level-drop forecasts after nightly decay, at most one per account per rolling seven days. Push also requires `PUSH_ENABLED` and the decay-warning preference. Keep disabled until compatible phone/Watch clients and migration are qualified; see [digest rollout](docs/operations/2026-09-16-weekly-decay-digest.md). |
+| `DIARIES_ENABLED` | `false` (the QA server defaults it `true`) | Switches on the seven OSRS-style achievement diaries: `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and `POST /diaries/{diary}/{tier}/claim`. The store is always built; while this is off, every route answers 503 `diaries_unavailable`. Off in production because completions are permanent. |
 | `LIFTING_VISITORS_ENABLED` | `false` | Lets the Quarryman and the Ironbelly arrive after a scored Hevy workout and be judged from its sets, paying a lamp and sometimes a cosmetic into the bag; arrival pushes also require `PUSH_ENABLED` and the Bonus events preference. Stays off by Ollie's decision of 2026-09-23 ("keep random events off if it cant be shown") until `it-random-events-ui` ships and the phone can show these visitors: one visit may be live at a time, so a hidden one would also block the Roadwarden. A visitor failure is logged and skipped and never costs the workout its XP. Needs migration `v49-visitor-arrival-push`. See [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md). |
 | `PUSH_BATCH_SIZE` | `20` | Maximum delivery claims per worker pass; accepted range 1–100 |
 | `PUSH_POLL_INTERVAL_SECONDS` | `2` | Idle polling interval; accepted range 0.25–60 seconds |

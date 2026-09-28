@@ -48,12 +48,32 @@ public struct ServerStores: Sendable {
     /// The collection log's read projection. Optional so a router built for
     /// tests or an older composition still serves; the route answers 503.
     public let collectionLog: (any CollectionLogStore)?
+    /// `GET /skills/{skill}/lifts` and `GET /workouts/{workoutID}/counts`
+    /// (plan 2026-09-27). Same reason again: optional so a router built
+    /// without it serves both routes as 503.
+    public let liftRecords: (any LiftRecordsStore)?
+    /// The counting-only Hevy history importer's durable state, so
+    /// `ServerComposition` can build `LiftHistoryImportService` alongside
+    /// `workoutImport` when it exists.
+    public let liftHistoryImport: (any LiftHistoryImportStore)?
     /// The strength standards read projection. Same reason: optional so an
     /// older composition still serves, with the route answering 503.
     public let strengthStandards: (any StrengthStandardsStore)?
     /// `POST /awards/derived`'s write store. Same reason again: optional so
     /// a router built without it serves the route as 503.
     public let derivedAwards: (any DerivedAwardStore)?
+    /// `POST /activities/health`'s write store. Same reason again: optional
+    /// so a router built without it serves the route as 503; the route
+    /// itself is also gated by `activityScoringEnabled`.
+    public let healthActivities: (any HealthActivityStore)?
+    /// `POST /activities/questions/{recordID}/answer` (stage 4 Task 7). Same
+    /// reason again: optional so a router built without it serves the route
+    /// as 503; the route itself is also gated by `activityScoringEnabled`.
+    public let activityAnswers: (any ActivityAnswerStore)?
+    /// The settlement sweep's store (stage 4 Task 5). Optional so
+    /// `ServerComposition` can skip building `ActivitySettlementService` when
+    /// it is nil, exactly the pattern `skillDecay` already uses.
+    public let activitySettlement: (any ActivitySettlementStore)?
     /// `GET /pets`'s read projection. Same reason again: optional so a
     /// router built without it serves the route as 503.
     public let skillPets: (any SkillPetStore)?
@@ -88,6 +108,15 @@ public struct ServerStores: Sendable {
     /// Same reason again: optional so a router built without it serves all
     /// three routes as 503.
     public let decayPause: (any DecayPauseStore)?
+    /// `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and
+    /// `POST /diaries/{diary}/{tier}/claim`. Same reason again: optional so a
+    /// router built without it serves all four routes as 503.
+    public let diaries: (any DiaryStore)?
+    /// `POST /content` (Task 7). Optional so a router built without it
+    /// serves the route as 503; unlike `diaries`, a concrete store set builds
+    /// this whether or not diaries are enabled, since Ollie can publish and
+    /// rehearse a list before `DIARIES_ENABLED` is ever flipped on.
+    public let content: (any ContentStore)?
     /// `POST /bag/lamps/spend`. Same reason again: optional so a router
     /// built without it serves the route as 503.
     public let lamps: (any LampStore)?
@@ -114,8 +143,13 @@ public struct ServerStores: Sendable {
         decayDigest: (any DecayDigestStore)? = nil,
         journey: (any JourneyStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
+        liftRecords: (any LiftRecordsStore)? = nil,
+        liftHistoryImport: (any LiftHistoryImportStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
+        healthActivities: (any HealthActivityStore)? = nil,
+        activityAnswers: (any ActivityAnswerStore)? = nil,
+        activitySettlement: (any ActivitySettlementStore)? = nil,
         skillPets: (any SkillPetStore)? = nil,
         sessionDrops: (any SessionDropStore)? = nil,
         equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
@@ -129,16 +163,25 @@ public struct ServerStores: Sendable {
         bodyMass: (any BodyMassStore)? = nil,
         bodyMassProvider: (any BodyMassProviding)? = nil,
         decayPause: (any DecayPauseStore)? = nil,
+        diaries: (any DiaryStore)? = nil,
+        content: (any ContentStore)? = nil,
         lamps: (any LampStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
         self.bodyMassProvider = bodyMassProvider
         self.decayPause = decayPause
+        self.diaries = diaries
+        self.content = content
         self.lamps = lamps
         self.collectionLog = collectionLog
+        self.liftRecords = liftRecords
+        self.liftHistoryImport = liftHistoryImport
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards
+        self.healthActivities = healthActivities
+        self.activityAnswers = activityAnswers
+        self.activitySettlement = activitySettlement
         self.skillPets = skillPets
         self.sessionDrops = sessionDrops
         self.equipmentDiscoveries = equipmentDiscoveries

@@ -28,6 +28,39 @@ private func environment(
 
 @Suite("Server configuration")
 struct ServerConfigurationTests {
+    @Test("Roadwarden requires a valid explicit opt-in independent of lifting visitors")
+    func roadwardenGate() throws {
+        let defaults = try ServerConfiguration.fromEnvironment(environment())
+        #expect(!defaults.roadwardenEnabled)
+        #expect(!defaults.liftingVisitorsEnabled)
+        for (raw, expected) in [("true", true), ("TRUE", true), ("1", true), ("false", false), ("FALSE", false), ("0", false)] {
+            let configuration = try ServerConfiguration.fromEnvironment(environment(extra: ["ROADWARDEN_ENABLED": raw]))
+            #expect(configuration.roadwardenEnabled == expected)
+            #expect(!configuration.liftingVisitorsEnabled)
+        }
+        let liftingOnly = try ServerConfiguration.fromEnvironment(environment(extra: ["LIFTING_VISITORS_ENABLED": "true"]))
+        #expect(liftingOnly.liftingVisitorsEnabled)
+        #expect(!liftingOnly.roadwardenEnabled)
+        let both = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "ROADWARDEN_ENABLED": "true", "LIFTING_VISITORS_ENABLED": "true"
+        ]))
+        #expect(both.roadwardenEnabled)
+        #expect(both.liftingVisitorsEnabled)
+    }
+
+
+    @Test("Roadwarden rejects ambiguous activation values", arguments: ["", "yes", "2", " true "])
+    func invalidRoadwardenGate(_ raw: String) {
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["ROADWARDEN_ENABLED": raw]))
+        }
+        guard case .invalid(let variable, _) = error else {
+            Issue.record("Expected an invalid Roadwarden activation value")
+            return
+        }
+        #expect(variable == "ROADWARDEN_ENABLED")
+    }
+
     @Test("Decay digest emission requires an explicit valid opt-in")
     func decayDigestGate() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).decayDigestEnabled == false)
@@ -40,6 +73,39 @@ struct ServerConfigurationTests {
         #expect(throws: ServerConfiguration.ConfigurationError.self) {
             try ServerConfiguration.fromEnvironment(environment(extra: ["DECAY_DIGEST_ENABLED": "perhaps"]))
         }
+    }
+
+    @Test("Diaries emission requires an explicit valid opt-in")
+    func diariesGate() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).diariesEnabled == false)
+        for value in ["true", "1"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["DIARIES_ENABLED": value])).diariesEnabled)
+        }
+        for value in ["false", "0"] {
+            #expect(try !ServerConfiguration.fromEnvironment(environment(extra: ["DIARIES_ENABLED": value])).diariesEnabled)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["DIARIES_ENABLED": "yes"]))
+        }
+    }
+
+    @Test("Activity scoring stays off unless explicitly enabled, and rejects junk")
+    func activityScoringFlagDefaultsOffAndRejectsJunk() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).activityScoringEnabled == false)
+        for value in ["true", "TRUE", "1"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["ACTIVITY_SCORING_ENABLED": value])).activityScoringEnabled)
+        }
+        for value in ["false", "FALSE", "0"] {
+            #expect(try !ServerConfiguration.fromEnvironment(environment(extra: ["ACTIVITY_SCORING_ENABLED": value])).activityScoringEnabled)
+        }
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["ACTIVITY_SCORING_ENABLED": "yes"]))
+        }
+        guard case .invalid(let variable, _) = error else {
+            Issue.record("Expected an invalid activity scoring activation value")
+            return
+        }
+        #expect(variable == "ACTIVITY_SCORING_ENABLED")
     }
 
     @Test("Lifting visitors stay off until explicitly enabled")
@@ -55,6 +121,20 @@ struct ServerConfigurationTests {
             #expect(throws: ServerConfiguration.ConfigurationError.self) {
                 try ServerConfiguration.fromEnvironment(environment(extra: ["LIFTING_VISITORS_ENABLED": value]))
             }
+        }
+    }
+
+    @Test("The lift history importer defaults to on, unlike every other opt-in flag")
+    func liftHistoryImportGate() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).liftHistoryImportEnabled == true)
+        for value in ["true", "TRUE", "1"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_LIFT_HISTORY_IMPORT": value])).liftHistoryImportEnabled)
+        }
+        for value in ["false", "0"] {
+            #expect(try !ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_LIFT_HISTORY_IMPORT": value])).liftHistoryImportEnabled)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_LIFT_HISTORY_IMPORT": "maybe"]))
         }
     }
 
@@ -266,6 +346,32 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("The activity settlement sweep defaults to five minutes and zero disables it")
+    func activitySettlementIntervalDefaultsToFiveMinutesAndZeroDisables() throws {
+        let defaults = try ServerConfiguration.fromEnvironment(environment())
+        #expect(defaults.activitySettlementIntervalSeconds == 300)
+
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": "600"])
+        )
+        #expect(configured.activitySettlementIntervalSeconds == 600)
+
+        // Zero is the documented disable switch, not a value the bounded
+        // range should ever reject.
+        let disabled = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": "0"])
+        )
+        #expect(disabled.activitySettlementIntervalSeconds == 0)
+
+        for value in ["", "later", "1", "59", "86401", "-1"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": value])
+                )
+            }
+        }
+    }
+
     @Test("The shop's rotating gear count is configurable and bounded 1...20")
     func shopRotatingGearCountIsConfigurableAndBounded() throws {
         let configured = try ServerConfiguration.fromEnvironment(
@@ -466,6 +572,32 @@ struct ServerConfigurationTests {
             #expect(throws: ServerConfiguration.ConfigurationError.self) {
                 try ServerConfiguration.fromEnvironment(environment(extra: [
                     variable: duplicate
+                ]))
+            }
+        }
+    }
+
+    @Test("The content-publish key is optional, but strong and distinct when set")
+    func contentPublishKeyIsOptionalButProtected() throws {
+        // Absent entirely: boot succeeds, publishing stays unavailable.
+        let withoutKey = try ServerConfiguration.fromEnvironment(environment())
+        #expect(withoutKey.contentPublishAPIKey == nil)
+
+        let strongPublishKey = "publish-key-7c3a92d15e08b46f8ac1de70b95c4f21"
+        let configured = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "CONTENT_PUBLISH_API_KEY": strongPublishKey
+        ]))
+        #expect(configured.contentPublishAPIKey == strongPublishKey)
+
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: [
+                "CONTENT_PUBLISH_API_KEY": "short"
+            ]))
+        }
+        for duplicate in [strongReadKey, strongWriteKey, strongNotificationKey, strongSecret, "hevy-key"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: [
+                    "CONTENT_PUBLISH_API_KEY": duplicate
                 ]))
             }
         }

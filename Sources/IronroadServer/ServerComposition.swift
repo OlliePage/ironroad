@@ -21,6 +21,11 @@ public struct ServerSettings: Sendable, Equatable {
     /// any composition root that genuinely has no notification-writing
     /// caller.
     public let notificationWriteAPIKey: String?
+    /// `POST /content` (Task 7). Optional, like `notificationWriteAPIKey`
+    /// above and for the same reason: `nil` serves the route as
+    /// `content_publishing_unavailable` rather than crashing, and remains
+    /// meaningful for a composition root Ollie has not yet given a key.
+    public let contentPublishAPIKey: String?
     /// Already resolved for the account being served.
     public let bodyMassKilograms: Double
     public let failedIngestRetryInterval: Duration
@@ -58,6 +63,21 @@ public struct ServerSettings: Sendable, Equatable {
     /// deployment flag. Validated in `ServerComposition.build` beside the
     /// three rules above.
     public let monitoringThresholds: MonitoringThresholds
+    /// Stage 3: `POST /activities/health` answers 503 unless this is true.
+    /// Independent of the phone's own gate (`ScoringVersion.current.activity`).
+    public let activityScoringEnabled: Bool
+    /// Cadence for `ActivitySettlementService` (stage 4, Task 5). Zero (or
+    /// below) leaves the service unbuilt, exactly as
+    /// `workoutReconciliationInterval` does for its own service; the service
+    /// is also built only while `activityScoringEnabled` is true, since
+    /// nothing can be settled while no activity can ever be founded.
+    public let activitySettlementInterval: Duration
+    /// `IRONROAD_LIFT_HISTORY_IMPORT` (plan 2026-09-27). Unlike every flag
+    /// above, unset means **on** — Ollie's 27 Sep decision is the full Hevy
+    /// history with no setting. Gates both `LiftHistoryImportService` and
+    /// the router's `liftHistoryEnabled`, so a disabled importer also hides
+    /// any rows a previous run left behind.
+    public let liftHistoryImportEnabled: Bool
 
     public init(
         webhookSecret: String,
@@ -65,6 +85,7 @@ public struct ServerSettings: Sendable, Equatable {
         readAPIKey: String,
         appWriteAPIKey: String,
         notificationWriteAPIKey: String? = nil,
+        contentPublishAPIKey: String? = nil,
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
@@ -77,13 +98,19 @@ public struct ServerSettings: Sendable, Equatable {
         shopRules: ShopRules = .default,
         journeyNodeRules: JourneyNodeRules = .default,
         clueScrollRules: ClueScrollRules = .default,
-        monitoringThresholds: MonitoringThresholds = .default
+        monitoringThresholds: MonitoringThresholds = .default,
+        activityScoringEnabled: Bool = false,
+        activitySettlementInterval: Duration = .seconds(
+            ServerConfiguration.Constants.default.defaultActivitySettlementIntervalSeconds
+        ),
+        liftHistoryImportEnabled: Bool = true
     ) {
         self.webhookSecret = webhookSecret
         self.webhookPath = webhookPath
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.contentPublishAPIKey = contentPublishAPIKey
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
@@ -95,6 +122,9 @@ public struct ServerSettings: Sendable, Equatable {
         self.journeyNodeRules = journeyNodeRules
         self.clueScrollRules = clueScrollRules
         self.monitoringThresholds = monitoringThresholds
+        self.activityScoringEnabled = activityScoringEnabled
+        self.activitySettlementInterval = activitySettlementInterval
+        self.liftHistoryImportEnabled = liftHistoryImportEnabled
     }
 }
 
@@ -106,6 +136,17 @@ public struct ServerSettings: Sendable, Equatable {
 /// `Application` is deliberately not here: address and TLS belong to each
 /// entrypoint, not to the composition they both share.
 ///
+/// Review finding 15 (PR #187, 28 Sep 2026): Hevy founding is gated by
+/// `ScoringVersion.current.activity` (the phone's own scoring-version
+/// switch); the settlement sweep, the Health route and the answer route are
+/// gated by the independent `ACTIVITY_SCORING_ENABLED` environment flag. A
+/// release that moves `current` to a version with activity rules before the
+/// flag is set would found and credit Hevy activities with no way to
+/// settle, answer or sweep them.
+public enum ServerCompositionError: Error, Equatable {
+    case activityScoringVersionAheadOfFlag
+}
+
 /// Not `Sendable`: it holds `router`, a class, and is meant to be consumed
 /// once on the entrypoint's own task.
 public struct ServerComposition {
@@ -162,6 +203,10 @@ public struct ServerComposition {
         // today and `WorldMapRegionTests.journeyMirrorsTheNodeKinds` already
         // pins it against the authored map.
         try Journey.Constants.default.validate()
+        // See `ServerCompositionError`'s own doc comment (review finding 15).
+        guard ScoringVersion.current.activity == nil || settings.activityScoringEnabled else {
+            throw ServerCompositionError.activityScoringVersionAheadOfFlag
+        }
 
         let runner = DetachedBackgroundRunner()
 
@@ -251,6 +296,23 @@ public struct ServerComposition {
             workoutImport = nil
         }
 
+        // The counting-only Hevy history importer (plan 2026-09-27). Reuses
+        // `fetchWorkouts` and `fetchWorkout` — the same sources
+        // `workoutImport` reads — so the QA server's fixture stash serves it
+        // too, never Hevy.
+        let liftHistoryImportConfigured = stores.liftHistoryImport != nil && fetchWorkouts != nil
+            && settings.liftHistoryImportEnabled
+        let liftHistoryImport: LiftHistoryImportService?
+        if let liftHistoryImportStore = stores.liftHistoryImport, let fetchWorkouts, liftHistoryImportConfigured {
+            let user = try currentUser.user(origin: .backgroundService)
+            liftHistoryImport = LiftHistoryImportService(
+                store: liftHistoryImportStore, user: user, fetchPage: fetchWorkouts,
+                fetchWorkout: fetchWorkout, now: now, logger: logger
+            )
+        } else {
+            liftHistoryImport = nil
+        }
+
         let router = WebhookRouter.build(
             ingest: ingest,
             webhookPath: settings.webhookPath,
@@ -258,15 +320,21 @@ public struct ServerComposition {
             readAPIKey: settings.readAPIKey,
             appWriteAPIKey: settings.appWriteAPIKey,
             notificationWriteAPIKey: settings.notificationWriteAPIKey,
+            contentPublishAPIKey: settings.contentPublishAPIKey,
             workoutHistory: stores.workoutHistory,
             skillLedger: stores.skillLedger,
             equipment: stores.equipment,
             equipmentDiscoveries: stores.equipmentDiscoveries,
             collectionLog: stores.collectionLog,
+            liftRecords: stores.liftRecords,
+            liftHistoryEnabled: settings.liftHistoryImportEnabled,
             strengthStandards: stores.strengthStandards,
             bodyMass: stores.bodyMass,
             decayPause: stores.decayPause,
             derivedAwards: stores.derivedAwards,
+            healthActivities: stores.healthActivities,
+            activityScoringEnabled: settings.activityScoringEnabled,
+            activityAnswers: stores.activityAnswers,
             skillPets: stores.skillPets,
             sessionDrops: stores.sessionDrops,
             currentUser: currentUser,
@@ -285,6 +353,8 @@ public struct ServerComposition {
             shop: stores.shop,
             clueScrolls: stores.clueScrolls,
             randomEvents: stores.randomEvents,
+            diaries: stores.diaries,
+            content: stores.content,
             monitoring: stores.monitoring,
             monitoringThresholds: settings.monitoringThresholds,
             reconciliationConfigured: reconciliationConfigured,
@@ -304,6 +374,9 @@ public struct ServerComposition {
         services.append(energyXPTimeoutService)
         if importConfigured, let workoutImport {
             services.append(workoutImport)
+        }
+        if liftHistoryImportConfigured, let liftHistoryImport {
+            services.append(liftHistoryImport)
         }
 
         // Optional so a router built without a decay store — every
@@ -354,6 +427,25 @@ public struct ServerComposition {
                 logger: logger
             )
             services.append(reconciliationService)
+        }
+
+        // Nothing can ever be founded while the flag is off, so the sweep is
+        // built only when both this and the interval are positive — the
+        // sweep would otherwise always find zero due activities, which is
+        // harmless but pointless background traffic. A link or an answer
+        // that completes an activity always settles it inline regardless of
+        // whether this service is built at all.
+        if let activitySettlementStore = stores.activitySettlement,
+           settings.activityScoringEnabled,
+           settings.activitySettlementInterval > .zero {
+            let activitySettlementService = ActivitySettlementService(
+                store: activitySettlementStore,
+                user: try currentUser.user(origin: .backgroundService),
+                interval: settings.activitySettlementInterval,
+                now: now,
+                logger: logger
+            )
+            services.append(activitySettlementService)
         }
 
         return ServerComposition(

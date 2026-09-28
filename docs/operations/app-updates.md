@@ -69,8 +69,28 @@ profile even when code-signature verification passes. Paired updates build the
 phone package once, including its embedded Watch app.
 The preliminary installed-version query only avoids redundant installs: if the
 connection interrupts that query, the updater still attempts the audited build.
-After installation, a matching independent version read remains mandatory. One
-interrupted verification read is retried once; installation itself is not retried.
+After installation, a matching independent version read is required whenever
+the device can list its apps. One interrupted verification read is retried once;
+installation itself is not retried.
+
+From 22 September 2026 the iPhone (iOS 26.6.2 with Xcode's CoreDevice 518.33 on
+the M5 Mac mini) has answered every app-list query with no apps at all, Apple's
+own included, whether locked or unlocked, while installs kept succeeding. When
+the read-back comes back empty after an install, the updater asks the device for
+its full app list. If that list is empty too, it confirms the install from the
+device's own install record: the record must name `uk.co.ollie.ironroad` (or the
+Watch bundle) at an installation location for the built `Ironroad.app`, and the
+audited product must carry the build number being installed. The device result
+then reads "installed; version read-back unavailable", with a line giving the
+reason and the installation location; the update still completes and sends its
+notice. If the device lists apps but not Ironroad, or the record names anything
+else, the device is reported as not verified. A different listed version is
+still reported as "Installed version did not match the built product."
+
+Before a direct install the updater checks whether the device is locked. If it
+is, the updater asks for it to be unlocked, waits up to 2 minutes, and then
+installs anyway. `make update-check` reports "installed version unknown" when
+the device lists no apps, rather than "update available".
 It queries each physical device afterwards to confirm the installed build, then
 sends that device an ordinary push: “Ironroad updated — Version … is installed
 on your iPhone/Apple Watch.” It never launches or activates either app. Tapping
@@ -96,6 +116,14 @@ Ordinary Xcode Run builds show `Local Xcode build` unless the source stamp is
 explicitly supplied. `make update` is the route to an identifiable merged
 build. It builds the tip captured at the start of the run; changes merged during
 the build arrive on the next update.
+
+Before building, `make update` checks `Apps/Shared/releases.json` — the "What's new" log
+Settings shows on both apps (see `CLAUDE.md`, "Release log (What's new)") — against the
+revision it is about to build. It logs the newest release date the build will ship, and,
+if any commit under `Apps/` or `Sources/` landed since the log was last touched, a
+non-blocking warning naming how many. This never stops the update; it is a nudge to check
+Settings → What's new covers what actually shipped, best acted on before the release
+receipt (see `docs/operations/2026-09-23-health-results-release.md`).
 
 The managed checkout, incremental build cache, logs and JSON receipts are under
 the repository's shared Git directory at `ironroad-updates/`. No branch switch,

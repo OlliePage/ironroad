@@ -17,8 +17,10 @@ struct PhoneRootScreen: View {
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
+    @StateObject private var petStore: PhonePetStore
     @StateObject private var lampSpends = PhoneLampSpendBook()
     @StateObject private var clueScrolls: PhoneClueScrollStore
+    @StateObject private var diaries: PhoneDiaryStore
     @State private var presentsRandomEvent = false
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
@@ -79,7 +81,8 @@ struct PhoneRootScreen: View {
         workoutCoordinator: PhoneWorkoutRefreshCoordinator? = nil,
         initialDestination: ShellDestination? = nil,
         cardioStore: CardioAwardStore? = nil,
-        prayerStore: PrayerAwardStore? = nil
+        prayerStore: PrayerAwardStore? = nil,
+        diaries: PhoneDiaryStore? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -102,7 +105,11 @@ struct PhoneRootScreen: View {
         _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
+        _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
+        _diaries = StateObject(wrappedValue: diaries ?? PhoneDiaryStore(
+            settings: settings, healthEnabled: { sharedCardioStore.enabled }
+        ))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
@@ -368,12 +375,14 @@ struct PhoneRootScreen: View {
                 detail: detail,
                 inbox: outcomeInbox,
                 performStoredAction: routeStoredAction,
-                openAdventureLog: { openDestination(.adventureLog) }
+                openAdventureLog: { openDestination(.adventureLog) },
+                openSealedReward: openSealedReward,
+                settings: settings
             )
         }
         .modifier(PhoneDiscoveryNoticeModifier(settings: settings))
         .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
-            guard action.matches(settings) else { return }
+            guard runsLiveRefreshes, action.matches(settings) else { return }
             Task {
                 guard action.matches(settings) else { return }
                 async let equipment: Void = equipmentModel.refresh()
@@ -392,12 +401,7 @@ struct PhoneRootScreen: View {
         }
         .overlay(alignment: .top) {
             if announcesRandomEvent {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(RandomEventPresentationCopy.arrival).font(.headline)
-                    Text(RandomEventPresentationCopy.visitor).font(.subheadline)
-                }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                    .foregroundStyle(IronroadStyle.darkLabel).background(IronroadStyle.cream)
-                    .padding(16).accessibilityIdentifier("event.arrival-banner")
+                PhoneRandomEventArrivalBanner()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -422,6 +426,7 @@ struct PhoneRootScreen: View {
             if id == nil { presentsRandomEvent = false }
         }
         .onChange(of: randomEvents.completionRevision) { _, _ in
+            guard runsLiveRefreshes else { return }
             Task { await equipmentModel.refresh(); await bagStore.refresh() }
         }
         .onChange(of: cardioStore.pendingWorkoutCount) { _, _ in
@@ -442,6 +447,7 @@ struct PhoneRootScreen: View {
             _ = await (energy, equipment, cardio, prayer)
             await randomEvents.refresh()
             await bagStore.refresh()
+            await petStore.refresh()
             await clueScrolls.refresh()
             if Self.previewsWorld { await journey.refresh() }
         }
@@ -449,15 +455,19 @@ struct PhoneRootScreen: View {
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            petStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
             decayPause.setActive(runsLiveRefreshes && scenePhase == .active)
+            diaries.setActive(runsLiveRefreshes && scenePhase == .active)
         }
         .onChange(of: scenePhase) { _, phase in
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
             bagStore.setActive(runsLiveRefreshes && phase == .active)
+            petStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
             decayPause.setActive(runsLiveRefreshes && phase == .active)
+            diaries.setActive(runsLiveRefreshes && phase == .active)
             sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
                 sceneRefreshTask = Task {
@@ -470,6 +480,7 @@ struct PhoneRootScreen: View {
                     _ = await (energy, equipment, cardio, prayer, notifications)
                     await randomEvents.refresh()
                     await bagStore.refresh()
+                    await petStore.refresh()
                     await clueScrolls.refresh()
                     if Self.previewsWorld { await journey.refresh() }
                 }
@@ -557,7 +568,7 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentRandomEvent: Bool {
-        guard randomEvents.currentEvent != nil, !presentsRandomEvent else { return false }
+        guard runsLiveRefreshes, randomEvents.currentEvent != nil, !presentsRandomEvent else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
@@ -619,6 +630,22 @@ struct PhoneRootScreen: View {
     private func openDestination(_ destination: ShellDestination) {
         fitnessGuideSource = nil
         if shell.openDestination != destination { shell.select(destination) }
+    }
+
+    /// The result's sealed drop opens through the log's own idempotent route;
+    /// afterwards the retained bag, the log row and the bag's clue casket
+    /// reflect it, as they do after an open from the row.
+    private func openSealedReward(_ dropID: String) async throws -> OpenDropsResponse {
+        guard let configuration = settings.configuration else { throw SkillsAPIError.notConfigured }
+        let response = try await SkillsAPIClient(
+            baseURL: configuration.url, readKey: configuration.key, appWriteKey: settings.appWriteKey
+        ).openDrop(workoutID: dropID)
+        if response.workoutID == dropID, response.opened {
+            workoutHistory.dropWasOpened(workoutID: dropID)
+            await bagStore.refresh()
+            await clueScrolls.refresh()
+        }
+        return response
     }
 
     private func routeStoredAction(_ outcome: ProgressionInboxItem) {
@@ -740,31 +767,35 @@ struct PhoneRootScreen: View {
                 outcomeInbox: outcomeInbox
             )
         case .quests:
-            PhoneRandomEventBoard(notice: randomEventNotice,
-                stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
-                    guard randomEventNotice?.verified == true else { return }
-                    let destination = shell.openDestination
-                    Task {
-                        guard await randomEvents.setReturnDestination(destination?.rawValue,
-                            eventID: randomEvents.currentEvent?.id) else { return }
-                        eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
-                        presentsRandomEvent = true
+            PhoneNoticeBoardScreen(diaries: diaries) {
+                PhoneRandomEventBoard(notice: randomEventNotice,
+                    stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
+                        guard randomEventNotice?.verified == true else { return }
+                        let destination = shell.openDestination
+                        Task {
+                            guard await randomEvents.setReturnDestination(destination?.rawValue,
+                                eventID: randomEvents.currentEvent?.id) else { return }
+                            eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+                            presentsRandomEvent = true
+                        }
                     }
-                }
+            }
         case .inventory:
             NavigationStack {
-                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                    lampSpends: lampSpends, clueScrolls: clueScrolls,
-                    isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
-                    // Rubbing a lamp or opening a clue casket changes the bag
-                    // on the server.
-                    onBagChanged: {
-                        async let bag: Void = bagStore.refresh()
-                        async let skills: Void = viewModel.refresh()
-                        _ = await (bag, skills)
-                    })
-                    .toolbar(.hidden, for: .navigationBar)
+                PhoneBagTabs(pets: petStore) {
+                    PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
+                        lampSpends: lampSpends, clueScrolls: clueScrolls,
+                        isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
+                        bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                        // Rubbing a lamp or opening a clue casket changes the bag
+                        // on the server.
+                        onBagChanged: {
+                            async let bag: Void = bagStore.refresh()
+                            async let skills: Void = viewModel.refresh()
+                            _ = await (bag, skills)
+                        })
+                }
+                .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
             PhoneWikiScreen(skills: viewModel, topic: $wikiTopic)
@@ -1313,7 +1344,7 @@ private struct PhoneLockedDestinationScreen: View {
     private var message: String {
         switch destination {
         case .quests:
-            "Quest mechanics are not live yet. When they arrive, progress will be calculated from stored workouts rather than invented activity."
+            "Challenges are not live yet. When they arrive, progress will be calculated from stored workouts rather than invented activity."
         case .inventory:
             "Rewards are locked until server-backed drops and collections ship. Nothing is missing from your account."
         default:

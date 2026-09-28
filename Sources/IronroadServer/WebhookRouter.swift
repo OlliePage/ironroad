@@ -22,6 +22,19 @@ public enum WebhookRouter {
     /// A long fight's choice list outgrows the mutation cap; named so a
     /// reviewer can find it.
     public static let maximumFightBodyBytes = 64 * 1_024
+    /// A day carries at most a handful of Health outings; generous enough to
+    /// survive a bulk catch-up submission, small enough to stay uninteresting
+    /// as a memory-exhaustion target.
+    public static let maximumDiaryOutingsBodyBytes = 16 * 1_024
+    public static let maximumDiarySeenBodyBytes = 4 * 1_024
+    /// The claim body carries no fields at all — just enough to admit `{}`.
+    public static let maximumDiaryClaimBodyBytes = 64
+    /// Strike and restore carry no fields either — same shape as a claim.
+    public static let maximumDiaryTaskActionBodyBytes = 64
+    /// A full published content document (Task 7): generous for Ollie's
+    /// whole diary list, small enough to stay uninteresting as a
+    /// memory-exhaustion target on an authenticated, low-traffic route.
+    public static let maximumContentPublishBodyBytes = 1_024 * 1_024
 
     public static func build(
         ingest: WebhookIngestService,
@@ -30,6 +43,7 @@ public enum WebhookRouter {
         readAPIKey: String,
         appWriteAPIKey: String? = nil,
         notificationWriteAPIKey: String? = nil,
+        contentPublishAPIKey: String? = nil,
         workoutHistory: (any WorkoutHistoryStore)? = nil,
         workoutHistoryConstants: WorkoutHistoryConstants = .default,
         skillLedger: (any SkillLedgerStore)? = nil,
@@ -37,6 +51,12 @@ public enum WebhookRouter {
         equipment: (any EquipmentStore)? = nil,
         equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
+        // `GET /skills/{skill}/lifts` and `GET /workouts/{workoutID}/counts`
+        // (plan 2026-09-27, decision D2). `liftHistoryEnabled` mirrors
+        // `IRONROAD_LIFT_HISTORY_IMPORT`, so a disabled importer also hides
+        // any history rows a previous run left behind.
+        liftRecords: (any LiftRecordsStore)? = nil,
+        liftHistoryEnabled: Bool = false,
         strengthStandards: (any StrengthStandardsStore)? = nil,
         bodyMass: (any BodyMassStore)? = nil,
         // `GET /decay/pause`, `POST /decay/pause` and `POST /decay/pause/end`.
@@ -46,6 +66,18 @@ public enum WebhookRouter {
         decayPause: (any DecayPauseStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
         derivedAwardConstants: DerivedAwardConstants = .default,
+        // `POST /activities/health` (stage 3). Optional for the same reason
+        // `derivedAwards` above is: a router built without it serves the
+        // route as 503. `activityScoringEnabled` is a second, independent
+        // gate — `ACTIVITY_SCORING_ENABLED` — so an operator can switch the
+        // route off without rebuilding the store graph.
+        healthActivities: (any HealthActivityStore)? = nil,
+        activityScoringEnabled: Bool = false,
+        // `POST /activities/questions/{recordID}/answer` (stage 4 Task 7).
+        // Optional for the same reason `healthActivities` above is: a router
+        // built without it serves the route as 503, gated by the same
+        // `activityScoringEnabled` flag.
+        activityAnswers: (any ActivityAnswerStore)? = nil,
         skillPets: (any SkillPetStore)? = nil,
         // `GET /drops` and `POST /drops/{workoutID}/open`. Optional for the
         // same reason every other read/write pair here is: a router built
@@ -86,6 +118,16 @@ public enum WebhookRouter {
         // before `it-quests` — serves the route as 503.
         clueScrolls: (any ClueScrollStore)? = nil,
         randomEvents: (any RandomEventStore)? = nil,
+        // `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and
+        // `POST /diaries/{diary}/{tier}/claim`, `POST /diaries/tasks/:taskID
+        // /strike` and `/restore`. Optional for the same reason every other
+        // read/write set here is: a router built without it — every
+        // composition before this workstream — serves every route as 503.
+        diaries: (any DiaryStore)? = nil,
+        // `POST /content` (Task 7). Optional so a router built without it,
+        // or with no publishing key configured, serves the route as
+        // `content_publishing_unavailable` rather than crashing.
+        content: (any ContentStore)? = nil,
         // `GET /health/report`. Optional for the same reason every other
         // read projection here is: a router built without it — every
         // composition before `pl-monitoring` — serves the route as 503.
@@ -155,7 +197,8 @@ public enum WebhookRouter {
         let appAuthenticator = AppAuthenticator(
             readAPIKey: readAPIKey,
             appWriteAPIKey: appWriteAPIKey,
-            notificationWriteAPIKey: notificationWriteAPIKey
+            notificationWriteAPIKey: notificationWriteAPIKey,
+            contentPublishAPIKey: contentPublishAPIKey
         )
         router.get("/sync") { request, _ -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
@@ -402,6 +445,87 @@ public enum WebhookRouter {
             }
         }
 
+        // Same shape as /collection-log (plan 2026-09-27, decision D2): a
+        // read-only projection over the template cache, the immutable trace
+        // and the counting-only Hevy history, gated by the read key. 404 for
+        // an unknown or non-lifting skill, since only `Skill.lifting` has a
+        // lifts page.
+        router.get("/skills/:skill/lifts") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let rawSkill = context.parameters.get("skill"),
+                  let skill = Skill(rawValue: rawSkill),
+                  Skill.lifting.contains(skill)
+            else {
+                return Response(status: .notFound)
+            }
+            guard let liftRecords else {
+                return Response(status: .serviceUnavailable)
+            }
+            do {
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(
+                    try await liftRecords.skillLifts(
+                        skill, historyEnabled: liftHistoryEnabled,
+                        for: currentUser.user(origin: .apiRequest)
+                    )
+                )
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read skill lifts", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        // The OSRS-style count lines for one workout (plan 2026-09-27,
+        // decision D2). Same workout ID validation as `GET /workouts/:workoutID`.
+        router.get("/workouts/:workoutID/counts") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let liftRecords else {
+                return Response(status: .serviceUnavailable)
+            }
+            guard let workoutID = context.parameters.get("workoutID"),
+                  !workoutID.isEmpty,
+                  workoutID.utf8.count <= workoutHistoryConstants.maximumWorkoutIDLength
+            else {
+                return Response(status: .badRequest)
+            }
+            do {
+                guard let counts = try await liftRecords.workoutCounts(
+                    workoutID: workoutID, historyEnabled: liftHistoryEnabled, for: currentUser.user(origin: .apiRequest)
+                ) else {
+                    return Response(status: .notFound)
+                }
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(counts)
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read workout counts", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
         // Same shape as /collection-log: a read-only projection over the
         // template cache and the immutable trace, gated by the read key.
         router.get("/strength-standards") { request, _ -> Response in
@@ -585,6 +709,222 @@ public enum WebhookRouter {
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
             } catch { return eventFailure(error) }
+        }
+
+        @Sendable func diaryFailure(_ error: Error) -> Response {
+            switch error as? DiaryStoreError {
+            case .unavailable:
+                return apiError(.serviceUnavailable, code: "diaries_unavailable",
+                    message: "The diaries are not switched on for this server.")
+            case .notFound:
+                return apiError(.notFound, code: "diary_not_found", message: "That diary or tier does not exist.")
+            case .invalid(let reason):
+                return apiError(.badRequest, code: "diary_outing_invalid",
+                    message: "The request does not match the diary contract.", reason: reason)
+            case .tierIncomplete:
+                return apiError(.conflict, code: "diary_tier_incomplete",
+                    message: "Every task in the tier must be complete before its reward is claimed.")
+            case .taskNotDone:
+                return apiError(.conflict, code: "diary_task_not_done", message: "That task is not currently done.")
+            case .taskNotStruck:
+                return apiError(.conflict, code: "diary_task_not_struck", message: "That task has no strike on record.")
+            case nil:
+                logger.error("Diary request failed", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "The diaries are temporarily unavailable.")
+            }
+        }
+
+        // Strike and restore share every failure `diaryFailure` handles
+        // except `.notFound`, which names a task here, not a diary or tier.
+        @Sendable func diaryTaskFailure(_ error: Error) -> Response {
+            if case .notFound = error as? DiaryStoreError {
+                return apiError(.notFound, code: "diary_task_not_found", message: "That task does not exist.")
+            }
+            return diaryFailure(error)
+        }
+
+        // `GET /diaries`: read scope only, as `/events` is.
+        router.get("/diaries") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            do {
+                return try apiJSONResponse(.ok, try await diaries.diaries(
+                    at: now(), for: try currentUser.user(origin: .apiRequest)))
+            } catch { return diaryFailure(error) }
+        }
+
+        // The duplicate-key scan is document-wide, so it is off for this
+        // body (the outings repeat keys by design, as a fight's play list
+        // does). Each outing's exact key set is then checked by hand with
+        // `JSONSerialization`. Not detected: a key repeated inside one
+        // outing object, or a repeated top-level `outings` key — the same
+        // fight choice-list precedent leaves those alone, since only an
+        // authenticated app-write caller can send one.
+        router.post("/diaries/outings") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryOutingsBodyBytes)
+                let submission = try decodeFightJSON(DiaryOutingSubmission.self, from: data, keys: ["outings"])
+                guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let outings = object["outings"] as? [[String: Any]] else {
+                    throw StrictJSONError.invalid
+                }
+                let requiredOutingKeys: Set<String> = ["id", "kind", "startedAt", "endedAt", "durationSeconds"]
+                let optionalOutingKeys: Set<String> = ["distanceMetres", "ascentMetres"]
+                for outing in outings {
+                    let keys = Set(outing.keys)
+                    guard requiredOutingKeys.isSubset(of: keys),
+                          keys.subtracting(requiredOutingKeys).isSubset(of: optionalOutingKeys) else {
+                        throw StrictJSONError.invalid
+                    }
+                }
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await diaries.recordOutings(submission, at: now(), for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumDiaryOutingsBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the diary outing contract.")
+            } catch { return diaryFailure(error) }
+        }
+
+        router.post("/diaries/seen") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiarySeenBodyBytes)
+                let acknowledgement = try decodeExactJSON(DiaryAcknowledgement.self, from: data, keys: ["taskIDs"])
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await diaries.acknowledge(acknowledgement, at: now(), for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumDiarySeenBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the diary contract.")
+            } catch { return diaryFailure(error) }
+        }
+
+        router.post("/diaries/:diary/:tier/claim") { request, context -> Response in
+            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let diary = context.parameters.get("diary").flatMap(DiaryID.init(rawValue:)),
+                  let tier = context.parameters.get("tier").flatMap(DiaryTier.init(rawValue:)) else {
+                return diaryFailure(DiaryStoreError.notFound)
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryClaimBodyBytes)
+                // No wire type: the route accepts nothing to decode, only
+                // the two shapes an empty-bodied claim can arrive in.
+                guard data.isEmpty || data == Data("{}".utf8) else { throw StrictJSONError.invalid }
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await diaries.claimReward(
+                    diary: diary, tier: tier, at: now(), for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumDiaryClaimBodyBytes) bytes.")
+            } catch StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The claim body must be empty or {}.")
+            } catch { return diaryFailure(error) }
+        }
+
+        router.post("/diaries/tasks/:taskID/strike") { request, context -> Response in
+            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let taskID = context.parameters.get("taskID") else {
+                return diaryTaskFailure(DiaryStoreError.notFound)
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryTaskActionBodyBytes)
+                // Same empty-bodied shape as claim: nothing to decode.
+                guard data.isEmpty || data == Data("{}".utf8) else { throw StrictJSONError.invalid }
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await diaries.strike(taskID: taskID, at: now(), for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumDiaryTaskActionBodyBytes) bytes.")
+            } catch StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The strike body must be empty or {}.")
+            } catch { return diaryTaskFailure(error) }
+        }
+
+        router.post("/diaries/tasks/:taskID/restore") { request, context -> Response in
+            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let taskID = context.parameters.get("taskID") else {
+                return diaryTaskFailure(DiaryStoreError.notFound)
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryTaskActionBodyBytes)
+                guard data.isEmpty || data == Data("{}".utf8) else { throw StrictJSONError.invalid }
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await diaries.restore(taskID: taskID, at: now(), for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumDiaryTaskActionBodyBytes) bytes.")
+            } catch StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The restore body must be empty or {}.")
+            } catch { return diaryTaskFailure(error) }
+        }
+
+        // `POST /content` (Task 7): Ollie's `content.py publish`, never the
+        // phone. Availability is checked before the credential, same
+        // convention as every diary route above — a caller with no
+        // credential at all learns only that the route exists, exactly as
+        // it would from `diaries_unavailable`.
+        router.post("/content") { request, _ -> Response in
+            guard contentPublishAPIKey != nil, let content else {
+                return apiError(.serviceUnavailable, code: "content_publishing_unavailable",
+                    message: "Publishing is not switched on for this server.")
+            }
+            guard appAuthenticator.verify(scope: .contentPublish, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumContentPublishBodyBytes)
+                let document = try decodeFightJSON(ContentDocument.self, from: data,
+                    keys: ["schemaVersion", "diaries", "movements", "tasks", "rewards"])
+                let receipt = try await content.publish(document, at: now())
+                return try apiJSONResponse(.ok, receipt)
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumContentPublishBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the content document contract.")
+            } catch let ContentStoreError.invalid(problems) {
+                return apiError(.badRequest, code: "content_invalid", message: "The content has problems.",
+                    problems: problems.map(\.description))
+            } catch {
+                logger.error("Content publish failed", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Publishing is temporarily unavailable.")
+            }
         }
 
         @Sendable func clueScrollsUnavailable() -> Response {
@@ -1398,6 +1738,71 @@ public enum WebhookRouter {
             }
         }
 
+        // D4 (quiet hours): a separate, small route rather than a field on
+        // `/devices/:installationID/push`. That route's `register` bumps
+        // `revision` on every call, and a superseded revision cancels every
+        // queued notification for the device (`registration_superseded` in
+        // `cancelExpiredAndStaleDeliveries`). A phone can report a time-zone
+        // change — travel, or just a clock/region setting — far more often
+        // than it rotates its push token, so folding it into `register`
+        // would cancel in-flight decay warnings and workout results as a
+        // side effect of the phone merely saying where it is.
+        router.put("/devices/:installationID/timezone") { request, context -> Response in
+            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+            guard appAuthenticator.verify(
+                scope: .notificationWrite,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let installationID = context.parameters.get("installationID"),
+                  isCanonicalInstallationID(installationID) else {
+                return apiError(.badRequest, code: "invalid_installation_id",
+                    message: "The installation ID is invalid.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let update = try decodeExactJSON(
+                    DevicePushTimeZoneRequest.self,
+                    from: data,
+                    keys: ["schemaVersion", "platform", "timeZone"]
+                )
+                guard update.schemaVersion == 1 else { throw StrictJSONError.invalid }
+                switch try await devicePushRegistrations.updateTimeZone(
+                    installationID: installationID,
+                    platform: update.platform,
+                    timeZoneIdentifier: update.timeZone,
+                    at: now(),
+                    for: try currentUser.user(origin: .apiRequest)
+                ) {
+                case .updated:
+                    return Response(status: .noContent)
+                case .notFound:
+                    return apiError(.notFound, code: "registration_not_found",
+                        message: "The device registration was not found.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid,
+                    PushContractError.invalidTimeZone,
+                    PushContractError.invalidDate,
+                    PushContractError.invalidInstallationID {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the schema-v1 contract.")
+            } catch {
+                logger.error("Could not update device time zone", metadata: [
+                    "installationID": .string(installationID)
+                ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+        }
+
         @Sendable func levels(for user: UserID) async throws -> [Skill: Int] {
             let totals = try await xpStore.totals(for: user)
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
@@ -1410,7 +1815,7 @@ public enum WebhookRouter {
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 let values = try await levels(for: user)
-                let maximum = CombatStatistics.project(levelsBySkill: values).hitPoints
+                let maximum = CombatStatistics.project(levelsBySkill: values, weapon: nil).hitPoints
                 let openFight = try await fights?.hasOpenFight(for: user)
                 return try apiJSONResponse(.ok, WatchCharacterPayload(
                     currentHitPoints: openFight == false ? maximum : nil,
@@ -1426,6 +1831,20 @@ public enum WebhookRouter {
                                input: ticket.input, species: ticket.species)
         }
 
+        // The rules a new fight or preview may use: the newest this phone's
+        // engine can play. A build from before rules v3 sends no header and
+        // gets v2, which is all it can replay.
+        @Sendable func clientFightRules(_ request: Request) -> CombatRules? {
+            CombatRules.forClient(
+                maximumVersion: request.headers[.init(CombatRules.clientVersionHeader)!].flatMap { Int($0) }
+            )
+        }
+
+        @Sendable func rulesUnsupported() -> Response {
+            apiError(.badRequest, code: "rules_unsupported",
+                message: "This app cannot play the fight rules this server supports. Update the app.")
+        }
+
         router.post("/fights") { request, _ -> Response in
             guard appWriteAPIKey != nil, let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -1437,13 +1856,14 @@ public enum WebhookRouter {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
             }
+            guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let data = try await collectFightBody(request)
                 let open = try decodeExactJSON(FightOpenRequest.self, from: data, keys: ["speciesID"])
                 let user = try currentUser.user(origin: .apiRequest)
                 switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID),
-                    levelsBySkill: try await levels(for: user),
+                    levelsBySkill: try await levels(for: user), rules: rules,
                     seed: seedGenerator(), at: now(), for: user
                 ) {
                 case .opened(let ticket):
@@ -1468,6 +1888,11 @@ public enum WebhookRouter {
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request",
                     message: "The request does not match the fight contract.")
+            } catch let error as FightOpenError {
+                logger.error("Refused to open an unplayable fight",
+                    metadata: ["error": .string(String(describing: error))])
+                return apiError(.internalServerError, code: "fight_unplayable",
+                    message: "This fight cannot be scored under the current rules.")
             } catch {
                 logger.error("Could not open a fight", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -1577,11 +2002,12 @@ public enum WebhookRouter {
             guard let speciesID = context.parameters.get("speciesID") else {
                 return apiError(.notFound, code: "species_not_found", message: "No such species.")
             }
+            guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 guard let preview = try await fights.preview(
                     speciesID: SpeciesID(rawValue: speciesID),
-                    levelsBySkill: try await levels(for: user), for: user
+                    levelsBySkill: try await levels(for: user), rules: rules, for: user
                 ) else {
                     return apiError(.notFound, code: "species_not_found", message: "No such species.")
                 }
@@ -2104,6 +2530,108 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func healthActivityUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "Health activities are temporarily unavailable.")
+        }
+
+        // Stage 3 (D6): the phone's Health workout summary. Off unless both
+        // `ACTIVITY_SCORING_ENABLED` and the store are present, entirely
+        // independent of the phone's own `ScoringVersion.current.activity`
+        // gate — the phone stays on `/awards/derived` at v5 regardless.
+        router.post("/activities/health") { request, _ -> Response in
+            guard activityScoringEnabled, let healthActivities, appWriteAPIKey != nil else {
+                return healthActivityUnavailable()
+            }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            let receivedAt = now()
+            do {
+                let data = try await collectHealthActivityBody(request)
+                let submission = try decodeSubsetJSON(
+                    HealthActivitySubmission.self, from: data, allowedKeys: Set(HealthActivities.keys)
+                )
+                let record: ActivityRecord
+                do {
+                    record = try HealthActivities.validate(submission, now: receivedAt)
+                } catch let reason as HealthActivityValidationError {
+                    return apiError(.badRequest, code: "health_activity_invalid",
+                        message: healthActivityInvalidMessage(reason),
+                        reason: healthActivityInvalidReason(reason))
+                }
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await healthActivities.record(submission, record: record, receivedAt: receivedAt, for: user) {
+                case .recorded(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .duplicate(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .conflict:
+                    return apiError(.conflict, code: "health_activity_conflict",
+                        message: "This submission id was already recorded with a different body.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(HealthActivities.maximumBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the Health activity contract.")
+            } catch {
+                logger.error("Could not record a Health activity", metadata: ["error": .string(String(describing: error))])
+                return healthActivityUnavailable()
+            }
+        }
+
+        @Sendable func activityAnswerUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "Activity questions are temporarily unavailable.")
+        }
+
+        // Stage 4 (D4 Task 7): answers "Same activity?" for a doubtful
+        // candidate. Off unless both `ACTIVITY_SCORING_ENABLED` and the store
+        // are present, exactly like `/activities/health` above.
+        router.post("/activities/questions/:recordID/answer") { request, context -> Response in
+            guard activityScoringEnabled, let activityAnswers, appWriteAPIKey != nil else {
+                return activityAnswerUnavailable()
+            }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let recordID = context.parameters.get("recordID"), !recordID.isEmpty else {
+                return apiError(.notFound, code: "activity_question_not_found", message: "No such activity question.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let answerRequest = try decodeExactJSON(ActivityAnswerRequest.self, from: data, keys: ["answer"])
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await activityAnswers.answer(recordID: recordID, answerRequest, answeredAt: now(), for: user) {
+                case .answered(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .duplicate(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .conflict:
+                    return apiError(.conflict, code: "activity_answer_conflict",
+                        message: "This activity question already has a different answer.")
+                case .notFound:
+                    return apiError(.notFound, code: "activity_question_not_found", message: "No such activity question.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request body is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the activity answer contract.")
+            } catch {
+                logger.error("Could not record an activity answer", metadata: ["error": .string(String(describing: error))])
+                return activityAnswerUnavailable()
+            }
+        }
+
         @Sendable func shopUnavailable() -> Response {
             apiError(.serviceUnavailable, code: "service_unavailable",
                 message: "The shop is temporarily unavailable.")
@@ -2269,6 +2797,12 @@ private struct DevicePushDeleteRequest: Decodable {
     let token: String
 }
 
+private struct DevicePushTimeZoneRequest: Decodable {
+    let schemaVersion: Int
+    let platform: PushPlatform
+    let timeZone: String
+}
+
 private struct APIErrorEnvelope: Encodable {
     struct Detail: Encodable {
         let code: String
@@ -2276,14 +2810,19 @@ private struct APIErrorEnvelope: Encodable {
         /// The one failing field name, present only for `derived_award_invalid`.
         /// `encodeIfPresent` keeps every other route's envelope byte-identical.
         let reason: String?
+        /// The checker's own plain-English problems, present only for
+        /// `content_invalid` (Task 7) — every other route's envelope stays
+        /// byte-identical via `encodeIfPresent`.
+        let problems: [String]?
 
-        private enum CodingKeys: String, CodingKey { case code, message, reason }
+        private enum CodingKeys: String, CodingKey { case code, message, reason, problems }
 
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(code, forKey: .code)
             try container.encode(message, forKey: .message)
             try container.encodeIfPresent(reason, forKey: .reason)
+            try container.encodeIfPresent(problems, forKey: .problems)
         }
     }
 
@@ -2336,9 +2875,83 @@ private func collectDerivedAwardBody(
     }
 }
 
+private func collectHealthActivityBody(_ request: Request) async throws -> Data {
+    do {
+        let buffer = try await request.body.collect(upTo: HealthActivities.maximumBodyBytes)
+        return Data(buffer.readableBytesView)
+    } catch {
+        throw StrictJSONError.tooLarge
+    }
+}
+
+/// Exact JSON shape, but a *subset* of `allowedKeys` rather than all of
+/// them: `HealthActivitySubmission`'s own encoder always writes all twelve
+/// (`HealthActivities.keys`, explicit `null` for an absent optional), but a
+/// future client that never has a given field — say, `averageWatts` on a
+/// workout type that never carries power — should not need a matching
+/// server release first. An unknown key still refuses.
+private func decodeSubsetJSON<Value: Decodable>(
+    _ type: Value.Type,
+    from data: Data,
+    allowedKeys: Set<String>
+) throws -> Value {
+    try validateJSONShape(data)
+    guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+          Set(object.keys).isSubset(of: allowedKeys) else {
+        throw StrictJSONError.invalid
+    }
+    return try APIJSONCoding.decode(type, from: data)
+}
+
+private func healthActivityInvalidReason(_ error: HealthActivityValidationError) -> String {
+    switch error {
+    case .malformedID: "malformed_id"
+    case .invalidInterval: "invalid_interval"
+    case .occurredInTheFuture: "occurred_in_the_future"
+    case .invalidMeasurement: "invalid_measurement"
+    case .heartRateFigureWithoutHeartRateMethod: "heart_rate_figure_without_heart_rate_method"
+    case .missingHeartRateFigure: "missing_heart_rate_figure"
+    case .unsupportedFormulaVersion: "unsupported_formula_version"
+    case .unsupportedRevision: "unsupported_revision"
+    }
+}
+
+private func healthActivityInvalidMessage(_ error: HealthActivityValidationError) -> String {
+    switch error {
+    case .malformedID:
+        "submissionID must be 'health-' followed by workoutUUID, a lowercase UUID."
+    case .invalidInterval:
+        "startedAt, endedAt and activeSeconds do not describe a valid window."
+    case .occurredInTheFuture:
+        "endedAt is too far in the future."
+    case .invalidMeasurement:
+        "A measurement was negative or unreadable."
+    case .heartRateFigureWithoutHeartRateMethod:
+        "heartRateBaseXP was supplied for a method other than heartRateFallback."
+    case .missingHeartRateFigure:
+        "method was heartRateFallback but heartRateBaseXP was missing."
+    case .unsupportedFormulaVersion:
+        "formulaVersion does not name a scoring version with activity rules."
+    case .unsupportedRevision:
+        "sourceRevision must be 1 or greater."
+    }
+}
+
 private func collectShopBody(_ request: Request) async throws -> Data {
     do {
         let buffer = try await request.body.collect(upTo: ShopConstants.maximumBodyBytes)
+        return Data(buffer.readableBytesView)
+    } catch {
+        throw StrictJSONError.tooLarge
+    }
+}
+
+/// Mirrors `collectFightBody`, parameterised: the three diary routes each
+/// need a different cap (outings, seen, claim) for one shared body shape of
+/// collector.
+private func collectDiaryBody(_ request: Request, limit: Int) async throws -> Data {
+    do {
+        let buffer = try await request.body.collect(upTo: limit)
         return Data(buffer.readableBytesView)
     } catch {
         throw StrictJSONError.tooLarge
@@ -2473,16 +3086,23 @@ private func derivedAwardInvalidMessage(_ error: DerivedAwardValidationError) ->
 
 /// Exact top-level keys, then normal decoding. The duplicate-key scan inside
 /// `validateJSONShape` is document-wide and cannot be used on a choice list,
-/// whose objects repeat the same key by design; every other check (nesting
-/// depth, string/grammar validity) still runs, so a malformed body is caught
-/// before `JSONSerialization` ever sees it.
+/// whose objects repeat the same key by design; every other structural check
+/// (nesting depth, string/grammar validity) still runs. `validateJSONShape`
+/// is a byte-level scan, not a full parse, so it does not reject everything
+/// `JSONSerialization` would — an empty body, trailing garbage after a
+/// balanced document, or a malformed token like `tru` all pass it. The `try?`
+/// below is load-bearing, not decorative: `JSONSerialization.jsonObject`
+/// throws its own Foundation error for exactly those cases, and an
+/// un-silenced `try` would let that error escape as neither a `DecodingError`
+/// nor a `StrictJSONError`, past every route's own catch clauses, and read as
+/// an unrelated service failure instead of the malformed request it is.
 private func decodeFightJSON<Value: Decodable>(
     _ type: Value.Type,
     from data: Data,
     keys: Set<String>
 ) throws -> Value {
     try validateJSONShape(data, allowingDuplicateKeys: true)
-    guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+    guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
           Set(object.keys) == keys else {
         throw StrictJSONError.invalid
     }
@@ -2495,7 +3115,7 @@ private func decodeExactJSON<Value: Decodable>(
     keys: Set<String>
 ) throws -> Value {
     try validateJSONShape(data)
-    guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+    guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
           Set(object.keys) == keys else {
         throw StrictJSONError.invalid
     }
@@ -2590,9 +3210,10 @@ private func apiError(
     _ status: HTTPResponse.Status,
     code: String,
     message: String,
-    reason: String? = nil
+    reason: String? = nil,
+    problems: [String]? = nil
 ) -> Response {
-    let payload = APIErrorEnvelope(error: .init(code: code, message: message, reason: reason))
+    let payload = APIErrorEnvelope(error: .init(code: code, message: message, reason: reason, problems: problems))
     let data = (try? APIJSONCoding.encode(payload))
         ?? Data(#"{"error":{"code":"internal_error","message":"The service is temporarily unavailable."}}"#.utf8)
     return Response(

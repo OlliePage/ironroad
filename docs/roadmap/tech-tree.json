@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-25",
+    "asOf": "2026-09-28",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -925,7 +925,7 @@
       "id": "nt-reward-reveal",
       "area": "outcomes",
       "title": "Sealed reward in the outcome",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Outcome content version 2: the session's sealed drop and a completed clue scroll travel in the push and the reveal, opened from the row rather than read. Phase 2 of the outcomes design.",
       "depends": [
@@ -938,11 +938,11 @@
         "Tests/IronroadCoreTests/WorkoutOutcomeSealedRewardTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteSealedRewardOutcomeTests.swift",
         "Tests/IronroadPersistenceTests/SealedRewardMigrationTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md",
         "docs/superpowers/plans/2026-09-23-nt-reward-reveal.md"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/nt-reward-reveal"
+      "updated": "2026-09-27"
     },
     {
       "id": "nt-decay-warnings",
@@ -1171,7 +1171,7 @@
       "id": "it-pets",
       "area": "items",
       "title": "Pets",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Fifteen slots presented like a Pokémon card, one set active in the header and optionally on the complication. Concept art exists.",
       "depends": [
@@ -1181,11 +1181,11 @@
         "AppsTests/iOS/PhonePetStoreTests.swift",
         "Tests/IronroadAppOrchestrationTests/PetCollectionTests.swift",
         "design/research/Pets concept.png",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/superpowers/plans/2026-09-23-it-pets.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/it-pets"
+      "updated": "2026-09-27"
     },
     {
       "id": "it-quests",
@@ -1209,7 +1209,7 @@
       "id": "it-diaries",
       "area": "items",
       "title": "Diaries",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
@@ -1217,10 +1217,15 @@
         "pl-content-pipeline"
       ],
       "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/diaries-phone-0928/simtest-v5.log",
+        "Apps/iOS/PhoneDiaryViews.swift",
+        "Tests/IronroadAppOrchestrationTests/DiariesPresentationTests.swift",
+        "Tests/IronroadPersistenceTests/DiaryMigrationTests.swift",
+        "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
+        "Tests/IronroadServerTests/DiaryRouteTests.swift",
         "ironroad-app-spec.md#diaries"
       ],
-      "updated": "2026-09-22",
-      "session": "claude/tech-tree-ambitious-task-0d0f3b — Flesh out and build the diaries: seven domains Easy to Elite, ticked automatically from Hevy and Health, kept on the server, shown on the phone under Achievements"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-collection-log-server",
@@ -2565,7 +2570,7 @@
       "id": "fi-damage-skills",
       "area": "fights",
       "title": "Damage from the weapon's lifting skills",
-      "status": "paused",
+      "status": "live",
       "size": "M",
       "summary": "Each weapon names the lifting skills it reads (a maul back and shoulders, a bow back and forearms, a blade forearms and triceps, a shield core); max hit is the mean of the worn weapon's skills. The naked hand: Punch reads chest and triceps, Kick quads and glutes (Assumption A6). Decision 18.",
       "depends": [
@@ -2573,11 +2578,12 @@
         "it-catalogue"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/DamageSkillsTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteFightStoreTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/product/2026-09-06-grill-session-decisions.md#18-damage-comes-from-the-weapons-named-lifting-skills"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/fi-damage-skills",
-      "pauseReason": "PR 150 reviewed MERGE; WIP e1c347bf adds weapon-required projection and uneven-level tests; next: write FightOpenError and refuse unplayable snapshots at open, then merge after PR 157, full suite, compile gates"
+      "updated": "2026-09-27"
     },
     {
       "id": "fi-hit-points",
@@ -2836,9 +2842,9 @@
         "docs/superpowers/plans/2026-09-23-sh-accessibility.md",
         "docs/superpowers/specs/2026-09-23-accessibility-design.md"
       ],
-      "updated": "2026-09-24",
+      "updated": "2026-09-27",
       "branch": "claude/sh-accessibility",
-      "pauseReason": "PR #157 open, all work committed at 33012720 (Energy text reworded per Ollie; four cues approved). Head passed the Energy copy, Energy and motion-gate suites; full suite, iOS and Watch gates passed at 6ad238bc. Next: merge after PR #155, merge master (regenerate the project), full suite and both compile gates, then merge; audit UI test on the new Mac."
+      "pauseReason": "Parked by Ollie 27 Sep: not wanted in this release. PR #157 stays open, ready apart from six small tap areas the accessibility audit flags (map waypoints, Home level hints, fitness-wiki link); fix those before merging."
     },
     {
       "id": "sh-prologue",
@@ -3485,7 +3491,12 @@
         "pl-dev-auth",
         "in-missed-workout-recovery",
         "in-unopened-drop-replay",
-        "en-workout-only-xp"
+        "en-workout-only-xp",
+        "pl-rehearsal-image-tag",
+        "pl-rehearsal-migration-count",
+        "pl-release-0925",
+        "pl-release-preapproval",
+        "pl-release-0927"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3522,10 +3533,11 @@
         "sh-watch-skill-grid-align",
         "sh-watch-clue-scroll-art",
         "sh-watch-bag-stack-art",
-        "sh-skill-history-refresh"
+        "sh-skill-history-refresh",
+        "sh-release-log"
       ],
       "evidence": [],
-      "updated": "2026-09-25"
+      "updated": "2026-09-27"
     },
     {
       "id": "go-master-truth",
@@ -3659,36 +3671,73 @@
       "tier": 2,
       "summary": "Bag, collection log, pets, quests and diaries exist, with drops to fill them, a workout log to open them from, lamps, potions and charged items to spend, and cosmetics to wear.",
       "depends": [
-        "it-drop-table",
-        "it-collection-log",
-        "it-pets",
-        "it-quests",
-        "it-diaries",
-        "sh-workout-log",
-        "it-lamps",
-        "it-potions",
-        "it-pets-server",
-        "it-collection-log-server",
-        "it-quests-ui",
-        "it-cosmetics",
-        "it-equipment-screen",
-        "nt-reward-reveal",
-        "it-charged-items",
-        "it-drop-reroll",
-        "it-scroll-rules",
-        "it-movement-table",
+        "ch-exercise-pictures",
+        "ch-exercise-pictures-everywhere",
+        "ch-exercise-pictures-routines",
+        "ch-lift-art-batch-1",
+        "ch-lift-art-batch-2",
+        "ch-lift-art-batch-3",
+        "ch-lift-art-batch-4",
+        "ch-lift-art-batch-5",
+        "ch-lift-art-batch-6",
+        "ch-lift-art-batch-7",
         "fi-progression-loot-sources",
+        "it-achievements",
+        "it-charged-items",
+        "it-collection-log",
+        "it-collection-log-server",
+        "it-cosmetics",
+        "it-diaries",
+        "it-drop-reroll",
+        "it-drop-table",
+        "it-equipment-screen",
+        "it-lamps",
+        "it-movement-table",
+        "it-pets",
+        "it-pets-server",
+        "it-potions",
+        "it-quests",
+        "it-quests-ui",
         "it-random-events-health",
         "it-random-events-ui",
+        "it-roadwarden-live",
         "it-roadwarden-native-acceptance",
+        "it-scroll-rules",
+        "nt-reward-reveal",
         "sh-skill-records",
-        "it-achievements",
-        "ch-exercise-pictures",
-        "ch-exercise-pictures-routines",
-        "ch-exercise-pictures-everywhere"
+        "sh-workout-log",
+        "ch-lift-art-batch-9",
+        "ch-lift-art-batch-10",
+        "ch-lift-art-batch-8",
+        "ch-lift-art-batch-11",
+        "ch-lift-art-batch-12",
+        "sh-skill-records-resync",
+        "ch-lift-art-batch-13",
+        "ch-lift-art-batch-14",
+        "ch-lift-art-batch-15",
+        "ch-lift-art-batch-17",
+        "sh-log-lifts",
+        "ch-lift-art-batch-16",
+        "ch-lift-art-batch-19",
+        "ch-lift-art-batch-18",
+        "ch-lift-art-batch-20",
+        "ch-lift-art-batch-21",
+        "ch-lift-art-batch-22",
+        "ch-lift-art-batch-23",
+        "ch-lift-art-batch-24",
+        "ch-lift-art-batch-25",
+        "ch-lift-art-batch-27",
+        "ch-lift-art-batch-26",
+        "ch-lift-art-batch-28",
+        "ch-lift-art-approved-integration",
+        "it-diaries-live",
+        "sh-challenges-tab",
+        "sh-achievements-tab-home",
+        "it-diaries-polish",
+        "it-diaries-rebalance"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28"
     },
     {
       "id": "go-companions",
@@ -5275,29 +5324,35 @@
       "id": "nt-quiet-hours",
       "area": "outcomes",
       "title": "Quiet hours: no pop-up notifications 10pm to 6am",
-      "status": "active",
+      "status": "live",
       "size": "S",
-      "summary": "Ollie, 24 Sep answers (a)-(c): quiet hours hold outbox pop-up (APNs) notifications only, 22:00-06:00 in the device's own time zone (a Europe/London fallback applies until a device reports one). Several items held overnight are delivered separately at 06:00, never merged into one push, in due order within each kind (workout, correction, level-up, decay digest, visitor arrival, equipment find) -- the six kinds are claimed one at a time, so order is not guaranteed across kinds. Most in-app surfaces (inbox, tile markers) are unaffected, but some in-app behaviour runs off the push itself and is held with it: the Watch's automatic result sheet and haptic when the app is already open, and the automatic equipment-find reveal on both devices. Open for Ollie: (1) should an item he already saw in the app overnight still pop at 06:00 -- nothing yet cancels a held delivery whose event has a seen receipt; (2) should the operator's manual update-notice push (scripts/SendUpdatePush.swift, outside the outbox) also be held?",
+      "summary": "Ollie, 24 Sep answers (a)-(c), and 25 Sep on in-app behaviour (\"things inside the app ignore quiet hours\"): quiet hours hold only the visible pop-up (alert/sound outside the app; the outbox's APNs push), 22:00-06:00 in the device's own time zone (a Europe/London fallback applies until a device reports one). Everything the app shows while it is open -- the Watch's automatic result sheet and haptic, the automatic equipment-find reveal on both devices, the inbox, banners, tile markers -- ignores quiet hours and happens immediately: the server sends one immediate silent (content-available, priority 5) background push per held item the instant it would otherwise fire, so an open or backgrounded app fetches and reacts through the same code path a foreground alert uses today; only the visible alert itself waits and is delivered separately at 06:00, in due order within each kind (workout, correction, level-up, decay digest, visitor arrival, equipment find) -- the six kinds are claimed one at a time, so order is not guaranteed across kinds. Best-effort, not guaranteed: Apple throttles and can drop a background push regardless of priority, and none reaches a force-quit app -- the 06:00 alert is what makes every held item eventually visible either way. A held item already seen overnight still gets its 06:00 alert, not suppressed: an earlier revision dropped it instead on an unconfirmed assumption, found on review (25 Sep) to also starve other due rows, and removed. Open for Ollie: would he rather that one stayed suppressed, and should the operator's manual update-notice push (scripts/SendUpdatePush.swift, outside the outbox) also be held?",
       "depends": [
         "nt-outbox"
       ],
       "evidence": [
         "Apps/Shared/NotificationInstallation.swift",
+        "Apps/Shared/RemoteNotificationRouting.swift",
+        "Apps/iOS/IronroadAppDelegate.swift",
         "Apps/iOS/PhoneNotificationCoordinator.swift",
+        "Apps/watchOS/IronroadWatchAppDelegate.swift",
         "Apps/watchOS/WatchNotificationCoordinator.swift",
+        "AppsTests/Shared/RemoteNotificationRoutingTests.swift",
+        "AppsTests/iOS/PhoneNotificationCoordinatorTests.swift",
+        "Sources/APNsKit/APNsPushProvider.swift",
         "Sources/IronroadPersistence/Database.swift",
         "Sources/IronroadPersistence/SQLiteDevicePushRegistrationStore.swift",
         "Sources/IronroadPersistence/SQLiteNotificationOutbox.swift",
         "Sources/IronroadServer/PushNotifications.swift",
         "Sources/IronroadServer/WebhookRouter.swift",
+        "Tests/APNsKitTests/APNsPushProviderTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteNotificationOutboxTests.swift",
         "Tests/IronroadServerTests/DevicePushRouteTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md",
         "https://github.com/OlliePage/ironroad/pull/127",
         "https://github.com/OlliePage/ironroad/pull/165"
       ],
-      "updated": "2026-09-25",
-      "branch": "claude/nt-quiet-hours",
-      "session": "claude/nt-quiet-hours — In-app reactions ignore quiet hours (Ollie 25 Sep)"
+      "updated": "2026-09-27"
     },
     {
       "id": "nt-source-plugins",
@@ -5503,7 +5558,8 @@
       "depends": [
         "in-equipment-xp-loot",
         "sh-phone-progression-items",
-        "sh-watch-progression-items"
+        "sh-watch-progression-items",
+        "it-pilot-art-test-fix"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
@@ -6185,9 +6241,9 @@
         "https://github.com/OlliePage/ironroad/pull/128",
         "scripts/snapshot_rehearsal.py"
       ],
-      "updated": "2026-09-23",
+      "updated": "2026-09-25",
       "releaseExemption": "Owner-specific rollout receipt for nt-source-neutral-outcomes; the feature and its production release path are tracked there.",
-      "blocker": "Ollie: on the laptop, git pull master in ~/Developer/ironroad, start Docker, run python3 scripts/snapshot_rehearsal.py all and answer yes at each Fly and registry prompt (up to six). Deploy only after it reports PASSED, following docs/operations/2026-09-23-health-results-release.md."
+      "blocker": "Server released as Fly v12 on 25 Sep 2026 and the iPhone updated (pl-release-0925). Remaining: pair the Watch with the M5 Mac mini (connect it through the iPhone with Developer Mode on), then make update --only watch and a Health-session acceptance on the Watch."
     },
     {
       "id": "it-random-events",
@@ -6280,20 +6336,20 @@
       "id": "it-roadwarden-native-acceptance",
       "area": "items",
       "title": "Roadwarden native acceptance gates",
-      "status": "paused",
+      "status": "live",
       "size": "M",
       "summary": "Finish the native Roadwarden reference slice with the 24 September art: staff stays in the anatomical right hand; farewell waves left. Prove registered motion/casket, all four lamp grades, sRGB exports, thirteen encounter beats and pending/quiet/recovery states, narrow phones, large text, VoiceOver, Reduce Motion and background recovery. Native Xcode is now available; retain physical-device and Linux/Docker gates until measured. Live activation remains off pending acceptance.",
       "depends": [
         "it-roadwarden-native"
       ],
       "evidence": [
+        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
+        "design/concepts/random-events/roadwarden-2026-09-24/README.md",
         "design/reviews/2026-09-24-roadwarden-native/README.md",
         "docs/operations/2026-09-15-roadwarden-native.md",
         "docs/operations/2026-09-24-roadwarden-completion-handover.md"
       ],
-      "updated": "2026-09-24",
-      "branch": "Codex/roadwarden-completion",
-      "pauseReason": "User requested handover. Final native 17 checks and 26 captures verified; next execute three UI tests, motion/device and release acceptance. Keep production disabled."
+      "updated": "2026-09-27"
     },
     {
       "id": "qa-presentation-test-waits",
@@ -6515,18 +6571,19 @@
       "id": "sh-skill-records",
       "area": "shell",
       "title": "Personal records and lifetime counts in each skill",
-      "status": "active",
+      "status": "live",
       "size": "M",
       "summary": "Tapping a skill opens its lifts: sessions, best e1RM, lifetime volume, first-logged date and the lifts never tried. Each lift carries lifetime counts of sessions, sets and reps, a count line after each workout in the way OSRS reports a boss kill count, and milestone notices at round numbers (100th session, 10,000th rep). The server adds set and rep totals to the existing per-lift read. Question 2 of the 2026-09-22 collections record.",
-      "session": "claude/skill-records — Design record splitting collection log, personal records, achievements and quests; mockups; then build per-skill records",
       "depends": [
         "it-collection-log-server",
         "sh-iphone"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/LiftRecordsTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteLiftRecordsStoreTests.swift",
         "docs/product/2026-09-22-collections-achievements-and-quests.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-27"
     },
     {
       "id": "it-achievements",
@@ -6586,38 +6643,40 @@
       "id": "pr-activity-scorer",
       "area": "progression",
       "title": "Shared activity scorer and scoring version 6",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Stage 1: the signed-off rules in IronroadCore as ActivityScoring, carried by scoring version 6, registered but not current, with a test pinning Core to the signed-off calibration report. No live effect.",
       "depends": [
         "pr-activity-calibration"
       ],
       "evidence": [
+        "Tests/IronroadCalibrationTests/ActivityScoringMatchesSignOffTests.swift",
         "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
       ],
-      "updated": "2026-09-22",
-      "session": "claude/activity-scoring-build — Stage 1: port the signed-off activity rules into IronroadCore as a shared scorer and scoring version 6, registered but not current"
+      "updated": "2026-09-27"
     },
     {
       "id": "in-hevy-activity",
       "area": "ingest",
       "title": "Score Hevy distance and duration rows",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Stage 2: Hevy cardio rows (distance/duration sets, skipped today) scored on the server through the shared scorer and kept in the replayable workout record, behind ACTIVITY_SCORING_ENABLED, off until linking exists.",
       "depends": [
         "pr-activity-scorer"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift",
+        "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-28"
     },
     {
       "id": "pr-health-activity",
       "area": "progression",
       "title": "Score Health workouts through the shared scorer",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Stage 3: phone Health workouts scored through the shared scorer, awards that credit several skills, and the D6 workout summary on the wire; old clients keep working. Absorbs decision 17's muscle map from pr-cardio-attribution. Off until linking exists.",
       "depends": [
@@ -6625,9 +6684,11 @@
         "pr-cardio"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-28"
     },
     {
       "id": "pr-deadlift-standard-matcher",
@@ -6665,7 +6726,7 @@
       "id": "in-activity-identity",
       "area": "ingest",
       "title": "One award per real activity across Hevy and Health",
-      "status": "designed",
+      "status": "merged",
       "size": "L",
       "summary": "Stage 4: auto-link sure cross-source matches, 'Same activity?' candidates for doubtful ones, and audited revisions where the final figure wins and one-off rewards stand (decisions D4 and D5).",
       "depends": [
@@ -6673,15 +6734,20 @@
         "pr-health-activity"
       ],
       "evidence": [
+        "HANDOVER.md",
+        "Tests/IronroadPersistenceTests/ActivityIdentityTests.swift",
+        "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift",
+        "Tests/IronroadServerTests/ActivityAnswerRouteTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-activity-receipts",
       "area": "shell",
       "title": "Explained activity receipts and switch-on",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Stage 5: receipts on phone and Watch that name the method and both sources, v6 becomes current, server before phone, the single previewed 19 September correction, then ACTIVITY_SCORING_ENABLED on.",
       "depends": [
@@ -6690,7 +6756,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-28",
+      "session": "claude/activity-stage5 — stage 5: receipts on phone and Watch, 19 Sep correction, v6 current and switch-on"
     },
     {
       "id": "sh-bag-menu-placement",
@@ -6791,15 +6858,18 @@
       "id": "pl-content-pipeline",
       "area": "platform",
       "title": "Shared content pipeline",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Ollie, 2026-09-23: game content lives in content/ironroad-content.sqlite, edited in DataGrip; one check refuses bad rows in plain words and writes a compiled copy; one publish command sends it to the server, which re-checks it, keeps numbered versions and switches at once, so the phone picks it up with no app release. Diaries are the first tenant; the item catalogue (it-self-serve-catalogue) adds its tables next. A new kind of check still needs code once.",
-      "session": "claude/tech-tree-ambitious-task-0d0f3b — Paused 23 Sept 23:00: the DataGrip file, check tool, live-tick rules and publish command are built and reviewed; server storage built with review fixes pending; publish route and key next (draft PR 125)",
       "depends": [
         "it-catalogue"
       ],
-      "evidence": [],
-      "updated": "2026-09-23"
+      "evidence": [
+        "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
+        "Tests/IronroadServerTests/ContentRouteTests.swift",
+        "tools/content/content.py"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "pl-ssd-mount-rename",
@@ -6817,6 +6887,53 @@
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Developer storage infrastructure repair approved by Ollie on 24 September; no gameplay or production release change."
+    },
+    {
+      "id": "pl-rehearsal-image-tag",
+      "area": "platform",
+      "title": "Release commands survive flyctl's digest handling",
+      "status": "merged",
+      "size": "S",
+      "summary": "On 25 Sep 2026 flyctl v0.4.107 turned the rehearsal Machine's digest image reference into ironroad@sha256:X@sha256:X and Fly refused to launch it. The snapshot rehearsal now names the serving image by tag and refuses a Machine whose digest differs; the printed deploy command names the boot-check tag, and predeploy still proves the deployed digest.",
+      "depends": [
+        "pl-backups"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/179",
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-25"
+    },
+    {
+      "id": "pl-rehearsal-migration-count",
+      "area": "platform",
+      "title": "Release check counts every registered migration",
+      "status": "merged",
+      "size": "S",
+      "summary": "On 25 Sep 2026 the boot check refused a correct release image because the script's migration parser missed v9-user-scoping, whose name is registered on the line after registerMigration(. The parser now allows whitespace there, with tests on a fixture and on the real Database.swift.",
+      "depends": [
+        "pl-rehearsal-image-tag"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/180",
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-25"
+    },
+    {
+      "id": "pl-release-0925",
+      "area": "platform",
+      "title": "25 September release: server v12 and iPhone",
+      "status": "live",
+      "size": "S",
+      "summary": "Released master 73b5ad28 to Fly as v12 on 25 Sep 2026 after a snapshot-backed rehearsal and two exact-image boot checks (migrations v41 to v54). The iPhone was updated to 0.1.0 (2686) and Ollie confirmed exercise pictures in skill training history. The Watch is not yet paired with the M5 Mac mini.",
+      "depends": [
+        "pl-rehearsal-migration-count"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-23-health-results-release.md"
+      ],
+      "updated": "2026-09-25"
     },
     {
       "id": "qa-migration-rehearsal-portability",
@@ -7030,15 +7147,48 @@
       "title": "Exercise pictures on every exercise screen",
       "status": "merged",
       "size": "S",
-      "summary": "The exercise pictures first appeared only in the iPhone Adventure Log. This carries them to every screen that names an exercise: the skill training history rows (the server ledger now sends each exercise's Hevy template ID), the set page opened from a skill, and the Watch workout log's exercise and set screens.",
+      "summary": "The exercise pictures first appeared only in the iPhone Adventure Log. This carries them to every screen that names an exercise: the skill training history rows (the server ledger now sends each exercise's Hevy template ID), the set page opened from a skill, and the Watch workout log's exercise and set screens. Server v12 is live and Ollie confirmed the pictures in the iPhone training history on 25 Sep 2026; the Watch screens await the Watch install.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteSkillLedgerStoreTests.swift",
-        "https://github.com/OlliePage/ironroad/pull/177"
+        "https://github.com/OlliePage/ironroad/pull/177",
+        "docs/operations/2026-09-23-health-results-release.md#25-september-release-receipt"
       ],
       "updated": "2026-09-25"
+    },
+    {
+      "id": "ch-lift-art-batch-1",
+      "area": "character",
+      "title": "Lift artwork batch 1: core candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "Eight core lift pictures following the approved bench-press pixel style, with exact prompts, transparent 64px reductions, review contact sheet and explicit owner verdicts before app wiring.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "design/concepts/records/exercises/lift-art-batch-1.md",
+        "https://github.com/OlliePage/ironroad/pull/191"
+      ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-2",
+      "area": "character",
+      "title": "Lift art batch 2",
+      "status": "merged",
+      "size": "M",
+      "summary": "Eight owner-approved core lift pictures, nine Hevy template mappings and shared 64px assets. Qualified on merged skill-records source: 2,846 Swift tests, iOS simulator compile, project regeneration and art validation pass. Includes truthful provenance sidecars for four historical concept-canvas exports exposed by the concurrent merge.",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [
+        "design/concepts/records/exercises/lift-art-batch-2.md",
+        "https://github.com/OlliePage/ironroad/pull/192"
+      ],
+      "updated": "2026-09-27"
     },
     {
       "id": "qa-ui-suite-green",
@@ -7192,7 +7342,7 @@
       "id": "it-armoury-pilot-style",
       "area": "items",
       "title": "Thirty outfit pieces in the pilot art style",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Preserve the approved Armoury originals; create separately tracked style revisions for six five-piece outfits using the merged simplified pilot as visual authority, then publish large and small-size comparisons in the existing private gallery. Art-only work; no gameplay or wearable-model readiness claim.",
       "depends": [
@@ -7201,11 +7351,107 @@
       ],
       "evidence": [
         "design/items/candidates/armoury-pilot-style-v1/README.md",
+        "design/items/candidates/armoury-pilot-style-v1/manifest.json",
         "docs/art/2026-09-24-armoury-pilot-style-handover.md"
       ],
-      "updated": "2026-09-24",
-      "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images.",
-      "branch": "codex/equipment-armoury-style"
+      "updated": "2026-09-27",
+      "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images."
+    },
+    {
+      "id": "it-pilot-art-test-fix",
+      "area": "items",
+      "title": "Bag artwork test matches the equipment pilot",
+      "status": "branch",
+      "size": "S",
+      "summary": "The iPhone bag-artwork test still asserted Wayfarer's Boots were art-only; since the equipment pilot made them a real item on 24 Sep it failed on master. Assert the catalogue's asset name instead.",
+      "depends": [
+        "it-equipment-pilot-gameplay"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift"
+      ],
+      "updated": "2026-09-27",
+      "branch": "claude/fix-stale-artwork-test"
+    },
+    {
+      "id": "it-armoury-pilot-approval",
+      "area": "items",
+      "title": "Pilot-style armour approved",
+      "status": "merged",
+      "size": "S",
+      "summary": "Ollie approved all thirty restyled armour pieces on 27 Sep 2026; recorded as the next AD decision with byte-identical approved masters. Not yet game items.",
+      "depends": [
+        "it-armoury-pilot-style"
+      ],
+      "evidence": [
+        "design/items/approved/armoury-pilot-style-v1/approval.json"
+      ],
+      "updated": "2026-09-27",
+      "releaseExemption": "Art approval record only; owner sign-off on the thirty pilot-style armour masters. Game-item registration, statistics, drop tables and native asset exports are separate deliverables."
+    },
+    {
+      "id": "it-roadwarden-live",
+      "area": "items",
+      "title": "Roadwarden switched on",
+      "status": "live",
+      "size": "S",
+      "summary": "ROADWARDEN_ENABLED=true in fly.toml so the live server sends Roadwarden arrivals and completes their proofs; Ollie asked for it on 27 Sep 2026 after approving the redrawn lamps.",
+      "depends": [
+        "it-roadwarden-native-acceptance"
+      ],
+      "evidence": [
+        "fly.toml"
+      ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "it-diaries-live",
+      "area": "items",
+      "title": "Diaries switched on",
+      "status": "merged",
+      "size": "S",
+      "summary": "DIARIES_ENABLED on the live server, so tasks tick from real Hevy and Apple Health activity; proven when a real walk or run ticks a task on the phone.",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [
+        "fly.toml"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "it-diaries-polish",
+      "area": "items",
+      "title": "Diary progress bars and lift marks",
+      "status": "branch",
+      "size": "M",
+      "summary": "Diary list rows show OSRS-style four-segment progress bars; part-done counting tasks name what already counts; lifts in the Log that would advance an unfinished diary task carry a diary mark.",
+      "depends": [
+        "it-diaries",
+        "sh-log-lifts"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/DiaryAdvancementTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/diaries-polish"
+    },
+    {
+      "id": "it-diaries-rebalance",
+      "area": "items",
+      "title": "Diary difficulty rebalance",
+      "status": "merged",
+      "size": "M",
+      "summary": "Every diary task audited against real strength and endurance standards; each tier's hardest task previews the next tier's easiest; a Core diary joins the seven; diaries for Cycling, Conditioning and Prayer are specified.",
+      "depends": [
+        "it-diaries-live"
+      ],
+      "evidence": [
+        "content/ironroad-content.sqlite",
+        "docs/product/2026-09-28-diary-rebalance.md",
+        "https://github.com/OlliePage/ironroad/pull/226"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
@@ -7224,14 +7470,16 @@
       "id": "sh-panel-back-header",
       "area": "shell",
       "title": "Back control never covers scrolled panel rows",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "On pushed phone panel pages (Skills > skill, Log > workout, Settings, Bag, Energy) the Back control was a transparent strip pinned over the scroll view, so history rows and skill-split cards scrolled underneath it. Back now sits in its own header row above the page's scroll area, in the panel's own material, so content clips below it.",
-      "session": "claude/epic-yonath-b2d19c — fixing Back overlapping scrolled rows on pushed phone panels",
       "depends": [
         "sh-unified-phone-app"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/iOSUITests/IronroadNativeReviewTests.swift",
+        "master 3c62969a (PR #178)"
+      ],
       "updated": "2026-09-25"
     },
     {
@@ -7247,6 +7495,541 @@
       ],
       "evidence": [],
       "updated": "2026-09-25"
+    },
+    {
+      "id": "pl-release-preapproval",
+      "area": "platform",
+      "title": "Pre-approved rehearsal steps",
+      "status": "merged",
+      "size": "S",
+      "summary": "The owner pre-approves the rehearsal's isolated steps (snapshots, restore to a new volume, the rehearsal Machine, the boot-check image push) once at start; anything touching the serving Machine still asks.",
+      "depends": [
+        "pl-release-0925"
+      ],
+      "evidence": [
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "pl-device-updater-locked-readback",
+      "area": "platform",
+      "title": "Trustworthy iPhone install check when the phone is locked",
+      "status": "merged",
+      "size": "S",
+      "summary": "devicectl lists no apps while the iPhone is locked, so every update since 22 September failed with a false version mismatch. The updater now checks the lock, asks for an unlock and waits, and otherwise confirms the install from devicectl's own install record while saying the version read-back was unavailable.",
+      "depends": [
+        "pl-device-updater-watch-delivery"
+      ],
+      "evidence": [
+        "docs/operations/app-updates.md",
+        "scripts/update_apps.py"
+      ],
+      "updated": "2026-09-27",
+      "releaseExemption": "Owner-only updater install route, not a distributed game capability."
+    },
+    {
+      "id": "pl-release-0927",
+      "area": "platform",
+      "title": "27 September release: server v13 and iPhone",
+      "status": "live",
+      "size": "S",
+      "summary": "Rehearsed on a snapshot (label 0927) through v56-quiet-hours-silent-push, deployed as Fly v13, iPhone 0.1.0 (2825) installed. Carries pets, the sealed-reward reveal, quiet hours and weapon-skill damage (fight rules v3). Watch not installed: not paired with the M5 Mac.",
+      "depends": [
+        "pl-release-0925",
+        "nt-reward-reveal",
+        "it-pets",
+        "nt-quiet-hours",
+        "fi-damage-skills"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-23-health-results-release.md"
+      ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "sh-release-log",
+      "area": "shell",
+      "title": "What's new: an in-app release log",
+      "status": "merged",
+      "size": "S",
+      "summary": "Settings on iPhone and Watch show a dated release log of user-visible changes, bundled as releases.json; agents add a line with every user-visible PR and the release checklist confirms coverage.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "Apps/Shared/releases.json",
+        "AppsTests/Shared/ReleaseLogTests.swift",
+        "Tests/IronroadCoreTests/ReleaseLogFileTests.swift"
+      ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "sh-skill-records-resync",
+      "area": "shell",
+      "title": "Lifetime counts stay true to Hevy",
+      "status": "live",
+      "size": "S",
+      "summary": "The counting-only Hevy history importer re-scans the account weekly, confirms each vanished workout with Hevy before removing it, refreshes edited ones and fills any a mid-scan shift skipped, so lifetime counts follow deletions and edits in Hevy.",
+      "depends": [
+        "sh-skill-records"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/LiftHistoryRescanTests.swift",
+        "Tests/IronroadServerTests/LiftHistoryImportServiceTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md",
+        "master 19e7cf3 (PR #205)"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-log-lifts",
+      "area": "shell",
+      "title": "Lifts in the Log tab",
+      "status": "live",
+      "size": "M",
+      "summary": "The phone's Log tab gains a Lifts view: every lift the player has done, most-done first, with search; tapping one opens its lift record.",
+      "depends": [
+        "sh-skill-records"
+      ],
+      "evidence": [
+        "Apps/iOS/PhoneLogLiftsSection.swift",
+        "Tests/IronroadAppOrchestrationTests/LogLiftsPresentationTests.swift"
+      ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "sh-challenges-tab",
+      "area": "shell",
+      "title": "Notice Board tab renamed Challenges",
+      "status": "merged",
+      "size": "S",
+      "summary": "The top tab holding the visitor board and the achievement diaries is called Challenges on iPhone and Watch: shorter on small screens, and the word quest stays free for multi-step storylines.",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-achievements-tab-home",
+      "area": "shell",
+      "title": "Achievements tab goes home",
+      "status": "merged",
+      "size": "S",
+      "summary": "Tapping the Achievements tab in Challenges always returns to the diary list; the diary page has no separate back button.",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadAchievementsTabTests.swift"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-3",
+      "area": "character",
+      "title": "Lift artwork batch 3: core candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-4",
+      "area": "character",
+      "title": "Lift art batch 4",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-5",
+      "area": "character",
+      "title": "Lift artwork batch 5: core and back candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "7 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Weighted Kneeled Barista excluded by owner. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-7",
+      "area": "character",
+      "title": "Lift artwork batch 7: back candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-6",
+      "area": "character",
+      "title": "Lift art batch 6",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-9",
+      "area": "character",
+      "title": "Lift art batch 9",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-10",
+      "area": "character",
+      "title": "Lift artwork batch 10: back and quad candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-8",
+      "area": "character",
+      "title": "Lift artwork batch 8: back candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-11",
+      "area": "character",
+      "title": "Lift artwork batch 11: quad candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-12",
+      "area": "character",
+      "title": "Lift art batch 12",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-13",
+      "area": "character",
+      "title": "Lift artwork batch 13: quad candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-14",
+      "area": "character",
+      "title": "Lift art batch 14",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-15",
+      "area": "character",
+      "title": "Lift artwork batch 15: chest candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-17",
+      "area": "character",
+      "title": "Lift art batch 17",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-16",
+      "area": "character",
+      "title": "Lift art batch 16",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-19",
+      "area": "character",
+      "title": "Lift art batch 19",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-18",
+      "area": "character",
+      "title": "Lift artwork batch 18: glute candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-20",
+      "area": "character",
+      "title": "Lift art batch 20",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-21",
+      "area": "character",
+      "title": "Lift art batch 21",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-22",
+      "area": "character",
+      "title": "Lift art batch 22",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-23",
+      "area": "character",
+      "title": "Lift artwork batch 23: shoulder candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "7 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Wide-Elbow Triceps Press excluded by owner. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-24",
+      "area": "character",
+      "title": "Lift art batch 24",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-25",
+      "area": "character",
+      "title": "Lift artwork batch 25",
+      "status": "merged",
+      "size": "M",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-batch-27",
+      "area": "character",
+      "title": "Lift art batch 27",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
+      "session": "codex/lift-art-batch-27 — Generate eight batch 27 exercise art candidates and review gallery; owner approval before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-26",
+      "area": "character",
+      "title": "Lift art batch 26",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight forearm calf and conditioning lift art candidates in the approved style",
+      "session": "codex/lift-art-batch-26 — Generate and review eight batch 26 forearm calf and conditioning candidates with 64px icons; integration pending owner approval",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-28",
+      "area": "character",
+      "title": "Lift artwork batch 28",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight full-body exercise candidates with original and 64px review assets.",
+      "session": "codex/lift-art-batch-28 — QA HOLD after owner anatomy rejection: eight raw candidates preserved; barbell and limb geometry audit required. No integration or approval qualification.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-lift-art-approved-integration",
+      "area": "character",
+      "title": "Integrate owner-accepted lift artwork",
+      "status": "merged",
+      "size": "L",
+      "summary": "Consolidated approved lift art integration with exact Hevy variants and provisional visual-quality debt recorded.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "docs/art/2026-09-28-approved-lift-art.md",
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     }
   ],
   "branches": [

@@ -33,8 +33,13 @@ public struct SQLiteStoreSet: Sendable {
     public let decayDigest: SQLiteDecayDigestStore
     public let journey: SQLiteJourneyStore
     public let collectionLog: SQLiteCollectionLogStore
+    public let liftRecords: SQLiteLiftRecordsStore
+    public let liftHistoryImport: SQLiteLiftHistoryImportStore
     public let strengthStandards: SQLiteStrengthStandardsStore
     public let derivedAwards: SQLiteDerivedAwardStore
+    public let healthActivities: SQLiteHealthActivityStore
+    public let activityAnswers: SQLiteActivityAnswerStore
+    public let activitySettlement: SQLiteActivitySettlementStore
     public let skillPets: SQLiteSkillPetStore
     public let sessionDrops: SQLiteSessionDropStore
     public let equipmentDiscoveries: SQLiteEquipmentDiscoveryStore
@@ -48,6 +53,21 @@ public struct SQLiteStoreSet: Sendable {
     public let bodyMass: SQLiteBodyMassStore
     public let bodyMassProvider: SQLiteBodyMassProvider
     public let decayPause: SQLiteDecayPauseStore
+    public let diaries: SQLiteDiaryStore
+    public let content: SQLiteContentStore
+    /// The catalogue every diary request reads through: the latest
+    /// published `content_version` row, or the built-in list when there is
+    /// none. Shared, mutable reference — `content.publish` swaps it in
+    /// place, so this same instance always reflects the running server's
+    /// current list.
+    public let diaryCatalogueSource: DiaryCatalogueSource
+    /// Set when the latest published `content_version` row no longer builds
+    /// under the running code's checker (an item a published document once
+    /// named has since left `ItemCatalog`, say): `diaryCatalogueSource`
+    /// above already fell back to serving `(0, .builtIn)` by construction,
+    /// and this names the version and the reason so the entrypoint can log
+    /// it at boot rather than the fallback passing unnoticed.
+    public let contentFallback: (version: Int, problems: [ContentProblem])?
     public let lamps: SQLiteLampStore
 
     public init(
@@ -103,6 +123,7 @@ public struct SQLiteStoreSet: Sendable {
         // (`Sources/IronroadServer/MonitoringFilesystem.swift`).
         monitoringFilesystemUsePercent: (@Sendable () throws -> Double)? = nil,
         monitoringArchiveCount: (@Sendable () throws -> Int)? = nil,
+        diariesEnabled: Bool = false,
         // The four lamp grades' shares of a level (`it-lamps`). `.default`
         // is the spec's 2/5/10/25 per cent; tunable, not yet read from the
         // environment.
@@ -135,6 +156,7 @@ public struct SQLiteStoreSet: Sendable {
             content: workoutOutcomeContent,
             deliveryCreationEnabled: deliveryCreationEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
+            randomEventsEnabled: randomEventsEnabled,
             randomEventRules: randomEventRules
         )
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
@@ -187,11 +209,32 @@ public struct SQLiteStoreSet: Sendable {
             }
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
+        self.liftRecords = SQLiteLiftRecordsStore(database: database)
+        self.liftHistoryImport = SQLiteLiftHistoryImportStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules)
+        // Stage 3: built unconditionally, exactly like `derivedAwards` above;
+        // `ACTIVITY_SCORING_ENABLED` gates the route, not construction, so an
+        // operator can flip it without restarting into different store
+        // wiring. Its roll closures go unused until stage 4.
+        self.healthActivities = SQLiteHealthActivityStore(database: database, bodyMassResolver: datedBodyMassResolver,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules)
+        // Stage 4: built unconditionally, exactly like `healthActivities`
+        // above; `ACTIVITY_SCORING_ENABLED` gates the answer route and the
+        // settlement service, not construction.
+        self.activityAnswers = SQLiteActivityAnswerStore(database: database,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules, bodyMassResolver: datedBodyMassResolver)
+        self.activitySettlement = SQLiteActivitySettlementStore(database: database,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules, bodyMassResolver: datedBodyMassResolver)
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
@@ -209,6 +252,62 @@ public struct SQLiteStoreSet: Sendable {
             archiveCount: monitoringArchiveCount
         )
         self.projection = SQLiteProjectionStore(database: database, bodyMassResolver: datedBodyMassResolver, deliveryCreationEnabled: deliveryCreationEnabled)
+        let (catalogueSource, fallback) = Self.loadCatalogueSource(database: database)
+        self.diaryCatalogueSource = catalogueSource
+        self.contentFallback = fallback
+        self.content = SQLiteContentStore(database: database, source: catalogueSource)
+        self.diaries = SQLiteDiaryStore(database: database, bodyMass: bodyMassProvider, source: catalogueSource,
+            enabled: diariesEnabled)
+    }
+
+    /// The latest published `content_version` row, decoded and rebuilt with
+    /// `DiaryCatalogue(document:)`, or `(0, .builtIn)` when there is none or
+    /// the latest row no longer builds under the running code's checker —
+    /// log-only, never a boot refusal (`ServerConfiguration
+    /// .logContentFallback`, called from both entrypoints, is the other
+    /// half of this). "No row yet" (`fetchOne` returning `nil`) is silent —
+    /// that is the ordinary pre-first-publish state. A genuine read error is
+    /// not the same thing and is never swallowed: it is carried as a
+    /// document-level `ContentProblem` so `logContentFallback` reports it,
+    /// same as a decode or checker failure below.
+    private static func loadCatalogueSource(
+        database: IronroadDatabase
+    ) -> (source: DiaryCatalogueSource, fallback: (version: Int, problems: [ContentProblem])?) {
+        // `.builtInOrEmpty()`, not `.builtIn`, on every path here: a boot
+        // must never crash on the built-in list (PR #125 review, finding
+        // 10) — a later, unrelated drift between `BuiltInContent.swift` and
+        // the checker logs loudly and leaves diaries unavailable instead of
+        // taking a live server down in a crash loop, even with diaries off.
+        let row: Row?
+        do {
+            row = try database.writer.read { db in
+                try Row.fetchOne(db, sql: "SELECT version, body_json FROM content_version ORDER BY version DESC LIMIT 1")
+            }
+        } catch {
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn),
+                    (0, builtInProblems + [ContentProblem(table: "document", row: "",
+                        message: "Reading the published content failed: \(error)")]))
+        }
+        guard let row else {
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn), builtInProblems.isEmpty ? nil : (0, builtInProblems))
+        }
+        let version: Int = row["version"]
+        let bodyJSON: String = row["body_json"]
+        do {
+            let document = try APIJSONCoding.decode(ContentDocument.self, from: Data(bodyJSON.utf8))
+            let catalogue = try DiaryCatalogue(document: document)
+            return (DiaryCatalogueSource(version: version, catalogue: catalogue), nil)
+        } catch let failure as ContentCheckFailure {
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn), (version, failure.problems + builtInProblems))
+        } catch {
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn),
+                    (version, builtInProblems + [ContentProblem(table: "document", row: "",
+                        message: "Decoding the published content failed: \(error)")]))
+        }
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -236,8 +335,13 @@ public struct SQLiteStoreSet: Sendable {
             decayDigest: decayDigest,
             journey: journey,
             collectionLog: collectionLog,
+            liftRecords: liftRecords,
+            liftHistoryImport: liftHistoryImport,
             strengthStandards: strengthStandards,
             derivedAwards: derivedAwards,
+            healthActivities: healthActivities,
+            activityAnswers: activityAnswers,
+            activitySettlement: activitySettlement,
             skillPets: skillPets,
             sessionDrops: sessionDrops,
             equipmentDiscoveries: equipmentDiscoveries,
@@ -251,6 +355,8 @@ public struct SQLiteStoreSet: Sendable {
             bodyMass: bodyMass,
             bodyMassProvider: bodyMassProvider,
             decayPause: decayPause,
+            diaries: diaries,
+            content: content,
             lamps: lamps
         )
     }

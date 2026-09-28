@@ -50,6 +50,24 @@ use its external checkout and the verified SSD build root. Both the snapshot
 workflow and migration helper accept checkout and build paths containing spaces;
 paths are passed as individual process arguments.
 
+Add `--preapprove-rehearsal` to answer up front, as "yes", every one of the
+script's confirmation prompts that acts only on a snapshot, a newly created
+rehearsal volume or Machine, or a boot-check image push to the registry —
+instead of stopping for each in turn. Each such prompt still prints its usual
+warning line, followed by a line saying it was pre-approved, and the action
+plus a timestamp is recorded in that rehearsal's `state.json` so the run stays
+auditable after the fact. Anything that could change the serving Machine, its
+volume, its image, or deploy metadata still asks, and this script has no such
+prompts today — the flag only ever answers on isolated, reversible steps.
+Every automated safety check (the predeploy checks, the snapshot age limit,
+the digest checks, the Docker checks) still runs and can still stop the run on
+its own, and the handful of identifier prompts the script reads back from you
+are not confirmations, so they still ask regardless of the flag. The flag
+applies only to the run it is given on — it is never saved, so resuming a
+rehearsal later needs it again — and the `fly deploy` command itself is still
+only ever printed at the end, for you to run yourself; the script does not run
+it. Without `--preapprove-rehearsal`, nothing about the prompts changes.
+
 `--build-work-root` says where the rehearse step's Swift builds and caches go.
 Without it the script uses its default on the 2 TB SSD, which the laptop does
 not have, and it stops at the local checks rather than build on the internal
@@ -224,9 +242,13 @@ a limit of 30 minutes.
    the serving image digest, `predeploy` stops rather than guess whether a
    deploy has happened.
 5. Deploy with the command `predeploy` printed. It has this shape:
-   `fly deploy -a ironroad --image registry.fly.io/ironroad@sha256:<digest> --only-machines <serving Machine ID> --ha=false --strategy immediate`.
+   `fly deploy -a ironroad --image registry.fly.io/ironroad:<boot-check tag> --only-machines <serving Machine ID> --ha=false --strategy immediate`.
    This is the runbook's section 4 command, plus two flags:
-   - `--image` deploys the boot-checked image;
+   - `--image` deploys the boot-checked image. It names the tag the boot check
+     pushed, not the digest: on 25 September flyctl v0.4.107 turned a digest
+     reference into `ironroad@sha256:X@sha256:X` and Fly refused it as an
+     invalid image identifier. Step 6 proves the serving Machine runs the
+     boot-checked digest;
    - `--only-machines` updates only the serving Machine, as the 9 September note
      recommended (`2026-09-09-workout-slice-release.md:351`).
 
@@ -299,8 +321,16 @@ result. Section 7 prefers a forward fix.
 
 ## 3. Update the phone and Watch
 
+Before running `make update`, compare the PRs merged since the previous release receipt
+against `Apps/Shared/releases.json` and add any missing "What's new" lines (see
+`CLAUDE.md`, "Release log (What's new)"); if this release includes the Fly deploy above,
+set that day's entry's `"label"` to `"Server vN"`.
+
 Run `make update`. The phone gets the new history naming and the corrected
 Adventure Log panel. The Watch gets the corrected text for a Health session.
+`make update` itself also warns, without failing, if it finds app commits since
+`releases.json` was last touched — treat that as a prompt to double-check the line above,
+not as a substitute for it.
 
 ## 4. Acceptance on your devices
 
@@ -367,3 +397,90 @@ run did not use `fly`, Docker or a real snapshot.
 
 The rehearsal, deployment and device results will be added below as each step
 completes.
+
+### 25 September release receipt
+
+Released from the M5 Mac mini with Ollie's go-ahead, using the SSD checkout
+`Development/Worktrees/ironroad/release-0925` at master `73b5ad28`. The release
+carried every merge since the 19 September release (Fly v11), not only this
+note's Health work: migrations `v41-decay-digest` through `v54-coins-retired`.
+
+| Step | Result |
+|---|---|
+| Rehearsal label | `0925b` (label `2026-09-25` was abandoned: its rehearsal volume `vol_42k5e59peg33z794` sat on a Fly host with no capacity for a Machine) |
+| Rehearsal snapshot | `vs_Dg571lzxDKKgIw31PwDpw`, 07:31 UTC |
+| Rehearsal | attempt 2 passed: applied through `v54-coins-retired`; integrity, foreign keys, protected row counts, XP sum and `game_event` unchanged |
+| Boot check | passed twice on `registry.fly.io/ironroad@sha256:8c3324f434b3da3ace87fb7ccb291a262239c7eb9fd367ba91e843164a3a3cc1` |
+| Pre-deploy snapshot (rollback point) | `vs_91PmAJ0Vz771fzbjRlZz`, 10:20:51 UTC |
+| Deploy | 10:23 UTC, `fly deploy --image registry.fly.io/ironroad:rehearsed-73b5ad285106 --only-machines 7811d23eb2e278 --ha=false --strategy immediate`; release **v12** |
+| Post-deploy `predeploy` | passed: serving Machine runs the boot-checked digest, health checks passing, other Machines unchanged |
+| Public checks | `/health` 200; `/skills` and `/skills/biceps/ledger` without a key 401 |
+| Authenticated baseline | not run: the read key is not on the M5 Mac mini; the rehearsal's XP-sum check stands in, and Ollie confirmed his levels and the exercise pictures on the phone |
+| iPhone | 0.1.0 (2686) installed 10:25 UTC; the updater's version read-back returned no apps, so Ollie's on-device check is the verification |
+| Watch | not installed: not yet paired with the M5 Mac mini |
+
+Three script faults found and fixed on the way:
+[PR #179](https://github.com/OlliePage/ironroad/pull/179) (flyctl v0.4.107
+doubles a digest image reference; the rehearsal Machine and deploy now use the
+tag and verify the digest) and
+[PR #180](https://github.com/OlliePage/ironroad/pull/180) (the migration parser
+missed `v9-user-scoping`, registered across two lines). The third was the
+9 September backup-drill Machine `48e4527f24e328` still carrying
+`fly_process_group`; with Ollie's approval only that metadata key was removed
+through the Machines API, leaving the Machine and its volume intact.
+
+Left for a reviewed cleanup: rehearsal Machine `8d96055fe37578` with volume
+`vol_rnznegykoxglg18r`, the stranded volume `vol_42k5e59peg33z794`, and the
+older stopped Machines.
+
+### 27 September release receipt
+
+Released from the M5 Mac mini with Ollie's go-ahead, using the SSD checkout
+`Development/Worktrees/ironroad/release-0927` at master `c75a7479`. It carried
+the day's merges: pets on the phone (PR #155), the sealed reward in the workout
+result (PR #158), quiet hours (PR #165) and damage from the weapon's lifting
+skills, fight rules v3 (PR #150). New migrations since v12:
+`v51-device-time-zone`, `v55-outcome-sealed-reward` and
+`v56-quiet-hours-silent-push`.
+
+| Step | Result |
+|---|---|
+| Rehearsal label | `0927` |
+| Rehearsal snapshot | `vs_5PbmaMzQ1xxPUNY4VzKlQ`, 15:25 UTC |
+| Rehearsal | attempt 1 passed at 15:44 UTC, through `v56-quiet-hours-silent-push` |
+| Boot check | passed on `registry.fly.io/ironroad@sha256:049ddd7cde7f64ffbac4981a4c56799386cae33d6639a05af3cab35fde8fb18c` |
+| Pre-deploy snapshot (rollback point) | `vs_2Y2mL14JwxxYCx1KY8bwx`, 16:08:11 UTC, retained 14 days |
+| Deploy | run by Ollie from the Terminal panel: `fly deploy -a ironroad --image registry.fly.io/ironroad:rehearsed-c75a74794904 --only-machines 7811d23eb2e278 --ha=false --strategy immediate`; release **v13** |
+| Post-deploy `predeploy` | passed at 16:14 UTC: serving Machine runs the boot-checked digest; the other Machines kept their images |
+| Public checks | `/health` 200; `/skills` without a key 401 |
+| iPhone | 0.1.0 (2825) installed 16:41 UTC and confirmed from the device's install record (PR #184): the iPhone's app list comes back empty on this Mac, so the version read-back is unavailable. The "Ironroad updated" notice was not sent: this Mac has no `push-config.json` yet |
+| Watch | not installed: not paired with the M5 Mac mini |
+
+The pre-approval option from PR #183 (`--preapprove-rehearsal`) arrived after
+this rehearsal had started, so each confirmation was typed by hand. Later
+releases can pass it to `all` and `freshsnapshot`.
+
+Left for a reviewed cleanup: rehearsal Machine `845142f2433508` with volume
+`vol_vjy39p9nlqzp0wov`, plus the machines listed on 25 September.
+
+### 27 September late release receipt (v17)
+
+Released from the M5 Mac mini with Ollie's go-ahead, from the SSD checkout
+`Development/Worktrees/ironroad/release-0927b` at master `5b43a157`. It
+carried the lifetime-counts re-scan (PR #205, migration
+`v58-lift-history-rescan`) on top of v16, which already carried personal
+records (PR #122, `v57-lift-history`).
+
+| Step | Result |
+|---|---|
+| Rehearsal label | `0927-lh`. A first run under `0927b` reused another session's state, recorded v13 as the serving release and so refused `predeploy` once v14–v16 existed; it changed nothing but a snapshot (`vs_1G0mNKMBRAAGsZ3LDwKpl`). Pick an unused label. |
+| Rehearsal snapshot | `vs_RjvZbX7nGeejckwKlaoQA`, 22:30 UTC |
+| Rehearsal | attempt 1 passed, through `v58-lift-history-rescan`; integrity, foreign keys, protected rows and XP sum unchanged |
+| Boot check | passed on `registry.fly.io/ironroad@sha256:64d98cd8f3a263a6840f3c4be5c090f3acd40bc21228f450bb9fb7d49c8c0a3a`. The first pull of the tag, seconds after Depot's push (which also logged `error releasing builder: deadline_exceeded`), answered "not found"; the tag resolved a minute later and the resumed run passed |
+| Pre-deploy snapshot (rollback point) | `vs_Dg571lzxDKKgIkgBJLvQ6`, 22:45:11 UTC, retained 14 days |
+| Deploy | `fly deploy -a ironroad --image registry.fly.io/ironroad:rehearsed-5b43a1576f20 --only-machines 7811d23eb2e278 --ha=false --strategy immediate`; release **v17** |
+| Post-deploy `predeploy` | passed: serving Machine runs the boot-checked digest; ledger ends in `v58-lift-history-rescan` |
+| Public checks | `/health` 200; `/skills` without a key 401 |
+
+Left for a reviewed cleanup: rehearsal Machines `6839329c297e68` (volume
+`vol_vz836zk9p36wykqv`) and `84ed547f20e658` (volume `vol_vdel1q521ylzj6w4`).

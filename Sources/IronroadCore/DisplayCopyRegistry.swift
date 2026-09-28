@@ -81,9 +81,11 @@ public enum DisplayCopyRegistry {
     /// template's condition text plus the visitors' names and arrival lines,
     /// the gather tables, the
     /// fragment sets, every strength standard's title and requirement text,
-    /// every derived-award source's title, `IngestCopy`'s messages, and the
+    /// every derived-award source's title, `IngestCopy`'s messages, the
     /// equipment catalogue's item names, lore and a sample of its
-    /// active-effect detail text.
+    /// active-effect detail text, and `skillRecords`
+    /// (`LiftRecordCopy.sampleStrings()`): the lift page, list and count
+    /// lines every registered sample of the record's own vocabulary.
     ///
     /// Idempotent and safe to call more than once: `register(context:
     /// strings:)` itself replaces rather than duplicates, and this method
@@ -114,6 +116,9 @@ public enum DisplayCopyRegistry {
         }
         registerLocked(context: "outcomeContent") {
             outcomeContentStrings()
+        }
+        registerLocked(context: "outcomeContentV3") {
+            outcomeContentV3Strings()
         }
         registerLocked(context: "correctionContent") {
             let changes = Skill.allCases.map {
@@ -167,11 +172,23 @@ public enum DisplayCopyRegistry {
         registerLocked(context: "derivedAwards") {
             DerivedAwardSources.all.map(\.title)
         }
+        registerLocked(context: "activities") {
+            ActivityDisplayCopy.allTitles
+        }
         registerLocked(context: "ingest") {
-            IngestCopy.allCases.map(\.message)
+            IngestCopy.allCases.map(\.message) + ActivityScoreCopy.allCases.map(\.message)
         }
         registerLocked(context: "equipment") {
             equipmentStrings()
+        }
+        registerLocked(context: "diaries") {
+            DiaryCopy.recordStrings()
+        }
+        registerLocked(context: "diaryNotices") {
+            DiaryCopy.noticeStrings()
+        }
+        registerLocked(context: "skillRecords") {
+            LiftRecordCopy.sampleStrings()
         }
     }
 
@@ -214,6 +231,36 @@ public enum DisplayCopyRegistry {
             guard let content = try? provider.content(for: key, arguments: arguments) else {
                 return []
             }
+            return [content.title, content.body, content.actionTitle]
+        }
+    }
+
+    /// `EnglishWorkoutOutcomeContentV3`, the live catalogue: every content key
+    /// it renders, with both sealed-reward forms at whole and zero XP. Its
+    /// other keys are version two's wording, which was never registered on
+    /// its own, so this context covers both catalogues.
+    private static func outcomeContentV3Strings() -> [String] {
+        let provider = EnglishWorkoutOutcomeContentV3()
+        let award = WorkoutOutcomeSkillAward(
+            skill: .chest, xpAwarded: 100, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2
+        )
+        let second = WorkoutOutcomeSkillAward(
+            skill: .back, xpAwarded: 50, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2
+        )
+        var samples: [(WorkoutOutcomeContentKey, WorkoutOutcomeContentArguments)] = [
+            (.summary, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [])),
+            (.zeroXP, .init(workoutTitle: "Sample", wholeXP: 0, skillAwards: [])),
+            (.singleLevel, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [award])),
+            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [award, second]))
+        ]
+        for clueCasket in [false, true] {
+            for wholeXP in [0, 100] {
+                samples.append((.sealedReward, .init(workoutTitle: "Sample", wholeXP: wholeXP, skillAwards: [],
+                    reward: .sealed(dropID: "sample", clueCasket: clueCasket))))
+            }
+        }
+        return samples.flatMap { key, arguments -> [String] in
+            guard let content = try? provider.content(for: key, arguments: arguments) else { return [] }
             return [content.title, content.body, content.actionTitle]
         }
     }

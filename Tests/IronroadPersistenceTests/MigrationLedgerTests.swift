@@ -68,8 +68,17 @@ struct MigrationLedgerTests {
         "v48-lamp-spend",
         "v49-visitor-arrival-push",
         "v50-equipment-pilot-discovery",
+        "v51-device-time-zone",
         "v52-muscle-memory-bonus-award",
-        "v54-coins-retired"
+        "v54-coins-retired",
+        "v55-outcome-sealed-reward",
+        "v56-quiet-hours-silent-push",
+        "v57-lift-history",
+        "v58-lift-history-rescan",
+        "v59-activity-awards",
+        "v60-activity-revision-and-settlement",
+        "v61-activity-energy",
+        "v62-diaries"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")
@@ -113,6 +122,101 @@ struct MigrationLedgerTests {
             #expect(try db.tableExists("workout_scoring_input"))
             #expect(try db.tableExists("body_mass_reading"))
             #expect(try String.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+        }
+    }
+
+    /// Review finding 1/7 (PR #187, 28 Sep 2026): v60 used to rename the
+    /// *live* `projection_run` table first, then create the new one, copy,
+    /// and drop the renamed original. On SQLite 3.26+ with
+    /// `legacy_alter_table=0` — production's Linux libsqlite3, not Apple's
+    /// system SQLite, which is why the macOS suite never caught it — a
+    /// rename while `PRAGMA foreign_keys = OFF` (this migration's own
+    /// `.deferred`) rewrites every child table's `REFERENCES projection_run`
+    /// clause to the renamed name, and the subsequent `DROP TABLE` leaves
+    /// `body_mass_reading` and `correction_event` referencing a table that no
+    /// longer exists. v60 now creates the new table under its own name,
+    /// copies, drops the *old* table, then renames the new one into place —
+    /// v34's own order for the same rebuild. This seeds real rows in every
+    /// table the review named, migrates through v59–v61, and asserts row ids
+    /// survive, no foreign key is left dangling, and no table's schema text
+    /// still names a temporary or renamed table.
+    @Test("v59-v61 preserve projection_run's foreign keys and row ids across a real upgrade")
+    func v60RebuildsProjectionRunWithoutBreakingForeignKeys() throws {
+        // Re-review finding 7 (PR #187, 28 Sep 2026): a plain `DatabaseQueue`
+        // uses Apple's system SQLite, whose `legacy_alter_table` defaults to
+        // on, so a rename never rewrites a child table's foreign key and this
+        // test could not fail for the bug it names on a Mac. Forcing
+        // `legacy_alter_table = OFF` reproduces production's Linux libsqlite3
+        // behaviour (the same PRAGMA the reviewer's own GRDB probe used), so
+        // this is the only thing that actually exercises the rename hazard
+        // the old v60 order had.
+        var configuration = Configuration()
+        configuration.prepareDatabase { db in try db.execute(sql: "PRAGMA legacy_alter_table = OFF") }
+        let queue = try DatabaseQueue(configuration: configuration)
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v58-lift-history-rescan")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO projection_run
+                    (id, user_id, reason, from_workout_id, started_at, finished_at, workouts_replayed, levels_changed_json)
+                VALUES
+                    (1, 'owner', 'weigh_in', NULL, 100.0, 101.0, 0, '{}'),
+                    (2, 'owner', 'rescore', NULL, 200.0, 201.0, 1, '{}')
+                """)
+            try db.execute(sql: """
+                INSERT INTO body_mass_reading
+                    (id, user_id, reading_id, kilograms, measured_at, source, received_at, projection_run_id)
+                VALUES
+                    (1, 'owner', 'reading-1', 80.0, 150.0, 'manual', 150.0, 1)
+                """)
+            try db.execute(sql: """
+                INSERT INTO correction_event
+                    (user_id, event_id, schema_version, cause, cause_key, projection_run_id, source_workout_id,
+                     occurred_at, finalized_at, skills_json, presentation_json)
+                VALUES
+                    ('owner', 'evt_00000000000000000000000000000001', 1, 'weigh_in', 'weigh-in:1', 1, NULL,
+                     100.0, 105.0, '{}', '{}')
+                """)
+            try db.execute(sql: """
+                INSERT INTO scoring_rescore_operation (user_id, operation_id, target_scoring_version, projection_run_id)
+                VALUES ('owner', 'op-1', 5, 2)
+                """)
+        }
+
+        try IronroadDatabase.migrator.migrate(queue)
+
+        try queue.read { db in
+            #expect(try String.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+
+            let runIDs = try Int64.fetchAll(db, sql: "SELECT id FROM projection_run ORDER BY id")
+            #expect(runIDs == [1, 2])
+            #expect(try Int64.fetchOne(db, sql: "SELECT projection_run_id FROM body_mass_reading WHERE id = 1") == 1)
+            #expect(try Int64.fetchOne(db, sql: """
+                SELECT projection_run_id FROM correction_event WHERE event_id = 'evt_00000000000000000000000000000001'
+                """) == 1)
+            #expect(try Int64.fetchOne(db, sql: "SELECT projection_run_id FROM scoring_rescore_operation WHERE operation_id = 'op-1'") == 2)
+
+            let schemas = try String.fetchAll(db, sql: """
+                SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND type = 'table'
+                """)
+            for schema in schemas {
+                #expect(!schema.contains("projection_run_v34"), "a table still names the old renamed table: \(schema)")
+                #expect(!schema.contains("projection_run_rebuilt"), "a table still names the rebuild's temporary table: \(schema)")
+            }
+        }
+
+        // A post-migration weigh-in insert (the shape a real weigh-in write
+        // uses) must still succeed against the rebuilt table.
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO projection_run
+                    (id, user_id, reason, from_workout_id, started_at, finished_at, workouts_replayed, levels_changed_json)
+                VALUES (3, 'owner', 'weigh_in', NULL, 300.0, 301.0, 0, '{}')
+                """)
+            try db.execute(sql: """
+                INSERT INTO body_mass_reading
+                    (id, user_id, reading_id, kilograms, measured_at, source, received_at, projection_run_id)
+                VALUES (2, 'owner', 'reading-2', 81.0, 300.0, 'manual', 300.0, 3)
+                """)
         }
     }
 }

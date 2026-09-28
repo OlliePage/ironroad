@@ -62,6 +62,21 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
     public let activeEnergyKilocalories: Double?
     /// Recorded workout distance, read locally from Health. Never part of an XP request.
     public let distanceMetres: Double?
+    /// Stage 3: this workout's kind in the richer, source-agnostic
+    /// vocabulary D6 shares with Hevy (`HealthKitWorkoutClient
+    /// .activityType(for:)`), nil when it maps to none. Independent of
+    /// `activity` above: the legacy `CardioActivity` table folds several
+    /// HealthKit types together (tennis and badminton both become
+    /// `.mixedCardio`) where this one keeps them apart, and covers five
+    /// types (yoga, Pilates, golf, tennis, badminton) the legacy table maps
+    /// to nothing at all.
+    public let activityType: ActivityType?
+    /// `HKWorkout.duration`: Health's own active-time figure for the whole
+    /// workout, read once per workout rather than derived from samples.
+    public let activeSeconds: Double?
+    /// Average cycling power, cycling workouts only. Never part of a legacy
+    /// derived award; carried only for the D6 summary's `averageWatts`.
+    public let averageWatts: Double?
 
     public init(
         id: String,
@@ -70,7 +85,10 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
         end: Date,
         heartRateSamples: [HeartRateSample],
         activeEnergyKilocalories: Double?,
-        distanceMetres: Double? = nil
+        distanceMetres: Double? = nil,
+        activityType: ActivityType? = nil,
+        activeSeconds: Double? = nil,
+        averageWatts: Double? = nil
     ) {
         self.id = id
         self.activity = activity
@@ -79,6 +97,9 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
         self.heartRateSamples = heartRateSamples
         self.activeEnergyKilocalories = activeEnergyKilocalories
         self.distanceMetres = distanceMetres
+        self.activityType = activityType
+        self.activeSeconds = activeSeconds
+        self.averageWatts = averageWatts
     }
 
     public var duration: TimeInterval { end.timeIntervalSince(start) }

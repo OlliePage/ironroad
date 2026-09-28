@@ -33,7 +33,7 @@ struct FightEncounterCard: View {
             Divider().overlay(IronroadStyle.skillBevel)
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 3) {
                 GridRow { stat("HIT POINTS", character.hitPoints); stat("STAMINA", character.stamina) }
-                GridRow { stat("CHI", character.chi); stat("MAX HIT", character.maxHit) }
+                GridRow { stat("CHI", character.chi); stat("MAX HIT", maxHit) }
                 GridRow { stat("ACCURACY", character.accuracy); stat("DEFENCE", character.defence) }
             }
             Text(weaponLine)
@@ -85,6 +85,16 @@ struct FightEncounterCard: View {
             Text(label).font(IronroadStyle.gameFont(size: 10)).foregroundStyle(IronroadStyle.header)
             Text("\(value)").font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.cream)
         }
+    }
+
+    /// Your best attack's true ceiling against this creature, the bestiary's
+    /// Max Hit from your side: never the raw scaling stat. An undiscovered
+    /// creature is taken as neutral so the number cannot reveal its weakness.
+    private var maxHit: Int {
+        MaxHit.playerCeiling(
+            character: character, weapon: encounter.weapon,
+            against: revealState == .undiscovered ? nil : species
+        ).maximum
     }
 
     private var traitLine: String {

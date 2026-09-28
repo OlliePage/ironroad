@@ -1,0 +1,382 @@
+import Foundation
+import GRDB
+import IronroadCore
+
+/// Reads and writes `content/ironroad-content.sqlite`: the spec's four
+/// tables (`docs/superpowers/specs/2026-09-23-content-pipeline-and-live-diaries-design.md`,
+/// section 1), verbatim. This is the only place that knows the file's SQL
+/// shape — everything else in the pipeline works with `ContentDocument`.
+public enum ContentFile {
+    public static let defaultPath = "content/ironroad-content.sqlite"
+
+    /// Creates a fresh file at `url` holding the four empty tables and
+    /// `PRAGMA user_version = 1`. Deletes and replaces anything already at
+    /// `url`, so a stale or partially-written file never lingers half
+    /// upgraded — `write` is the one place that fills the tables in.
+    public static func create(at url: URL) throws {
+        if FileManager.default.fileExists(atPath: url.path) {
+            try FileManager.default.removeItem(at: url)
+        }
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+
+        let queue = try DatabaseQueue(path: url.path)
+        try queue.write { db in
+            try db.execute(sql: """
+                CREATE TABLE diary (
+                    id       TEXT PRIMARY KEY,
+                    position INTEGER NOT NULL,
+                    name     TEXT NOT NULL,
+                    motto    TEXT NOT NULL,
+                    icon     TEXT NOT NULL
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE movement (
+                    id                       TEXT PRIMARY KEY,
+                    note                     TEXT,
+                    types                    TEXT NOT NULL,
+                    any_of                   TEXT,
+                    all_of                   TEXT,
+                    none_of                  TEXT,
+                    exact_titles             TEXT,
+                    primary_muscles          TEXT,
+                    excluded_primary_muscles TEXT,
+                    any_title                INTEGER NOT NULL DEFAULT 0
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE diary_task (
+                    id               TEXT PRIMARY KEY,
+                    diary_id         TEXT NOT NULL REFERENCES diary(id),
+                    tier             TEXT NOT NULL CHECK (tier IN ('easy', 'medium', 'hard', 'elite')),
+                    position         INTEGER NOT NULL,
+                    text             TEXT NOT NULL,
+                    detail           TEXT,
+                    check_kind       TEXT NOT NULL,
+                    movement         TEXT REFERENCES movement(id),
+                    movements        TEXT,
+                    activities       TEXT,
+                    count            INTEGER,
+                    repetitions      INTEGER,
+                    body_mass_ratio  REAL,
+                    kilograms        REAL,
+                    metres           REAL,
+                    seconds          REAL,
+                    minutes          REAL,
+                    window_hours     REAL,
+                    weeks            INTEGER
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE diary_reward (
+                    diary_id TEXT NOT NULL REFERENCES diary(id),
+                    tier     TEXT NOT NULL CHECK (tier IN ('easy', 'medium', 'hard', 'elite')),
+                    item_id  TEXT NOT NULL,
+                    quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
+                    PRIMARY KEY (diary_id, tier, item_id)
+                )
+                """)
+            try db.execute(sql: "PRAGMA user_version = 1")
+        }
+    }
+
+    /// Replaces every row in `url` with `document`'s, in one transaction:
+    /// every table is cleared and reinserted, so a reader never observes a
+    /// half-written file. `url` must already hold the schema `create` makes.
+    public static func write(_ document: ContentDocument, to url: URL) throws {
+        let queue = try DatabaseQueue(path: url.path)
+        try queue.write { db in
+            try db.execute(sql: "DELETE FROM diary_reward")
+            try db.execute(sql: "DELETE FROM diary_task")
+            try db.execute(sql: "DELETE FROM movement")
+            try db.execute(sql: "DELETE FROM diary")
+
+            for row in document.diaries {
+                try db.execute(
+                    sql: "INSERT INTO diary (id, position, name, motto, icon) VALUES (?, ?, ?, ?, ?)",
+                    arguments: [row.id, row.position, row.name, row.motto, row.icon])
+            }
+            for row in document.movements {
+                try db.execute(
+                    sql: """
+                        INSERT INTO movement
+                            (id, note, types, any_of, all_of, none_of, exact_titles,
+                             primary_muscles, excluded_primary_muscles, any_title)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                    arguments: [row.id, row.note, row.types, row.anyOf, row.allOf, row.noneOf,
+                                row.exactTitles, row.primaryMuscles, row.excludedPrimaryMuscles, row.anyTitle])
+            }
+            for row in document.tasks {
+                try db.execute(
+                    sql: """
+                        INSERT INTO diary_task
+                            (id, diary_id, tier, position, text, detail, check_kind, movement, movements,
+                             activities, count, repetitions, body_mass_ratio, kilograms, metres, seconds,
+                             minutes, window_hours, weeks)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                    arguments: [row.id, row.diaryID, row.tier, row.position, row.text, row.detail,
+                                row.checkKind, row.movement, row.movements, row.activities, row.count,
+                                row.repetitions, row.bodyMassRatio, row.kilograms, row.metres, row.seconds,
+                                row.minutes, row.windowHours, row.weeks])
+            }
+            for row in document.rewards {
+                try db.execute(
+                    sql: "INSERT INTO diary_reward (diary_id, tier, item_id, quantity) VALUES (?, ?, ?, ?)",
+                    arguments: [row.diaryID, row.tier, row.itemID, row.quantity])
+            }
+        }
+    }
+
+    /// Reads `url` read-only, so a check can never modify the tracked file.
+    /// Every cell is read leniently: blank (`NULL`, `''` or whitespace-only)
+    /// becomes `nil`; a numeric cell holding a whole number written as text
+    /// or as a `REAL` (DataGrip's `5.0` in an `INTEGER` column) reads as the
+    /// number; anything else unreadable becomes a `ContentProblem` naming
+    /// the table, row and column, and the field reads as `nil` (or `0` for a
+    /// column with no optional to fall back to) so the rest of the row still
+    /// decodes. These are read-time parse problems, distinct from
+    /// `ContentChecker`'s business-rule problems, which run on the document
+    /// this returns.
+    public static func read(at url: URL) throws -> ContentReadResult {
+        var configuration = Configuration()
+        configuration.readonly = true
+        let queue = try DatabaseQueue(path: url.path, configuration: configuration)
+
+        return try queue.read { db in
+            var problems: [ContentProblem] = []
+            func record(_ problem: ContentProblem?) {
+                if let problem { problems.append(problem) }
+            }
+
+            let schemaVersion = try Int.fetchOne(db, sql: "PRAGMA user_version") ?? ContentDocument.currentSchemaVersion
+
+            let diaries = try Row.fetchAll(db, sql: "SELECT * FROM diary ORDER BY id").map { row -> DiaryRow in
+                let id = requiredText(row, "id")
+                let (position, positionProblem) = requiredInt(row, "position", table: "diary", id: id)
+                record(positionProblem)
+                return DiaryRow(id: id, position: position, name: requiredText(row, "name"),
+                                 motto: requiredText(row, "motto"), icon: requiredText(row, "icon"))
+            }
+
+            // Every nullable cell (text or boolean) is read into a `let`
+            // first, in the SQL table's own column order, for the same
+            // reason the task loop below does: deterministic problem order,
+            // independent of Swift's own argument-evaluation order.
+            let movements = try Row.fetchAll(db, sql: "SELECT * FROM movement ORDER BY id").map { row -> MovementRow in
+                let id = requiredText(row, "id")
+                let (note, noteProblem) = textCell(row, "note", table: "movement", id: id)
+                record(noteProblem)
+                let (anyOf, anyOfProblem) = textCell(row, "any_of", table: "movement", id: id)
+                record(anyOfProblem)
+                let (allOf, allOfProblem) = textCell(row, "all_of", table: "movement", id: id)
+                record(allOfProblem)
+                let (noneOf, noneOfProblem) = textCell(row, "none_of", table: "movement", id: id)
+                record(noneOfProblem)
+                let (exactTitles, exactTitlesProblem) = textCell(row, "exact_titles", table: "movement", id: id)
+                record(exactTitlesProblem)
+                let (primaryMuscles, primaryMusclesProblem) = textCell(row, "primary_muscles", table: "movement", id: id)
+                record(primaryMusclesProblem)
+                let (excludedPrimaryMuscles, excludedPrimaryMusclesProblem) =
+                    textCell(row, "excluded_primary_muscles", table: "movement", id: id)
+                record(excludedPrimaryMusclesProblem)
+                let (anyTitle, anyTitleProblem) = boolCell(row, "any_title", table: "movement", id: id)
+                record(anyTitleProblem)
+                return MovementRow(
+                    id: id, note: note, types: requiredText(row, "types"), anyOf: anyOf, allOf: allOf, noneOf: noneOf,
+                    exactTitles: exactTitles, primaryMuscles: primaryMuscles,
+                    excludedPrimaryMuscles: excludedPrimaryMuscles, anyTitle: anyTitle)
+            }
+
+            // Every nullable or numeric cell is read into a `let` first, in
+            // the SQL table's own column order, before `DiaryTaskRow` is
+            // built from those already-computed values — so a row with more
+            // than one bad cell always reports its problems in that same
+            // fixed order, independent of Swift's own argument-evaluation
+            // order.
+            let tasks = try Row.fetchAll(db, sql: "SELECT * FROM diary_task ORDER BY id").map { row -> DiaryTaskRow in
+                let id = requiredText(row, "id")
+                let (position, positionProblem) = requiredInt(row, "position", table: "diary_task", id: id)
+                record(positionProblem)
+
+                let (detail, detailProblem) = textCell(row, "detail", table: "diary_task", id: id)
+                record(detailProblem)
+                let (movement, movementProblem) = textCell(row, "movement", table: "diary_task", id: id)
+                record(movementProblem)
+                let (movements, movementsProblem) = textCell(row, "movements", table: "diary_task", id: id)
+                record(movementsProblem)
+                let (activities, activitiesProblem) = textCell(row, "activities", table: "diary_task", id: id)
+                record(activitiesProblem)
+
+                let (count, countProblem) = intCell(row, "count", table: "diary_task", id: id)
+                record(countProblem)
+                let (repetitions, repetitionsProblem) = intCell(row, "repetitions", table: "diary_task", id: id)
+                record(repetitionsProblem)
+                let (bodyMassRatio, bodyMassRatioProblem) = doubleCell(row, "body_mass_ratio", table: "diary_task", id: id)
+                record(bodyMassRatioProblem)
+                let (kilograms, kilogramsProblem) = doubleCell(row, "kilograms", table: "diary_task", id: id)
+                record(kilogramsProblem)
+                let (metres, metresProblem) = doubleCell(row, "metres", table: "diary_task", id: id)
+                record(metresProblem)
+                let (seconds, secondsProblem) = doubleCell(row, "seconds", table: "diary_task", id: id)
+                record(secondsProblem)
+                let (minutes, minutesProblem) = doubleCell(row, "minutes", table: "diary_task", id: id)
+                record(minutesProblem)
+                let (windowHours, windowHoursProblem) = doubleCell(row, "window_hours", table: "diary_task", id: id)
+                record(windowHoursProblem)
+                let (weeks, weeksProblem) = intCell(row, "weeks", table: "diary_task", id: id)
+                record(weeksProblem)
+
+                return DiaryTaskRow(
+                    id: id, diaryID: requiredText(row, "diary_id"), tier: requiredText(row, "tier"),
+                    position: position, text: requiredText(row, "text"), detail: detail,
+                    checkKind: requiredText(row, "check_kind"), movement: movement,
+                    movements: movements, activities: activities,
+                    count: count, repetitions: repetitions, bodyMassRatio: bodyMassRatio, kilograms: kilograms,
+                    metres: metres, seconds: seconds, minutes: minutes, windowHours: windowHours, weeks: weeks)
+            }
+
+            let rewards = try Row.fetchAll(db, sql: "SELECT * FROM diary_reward ORDER BY diary_id, tier, item_id")
+                .map { row -> DiaryRewardRow in
+                    let diaryID = requiredText(row, "diary_id")
+                    let tier = requiredText(row, "tier")
+                    let itemID = requiredText(row, "item_id")
+                    let (quantity, quantityProblem) = requiredInt(
+                        row, "quantity", table: "diary_reward", id: "\(diaryID).\(tier).\(itemID)")
+                    record(quantityProblem)
+                    return DiaryRewardRow(diaryID: diaryID, tier: tier, itemID: itemID, quantity: quantity)
+                }
+
+            let document = ContentDocument(
+                schemaVersion: schemaVersion, diaries: diaries, movements: movements, tasks: tasks, rewards: rewards)
+            return ContentReadResult(document: document, problems: problems)
+        }
+    }
+
+    // MARK: - Cell reading
+
+    /// A `NOT NULL TEXT` column: the trimmed text, or `""` if somehow blank
+    /// or unreadable (the schema's own `NOT NULL` already keeps this from
+    /// happening for a file `write` produced; a hand-edited file that
+    /// violated it, including a blob in a structural column no editor would
+    /// plausibly put one in, would have been refused by SQLite itself at
+    /// write time). Deliberately not problem-aware like `textCell` below:
+    /// these are id/diary_id/tier/check_kind/name/motto/icon/text/types,
+    /// where there is no previously-read row id to blame a problem on in
+    /// the first place.
+    private static func requiredText(_ row: Row, _ column: String) -> String {
+        switch (row[column] as DatabaseValue).storage {
+        case .null: return ""
+        case .string(let value): return value.trimmingCharacters(in: .whitespacesAndNewlines)
+        case .int64(let value): return String(value)
+        case .double(let value): return String(value)
+        case .blob: return ""
+        }
+    }
+
+    /// A nullable `TEXT` column: trimmed, with `NULL` and blank/whitespace
+    /// cells both reading as `nil` (the DataGrip-quirks rule); a blob is a
+    /// problem, exactly like an unreadable numeric cell.
+    private static func textCell(_ row: Row, _ column: String, table: String, id: String) -> (String?, ContentProblem?) {
+        switch (row[column] as DatabaseValue).storage {
+        case .null: return (nil, nil)
+        case .string(let value):
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (trimmed.isEmpty ? nil : trimmed, nil)
+        case .int64(let value): return (String(value), nil)
+        case .double(let value): return (String(value), nil)
+        case .blob: return (nil, problem(table, id, "\(column) must be text, not \"<binary data>\""))
+        }
+    }
+
+    private static func boolCell(_ row: Row, _ column: String, table: String, id: String) -> (Bool, ContentProblem?) {
+        switch (row[column] as DatabaseValue).storage {
+        case .null: return (false, nil)
+        case .int64(let value): return (value != 0, nil)
+        case .double(let value): return (value != 0, nil)
+        case .string(let value):
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return (!trimmed.isEmpty && trimmed != "0" && trimmed != "false", nil)
+        case .blob: return (false, problem(table, id, "\(column) must be 0 or 1, not \"<binary data>\""))
+        }
+    }
+
+    /// A `NOT NULL INTEGER` column with no `Int?` to fall back to: `0` on an
+    /// unreadable cell, alongside the same problem `intCell` would report.
+    private static func requiredInt(_ row: Row, _ column: String, table: String, id: String) -> (Int, ContentProblem?) {
+        let (value, problem) = intCell(row, column, table: table, id: id)
+        return (value ?? 0, problem)
+    }
+
+    /// A nullable `INTEGER` column. Blank reads as `nil`; a whole number —
+    /// however SQLite actually stored it, `INTEGER` or a whole-valued
+    /// `REAL` (DataGrip's `5.0`), or text that parses as one — reads as
+    /// that `Int`; anything else is a problem.
+    private static func intCell(_ row: Row, _ column: String, table: String, id: String) -> (Int?, ContentProblem?) {
+        switch (row[column] as DatabaseValue).storage {
+        case .null:
+            return (nil, nil)
+        case .int64(let value):
+            return (Int(value), nil)
+        case .double(let value):
+            guard value.isFinite, value.truncatingRemainder(dividingBy: 1) == 0 else {
+                return (nil, problem(table, id, "\(column) must be a whole number, not \"\(String(value))\""))
+            }
+            return (Int(value), nil)
+        case .string(let text):
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty { return (nil, nil) }
+            if let whole = Int(trimmed) { return (whole, nil) }
+            guard let parsed = Double(trimmed) else {
+                return (nil, problem(table, id, "\(column) must be a number, not \"\(trimmed)\""))
+            }
+            guard parsed.isFinite, parsed.truncatingRemainder(dividingBy: 1) == 0 else {
+                return (nil, problem(table, id, "\(column) must be a whole number, not \"\(trimmed)\""))
+            }
+            return (Int(parsed), nil)
+        case .blob:
+            return (nil, problem(table, id, "\(column) must be a number, not \"<binary data>\""))
+        }
+    }
+
+    /// A nullable `REAL` column: blank is `nil`, an `INTEGER` or `REAL`
+    /// storage class is that number, text that parses as a number is that
+    /// number, and anything else is a problem.
+    private static func doubleCell(_ row: Row, _ column: String, table: String, id: String) -> (Double?, ContentProblem?) {
+        switch (row[column] as DatabaseValue).storage {
+        case .null:
+            return (nil, nil)
+        case .int64(let value):
+            return (Double(value), nil)
+        case .double(let value):
+            return (value, nil)
+        case .string(let text):
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty { return (nil, nil) }
+            guard let parsed = Double(trimmed) else {
+                return (nil, problem(table, id, "\(column) must be a number, not \"\(trimmed)\""))
+            }
+            return (parsed, nil)
+        case .blob:
+            return (nil, problem(table, id, "\(column) must be a number, not \"<binary data>\""))
+        }
+    }
+
+    private static func problem(_ table: String, _ row: String, _ message: String) -> ContentProblem {
+        ContentProblem(table: table, row: row, message: message)
+    }
+}
+
+/// A document read from a content file, paired with any cell-level parse
+/// problems (never business-rule problems — those are `ContentChecker`'s).
+public struct ContentReadResult: Sendable {
+    public let document: ContentDocument
+    public let problems: [ContentProblem]
+
+    public init(document: ContentDocument, problems: [ContentProblem]) {
+        self.document = document
+        self.problems = problems
+    }
+}

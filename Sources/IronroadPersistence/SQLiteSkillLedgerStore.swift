@@ -90,7 +90,8 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                 // the traced branch below and throws `attributionMismatch`.
                 if award.kind == XPKind.earned.rawValue,
                    let workoutTitle = award.workoutTitle,
-                   !DerivedAwards.isDerivedAwardID(award.workoutID)
+                   !DerivedAwards.isDerivedAwardID(award.workoutID),
+                   !ActivityAwards.isActivityAwardID(award.workoutID)
                 {
                     let tracedXP = exerciseRows.reduce(0) { $0 + $1.xp }
                     guard historyConstants.reconciles(tracedXP, award.xp) else {
@@ -301,8 +302,7 @@ private func readAwards(
                 ON history.workout_id = event.workout_id
                AND history.user_id = event.user_id
             LEFT JOIN recovery_energy_xp_outcome outcome
-                ON outcome.workout_id = event.workout_id
-               AND outcome.user_id = event.user_id
+                ON \(activityAwareEnergyOutcomeJoinSQL())
             WHERE event.user_id = ? AND event.skill = ? AND event.xp > 0
               AND (
                   event.kind != 'earned'

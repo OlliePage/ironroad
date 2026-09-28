@@ -1,5 +1,280 @@
 # Ironroad — handover
 
+**ACTIVITY SCORING, STAGE 4 — PRE-MERGE FIXES, 2026-09-28.** A re-review of
+the fixes below (verdict: safe to merge with the flag off after one more
+change) found the new `v60RebuildsProjectionRunWithoutBreakingForeignKeys`
+test could not fail on a Mac: a plain `DatabaseQueue` uses Apple's system
+SQLite, whose `legacy_alter_table` default doesn't rewrite a renamed table's
+foreign keys, so it passed against the *old, broken* rename-first v60 order
+too. Fixed by forcing `PRAGMA legacy_alter_table = OFF` in the test's own
+`Configuration.prepareDatabase`, reproducing production's Linux libsqlite3
+behaviour on every platform. Proved it: reverted v60 to the old order
+locally (never committed), reran — `SQLite error 19: FOREIGN KEY constraint
+violation - from correction_event(user_id, projection_run_id) to
+projection_run_v34(user_id, id)` — restored the fix, reran — passes. Also:
+`resolveActivity` and `linkRecord` lost their own `{ _, _, _ in nil }`
+body-mass-resolver default (the same blocker-2 trap, left open for the next
+caller even though every production caller already passed a real one); and
+the settlement sweep now orders its due list by `settle_after` (not
+`activity_id`), so an unrelated backlog can never starve a genuinely overdue
+activity out of the 500-row cap, and rethrows `CancellationError` instead of
+logging and continuing past a graceful shutdown mid-sweep.
+
+**ACTIVITY SCORING, STAGE 4 — INDEPENDENT REVIEW FIXES, 2026-09-28.** PR #187's
+independent review found 2 blockers and 6 should-fix issues; all fixed on this
+branch. **Blocker 1** (mattered even while the flag stays off): v60's
+`projection_run` rebuild renamed the *live* table before creating the
+replacement, and on SQLite 3.26+ with `legacy_alter_table=0` (production's
+Linux libsqlite3 — Apple's system SQLite defaults the other way, which is why
+the macOS suite never caught it) a rename under `PRAGMA foreign_keys = OFF`
+(this migration's own `.deferred`) rewrites every child table's
+`REFERENCES projection_run` clause to the renamed name; the following
+`DROP TABLE` then left `body_mass_reading` and `correction_event` referencing
+a table that no longer existed, so a real deploy's `foreign_key_check` would
+fail and crash-loop at boot. Fixed by creating the replacement table under its
+own name, copying, dropping the *old* table, then renaming the new one into
+place — v34's own order for the same kind of rebuild. Reproduced the failure
+and the fix directly against Python's non-Apple SQLite (3.53.4,
+`legacy_alter_table=0`); a new migration-ledger test
+(`v60RebuildsProjectionRunWithoutBreakingForeignKeys`) migrates a database
+with real rows in every affected table through v59–v61 and asserts no
+dangling foreign key and no leftover temporary table name.
+
+**Blocker 2** (mattered once the flag is on): `settleActivity`,
+`answerActivityQuestion` and both activity stores used `performReplay`'s
+default body-mass resolver (`{ _, _, _ in nil }`), but replay resolves body
+mass for *every* non-frozen workout ever scored, not only those after its own
+anchor — so any account with real lifting history threw `bodyMassRequired`
+the instant an activity settled or answered a question, and a Hevy commit
+that tried to settle one lost the *whole workout's* XP, lifting included. All
+four now require the caller's dated resolver explicitly (no default); new
+end-to-end tests in `ActivityIngestIntegrationTests.swift`, through the real
+`ScoringWorkoutProcessor`/`SQLiteHealthActivityStore`/`SQLiteActivityAnswerStore`/
+`SQLiteActivitySettlementStore` with genuine lifting history in the database
+and production's `immediateNeutral` Energy policy, cover the sweep settling,
+a Hevy commit settling an activity inline, a Health submission completing
+one, and a "Same activity?" answer.
+
+**Should-fix, all six:** the Roadwarden's proof now compares against the
+Health record's own `occurred_at` (not the activity's, which is the founding
+Hevy workout's and never moves) and accepts a `separated` record, matching
+what settlement itself pays; the Hevy commit's settlement now reads
+`ROADWARDEN_ENABLED` (`randomEventsEnabled`), not `LIFTING_VISITORS_ENABLED`,
+so the Roadwarden's arrival no longer depends on whichever source happened to
+arrive first; a Hevy-held activity's equipment-pilot win is now finalised
+into the bag directly (`finalizeEquipmentDiscoveries`) since it opens no
+outcome of its own to do that automatically; the settlement sweep now settles
+each due activity in its own transaction, logging and continuing past a
+single failure, capped at 500 activities per pass, instead of holding the
+whole backlog in one writer transaction; the v60 upgrade test above; and the
+"every Energy read site" agreement test now calls the real `legacyPeakXP`
+(extracted from `legacyDecayPlan`) instead of restating its SQL.
+
+**Minor findings:** fixed — a duplicate Health submission for a still-pending
+record now reports `baseXP: []` like its first response, instead of the
+target activity's real base XP; the ingest skip copy for an activity row no
+longer presumes "its own" before identity resolves it; the phone's
+`cyclingPower` HealthKit permission is now gated on
+`ScoringVersion.current.activity != nil`, so it is not asked while the
+feature is off; the heart-rate score's plausibility bound now uses the
+session's elapsed time (matching the phone's own segment-derived figure),
+not just active time; `ServerComposition.build` now fails fast at boot if
+`ScoringVersion.current.activity` is non-nil while `ACTIVITY_SCORING_ENABLED`
+is false (untestable directly today, since `ScoringVersion.current` is
+presently hardcoded to `.v5`, but inert and ready).
+
+**Before the flag goes on** (re-review of a6f363bb, 28 Sep 2026 — both are
+deliberately left for stage 5, since neither is reachable while
+`ACTIVITY_SCORING_ENABLED` defaults false and nothing else calls either
+path):
+- **Finding 5 residual:** a Hevy-held activity's equipment-pilot win is now
+  finalised into the bag (`finalizeEquipmentDiscoveries`), but the finaliser
+  skips `queueEquipmentDiscoveryPush` — the push notification
+  `SQLiteWorkoutOutcomeFinalizer.swift:315` sends for every other discovery.
+  The player would get the item with no notification telling them so.
+- **Finding 10:** a repeated Separate answer's `activityIDs` still differs in
+  shape from the first response (one id vs. two, contradicting
+  `ActivityAnswerReceiptPayload`'s own doc comment). Fixing it needs the
+  original pending activity id persisted somewhere retrievable after the
+  record moves to its own new activity — a schema question, not a one-line
+  fix.
+
+**ACTIVITY SCORING, STAGE 4 — 2026-09-27.** A Hevy row and a Health workout
+that are the same effort now settle as one activity, one award, whichever
+app's record arrives first. `ActivityMatching.decide`
+(`Sources/IronroadCore/ActivityMatching.swift`) is the pure D4 rule: same
+`ActivityType`, the Health window inside the enclosing Hevy window widened
+by a five-minute grace (owner decision, 27 Sep), and — when at least one of
+distance or active duration is present on both sides and every present
+figure agrees within 5 per cent — a *sure* link; otherwise, if timing and
+type still match, a *doubtful* one that asks "Same activity?" and pays
+nothing until answered. The richer record pays: power beats distance beats
+heart rate beats duration-only, ties going to Health (owner decision 5).
+`resolveActivity` and `linkRecord`
+(`Sources/IronroadPersistence/SQLiteActivityIdentity.swift`) found, link or
+hold a newcomer pending inside the ingest's own write transaction; a link
+re-prices the activity under its originally stamped rules version and
+writes an audited `activity_revision` row even when the figure does not
+change, so the receipt can name both sources. D5 holds: a revision moves
+XP only — Kinetics, drops, pets and the Energy debit, once forged, never
+move again (`reconcileKinetics` now skips every `activity-` id).
+
+Loot (owner decision 2) is the hard part that isn't Task 3/4: nothing is
+rolled at founding or at a link. Each activity **settles once**
+(`Sources/IronroadPersistence/SQLiteActivitySettlement.swift`,
+`settleActivity`/`settleDueActivities`) — when it holds a paying record
+from both sources with no record still pending, or six hours after it
+began [ASSUMPTION — owner question 10, the settlement window is not yet
+confirmed; the default lives as the one named constant
+`ActivitySettlement.windowSeconds`] — and its drops, pets, clue scroll,
+Kinetics forge and possible Roadwarden arrival are drawn from a stream
+seeded only by the sorted ids of its settled records, so two arrival
+orders that reach the same set produce byte-identical loot. Settlement
+never runs while its Hevy workout's Energy outcome is still pending. A
+Hevy-held activity opens no outcome of its own (owner decision 6; it will
+show inside its workout's entry from stage 5). "Same activity?" answers
+(`answerActivityQuestion`, same file) are final: *Same* links exactly as a
+sure match would and is idempotent; *Separate* founds the doubtful
+record's own activity (link state `separated`, which pays precisely as
+`founding`/`linked` do — settlement's own paying-state check had to learn
+this the hard way, see `docs/retros/`) and never settles either side
+immediately, since a split answer leaves both single-source.
+
+**ACTIVITY SCORING, STAGE 4 FINISHED — 2026-09-28.** The two items the first
+stage-4 pass flagged as not built are now wired: `POST
+/activities/questions/:recordID/answer` (`SQLiteActivityAnswerStore`,
+`ActivityAnswerStore` in `Sources/IronroadServer/Stores.swift`,
+`WebhookRouter.swift`) answers "Same activity?" behind
+`ACTIVITY_SCORING_ENABLED`, and `ActivitySettlementService`
+(`Sources/IronroadServer/ActivitySettlementService.swift`) sweeps due
+activities every `ACTIVITY_SETTLEMENT_INTERVAL_SECONDS` (default 300, 0
+disables), built only while `activityScoringEnabled` is also true. Both
+reuse the persistence layer (`answerActivityQuestion`,
+`settleDueActivities`) that was already complete and tested.
+
+Addendum Task A3 (owner decision 1) also landed: a Hevy-founded activity's
+`activity.energy_workout_id` names its founding workout, migration
+`v61-activity-energy` (renumbered from the addendum's own `v58`, since this
+branch's stage-4 migrations moved to `v59`/`v60` across two merges with
+master — see the migration's own comment). `DerivedAwardEntry` gained
+`energyMultiplier`, so `Projection.apply(derivedAward:)` credits a
+Hevy-founded activity at its workout's terminal Energy tier — nil (pending)
+credits zero and no Move Points, exactly as a pending workout does — and a
+Health-founded activity stays at the neutral 1. `kineticsEligibleXP` resolves
+the same indirection before forging.
+
+**Strategist follow-up, same day: every credited-XP read site now agrees.**
+Owner decision 1 binds every place that joins a workout's Energy outcome to
+its XP rows, not only `SQLiteSkillXPStore.totals`. The join condition is now
+one shared function, `activityAwareEnergyOutcomeJoinSQL(eventAlias:)`
+(`Sources/IronroadPersistence/SQLiteActivityAwards.swift`), used everywhere
+such a join exists, so the sites cannot drift back apart. Audited every
+`recovery_energy_xp_outcome` reference in `Sources/IronroadPersistence`:
+- **Fixed** (previously read a Hevy-founded activity as the neutral
+  multiplier regardless of its workout's real tier): `SQLiteStores.swift`
+  `readTotals` (`SQLiteSkillXPStore.totals`, two joins); `SQLiteSkillLedgerStore.swift`
+  `readAwards` (the skill ledger detail — a pending activity's row was
+  wrongly showing as credited, since no direct match reads as "not pending");
+  `SQLiteSkillDecayStore.swift`'s legacy pre-projection evaluator
+  (`legacyDecayPlan`'s peak-XP query — the path an account with no
+  `workout_scoring_input`/`derived_award` row still takes); `SQLiteDecayDigestStore.swift`'s
+  matching legacy fallback (`readLegacyDigestTotals`, two joins);
+  `SQLiteWorkoutHistoryStore.swift` `readWorkoutAttributions` (a workout
+  list/detail item's own attribution); `SQLiteJourneyStore.swift` `readAwards`
+  (Move Points — a Hevy-founded activity previously earned none at all,
+  resolved or not, since its own id never matched a workout debit or the
+  legacy `derived_award` table either).
+- **Already correct, no change**: the modern Projection-replay path for
+  decay and the digest (`evaluateProjectedDecay`/`readProjectionStream`,
+  used whenever any workout or derived award has ever been recorded) —
+  already went through `apply(derivedAward:)`'s own `energyMultiplier`.
+- **Not applicable** (verified, no code change needed): the equipment
+  drop/discard/list gates, the session-drop open/list gates and the skill
+  pet ownership gate (`SQLiteEquipmentStore.swift`,
+  `SQLiteSessionDropStore.swift`, `SQLiteSkillPetStore.swift`) — each only
+  checks a binary "pending or not" status on rows that `settleActivity`
+  itself never writes until the activity's Energy is already resolved, so
+  the join's absence of a match was always going to read as "terminal"
+  correctly; the skill pet peak-XP curve (`earnedXPEventSumFromSQL`) — never
+  Energy-adjusted for any workout, activities included, by pre-existing
+  design; every read in `SQLiteRecoveryEnergyXPStore.swift` and the
+  `SQLiteWorkoutOutcomeFinalizer.swift`/`SQLiteRecoveryEnergyWorkoutDebitStore.swift`
+  writes — these operate on a real Hevy workout's own id only, never an
+  activity's; `SQLiteWorkoutHistoryStore.swift`'s set-level attribution
+  (`readExercises`) and `SQLiteMonitoringStore.swift`'s pending-outcome
+  count — no `workout_set_xp` row or credited-total concept involved.
+  Task A4 (the workout list's own cross-workout total addition) has not
+  been built on this branch at all, so there is no live "workout list
+  total" computation yet to agree or disagree.
+- Deliberately unchanged: Health-founded activities and legacy derived
+  awards still contribute nothing to Move Points (`SQLiteJourneyStore`'s own
+  `derived_award` special-case only recognises the real table, which
+  activities were never written into) — that is today's existing
+  behaviour for anything with no Energy debit, not something owner decision
+  1 speaks to, and this pass did not extend it.
+
+Pinned by `everyEnergyReadSiteCreditsTheSameFigureForAHevyFoundedActivity`
+(`Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift`): seeds a
+Hevy-founded activity resolved at 3/4 alongside one still pending, and
+asserts `SQLiteSkillXPStore.totals`, the skill ledger, Atrophy's legacy
+evaluator and the decay digest's snapshot all credit the identical figure —
+the resolved activity's share, nothing from the pending one.
+
+Also finished: `roadwardenArrivesAtSettlementWhicheverOrder`
+(`Tests/IronroadPersistenceTests/ActivitySettlementTests.swift`), moved from
+stage 3 as the stage-4 plan named it. Writing it surfaced a real bug in
+`settleActivity`: the Roadwarden's proof id was built from the paying Health
+record's own `recordID` (e.g. `"derived-health-a"`) rather than its
+`sourceWorkoutID` — the Health workout's own UUID the phone's
+`RandomEventHealthProof` already sends (`"derived-<uuid>"`, stage 3 Task 4).
+Fixed in `SQLiteActivitySettlement.swift`.
+
+Still switched off exactly as stages 2–3 left it: `ScoringVersion.current`
+stays `.v5`, `ACTIVITY_SCORING_ENABLED` still defaults false, the settlement
+sweep and the answer route are both gated behind it too, and v1–v5 replay is
+unchanged (existing golden tests still pass byte-identical).
+Plan: `docs/superpowers/plans/2026-09-27-activity-stage4-activity-identity.md`,
+addendum: `docs/superpowers/plans/2026-09-27-activity-owner-decisions-addendum.md`.
+
+**ACTIVITY SCORING, STAGE 3 — 2026-09-27.** `POST /activities/health`
+scores a Health workout summary (D6: type, start, end, active duration,
+distance, average power, the phone's own scoring method, the Health workout
+UUID and a source revision, plus one heart-rate-derived figure — never a
+heart-rate series — only for the heart-rate method) with the same
+`ActivityScoring.score` a Hevy row uses, founding an activity award. It
+rolls no one-off reward at founding (drops, pets, clue scrolls, Kinetics,
+the equipment pilot roll, the Roadwarden's arrival, the workout outcome):
+stage 4's settlement rolls those once, from order-free inputs, so the loot
+is the same whichever app's record arrives first (owner decision 2, 27 Sep
+2026). Two independent switches keep it off: the server answers 503 unless
+`ACTIVITY_SCORING_ENABLED` is true (default false), and the phone only ever
+calls the route when `ScoringVersion.current.activity != nil` — still v5,
+so both switches are off in production today. Stage 4 must land before
+stage 5 turns either one on. Plan:
+`docs/superpowers/plans/2026-09-27-activity-stage3-health-workouts.md`.
+
+**ACTIVITY SCORING, STAGE 2 — 2026-09-27.** Hevy cardio exercises (rowing,
+running, walking, hiking, swimming, cycling, elliptical, stairs, HIIT, skipping,
+yoga, Pilates, plus 14 previously-unmapped templates now scored as general
+cardio per the owner's 27 Sep answer; table in
+`Sources/HevyKit/HevyActivityAdapter.swift`) found their own activity award
+inside the Hevy score commit, but only under a scoring version with activity
+rules. `ScoringVersion.current` is still v5, so live ingest is unchanged.
+Replay grades stored base XP and never re-scores evidence. One owner
+question (Energy tier multiplier for a Hevy-founded activity) is flagged
+open rather than implemented — see the plan's owner-answers note and this
+session's report; it needs a cross-cutting change to eight persistence
+files that currently key Energy's read-time projection off a workout's own
+id, not an activity's founding-record id.
+Plan: `docs/superpowers/plans/2026-09-27-activity-stage2-hevy-rows.md`.
+
+**ARMOURY GALLERY — 2026-09-24.** Thirty outfit illustrations now match the
+simplified pilot and are published in the phone gallery, with originals and
+small-size comparisons. They remain candidates; no new runtime items were
+activated. Ollie requested a token-saving stop after pushing the work and
+handover. Read [the handover](docs/art/2026-09-24-armoury-pilot-style-handover.md)
+for evidence, the open-PR stopping point and the next integration steps.
+
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
 > look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
@@ -10,6 +285,13 @@
 > and manifest-approved sources: traveller bottom-left, opponent further away
 > towards the upper-right. Superseded and rejected scenes are retired; do not
 > restore them from old branches or use runtime proof captures as design targets.
+
+**ACTIVITY SCORING, STAGE 1 — 2026-09-22.** `IronroadCore` now carries the
+signed-off activity rules as `ActivityScoring` and scoring version 6, which
+is registered but not current: nothing ingests under it until stage 5 of
+`docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md`
+switches it on. `ActivityScoringMatchesSignOffTests` fails if Core ever
+drifts from `qa/calibration/activity-scoring/report.md`.
 
 **OLLIE'S 24 SEPTEMBER ANSWERS RECORDED — 2026-09-24.** Ollie answered a consolidated question
 list across decay warnings, achievement diaries, random events, personal records, items and
@@ -121,7 +403,7 @@ physical clients; read the
 [implementation and qualification record](docs/operations/2026-09-16-weekly-decay-digest.md)
 before deploying or enabling.
 
-**ROADWARDEN NATIVE CHECKPOINT — 2026-09-15.** The supplied art-pack encounter now has gated server persistence/rewards, on-device Health proof recovery, native presentation and Bag integration on `Codex/roadwarden-native`. Live activation remains off. The portable suite passes, but native execution/recording and production animation/asset qualification remain unfinished. Keep the implementation PR open. Read the [checkpoint and continuation](docs/operations/2026-09-15-roadwarden-native.md) before continuing; it lists exact evidence, platform/storage blockers and retained scratch. PR #93 is merged; its rules are the implementation's prerequisite.
+**ROADWARDEN NATIVE COMPLETION — 2026-09-24.** The original native slice merged in PR #101. `Codex/roadwarden-completion` integrates the tactile visual-finish art, four distinct lamp grades, sRGB icon exports, right-hand staff continuity, bounded cloth/left-wave/parallax motion, illustrated casket opening and an isolated native walkthrough. `ROADWARDEN_ENABLED` is now explicit in production and QA configuration, still false by default and independent of the lifting flag. Native and portable qualification evidence and the remaining physical-device/release gates are in [the current review](design/reviews/2026-09-24-roadwarden-native/README.md). The old unavailable-Xcode note is historical; no production activation is implied. Remaining visitors require their own phone/Health/Watch work and reconciliation of the still-unselected replacement names in PR #168.
 
 **RANDOM EVENTS — 2026-09-14.** Ollie asked for old-school RuneScape-style
 random events: a visitor themed on a skill sets a fitness challenge scaled to
@@ -917,7 +1199,7 @@ recovery balance the fight is walled off from. Flee is an endurance gamble
 against the species' pursuit rating with a free enemy turn on failure and a
 Stamina cost (decision 10a); damage reads the weapon's named lifting skills
 and hit points read lifting and body mass (decisions 18 and 19). Unbuilt:
-`fi-flee`, `fi-damage-skills`, `fi-hit-points`.
+`fi-flee`, `fi-hit-points`.
 
 **Open encounters (decision 10, `fi-open-encounter`, 2026-09-23).** A fight
 is a server-side encounter that stays open until a win, a death or a Flee,
@@ -942,6 +1224,23 @@ encounter's bag snapshot counts on (`409 shop_refuses`, reason
 installing a phone build from this change:** the new phone reads the preview
 route on every den tap, and an older server answers 404 there. The plan's
 assumptions are in `docs/superpowers/plans/2026-09-23-fi-open-encounter.md`.
+
+**Fight rules v3: damage from the weapon's lifting skills (decision 18,
+`fi-damage-skills`, 2026-09-23).** Each attack scales by the mean of the
+lifting skills `DamageSkills` names for it: a maul back and shoulders, a blade
+forearms and triceps, Punch chest and triceps, Kick quads and glutes (A6).
+Every other weapon's pair is an assumption in that one table, reasoned in
+`docs/superpowers/plans/2026-09-23-fi-damage-skills.md`. The figures are
+snapshotted per attack card at open (`CombatStatistics.maxHitByAttack`), so a
+table edit changes new fights only. `CombatRules.v3` is frozen beside v2, and
+a fight given no rules runs under the version its input names, so every v2
+log still replays byte for byte (golden `ce361afe81335e0c`; v3 golden
+`7d1e8d5178f586b7`). The phone names the newest rules it can play in
+`X-Ironroad-Fight-Rules` on `POST /fights` and the preview; the server opens
+the newest it supports at or below that, and v2 for a build that sends no
+header, so the installed phone keeps playing until it updates. The encounter
+card's MAX HIT is now the true ceiling of your best attack against the
+creature (`MaxHit.playerCeiling`), neutral while it is undiscovered.
 
 **Calibration.** Every number lives in `CombatRules` or a registry, and the
 golden fingerprint in `FightEngineTests` moves whenever one of them does; a
@@ -1377,6 +1676,8 @@ native integration separately from the accepted concept artefact.
 - **Small, reviewable commits.**
 - **UK English** in user-facing copy.
 - **Test heavily**, especially the XP engines.
+- **Any player-visible change adds a line to the release log in the same PR.** See
+  `CLAUDE.md`, "Release log (What's new)".
 
 ---
 
@@ -1757,8 +2058,9 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    fight-time slice, the collection log its server read
    (`GET /collection-log`, under "Collection log on the server" below) and
    skill pets theirs (`GET /pets`, under "Skill pets on the server" below);
-   the collection log's phone screen, the pet card grid and active pet, and
-   the pet complication are all still unbuilt.
+   the collection log's phone screen and the pet complication are still
+   unbuilt. The pet card grid and active pet followed on September 23
+   (`it-pets`, "Pets on the phone" below).
 6. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
    no steps-to-energy conversion, so implementing it means inventing the one
    number that decides whether it stays inside its 2,000 XP/day cap.
@@ -2006,12 +2308,30 @@ rejected in the plan because it would split one session's rewards across two
 transactions and two moments; that trade-off, not this paragraph, is what
 Ollie should overturn if the divergence above is unacceptable, and nothing
 here changes the shipped code's behaviour on that basis alone.
-*Deliberately absent:* the phone's fifteen-slot pet card grid and
-active pet (`it-pets`, Xcode-gated); the watch/phone complication; any reveal
+*Deliberately absent:* the watch/phone complication; any reveal
 in the outcome payload — `reward` stays `null`, exactly as it does for the
 Barbell; and the wider drop table the spec describes alongside pets —
 cosmetic fragments, potions, clue scrolls, lamps — none of which this plan
 touches.
+
+**Pets on the phone (September 23, `it-pets`).** Inventory has two tabs, **Bag**
+and **Pets**. Pets reads `GET /pets` (default JSON dates, as the route writes) and
+shows a collected count and fifteen bordered cards in grid order: found pets in
+gold, pets not yet found as silhouettes with the server's cumulative chance,
+rounded down ("15% by now", "Under 1% by now"). A found pet opens a card with
+**Show on the Skills screen**; the active pet then sits beside Power level at the
+top of Skills. The choice is stored on the iPhone per server scope (standard user
+defaults; there is no app group) and never reaches the server. Skill tiles now
+show their existing pet marker, and say "pet obtained" to VoiceOver, from the real
+read instead of a hard-coded `false`, only for the account the pets were read for.
+*Placeholders, for Ollie:* every pet is "<Skill> pet" and its art is the skill's
+own icon with the pet glyph, labelled as placeholder art on screen, because the
+spec wants each pet to be its own creature and no names or drawings exist yet
+(open question 5 of the live-outcomes design). *Still to do:* the active pet on
+the Watch complication (the choice lives on the phone and would need syncing), on
+the Worn Equipment avatar's PET slot, and the reveal moment. Pure rules and copy
+live in `Apps/Shared/Orchestration/PetCollection.swift`; the plan is
+`docs/superpowers/plans/2026-09-23-it-pets.md`.
 
 The iPhone Skill Detail reads `GET /skills/{skill}/ledger` when it opens. Its
 Active Boosts & Buffs panel renders only server-authoritative effects. An

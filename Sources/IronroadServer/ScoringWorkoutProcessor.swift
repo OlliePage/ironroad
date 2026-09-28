@@ -189,6 +189,37 @@ public protocol WorkoutScoreStore: Sendable {
         scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
         scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
+
+    /// Activity scoring stage 2: founds each Hevy row's own activity award
+    /// inside this same commit transaction, only under a version that
+    /// carries activity rules. `activities` is empty for every workout that
+    /// stamps `.v5` or earlier, so this is a no-op for every caller that
+    /// predates activity scoring. A store that does not implement this (the
+    /// fallback below) *throws* rather than silently discarding `activities`
+    /// when non-empty — an award must never vanish into a default a real
+    /// store forgot to override.
+    func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
+        activities: [ActivityAwardRequest]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
+
+    /// The source exercise indices this workout already founded an activity
+    /// for. Read by a Hevy edit's reingest (`revision != nil`), which never
+    /// founds a new activity of its own (D4: edits stay detection-only) but
+    /// must still label those rows in `WorkoutAdapter`'s skip messages. `[]`
+    /// for a store with no activity support (the fallback below).
+    func activityExerciseIndices(workoutID: String) async throws -> Set<Int>
+}
+
+public enum ActivityAwardStoreError: Error, Sendable, Equatable {
+    /// A store without activity support was asked to record one. Throwing
+    /// keeps an award from vanishing into a default that discards it.
+    case storeCannotRecordActivities
 }
 
 public struct WorkoutScoringContext: Sendable {
@@ -242,6 +273,27 @@ public extension WorkoutScoreStore {
                          clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
                          scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls)
     }
+
+    func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
+        activities: [ActivityAwardRequest]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        guard activities.isEmpty else { throw ActivityAwardStoreError.storeCannotRecordActivities }
+        return try await commit(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
+                                rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
+                                equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
+                                clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
+                                scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls,
+                                scoringInput: scoringInput, scoringResult: scoringResult)
+    }
+
+    func activityExerciseIndices(workoutID: String) async throws -> Set<Int> { [] }
+
     func equipmentState() async throws -> EquipmentStatePayload {
         .empty
     }
@@ -647,11 +699,27 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             mass = try await bodyMassKilogramsAt?(occurredAt) ?? configuration.bodyMassKilograms
         }
         guard mass.isFinite, mass > 0 else { throw WorkoutScoring.Error.bodyMassRequired }
+        // Activity scoring stage 2: only a fresh ingest founds activities
+        // (D4: a Hevy edit's reingest stays detection-only, never re-founds
+        // or re-scores one), and only under a version whose `activity`
+        // rules are non-nil — `.v5` and earlier leave this empty, so live
+        // ingest is unchanged until a version with activity rules is
+        // stamped. The reingest path still labels the same source indices
+        // in `WorkoutAdapter`'s skip messages, read from the store rather
+        // than recomputed, since Hevy carries no stable per-set id to
+        // re-derive them from on an edit.
+        let activityRows: [HevyActivityRow] = (revision == nil && stampedScoringVersion.activity != nil)
+            ? HevyActivityAdapter.rows(workout: workout, workoutID: workoutID, occurredAt: occurredAt, templates: templatesByID)
+            : []
+        let activityIndices = revision == nil
+            ? Set(activityRows.map(\.sourceExerciseIndex))
+            : try await scoreStore.activityExerciseIndices(workoutID: workoutID)
         let adapted = WorkoutAdapter.adapt(
             workout: workout,
             templates: templatesByID,
             configuration: BodyweightConfiguration(bodyMassKilograms: mass),
-            lifting: stampedScoringVersion.lifting
+            lifting: stampedScoringVersion.lifting,
+            activityExerciseIndices: activityIndices
         )
 
         for skipped in adapted.skipped {
@@ -819,7 +887,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             attribution: attributionsByExerciseIndex,
             unitRolls: unitRolls,
             scoringInput: scoringInput,
-            scoringResult: scoring
+            scoringResult: scoring,
+            activities: activityRows.map { ActivityAwardRequest(record: $0.record, rulesVersion: stampedScoringVersion.id) }
         )
 
         // Fixer pass L2: a winning roll that could not actually be issued

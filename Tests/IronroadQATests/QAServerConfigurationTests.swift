@@ -51,6 +51,28 @@ private func expectSameErrorAsProduction(_ overrides: [String: String]) {
 
 @Suite("QA server configuration")
 struct QAServerConfigurationTests {
+    @Test("QA Roadwarden follows the production flag independently of lifting visitors")
+    func roadwardenGate() throws {
+        let defaults = try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists)
+        #expect(!defaults.roadwardenEnabled)
+        #expect(!defaults.liftingVisitorsEnabled)
+        for (raw, expected) in [("true", true), ("TRUE", true), ("1", true), ("false", false), ("FALSE", false), ("0", false)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["ROADWARDEN_ENABLED": raw]), fileExists: alwaysExists)
+            #expect(configuration.roadwardenEnabled == expected)
+            #expect(!configuration.liftingVisitorsEnabled)
+        }
+        let liftingOnly = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["LIFTING_VISITORS_ENABLED": "true"]), fileExists: alwaysExists)
+        #expect(liftingOnly.liftingVisitorsEnabled)
+        #expect(!liftingOnly.roadwardenEnabled)
+    }
+
+    @Test("QA rejects ambiguous Roadwarden opt-in through production validation", arguments: ["", "yes", "2", " true "])
+    func invalidRoadwardenGate(_ raw: String) {
+        expectSameErrorAsProduction(["ROADWARDEN_ENABLED": raw])
+    }
+
     @Test("QA decay digests remain disabled unless explicitly enabled")
     func decayDigestGate() throws {
         #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).decayDigestEnabled == false)
@@ -76,6 +98,22 @@ struct QAServerConfigurationTests {
     func invalidDecayDigestGate() {
         expectSameErrorAsProduction(["DECAY_DIGEST_ENABLED": "yes"])
         expectSameErrorAsProduction(["DECAY_DIGEST_ENABLED": ""])
+    }
+
+    @Test("QA diaries default on, unlike production, and still honour an explicit override")
+    func diariesGate() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).diariesEnabled == true)
+        for (raw, expected) in [("true", true), ("1", true), ("false", false), ("0", false)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["DIARIES_ENABLED": raw]), fileExists: alwaysExists)
+            #expect(configuration.diariesEnabled == expected)
+        }
+    }
+
+    @Test("QA rejects ambiguous diaries opt-in through production validation")
+    func invalidDiariesGate() {
+        expectSameErrorAsProduction(["DIARIES_ENABLED": "yes"])
+        expectSameErrorAsProduction(["DIARIES_ENABLED": ""])
     }
 
 
@@ -120,6 +158,19 @@ struct QAServerConfigurationTests {
         #expect(configuration.stashDirectory.lastPathComponent == "stash")
         #expect(configuration.clockStateFile.lastPathComponent == "clock.json")
         #expect(configuration.environmentFile.lastPathComponent == "qa.env")
+    }
+
+    @Test("CONTENT_PUBLISH_API_KEY passes through when set, and stays nil when absent")
+    func contentPublishKeyPassesThrough() throws {
+        let withoutKey = try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists)
+        #expect(withoutKey.contentPublishAPIKey == nil)
+
+        let strongPublishKey = "publish-key-3f8a61d94e02b57c8fd6a1907e3cb4a5"
+        let withKey = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["CONTENT_PUBLISH_API_KEY": strongPublishKey]),
+            fileExists: alwaysExists
+        )
+        #expect(withKey.contentPublishAPIKey == strongPublishKey)
     }
 
     @Test("A Hevy key in the environment is ignored, blank or not")

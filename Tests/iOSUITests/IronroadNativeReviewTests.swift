@@ -27,6 +27,19 @@ final class IronroadNativeReviewTests: XCTestCase {
         add(shot)
     }
 
+    /// A pushed page's scroll area starts below Back, so its rows clip there
+    /// instead of scrolling under the button (Ollie's captures, 25 Sep 2026).
+    private func assertBackAbovePage(containing id: String) {
+        let back = app.buttons["phone.panel.back"]
+        let page = app.scrollViews.containing(.any, identifier: id).firstMatch
+        XCTAssertTrue(back.isHittable)
+        XCTAssertTrue(page.exists, app.debugDescription)
+        XCTAssertGreaterThanOrEqual(page.frame.minY, back.frame.maxY - 1)
+        page.swipeUp()
+        XCTAssertTrue(back.isHittable)
+        XCTAssertGreaterThanOrEqual(page.frame.minY, back.frame.maxY - 1)
+    }
+
     private func assertHomeRoutes() {
         let number = element("phone.home.fitness")
         let routes = element("phone.home.fitness-routes")
@@ -78,7 +91,7 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(element("phone.wiki.article.kinetics").waitForExistence(timeout: 5))
         capture("09-wiki-kinetics")
 
-        // The Quests tab shows the visitor's notice board (2026-09-14 amendment,
+        // The Notice Board tab (renamed from Quests, 27 Sep 2026) shows the visitor's notice board (2026-09-14 amendment,
         // docs/product/2026-09-14-clue-scrolls-in-the-bag.md; implemented in
         // 1f3c24a1). With no active visitor its identifier is "event.quiet",
         // not the old "phone.quests.screen".
@@ -124,6 +137,10 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(element("phone.settings.sleep.screen").waitForExistence(timeout: 5))
         capture("22-settings-sleep")
         app.buttons["phone.panel.back"].tap()
+        app.buttons["phone.settings.whats-new"].tap()
+        XCTAssertTrue(element("phone.settings.whats-new.screen").waitForExistence(timeout: 5))
+        capture("23-settings-whats-new")
+        app.buttons["phone.panel.back"].tap()
         app.buttons["phone.settings.workout-diagnostics"].tap()
         XCTAssertTrue(element("phone.settings.diagnostics.screen").waitForExistence(timeout: 5))
         capture("17-settings-diagnostics")
@@ -131,6 +148,8 @@ final class IronroadNativeReviewTests: XCTestCase {
         app.buttons["phone.skills.chest"].tap()
         XCTAssertTrue(element("phone.skill.chest.detail").waitForExistence(timeout: 5))
         capture("18-skill-detail")
+        assertBackAbovePage(containing: "phone.skill.chest.hero")
+        capture("18b-skill-detail-scrolled")
         app.buttons["phone.navigation.inventory"].tap()
         app.buttons["phone.navigation.skills"].tap()
         XCTAssertTrue(app.buttons["phone.skills.chest"].waitForExistence(timeout: 5))
