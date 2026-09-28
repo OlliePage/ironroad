@@ -43,6 +43,8 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -195,15 +197,58 @@ def is_stale(path: Path, cutoff: float, *, timeout: float = NATIVE_TIMEOUT) -> b
     return result.stdout.strip() == ""
 
 
-def default_lsof(path: Path) -> bool:
-    """True if any process has a file open under path."""
+_open_paths_lock = threading.Lock()
+_open_paths_cache: tuple[float, set[str] | None] | None = None
+_OPEN_PATHS_TTL = 5.0  # seconds; covers one sweep's burst of candidate checks
+
+
+def _list_open_paths(*, timeout: float = 30.0) -> set[str] | None:
+    """Every absolute path with an open file descriptor, from one global
+    `lsof` call. None means lsof could not be trusted; callers then treat
+    every candidate conservatively (as open)."""
     try:
         result = subprocess.run(
-            ["lsof", "+D", str(path)], capture_output=True, text=True, timeout=30
+            ["lsof", "-n", "-P", "-Fn"], capture_output=True, text=True, timeout=timeout
         )
     except (OSError, subprocess.SubprocessError):
+        return None
+    # lsof exits 1 when some processes could not be examined (permissions);
+    # the output it did gather is still usable, unlike a hard failure.
+    if result.returncode not in (0, 1):
+        return None
+    return {line[1:] for line in result.stdout.splitlines() if line.startswith("n/")}
+
+
+def _cached_open_paths() -> set[str] | None:
+    global _open_paths_cache
+    with _open_paths_lock:
+        now = time.monotonic()
+        if (
+            _open_paths_cache is not None
+            and now - _open_paths_cache[0] < _OPEN_PATHS_TTL
+        ):
+            return _open_paths_cache[1]
+        paths = _list_open_paths()
+        _open_paths_cache = (now, paths)
+        return paths
+
+
+def default_lsof(path: Path) -> bool:
+    """True if any process has a file open under path.
+
+    A per-directory `lsof +D <path>` walks the directory itself to compare
+    every file's device/inode against every open file descriptor, so it
+    costs as much as `find`/`du` on a large tree — measured at 45 seconds on
+    one real SPM checkout, against a 30-second timeout, which made the first
+    real dry run misreport large-but-idle directories as open. One global
+    `lsof` snapshot (a fixed cost of well under a second, independent of any
+    candidate's size) plus a Python prefix match avoids that walk entirely.
+    """
+    open_paths = _cached_open_paths()
+    if open_paths is None:
         return True  # cannot confirm it is safe; treat as in use
-    return bool(result.stdout.strip())
+    target = str(path.resolve())
+    return any(p == target or p.startswith(target + os.sep) for p in open_paths)
 
 
 def delete_build_output(
