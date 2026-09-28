@@ -167,8 +167,10 @@ final class IronroadRoadwardenAcceptanceTests: XCTestCase {
 
     private func assertHittable(_ target: XCUIElement) {
         XCTAssertTrue(target.waitForExistence(timeout: 5), target.identifier)
+        // One hittability query can take over 4 s when other builds share
+        // the Mac, so five seconds allowed a single check; match the launch.
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: target)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed, target.identifier)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed, target.identifier)
     }
 
     private func tap(_ id: String) {
@@ -182,7 +184,13 @@ final class IronroadRoadwardenAcceptanceTests: XCTestCase {
             if target.exists && target.isHittable { return }
             let scroll = app.scrollViews.firstMatch
             XCTAssertTrue(scroll.exists, "A production scroll surface must be available")
-            scroll.swipeUp()
+            // At the largest text a fast swipe carries the page past a line
+            // that was below the fold, so steer back when it overshoots.
+            if target.exists && target.frame.midY < scroll.frame.minY {
+                scroll.swipeDown(velocity: .slow)
+            } else {
+                scroll.swipeUp(velocity: .slow)
+            }
         }
         XCTAssertTrue(target.exists && target.isHittable, target.label)
     }
