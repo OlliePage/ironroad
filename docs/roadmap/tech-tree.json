@@ -2563,7 +2563,7 @@
       "id": "fi-flee",
       "area": "fights",
       "title": "Flee as an endurance gamble",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "CombatRules v4: Flee unlocks at Endurance 50 and costs 5 Stamina per attempt (owner decision 2026-09-28). Species pursuit ratings set escape odds; a failed attempt gives the opponent a free uncontested turn. The button shows odds, cost and affordability. Frozen v2/v3 tickets retain their existing replay rules.",
       "depends": [
@@ -2571,11 +2571,11 @@
         "fi-open-encounter"
       ],
       "evidence": [
+        "docs/operations/2026-09-28-flee-review.md",
         "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/fi-flee",
-      "session": "claude/fi-flee — Resume PR 237: approved Endurance 50 / 5 Stamina, frozen v3 replay, serial qualification"
+      "branch": "claude/fi-flee"
     },
     {
       "id": "fi-damage-skills",
