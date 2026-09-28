@@ -31,7 +31,7 @@ struct QAProjectionRouteTests {
             readAPIKey: "qa-projection-read-key-at-least-32", appWriteAPIKey: "qa-projection-write-key-at-least-32",
             bodyMassKilograms: configuredMass, failedIngestRetryInterval: .seconds(300),
             energyXPDeadlinePolicy: .default, archiveDirectory: root.appendingPathComponent("archive"),
-            workoutImportIntervalSeconds: 0)
+            workoutImportIntervalSeconds: 0, activityScoringEnabled: true)
         let composition = try await ServerComposition.build(stores: stores.stores, settings: settings,
             fetchWorkout: stash.fetchWorkout, currentUser: SingleOwnerUserResolver(), now: clock.now,
             logger: Logger(label: "test.qa.projection"))
