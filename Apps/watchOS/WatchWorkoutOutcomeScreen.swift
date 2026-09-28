@@ -29,18 +29,48 @@ struct WatchOutcomeSkillAwardRow: View {
         return multiplier.formatted(.number.precision(.fractionLength(1)))
     }
 
+    private var skillIcon: some View {
+        WatchOutcomeSkillIcon(skill: award.skill)
+            .frame(width: 24, height: 24)
+    }
+
+    private var skillName: some View {
+        Text(award.skill.displayName)
+            .font(IronroadStyle.gameFont(size: 13))
+            .fixedSize()
+    }
+
+    private var awardedXP: some View {
+        Text("+\(xpText)")
+            .font(IronroadStyle.gameFont(size: 14))
+            .foregroundStyle(IronroadStyle.figure)
+            .fixedSize()
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 5) {
-                WatchOutcomeSkillIcon(skill: award.skill)
-                    .frame(width: 24, height: 24)
-                Text(award.skill.displayName)
-                    .font(IronroadStyle.gameFont(size: 13))
-                Spacer(minLength: 2)
-                Text("+\(xpText)")
-                    .font(IronroadStyle.gameFont(size: 14))
-                    .foregroundStyle(IronroadStyle.figure)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    skillIcon
+                    skillName
+                    Spacer(minLength: 2)
+                    awardedXP
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 5) {
+                            skillIcon
+                            skillName
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            skillIcon
+                            skillName
+                        }
+                    }
+                    awardedXP
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let bonusLabel {
                 Text(bonusLabel)
                     .font(.system(size: tagFontSize, weight: .heavy))

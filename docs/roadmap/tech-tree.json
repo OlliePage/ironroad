@@ -7567,15 +7567,17 @@
       "id": "sh-watch-muscle-memory-tag",
       "area": "shell",
       "title": "Muscle memory tag on the Watch's workout summary",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The Watch's skillSplit rows have no muscle-memory tag; the phone got one (sh-muscle-memory-tag). Needs a look at the rendered watch face before fitting a second line/tag onto its tight 13/14pt HStack rows.",
       "depends": [
         "sh-muscle-memory-tag"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-28-watch-muscle-memory-tag.md"
+      ],
       "updated": "2026-09-28",
-      "session": "codex/watch-muscle-memory-tag — Add the accepted per-skill muscle-memory label to Watch workout results; native verification pending serial build slot"
+      "branch": "codex/watch-muscle-memory-tag"
     },
     {
       "id": "sh-panel-back-header",

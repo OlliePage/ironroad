@@ -1,98 +1,32 @@
 # Watch muscle-memory result label
 
-Node: `sh-watch-muscle-memory-tag`. Status: implementation awaiting native
-verification. The node stays active; this receipt is not acceptance evidence.
+The Watch now marks each workout skill award whose frozen muscle-memory bonus is positive. It uses the phone's “MUSCLE MEMORY ×2” wording, keeps the existing XP precision, and never adds the bonus a second time. Legacy and unboosted awards stay plain.
 
-The accepted requirement is owner answer f in
-`docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md`: the workout
-summary identifies each skill whose session award included muscle memory.
-The phone implementation from PR #167 supplies the wording and capsule style.
+This fulfils owner answer f in `docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md`, following the phone implementation merged in PR #167. A combined accessibility label names the skill, displayed XP and bonus once. Like the phone, the displayed multiplier is shared by every current scoring version; a future per-version rate requires a payload change.
 
-`WatchOutcomeSkillAwardRow` preserves the Watch's existing icon/name/XP line
-and adds `MUSCLE MEMORY ×2` beneath it only when that award's stored
-`muscleMemoryBonusXP` is positive. It keeps the Watch's existing one-decimal
-XP precision. The combined accessibility label names the skill, displayed XP
-and bonus once. Legacy awards decode an absent bonus as zero and stay plain.
-The bonus is already included in the award and is never added again.
+## Verification
 
-The tag uses existing progress/inset colours and capsule styling, with a
-10-point caption that scales with text size. The existing row and scroll
-container can grow vertically. No artwork, scoring, API, notification,
-haptic or render-acknowledgement behavior changes. Like the phone, the
-multiplier comes from the default shared by every current scoring version;
-a future per-version multiplier needs a payload change before either client
-can present that historical rate.
+The native Watch build and five focused tests passed on the existing 40 mm Apple Watch SE 3 simulator, watchOS 26.5, with zero skips. Coverage includes mixed bonuses, multiple boosted skills without level gains, absent legacy metadata, fractional XP and rendering of the production row.
 
-## Verification pending
+The first image review rejected the 40 mm layout: long skill names and XP totals split mid-word. Those four images were preserved before changing the layout. `ViewThatFits` now keeps the horizontal row where it fits and moves whole XP onto another line otherwise, with a further stacked icon/name fallback. It does not shrink or truncate text.
 
-Five Watch tests were written before production changes, but have not run.
-The coordinator explicitly reserved the native build/simulator slot for
-Flee and collection verification. This overrides executing the usual TDD
-red/green cycle now; neither a failing run nor a passing run is claimed.
+After the fix, the native build and all five tests passed again. The coordinator inspected all four fresh component images at 152/198-point content widths and default/accessibility text sizes. Skill names, XP and bonus wording are intact. Independent final review inspected the 40 mm large-text image and found no merge blocker. The existing full-screen ScrollView remains unchanged.
 
-Tests cover per-skill bonus association, multiple boosts without level gains,
-legacy decoding, and spoken/displayed fractional XP without double counting.
-The renderer uses the actual production row for mixed bonuses and a long
-skill name at 152/198-point content widths, default and accessibility text.
-It exports four PNGs to an injected absolute output directory (otherwise the
-existing Watch test cache pattern); nonblank
-pixels are only a rendering sanity check, not proof of readable layout.
+This is native compilation, component rendering and label-string evidence. It does not establish full-screen scrolling, a real VoiceOver announcement or physical-device acceptance; those remain device walkthrough checks. No deployment or physical installation was performed.
 
-Before branch release, run the focused `IronroadWatchTests` suite, inspect
-the four images, and verify native result scrolling on a small Watch. Check
-full wording, row association, skill-name/XP clipping, large text and the
-combined accessibility announcement. Real VoiceOver and physical-device
-acceptance must remain separate from helper tests and simulator evidence.
-Follow with the repository's required finish checks once, recording results
-and any limitation here. Do not label the node branch/merged/live before
-its corresponding evidence exists.
+Art and brand validation, the five project-generation tests, release-note validation and diff checks passed. The change is confined to Watch presentation and its tests; no scoring or server behaviour changed.
 
-Lightweight checks completed before the native slot: art validation passed;
-brand validation checked 4,875 maintained files; project regeneration check
-passed with its five Python tests and no project diff; `git diff --check`
-passed; AGENTS.md and CLAUDE.md remain identical. Swift tests and visual
-acceptance remain pending, not implied by these checks.
+## Evidence and storage receipt
 
-Native handoff: project `Ironroad.xcodeproj`, scheme `IronroadWatch`, test
-target `IronroadWatchTests`, focused suite `WatchMuscleMemoryTagTests`.
-Read-only inventory found the existing Apple Watch SE 3 (40mm), watchOS
-26.5, UDID `A196736E-0397-453D-8CCF-2F3F02A7C6B5`, shut down (last boot
-2026-09-27T18:38:34Z). No process referenced that UDID in the inspected
-process list. Recheck ownership immediately before using it. This audit
-did not boot it or run any simulator action beyond inventory queries.
+Owner: Codex tech-tree continuation, 28 September 2026. Source worktree:
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/pl-teardown-gate`, branch `codex/watch-muscle-memory-tag`.
 
-## Storage and ownership
+The approved SSD mount/UUID `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851` and writability were checked before writes. Source/report growth is under 40 KB plus generated roadmap pages. The claim was published through the supported roadmap script and HTTPS mirror; the Claude Artifact tool was unavailable.
 
-Owner: Codex review_cleanup, coordinated by the parent session, 2026-09-28.
-Source: existing SSD worktree `pl-teardown-gate`, branch
-`codex/watch-muscle-memory-tag`. Plan and prior audit receipts remain under
-`MacOffload/Development/Scratch/ironroad/pl-teardown-review-20260928`.
+Build, package, module-cache, logs and result bundles are under the coordinator's external `Development/Scratch/ironroad/tech-tree-continuation-20260928` directory. The shared run peaked at a measured 29 GiB during the first native build and later measured 5.3 GiB retained. Its `receipt.json` records paths and retention. Final Watch evidence is `native-watch-layout.log`, `native-watch-layout-result.json` and `native-watch-layout.xcresult`; the preceding run is `native-watch.*`.
 
-Before source writes: SSD mounted writable with UUID
-`74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`, free 215,560,978,432 bytes. New
-source/test/report data is under 30 KB plus rebuilt roadmap pages. No
-dependencies, builds or simulator actions occurred during implementation.
+Four final PNGs are under external `Development/Scratch/ironroad/sh-watch-muscle-memory-tag/renders`. The test host received that exact absolute path through its generated xctestrun environment. The rejected PNGs are in `renders/before-layout-fix`, with a receipt and verified SHA-256 hashes; their combined size is 121,953 bytes. No whole-state copy was made.
 
-The claim was committed as `77921538` and published using the supported
-roadmap script, master `69b664b8`, HTTPS page mirror. No Artifact tool was
-available; the script published its supported preview and GitHub mirror.
+The reused macOS-managed Watch simulator is `A196736E-0397-453D-8CCF-2F3F02A7C6B5`; its internal data root was reported before testing. No process or paired-device ownership conflict was found before use. The test host used `--watch-master-proof home` to avoid saved credentials and live connectivity. Render output remained external.
 
-Set the test process's `IRONROAD_WATCH_RENDER_OUTPUT` to verified external
-`MacOffload/Development/Scratch/ironroad/sh-watch-muscle-memory-tag/renders`.
-The repository's acceptance tools already inject test-runner variables with
-the `TEST_RUNNER_` prefix; use `TEST_RUNNER_IRONROAD_WATCH_RENDER_OUTPUT`
-when invoking the native test runner. Expected output is four PNGs, under
-5 MB. A supplied but unwritable path fails the test instead of silently
-writing elsewhere.
-
-If simulator sandboxing prevents that supported injection from writing,
-stop and record its actual `Library/Caches` location before choosing the
-OS-managed fallback. The candidate simulator data root is internal at
-`/Users/olliepage/Library/Developer/CoreSimulator/Devices/A196736E-0397-453D-8CCF-2F3F02A7C6B5/data`.
-No existing Ironroad data container was found in its container metadata;
-`simctl get_app_container` refuses lookup while it is shut down (code 405),
-so an exact future app-container UUID cannot be claimed now. Resolve it
-after the authorised install, before the rendering test. The coordinator
-owns that pending check. No dependency copies, destructive sweep, teardown or schedule work is
-authorised by this feature. Retain the small report at least 90 days and
-carry unresolved rendering artifacts until acceptance.
+Retain unique renders until device review (coordinator, review due 30 September), resolved failure evidence for 14 days, and this small report for at least 90 days. Rebuildable output may be reviewed after successful completion and 48 hours, with active-user checks. No destructive sweep, teardown or schedule installation was performed.
