@@ -1,0 +1,128 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+import Testing
+@testable import IronroadPersistence
+
+/// Task 2 of the stage 5 plan: the server builds a receipt from exactly
+/// what was stored. Reuses stage 4's `arrive`/`hevyRow`/`healthRow`/`t0`
+/// fixtures (`ActivityIdentityTestSupport.swift`) rather than the real Hevy
+/// ingest pipeline — a receipt is read from stored rows, not re-derived
+/// from evidence, so seeding those rows directly is the more direct test.
+@Suite("Activity receipts built from stored awards and revisions")
+struct ActivityReceiptTests {
+
+    private func receipt(_ activityID: String, _ database: IronroadDatabase) throws -> ActivityReceiptPayload? {
+        try database.writer.read { db in try readActivityReceipt(activityID: activityID, in: db, for: .owner) }
+    }
+
+    /// A real `workout_log`/`xp_award` row for "w", the same seeding pattern
+    /// `ActivitySettlementTests.seedPendingEnergy` uses, so
+    /// `SQLiteWorkoutHistoryStore`/`SQLiteSkillLedgerStore` can find it —
+    /// `arrive` alone only writes `activity`/`activity_record` rows.
+    private func seedHevyWorkout(_ id: String, _ database: IronroadDatabase) throws {
+        try database.writer.write { db in
+            try claimAward(workoutID: id, kind: .earned, occurredAt: t0.addingTimeInterval(5400), in: db, for: .owner)
+            try writeWorkoutHistory(
+                WorkoutDetailPayload(id: id, title: "Full body", startedAt: t0, endedAt: t0.addingTimeInterval(5400),
+                                     attributions: [], exercises: [], detailsAvailable: true, detailMessage: nil),
+                scoringVersion: 6, to: db, for: .owner
+            )
+        }
+    }
+
+    @Test func receiptSurfacesAgree() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database)
+        try arrive(healthRow(), database)
+        let receipt = try #require(try receipt("activity-hevy-w-4", database))
+        let xpEvents = try database.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT skill, xp FROM xp_event WHERE workout_id = 'activity-hevy-w-4' AND kind = 'earned'")
+                .reduce(into: [String: Double]()) { $0[$1["skill"]] = $1["xp"] }
+        }
+        let stored = try database.writer.read { db in
+            try Row.fetchOne(db, sql: "SELECT method, explanation FROM activity WHERE activity_id = 'activity-hevy-w-4'")!
+        }
+        #expect(Dictionary(uniqueKeysWithValues: receipt.credited.map { ($0.skill, $0.xp) }) == xpEvents)
+        #expect(receipt.method.rawValue == (stored["method"] as String))
+        #expect(receipt.explanation == ActivityScoreCopy(rawValue: stored["explanation"] as String)!.message)
+        #expect(receipt.sourcesLine == ActivityReceiptCopy.recordedInBoth.message)
+        #expect(receipt.revisions.map(\.cause) == [.initial, .linked])
+    }
+
+    @Test func pendingQuestionAppearsOnTheReceipt() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database)
+        try arrive(healthRow(active: 250), database) // 17% apart: doubtful, per ActivityIdentityTests
+        let receipt = try #require(try receipt("activity-hevy-w-4", database))
+        #expect(receipt.question?.recordID == "health-a")
+        #expect(receipt.sourcesLine == ActivityReceiptCopy.recordedInHevy.message)
+    }
+
+    @Test func estimatedRowSaysSo() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(metres: nil), database) // duration-only: estimated
+        let receipt = try #require(try receipt("activity-hevy-w-4", database))
+        #expect(receipt.evidenceLabel == ActivityReceiptCopy.estimated.message)
+    }
+
+    @Test func hevyWorkoutDetailCarriesItsRowReceipts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try seedHevyWorkout("w", database)
+        try arrive(hevyRow(), database)
+        try arrive(healthRow(), database)
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        let workoutDetail = try #require(try await store.workout(id: "w", for: .owner))
+        #expect(workoutDetail.activities?.map(\.activityID) == ["activity-hevy-w-4"])
+        #expect(workoutDetail.activity == nil)
+        let ownDetail = try await store.workout(id: "activity-hevy-w-4", for: .owner)
+        #expect(ownDetail?.activity == nil, "a Hevy-held activity's own detail carries no receipt of its own")
+    }
+
+    @Test func healthOnlyActivityHasItsOwnReceipt() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(healthRow(), database)
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        let ownDetail = try #require(try await store.workout(id: "activity-health-a", for: .owner))
+        #expect(ownDetail.activity?.activityID == "activity-health-a")
+        // No Hevy workout exists to carry it, so there is nothing to assert
+        // "and no Hevy detail lists it" against beyond the id never
+        // appearing — trivially true here since "w" was never seeded.
+    }
+
+    @Test func findsAppearOnlyOnceSettled() throws {
+        // Two records complete an activity immediately on link, so a
+        // single-source one is what shows the pre-settlement state.
+        let single = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), single)
+        let receiptBefore = try #require(try receipt("activity-hevy-w-4", single))
+        #expect(receiptBefore.settled == false)
+        #expect(receiptBefore.finds.isEmpty)
+        _ = try single.writer.write { db in
+            try settleDueActivities(now: t0.addingTimeInterval(90_000),
+                                    rules: .init(clueScrollRules: .default, randomEventsEnabled: false, randomEventRules: .default),
+                                    finalizer: SQLiteWorkoutOutcomeFinalizer(content: EnglishWorkoutOutcomeContentV1(), deliveryCreationEnabled: false),
+                                    bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+        }
+        let receiptAfter = try #require(try receipt("activity-hevy-w-4", single))
+        #expect(receiptAfter.settled == true)
+        let storedDrops = try single.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT item_id, quantity FROM session_drop WHERE workout_id = 'activity-hevy-w-4' ORDER BY item_id")
+                .map { SessionDropItemPayload(itemID: $0["item_id"], quantity: $0["quantity"]) }
+        }
+        #expect(receiptAfter.finds == storedDrops)
+    }
+
+    @Test func skillLedgerNamesTheWorkoutForAHevyHeldActivity() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try seedHevyWorkout("w", database)
+        try arrive(hevyRow(), database)
+        try arrive(healthRow(), database)
+        let ledger = SQLiteSkillLedgerStore(database: database)
+        let page = try await ledger.entries(for: .conditioning, awardLimit: 50, user: .owner)
+        let entry = try #require(page.entries.first { $0.workoutID == "activity-hevy-w-4" })
+        #expect(entry.parentWorkoutID == "w")
+        #expect(entry.parentWorkoutTitle == "Full body")
+    }
+}

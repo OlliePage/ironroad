@@ -117,6 +117,17 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                         ))
                     }
                 } else {
+                    // Stage 5, Task 2, owner decision 6: an `activity-` award
+                    // that has a Hevy record names and opens that workout
+                    // instead of a separate activity entry — its receipt
+                    // sits under that workout's own detail, not this one's.
+                    var parentWorkoutID: String?
+                    var parentWorkoutTitle: String?
+                    if ActivityAwards.isActivityAwardID(award.workoutID),
+                       let parent = try activityParentHevyWorkout(activityID: award.workoutID, in: db, for: user) {
+                        parentWorkoutID = parent.id
+                        parentWorkoutTitle = parent.title
+                    }
                     entries.append(SkillLedgerEntryPayload(
                         id: "xp-\(award.id)",
                         workoutID: award.workoutID,
@@ -127,7 +138,9 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                         setCount: 0,
                         xp: award.xp,
                         kind: award.kind,
-                        detailsAvailable: false
+                        detailsAvailable: false,
+                        parentWorkoutID: parentWorkoutID,
+                        parentWorkoutTitle: parentWorkoutTitle
                     ))
                 }
             }

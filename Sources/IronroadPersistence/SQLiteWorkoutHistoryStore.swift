@@ -248,6 +248,22 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             // false for a derived award, agreeing with the skill ledger's
             // untraced branch: there is no trace to open.
             let isDerivedAward = DerivedAwards.isDerivedAwardID(workoutID) || ActivityAwards.isActivityAwardID(workoutID)
+            // Stage 5, Task 2 (owner decision 6): a Hevy-held activity's
+            // receipt sits only under its own workout's exercise, never on
+            // an entry of its own — so `workout(id:)` on the activity's own
+            // synthetic id attaches `activity` only when it has no Hevy
+            // record, and `workout(id:)` on a real Hevy workout attaches
+            // `activities`, one per activity whose Hevy record came from it.
+            var activity: ActivityReceiptPayload?
+            var activities: [ActivityReceiptPayload]?
+            if ActivityAwards.isActivityAwardID(workoutID) {
+                if try !activityHasAHevyRecord(activityID: workoutID, in: db, for: user) {
+                    activity = try readActivityReceipt(activityID: workoutID, in: db, for: user)
+                }
+            } else if !DerivedAwards.isDerivedAwardID(workoutID) {
+                let receipts = try readActivityReceiptsForHevyWorkout(workoutID: workoutID, in: db, for: user)
+                if !receipts.isEmpty { activities = receipts }
+            }
             let detail = WorkoutDetailPayload(
                 id: workoutID,
                 title: title ?? "Workout",
@@ -258,7 +274,9 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 detailsAvailable: !isDerivedAward,
                 detailMessage: nil,
                 recoveryEnergyDebit: recoveryEnergyDebit,
-                recoveryEnergyXP: energyXP
+                recoveryEnergyXP: energyXP,
+                activity: activity,
+                activities: activities
             )
             if !isDerivedAward {
                 try validateReconciliation(detail, constants: constants)
