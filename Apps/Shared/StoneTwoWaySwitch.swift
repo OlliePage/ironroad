@@ -12,12 +12,17 @@ struct StoneTwoWaySwitch<Tab: Hashable>: View {
     let label: (Tab) -> String
     let identifier: (Tab) -> String
     var seedBase: UInt64 = 2_900
+    /// Called on every tap, including a tap on the tab already selected, so
+    /// a screen can treat tapping its own tab as "go back to this tab's
+    /// top" (Challenges › Achievements, Ollie 28 Sep 2026).
+    var onTap: (Tab) -> Void = { _ in }
 
     var body: some View {
         HStack(spacing: 6) {
             ForEach(Array(tabs.enumerated()), id: \.offset) { index, tab in
                 Button {
                     selection = tab
+                    onTap(tab)
                 } label: {
                     Text(label(tab))
                         .font(font)

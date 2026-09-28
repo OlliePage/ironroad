@@ -7581,15 +7581,17 @@
       "id": "sh-achievements-tab-home",
       "area": "shell",
       "title": "Achievements tab goes home",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Tapping the Achievements tab in Challenges always returns to the diary list; the diary page has no separate back button.",
-      "session": "claude/achievements-tab-home — Achievements tab returns to the diary list; drop the extra back button (Ollie, 28 Sep)",
       "depends": [
         "it-diaries"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Tests/iOSUITests/IronroadAchievementsTabTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/achievements-tab-home"
     },
     {
       "id": "ch-lift-art-batch-3",

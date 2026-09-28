@@ -67,6 +67,12 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
         #endif
     }()
 
+    /// The diary page open on top of the Achievements list, if any. Held
+    /// here so tapping the Achievements tab (even when it is already
+    /// selected) returns to the list: the diary page has no back button of
+    /// its own (Ollie, 28 Sep 2026: the tab is the way home).
+    @State private var achievementsPath: [DiaryID] = []
+
     var body: some View {
         VStack(spacing: 0) {
             if diaries.showsAchievementsSwitch {
@@ -75,19 +81,24 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
                     font: IronroadStyle.gameFont(size: 11),
                     label: { $0 == .board ? DiaryCopy.boardTab : DiaryCopy.achievementsTab },
                     identifier: { $0 == .board ? "notice-board.tab-switch.board" : "notice-board.tab-switch.achievements" },
-                    seedBase: 3_400
+                    seedBase: 3_400,
+                    onTap: { if $0 == .achievements { achievementsPath = [] } }
                 )
                 .padding(.horizontal, 16)
                 .padding(.top, 10)
                 .padding(.bottom, 6)
                 .background(IronroadStyle.background)
+                // `.contain` keeps each tab's own identifier and label
+                // reachable (tests, VoiceOver); an identifier on the bare
+                // container overrode both buttons'.
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("notice-board.tab-switch")
             }
             switch tab {
             case .board:
                 board()
             case .achievements:
-                PhoneAchievementsScreen(diaries: diaries)
+                PhoneAchievementsScreen(diaries: diaries, path: $achievementsPath)
             }
         }
         .background(IronroadStyle.background)
@@ -112,16 +123,16 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
 }
 
 /// "ACHIEVEMENT DIARIES": the notices strip, then one stone row per diary
-/// (`design/…/Main.dc.html`). Titled "Achievements" so a page pushed from
-/// here gets a "‹ Achievements" back button, matching the drawing.
+/// (`design/…/Main.dc.html`). A diary page pushed from here is left by
+/// tapping the Achievements tab above, which clears `path`.
 struct PhoneAchievementsScreen: View {
     @ObservedObject var diaries: PhoneDiaryStore
+    @Binding var path: [DiaryID]
     // DEBUG-only: a full-shell review screenshot can push straight to a
     // diary page (and scroll it to a task or reward) with no simulator
     // interaction — `IRONROAD_DIARY_REVIEW_PUSH_ID` names the diary,
     // `IRONROAD_DIARY_REVIEW_SCROLL_ID` optionally a task or reward id on
     // that page.
-    @State private var path: [DiaryID] = []
     private var reviewPushDiaryID: DiaryID? {
         #if DEBUG
         ProcessInfo.processInfo.environment["IRONROAD_DIARY_REVIEW_PUSH_ID"].flatMap(DiaryID.init(rawValue:))
@@ -173,9 +184,7 @@ struct PhoneAchievementsScreen: View {
             }
             .background(IronroadStyle.background)
             // No title of its own (review round 3, fix 3a): the drawing has
-            // none here, the switch above already reads "Achievements", and
-            // the diary page's own back button (fix 1) now carries that
-            // word directly rather than reading it from a navigation title.
+            // none here and the switch above already reads "Achievements".
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: DiaryID.self) { id in
                 if let diary = diaries.book?.diaries.first(where: { $0.id == id }) {
@@ -299,18 +308,12 @@ struct PhoneDiaryPageScreen: View {
     /// screenshots, never taps or swipes).
     var scrollToTaskID: String?
 
-    @Environment(\.dismiss) private var dismiss
     private var page: DiaryPageRow { DiariesPresentation.page(diary) }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    // Fix 1 (review round 3): an inline stone back button
-                    // that scrolls with the page, so it can never end up
-                    // floating over parchment text the way the system nav
-                    // bar's back chevron did once scrolled.
-                    backButton
                     parchment
                 }
                 .padding(16)
@@ -323,8 +326,9 @@ struct PhoneDiaryPageScreen: View {
                 }
             }
         }
-        // The drawing's only nav chrome here is the "‹ Achievements" back
-        // button, now built by hand above and never a system one.
+        // No back button: the Achievements tab above is the way back to
+        // the list (Ollie, 28 Sep 2026). Hiding the system one also keeps
+        // its chevron from floating over the parchment once scrolled.
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("notice-board.diary-page.\(page.id.rawValue)")
@@ -334,25 +338,6 @@ struct PhoneDiaryPageScreen: View {
         )) {
             Button("OK", role: .cancel) {}
         }
-    }
-
-    private var backButton: some View {
-        Button { dismiss() } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "chevron.left")
-                Text(DiaryCopy.achievementsTab)
-            }
-            .font(IronroadStyle.gameFont(size: 12))
-            .foregroundStyle(IronroadStyle.figure)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .stoneSurface(
-                IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze.opacity(0.8),
-                cornerRadius: 3, seed: 4_500
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("notice-board.diary-page.back")
     }
 
     private var parchment: some View {
