@@ -1,0 +1,82 @@
+import IronroadCore
+import SwiftUI
+
+/// Stage 5, Task 4: the Watch's own activity receipt — the same figures the
+/// phone shows (`watchCreditsMatchThePhone`), read straight off the server's
+/// `ActivityReceiptPayload`, nothing recomputed on device. A pending
+/// question is shown quietly (`ActivityReceiptCopy.questionWaitingOnWatch`)
+/// with no answer buttons: the small screen answers nothing, the phone does
+/// (Task 3's review-focus item 3).
+struct WatchActivityReceiptView: View {
+    let receipt: ActivityReceiptPayload
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(receipt.title.uppercased())
+                .font(IronroadStyle.gameFont(size: 12))
+                .fontWeight(.bold)
+                .foregroundStyle(IronroadStyle.figure)
+                .lineLimit(2)
+
+            Text(receipt.explanation)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(IronroadStyle.cream)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("watch-activity-receipt-explanation")
+
+            Text(receipt.evidenceLabel.uppercased())
+                .font(.system(size: 7, weight: .heavy))
+                .tracking(0.4)
+                .foregroundStyle(IronroadStyle.header)
+
+            ForEach(receipt.credited) { attribution in
+                HStack(spacing: 5) {
+                    if let skill = Skill(rawValue: attribution.skill) {
+                        SkillIcon(skill: skill)
+                            .frame(width: 16, height: 16)
+                    }
+                    Text(attribution.displayName.uppercased())
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(IronroadStyle.cream)
+                    Spacer(minLength: 4)
+                    Text("+\(WatchXPFormat.text(attribution.xp))")
+                        .font(IronroadStyle.gameFont(size: 10))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .accessibilityIdentifier("watch-activity-receipt-credited-\(attribution.skill)")
+                }
+            }
+
+            Text(receipt.sourcesLine)
+                .font(.system(size: 8, weight: .semibold))
+                .foregroundStyle(IronroadStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("watch-activity-receipt-sources")
+
+            if receipt.question != nil {
+                Text(ActivityReceiptCopy.questionWaitingOnWatch.message)
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(IronroadStyle.header)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("watch-activity-receipt-question-waiting")
+            }
+        }
+        .padding(7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .stoneSurface(
+            WatchOSRSStyle.darkWell,
+            border: WatchOSRSStyle.darkBronze,
+            cornerRadius: 2,
+            seed: WatchActivityReceiptSeed.value(for: receipt.activityID)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("watch-activity-receipt")
+    }
+}
+
+private enum WatchActivityReceiptSeed {
+    static func value(for string: String) -> UInt64 {
+        string.utf8.reduce(6_100) { value, byte in
+            (value ^ UInt64(byte)) &* 1_099_511_628_211
+        }
+    }
+}

@@ -909,7 +909,13 @@ struct WatchWorkoutDetailScreen: View {
                 seed: 1_901
             )
 
-            if detail.detailsAvailable, !detail.exercises.isEmpty {
+            // Stage 5, Task 4, owner decision 6: an activity with no Hevy
+            // record carries its full receipt on its own detail, ahead of
+            // every other branch below — the same place the phone's
+            // `PhoneWorkoutDetailScreen` puts it.
+            if let activity = detail.activity {
+                WatchActivityReceiptView(receipt: activity)
+            } else if detail.detailsAvailable, !detail.exercises.isEmpty {
                 ForEach(detail.exercises) { exercise in
                     NavigationLink {
                         WatchExerciseDetailScreen(exercise: exercise)
@@ -917,6 +923,15 @@ struct WatchWorkoutDetailScreen: View {
                         WatchExerciseRow(exercise: exercise)
                     }
                     .buttonStyle(.plain)
+                }
+                // A Hevy row's receipt sits after the exercise list, not
+                // under its own exercise (the watch's screen is too small
+                // for that placement) — one entry per activity whose Hevy
+                // record came from this workout.
+                if let activities = detail.activities, !activities.isEmpty {
+                    ForEach(activities, id: \.activityID) { receipt in
+                        WatchActivityReceiptView(receipt: receipt)
+                    }
                 }
             } else {
                 let copy = WatchWorkoutDetailCopy.emptyExercisePanel(
@@ -1400,7 +1415,9 @@ private enum WatchSetFormat {
     }
 }
 
-private enum WatchXPFormat {
+/// Internal, not private: `WatchActivityReceiptView` (Task 4) reuses this
+/// same whole-XP formatting for its credited rows (`watchCreditsMatchThePhone`).
+enum WatchXPFormat {
     static func text(_ value: Double) -> String {
         max(0, value).formatted(
             .number
