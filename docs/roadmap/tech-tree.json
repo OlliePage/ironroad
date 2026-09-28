@@ -7833,7 +7833,7 @@
       "id": "sh-lift-row-tap",
       "area": "shell",
       "title": "Whole lift row opens the lift",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "In a skill's lifts list and the Log tab's Lifts list, a tap anywhere on a row, including the empty space between the name and the count, opens that lift's page.",
       "depends": [
@@ -7841,6 +7841,7 @@
       ],
       "evidence": [
         "Apps/iOS/PhoneSkillLiftsSection.swift",
+        "iPhone build 3296 confirmed on device; Ollie confirmed middle-of-row tap opens the lift, 2026-09-28 17:52",
         "iPhone build 3296 installed 2026-09-28",
         "teardown 2026-09-28: freed 2.3 GB; worktree kept (no worktree at that path)"
       ],
