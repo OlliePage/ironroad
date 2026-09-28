@@ -1209,7 +1209,7 @@
       "id": "it-diaries",
       "area": "items",
       "title": "Diaries",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
@@ -1224,7 +1224,8 @@
         "ironroad-app-spec.md#diaries"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/tech-tree-ambitious-task-0d0f3b"
+      "branch": "claude/tech-tree-ambitious-task-0d0f3b",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — Health upload cannot stall; strike/refresh races"
     },
     {
       "id": "it-collection-log-server",
