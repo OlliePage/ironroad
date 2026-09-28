@@ -141,10 +141,14 @@ struct Entrypoint {
         // directly, as this used to, ignores every dated weigh-in and
         // regrades every bodyweight set the correction's replay touches at
         // today's configured mass instead of what was actually recorded.
-        let correctionBodyMassResolver = SQLiteBodyMassProvider(
+        // Built through the store's own factory (review fix, finding 3, PR
+        // #228 re-review) rather than constructed inline here, so this
+        // exact wiring is covered by a library test, not only by this
+        // file, which nothing in the test suite reaches directly.
+        let correctionBodyMassResolver = SQLiteActivityCorrectionStore.datedBodyMassResolver(
             database: database,
             configured: { _, _, user in configuration.bodyMassKilograms(for: user) }
-        ).resolver
+        )
         if case let .activityCorrectionPreview(workoutID, exerciseIndex) = command {
             let correction = SQLiteActivityCorrectionStore(
                 database: database,

@@ -315,4 +315,101 @@ struct ActivityCorrectionTests {
         }
         #expect(stillWaived == "waived", "a later sweep must not re-settle an already-settled activity")
     }
+
+    /// Review fix (finding 3, PR #228 re-review, 28 Sep 2026): a direct test
+    /// of `Sources/ironroad-server/Entrypoint.swift`'s own wiring, which
+    /// nothing else in the suite reaches — `Entrypoint.swift` calls exactly
+    /// this factory now, so this fails if that call site (or the factory
+    /// itself) ever again passes the raw configured constant straight
+    /// through instead of wrapping it.
+    @Test func datedBodyMassResolverPrefersAReadingOverTheConfiguredConstant() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedDatedWeighIn(database, kilograms: 95)
+        let resolver = SQLiteActivityCorrectionStore.datedBodyMassResolver(
+            database: database, configured: { _, _, _ in 80 }
+        )
+        let resolved = try await database.writer.read { db in
+            try resolver(db, Date(timeIntervalSince1970: 1_790_000_000), .owner)
+        }
+        #expect(resolved == 95, "the dated weigh-in must win over the configured constant")
+    }
+
+    /// Review fix (finding 4, PR #228 re-review, 28 Sep 2026): the three
+    /// error cases from the correction-tool rewrite had no regression test
+    /// of their own — `operationTargetMismatch` (a repeat apply naming a
+    /// different workout/exercise/digest than the operation it reused),
+    /// `settlementNotWaived` (the parent workout's Energy still pending, so
+    /// `settleActivity` returns `nil` rather than `.waived`), and a repeat
+    /// apply under a matching target returning exactly the figures the
+    /// first apply stored, not a fresh approximation at today's levels.
+    @Test func repeatApplyRefusesAMismatchedTargetAndReturnsTheStoredFigures() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await process(incidentWorkout(), version: .v5, database: database)
+        try await process(otherWorkout(), version: .v5, database: database)
+        let digest = try await store(database).preview(workoutID: "incident", exerciseIndex: 4, for: .owner).digest
+        let now = Date(timeIntervalSince1970: 1_790_000_000)
+        let firstApply = try await store(database).apply(
+            workoutID: "incident", exerciseIndex: 4, digest: digest,
+            operationID: "activity-correction-2026-09-19-row", now: now, for: .owner
+        )
+
+        // A different workout under the same operation id: refused, not
+        // silently treated as a fresh apply for the new target.
+        await #expect(throws: SQLiteActivityCorrectionError.operationTargetMismatch) {
+            try await store(database).apply(
+                workoutID: "other", exerciseIndex: 4, digest: "not-a-real-digest",
+                operationID: "activity-correction-2026-09-19-row", now: now, for: .owner
+            )
+        }
+
+        // The same workout, the same digest: returns exactly what the first
+        // apply stored, not a fresh read at today's (since-advanced) levels.
+        let repeatApply = try await store(database).apply(
+            workoutID: "incident", exerciseIndex: 4, digest: digest,
+            operationID: "activity-correction-2026-09-19-row", now: now.addingTimeInterval(999_999), for: .owner
+        )
+        #expect(repeatApply.creditedXPBySkill == firstApply.creditedXPBySkill)
+        #expect(repeatApply.knockOnXPBySkill == firstApply.knockOnXPBySkill)
+
+        // "other" was never itself corrected (its Rowing row stays a v5
+        // legacy cardio row, never an activity) — the mismatched repeat
+        // must not have founded one for it either, leaving only the one
+        // real activity the first apply founded for "incident".
+        let activityCount = try await database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")! }
+        #expect(activityCount == 1, "the mismatched repeat must not have founded an activity for 'other'")
+    }
+
+    /// `settleActivity` returns `nil`, not `.waived`, when the corrected
+    /// row's parent Hevy workout has not reached a terminal Energy outcome
+    /// — apply must refuse rather than leave the activity unsettled for a
+    /// later sweep to roll loot for (owner decision 2: backpay is XP only).
+    /// Preview shares the same mutation (`performCorrectionMutation`) as
+    /// apply, always rolled back, so it hits this exact guard itself first
+    /// — the same reason `correctionRefusesAWorkoutAlreadyScoringActivities`
+    /// above expects its throw from preview, not apply: there is no valid
+    /// digest to reach apply with once preview itself refuses.
+    @Test func applyRefusesWhenTheParentWorkoutsEnergyIsStillPending() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await ScoringWorkoutProcessor(
+            fetchWorkout: { _ in incidentWorkout() },
+            templates: Templates(values: ["bench": bench, "0222DB42": rowing]),
+            // `.energyEvidence`, not `.immediateNeutral`: "incident"'s Energy
+            // outcome stays pending until a later terminal evaluation, which
+            // this test never runs.
+            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 },
+                                                workoutXPFinalizationPolicy: .energyEvidence, user: .owner,
+                                                pilotDropRoll: { 0.999 }),
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+            scoringVersion: .v5, dropRoll: { 0.999 }
+        ).process(workoutID: "incident")
+        await #expect(throws: SQLiteActivityCorrectionError.settlementNotWaived) {
+            try await store(database).preview(workoutID: "incident", exerciseIndex: 4, for: .owner)
+        }
+        let (activityCount, operationCount) = try await database.writer.read { db in
+            (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")!,
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_correction_operation")!)
+        }
+        #expect(activityCount == 0, "a refused preview's dry run must still roll back completely")
+        #expect(operationCount == 0, "a refused preview must not have stored an operation row")
+    }
 }

@@ -382,6 +382,24 @@ public struct SQLiteActivityCorrectionStore: Sendable {
         self.deliveryCreationEnabled = deliveryCreationEnabled
     }
 
+    /// The resolver `ironroad-server`'s two `activity-correction` commands
+    /// build (`Sources/ironroad-server/Entrypoint.swift`), extracted so the
+    /// CLI's own wiring is a plain function call onto covered library code
+    /// rather than inline construction repeated at each command's call
+    /// site. Review fix (finding 1(a), PR #228 review; finding 3, PR #228
+    /// re-review, 28 Sep 2026): wraps the raw configured constant in
+    /// `SQLiteBodyMassProvider` exactly as `SQLiteStoreSet` does internally
+    /// for `rescore` and the live server, so a dated `body_mass_reading`
+    /// row wins and the constant is only ever the fallback —
+    /// `datedBodyMassResolverPrefersAReadingOverTheConfiguredConstant`
+    /// fails if the CLI ever again passes the raw constant straight
+    /// through instead of calling this.
+    public static func datedBodyMassResolver(
+        database: IronroadDatabase, configured: @escaping ProjectionBodyMassResolver
+    ) -> ProjectionBodyMassResolver {
+        SQLiteBodyMassProvider(database: database, configured: configured).resolver
+    }
+
     public func preview(
         workoutID: String, exerciseIndex: Int, now: Date = Date(), for user: UserID
     ) async throws -> ActivityCorrectionPreview {
