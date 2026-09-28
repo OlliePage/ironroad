@@ -1,0 +1,290 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+@MainActor
+@Suite("Phone skills widget", .serialized)
+struct PhoneSkillsWidgetTests {
+    @Test("Widget links open Skills repeatedly and dismiss only presentation; unrelated URLs do nothing")
+    func idempotentSkillsRouting() {
+        for initial in [nil, ShellDestination.home, .skills] {
+            var shell = ShellOverlayPresentation()
+            if let initial { shell.select(initial) }
+            var dismissals = 0
+            for _ in 0..<2 {
+                #expect(PhoneSkillsWidgetRoute.open(SkillsWidgetContract.url, shell: &shell) { dismissals += 1 })
+                #expect(shell.openDestination == .skills)
+            }
+            #expect(dismissals == 2)
+            let before = shell
+            #expect(!PhoneSkillsWidgetRoute.open(URL(string: "ironroad://widget/skills?account=old")!, shell: &shell) {
+                dismissals += 1
+            })
+            #expect(shell == before && dismissals == 2)
+        }
+    }
+
+    @Test("Seed and preview levels never leave the phone")
+    func missingAndPreview() throws {
+        let f = try WidgetReadFixture()
+        let skills = f.skills()
+        let equipment = PhoneEquipmentViewModel.preview()
+        let publisher = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills, equipment: equipment,
+            store: f.store, reload: {})
+        publisher.synchronize()
+        #expect(f.store.load() == nil)
+        #expect(skills.acceptedRead == nil)
+        #expect(SkillGridViewModel.preview().acceptedRead == nil)
+        #expect(equipment.acceptedRead == nil)
+    }
+
+    @Test("Validated reads publish current total, stable lowest five and no connection secrets")
+    func validReadAndStableTies() async throws {
+        let f = try WidgetReadFixture()
+        // Wire total is deliberately inconsistent: the phone derives this headline.
+        let payload = widgetSkillsPayload(total: 1485)
+        let skills = f.skills(payload: payload)
+        let equipment = PhoneEquipmentViewModel(settings: f.settings, request: { _, _ in .empty })
+        let publisher = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills, equipment: equipment,
+            store: f.store, reload: {})
+        await skills.refresh()
+        await equipment.refresh()
+        publisher.synchronize()
+        let saved = try #require(f.store.load())
+        #expect(saved.totalLevel == skills.totalLevel)
+        #expect(saved.totalLevel == 300)
+        #expect(saved.lowestSkills.map(\.skill) == Array(Skill.allCases.prefix(5)))
+        #expect(saved.portrait(at: Date()) == .unarmed)
+        let bytes = try Data(contentsOf: f.store.directory.appendingPathComponent("snapshot.json"))
+        let text = String(decoding: bytes, as: UTF8.self)
+        #expect(!text.contains("account-a") && !text.contains("widget-a.invalid") && !text.contains("write-secret"))
+    }
+
+    @Test("Failed and malformed refreshes preserve the last reading and its date")
+    func sameAccountFailure() async throws {
+        let f = try WidgetReadFixture()
+        let invalid = SkillsPayload(skills: Array(repeating: widgetSkillsPayload().skills[0], count: 15), totalLevel: 300)
+        let replies = WidgetReplyQueue<SkillsPayload>([.success(widgetSkillsPayload()), .failure(URLError(.notConnectedToInternet)), .success(invalid)])
+        let skills = SkillGridViewModel(settings: f.settings, cache: .skills(rootURL: f.cache), request: { _, _ in try await replies.next() })
+        let equipment = PhoneEquipmentViewModel(settings: f.settings, request: { _, _ in .empty })
+        let publisher = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills, equipment: equipment,
+            store: f.store, reload: {})
+        await skills.refresh()
+        publisher.synchronize()
+        let first = try #require(f.store.load())
+        for _ in 0..<2 {
+            await skills.refresh()
+            publisher.synchronize()
+            #expect(f.store.load() == first)
+            #expect(skills.errorMessage != nil)
+        }
+        #expect(first.isStale(at: first.updatedAt.addingTimeInterval(3600)))
+    }
+
+    @Test("An account switch removes both old skills and portrait before the next equipment read")
+    func accountSwitchAndDisconnect() async throws {
+        let f = try WidgetReadFixture()
+        let skills = f.skills()
+        let equipment = PhoneEquipmentViewModel(settings: f.settings, request: { _, _ in widgetEquipment() })
+        let publisher = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills, equipment: equipment,
+            store: f.store, reload: {})
+        await skills.refresh(); await equipment.refresh(); publisher.synchronize()
+        let first = try #require(f.store.load())
+        #expect(first.portrait(at: Date()) == .ironbound)
+        f.settings.readKey = "account-b"
+        publisher.synchronize()
+        #expect(f.store.load() == nil)
+        await skills.refresh()
+        publisher.synchronize()
+        let second = try #require(f.store.load())
+        #expect(second.generation != first.generation)
+        #expect(second.equipment == nil)
+        f.settings.readKey = ""
+        publisher.synchronize()
+        #expect(f.store.load() == nil)
+        #expect(!FileManager.default.fileExists(atPath: f.store.directory.appendingPathComponent("snapshot.json").path))
+    }
+
+    @Test("Failed generation activation revokes old data and retries without a new skills read")
+    func revocationFailureRetries() async throws {
+        let f = try WidgetReadFixture()
+        let skills = f.skills()
+        let equipment = PhoneEquipmentViewModel(settings: f.settings)
+        var fails = false
+        var attempts = 0
+        let publisher = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills, equipment: equipment,
+            store: f.store, activate: { store, generation in
+                attempts += 1
+                if fails { throw CocoaError(.fileWriteNoPermission) }
+                try store.activate(generation)
+            }, reload: {})
+        await skills.refresh(); publisher.synchronize()
+        #expect(f.store.load() != nil)
+        fails = true
+        f.settings.readKey = ""
+        publisher.synchronize()
+        #expect(f.store.load() == nil)
+        #expect(f.store.currentGeneration() == nil)
+        #expect(publisher.errorMessage != nil)
+        let before = attempts
+        fails = false
+        publisher.synchronize()
+        #expect(attempts == before + 1)
+        #expect(f.store.currentGeneration() != nil)
+        #expect(f.store.load() == nil)
+        #expect(publisher.errorMessage == nil)
+    }
+
+    @Test("A late old-account skill or equipment response cannot republish")
+    func lateReadResponses() async throws {
+        let f = try WidgetReadFixture()
+        let skillsGate = WidgetReplyGate<SkillsPayload>()
+        let equipmentGate = WidgetReplyGate<EquipmentStatePayload>()
+        let skills = SkillGridViewModel(settings: f.settings, cache: .skills(rootURL: f.cache),
+            request: { _, _ in await skillsGate.read() })
+        let equipment = PhoneEquipmentViewModel(settings: f.settings, request: { _, _ in await equipmentGate.read() })
+        let publisher = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills, equipment: equipment,
+            store: f.store, reload: {})
+        let skillsTask = Task { await skills.refresh() }
+        let equipmentTask = Task { await equipment.refresh() }
+        await skillsGate.waitUntilStarted(); await equipmentGate.waitUntilStarted()
+        f.settings.readKey = "account-b"
+        publisher.synchronize()
+        await skillsGate.release(widgetSkillsPayload()); await equipmentGate.release(widgetEquipment())
+        await skillsTask.value; await equipmentTask.value
+        publisher.synchronize()
+        #expect(skills.acceptedRead == nil)
+        #expect(equipment.acceptedRead == nil)
+        #expect(f.store.load() == nil)
+    }
+
+    @Test("Equipment freshness is independent; malformed equipment cannot replace an accepted portrait")
+    func independentEquipmentTimestamp() async throws {
+        let f = try WidgetReadFixture()
+        let invalid = EquipmentStatePayload(items: widgetEquipment().items + widgetEquipment().items)
+        let replies = WidgetReplyQueue<EquipmentStatePayload>([.success(widgetEquipment()), .success(invalid), .failure(URLError(.timedOut))])
+        let skills = f.skills()
+        let equipment = PhoneEquipmentViewModel(settings: f.settings, request: { _, _ in try await replies.next() })
+        let publisher = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills, equipment: equipment,
+            store: f.store, reload: {})
+        await skills.refresh(); await equipment.refresh(); publisher.synchronize()
+        let first = try #require(f.store.load())
+        let date = try #require(first.equipment?.updatedAt)
+        for _ in 0..<2 {
+            await equipment.refresh(); await skills.refresh(); publisher.synchronize()
+            let saved = try #require(f.store.load())
+            #expect(saved.equipment?.updatedAt == date)
+            #expect(saved.portrait(at: date.addingTimeInterval(3600)) == nil)
+            #expect(equipment.errorMessage != nil)
+        }
+    }
+
+    @Test("Successful equipment mutation publishes immediately; late mutation after account switch is ignored")
+    func equipmentMutations() async throws {
+        let f = try WidgetReadFixture()
+        let gate = WidgetReplyGate<EquipmentStatePayload>()
+        let skills = f.skills()
+        let equipment = PhoneEquipmentViewModel(settings: f.settings, request: { _, _ in widgetEquipment(equipped: false) }, transport: { request in
+            let payload = await gate.read()
+            return (try JSONEncoder().encode(payload), HTTPURLResponse(url: request.url!, statusCode: 200,
+                httpVersion: "HTTP/1.1", headerFields: nil)!)
+        })
+        let publisher = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills, equipment: equipment,
+            store: f.store, reload: {})
+        await skills.refresh(); await equipment.refresh(); publisher.synchronize()
+        #expect(f.store.load()?.portrait(at: Date()) == .unarmed)
+        let equip = Task { await equipment.equip(copyID: widgetEquipment().items[0].copyID) }
+        await gate.waitUntilStarted()
+        await gate.release(widgetEquipment())
+        await equip.value
+        publisher.synchronize()
+        #expect(f.store.load()?.portrait(at: Date()) == .ironbound)
+        let unequip = Task { await equipment.unequip(slot: .weapon) }
+        await gate.waitUntilStarted()
+        f.settings.readKey = "account-b"
+        publisher.synchronize()
+        await gate.release(.empty)
+        await unequip.value
+        publisher.synchronize()
+        #expect(f.store.load() == nil)
+        #expect(equipment.acceptedRead?.identity != ReadRequestIdentity.current(f.settings))
+    }
+
+    @Test("Saved snapshots reject mixed portraits, wrong totals, corrupt JSON and future readings")
+    func persistedValidation() throws {
+        let f = try WidgetReadFixture()
+        let generation = UUID(), now = Date()
+        let rows = Skill.allCases.map { SkillsWidgetRow(skill: $0, level: 20, progress: 0.5) }
+        let mixed = SkillsWidgetSnapshot(generation: generation, updatedAt: now, totalLevel: 300, skills: rows,
+            equipment: .init(generation: UUID(), updatedAt: now, portrait: .ironbound))
+        #expect(mixed.portrait(at: now) == nil)
+        #expect(SkillsWidgetPortrait.resolve(equippedIDs: ["unknown-outfit"]) == nil)
+        #expect(SkillsWidgetPortrait.resolve(equippedIDs: nil) == nil)
+        let inconsistent = SkillsWidgetSnapshot(generation: generation, updatedAt: now, totalLevel: 1485, skills: rows, equipment: nil)
+        #expect(!inconsistent.isValid)
+        try f.store.activate(generation)
+        #expect(throws: (any Error).self) { try f.store.save(inconsistent) }
+        try Data("broken".utf8).write(to: f.store.directory.appendingPathComponent("snapshot.json"))
+        #expect(f.store.load() == nil)
+        let future = SkillsWidgetSnapshot(generation: generation, updatedAt: now.addingTimeInterval(301), totalLevel: 300, skills: rows, equipment: nil)
+        try f.store.save(future)
+        #expect(f.store.load(at: now) == nil)
+        try f.store.save(mixed)
+        try f.store.activate(UUID())
+        #expect(f.store.load() == nil)
+        #expect(throws: (any Error).self) { try f.store.save(mixed) }
+    }
+}
+
+private func widgetSkillsPayload(total: Int = 300) -> SkillsPayload {
+    .init(skills: Skill.allCases.reversed().map {
+        .init(skill: $0.rawValue, displayName: $0.displayName, level: 20, earnedXP: 1000,
+            grantedXP: 0, totalXP: 1000, xpToNextLevel: 100, progress: 0.5)
+    }, totalLevel: total)
+}
+private func widgetEquipment(equipped: Bool = true) -> EquipmentStatePayload {
+    .init(items: [.init(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "fixture-workout",
+        acquiredAt: Date(timeIntervalSince1970: 1_800_000_000), isEquipped: equipped)])
+}
+
+@MainActor
+private struct WidgetReadFixture {
+    let settings = ConnectionSettings.preview()
+    let root: URL
+    var cache: URL { root.appendingPathComponent("skills-cache") }
+    var store: SkillsWidgetStore { .init(directory: root.appendingPathComponent("shared")) }
+    init() throws {
+        // Native verification injects the external SSD path. Ordinary developer
+        // runs use their OS-managed test sandbox; no production cache is touched.
+        let output = ProcessInfo.processInfo.environment["IRONROAD_WIDGET_RENDER_OUTPUT"]
+        let base = output.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? FileManager.default.temporaryDirectory
+        root = base.appendingPathComponent("widget-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        settings.serverURLString = "https://widget-a.invalid"
+        settings.readKey = "account-a"
+        settings.appWriteKey = "write-secret"
+    }
+    func skills(payload: SkillsPayload = widgetSkillsPayload()) -> SkillGridViewModel {
+        .init(settings: settings, cache: .skills(rootURL: cache), request: { _, _ in payload })
+    }
+}
+
+private actor WidgetReplyQueue<Value: Sendable> {
+    var replies: [Result<Value, URLError>]
+    init(_ replies: [Result<Value, URLError>]) { self.replies = replies }
+    func next() throws -> Value { try replies.removeFirst().get() }
+}
+
+private actor WidgetReplyGate<Value: Sendable> {
+    private var continuation: CheckedContinuation<Value, Never>?
+    func read() async -> Value { await withCheckedContinuation { continuation = $0 } }
+    func waitUntilStarted() async {
+        while continuation == nil { await Task.yield() }
+    }
+    func release(_ value: Value) {
+        let pending = continuation
+        continuation = nil
+        pending?.resume(returning: value)
+    }
+}

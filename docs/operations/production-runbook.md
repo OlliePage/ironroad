@@ -1167,7 +1167,8 @@ stamped version and replays unchanged (`historicalVersionsRemainStable`).
 1. **Confirm the deployed image is stage 4 or later, the rollback floor.**
    `ironroad-server --print-migrations` must list at least
    `v59-activity-awards`, `v60-activity-revision-and-settlement` and
-   `v61-activity-energy` (stages 2–4's own migrations; `v62-diaries`,
+   `v61-activity-energy` (stages 2–4's own migrations; `v62-diaries` is
+   already live, landed separately with the diaries feature — only
    `v64-activity-revision-related-id` and `v65-activity-correction-operation`
    land with this stage — renumbered from v63/v64 to v64/v65 because
    `v63-diary-tier-push`, the diary/whole-diary lock-screen push notice

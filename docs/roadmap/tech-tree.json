@@ -632,21 +632,6 @@
       "updated": "2026-09-15"
     },
     {
-      "id": "pr-aerobic-efficiency",
-      "area": "progression",
-      "title": "Aerobic efficiency",
-      "status": "designed",
-      "size": "M",
-      "summary": "Power or pace per heartbeat as a trend line with HealthKit's VO2 max alongside: measured, never levelled, never decayed, and shown inside the endurance skill detail and nowhere else. Decision 14.",
-      "depends": [
-        "pr-cardio"
-      ],
-      "evidence": [
-        "ironroad-app-spec.md#headline-numbers"
-      ],
-      "updated": "2026-09-06"
-    },
-    {
       "id": "pr-weigh-ins",
       "area": "progression",
       "title": "Weigh-ins",
@@ -969,17 +954,19 @@
       "id": "nt-rollback",
       "area": "outcomes",
       "title": "Correction notifications",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
-      "summary": "A replay fires one push per correction event, naming the cause (you changed Monday's bench press; chest is 58), never one per skill; the original outcome stays as history. The stone banner shows the largest level-up and counts the rest. Decisions 4 and 24.",
+      "summary": "One durable notification per correction event names its cause, with all changed skills in the combined inbox; the original workout outcome stays frozen. Later accepted neutral copy replaces the early named-lift example. Phone and Watch render correction facts without a reward reveal.",
       "depends": [
         "in-projection",
         "nt-outcomes"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#24-corrections-are-a-second-kind-of-notification"
+        "docs/product/2026-09-06-grill-session-decisions.md#24-corrections-are-a-second-kind-of-notification",
+        "https://github.com/OlliePage/ironroad/pull/60",
+        "teardown 2026-09-28: kept resources — Status audit only. Existing SSD worktrees and unique verification receipts remain in use by this continuation; no resource deletion authorised by this release."
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28"
     },
     {
       "id": "nt-inbox-recovery",
@@ -1398,7 +1385,7 @@
       "id": "it-movement-table",
       "area": "items",
       "title": "Curated movement table",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "About 200 authored canonical movements; each of Hevy's 451 built-in templates maps to one movement and a variant mark (barbell, dumbbell, machine, Smith); bench press is one slot however performed; custom templates feed attribution and sit outside the log. The strength standards match through the same table. Decision 21.",
       "depends": [
@@ -1407,7 +1394,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#21-the-collection-log-is-a-curated-movement-table"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28",
+      "session": "Codex/canonical-lift-records — Implement owner-approved canonical movement mapping and grouped lift records with equipment variants"
     },
     {
       "id": "it-equipment-ladder",
@@ -2793,14 +2781,14 @@
       "title": "Onboarding",
       "status": "designed",
       "size": "M",
-      "summary": "Everyone starts at level 1: capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing; aerobic efficiency lives inside the endurance detail. Decisions 7, 14, 19 and 27.",
+      "summary": "Everyone starts at level 1: capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
         "HANDOVER.md#still-open"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-complication",
@@ -2823,16 +2811,19 @@
       "id": "sh-widget",
       "area": "shell",
       "title": "iPhone widget",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
-      "summary": "Medium size: total level plus the five lowest skills. Last in the spec's build order.",
+      "summary": "Medium widget shows total level and five lowest skills; large shows the existing character illustration beside all fifteen skills. Account-scoped snapshots, independent portrait freshness and a Skills deep link. Signed Home Screen acceptance remains pending.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
-        "ironroad-app-spec.md#build-order"
+        "docs/product/2026-09-28-iphone-skills-widget.md",
+        "https://github.com/OlliePage/ironroad/pull/244",
+        "ironroad-app-spec.md#build-order",
+        "teardown 2026-09-28: kept resources — Retain this reusable worktree and external native proof for signed widget device acceptance; no teardown authorised in this continuation."
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-accessibility",
@@ -3590,7 +3581,7 @@
       "size": "L",
       "gate": true,
       "tier": 2,
-      "summary": "Lifting, cardio, flexibility and prayer all move levels; decay, muscle memory and the level multiplier shape them; the comeback, neglect and weekend bonuses, the pause, strength standards, weigh-ins and aerobic efficiency exist; decay is announced before it lands.",
+      "summary": "Lifting, cardio, flexibility and prayer all move levels; decay, muscle memory and the level multiplier shape them; the comeback, neglect and weekend bonuses, the pause, strength standards, and weigh-ins exist; decay is announced before it lands.",
       "depends": [
         "pr-decay",
         "pr-cardio",
@@ -3602,7 +3593,6 @@
         "pr-pause",
         "pr-strength-standards",
         "pr-weigh-ins",
-        "pr-aerobic-efficiency",
         "pr-derived-awards",
         "nt-decay-warnings",
         "in-custom-templates",
@@ -3628,7 +3618,7 @@
         "sh-watch-muscle-memory-tag"
       ],
       "evidence": [],
-      "updated": "2026-09-25"
+      "updated": "2026-09-28"
     },
     {
       "id": "go-game-loop",
@@ -3755,7 +3745,9 @@
         "sh-inventory-wording",
         "nt-diary-notices",
         "nt-diary-celebration",
-        "sh-lift-row-tap"
+        "sh-lift-row-tap",
+        "it-loot-casket-art",
+        "sh-lift-badges-removed"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -4800,12 +4792,13 @@
         "fi-open-encounter",
         "wd-movement-markers",
         "it-bag-server",
-        "nt-outcomes"
+        "nt-outcomes",
+        "qa-lamp-restart"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-09-28",
       "releaseRequired": true
     },
     {
@@ -6655,12 +6648,13 @@
       "depends": [
         "it-diaries",
         "pr-strength-standards",
-        "sh-skill-records"
+        "sh-skill-records",
+        "it-strength-achievements"
       ],
       "evidence": [
         "docs/product/2026-09-22-collections-achievements-and-quests.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-item-concepts",
@@ -6814,15 +6808,13 @@
         "in-activity-identity"
       ],
       "evidence": [
-        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/activity-stage5-merge3-logs/test-targeted.log",
-        "PR #228 re-review round 2: Health-started activity receipts, deleted-Hevy-workout XP visibility, correction CLI test coverage, migration renumber after master merge; 69/69 targeted tests + iOS/Watch simulator build gates green",
         "Tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
         "Tests/IronroadPersistenceTests/ActivityRolloutTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
       "updated": "2026-09-28",
       "branch": "claude/activity-stage5",
-      "session": "claude/activity-stage5 — merge origin/master for the MERGE re-review verdict: resolve pbxproj/roadmap conflicts, releases.json, runbook nit"
+      "session": "claude/activity-stage5 — merge origin/master, resolve pbxproj/roadmap conflicts, releases.json, runbook nit"
     },
     {
       "id": "sh-bag-menu-placement",
@@ -7311,6 +7303,34 @@
         "master df0e81be (PR #236); pre-rule names: simulator, worktree and ~11 GB Scratch/ironroad/uitest-master-failures removed by hand",
         "teardown 2026-09-28: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "qa-lamp-restart",
+      "area": "quality",
+      "title": "Lamp spends survive interrupted replies and restart",
+      "status": "active",
+      "size": "S",
+      "summary": "Persist account-scoped unresolved lamp spends before sending; replay the original request after restart so a lost reply never spends again.",
+      "session": "Codex/lamp-restart-recovery — Implement owner-approved durable lamp retry recovery",
+      "depends": [
+        "it-lamps"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "qa-xcode27-test-compile",
+      "area": "quality",
+      "title": "Test suite compiles on Xcode 27",
+      "status": "active",
+      "size": "S",
+      "summary": "Xcode 27.0 (Swift 6.4) auto-installed on the M5 Mac on 28 Sep. Persistence tests written since 24 Sep again return non-Sendable GRDB Rows from async reads; move them to SQLiteTestRowSnapshot so ./scripts/test.sh compiles and passes on the new toolchain. No behaviour change.",
+      "session": "claude/gracious-bun-c4be3d — Make every SwiftPM test target compile under Xcode 27 / Swift 6.4 on the M5 Mac",
+      "depends": [
+        "qa-test-row-sendable"
+      ],
+      "evidence": [],
       "updated": "2026-09-28"
     },
     {
@@ -7808,26 +7828,29 @@
       "id": "sh-pause-curtains",
       "area": "shell",
       "title": "Velvet pause curtains",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
       "depends": [
         "pr-pause"
       ],
       "evidence": [
+        "Apps/iOS/PhoneCurtainFoldMath.h",
+        "Apps/iOS/PhonePauseCurtain.swift",
         "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
         "docs/art/pause-curtains/celestial-tapestry.provenance.json",
         "docs/reviews/2026-09-28-pause-curtains.md",
         "tools/art/tests/test_curtain_fold_math.py"
       ],
       "updated": "2026-09-28",
-      "branch": "Codex/pause-curtains"
+      "branch": "Codex/pause-curtains",
+      "session": "Codex/pause-curtains — Integrate approved celestial curtains with current app and verify complete pause lifecycle"
     },
     {
       "id": "sh-lift-row-tap",
       "area": "shell",
       "title": "Whole lift row opens the lift",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "In a skill's lifts list and the Log tab's Lifts list, a tap anywhere on a row, including the empty space between the name and the count, opens that lift's page.",
       "depends": [
@@ -7835,6 +7858,7 @@
       ],
       "evidence": [
         "Apps/iOS/PhoneSkillLiftsSection.swift",
+        "iPhone build 3296 confirmed on device; Ollie confirmed middle-of-row tap opens the lift, 2026-09-28 17:52",
         "iPhone build 3296 installed 2026-09-28",
         "teardown 2026-09-28: freed 2.3 GB; worktree kept (no worktree at that path)"
       ],
@@ -8242,6 +8266,74 @@
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "it-strength-achievements",
+      "area": "items",
+      "title": "Five strength standards in Achievements",
+      "status": "active",
+      "size": "M",
+      "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
+      "session": "Codex/strength-achievements — Expose the five server-calculated strength standards in the existing achievements surface",
+      "depends": [
+        "pr-strength-standards",
+        "it-diaries"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "it-loot-casket-art",
+      "area": "items",
+      "title": "Canonical lit loot casket",
+      "status": "branch",
+      "size": "M",
+      "summary": "Integrate Ollie's approved 28 Sep canonical loot casket: the open and lidless lit masters become RoadwardenCasketOpenLit and RoadwardenCasketBaseLit, the Roadwarden reveal and the workout's sealed casket show the lit open art, and the old lid and closed art are measured against the new master so the art chat knows what closed-state and separate-lid art is still needed.",
+      "depends": [
+        "nt-reward-reveal",
+        "it-roadwarden-native-acceptance"
+      ],
+      "evidence": [
+        "design/items/approved/loot-casket-v1/manifest.json",
+        "design/reviews/2026-09-28-loot-casket/README.md",
+        "docs/art/2026-09-28-loot-casket-closed-and-lid-brief.md",
+        "native simulator captures 28 Sep: reveal, Reduce Motion, sealed drop; iOS and Watch compile gates pass; art validator passes; device acceptance and closed/lid art outstanding"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/loot-casket-art"
+    },
+    {
+      "id": "sh-lift-badges-removed",
+      "area": "shell",
+      "title": "No equipment badges on lifts",
+      "status": "branch",
+      "size": "S",
+      "summary": "Lift rows in Skills and the Log tab, and each lift's history, no longer show two-letter equipment badges (BB, DB, MC...); Ollie judged they add no value.",
+      "depends": [
+        "sh-lift-history"
+      ],
+      "evidence": [
+        "Apps/Shared/Orchestration/SkillLiftsPresentation.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/remove-lift-badges"
+    },
+    {
+      "id": "pl-ssd-1tb-paths",
+      "area": "platform",
+      "title": "1 TB SSD path compliance",
+      "status": "branch",
+      "size": "S",
+      "summary": "Point active tools, storage guards, tests and instructions at the replacement 1TB_SSD_Storage volume (UUID F4A058E2) after the 2 TB drive was retired on 25 September 2026.",
+      "depends": [
+        "pl-ssd-mount-rename"
+      ],
+      "evidence": [
+        "tools/roadmap/storage.py"
+      ],
+      "updated": "2026-09-28",
+      "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
+      "branch": "claude/ssd-1tb-paths"
     }
   ],
   "branches": [

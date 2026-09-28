@@ -48,7 +48,7 @@ has been silently overwritten.
 | Source | Gives you | Used for |
 |---|---|---|
 | Hevy public API | Sets, reps, weight, set type, exercise template with primary/secondary muscle groups | All lifting XP |
-| Apple HealthKit | Workouts, heart rate samples, mindful minutes, VO2 max; recorded workouts only: heart-rate minutes inside a workout count, ambient heart rate never (decision 16) | Cardio, flexibility, meditation, power level |
+| Apple HealthKit | Workouts, heart rate samples, mindful minutes; recorded workouts only: heart-rate minutes inside a workout count, ambient heart rate never (decision 16) | Cardio, flexibility, meditation, power level |
 
 Hevy API notes: key from `hevy.com/settings?developer`, requires Pro. Endpoints under `/v1/workouts` (list + detail) and `/v1/exercise_templates`. Webhooks are required, not optional — they're what makes a level-up push arrive while you're still in the gym. See Architecture.
 
@@ -250,13 +250,11 @@ existing weighted input under `HeadlineNumbers.legacyCombatLevel`. Existing
 `fitness` storage and notification identifiers remain stable. See
 [the amendment](docs/product/2026-09-19-power-and-workout-rewards.md).
 
-**Aerobic efficiency** — the honest fitness measure, independent of XP. Pace or power per heartbeat:
-
-```
-efficiency = mean_power_watts / mean_heart_rate
-```
-
-For running, substitute speed in m/s. Track it as a trend line, not a level: it improves before your times do, which makes it the most motivating number in the app on a bad week. HealthKit's VO2 max estimate is the crude version of the same idea and worth showing alongside.
+**Scope amendment, 28 September 2026.** Ollie removed the aerobic-efficiency
+card, its trend lines and the accompanying VO2 max display from product scope.
+They are not deferred work or requirements of the Endurance skill detail.
+This supersedes the aerobic-efficiency portion of decision 14 and the earlier
+product pitch. Endurance itself and existing cardio scoring remain in scope.
 
 ## Bonus XP events
 
@@ -319,7 +317,7 @@ The floor matters. Without one, six months off takes you to zero, which is both 
 
 **Pause.** A manual toggle for injury, illness or a planned deload that suspends decay. Cap it at four weeks a year so it stays honest.
 
-Power level needs no separate decay logic: it is recalculated from the displayed skill levels. Aerobic efficiency follows its measured inputs.
+Power level needs no separate decay logic: it is recalculated from the displayed skill levels.
 
 ### Notifications
 
@@ -817,7 +815,7 @@ No imbalance tint. OSRS doesn't colour-code your weak skills and neither does th
 
 Icons should be approximate, characterful and fun rather than anatomically correct. Fifteen skills as tiny glyphs won't read literally at any size, so don't try.
 
-**Headline placement (decisions 14 and 19).** Total level leads the Home card and the widget, and only ever rises. Power level appears on the character and fight screens as a headline that no mechanic reads. Aerobic efficiency lives inside the endurance skill detail and nowhere else.
+**Headline placement (decisions 14 and 19).** Total level leads the Home card and the widget, and only ever rises. Power level appears on the character and fight screens as a headline that no mechanic reads.
 
 **Skill detail.** Tap a tile: XP over time, current level and XP to next, earned vs granted XP split, and which exercises have fed it, ranked by contribution.
 
