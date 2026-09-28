@@ -7565,7 +7565,7 @@
       "id": "sh-challenges-tab",
       "area": "shell",
       "title": "Notice Board tab renamed Challenges",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The top tab holding the visitor board and the achievement diaries is called Challenges on iPhone and Watch: shorter on small screens, and the word quest stays free for multi-step storylines.",
       "depends": [
@@ -7574,8 +7574,7 @@
       "evidence": [
         "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/challenges-tab"
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-3",
