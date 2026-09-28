@@ -262,10 +262,15 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
             payloadConfigurationVersion = configurationVersion
             errorMessage = nil
         case .cancelled:
-            // The screen went away or was replaced mid-read; the rows already
+            // The screen went away or was replaced mid-read; rows already
             // shown are still true, so say nothing (September 2026: Biceps
             // showed "couldn't be updated" while the server logged no error).
-            break
+            // With nothing shown yet, read again outside the cancelled task:
+            // opening the XP ledger row cancels the parent's first read while
+            // the pushed screen, seeing it in flight, waits on it.
+            if payload == nil {
+                Task { await self.refresh() }
+            }
         case .failed(let failure):
             errorMessage = failure.trainingHistoryMessage
         }
