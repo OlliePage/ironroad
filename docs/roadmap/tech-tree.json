@@ -7744,7 +7744,7 @@
       "id": "sh-lift-history",
       "area": "shell",
       "title": "Session history on each lift",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "A skill's lifts list shows only lifts you have logged; each lift's page lists every session newest first with the weight and reps of each working set.",
       "depends": [
@@ -7754,7 +7754,8 @@
       "evidence": [
         "PR #230 (722034e5)",
         "Tests/IronroadCoreTests/LiftRecordsTests.swift",
-        "design/reviews/2026-09-28-lift-history/drag-curl-history.png"
+        "design/reviews/2026-09-28-lift-history/drag-curl-history.png",
+        "iPhone build 3253 installed 2026-09-28 14:49 BST"
       ],
       "updated": "2026-09-28"
     },
