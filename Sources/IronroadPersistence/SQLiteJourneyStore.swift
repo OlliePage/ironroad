@@ -446,7 +446,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 FROM bases
                 JOIN workout_log log ON log.user_id = bases.user_id AND log.workout_id = bases.workout_id
                 LEFT JOIN recovery_energy_xp_outcome outcome
-                  ON outcome.workout_id = bases.workout_id AND outcome.user_id = bases.user_id
+                  ON \(activityAwareEnergyOutcomeJoinSQL(eventAlias: "bases"))
                 LEFT JOIN derived_award derived
                   ON derived.award_id = bases.workout_id AND derived.user_id = bases.user_id
                 WHERE log.deleted_at IS NULL

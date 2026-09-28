@@ -62,6 +62,18 @@ public struct ServerStores: Sendable {
     /// `POST /awards/derived`'s write store. Same reason again: optional so
     /// a router built without it serves the route as 503.
     public let derivedAwards: (any DerivedAwardStore)?
+    /// `POST /activities/health`'s write store. Same reason again: optional
+    /// so a router built without it serves the route as 503; the route
+    /// itself is also gated by `activityScoringEnabled`.
+    public let healthActivities: (any HealthActivityStore)?
+    /// `POST /activities/questions/{recordID}/answer` (stage 4 Task 7). Same
+    /// reason again: optional so a router built without it serves the route
+    /// as 503; the route itself is also gated by `activityScoringEnabled`.
+    public let activityAnswers: (any ActivityAnswerStore)?
+    /// The settlement sweep's store (stage 4 Task 5). Optional so
+    /// `ServerComposition` can skip building `ActivitySettlementService` when
+    /// it is nil, exactly the pattern `skillDecay` already uses.
+    public let activitySettlement: (any ActivitySettlementStore)?
     /// `GET /pets`'s read projection. Same reason again: optional so a
     /// router built without it serves the route as 503.
     public let skillPets: (any SkillPetStore)?
@@ -126,6 +138,9 @@ public struct ServerStores: Sendable {
         liftHistoryImport: (any LiftHistoryImportStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
+        healthActivities: (any HealthActivityStore)? = nil,
+        activityAnswers: (any ActivityAnswerStore)? = nil,
+        activitySettlement: (any ActivitySettlementStore)? = nil,
         skillPets: (any SkillPetStore)? = nil,
         sessionDrops: (any SessionDropStore)? = nil,
         equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
@@ -151,6 +166,9 @@ public struct ServerStores: Sendable {
         self.liftHistoryImport = liftHistoryImport
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards
+        self.healthActivities = healthActivities
+        self.activityAnswers = activityAnswers
+        self.activitySettlement = activitySettlement
         self.skillPets = skillPets
         self.sessionDrops = sessionDrops
         self.equipmentDiscoveries = equipmentDiscoveries

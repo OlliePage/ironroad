@@ -32,6 +32,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         public var defaultWorkoutReconciliationIntervalSeconds: Int
         public var minimumWorkoutReconciliationIntervalSeconds: Int
         public var maximumWorkoutReconciliationIntervalSeconds: Int
+        /// Cadence for `ActivitySettlementService`'s periodic sweep (stage 4,
+        /// Task 5). Five minutes, so a single-source activity's six-hour
+        /// deadline is caught promptly without polling the database hard.
+        /// `0` disables the service outright.
+        public var defaultActivitySettlementIntervalSeconds: Int
+        public var minimumActivitySettlementIntervalSeconds: Int
+        public var maximumActivitySettlementIntervalSeconds: Int
         /// `ShopRules.rotatingGearCount`'s configured bound. The upper bound
         /// is a "catalogue-safe" ceiling, per the finding this answers,
         /// rather than the catalogue's own size: `ShopStock.stock` already
@@ -73,6 +80,9 @@ public struct ServerConfiguration: Sendable, Equatable {
             defaultWorkoutReconciliationIntervalSeconds: Int = 21_600,
             minimumWorkoutReconciliationIntervalSeconds: Int = 300,
             maximumWorkoutReconciliationIntervalSeconds: Int = 604_800,
+            defaultActivitySettlementIntervalSeconds: Int = 300,
+            minimumActivitySettlementIntervalSeconds: Int = 60,
+            maximumActivitySettlementIntervalSeconds: Int = 86_400,
             defaultShopRotatingGearCount: Int = 3,
             minimumShopRotatingGearCount: Int = 1,
             maximumShopRotatingGearCount: Int = 20,
@@ -110,6 +120,12 @@ public struct ServerConfiguration: Sendable, Equatable {
                 minimumWorkoutReconciliationIntervalSeconds
             self.maximumWorkoutReconciliationIntervalSeconds =
                 maximumWorkoutReconciliationIntervalSeconds
+            self.defaultActivitySettlementIntervalSeconds =
+                defaultActivitySettlementIntervalSeconds
+            self.minimumActivitySettlementIntervalSeconds =
+                minimumActivitySettlementIntervalSeconds
+            self.maximumActivitySettlementIntervalSeconds =
+                maximumActivitySettlementIntervalSeconds
             self.defaultShopRotatingGearCount = defaultShopRotatingGearCount
             self.minimumShopRotatingGearCount = minimumShopRotatingGearCount
             self.maximumShopRotatingGearCount = maximumShopRotatingGearCount
@@ -180,6 +196,11 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// Stage 3: `POST /activities/health` answers 503 while this is false
+    /// (default). The phone's own gate (`ScoringVersion.current.activity`)
+    /// is independent, so both switches must be on before either side ever
+    /// exercises the route in production.
+    public let activityScoringEnabled: Bool
     public let apnsTeamID: String?
     public let apnsKeyID: String?
     /// UTF-8 PEM bytes decoded from `APNS_PRIVATE_KEY_BASE64` at boot. The
@@ -208,6 +229,10 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// `/v1/workouts/events`. `0` disables the service.
     public let workoutReconciliationIntervalSeconds: Int
     public let workoutImportIntervalSeconds: Int
+    /// Cadence for `ActivitySettlementService`'s periodic sweep (stage 4,
+    /// Task 5). `0` disables the service; a link or an answer that completes
+    /// an activity still settles it inline regardless.
+    public let activitySettlementIntervalSeconds: Int
 
     /// The merchant's three configurable rules, read from
     /// `IRONROAD_SHOP_ROTATING_GEAR_COUNT`, `IRONROAD_SHOP_ROTATION_SECONDS`
@@ -240,6 +265,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         liftingVisitorsEnabled: Bool = false,
         liftHistoryImportEnabled: Bool = true,
         roadwardenEnabled: Bool = false,
+        activityScoringEnabled: Bool = false,
         apnsTeamID: String?,
         apnsKeyID: String?,
         apnsPrivateKeyPEM: String?,
@@ -255,6 +281,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         workoutReconciliationIntervalSeconds: Int = Constants.default.defaultWorkoutReconciliationIntervalSeconds,
         workoutImportIntervalSeconds: Int = Int(WorkoutImportConstants.default.intervalSeconds),
+        activitySettlementIntervalSeconds: Int = Constants.default.defaultActivitySettlementIntervalSeconds,
         shopRules: ShopRules = .default,
         journeyNodeRules: JourneyNodeRules = .default,
         host: String,
@@ -273,6 +300,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.activityScoringEnabled = activityScoringEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
         self.apnsPrivateKeyPEM = apnsPrivateKeyPEM
@@ -288,6 +316,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.workoutReconciliationIntervalSeconds = workoutReconciliationIntervalSeconds
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
+        self.activitySettlementIntervalSeconds = activitySettlementIntervalSeconds
         self.shopRules = shopRules
         self.journeyNodeRules = journeyNodeRules
         self.host = host
@@ -436,6 +465,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": roadwardenEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "ROADWARDEN_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let activityScoringEnabled: Bool
+        switch environment["ACTIVITY_SCORING_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": activityScoringEnabled = true
+        case "false", "0": activityScoringEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "ACTIVITY_SCORING_ENABLED", reason: "Use true, false, 1 or 0.")
         }
         let liftingVisitorsEnabled: Bool
         switch environment["LIFTING_VISITORS_ENABLED"]?.lowercased() ?? "false" {
@@ -626,6 +662,23 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
+        // `0` disables the service outright (stage 4, Task 5), the same
+        // escape hatch `IRONROAD_RECONCILE_INTERVAL_SECONDS` uses above.
+        let activitySettlementIntervalRaw = environment["ACTIVITY_SETTLEMENT_INTERVAL_SECONDS"]
+            ?? String(constants.defaultActivitySettlementIntervalSeconds)
+        guard let activitySettlementInterval = Int(activitySettlementIntervalRaw),
+              activitySettlementInterval == 0
+                || (activitySettlementInterval >= constants.minimumActivitySettlementIntervalSeconds
+                    && activitySettlementInterval <= constants.maximumActivitySettlementIntervalSeconds)
+        else {
+            throw ConfigurationError.invalid(
+                variable: "ACTIVITY_SETTLEMENT_INTERVAL_SECONDS",
+                reason: "must be 0 to disable the service, or a whole number from "
+                    + "\(constants.minimumActivitySettlementIntervalSeconds) to "
+                    + "\(constants.maximumActivitySettlementIntervalSeconds) seconds"
+            )
+        }
+
         // The merchant's three configurable rules (`docs/superpowers/plans/
         // 2026-09-06-coins-and-shop.md`, Decisions 1-2): read here so
         // `ShopRules.validate()` is reachable from a real deployment rather
@@ -692,6 +745,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             liftingVisitorsEnabled: liftingVisitorsEnabled,
             liftHistoryImportEnabled: liftHistoryImportEnabled,
             roadwardenEnabled: roadwardenEnabled,
+            activityScoringEnabled: activityScoringEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
             apnsPrivateKeyPEM: apnsPrivateKeyPEM,
@@ -707,6 +761,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             workoutXPFinalizationPolicy: workoutXPPolicy,
             workoutReconciliationIntervalSeconds: reconciliationInterval,
             workoutImportIntervalSeconds: importInterval,
+            activitySettlementIntervalSeconds: activitySettlementInterval,
             shopRules: shopRules,
             journeyNodeRules: journeyNodeRules,
             // 0.0.0.0 rather than localhost: inside a container, binding the

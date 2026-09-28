@@ -480,4 +480,29 @@ struct WorkoutAdapterTests {
         #expect(result.exercises.isEmpty)
         #expect(result.skipped.isEmpty)
     }
+
+    @Test("A row that became an activity says so; the default keeps today's message")
+    func activityRowsAreLabelled() throws {
+        let rowing = HevyExerciseTemplate(id: "0222DB42", title: "Rowing Machine", type: "distance_duration",
+                                          primaryMuscleGroup: .cardio, secondaryMuscleGroups: [], isCustom: false)
+        let hiit = HevyExerciseTemplate(id: "023947AB", title: "HIIT", type: "duration",
+                                        primaryMuscleGroup: .cardio, secondaryMuscleGroups: [], isCustom: false)
+        let workout = HevyWorkout(id: "w", startTime: "2026-09-19T09:30:00Z", exercises: [
+            HevyExercise(title: "Rowing Machine", exerciseTemplateID: "0222DB42",
+                         sets: [HevySet(type: .normal, distanceMeters: 1000, durationSeconds: 300)]),
+            HevyExercise(title: "HIIT", exerciseTemplateID: "023947AB",
+                         sets: [HevySet(type: .normal, durationSeconds: 600)]),
+        ])
+        let templates = ["0222DB42": rowing, "023947AB": hiit]
+        let today = WorkoutAdapter.adapt(workout: workout, templates: templates,
+                                         configuration: .init(bodyMassKilograms: 80), lifting: ScoringVersion.v6.lifting)
+        #expect(today.skipped.map(\.reason) == [IngestCopy.timedOrMeasuredNotScored.message,
+                                                IngestCopy.noMuscleGroupMapping.message])
+        let labelled = WorkoutAdapter.adapt(workout: workout, templates: templates,
+                                            configuration: .init(bodyMassKilograms: 80), lifting: ScoringVersion.v6.lifting,
+                                            activityExerciseIndices: [0, 1])
+        #expect(labelled.skipped.map(\.reason) == [IngestCopy.scoredAsSeparateActivity.message,
+                                                   IngestCopy.scoredAsSeparateActivity.message])
+        #expect(labelled.exercises == today.exercises)
+    }
 }

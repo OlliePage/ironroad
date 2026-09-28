@@ -331,19 +331,28 @@ public struct DerivedAwardEntry: Sendable, Equatable {
     public let scoringVersion: Int
     public let xpBySkill: [Skill: Double]
     public let source: String
+    /// Stage 4 addendum Task A3: a Hevy-founded activity takes its workout's
+    /// Energy tier and keeps it through links (owner decision 1); a
+    /// Health-founded activity, and every legacy Health-sourced derived
+    /// award, stays at the neutral `1`. `nil` means pending, exactly as a
+    /// workout's own `energyMultiplier` does: credited as zero, and no Move
+    /// Points, until the Hevy workout's Energy outcome turns terminal.
+    public let energyMultiplier: Double?
 
     public init(
         id: String,
         occurredAt: Date,
         scoringVersion: Int,
         xpBySkill: [Skill: Double],
-        source: String
+        source: String,
+        energyMultiplier: Double? = 1
     ) {
         self.id = id
         self.occurredAt = occurredAt
         self.scoringVersion = scoringVersion
         self.xpBySkill = xpBySkill
         self.source = source
+        self.energyMultiplier = energyMultiplier
     }
 }
 
@@ -612,18 +621,24 @@ private struct Fold {
         guard let version = versions[award.scoringVersion] else {
             throw Projection.Error.unsupportedScoringVersion(award.scoringVersion)
         }
+        if let multiplier = award.energyMultiplier {
+            guard multiplier.isFinite, multiplier >= 0 else { throw Projection.Error.invalidEntry }
+        }
+        let energy = award.energyMultiplier ?? 0
         for skill in award.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             advanceDecay(skill, upTo: award.occurredAt)
         }
         let graded = try WorkoutScoring.grade(baseXPBySkill: award.xpBySkill, version: version, totalsBefore: currentTotals())
         for skill in graded.progressionBeforeEnergy.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             credit(skill: skill, progressionBeforeEnergy: graded.progressionBeforeEnergy[skill],
-                   rawBonus: graded.rawMuscleMemoryBonus[skill] ?? 0, energy: 1,
+                   rawBonus: graded.rawMuscleMemoryBonus[skill] ?? 0, energy: energy,
                    workoutID: award.id, occurredAt: award.occurredAt, scoringVersion: version.id)
         }
         let base = award.xpBySkill.values.reduce(0, +)
         baseAwards.append(ProjectedBaseAward(workoutID: award.id, baseXPBeforeP: base, unmodifiedBaseXP: base))
-        movePointAwards.append(ProjectedMovePointAward(workoutID: award.id, movePoints: Journey.movePoints(baseSessionXP: base, multiplier: 1)))
+        if award.energyMultiplier != nil {
+            movePointAwards.append(ProjectedMovePointAward(workoutID: award.id, movePoints: Journey.movePoints(baseSessionXP: base, multiplier: energy)))
+        }
     }
 
     mutating func apply(grant: GrantedXPEntry) throws {

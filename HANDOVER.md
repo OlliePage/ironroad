@@ -1,5 +1,273 @@
 # Ironroad — handover
 
+**ACTIVITY SCORING, STAGE 4 — PRE-MERGE FIXES, 2026-09-28.** A re-review of
+the fixes below (verdict: safe to merge with the flag off after one more
+change) found the new `v60RebuildsProjectionRunWithoutBreakingForeignKeys`
+test could not fail on a Mac: a plain `DatabaseQueue` uses Apple's system
+SQLite, whose `legacy_alter_table` default doesn't rewrite a renamed table's
+foreign keys, so it passed against the *old, broken* rename-first v60 order
+too. Fixed by forcing `PRAGMA legacy_alter_table = OFF` in the test's own
+`Configuration.prepareDatabase`, reproducing production's Linux libsqlite3
+behaviour on every platform. Proved it: reverted v60 to the old order
+locally (never committed), reran — `SQLite error 19: FOREIGN KEY constraint
+violation - from correction_event(user_id, projection_run_id) to
+projection_run_v34(user_id, id)` — restored the fix, reran — passes. Also:
+`resolveActivity` and `linkRecord` lost their own `{ _, _, _ in nil }`
+body-mass-resolver default (the same blocker-2 trap, left open for the next
+caller even though every production caller already passed a real one); and
+the settlement sweep now orders its due list by `settle_after` (not
+`activity_id`), so an unrelated backlog can never starve a genuinely overdue
+activity out of the 500-row cap, and rethrows `CancellationError` instead of
+logging and continuing past a graceful shutdown mid-sweep.
+
+**ACTIVITY SCORING, STAGE 4 — INDEPENDENT REVIEW FIXES, 2026-09-28.** PR #187's
+independent review found 2 blockers and 6 should-fix issues; all fixed on this
+branch. **Blocker 1** (mattered even while the flag stays off): v60's
+`projection_run` rebuild renamed the *live* table before creating the
+replacement, and on SQLite 3.26+ with `legacy_alter_table=0` (production's
+Linux libsqlite3 — Apple's system SQLite defaults the other way, which is why
+the macOS suite never caught it) a rename under `PRAGMA foreign_keys = OFF`
+(this migration's own `.deferred`) rewrites every child table's
+`REFERENCES projection_run` clause to the renamed name; the following
+`DROP TABLE` then left `body_mass_reading` and `correction_event` referencing
+a table that no longer existed, so a real deploy's `foreign_key_check` would
+fail and crash-loop at boot. Fixed by creating the replacement table under its
+own name, copying, dropping the *old* table, then renaming the new one into
+place — v34's own order for the same kind of rebuild. Reproduced the failure
+and the fix directly against Python's non-Apple SQLite (3.53.4,
+`legacy_alter_table=0`); a new migration-ledger test
+(`v60RebuildsProjectionRunWithoutBreakingForeignKeys`) migrates a database
+with real rows in every affected table through v59–v61 and asserts no
+dangling foreign key and no leftover temporary table name.
+
+**Blocker 2** (mattered once the flag is on): `settleActivity`,
+`answerActivityQuestion` and both activity stores used `performReplay`'s
+default body-mass resolver (`{ _, _, _ in nil }`), but replay resolves body
+mass for *every* non-frozen workout ever scored, not only those after its own
+anchor — so any account with real lifting history threw `bodyMassRequired`
+the instant an activity settled or answered a question, and a Hevy commit
+that tried to settle one lost the *whole workout's* XP, lifting included. All
+four now require the caller's dated resolver explicitly (no default); new
+end-to-end tests in `ActivityIngestIntegrationTests.swift`, through the real
+`ScoringWorkoutProcessor`/`SQLiteHealthActivityStore`/`SQLiteActivityAnswerStore`/
+`SQLiteActivitySettlementStore` with genuine lifting history in the database
+and production's `immediateNeutral` Energy policy, cover the sweep settling,
+a Hevy commit settling an activity inline, a Health submission completing
+one, and a "Same activity?" answer.
+
+**Should-fix, all six:** the Roadwarden's proof now compares against the
+Health record's own `occurred_at` (not the activity's, which is the founding
+Hevy workout's and never moves) and accepts a `separated` record, matching
+what settlement itself pays; the Hevy commit's settlement now reads
+`ROADWARDEN_ENABLED` (`randomEventsEnabled`), not `LIFTING_VISITORS_ENABLED`,
+so the Roadwarden's arrival no longer depends on whichever source happened to
+arrive first; a Hevy-held activity's equipment-pilot win is now finalised
+into the bag directly (`finalizeEquipmentDiscoveries`) since it opens no
+outcome of its own to do that automatically; the settlement sweep now settles
+each due activity in its own transaction, logging and continuing past a
+single failure, capped at 500 activities per pass, instead of holding the
+whole backlog in one writer transaction; the v60 upgrade test above; and the
+"every Energy read site" agreement test now calls the real `legacyPeakXP`
+(extracted from `legacyDecayPlan`) instead of restating its SQL.
+
+**Minor findings:** fixed — a duplicate Health submission for a still-pending
+record now reports `baseXP: []` like its first response, instead of the
+target activity's real base XP; the ingest skip copy for an activity row no
+longer presumes "its own" before identity resolves it; the phone's
+`cyclingPower` HealthKit permission is now gated on
+`ScoringVersion.current.activity != nil`, so it is not asked while the
+feature is off; the heart-rate score's plausibility bound now uses the
+session's elapsed time (matching the phone's own segment-derived figure),
+not just active time; `ServerComposition.build` now fails fast at boot if
+`ScoringVersion.current.activity` is non-nil while `ACTIVITY_SCORING_ENABLED`
+is false (untestable directly today, since `ScoringVersion.current` is
+presently hardcoded to `.v5`, but inert and ready).
+
+**Before the flag goes on** (re-review of a6f363bb, 28 Sep 2026 — both are
+deliberately left for stage 5, since neither is reachable while
+`ACTIVITY_SCORING_ENABLED` defaults false and nothing else calls either
+path):
+- **Finding 5 residual:** a Hevy-held activity's equipment-pilot win is now
+  finalised into the bag (`finalizeEquipmentDiscoveries`), but the finaliser
+  skips `queueEquipmentDiscoveryPush` — the push notification
+  `SQLiteWorkoutOutcomeFinalizer.swift:315` sends for every other discovery.
+  The player would get the item with no notification telling them so.
+- **Finding 10:** a repeated Separate answer's `activityIDs` still differs in
+  shape from the first response (one id vs. two, contradicting
+  `ActivityAnswerReceiptPayload`'s own doc comment). Fixing it needs the
+  original pending activity id persisted somewhere retrievable after the
+  record moves to its own new activity — a schema question, not a one-line
+  fix.
+
+**ACTIVITY SCORING, STAGE 4 — 2026-09-27.** A Hevy row and a Health workout
+that are the same effort now settle as one activity, one award, whichever
+app's record arrives first. `ActivityMatching.decide`
+(`Sources/IronroadCore/ActivityMatching.swift`) is the pure D4 rule: same
+`ActivityType`, the Health window inside the enclosing Hevy window widened
+by a five-minute grace (owner decision, 27 Sep), and — when at least one of
+distance or active duration is present on both sides and every present
+figure agrees within 5 per cent — a *sure* link; otherwise, if timing and
+type still match, a *doubtful* one that asks "Same activity?" and pays
+nothing until answered. The richer record pays: power beats distance beats
+heart rate beats duration-only, ties going to Health (owner decision 5).
+`resolveActivity` and `linkRecord`
+(`Sources/IronroadPersistence/SQLiteActivityIdentity.swift`) found, link or
+hold a newcomer pending inside the ingest's own write transaction; a link
+re-prices the activity under its originally stamped rules version and
+writes an audited `activity_revision` row even when the figure does not
+change, so the receipt can name both sources. D5 holds: a revision moves
+XP only — Kinetics, drops, pets and the Energy debit, once forged, never
+move again (`reconcileKinetics` now skips every `activity-` id).
+
+Loot (owner decision 2) is the hard part that isn't Task 3/4: nothing is
+rolled at founding or at a link. Each activity **settles once**
+(`Sources/IronroadPersistence/SQLiteActivitySettlement.swift`,
+`settleActivity`/`settleDueActivities`) — when it holds a paying record
+from both sources with no record still pending, or six hours after it
+began [ASSUMPTION — owner question 10, the settlement window is not yet
+confirmed; the default lives as the one named constant
+`ActivitySettlement.windowSeconds`] — and its drops, pets, clue scroll,
+Kinetics forge and possible Roadwarden arrival are drawn from a stream
+seeded only by the sorted ids of its settled records, so two arrival
+orders that reach the same set produce byte-identical loot. Settlement
+never runs while its Hevy workout's Energy outcome is still pending. A
+Hevy-held activity opens no outcome of its own (owner decision 6; it will
+show inside its workout's entry from stage 5). "Same activity?" answers
+(`answerActivityQuestion`, same file) are final: *Same* links exactly as a
+sure match would and is idempotent; *Separate* founds the doubtful
+record's own activity (link state `separated`, which pays precisely as
+`founding`/`linked` do — settlement's own paying-state check had to learn
+this the hard way, see `docs/retros/`) and never settles either side
+immediately, since a split answer leaves both single-source.
+
+**ACTIVITY SCORING, STAGE 4 FINISHED — 2026-09-28.** The two items the first
+stage-4 pass flagged as not built are now wired: `POST
+/activities/questions/:recordID/answer` (`SQLiteActivityAnswerStore`,
+`ActivityAnswerStore` in `Sources/IronroadServer/Stores.swift`,
+`WebhookRouter.swift`) answers "Same activity?" behind
+`ACTIVITY_SCORING_ENABLED`, and `ActivitySettlementService`
+(`Sources/IronroadServer/ActivitySettlementService.swift`) sweeps due
+activities every `ACTIVITY_SETTLEMENT_INTERVAL_SECONDS` (default 300, 0
+disables), built only while `activityScoringEnabled` is also true. Both
+reuse the persistence layer (`answerActivityQuestion`,
+`settleDueActivities`) that was already complete and tested.
+
+Addendum Task A3 (owner decision 1) also landed: a Hevy-founded activity's
+`activity.energy_workout_id` names its founding workout, migration
+`v61-activity-energy` (renumbered from the addendum's own `v58`, since this
+branch's stage-4 migrations moved to `v59`/`v60` across two merges with
+master — see the migration's own comment). `DerivedAwardEntry` gained
+`energyMultiplier`, so `Projection.apply(derivedAward:)` credits a
+Hevy-founded activity at its workout's terminal Energy tier — nil (pending)
+credits zero and no Move Points, exactly as a pending workout does — and a
+Health-founded activity stays at the neutral 1. `kineticsEligibleXP` resolves
+the same indirection before forging.
+
+**Strategist follow-up, same day: every credited-XP read site now agrees.**
+Owner decision 1 binds every place that joins a workout's Energy outcome to
+its XP rows, not only `SQLiteSkillXPStore.totals`. The join condition is now
+one shared function, `activityAwareEnergyOutcomeJoinSQL(eventAlias:)`
+(`Sources/IronroadPersistence/SQLiteActivityAwards.swift`), used everywhere
+such a join exists, so the sites cannot drift back apart. Audited every
+`recovery_energy_xp_outcome` reference in `Sources/IronroadPersistence`:
+- **Fixed** (previously read a Hevy-founded activity as the neutral
+  multiplier regardless of its workout's real tier): `SQLiteStores.swift`
+  `readTotals` (`SQLiteSkillXPStore.totals`, two joins); `SQLiteSkillLedgerStore.swift`
+  `readAwards` (the skill ledger detail — a pending activity's row was
+  wrongly showing as credited, since no direct match reads as "not pending");
+  `SQLiteSkillDecayStore.swift`'s legacy pre-projection evaluator
+  (`legacyDecayPlan`'s peak-XP query — the path an account with no
+  `workout_scoring_input`/`derived_award` row still takes); `SQLiteDecayDigestStore.swift`'s
+  matching legacy fallback (`readLegacyDigestTotals`, two joins);
+  `SQLiteWorkoutHistoryStore.swift` `readWorkoutAttributions` (a workout
+  list/detail item's own attribution); `SQLiteJourneyStore.swift` `readAwards`
+  (Move Points — a Hevy-founded activity previously earned none at all,
+  resolved or not, since its own id never matched a workout debit or the
+  legacy `derived_award` table either).
+- **Already correct, no change**: the modern Projection-replay path for
+  decay and the digest (`evaluateProjectedDecay`/`readProjectionStream`,
+  used whenever any workout or derived award has ever been recorded) —
+  already went through `apply(derivedAward:)`'s own `energyMultiplier`.
+- **Not applicable** (verified, no code change needed): the equipment
+  drop/discard/list gates, the session-drop open/list gates and the skill
+  pet ownership gate (`SQLiteEquipmentStore.swift`,
+  `SQLiteSessionDropStore.swift`, `SQLiteSkillPetStore.swift`) — each only
+  checks a binary "pending or not" status on rows that `settleActivity`
+  itself never writes until the activity's Energy is already resolved, so
+  the join's absence of a match was always going to read as "terminal"
+  correctly; the skill pet peak-XP curve (`earnedXPEventSumFromSQL`) — never
+  Energy-adjusted for any workout, activities included, by pre-existing
+  design; every read in `SQLiteRecoveryEnergyXPStore.swift` and the
+  `SQLiteWorkoutOutcomeFinalizer.swift`/`SQLiteRecoveryEnergyWorkoutDebitStore.swift`
+  writes — these operate on a real Hevy workout's own id only, never an
+  activity's; `SQLiteWorkoutHistoryStore.swift`'s set-level attribution
+  (`readExercises`) and `SQLiteMonitoringStore.swift`'s pending-outcome
+  count — no `workout_set_xp` row or credited-total concept involved.
+  Task A4 (the workout list's own cross-workout total addition) has not
+  been built on this branch at all, so there is no live "workout list
+  total" computation yet to agree or disagree.
+- Deliberately unchanged: Health-founded activities and legacy derived
+  awards still contribute nothing to Move Points (`SQLiteJourneyStore`'s own
+  `derived_award` special-case only recognises the real table, which
+  activities were never written into) — that is today's existing
+  behaviour for anything with no Energy debit, not something owner decision
+  1 speaks to, and this pass did not extend it.
+
+Pinned by `everyEnergyReadSiteCreditsTheSameFigureForAHevyFoundedActivity`
+(`Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift`): seeds a
+Hevy-founded activity resolved at 3/4 alongside one still pending, and
+asserts `SQLiteSkillXPStore.totals`, the skill ledger, Atrophy's legacy
+evaluator and the decay digest's snapshot all credit the identical figure —
+the resolved activity's share, nothing from the pending one.
+
+Also finished: `roadwardenArrivesAtSettlementWhicheverOrder`
+(`Tests/IronroadPersistenceTests/ActivitySettlementTests.swift`), moved from
+stage 3 as the stage-4 plan named it. Writing it surfaced a real bug in
+`settleActivity`: the Roadwarden's proof id was built from the paying Health
+record's own `recordID` (e.g. `"derived-health-a"`) rather than its
+`sourceWorkoutID` — the Health workout's own UUID the phone's
+`RandomEventHealthProof` already sends (`"derived-<uuid>"`, stage 3 Task 4).
+Fixed in `SQLiteActivitySettlement.swift`.
+
+Still switched off exactly as stages 2–3 left it: `ScoringVersion.current`
+stays `.v5`, `ACTIVITY_SCORING_ENABLED` still defaults false, the settlement
+sweep and the answer route are both gated behind it too, and v1–v5 replay is
+unchanged (existing golden tests still pass byte-identical).
+Plan: `docs/superpowers/plans/2026-09-27-activity-stage4-activity-identity.md`,
+addendum: `docs/superpowers/plans/2026-09-27-activity-owner-decisions-addendum.md`.
+
+**ACTIVITY SCORING, STAGE 3 — 2026-09-27.** `POST /activities/health`
+scores a Health workout summary (D6: type, start, end, active duration,
+distance, average power, the phone's own scoring method, the Health workout
+UUID and a source revision, plus one heart-rate-derived figure — never a
+heart-rate series — only for the heart-rate method) with the same
+`ActivityScoring.score` a Hevy row uses, founding an activity award. It
+rolls no one-off reward at founding (drops, pets, clue scrolls, Kinetics,
+the equipment pilot roll, the Roadwarden's arrival, the workout outcome):
+stage 4's settlement rolls those once, from order-free inputs, so the loot
+is the same whichever app's record arrives first (owner decision 2, 27 Sep
+2026). Two independent switches keep it off: the server answers 503 unless
+`ACTIVITY_SCORING_ENABLED` is true (default false), and the phone only ever
+calls the route when `ScoringVersion.current.activity != nil` — still v5,
+so both switches are off in production today. Stage 4 must land before
+stage 5 turns either one on. Plan:
+`docs/superpowers/plans/2026-09-27-activity-stage3-health-workouts.md`.
+
+**ACTIVITY SCORING, STAGE 2 — 2026-09-27.** Hevy cardio exercises (rowing,
+running, walking, hiking, swimming, cycling, elliptical, stairs, HIIT, skipping,
+yoga, Pilates, plus 14 previously-unmapped templates now scored as general
+cardio per the owner's 27 Sep answer; table in
+`Sources/HevyKit/HevyActivityAdapter.swift`) found their own activity award
+inside the Hevy score commit, but only under a scoring version with activity
+rules. `ScoringVersion.current` is still v5, so live ingest is unchanged.
+Replay grades stored base XP and never re-scores evidence. One owner
+question (Energy tier multiplier for a Hevy-founded activity) is flagged
+open rather than implemented — see the plan's owner-answers note and this
+session's report; it needs a cross-cutting change to eight persistence
+files that currently key Energy's read-time projection off a workout's own
+id, not an activity's founding-record id.
+Plan: `docs/superpowers/plans/2026-09-27-activity-stage2-hevy-rows.md`.
+
 **ARMOURY GALLERY — 2026-09-24.** Thirty outfit illustrations now match the
 simplified pilot and are published in the phone gallery, with originals and
 small-size comparisons. They remain candidates; no new runtime items were

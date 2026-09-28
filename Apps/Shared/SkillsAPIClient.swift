@@ -486,6 +486,27 @@ struct SkillsAPIClient: Sendable {
         return try await sendAPI(request, as: DerivedAwardReceiptPayload.self)
     }
 
+    /// `POST /activities/health` (stage 3): the D6 summary the phone scored
+    /// locally, sent with the exact bytes queued. Byte-identical on retry,
+    /// exactly as `submitDerivedAward` above; a 404 or 503 (the server is
+    /// older, or `ACTIVITY_SCORING_ENABLED` is off) both fall to
+    /// `.server(status:)`, which the store keeps queued rather than drops.
+    func submitHealthActivity(body: Data) async throws -> HealthActivityReceiptPayload {
+        guard let appWriteKey,
+              !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw SkillsAPIError.writeNotConfigured }
+        var request = URLRequest(
+            url: baseURL.appendingPathComponent("activities").appendingPathComponent("health")
+        )
+        request.httpMethod = "POST"
+        request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 15
+        request.httpBody = body
+        return try await sendAPI(request, as: HealthActivityReceiptPayload.self)
+    }
+
     private func get<Value: Decodable & Sendable>(
         _ url: URL,
         as type: Value.Type

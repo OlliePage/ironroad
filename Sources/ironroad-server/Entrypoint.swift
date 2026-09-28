@@ -179,6 +179,8 @@ struct Entrypoint {
             journeyNodeRules: configuration.journeyNodeRules,
             clueScrollRules: clueScrollRules,
             monitoringThresholds: monitoringThresholds,
+            activityScoringEnabled: configuration.activityScoringEnabled,
+            activitySettlementInterval: .seconds(configuration.activitySettlementIntervalSeconds),
             liftHistoryImportEnabled: configuration.liftHistoryImportEnabled
         )
 

@@ -23,6 +23,7 @@ public enum IngestCopy: String, Sendable, Equatable, CaseIterable {
     case customExerciseNotScored
     case customTemplateFlagMissing
     case timedOrMeasuredNotScored
+    case scoredAsSeparateActivity
     case unrecognisedExerciseType
     case noMuscleGroupMapping
     case missingOrInvalidRepetitions
@@ -49,6 +50,19 @@ public enum IngestCopy: String, Sendable, Equatable, CaseIterable {
             return "The template did not say whether it is custom, so it was not scored."
         case .timedOrMeasuredNotScored:
             return "Timed or measured work is not scored as lifting."
+        case .scoredAsSeparateActivity:
+            // Review finding 12 (PR #187, 28 Sep 2026): this label is chosen
+            // before identity resolution ever runs (`activityIndices` in
+            // `ScoringWorkoutProcessor.swift`, from every adapted row a
+            // fresh ingest might found, or from `activity_record` regardless
+            // of link state on a reingest), so a row that ends up doubtful
+            // ("Same activity?", paid nothing) also carries this label. "its
+            // own" presumed a decision that had not been made; the deeper
+            // fix — the label reflecting the row's actual resolved link
+            // state — needs the adapter to see identity's outcome, which it
+            // runs well before, and is left for the workout list's own
+            // cross-reference (addendum Task A4, not built on this branch).
+            return "Scored as an activity; its entry in the Adventure Log shows how."
         case .unrecognisedExerciseType:
             return Self.unrecognisedExerciseTypeMessage(raw: "unknown")
         case .noMuscleGroupMapping:

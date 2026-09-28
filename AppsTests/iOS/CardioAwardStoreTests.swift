@@ -91,6 +91,35 @@ private final class SubmissionLog: @unchecked Sendable {
     }
 }
 
+/// Stage 3's counterpart to `SubmissionLog`, for `/activities/health`.
+private final class ActivitySubmissionLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storedBodies: [Data] = []
+    private var storedFailure: SkillsAPIError?
+
+    var bodies: [Data] {
+        lock.lock(); defer { lock.unlock() }
+        return storedBodies
+    }
+
+    func fail(with error: SkillsAPIError?) {
+        lock.lock(); defer { lock.unlock() }
+        storedFailure = error
+    }
+
+    func submit(_ body: Data) throws -> HealthActivityReceiptPayload {
+        lock.lock(); defer { lock.unlock() }
+        storedBodies.append(body)
+        if let failure = storedFailure { throw failure }
+        let request = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
+        return HealthActivityReceiptPayload(
+            submissionID: request.submissionID, activityID: "activity-" + request.submissionID,
+            linkState: .founding, method: request.method,
+            explanation: ActivityScoreCopy.scoredFromDistance.message, baseXP: [], duplicate: false
+        )
+    }
+}
+
 /// A wall clock the test moves.
 private final class Clock: @unchecked Sendable {
     private let lock = NSLock()
@@ -134,22 +163,71 @@ private func ride(
     )
 }
 
+/// A running workout, with the D6 fields the activity path reads.
+private func run(
+    id: String = workoutID,
+    endingAt end: Date,
+    minutes: Double = 20,
+    distanceMetres: Double? = 4_000,
+    beatsPerMinute: Double? = nil,
+    // The legacy path scores from heart rate or kilocalories, never
+    // distance; kept non-nil by default so `run()` still has legacy
+    // evidence when the activity path is off (`currentVersionNever
+    // UsesTheActivityRoute`), exactly as `ride()`'s own default does.
+    kilocalories: Double? = 150
+) -> RecordedCardioWorkout {
+    let start = end.addingTimeInterval(-minutes * 60)
+    let samples = beatsPerMinute.map { bpm in
+        stride(from: 0.0, to: minutes * 60, by: 5).map {
+            HeartRateSample(at: start.addingTimeInterval($0), beatsPerMinute: bpm)
+        }
+    } ?? []
+    return RecordedCardioWorkout(
+        id: id, activity: .running, start: start, end: end,
+        heartRateSamples: samples, activeEnergyKilocalories: kilocalories,
+        distanceMetres: distanceMetres, activityType: .running, activeSeconds: minutes * 60
+    )
+}
+
+/// A tennis workout: heart rate only, no distance — the legacy
+/// `CardioActivity` table already folds it into `.mixedCardio`, but the D6
+/// `activityType` keeps it as its own `ActivityType.tennis`.
+private func tennisMatch(
+    id: String = workoutID,
+    endingAt end: Date,
+    minutes: Double = 60,
+    beatsPerMinute: Double = 150
+) -> RecordedCardioWorkout {
+    let start = end.addingTimeInterval(-minutes * 60)
+    let samples = stride(from: 0.0, to: minutes * 60, by: 5).map {
+        HeartRateSample(at: start.addingTimeInterval($0), beatsPerMinute: beatsPerMinute)
+    }
+    return RecordedCardioWorkout(
+        id: id, activity: .mixedCardio, start: start, end: end,
+        heartRateSamples: samples, activeEnergyKilocalories: nil,
+        distanceMetres: nil, activityType: .tennis, activeSeconds: minutes * 60
+    )
+}
+
 @MainActor
 private struct Harness {
     let directory: URL
     let health: FakeCardioHealth
     let submissions: SubmissionLog
+    let activitySubmissions: ActivitySubmissionLog
     let clock: Clock
     let store: CardioAwardStore
 
-    init(constants: CardioAwardStore.Constants = .default) {
+    init(constants: CardioAwardStore.Constants = .default, version: ScoringVersion = .current) {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let health = FakeCardioHealth()
         let submissions = SubmissionLog()
+        let activitySubmissions = ActivitySubmissionLog()
         let clock = Clock(Date(timeIntervalSince1970: 1_789_403_760)) // 2026-09-14T16:36:00Z
         self.directory = directory
         self.health = health
         self.submissions = submissions
+        self.activitySubmissions = activitySubmissions
         self.clock = clock
         store = CardioAwardStore(
             settings: configuredSettings(),
@@ -157,8 +235,10 @@ private struct Harness {
             healthKit: health,
             readBodyMass: { _, _ in 80 },
             submitAward: { _, _, _, body in try submissions.submit(body) },
+            submitHealthActivity: { _, _, _, body in try activitySubmissions.submit(body) },
             now: { clock.now },
-            constants: constants
+            constants: constants,
+            version: version
         )
     }
 
@@ -464,6 +544,122 @@ struct CardioAwardStoreTests {
         #expect(harness.store.recordedAwardCount == 1)
         #expect(harness.store.lastRecordedAward != nil)
     }
+
+    // MARK: - Stage 3: the D6 activity path
+
+    @Test("With the current version, a new run queues a legacy award and nothing in the activity outbox")
+    func currentVersionNeverUsesTheActivityRoute() async throws {
+        #expect(ScoringVersion.current.activity == nil)
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.queued = [run(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.submissions.bodies.count == 1)
+        #expect(harness.activitySubmissions.bodies.isEmpty)
+        let request = try APIJSONCoding.decode(DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.first))
+        #expect(request.awardID == "derived-" + workoutID)
+    }
+
+    @Test("With an activity-capable version, a run with distance queues only the D6 summary")
+    func activityVersionQueuesTheD6SummaryOnly() async throws {
+        let harness = Harness(version: .v6)
+        defer { harness.tearDown() }
+        harness.health.queued = [run(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.submissions.bodies.isEmpty)
+        #expect(harness.activitySubmissions.bodies.count == 1)
+        let body = try #require(harness.activitySubmissions.bodies.first)
+        let object = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(Set(object.keys).isSubset(of: Set(HealthActivities.keys)))
+        let submission = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
+        #expect(submission.method == .performanceDistance)
+        #expect(submission.heartRateBaseXP == nil)
+        #expect(submission.submissionID == "health-" + workoutID)
+        #expect(harness.store.recordedAwardCount == 0)
+        #expect(harness.store.awardRevision == 1)
+    }
+
+    @Test("A heart-rate figure travels only for the heart-rate method")
+    func heartRateFigureTravelsOnlyForHeartRateMethod() async throws {
+        let harness = Harness(version: .v6)
+        defer { harness.tearDown() }
+        harness.health.queued = [tennisMatch(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        let body = try #require(harness.activitySubmissions.bodies.first)
+        let submission = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
+        #expect(submission.method == .heartRateFallback)
+        #expect(submission.heartRateBaseXP != nil)
+        let text = String(decoding: body, as: UTF8.self).lowercased()
+        #expect(!text.contains("sample") && !text.contains("segment"))
+    }
+
+    @Test("A route that answers 404 then 503 keeps the submission queued, byte for byte")
+    func unavailableRouteKeepsTheSubmissionQueued() async throws {
+        let harness = Harness(version: .v6)
+        defer { harness.tearDown() }
+        harness.health.queued = [run(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        harness.activitySubmissions.fail(with: .server(status: 404))
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.activitySubmissions.bodies.count == 1)
+        #expect(harness.store.pendingWorkoutCount == 1)
+
+        harness.activitySubmissions.fail(with: .server(status: 503))
+        await harness.store.refresh()
+        let bodies = harness.activitySubmissions.bodies
+        #expect(bodies.count == 2)
+        #expect(bodies[0] == bodies[1])
+        #expect(harness.store.pendingWorkoutCount == 1)
+
+        harness.activitySubmissions.fail(with: nil)
+        await harness.store.refresh()
+        #expect(harness.activitySubmissions.bodies.count == 3)
+        #expect(harness.store.pendingWorkoutCount == 0)
+    }
+
+    @Test("A queued legacy award still sends identical bytes after the phone upgrades to an activity-capable version")
+    func queuedLegacyAwardStillSendsIdenticalBytesAfterUpgrade() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let settings = configuredSettings()
+        let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        let legacyAward = try CardioWorkoutScoring.award(
+            for: ride(endingAt: Date(timeIntervalSince1970: 1_789_403_760).addingTimeInterval(-600)),
+            bodyMassKilograms: 80, maximumHeartRate: 190
+        )
+        var document = CardioAwardLocalDocument(activationAt: Date(timeIntervalSince1970: 1_789_000_000))
+        document.enabled = true
+        document.outboxByAwardID[legacyAward.awardID] = try CardioAwardOutboxRequest(request: legacyAward)
+        document.workoutsByID[workoutID] = CardioAwardWorkoutRecord(
+            state: .queued, activity: .cycling, start: legacyAward.occurredAt.addingTimeInterval(-1_800),
+            end: legacyAward.occurredAt, awardID: legacyAward.awardID, skill: legacyAward.skill,
+            xp: legacyAward.xp, note: nil, updatedAt: legacyAward.occurredAt
+        )
+        // Written before this stage: no `activityOutboxBySubmissionID` key at all.
+        let encoded = try JSONEncoder().encode(document)
+        var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object.removeValue(forKey: "activityOutboxBySubmissionID")
+        let withoutActivityOutbox = try JSONSerialization.data(withJSONObject: object)
+        let decoded = try JSONDecoder().decode(CardioAwardLocalDocument.self, from: withoutActivityOutbox)
+        #expect(decoded.activityOutboxBySubmissionID.isEmpty)
+        try await CardioAwardPersistence(rootOverride: directory).save(decoded, scope: scope)
+
+        let harness = Harness(version: .v6)
+        defer { harness.tearDown() }
+        let store = CardioAwardStore(
+            settings: settings, persistence: CardioAwardPersistence(rootOverride: directory),
+            healthKit: harness.health, readBodyMass: { _, _ in 80 },
+            submitAward: { _, _, _, body in try harness.submissions.submit(body) },
+            submitHealthActivity: { _, _, _, body in try harness.activitySubmissions.submit(body) },
+            now: { harness.clock.now }, version: .v6
+        )
+        await store.start()
+        #expect(harness.submissions.bodies.count == 1)
+        #expect(harness.submissions.bodies.first == document.outboxByAwardID[legacyAward.awardID]?.body)
+    }
 }
 
 @Suite("HealthKit workout client")
@@ -490,6 +686,27 @@ struct HealthKitWorkoutClientTests {
         #expect(HealthKitWorkoutClient.activity(for: .flexibility) == nil)
         #expect(HealthKitWorkoutClient.activity(for: .cooldown) == nil)
         #expect(HealthKitWorkoutClient.activity(for: .mindAndBody) == nil)
+    }
+
+    @Test("The D6 activity-type table covers every ActivityType, and maps four unscored HK types to nil")
+    func activityTypeTableCoversTheRegistry() {
+        let mapped: [HKWorkoutActivityType: ActivityType] = [
+            .walking: .walking, .hiking: .hiking, .running: .running, .trackAndField: .running,
+            .cycling: .cycling, .handCycling: .cycling, .swimming: .swimming, .waterFitness: .swimming,
+            .rowing: .rowing, .elliptical: .elliptical, .stairClimbing: .stairClimbing,
+            .highIntensityIntervalTraining: .intervals, .crossTraining: .crossTraining,
+            .mixedCardio: .mixedCardio, .jumpRope: .jumpRope, .tennis: .tennis, .badminton: .badminton,
+            .golf: .golf, .yoga: .yoga, .pilates: .pilates,
+        ]
+        for (hkType, expected) in mapped {
+            #expect(HealthKitWorkoutClient.activityType(for: hkType) == expected, "\(hkType)")
+        }
+        #expect(Set(mapped.values) == Set(ActivityType.allCases))
+        // Yoga and Pilates are scored (above); these four remain unscored.
+        #expect(HealthKitWorkoutClient.activityType(for: .flexibility) == nil)
+        #expect(HealthKitWorkoutClient.activityType(for: .mindAndBody) == nil)
+        #expect(HealthKitWorkoutClient.activityType(for: .cooldown) == nil)
+        #expect(HealthKitWorkoutClient.activityType(for: .traditionalStrengthTraining) == nil)
     }
 
     @Test("Every heart-rate query in the app lives in the workout client, bounded by a workout")

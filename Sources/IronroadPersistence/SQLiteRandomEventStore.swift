@@ -114,16 +114,50 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                   event.visitorID == .roadwarden, event.params.skill == .endurance,
                   [.distanceOuting, .pacedDistance].contains(event.templateID)
             else { throw RandomEventStoreError.invalidEvidence }
-            guard let proof = try Row.fetchOne(db, sql: """
+            // A legacy Health award proves completion first, exactly as
+            // before; stage 3, Task 4 adds a second, independent proof so a
+            // Health *activity* (no `derived_award` row at all) can complete
+            // the same visit, using the `derived-<uuid>` id the phone's
+            // `RandomEventHealthProof` already sends today.
+            let legacyProof = try Row.fetchOne(db, sql: """
                 SELECT source, skill, occurred_at FROM derived_award
                 WHERE user_id = ? AND award_id = ? AND xp > 0
                   AND NOT EXISTS(SELECT 1 FROM workout_log w WHERE w.user_id = derived_award.user_id
                       AND w.workout_id = derived_award.award_id AND w.deleted_at IS NOT NULL)
-                """, arguments: [user.rawValue, request.awardID]),
-                  (proof["source"] as String) == "healthkit.workout.endurance",
-                  (proof["skill"] as String) == Skill.endurance.rawValue,
-                  abs((proof["occurred_at"] as Double) - request.endedAt.timeIntervalSince1970) < 0.001
-            else { throw RandomEventStoreError.invalidEvidence }
+                """, arguments: [user.rawValue, request.awardID])
+            let legacyProofSatisfies = legacyProof.map {
+                ($0["source"] as String) == "healthkit.workout.endurance"
+                    && ($0["skill"] as String) == Skill.endurance.rawValue
+                    && abs(($0["occurred_at"] as Double) - request.endedAt.timeIntervalSince1970) < 0.001
+            } ?? false
+            if !legacyProofSatisfies {
+                // `DerivedAwards.isDerivedAwardID` above already required the
+                // `derived-` prefix.
+                let recordID = ActivityAwards.healthRecordID(
+                    workoutUUID: String(request.awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count)))
+                // Review finding 3 (PR #187, 28 Sep 2026): compare against
+                // the Health record's own occurred_at (`r`), not the
+                // activity's (`a`). For a Hevy-founded activity the two
+                // differ -- `a.occurred_at` is the founding Hevy workout's
+                // end and never moves (D5) -- so matching on it made the
+                // phone's own proof (which sends the Health workout's own
+                // end, `PhoneRandomEventStore.swift`) fail for exactly the
+                // activities this feature exists to complete. `separated`
+                // joins `founding`/`linked`: settlement's own `pays()` (see
+                // `SQLiteActivitySettlement.swift`) arrives the Roadwarden
+                // for a separated record's own activity too, so completion
+                // must accept it on the same terms.
+                guard let activityProof = try Row.fetchOne(db, sql: """
+                    SELECT r.occurred_at, s.base_xp
+                    FROM activity_record r
+                    JOIN activity a ON a.user_id = r.user_id AND a.activity_id = r.activity_id
+                    JOIN activity_award_skill s ON s.user_id = a.user_id AND s.activity_id = a.activity_id AND s.skill = ?
+                    WHERE r.user_id = ? AND r.record_id = ? AND r.link_state IN ('founding', 'linked', 'separated')
+                    """, arguments: [Skill.endurance.rawValue, user.rawValue, recordID]),
+                      (activityProof["base_xp"] as Double) > 0,
+                      abs((activityProof["occurred_at"] as Double) - request.endedAt.timeIntervalSince1970) < 0.001
+                else { throw RandomEventStoreError.invalidEvidence }
+            }
             // The judgement happened within the visit. A delayed, unchanged offline
             // submission may finish afterwards; it never changes that original window.
             // Another expired visit can complete late after this reward was frozen.
@@ -182,22 +216,38 @@ private func readRandomEvent(_ row: Row, in db: Database, for user: UserID) thro
         reward: rewards, rewardWorkoutID: row["completed_ref"])
 }
 
-/// Runs only inside the successful derived-award transaction, after projection.
-/// A narrow context offers only Roadwarden while retaining the shared arrival,
-/// cadence, target, stretch and reward rules. No other visitor is activated.
+/// Runs only inside the successful derived-award transaction, after
+/// projection. A thin wrapper over `issueRoadwardenAfterHealthSession`
+/// (stage 3, Task 4), kept so every existing call site and test still reads
+/// the legacy request's own fields: a legacy Health award arrives here only
+/// when it is an Endurance award from the endurance-workout source.
 func issueRoadwardenAfterDerivedAward(_ request: DerivedAwardRequest, receivedAt: Date,
                                      rules: RandomEventRules, in db: Database, for user: UserID) throws {
     try rules.validate()
-    guard request.skill == .endurance, request.source == "healthkit.workout.endurance", request.xp > 0,
+    guard request.skill == .endurance, request.source == "healthkit.workout.endurance" else { return }
+    try issueRoadwardenAfterHealthSession(proofID: request.awardID, enduranceBaseXP: request.xp,
+                                          occurredAt: request.occurredAt, receivedAt: receivedAt,
+                                          rules: rules, in: db, for: user)
+}
+
+/// A narrow context offers only Roadwarden while retaining the shared
+/// arrival, cadence, target, stretch and reward rules. No other visitor is
+/// activated. Generalised (stage 3, Task 4) so both the legacy derived-award
+/// path and stage 4's activity settlement can trigger an arrival from the
+/// same rules, keyed to whichever session's id is the arrival's `sourceRef`.
+func issueRoadwardenAfterHealthSession(proofID: String, enduranceBaseXP: Double, occurredAt: Date, receivedAt: Date,
+                                       rules: RandomEventRules, in db: Database, for user: UserID) throws {
+    try rules.validate()
+    guard enduranceBaseXP > 0,
           let enabledAt = try randomEventCapability(in: db, for: user),
-          request.occurredAt.timeIntervalSince1970 >= enabledAt,
-          request.occurredAt >= receivedAt.addingTimeInterval(-rules.historyDays * RandomEventRules.secondsPerDay)
+          occurredAt.timeIntervalSince1970 >= enabledAt,
+          occurredAt >= receivedAt.addingTimeInterval(-rules.historyDays * RandomEventRules.secondsPerDay)
     else { return }
     let rows = try Row.fetchAll(db, sql: "SELECT * FROM random_event WHERE user_id = ? ORDER BY arrived_at DESC",
         arguments: [user.rawValue])
     let events = try rows.map { try readRandomEvent($0, in: db, for: user) }
     let liveCount = events.filter { $0.completedAt == nil && ($0.departsAt.map { receivedAt < $0 } ?? true) }.count
-    var stream = RandomEventGenerator.stream(seed: FNV1a64.hash(user.rawValue.utf8), sourceRef: request.awardID)
+    var stream = RandomEventGenerator.stream(seed: FNV1a64.hash(user.rawValue.utf8), sourceRef: proofID)
     guard RandomEventGenerator.arrives(stream: &stream, liveEventCount: liveCount,
         lastArrivalAt: events.first?.arrivedAt, now: receivedAt, rules: rules) else { return }
     let totals = try readTotals(in: db, for: user)
@@ -207,7 +257,7 @@ func issueRoadwardenAfterDerivedAward(_ request: DerivedAwardRequest, receivedAt
         trainedSkills: [.endurance], ownedCosmetics: owned ? [cosmetic] : [], availablePaths: [.deviceHealth])
     guard let generated = RandomEventGenerator.generate(stream: &stream, context: context, rules: rules),
           generated.visitorID == .roadwarden else { return }
-    _ = try insertRandomEvent(generated, sourceRef: request.awardID, at: receivedAt, cosmeticOwned: owned,
+    _ = try insertRandomEvent(generated, sourceRef: proofID, at: receivedAt, cosmeticOwned: owned,
                               rules: rules, in: db, for: user)
 }
 
