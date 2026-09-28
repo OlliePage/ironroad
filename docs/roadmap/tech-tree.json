@@ -7404,7 +7404,7 @@
       "id": "it-diaries-live",
       "area": "items",
       "title": "Diaries switched on",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "DIARIES_ENABLED on the live server, so tasks tick from real Hevy and Apple Health activity; proven when a real walk or run ticks a task on the phone.",
       "depends": [
@@ -7413,8 +7413,7 @@
       "evidence": [
         "fly.toml"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/diaries-switch-on"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
