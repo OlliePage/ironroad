@@ -7817,17 +7817,18 @@
       "id": "sh-lift-row-tap",
       "area": "shell",
       "title": "Whole lift row opens the lift",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "In a skill's lifts list and the Log tab's Lifts list, a tap anywhere on a row, including the empty space between the name and the count, opens that lift's page.",
       "depends": [
         "sh-lift-history"
       ],
       "evidence": [
-        "Apps/iOS/PhoneSkillLiftsSection.swift"
+        "Apps/iOS/PhoneSkillLiftsSection.swift",
+        "iPhone build 3296 installed 2026-09-28",
+        "teardown 2026-09-28: freed 2.3 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/lift-row-tap-area"
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-3",
