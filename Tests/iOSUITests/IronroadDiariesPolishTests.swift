@@ -72,6 +72,39 @@ final class IronroadDiariesPolishTests: XCTestCase {
         XCTAssertTrue(mark.waitForExistence(timeout: 10), "a lift that advances an open diary task should be marked")
     }
 
+    func testLiftBackReturnsToParentListAfterOneTap() {
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-diaries-review-lifts"]
+        app.launch()
+
+        let search = app.textFields["phone.log.lifts.search.field"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        let rows = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@", "phone.log.lifts.lift."))
+        XCTAssertGreaterThan(rows.count, 2, "Multiple sibling links must be present to catch stacked pushes")
+        app.buttons["phone.log.lifts.lift.squat"].tap()
+
+        let back = app.buttons["phone.panel.back"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lift.squat.record"].exists,
+                      "Only the tapped lift should open")
+        back.tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "One Back must return to the parent list, not a sibling lift")
+        XCTAssertTrue(search.isHittable)
+        XCTAssertFalse(back.exists)
+
+        // Opening a different lift must not retain the previous selection.
+        search.tap()
+        search.typeText("Bench")
+        app.buttons["phone.log.lifts.lift.bench-press"].tap()
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lift.bench press.record"].exists)
+        back.tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertEqual(search.value as? String, "Bench", "Back must preserve the parent search")
+        XCTAssertFalse(back.exists)
+    }
+
     /// Tapping through to a marked lift's record page shows "Counts
     /// towards": the diary, tier and task text it would advance. Bench
     /// Press: still open threshold tasks at higher tiers advance it

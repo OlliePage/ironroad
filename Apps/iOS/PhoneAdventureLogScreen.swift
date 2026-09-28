@@ -25,6 +25,7 @@ struct PhoneAdventureLogScreen: View {
     @State private var isMounted = false
     @State private var managedRefreshTask: Task<Void, Never>?
     @State private var logTab: PhoneLogTab = .workouts
+    @State private var selectedLift: LiftRecordPayload?
 
     init(
         settings: ConnectionSettings,
@@ -86,7 +87,8 @@ struct PhoneAdventureLogScreen: View {
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
                     case .lifts:
-                        PhoneLogLiftsSection(model: logLiftsViewModel, diaries: diaries)
+                        PhoneLogLiftsSection(model: logLiftsViewModel,
+                                             openLift: { selectedLift = $0 }, diaries: diaries)
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
@@ -111,6 +113,16 @@ struct PhoneAdventureLogScreen: View {
             }
             .tint(IronroadStyle.figure)
             .containerBackground(.clear, for: .navigation)
+            // One destination, outside the lazy List and its lift-row buttons.
+            .navigationDestination(isPresented: Binding(
+                get: { selectedLift != nil },
+                set: { if !$0 { selectedLift = nil } }
+            )) {
+                if let selectedLift {
+                    PhoneLiftRecordScreen(record: selectedLift, skill: selectedLift.skill, diaries: diaries)
+                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                }
+            }
         }
         .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
@@ -132,6 +144,7 @@ struct PhoneAdventureLogScreen: View {
             stopManagedRefresh()
         }
         .onChange(of: settings.configurationVersion) { _, _ in
+            selectedLift = nil
             guard managesLifecycle else { return }
             _ = beginRefresh()
             if logLiftsViewModel.hasLoadedOnce {
