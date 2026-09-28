@@ -69,13 +69,17 @@ public enum DiarySamples {
     }
 
     /// Every sample title's library entry, deduplicated by id, plus one
-    /// deliberately **untrained** barbell variant the review Lifts list and
-    /// lift record screens need to show a diary mark and a "Counts towards"
-    /// list with no simulator interaction (it-diaries-polish): the sample
-    /// only ever trains "Shoulder Press (Dumbbell)" (sample-4), never a
-    /// barbell shoulder press, so a still-open "ten different barbell
-    /// lifts" task can still advance through this untrained variant of the
-    /// same "Shoulder Press" lift row.
+    /// deliberately **untrained** variant the review Lifts list and lift
+    /// record screens need to show a diary mark and a "Counts towards" list
+    /// with no simulator interaction (it-diaries-polish): the sample trains
+    /// "Bulgarian Split Squat (Dumbbell)" (sample-2), one of only two lifts
+    /// that currently count towards the still-open "four different
+    /// single-arm or single-leg lifts" task (`dumbbell.medium.four-one-side`,
+    /// movement `unilateral`, count 4) — never a barbell split squat. This
+    /// untrained "Bulgarian Split Squat (Barbell)" shares that trained
+    /// lift's row (same base name, so `LiftMovement.parse` groups them) and
+    /// still matches `unilateral`'s "split squat" substring, so the row
+    /// marks even though this specific variant has never been trained.
     static func libraryTemplates(now: Date) -> [DiaryLibraryTemplate] {
         var seen = Set<String>()
         var templates: [DiaryLibraryTemplate] = []
@@ -85,8 +89,8 @@ public enum DiarySamples {
             templates.append(DiaryLibraryTemplate(id: id, title: title, type: type, primaryMuscleGroup: primary, isCustom: false))
         }
         templates.append(DiaryLibraryTemplate(
-            id: "sample-Shoulder Press (Barbell)", title: "Shoulder Press (Barbell)", type: "weight_reps",
-            primaryMuscleGroup: "shoulders", isCustom: false))
+            id: "sample-Bulgarian Split Squat (Barbell)", title: "Bulgarian Split Squat (Barbell)", type: "weight_reps",
+            primaryMuscleGroup: "quadriceps", isCustom: false))
         return templates
     }
 

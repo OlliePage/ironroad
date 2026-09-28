@@ -279,6 +279,42 @@ struct SQLiteDiaryStoreTests {
         #expect(lift?.evidence?.contains("Press") == true)
     }
 
+    @Test("An open distinct-lifts task's advancingTemplateIDs reads the whole cached library, excluding what already counts")
+    func advancingTemplateIDsReadsTheCachedLibrary() async throws {
+        let document = ContentDocument(
+            diaries: [DiaryRow(id: "count", position: 1, name: "Count", motto: "Keep moving forward.", icon: "barbell")],
+            movements: [MovementRow(id: "press", types: "weight_reps", allOf: "press")],
+            tasks: [DiaryTaskRow(id: "count.easy.distinct", diaryID: "count", tier: "easy", position: 1,
+                                 text: "Log two different presses.", checkKind: "distinct_lifts",
+                                 movement: "press", count: 2)])
+        let source = DiaryCatalogueSource(version: 1, catalogue: try DiaryCatalogue(document: document))
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, [
+            ("press-a", "Press A", "weight_reps", "chest", false),
+            ("press-b", "Press B", "weight_reps", "chest", false)
+        ])
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press-a", [(100, 5, "normal")])])
+        let store = makeStore(database, source: source)
+
+        let payload = try await store.diaries(at: now, for: .owner)
+        let distinct = task(payload, "count.easy.distinct")
+
+        #expect(distinct?.completedAt == nil)
+        #expect(distinct?.progress?.counted == ["Press A"])
+        #expect(distinct?.advancingTemplateIDs == ["press-b"])
+    }
+
+    @Test("A completed task's advancingTemplateIDs is nil, even though the library could still match its matcher")
+    func advancingTemplateIDsNilOnceComplete() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
+
+        let payload = try await store.diaries(at: now, for: .owner)
+        #expect(task(payload, "test.easy.lift-a")?.advancingTemplateIDs == nil)
+    }
+
     @Test("A soft-deleted workout drops out of evidence: the next read shows the task it ticked as unticked")
     func deletedWorkoutUnticks() async throws {
         let database = try IronroadDatabase.inMemory()

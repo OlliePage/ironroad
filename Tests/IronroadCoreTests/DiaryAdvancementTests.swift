@@ -175,4 +175,27 @@ struct DiaryAdvancementTests {
         let noMatch = DiaryAdvancement.templateIDs(tasks: [task], standings: [standing], struckTaskIDs: [], library: unrelated)
         #expect(noMatch[task.id] == nil)
     }
+
+    // MARK: - The review harness (`DiarySamples`) exercises the real feature
+
+    @Test("The review sample naturally leaves a counting task partial, with its counted list and advancing template")
+    func reviewSampleHasAPartialCountingTaskWithAnAdvancingTemplate() {
+        let book = DiarySamples.review(now: Date(timeIntervalSince1970: 1_790_000_000))
+        let task = book.diaries.flatMap(\.tiers).flatMap(\.tasks).first { $0.id == "dumbbell.medium.four-one-side" }
+        #expect(task != nil)
+        #expect(task?.completedAt == nil)
+        #expect(task?.progress?.counted == ["Dumbbell Row", "Bulgarian Split Squat (Dumbbell)"])
+        #expect(task?.advancingTemplateIDs == ["sample-Bulgarian Split Squat (Barbell)"])
+    }
+
+    @Test("The review lifts payload groups the trained and untrained Bulgarian Split Squat variants under one row")
+    func reviewLiftsGroupsTrainedAndUntrainedVariants() {
+        let now = Date(timeIntervalSince1970: 1_790_000_000)
+        let lifts = DiarySamples.reviewLifts(now: now).flatMap(\.lifts)
+        let row = lifts.first { $0.key == "bulgarian split squat" }
+        #expect((row?.sessions ?? 0) > 0)
+        #expect(Set(row?.variants.map(\.templateID) ?? []) == [
+            "sample-Bulgarian Split Squat (Dumbbell)", "sample-Bulgarian Split Squat (Barbell)"
+        ])
+    }
 }

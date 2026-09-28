@@ -31,12 +31,21 @@ final class PhoneLogLiftsViewModel: ObservableObject {
 
     init(
         settings: ConnectionSettings,
+        // Seeds `payloads` directly, bypassing the network (the no-network
+        // review harness `PhoneLogLiftsReviewScreen` uses, the same pattern
+        // `PhoneDiaryStore`'s `initialBook` follows) — `hasLoadedOnce` is
+        // set too, so the view renders the seeded rows immediately.
+        initialPayloads: [SkillLiftsPayload]? = nil,
         request: @escaping @Sendable (URL, String, Skill) async throws -> SkillLiftsPayload = {
             try await SkillsAPIClient(baseURL: $0, readKey: $1).skillLifts(for: $2)
         }
     ) {
         self.settings = settings
         self.request = request
+        if let initialPayloads {
+            payloads = initialPayloads
+            hasLoadedOnce = true
+        }
     }
 
     var historyStatus: LiftHistoryStatusPayload? {

@@ -245,6 +245,10 @@ struct PhoneLiftRecordScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .stoneSurface(IronroadStyle.phoneWell, border: IronroadStyle.phoneBronze.opacity(0.76), cornerRadius: 4,
                       seed: skill.designSeed &+ 2_806)
+        // `.contain`, not the default: an identifier on this container
+        // would otherwise hide each row's own identifier beneath it (the
+        // switch-container pattern every screen in this feature follows).
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.lift.\(record.key).counts-towards")
     }
 
