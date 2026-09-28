@@ -25,12 +25,14 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .home: "Home"
         case .skills: "Skills"
         case .adventureLog: "Adventure Log"
-        // Renamed from "Quests" 27 Sep 2026 (decision record
-        // docs/product/2026-09-22-collections-achievements-and-quests.md):
-        // the word "quest" is kept free for a later storyline. The
-        // identifiers below (`.quests`, `NavQuests`, `accessibilityIDComponent`)
-        // are unchanged.
-        case .quests: "Notice Board"
+        // Renamed from "Quests" to "Notice Board" 27 Sep 2026 (decision
+        // record docs/product/2026-09-22-collections-achievements-and-quests.md)
+        // so "quest" stays free for a multi-step storyline, then to
+        // "Challenges" 28 Sep 2026 (Ollie): the tab holds one-off challenges
+        // (visitors, the achievement diaries) and the shorter name fits small
+        // screens. The identifiers below (`.quests`, `NavQuests`,
+        // `accessibilityIDComponent`) are unchanged.
+        case .quests: "Challenges"
         case .inventory: "Inventory"
         case .wornEquipment: "Worn Equipment"
         case .bag: "Bag"
@@ -42,7 +44,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     public var compactTitle: String {
         switch self {
         case .adventureLog: "LOG"
-        case .quests: "NOTICE BOARD"
+        case .quests: "CHALLENGES"
         case .wornEquipment: "EQUIPMENT"
         default: title.uppercased()
         }
@@ -110,7 +112,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     /// Registers every tab and hint's title under `shellDestinations`, the
     /// same way `FightCopy.registerDisplayStrings()` registers the fight's
     /// lines, so `DisplayCopyRegistryTests`-style coverage can check the
-    /// Notice Board rename against the app-wide speech rule.
+    /// Challenges rename against the app-wide speech rule.
     public static func registerDisplayStrings() {
         DisplayCopyRegistry.register(context: "shellDestinations") {
             allCases.map(\.title) + allCases.map(\.compactTitle)

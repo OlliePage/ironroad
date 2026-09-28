@@ -33,10 +33,10 @@ extension ShellDestinationTests {
         #expect(ShellDestination.topRow == [.skills, .quests, .inventory, .wornEquipment, .wiki])
     }
 
-    @Test("The Quests tab is the Notice Board; its identifiers are unchanged (plan 2026-09-27, Task 15)")
+    @Test("The Quests tab is called Challenges; its identifiers are unchanged (Ollie, 28 Sep 2026)")
     func noticeBoardRename() {
-        #expect(ShellDestination.quests.title == "Notice Board")
-        #expect(ShellDestination.quests.compactTitle == "NOTICE BOARD")
+        #expect(ShellDestination.quests.title == "Challenges")
+        #expect(ShellDestination.quests.compactTitle == "CHALLENGES")
         #expect(ShellDestination.quests.accessibilityIDComponent == "quests")
         #expect(ShellDestination.quests.navigationAssetName == "NavQuests")
     }
