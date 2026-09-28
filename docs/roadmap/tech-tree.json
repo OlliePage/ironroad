@@ -6801,20 +6801,21 @@
       "id": "sh-activity-receipts",
       "area": "shell",
       "title": "Explained activity receipts and switch-on",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Stage 5: receipts on phone and Watch that name the method and both sources, v6 becomes current, server before phone, the single previewed 19 September correction, then ACTIVITY_SCORING_ENABLED on.",
       "depends": [
         "in-activity-identity"
       ],
       "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/activity-stage5-merge4-logs/test-full.log",
+        "MERGE verdict: master merged (pbxproj widget target regenerated, roadmap pages rebuilt, releases.json single 2026-09-28 entry, runbook v62 nit fixed); full swift test suite, iOS/Watch compile gates, and iOS/Watch activity suites all green",
         "Tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
         "Tests/IronroadPersistenceTests/ActivityRolloutTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/activity-stage5",
-      "session": "claude/activity-stage5 — merge origin/master, resolve pbxproj/roadmap conflicts, releases.json, runbook nit"
+      "branch": "claude/activity-stage5"
     },
     {
       "id": "sh-bag-menu-placement",
