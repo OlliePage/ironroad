@@ -94,6 +94,35 @@ struct FightSessionTests {
         #expect(session.block == 0)
     }
 
+    @Test("Flee availability reflects both the level gate and the current Stamina",
+          arguments: [
+            (version: 4, escape: 50, stamina: 5, available: true),
+            (version: 4, escape: 50, stamina: 4, available: false),
+            (version: 4, escape: 49, stamina: 5, available: false),
+            (version: 3, escape: 5, stamina: 0, available: true),
+            (version: 2, escape: 5, stamina: 0, available: true)
+          ])
+    func fleeAvailability(version: Int, escape: Int, stamina: Int, available: Bool) throws {
+        let character = CombatStatistics(
+            maxHit: 10, accuracy: 10, defence: 10, hitPoints: 100,
+            stamina: stamina, staminaRegen: 0, escape: escape, prayer: 1, chi: 4,
+            maxHitByAttack: [10, 10]
+        )
+        let input = FightInput(character: character, weapon: nil, armourDefence: 0,
+                               prayersUnlocked: [], bag: [], speciesID: "moor_bandit", seed: 7,
+                               rulesVersion: version)
+        let ticket = FightTicketPayload(fightID: 7, seed: SeedHex.encode(7), input: input,
+                                        species: SpeciesRegistry.species("moor_bandit")!)
+        let session = try FightSession(ticket: ticket, revealState: .encountered)
+        #expect(session.canFlee == available)
+        #expect(session.fleeStaminaCost == (version == 4 ? 5 : 0))
+        if available {
+            var playing = session
+            try playing.flee()
+            #expect(playing.state.plays == [.run])
+        }
+    }
+
     @Test("Lighting a prayer lights its seal and names the condition")
     func prayers() throws {
         var session = try FightSession(ticket: Self.ticket(level: 30, prayerLevel: 40), revealState: .undiscovered)

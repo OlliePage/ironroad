@@ -156,7 +156,7 @@ struct SessionDropRouteTests {
         case "opened":
             response = .opened(OpenDropsResponse(
                 workoutID: "w1", items: [SessionDropItemPayload(itemID: "lamp_lesser", quantity: 1)],
-                opened: true, duplicate: false
+                opened: true, duplicate: false, newItemIDs: ["lamp_lesser"]
             ))
         case "pending":
             response = .pending

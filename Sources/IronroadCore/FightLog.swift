@@ -103,6 +103,7 @@ public enum FightError: Error, Equatable, Sendable {
     case prayerNotLit(PrayerID)
     case chiUnaffordable(PrayerID)
     case runLocked
+    case runUnaffordable
     case playsAfterEnd
     case unfinished
 }

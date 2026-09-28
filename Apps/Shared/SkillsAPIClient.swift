@@ -333,6 +333,13 @@ struct SkillsAPIClient: Sendable {
         return payload
     }
 
+    /// `GET /item-log` (`it-collection-log`, re-briefed 2026-09-22): the
+    /// OSRS-style "what have I obtained?" log. No dates in the payload, so
+    /// the plain decoder `pets()` uses is enough.
+    func itemLog() async throws -> ItemLogPayload {
+        try await send(readRequest(path: ["item-log"]), as: ItemLogPayload.self)
+    }
+
     func bag() async throws -> BagPayload {
         try await sendAPI(readRequest(path: ["bag"]), as: BagPayload.self)
     }
