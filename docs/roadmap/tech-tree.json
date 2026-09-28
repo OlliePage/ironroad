@@ -5383,7 +5383,7 @@
       "id": "nt-diary-notices",
       "area": "outcomes",
       "title": "Diary tier notifications",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "After each scored workout or Health outing the server judges the diaries; finishing a tier or a whole diary sends one phone notification that opens that tier's celebration. Quiet hours respected.",
       "depends": [
@@ -5394,7 +5394,8 @@
         "Tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/diary-notices"
+      "branch": "claude/diary-notices",
+      "session": "claude/diary-notices — re-review fix: per-user baseline marker so DIARY_PUSH_ENABLED=true from day one never floods a real account's history"
     },
     {
       "id": "nt-diary-celebration",
