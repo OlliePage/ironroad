@@ -7275,15 +7275,19 @@
       "id": "qa-ui-suite-green-sep28",
       "area": "quality",
       "title": "iPhone UI suite green again after Challenges tab",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Four iPhone UI tests fail on clean master on 28 Sep 2026: three Roadwarden acceptance tests and one skills-grid layout assertion. Root-cause each (test expectation versus app behaviour) and fix it.",
-      "session": "claude/uitest-master-failures — reproducing and root-causing the four iPhone UI tests failing on clean master",
       "depends": [
         "qa-ui-suite-green"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Apps/iOS/PhoneRoadwardenProof.swift",
+        "Tests/iOSUITests/IronroadRoadwardenAcceptanceTests.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/uitest-master-failures"
     },
     {
       "id": "sh-watch-skill-grid-align",
