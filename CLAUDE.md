@@ -68,9 +68,14 @@ full contract is §4 of `docs/roadmap/production-schematic.md`. In practice:
     `MacOffload/Development/Worktrees/ironroad/<node-id>`. Once the work is merged, run
     `python3 tools/roadmap/claim.py <node-id> --teardown` from another checkout to clear that
     build output and remove the worktree; `--release merged|live` refuses otherwise, naming what
-    is left. `--keep-resources "<reason>"` bypasses the gate only for a recorded reason — an
-    empty one is refused. A nightly sweep clears abandoned build output left behind for more
-    than 48 hours.
+    is left. In the worktree only a top-level `.build`/`DerivedData` that `git check-ignore`
+    confirms is actually ignored is ever touched, never `build`/`cache` there, since a worktree
+    can hold real tracked source by those names; the worktree itself is only removed when it has
+    no uncommitted, untracked or non-regenerable ignored files (a stray `.env`, `qa/data/`,
+    `Secrets/`, a nested worktree, ...) and is merged. `--keep-resources "<reason>"` bypasses the
+    gate only for a recorded reason on a merged/live release — an empty reason, or one on any
+    other status, is refused. A nightly sweep clears abandoned build output left behind under
+    Scratch for more than 48 hours (never Worktrees, which the gate above covers instead).
 3. **Commit the graph and both built pages with the work.** The claim and release commands run
    the build script; never hand-edit `docs/roadmap/index.html` or `tech-tree.html`.
 4. **Republish the live preview after every claim or release.** The page Ollie watches during a
