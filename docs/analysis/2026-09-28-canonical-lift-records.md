@@ -33,7 +33,13 @@ The coordinator ran the complete focused filter at two jobs: **98 tests in 7 sui
 
 Evidence root: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tech-tree-continuation-20260928`. The log is `swift-records-CanonicalLiftRecordsTests|LiftRecordsTests|LiftMovementTests|SQLiteLiftRecordsStoreTests|StrengthStandardsTests|SQLiteStrengthStandardsStoreTests|SQLiteActivityAwardTests-green.log`; its matching `-green-result.json` records the exact command, external cache/output paths, working tree and exit code. Run finished at 2026-09-28 19:33:50 UTC.
 
-The full package suite and integration against latest master remain pending. The coordinator owns reconciliation, full-suite verification, roadmap status, commit, PR and merge. Source is frozen after these documentation updates; focused acceptance does not establish merge, deployment or device acceptance.
+## Full-suite and integration receipts
+
+- **Full package suite PASS:** 3,351 tests in 380 suites, exit 0, on source `294fb8c81dbe3a8187c2ed9cd9eac08062608857` with a clean working diff. Retained evidence: `swift-records-ALL-green.log` and `swift-records-ALL-green-result.json` in the evidence root above. Run finished at 2026-09-28 19:49:53 UTC.
+- **Prior integration PASS:** 29 tests in 3 suites, exit 0, on source `4ab3769ef859765fd8c67114e9ce88744ee0dc23`. Filter: `SkillLiftsPresentationTests|CanonicalLiftRecordsTests|SQLiteLiftRecordsStoreTests`. Retained evidence: `swift-records-SkillLiftsPresentationTests|CanonicalLiftRecordsTests|SQLiteLiftRecordsStoreTests-integrated.log` and matching `-integrated-result.json`. Run finished at 2026-09-28 20:26:42 UTC. The implementer inspected both receipts and log summaries directly.
+- **Latest integration PASS:** after merging latest master `c680cc7e` and retaining incoming master's `SQLiteActivityAwardTests` Snapshot fix in full, 44 tests in 4 suites passed in 0.294 seconds, exit 0. Filter: `SkillLiftsPresentationTests|CanonicalLiftRecordsTests|SQLiteLiftRecordsStoreTests|SQLiteActivityAwardTests`. Retained evidence: `swift-records-SkillLiftsPresentationTests|CanonicalLiftRecordsTests|SQLiteLiftRecordsStoreTests|SQLiteActivityAwardTests-integrated2.log` and matching `-integrated2-result.json`. The implementer inspected this log and receipt directly; the complete package suite receipt above remains tied to its earlier source revision.
+
+The coordinator owns roadmap status, PR and merge. Source is frozen after this report-only update. These receipts do not establish deployment or device acceptance.
 
 ## Storage
 
