@@ -4,7 +4,7 @@ import Testing
 
 /// `verify(scope:header:)` gates every authenticated app route and had no
 /// direct test of its own — every route test exercised it only incidentally,
-/// through one scope at a time. This suite proves the three scopes are kept
+/// through one scope at a time. This suite proves the four scopes are kept
 /// apart: a key for one never authenticates another, a missing key is
 /// reported distinctly from a wrong one, and a scope with no configured
 /// write key answers `.unavailable` regardless of what header arrives.
@@ -13,13 +13,15 @@ struct AppAuthenticatorTests {
     private static let readKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
     private static let appWriteKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
     private static let notificationKey = "notify-key-5a7d82c4f19e46b308d7c2a91e64f8b3"
+    private static let contentPublishKey = "publish-key-6a3e82c4f19e46b308d7c2a91e64f8b3"
     private static let wrongKey = "wrong-key-9999999999999999999999999999999"
 
     private static func fullyConfigured() -> AppAuthenticator {
         AppAuthenticator(
             readAPIKey: Self.readKey,
             appWriteAPIKey: Self.appWriteKey,
-            notificationWriteAPIKey: Self.notificationKey
+            notificationWriteAPIKey: Self.notificationKey,
+            contentPublishAPIKey: Self.contentPublishKey
         )
     }
 
@@ -33,7 +35,10 @@ struct AppAuthenticatorTests {
             (.appWrite, Self.wrongKey, .mismatch),
             (.notificationWrite, Self.notificationKey, .authenticated),
             (.notificationWrite, nil, .missing),
-            (.notificationWrite, Self.wrongKey, .mismatch)
+            (.notificationWrite, Self.wrongKey, .mismatch),
+            (.contentPublish, Self.contentPublishKey, .authenticated),
+            (.contentPublish, nil, .missing),
+            (.contentPublish, Self.wrongKey, .mismatch)
           ])
     func verifyMatrix(
         scope: AppAuthenticator.Scope, header: String?, expected: AppAuthenticator.Result
@@ -42,12 +47,13 @@ struct AppAuthenticatorTests {
     }
 
     @Test("A scope with no configured write key is unavailable regardless of the header",
-          arguments: [AppAuthenticator.Scope.appWrite, .notificationWrite])
+          arguments: [AppAuthenticator.Scope.appWrite, .notificationWrite, .contentPublish])
     func unavailableScope(scope: AppAuthenticator.Scope) {
         let authenticator = AppAuthenticator(
             readAPIKey: Self.readKey,
             appWriteAPIKey: nil,
-            notificationWriteAPIKey: nil
+            notificationWriteAPIKey: nil,
+            contentPublishAPIKey: nil
         )
         #expect(authenticator.verify(scope: scope, header: nil) == .unavailable)
         #expect(authenticator.verify(scope: scope, header: "anything") == .unavailable)
@@ -58,10 +64,16 @@ struct AppAuthenticatorTests {
           arguments: [
             (AppAuthenticator.Scope.read, AppAuthenticator.Scope.appWrite),
             (.read, .notificationWrite),
+            (.read, .contentPublish),
             (.appWrite, .read),
             (.appWrite, .notificationWrite),
+            (.appWrite, .contentPublish),
             (.notificationWrite, .read),
-            (.notificationWrite, .appWrite)
+            (.notificationWrite, .appWrite),
+            (.notificationWrite, .contentPublish),
+            (.contentPublish, .read),
+            (.contentPublish, .appWrite),
+            (.contentPublish, .notificationWrite)
           ])
     func crossScopeKeysNeverAuthenticate(
         issuedFor: AppAuthenticator.Scope, checkedAgainst: AppAuthenticator.Scope
@@ -71,6 +83,7 @@ struct AppAuthenticatorTests {
         case .read: key = Self.readKey
         case .appWrite: key = Self.appWriteKey
         case .notificationWrite: key = Self.notificationKey
+        case .contentPublish: key = Self.contentPublishKey
         }
         let result = Self.fullyConfigured().verify(scope: checkedAgainst, header: key)
         #expect(result != .authenticated)

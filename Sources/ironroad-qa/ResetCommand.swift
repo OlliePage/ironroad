@@ -245,6 +245,24 @@ enum ResetCommand {
         let environmentFile = settings.environmentFile
         if FileManager.default.fileExists(atPath: environmentFile.path) {
             print("\(environmentFile.path) already exists; left untouched.")
+            // A rig set up before Task 7 has a `qa.env` with no
+            // CONTENT_PUBLISH_API_KEY at all; production treats an absent
+            // key as "publishing switched off", not a boot refusal, but a
+            // QA rig should still be able to exercise `content.py publish`
+            // without an operator hand-editing the file. Everything else in
+            // an existing file is left exactly as it is.
+            do {
+                let contents = try String(contentsOf: environmentFile, encoding: .utf8)
+                var values = try QAEnvironmentFile.parse(contents)
+                if values["CONTENT_PUBLISH_API_KEY"] == nil {
+                    values["CONTENT_PUBLISH_API_KEY"] = QACredentials.generate().contentPublishAPIKey
+                    try QAEnvironmentFile.write(values, to: environmentFile)
+                    print("Added CONTENT_PUBLISH_API_KEY to qa.env.")
+                }
+            } catch {
+                writeStandardError("Could not update \(environmentFile.path): \(error)")
+                return .ioError
+            }
         } else {
             guard Entrypoint.isPresentAndNotBlank(environment["BODY_MASS_KG"]),
                   let bodyMassKilograms = environment["BODY_MASS_KG"]

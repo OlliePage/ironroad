@@ -156,27 +156,10 @@ struct PhoneAdventureLogScreen: View {
     /// bar. Workouts stays the default so nothing about the existing timeline
     /// changes for a player who never opens Lifts.
     private var logTabSwitch: some View {
-        HStack(spacing: 6) {
-            ForEach(PhoneLogTab.allCases, id: \.self) { tab in
-                Button {
-                    logTab = tab
-                } label: {
-                    Text(logTabLabel(tab))
-                        .font(.system(size: 10, weight: .heavy))
-                        .tracking(0.4)
-                        .foregroundStyle(logTab == tab ? IronroadStyle.figure : IronroadStyle.muted)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .stoneSurface(
-                            logTab == tab ? IronroadStyle.phoneSelectedTile : IronroadStyle.phoneRail,
-                            border: IronroadStyle.phoneBronze.opacity(logTab == tab ? 1 : 0.55),
-                            cornerRadius: 3,
-                            seed: 2_900 &+ UInt64(PhoneLogTab.allCases.firstIndex(of: tab) ?? 0)
-                        )
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.adventure-log.tab.\(logTabIdentifier(tab))")
-            }
-        }
+        StoneTwoWaySwitch(
+            tabs: PhoneLogTab.allCases, selection: $logTab,
+            label: logTabLabel, identifier: { "phone.adventure-log.tab.\(logTabIdentifier($0))" }
+        )
     }
 
     private func logTabLabel(_ tab: PhoneLogTab) -> String {

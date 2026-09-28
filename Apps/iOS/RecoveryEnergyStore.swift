@@ -789,11 +789,12 @@ final class RecoveryEnergyStore: ObservableObject {
                     "Energy-adjusted XP rejected an invalid local claim. Base XP remains safely recorded."
                 )
                 return .invalidRequest
-            case .server, .transport, .malformedResponse, .replayMismatch, .fightRetired:
+            case .server, .transport, .malformedResponse, .replayMismatch, .fightRetired, .diariesDisabled:
                 // Includes a rolling-deploy/terminal-race 404. Neither fight
-                // case is reachable from this route; treat them the same as
-                // any other opaque failure. Keep the exact body and continue
-                // through the bounded queue.
+                // case, nor diaries being switched off, is reachable from
+                // this route; treat them the same as any other opaque
+                // failure. Keep the exact body and continue through the
+                // bounded queue.
                 setXPError(
                     "Energy-adjusted XP retry is still pending: \(error.errorDescription ?? "temporary server error")"
                 )

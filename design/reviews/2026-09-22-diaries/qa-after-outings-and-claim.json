@@ -1,0 +1,1604 @@
+{
+    "catalogueVersion": 1,
+    "diaries": [
+        {
+            "id": "barbell",
+            "motto": "The big lifts on the bar.",
+            "name": "Barbell",
+            "tiers": [
+                {
+                    "completedCount": 0,
+                    "name": "Easy",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_lesser",
+                                "name": "Lesser Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "id": "barbell.easy.bench-press",
+                            "text": "Log a working set of the barbell bench press."
+                        },
+                        {
+                            "id": "barbell.easy.squat",
+                            "text": "Log a working set of the barbell back squat."
+                        },
+                        {
+                            "id": "barbell.easy.deadlift",
+                            "text": "Log a working set of the barbell deadlift."
+                        },
+                        {
+                            "id": "barbell.easy.overhead-press",
+                            "text": "Log a working set of the barbell overhead press."
+                        },
+                        {
+                            "id": "barbell.easy.five-lifts",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 5 lifts"
+                            },
+                            "text": "Log five different barbell lifts."
+                        }
+                    ],
+                    "tier": "easy"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Medium",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_standard",
+                                "name": "Standard Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "detail": "Against your body mass on the day of the set.",
+                            "id": "barbell.medium.bench-75pc-x5",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.75 \u00d7 body mass for 5"
+                            },
+                            "text": "Bench press three quarters of your body mass for five repetitions in one set."
+                        },
+                        {
+                            "detail": "Against your body mass on the day of the set.",
+                            "id": "barbell.medium.squat-100pc-x5",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 1 \u00d7 body mass for 5"
+                            },
+                            "text": "Squat your body mass for five repetitions in one set."
+                        },
+                        {
+                            "detail": "Against your body mass on the day of the set.",
+                            "id": "barbell.medium.deadlift-125pc-x5",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 1.25 \u00d7 body mass for 5"
+                            },
+                            "text": "Deadlift 1.25 \u00d7 your body mass for five repetitions in one set."
+                        },
+                        {
+                            "id": "barbell.medium.sitting-5000kg",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 5,000 kg in one sitting"
+                            },
+                            "text": "Move 5,000 kg on the bar in one sitting."
+                        },
+                        {
+                            "id": "barbell.medium.ten-lifts",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 10 lifts"
+                            },
+                            "text": "Log ten different barbell lifts."
+                        }
+                    ],
+                    "tier": "medium"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Hard",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_greater",
+                                "name": "Greater Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 6,
+                    "tasks": [
+                        {
+                            "detail": "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
+                            "id": "barbell.hard.bench-125pc",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 1.25 \u00d7 body mass"
+                            },
+                            "text": "Reach an estimated one-rep max of 1.25 \u00d7 body mass on the bench press."
+                        },
+                        {
+                            "detail": "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
+                            "id": "barbell.hard.squat-175pc",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 1.75 \u00d7 body mass"
+                            },
+                            "text": "Reach an estimated one-rep max of 1.75 \u00d7 body mass on the squat."
+                        },
+                        {
+                            "detail": "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
+                            "id": "barbell.hard.deadlift-225pc",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 2.25 \u00d7 body mass"
+                            },
+                            "text": "Reach an estimated one-rep max of 2.25 \u00d7 body mass on the deadlift."
+                        },
+                        {
+                            "detail": "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
+                            "id": "barbell.hard.overhead-press-80pc",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.8 \u00d7 body mass"
+                            },
+                            "text": "Reach an estimated one-rep max of 0.8 \u00d7 body mass on the overhead press."
+                        },
+                        {
+                            "detail": "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
+                            "id": "barbell.hard.total-500pc",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 5 \u00d7 body mass"
+                            },
+                            "text": "Reach a barbell total of 5 \u00d7 body mass: your best estimated squat, bench press and deadlift added together."
+                        },
+                        {
+                            "id": "barbell.hard.volume-250000kg",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 250,000 kg"
+                            },
+                            "text": "Move 250,000 kg on the bar in all."
+                        }
+                    ],
+                    "tier": "hard"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Elite",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_radiant",
+                                "name": "Radiant Lamp"
+                            },
+                            {
+                                "itemID": "knurled_tabard",
+                                "name": "Knurled Tabard"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "detail": "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
+                            "id": "barbell.elite.bench-150pc",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 1.5 \u00d7 body mass"
+                            },
+                            "text": "Reach an estimated one-rep max of 1.5 \u00d7 body mass on the bench press."
+                        },
+                        {
+                            "detail": "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
+                            "id": "barbell.elite.squat-225pc",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 2.25 \u00d7 body mass"
+                            },
+                            "text": "Reach an estimated one-rep max of 2.25 \u00d7 body mass on the squat."
+                        },
+                        {
+                            "detail": "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
+                            "id": "barbell.elite.deadlift-275pc",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 2.75 \u00d7 body mass"
+                            },
+                            "text": "Reach an estimated one-rep max of 2.75 \u00d7 body mass on the deadlift."
+                        },
+                        {
+                            "detail": "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
+                            "id": "barbell.elite.total-650pc",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 6.5 \u00d7 body mass"
+                            },
+                            "text": "Reach a barbell total of 6.5 \u00d7 body mass."
+                        },
+                        {
+                            "id": "barbell.elite.volume-1000000kg",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 1,000,000 kg"
+                            },
+                            "text": "Move 1,000,000 kg on the bar in all."
+                        }
+                    ],
+                    "tier": "elite"
+                }
+            ]
+        },
+        {
+            "id": "dumbbell",
+            "motto": "Two bells, two sides.",
+            "name": "Dumbbell",
+            "tiers": [
+                {
+                    "completedCount": 1,
+                    "name": "Easy",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_lesser",
+                                "name": "Lesser Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "completedAt": "2026-09-23T10:03:15.000Z",
+                            "evidence": "Bench Press (Dumbbell), 68 kg \u00d7 5",
+                            "id": "dumbbell.easy.bench-press",
+                            "text": "Log a working set of the dumbbell bench press."
+                        },
+                        {
+                            "id": "dumbbell.easy.shoulder-press",
+                            "text": "Log a working set of the dumbbell shoulder press."
+                        },
+                        {
+                            "id": "dumbbell.easy.row",
+                            "text": "Log a working set of a dumbbell row."
+                        },
+                        {
+                            "id": "dumbbell.easy.one-side",
+                            "text": "Log a single-arm or single-leg lift."
+                        },
+                        {
+                            "id": "dumbbell.easy.five-lifts",
+                            "progress": {
+                                "fraction": 0.6,
+                                "text": "3 of 5 lifts"
+                            },
+                            "text": "Log five different dumbbell lifts."
+                        }
+                    ],
+                    "tier": "easy"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Medium",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_standard",
+                                "name": "Standard Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "detail": "Hevy's weight for one dumbbell, against your body mass that day.",
+                            "id": "dumbbell.medium.bench-30pc-x8",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.3 \u00d7 body mass for 8"
+                            },
+                            "text": "Dumbbell bench press 0.3 \u00d7 your body mass in each hand for eight repetitions in one set."
+                        },
+                        {
+                            "detail": "Hevy's weight for one dumbbell, against your body mass that day.",
+                            "id": "dumbbell.medium.shoulder-press-20pc-x8",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.2 \u00d7 body mass for 8"
+                            },
+                            "text": "Dumbbell shoulder press 0.2 \u00d7 your body mass in each hand for eight repetitions in one set."
+                        },
+                        {
+                            "detail": "Hevy's weight for one dumbbell, against your body mass that day.",
+                            "id": "dumbbell.medium.row-30pc-x10",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.3 \u00d7 body mass for 10"
+                            },
+                            "text": "Row a dumbbell of 0.3 \u00d7 your body mass for ten repetitions in one set."
+                        },
+                        {
+                            "id": "dumbbell.medium.four-one-side",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 4 lifts"
+                            },
+                            "text": "Log four different single-arm or single-leg lifts."
+                        },
+                        {
+                            "id": "dumbbell.medium.ten-lifts",
+                            "progress": {
+                                "fraction": 0.3,
+                                "text": "3 of 10 lifts"
+                            },
+                            "text": "Log ten different dumbbell lifts."
+                        }
+                    ],
+                    "tier": "medium"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Hard",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_greater",
+                                "name": "Greater Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "detail": "Hevy's weight for one dumbbell, against your body mass that day.",
+                            "id": "dumbbell.hard.bench-45pc-x8",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.45 \u00d7 body mass for 8"
+                            },
+                            "text": "Dumbbell bench press 0.45 \u00d7 your body mass in each hand for eight repetitions in one set."
+                        },
+                        {
+                            "detail": "Hevy's weight for one dumbbell, against your body mass that day.",
+                            "id": "dumbbell.hard.shoulder-press-30pc-x8",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.3 \u00d7 body mass for 8"
+                            },
+                            "text": "Dumbbell shoulder press 0.3 \u00d7 your body mass in each hand for eight repetitions in one set."
+                        },
+                        {
+                            "detail": "Hevy's weight for one dumbbell, against your body mass that day.",
+                            "id": "dumbbell.hard.row-50pc-x10",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.5 \u00d7 body mass for 10"
+                            },
+                            "text": "Row a dumbbell of 0.5 \u00d7 your body mass for ten repetitions in one set."
+                        },
+                        {
+                            "detail": "Hevy's weight for one dumbbell, against your body mass that day.",
+                            "id": "dumbbell.hard.single-leg-25pc-x8",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.25 \u00d7 body mass for 8"
+                            },
+                            "text": "Hold 0.25 \u00d7 your body mass in each hand for eight repetitions of a single-leg squat or lunge."
+                        },
+                        {
+                            "id": "dumbbell.hard.volume-50000kg",
+                            "progress": {
+                                "fraction": 0.08664,
+                                "text": "4,332 of 50,000 kg"
+                            },
+                            "text": "Move 50,000 kg with dumbbells in all."
+                        }
+                    ],
+                    "tier": "hard"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Elite",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_radiant",
+                                "name": "Radiant Lamp"
+                            },
+                            {
+                                "itemID": "twinbell_bracers",
+                                "name": "Twinbell Bracers"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "detail": "Hevy's weight for one dumbbell, against your body mass that day.",
+                            "id": "dumbbell.elite.bench-60pc-x8",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.6 \u00d7 body mass for 8"
+                            },
+                            "text": "Dumbbell bench press 0.6 \u00d7 your body mass in each hand for eight repetitions in one set."
+                        },
+                        {
+                            "detail": "Hevy's weight for one dumbbell, against your body mass that day.",
+                            "id": "dumbbell.elite.shoulder-press-40pc-x8",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.4 \u00d7 body mass for 8"
+                            },
+                            "text": "Dumbbell shoulder press 0.4 \u00d7 your body mass in each hand for eight repetitions in one set."
+                        },
+                        {
+                            "detail": "Hevy's weight for one dumbbell, against your body mass that day.",
+                            "id": "dumbbell.elite.row-70pc-x10",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.7 \u00d7 body mass for 10"
+                            },
+                            "text": "Row a dumbbell of 0.7 \u00d7 your body mass for ten repetitions in one set."
+                        },
+                        {
+                            "detail": "Hevy's weight for one dumbbell, against your body mass that day.",
+                            "id": "dumbbell.elite.single-leg-40pc-x8",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.4 \u00d7 body mass for 8"
+                            },
+                            "text": "Hold 0.4 \u00d7 your body mass in each hand for eight repetitions of a single-leg squat or lunge."
+                        },
+                        {
+                            "id": "dumbbell.elite.volume-250000kg",
+                            "progress": {
+                                "fraction": 0.017328,
+                                "text": "4,332 of 250,000 kg"
+                            },
+                            "text": "Move 250,000 kg with dumbbells in all."
+                        }
+                    ],
+                    "tier": "elite"
+                }
+            ]
+        },
+        {
+            "id": "calisthenics",
+            "motto": "Your own body is the weight.",
+            "name": "Calisthenics",
+            "tiers": [
+                {
+                    "completedCount": 0,
+                    "name": "Easy",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_lesser",
+                                "name": "Lesser Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "id": "calisthenics.easy.pull-up",
+                            "text": "Log a pull-up or a chin-up."
+                        },
+                        {
+                            "id": "calisthenics.easy.push-ups-10",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 10 repetitions"
+                            },
+                            "text": "Do ten push-ups in one set."
+                        },
+                        {
+                            "id": "calisthenics.easy.dips-5",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 5 repetitions"
+                            },
+                            "text": "Do five dips in one set."
+                        },
+                        {
+                            "id": "calisthenics.easy.hang-30s",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 30 seconds"
+                            },
+                            "text": "Hang from a bar for 30 seconds."
+                        },
+                        {
+                            "id": "calisthenics.easy.five-movements",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 5 lifts"
+                            },
+                            "text": "Log five different bodyweight movements."
+                        }
+                    ],
+                    "tier": "easy"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Medium",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_standard",
+                                "name": "Standard Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 6,
+                    "tasks": [
+                        {
+                            "id": "calisthenics.medium.pull-ups-5",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 5 repetitions"
+                            },
+                            "text": "Do five pull-ups in one set."
+                        },
+                        {
+                            "id": "calisthenics.medium.push-ups-30",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 30 repetitions"
+                            },
+                            "text": "Do 30 push-ups in one set."
+                        },
+                        {
+                            "id": "calisthenics.medium.dips-15",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 15 repetitions"
+                            },
+                            "text": "Do 15 dips in one set."
+                        },
+                        {
+                            "id": "calisthenics.medium.handstand-10s",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 10 seconds"
+                            },
+                            "text": "Hold a handstand for ten seconds."
+                        },
+                        {
+                            "id": "calisthenics.medium.l-sit-10s",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 10 seconds"
+                            },
+                            "text": "Hold an L-sit for ten seconds."
+                        },
+                        {
+                            "id": "calisthenics.medium.hang-60s",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 60 seconds"
+                            },
+                            "text": "Hang from a bar for 60 seconds."
+                        }
+                    ],
+                    "tier": "medium"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Hard",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_greater",
+                                "name": "Greater Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 6,
+                    "tasks": [
+                        {
+                            "id": "calisthenics.hard.pull-ups-15",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 15 repetitions"
+                            },
+                            "text": "Do 15 pull-ups in one set."
+                        },
+                        {
+                            "id": "calisthenics.hard.pistols-5",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 5 repetitions"
+                            },
+                            "text": "Do five pistol squats in one set."
+                        },
+                        {
+                            "detail": "Against your body mass on the day of the set.",
+                            "id": "calisthenics.hard.weighted-pull-25pc-x5",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.25 \u00d7 body mass added for 5"
+                            },
+                            "text": "Do five pull-ups or chin-ups with a quarter of your body mass added."
+                        },
+                        {
+                            "detail": "Against your body mass on the day of the set.",
+                            "id": "calisthenics.hard.weighted-dip-25pc-x5",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.25 \u00d7 body mass added for 5"
+                            },
+                            "text": "Do five dips with a quarter of your body mass added."
+                        },
+                        {
+                            "id": "calisthenics.hard.handstand-30s",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 30 seconds"
+                            },
+                            "text": "Hold a handstand for 30 seconds."
+                        },
+                        {
+                            "id": "calisthenics.hard.pull-ups-1000",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 1,000 repetitions"
+                            },
+                            "text": "Do 1,000 pull-ups and chin-ups in all."
+                        }
+                    ],
+                    "tier": "hard"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Elite",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_radiant",
+                                "name": "Radiant Lamp"
+                            },
+                            {
+                                "itemID": "chalked_cape",
+                                "name": "Chalked Cape"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "id": "calisthenics.elite.pull-ups-20",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 20 repetitions"
+                            },
+                            "text": "Do 20 pull-ups in one set."
+                        },
+                        {
+                            "id": "calisthenics.elite.muscle-up",
+                            "text": "Do a muscle-up."
+                        },
+                        {
+                            "detail": "Against your body mass on the day of the set.",
+                            "id": "calisthenics.elite.weighted-pull-50pc-x3",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 0.5 \u00d7 body mass added for 3"
+                            },
+                            "text": "Do three pull-ups or chin-ups with half your body mass added."
+                        },
+                        {
+                            "id": "calisthenics.elite.handstand-60s",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 60 seconds"
+                            },
+                            "text": "Hold a handstand for 60 seconds."
+                        },
+                        {
+                            "id": "calisthenics.elite.front-lever-10s",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 10 seconds"
+                            },
+                            "text": "Hold a front lever for ten seconds."
+                        }
+                    ],
+                    "tier": "elite"
+                }
+            ]
+        },
+        {
+            "id": "road",
+            "motto": "Distance and pace on foot.",
+            "name": "Road",
+            "tiers": [
+                {
+                    "completedCount": 4,
+                    "name": "Easy",
+                    "reward": {
+                        "claimable": false,
+                        "claimedAt": "2026-09-23T10:04:18.744Z",
+                        "items": [
+                            {
+                                "itemID": "lamp_lesser",
+                                "name": "Lesser Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 4,
+                    "tasks": [
+                        {
+                            "completedAt": "2026-09-23T09:45:00.000Z",
+                            "evidence": "Run 5.2 km in 25:00",
+                            "id": "road.easy.run-1km",
+                            "text": "Run 1 km in one outing."
+                        },
+                        {
+                            "completedAt": "2026-09-23T09:45:00.000Z",
+                            "evidence": "Run 5.2 km in 25:00",
+                            "id": "road.easy.run-5km",
+                            "text": "Run 5 km in one outing."
+                        },
+                        {
+                            "completedAt": "2026-09-21T10:10:00.000Z",
+                            "evidence": "Walk 10 km in 2:10:00",
+                            "id": "road.easy.walk-10km",
+                            "text": "Walk 10 km in one outing."
+                        },
+                        {
+                            "completedAt": "2026-09-23T09:45:00.000Z",
+                            "evidence": "25.7 km in all",
+                            "id": "road.easy.total-25km",
+                            "text": "Cover 25 km on foot in all."
+                        }
+                    ],
+                    "tier": "easy"
+                },
+                {
+                    "completedCount": 1,
+                    "name": "Medium",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_standard",
+                                "name": "Standard Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 4,
+                    "tasks": [
+                        {
+                            "id": "road.medium.run-10km",
+                            "progress": {
+                                "fraction": 0.52,
+                                "text": "best 5.2 km of 10 km"
+                            },
+                            "text": "Run 10 km in one outing."
+                        },
+                        {
+                            "completedAt": "2026-09-23T09:45:00.000Z",
+                            "detail": "Judged on the average pace of an outing at least that long.",
+                            "evidence": "Run 5.2 km in 25:00",
+                            "id": "road.medium.5km-30min",
+                            "text": "Run 5 km in 30 minutes or less."
+                        },
+                        {
+                            "id": "road.medium.run-15km",
+                            "progress": {
+                                "fraction": 0.3466666666666667,
+                                "text": "best 5.2 km of 15 km"
+                            },
+                            "text": "Run 15 km in one outing."
+                        },
+                        {
+                            "id": "road.medium.total-100km",
+                            "progress": {
+                                "fraction": 0.257,
+                                "text": "25.7 km of 100 km"
+                            },
+                            "text": "Cover 100 km on foot in all."
+                        }
+                    ],
+                    "tier": "medium"
+                },
+                {
+                    "completedCount": 1,
+                    "name": "Hard",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_greater",
+                                "name": "Greater Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 4,
+                    "tasks": [
+                        {
+                            "id": "road.hard.half-marathon",
+                            "progress": {
+                                "fraction": 0.24647470079393294,
+                                "text": "best 5.2 km of 21.1 km"
+                            },
+                            "text": "Run a half marathon (21.1 km) in one outing."
+                        },
+                        {
+                            "completedAt": "2026-09-23T09:45:00.000Z",
+                            "detail": "Judged on the average pace of an outing at least that long.",
+                            "evidence": "Run 5.2 km in 25:00",
+                            "id": "road.hard.5km-25min",
+                            "text": "Run 5 km in 25 minutes or less."
+                        },
+                        {
+                            "detail": "Judged on the average pace of an outing at least that long.",
+                            "id": "road.hard.10km-55min",
+                            "progress": {
+                                "fraction": 0.52,
+                                "text": "longest 5.2 km of 10 km"
+                            },
+                            "text": "Run 10 km in 55 minutes or less."
+                        },
+                        {
+                            "id": "road.hard.total-500km",
+                            "progress": {
+                                "fraction": 0.0514,
+                                "text": "25.7 km of 500 km"
+                            },
+                            "text": "Cover 500 km on foot in all."
+                        }
+                    ],
+                    "tier": "hard"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Elite",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_radiant",
+                                "name": "Radiant Lamp"
+                            },
+                            {
+                                "itemID": "mile_eaters_leggings",
+                                "name": "Mile-Eater's Leggings"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "id": "road.elite.marathon",
+                            "progress": {
+                                "fraction": 0.12323735039696647,
+                                "text": "best 5.2 km of 42.2 km"
+                            },
+                            "text": "Run a marathon (42.2 km) in one outing."
+                        },
+                        {
+                            "detail": "Judged on the average pace of an outing at least that long.",
+                            "id": "road.elite.5km-20min",
+                            "progress": {
+                                "fraction": 0.8320000000000001,
+                                "text": "best 24:02 of 20:00"
+                            },
+                            "text": "Run 5 km in 20 minutes or less."
+                        },
+                        {
+                            "detail": "Judged on the average pace of an outing at least that long.",
+                            "id": "road.elite.10km-45min",
+                            "progress": {
+                                "fraction": 0.52,
+                                "text": "longest 5.2 km of 10 km"
+                            },
+                            "text": "Run 10 km in 45 minutes or less."
+                        },
+                        {
+                            "detail": "Judged on the average pace of an outing at least that long.",
+                            "id": "road.elite.half-marathon-1h45",
+                            "progress": {
+                                "fraction": 0.24647470079393294,
+                                "text": "longest 5.2 km of 21.1 km"
+                            },
+                            "text": "Run a half marathon in 1 hour 45 minutes or less."
+                        },
+                        {
+                            "id": "road.elite.total-2000km",
+                            "progress": {
+                                "fraction": 0.01285,
+                                "text": "25.7 km of 2,000 km"
+                            },
+                            "text": "Cover 2,000 km on foot in all."
+                        }
+                    ],
+                    "tier": "elite"
+                }
+            ]
+        },
+        {
+            "id": "hills",
+            "motto": "What goes up.",
+            "name": "Hills",
+            "tiers": [
+                {
+                    "completedCount": 0,
+                    "name": "Easy",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_lesser",
+                                "name": "Lesser Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 3,
+                    "tasks": [
+                        {
+                            "id": "hills.easy.hike",
+                            "text": "Go for a hike."
+                        },
+                        {
+                            "detail": "Elevation gain recorded by Apple Health on a walk, hike or run.",
+                            "id": "hills.easy.climb-100m",
+                            "progress": {
+                                "fraction": 0.35,
+                                "text": "best 35 m of 100 m"
+                            },
+                            "text": "Climb 100 m in one outing."
+                        },
+                        {
+                            "detail": "Elevation gain recorded by Apple Health on a walk, hike or run.",
+                            "id": "hills.easy.total-500m",
+                            "progress": {
+                                "fraction": 0.07,
+                                "text": "35 m of 500 m"
+                            },
+                            "text": "Climb 500 m in all."
+                        }
+                    ],
+                    "tier": "easy"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Medium",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_standard",
+                                "name": "Standard Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 3,
+                    "tasks": [
+                        {
+                            "detail": "Elevation gain recorded by Apple Health on a walk, hike or run.",
+                            "id": "hills.medium.climb-300m",
+                            "progress": {
+                                "fraction": 0.11666666666666667,
+                                "text": "best 35 m of 300 m"
+                            },
+                            "text": "Climb 300 m in one outing."
+                        },
+                        {
+                            "id": "hills.medium.hike-10km",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 m of 10 km"
+                            },
+                            "text": "Hike 10 km in one outing."
+                        },
+                        {
+                            "detail": "Elevation gain recorded by Apple Health on a walk, hike or run.",
+                            "id": "hills.medium.scafell-pike",
+                            "progress": {
+                                "fraction": 0.03578732106339468,
+                                "text": "35 m of 978 m"
+                            },
+                            "text": "Climb the height of Scafell Pike (978 m) in all."
+                        }
+                    ],
+                    "tier": "medium"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Hard",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_greater",
+                                "name": "Greater Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 3,
+                    "tasks": [
+                        {
+                            "detail": "Elevation gain recorded by Apple Health on a walk, hike or run.",
+                            "id": "hills.hard.climb-750m",
+                            "progress": {
+                                "fraction": 0.04666666666666667,
+                                "text": "best 35 m of 750 m"
+                            },
+                            "text": "Climb 750 m in one outing."
+                        },
+                        {
+                            "id": "hills.hard.hike-20km",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 m of 20 km"
+                            },
+                            "text": "Hike 20 km in one outing."
+                        },
+                        {
+                            "detail": "Elevation gain recorded by Apple Health on a walk, hike or run.",
+                            "id": "hills.hard.mont-blanc",
+                            "progress": {
+                                "fraction": 0.007279534109816971,
+                                "text": "35 m of 4,808 m"
+                            },
+                            "text": "Climb the height of Mont Blanc (4,808 m) in all."
+                        }
+                    ],
+                    "tier": "hard"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Elite",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_radiant",
+                                "name": "Radiant Lamp"
+                            },
+                            {
+                                "itemID": "summit_hood",
+                                "name": "Summit Hood"
+                            }
+                        ]
+                    },
+                    "taskCount": 3,
+                    "tasks": [
+                        {
+                            "detail": "Elevation gain recorded by Apple Health on a walk, hike or run.",
+                            "id": "hills.elite.ben-nevis",
+                            "progress": {
+                                "fraction": 0.026022304832713755,
+                                "text": "best 35 m of 1,345 m"
+                            },
+                            "text": "Climb the height of Ben Nevis (1,345 m) in one outing."
+                        },
+                        {
+                            "detail": "Every walk, hike or run that starts and ends inside one 24-hour window adds up, as the challenge is walked: three climbs with drives between them.",
+                            "id": "hills.elite.three-peaks",
+                            "progress": {
+                                "fraction": 0.011422976501305483,
+                                "text": "best 35 m of 3,064 m inside 24 hours"
+                            },
+                            "text": "Climb 3,064 m inside 24 hours, the ascent of the National Three Peaks."
+                        },
+                        {
+                            "detail": "Elevation gain recorded by Apple Health on a walk, hike or run.",
+                            "id": "hills.elite.everest",
+                            "progress": {
+                                "fraction": 0.003955249180698384,
+                                "text": "35 m of 8,849 m"
+                            },
+                            "text": "Climb the height of Everest (8,849 m) in all."
+                        }
+                    ],
+                    "tier": "elite"
+                }
+            ]
+        },
+        {
+            "id": "water",
+            "motto": "Swim, row, paddle.",
+            "name": "Water",
+            "tiers": [
+                {
+                    "completedCount": 0,
+                    "name": "Easy",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_lesser",
+                                "name": "Lesser Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 4,
+                    "tasks": [
+                        {
+                            "id": "water.easy.swim-row-paddle",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 3 logged"
+                            },
+                            "text": "Log a swim, a row and a paddle."
+                        },
+                        {
+                            "id": "water.easy.swim-400m",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 m of 400 m"
+                            },
+                            "text": "Swim 400 m in one outing."
+                        },
+                        {
+                            "id": "water.easy.row-2000m",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 m of 2 km"
+                            },
+                            "text": "Row 2,000 m in one outing."
+                        },
+                        {
+                            "id": "water.easy.total-10km",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 m of 10 km"
+                            },
+                            "text": "Cover 10 km swimming, rowing or paddling in all."
+                        }
+                    ],
+                    "tier": "easy"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Medium",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_standard",
+                                "name": "Standard Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "id": "water.medium.swim-1000m",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 m of 1 km"
+                            },
+                            "text": "Swim 1,000 m in one outing."
+                        },
+                        {
+                            "id": "water.medium.row-5000m",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 m of 5 km"
+                            },
+                            "text": "Row 5,000 m in one outing."
+                        },
+                        {
+                            "detail": "Judged on the average pace of an outing at least that long.",
+                            "id": "water.medium.row-2000m-8m30",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "longest 0 m of 2 km"
+                            },
+                            "text": "Row 2,000 m in 8 minutes 30 seconds or less."
+                        },
+                        {
+                            "id": "water.medium.paddle-5km",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 m of 5 km"
+                            },
+                            "text": "Paddle 5 km in one outing."
+                        },
+                        {
+                            "id": "water.medium.total-50km",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 m of 50 km"
+                            },
+                            "text": "Cover 50 km swimming, rowing or paddling in all."
+                        }
+                    ],
+                    "tier": "medium"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Hard",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_greater",
+                                "name": "Greater Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "id": "water.hard.swim-1500m",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 m of 1.5 km"
+                            },
+                            "text": "Swim 1,500 m in one outing."
+                        },
+                        {
+                            "detail": "Judged on the average pace of an outing at least that long.",
+                            "id": "water.hard.swim-1000m-20min",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "longest 0 m of 1 km"
+                            },
+                            "text": "Swim 1,000 m in 20 minutes or less."
+                        },
+                        {
+                            "id": "water.hard.row-10000m",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 m of 10 km"
+                            },
+                            "text": "Row 10,000 m in one outing."
+                        },
+                        {
+                            "detail": "Judged on the average pace of an outing at least that long.",
+                            "id": "water.hard.row-2000m-7m45",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "longest 0 m of 2 km"
+                            },
+                            "text": "Row 2,000 m in 7 minutes 45 seconds or less."
+                        },
+                        {
+                            "id": "water.hard.total-200km",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 m of 200 km"
+                            },
+                            "text": "Cover 200 km swimming, rowing or paddling in all."
+                        }
+                    ],
+                    "tier": "hard"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Elite",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_radiant",
+                                "name": "Radiant Lamp"
+                            },
+                            {
+                                "itemID": "tidewater_amulet",
+                                "name": "Tidewater Amulet"
+                            }
+                        ]
+                    },
+                    "taskCount": 5,
+                    "tasks": [
+                        {
+                            "detail": "Judged on the average pace of an outing at least that long.",
+                            "id": "water.elite.row-2000m-7m30",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "longest 0 m of 2 km"
+                            },
+                            "text": "Row 2,000 m in 7 minutes 30 seconds or less."
+                        },
+                        {
+                            "id": "water.elite.swim-3800m",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 m of 3.8 km"
+                            },
+                            "text": "Swim 3,800 m in one outing."
+                        },
+                        {
+                            "id": "water.elite.row-half-marathon",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 m of 21.1 km"
+                            },
+                            "text": "Row a half marathon (21,097 m) in one outing."
+                        },
+                        {
+                            "detail": "Judged on the average pace of an outing at least that long.",
+                            "id": "water.elite.swim-1500m-25min",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "longest 0 m of 1.5 km"
+                            },
+                            "text": "Swim 1,500 m in 25 minutes or less."
+                        },
+                        {
+                            "id": "water.elite.total-1000km",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 m of 1,000 km"
+                            },
+                            "text": "Cover 1,000 km swimming, rowing or paddling in all."
+                        }
+                    ],
+                    "tier": "elite"
+                }
+            ]
+        },
+        {
+            "id": "mobility",
+            "motto": "Supple joints, steady practice.",
+            "name": "Mobility",
+            "tiers": [
+                {
+                    "completedCount": 0,
+                    "name": "Easy",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_lesser",
+                                "name": "Lesser Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 4,
+                    "tasks": [
+                        {
+                            "id": "mobility.easy.ten-minutes",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 10 minutes"
+                            },
+                            "text": "Do ten minutes of mobility work in one sitting."
+                        },
+                        {
+                            "id": "mobility.easy.yoga",
+                            "text": "Log some yoga."
+                        },
+                        {
+                            "detail": "Ten minutes or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
+                            "id": "mobility.easy.two-weeks",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 2 weeks in a row"
+                            },
+                            "text": "Do mobility work in two weeks in a row."
+                        },
+                        {
+                            "id": "mobility.easy.two-hours",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 2 hours"
+                            },
+                            "text": "Do two hours of mobility work in all."
+                        }
+                    ],
+                    "tier": "easy"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Medium",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_standard",
+                                "name": "Standard Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 4,
+                    "tasks": [
+                        {
+                            "id": "mobility.medium.thirty-minutes",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 30 minutes"
+                            },
+                            "text": "Do 30 minutes of mobility work in one sitting."
+                        },
+                        {
+                            "id": "mobility.medium.yoga-pilates-stretching",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 3 logged"
+                            },
+                            "text": "Log yoga, Pilates and stretching."
+                        },
+                        {
+                            "detail": "Ten minutes or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
+                            "id": "mobility.medium.four-weeks",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 4 weeks in a row"
+                            },
+                            "text": "Do mobility work in four weeks in a row."
+                        },
+                        {
+                            "id": "mobility.medium.ten-hours",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 10 hours"
+                            },
+                            "text": "Do ten hours of mobility work in all."
+                        }
+                    ],
+                    "tier": "medium"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Hard",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_greater",
+                                "name": "Greater Lamp"
+                            }
+                        ]
+                    },
+                    "taskCount": 3,
+                    "tasks": [
+                        {
+                            "id": "mobility.hard.sixty-minutes",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 60 minutes"
+                            },
+                            "text": "Do 60 minutes of mobility work in one sitting."
+                        },
+                        {
+                            "detail": "Ten minutes or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
+                            "id": "mobility.hard.twelve-weeks",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 12 weeks in a row"
+                            },
+                            "text": "Do mobility work in twelve weeks in a row."
+                        },
+                        {
+                            "id": "mobility.hard.fifty-hours",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 50 hours"
+                            },
+                            "text": "Do 50 hours of mobility work in all."
+                        }
+                    ],
+                    "tier": "hard"
+                },
+                {
+                    "completedCount": 0,
+                    "name": "Elite",
+                    "reward": {
+                        "claimable": false,
+                        "items": [
+                            {
+                                "itemID": "lamp_radiant",
+                                "name": "Radiant Lamp"
+                            },
+                            {
+                                "itemID": "lotus_band",
+                                "name": "Lotus Band"
+                            }
+                        ]
+                    },
+                    "taskCount": 3,
+                    "tasks": [
+                        {
+                            "id": "mobility.elite.ninety-minutes",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 90 minutes"
+                            },
+                            "text": "Do 90 minutes of mobility work in one sitting."
+                        },
+                        {
+                            "detail": "Ten minutes or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
+                            "id": "mobility.elite.fifty-two-weeks",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "best 0 of 52 weeks in a row"
+                            },
+                            "text": "Do mobility work in 52 weeks in a row."
+                        },
+                        {
+                            "id": "mobility.elite.two-hundred-hours",
+                            "progress": {
+                                "fraction": 0,
+                                "text": "0 of 200 hours"
+                            },
+                            "text": "Do 200 hours of mobility work in all."
+                        }
+                    ],
+                    "tier": "elite"
+                }
+            ]
+        }
+    ],
+    "evidenceSince": "2026-09-23T10:03:15.000Z",
+    "notices": [
+        {
+            "completedAt": "2026-09-21T10:10:00.000Z",
+            "diary": "road",
+            "message": "Well done! You have completed an easy task in the Road Diary.",
+            "taskID": "road.easy.walk-10km",
+            "tier": "easy"
+        },
+        {
+            "completedAt": "2026-09-23T09:45:00.000Z",
+            "diary": "road",
+            "message": "Well done! You have completed an easy task in the Road Diary.",
+            "taskID": "road.easy.run-1km",
+            "tier": "easy"
+        },
+        {
+            "completedAt": "2026-09-23T09:45:00.000Z",
+            "diary": "road",
+            "message": "Well done! You have completed an easy task in the Road Diary.",
+            "taskID": "road.easy.run-5km",
+            "tier": "easy"
+        },
+        {
+            "completedAt": "2026-09-23T09:45:00.000Z",
+            "diary": "road",
+            "message": "Well done! You have completed an easy task in the Road Diary.",
+            "taskID": "road.easy.total-25km",
+            "tier": "easy",
+            "tierMessage": "Congratulations! You have completed all of the easy tasks in the Road Diary."
+        },
+        {
+            "completedAt": "2026-09-23T09:45:00.000Z",
+            "diary": "road",
+            "message": "Well done! You have completed a medium task in the Road Diary.",
+            "taskID": "road.medium.5km-30min",
+            "tier": "medium"
+        },
+        {
+            "completedAt": "2026-09-23T09:45:00.000Z",
+            "diary": "road",
+            "message": "Well done! You have completed a hard task in the Road Diary.",
+            "taskID": "road.hard.5km-25min",
+            "tier": "hard"
+        },
+        {
+            "completedAt": "2026-09-23T10:03:15.000Z",
+            "diary": "dumbbell",
+            "message": "Well done! You have completed an easy task in the Dumbbell Diary.",
+            "taskID": "dumbbell.easy.bench-press",
+            "tier": "easy"
+        }
+    ]
+}

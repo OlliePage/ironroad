@@ -155,6 +155,9 @@ struct Entrypoint {
             exit(78) // EX_CONFIG
         }
 
+        // Same shared check production's entrypoint calls.
+        ServerConfiguration.warnIfDiaryTimeZoneInvalid(diariesEnabled: configuration.diariesEnabled, logger: logger)
+
         // Step 3: create the data directory, then open the database.
         //
         // `databaseFileSizeBeforeOpen` is captured before `IronroadDatabase`
@@ -278,8 +281,10 @@ struct Entrypoint {
             randomEventsEnabled: configuration.roadwardenEnabled,
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+            diariesEnabled: configuration.diariesEnabled,
             refreshExerciseTemplates: stash.refreshExerciseTemplates
         )
+        ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
 
         let settings = ServerSettings(
             webhookSecret: configuration.webhookSecret,
@@ -287,6 +292,7 @@ struct Entrypoint {
             readAPIKey: configuration.readAPIKey,
             appWriteAPIKey: configuration.appWriteAPIKey,
             notificationWriteAPIKey: configuration.notificationWriteAPIKey,
+            contentPublishAPIKey: configuration.contentPublishAPIKey,
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,

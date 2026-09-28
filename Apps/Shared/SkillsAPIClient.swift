@@ -13,6 +13,11 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
     case malformedResponse
     case replayMismatch
     case fightRetired
+    /// `GET /diaries` answered `diaries_unavailable`: the server has
+    /// `DIARIES_ENABLED` off. Distinct from `.server(status: 503)` so the
+    /// phone can hide the Achievements switch rather than show a broken
+    /// screen (spec §4).
+    case diariesDisabled
 
     var errorDescription: String? {
         switch self {
@@ -40,8 +45,18 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
             // 410 means either fight_rules_retired or fight_abandoned; this
             // copy is true of both.
             "This fight can no longer be finished, so nothing was recorded. Start a new one."
+        case .diariesDisabled:
+            "The diaries are not switched on for this server yet."
         }
     }
+}
+
+/// The one shape every diary route's error body can carry
+/// (`WebhookRouter.apiError`): `{"error":{"code": "…", …}}`. Decoded only to
+/// tell `diaries_unavailable` (the feature is off) apart from any other 503.
+private struct DiaryAPIErrorEnvelope: Decodable {
+    struct Body: Decodable { let code: String }
+    let error: Body
 }
 
 /// `POST /fights` answers 409 for exactly one reason: another encounter is
@@ -350,6 +365,88 @@ struct SkillsAPIClient: Sendable {
     func recoverPile() async throws -> PilePayload {
         try await sendAPI(try writeRequest(path: ["pile", "recover"], method: "POST", body: nil as Data?),
                           as: PilePayload.self)
+    }
+
+    // MARK: - Diaries
+
+    /// `GET /diaries`. Encoded with `APIJSONCoding` server-side (RFC 3339
+    /// dates, like the fight routes), so this reads the raw response itself
+    /// rather than going through `get`/`send`'s bare `JSONDecoder`, in order
+    /// to tell a `diaries_unavailable` 503 (the feature switched off) apart
+    /// from any other server error.
+    func diaries() async throws -> DiariesPayload {
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await transport(readRequest(path: ["diaries"]))
+        } catch {
+            throw SkillsAPIError.transport
+        }
+        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
+        switch http.statusCode {
+        case 200..<300:
+            break
+        case 401, 403:
+            throw SkillsAPIError.unauthorised
+        case 503 where (try? APIJSONCoding.decode(DiaryAPIErrorEnvelope.self, from: data))?.error.code
+                == "diaries_unavailable":
+            throw SkillsAPIError.diariesDisabled
+        default:
+            throw SkillsAPIError.server(status: http.statusCode)
+        }
+        do {
+            return try APIJSONCoding.decode(DiariesPayload.self, from: data)
+        } catch {
+            throw SkillsAPIError.malformedResponse
+        }
+    }
+
+    /// `POST /diaries/tasks/{taskID}/strike`: ignores the task's current
+    /// evidence. Returns the refreshed book, exactly as `restore` does.
+    func diaryStrike(taskID: String) async throws -> DiariesPayload {
+        try await sendAPI(
+            try writeRequest(path: ["diaries", "tasks", taskID, "strike"], method: "POST", body: nil as Data?),
+            as: DiariesPayload.self
+        )
+    }
+
+    /// `POST /diaries/tasks/{taskID}/restore`: removes the task's most
+    /// recent strike.
+    func diaryRestore(taskID: String) async throws -> DiariesPayload {
+        try await sendAPI(
+            try writeRequest(path: ["diaries", "tasks", taskID, "restore"], method: "POST", body: nil as Data?),
+            as: DiariesPayload.self
+        )
+    }
+
+    /// `POST /diaries/{diary}/{tier}/claim`.
+    func diaryClaim(diary: DiaryID, tier: DiaryTier) async throws -> DiaryRewardClaimReceipt {
+        try await sendAPI(
+            try writeRequest(path: ["diaries", diary.rawValue, tier.rawValue, "claim"], method: "POST",
+                             body: nil as Data?),
+            as: DiaryRewardClaimReceipt.self
+        )
+    }
+
+    /// `POST /diaries/seen`: marks notices shown.
+    func diarySeen(taskIDs: [String]) async throws -> DiaryAcknowledgementReceipt {
+        try await sendAPI(
+            try writeRequest(path: ["diaries", "seen"], method: "POST", body: DiaryAcknowledgement(taskIDs: taskIDs)),
+            as: DiaryAcknowledgementReceipt.self
+        )
+    }
+
+    /// `POST /diaries/outings`: the Health activity summaries the Hills,
+    /// Water and Mobility diaries need (spec §4, plan Task 9) — runs, walks
+    /// and hikes with ascent, swims, rows and paddles, yoga and the rest.
+    /// The server is idempotent on `id`, so a retried batch after a lost
+    /// response never double-counts.
+    func diarySubmitOutings(_ outings: [DiaryOutingPayload]) async throws -> DiaryOutingReceipt {
+        try await sendAPI(
+            try writeRequest(path: ["diaries", "outings"], method: "POST",
+                             body: DiaryOutingSubmission(outings: outings)),
+            as: DiaryOutingReceipt.self
+        )
     }
 
     private func readRequest(path: [String]) -> URLRequest {

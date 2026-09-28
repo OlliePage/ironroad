@@ -172,12 +172,20 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// notification receipt and device-registration routes the rig will want
     /// to exercise, so QA holds a genuine value of its own.
     public let notificationWriteAPIKey: String
+    /// `POST /content` (Task 7). Optional, exactly as production's own is:
+    /// `nil` when the operator has not set one, so a QA server can boot
+    /// without it and serve the route as `content_publishing_unavailable`.
+    public let contentPublishAPIKey: String?
     public let bodyMassKilograms: Double
     public let failedIngestRetryIntervalSeconds: Int
     public let workoutImportIntervalSeconds: Int
     public let energyXPGracePeriodSeconds: Int
     public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     public let decayDigestEnabled: Bool
+    /// Unlike every other flag here, this one's *default* is QA's own
+    /// choice, not production's, set in `derived` before delegation — see
+    /// `fromEnvironment`'s comment at that assignment.
+    public let diariesEnabled: Bool
     public let liftingVisitorsEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
@@ -198,12 +206,14 @@ public struct QAServerConfiguration: Sendable, Equatable {
         readAPIKey: String,
         appWriteAPIKey: String,
         notificationWriteAPIKey: String,
+        contentPublishAPIKey: String?,
         bodyMassKilograms: Double,
         failedIngestRetryIntervalSeconds: Int,
         workoutImportIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy,
         decayDigestEnabled: Bool = false,
+        diariesEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         host: String,
@@ -218,12 +228,14 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.contentPublishAPIKey = contentPublishAPIKey
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.decayDigestEnabled = decayDigestEnabled
+        self.diariesEnabled = diariesEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.host = host
@@ -329,6 +341,12 @@ public struct QAServerConfiguration: Sendable, Equatable {
         derived["WEBHOOK_ARCHIVE_DIR"] = dataDirectory
             .appendingPathComponent(defaults.archiveDirectoryName, isDirectory: true)
             .path
+        // Diaries default ON here, unlike every other flag delegated below:
+        // the rig is the one place a permanent completion is safe to tick.
+        // Only the *default* changes — an explicit value, valid or not,
+        // still reaches production's own parser unmodified, so an operator
+        // typo is rejected exactly as it would be in production.
+        derived["DIARIES_ENABLED"] = environment["DIARIES_ENABLED"] ?? "true"
 
         // Every credential, range and format rule below is production's own
         // code, reached unmodified. A rejection is production's own
@@ -364,12 +382,14 @@ public struct QAServerConfiguration: Sendable, Equatable {
             readAPIKey: base.readAPIKey,
             appWriteAPIKey: base.appWriteAPIKey,
             notificationWriteAPIKey: base.notificationWriteAPIKey,
+            contentPublishAPIKey: base.contentPublishAPIKey,
             bodyMassKilograms: base.bodyMassKilograms,
             failedIngestRetryIntervalSeconds: base.failedIngestRetryIntervalSeconds,
             workoutImportIntervalSeconds: base.workoutImportIntervalSeconds,
             energyXPGracePeriodSeconds: base.energyXPGracePeriodSeconds,
             workoutXPFinalizationPolicy: base.workoutXPFinalizationPolicy,
             decayDigestEnabled: base.decayDigestEnabled,
+            diariesEnabled: base.diariesEnabled,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
             host: base.host,

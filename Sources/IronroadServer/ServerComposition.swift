@@ -21,6 +21,11 @@ public struct ServerSettings: Sendable, Equatable {
     /// any composition root that genuinely has no notification-writing
     /// caller.
     public let notificationWriteAPIKey: String?
+    /// `POST /content` (Task 7). Optional, like `notificationWriteAPIKey`
+    /// above and for the same reason: `nil` serves the route as
+    /// `content_publishing_unavailable` rather than crashing, and remains
+    /// meaningful for a composition root Ollie has not yet given a key.
+    public let contentPublishAPIKey: String?
     /// Already resolved for the account being served.
     public let bodyMassKilograms: Double
     public let failedIngestRetryInterval: Duration
@@ -80,6 +85,7 @@ public struct ServerSettings: Sendable, Equatable {
         readAPIKey: String,
         appWriteAPIKey: String,
         notificationWriteAPIKey: String? = nil,
+        contentPublishAPIKey: String? = nil,
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
@@ -104,6 +110,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.contentPublishAPIKey = contentPublishAPIKey
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
@@ -313,6 +320,7 @@ public struct ServerComposition {
             readAPIKey: settings.readAPIKey,
             appWriteAPIKey: settings.appWriteAPIKey,
             notificationWriteAPIKey: settings.notificationWriteAPIKey,
+            contentPublishAPIKey: settings.contentPublishAPIKey,
             workoutHistory: stores.workoutHistory,
             skillLedger: stores.skillLedger,
             equipment: stores.equipment,
@@ -345,6 +353,8 @@ public struct ServerComposition {
             shop: stores.shop,
             clueScrolls: stores.clueScrolls,
             randomEvents: stores.randomEvents,
+            diaries: stores.diaries,
+            content: stores.content,
             monitoring: stores.monitoring,
             monitoringThresholds: settings.monitoringThresholds,
             reconciliationConfigured: reconciliationConfigured,

@@ -181,6 +181,12 @@ public enum DisplayCopyRegistry {
         registerLocked(context: "equipment") {
             equipmentStrings()
         }
+        registerLocked(context: "diaries") {
+            DiaryCopy.recordStrings()
+        }
+        registerLocked(context: "diaryNotices") {
+            DiaryCopy.noticeStrings()
+        }
         registerLocked(context: "skillRecords") {
             LiftRecordCopy.sampleStrings()
         }

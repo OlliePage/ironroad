@@ -2292,6 +2292,19 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v61-activity-energy") { db in
             try db.execute(sql: "ALTER TABLE activity ADD COLUMN energy_workout_id TEXT")
         }
+
+        // `it-diaries`: seven achievement diaries, ticked live from the Hevy
+        // and Health trace, with strikes, notices and published content
+        // versions. Renumbered from v43 to v57, then to v59, then to v62
+        // across three merges with master (2026-09-28): PR #187 landed on
+        // master registering v59-activity-awards, v60-activity-revision-
+        // and-settlement and v61-activity-energy while this branch was
+        // still open, so this migration moves to the next free number
+        // after master's actual highest at merge time, to stay after every
+        // migration a production database has already applied.
+        migrator.registerMigration("v62-diaries") { db in
+            try migrateDiaries(in: db)
+        }
         return migrator
     }
 }

@@ -20,6 +20,7 @@ struct PhoneRootScreen: View {
     @StateObject private var petStore: PhonePetStore
     @StateObject private var lampSpends = PhoneLampSpendBook()
     @StateObject private var clueScrolls: PhoneClueScrollStore
+    @StateObject private var diaries: PhoneDiaryStore
     @State private var presentsRandomEvent = false
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
@@ -80,7 +81,8 @@ struct PhoneRootScreen: View {
         workoutCoordinator: PhoneWorkoutRefreshCoordinator? = nil,
         initialDestination: ShellDestination? = nil,
         cardioStore: CardioAwardStore? = nil,
-        prayerStore: PrayerAwardStore? = nil
+        prayerStore: PrayerAwardStore? = nil,
+        diaries: PhoneDiaryStore? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -105,6 +107,9 @@ struct PhoneRootScreen: View {
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
+        _diaries = StateObject(wrappedValue: diaries ?? PhoneDiaryStore(
+            settings: settings, healthEnabled: { sharedCardioStore.enabled }
+        ))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
@@ -453,6 +458,7 @@ struct PhoneRootScreen: View {
             petStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
             decayPause.setActive(runsLiveRefreshes && scenePhase == .active)
+            diaries.setActive(runsLiveRefreshes && scenePhase == .active)
         }
         .onChange(of: scenePhase) { _, phase in
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
@@ -461,6 +467,7 @@ struct PhoneRootScreen: View {
             petStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
             decayPause.setActive(runsLiveRefreshes && phase == .active)
+            diaries.setActive(runsLiveRefreshes && phase == .active)
             sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
                 sceneRefreshTask = Task {
@@ -760,17 +767,19 @@ struct PhoneRootScreen: View {
                 outcomeInbox: outcomeInbox
             )
         case .quests:
-            PhoneRandomEventBoard(notice: randomEventNotice,
-                stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
-                    guard randomEventNotice?.verified == true else { return }
-                    let destination = shell.openDestination
-                    Task {
-                        guard await randomEvents.setReturnDestination(destination?.rawValue,
-                            eventID: randomEvents.currentEvent?.id) else { return }
-                        eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
-                        presentsRandomEvent = true
+            PhoneNoticeBoardScreen(diaries: diaries) {
+                PhoneRandomEventBoard(notice: randomEventNotice,
+                    stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
+                        guard randomEventNotice?.verified == true else { return }
+                        let destination = shell.openDestination
+                        Task {
+                            guard await randomEvents.setReturnDestination(destination?.rawValue,
+                                eventID: randomEvents.currentEvent?.id) else { return }
+                            eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+                            presentsRandomEvent = true
+                        }
                     }
-                }
+            }
         case .inventory:
             NavigationStack {
                 PhoneBagTabs(pets: petStore) {

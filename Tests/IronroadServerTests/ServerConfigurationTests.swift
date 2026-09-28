@@ -75,6 +75,20 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("Diaries emission requires an explicit valid opt-in")
+    func diariesGate() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).diariesEnabled == false)
+        for value in ["true", "1"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["DIARIES_ENABLED": value])).diariesEnabled)
+        }
+        for value in ["false", "0"] {
+            #expect(try !ServerConfiguration.fromEnvironment(environment(extra: ["DIARIES_ENABLED": value])).diariesEnabled)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["DIARIES_ENABLED": "yes"]))
+        }
+    }
+
     @Test("Activity scoring stays off unless explicitly enabled, and rejects junk")
     func activityScoringFlagDefaultsOffAndRejectsJunk() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).activityScoringEnabled == false)
@@ -558,6 +572,32 @@ struct ServerConfigurationTests {
             #expect(throws: ServerConfiguration.ConfigurationError.self) {
                 try ServerConfiguration.fromEnvironment(environment(extra: [
                     variable: duplicate
+                ]))
+            }
+        }
+    }
+
+    @Test("The content-publish key is optional, but strong and distinct when set")
+    func contentPublishKeyIsOptionalButProtected() throws {
+        // Absent entirely: boot succeeds, publishing stays unavailable.
+        let withoutKey = try ServerConfiguration.fromEnvironment(environment())
+        #expect(withoutKey.contentPublishAPIKey == nil)
+
+        let strongPublishKey = "publish-key-7c3a92d15e08b46f8ac1de70b95c4f21"
+        let configured = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "CONTENT_PUBLISH_API_KEY": strongPublishKey
+        ]))
+        #expect(configured.contentPublishAPIKey == strongPublishKey)
+
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: [
+                "CONTENT_PUBLISH_API_KEY": "short"
+            ]))
+        }
+        for duplicate in [strongReadKey, strongWriteKey, strongNotificationKey, strongSecret, "hevy-key"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: [
+                    "CONTENT_PUBLISH_API_KEY": duplicate
                 ]))
             }
         }

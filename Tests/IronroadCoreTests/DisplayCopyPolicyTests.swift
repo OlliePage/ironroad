@@ -181,6 +181,35 @@ struct DisplayCopyPolicyTests {
         #expect(!DisplayCopyPolicy.violations(in: "your session", context: "movementTable").isEmpty)
     }
 
+    @Test("At the record tier, \"split squat\" and \"split jerk\" are movement names; any other \"split\" still fails")
+    func recordTierExemptsSplitSquatAndSplitJerk() {
+        // F2 ruling: Hevy's stock titles "Bulgarian Split Squat" and "Split
+        // Jerk" name a stance, not a programme, so an evidence summary
+        // quoting one must pass at the record tier even though "split" is
+        // banned everywhere as a `schedules` word.
+        #expect(DisplayCopyPolicy.violations(in: "Bulgarian Split Squat (Dumbbell), 20 kg × 8", context: "diaries").isEmpty)
+        #expect(DisplayCopyPolicy.violations(in: "Split Jerk, 60 kg × 3", context: "diaries").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "A training split", context: "diaries").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "Split", context: "diaries").isEmpty)
+        // The instruction tier (no exemption from `exercises`) still fails
+        // "Split squat" outright — tightened (R3) to assert it is "split"
+        // itself doing the failing, not just that the array is non-empty.
+        #expect(DisplayCopyPolicy.violations(in: "Split squat").contains("split"))
+    }
+
+    @Test("R3: the record-tier carve-out matches raw text, not tokens, so it never crosses punctuation")
+    func recordTierCarveOutNeverCrossesPunctuation() {
+        // The token-wise version (round 1) tokenised before matching, and
+        // tokenising drops punctuation, so these two wrongly passed: the
+        // words are two apart, not one, once you look at what was actually
+        // written.
+        #expect(!DisplayCopyPolicy.violations(in: "Upper/lower split - squat day", context: "diaries").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "Push pull split, squat focus", context: "diaries").isEmpty)
+        // Exactly one space or one hyphen still passes.
+        #expect(DisplayCopyPolicy.violations(in: "Bulgarian Split Squat (Dumbbell)", context: "diaries").isEmpty)
+        #expect(DisplayCopyPolicy.violations(in: "split-squat", context: "diaries").isEmpty)
+    }
+
     @Test("A quest context is exempt from loads and counts, but not exercises or schedules")
     func questContextTier() {
         // A clue scroll may name a skill and a numeric target outright.
