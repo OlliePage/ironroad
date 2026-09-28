@@ -1209,7 +1209,7 @@
       "id": "it-diaries",
       "area": "items",
       "title": "Diaries",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
@@ -1221,11 +1221,11 @@
         "Apps/iOS/PhoneDiaryViews.swift",
         "Tests/IronroadAppOrchestrationTests/DiariesPresentationTests.swift",
         "Tests/IronroadPersistenceTests/DiaryMigrationTests.swift",
+        "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
         "Tests/IronroadServerTests/DiaryRouteTests.swift",
         "ironroad-app-spec.md#diaries"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/tech-tree-ambitious-task-0d0f3b"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-collection-log-server",
@@ -6852,18 +6852,18 @@
       "id": "pl-content-pipeline",
       "area": "platform",
       "title": "Shared content pipeline",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Ollie, 2026-09-23: game content lives in content/ironroad-content.sqlite, edited in DataGrip; one check refuses bad rows in plain words and writes a compiled copy; one publish command sends it to the server, which re-checks it, keeps numbered versions and switches at once, so the phone picks it up with no app release. Diaries are the first tenant; the item catalogue (it-self-serve-catalogue) adds its tables next. A new kind of check still needs code once.",
       "depends": [
         "it-catalogue"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
         "Tests/IronroadServerTests/ContentRouteTests.swift",
         "tools/content/content.py"
       ],
-      "updated": "2026-09-27",
-      "branch": "claude/tech-tree-ambitious-task-0d0f3b"
+      "updated": "2026-09-28"
     },
     {
       "id": "pl-ssd-mount-rename",
