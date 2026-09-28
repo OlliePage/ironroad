@@ -63,6 +63,14 @@ full contract is §4 of `docs/roadmap/production-schematic.md`. In practice:
 2. **Move it when the evidence moves.** `python3 tools/roadmap/claim.py <node-id> --release
    branch|merged|live --evidence <path>`. `branch` when the tests pass on your branch, `merged`
    when it is on master, `live` when it is deployed or proven. Never before.
+2a. **Tear down before merged/live.** Build in
+    `MacOffload/Development/Scratch/ironroad/<node-id>/` and, when a worktree is needed,
+    `MacOffload/Development/Worktrees/ironroad/<node-id>`. Once the work is merged, run
+    `python3 tools/roadmap/claim.py <node-id> --teardown` from another checkout to clear that
+    build output and remove the worktree; `--release merged|live` refuses otherwise, naming what
+    is left. `--keep-resources "<reason>"` bypasses the gate only for a recorded reason — an
+    empty one is refused. A nightly sweep clears abandoned build output left behind for more
+    than 48 hours.
 3. **Commit the graph and both built pages with the work.** The claim and release commands run
    the build script; never hand-edit `docs/roadmap/index.html` or `tech-tree.html`.
 4. **Republish the live preview after every claim or release.** The page Ollie watches during a
