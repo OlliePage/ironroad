@@ -156,6 +156,7 @@ struct DiaryBookObserving<Content: View>: View {
 /// this reuses via `PhoneLiftRowContent`; this screen is new).
 struct PhoneLogLiftsSection: View {
     @ObservedObject var model: PhoneLogLiftsViewModel
+    let openLift: (LiftRecordPayload) -> Void
     /// Nil when diaries are off or the store has not loaded a book yet, in
     /// which case no row is ever marked and nothing errors (it-diaries-polish
     /// task 3).
@@ -280,9 +281,10 @@ struct PhoneLogLiftsSection: View {
     }
 
     private func liftRow(_ logRow: LogLiftRow) -> some View {
-        NavigationLink {
-            PhoneLiftRecordScreen(record: logRow.lift, skill: logRow.skill, diaries: diaries)
-                .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+        // The whole section occupies one List cell. Multiple NavigationLinks
+        // in that cell can activate together and stack sibling records.
+        Button {
+            openLift(logRow.lift)
         } label: {
             PhoneLiftRowContent(row: logRow.row, skill: logRow.skill, subtitle: logRow.skill.displayName,
                                diaryMark: logRow.isDiaryMarked)

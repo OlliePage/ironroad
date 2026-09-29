@@ -5,6 +5,7 @@
       "date": "2026-09-28",
       "label": "Server v20",
       "notes": [
+        "Back from a lift record returns to your log instead of opening another exercise.",
         "Unfinished lamp spends can be safely checked after restarting, even when no lamps remain.",
         "Five strength standards now show your progress and qualifying lifts in Achievements.",
         "Add a Skills widget to your iPhone Home Screen, with your character in the large size.",
