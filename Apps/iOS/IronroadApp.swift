@@ -18,9 +18,9 @@ struct IronroadApp: App {
     init() {
         #if DEBUG
             let isUISmokeTest = DeveloperLaunchMode.isIsolated
-            let settings = isUISmokeTest
-                ? ConnectionSettings.preview()
-                : ConnectionSettings()
+            let settings = PhonePauseCurtainShellProof.isRequested
+                ? PhonePauseCurtainShellProof.makeSettings()
+                : (isUISmokeTest ? ConnectionSettings.preview() : ConnectionSettings())
         #else
             let isUISmokeTest = false
             let settings = ConnectionSettings()
@@ -100,7 +100,9 @@ struct IronroadApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-                if RoadwardenProofConfiguration.isRequested {
+                if PhonePauseCurtainProof.isRequested {
+                    PhonePauseCurtainProof()
+                } else if RoadwardenProofConfiguration.isRequested {
                     RoadwardenProof { rootScreen }
                 } else if EquipmentArtProof.isRequested {
                     EquipmentArtProof()
@@ -172,8 +174,19 @@ struct IronroadApp: App {
     private var rootScreen: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
             notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
-            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync)
+            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
+            pauseStore: pauseReviewStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
     }
+
+    private var pauseReviewStore: (() -> PhoneDecayPauseStore)? {
+        #if DEBUG
+        if PhonePauseCurtainShellProof.isRequested {
+            return { PhonePauseCurtainShellProof.makeStore(settings: settings) }
+        }
+        #endif
+        return nil
+    }
+
 }
