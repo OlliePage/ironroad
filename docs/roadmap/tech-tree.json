@@ -8475,6 +8475,21 @@
       "updated": "2026-09-30",
       "releaseExemption": "Owner-only updater verification and local push configuration repair; no game feature or server deployment.",
       "branch": "Codex/updater-verification-push-recovery"
+    },
+    {
+      "id": "pl-watch-update-diagnostics",
+      "area": "platform",
+      "title": "Clear Watch update progress and connection diagnostics",
+      "status": "active",
+      "size": "S",
+      "summary": "Distinguish unavailable Watch version reads from confirmed old builds and make retries actionable.",
+      "session": "Codex/watch-update-diagnostics — Improve Watch delivery logging without weakening install verification",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [],
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only updater diagnostics; no gameplay or server release change."
     }
   ],
   "branches": [
