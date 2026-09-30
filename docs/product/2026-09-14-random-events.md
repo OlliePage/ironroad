@@ -14,6 +14,28 @@ the Quarryman's strength goal). Follow-ups: `it-random-events-health`,
 **Spec:** amends `ironroad-app-spec.md`, *Drops*, beside *Clue scroll*; every
 number below is an **Assumption** unless it quotes an existing rule.
 
+## Phone navigation amendment — 30 September 2026
+
+Owner direction: an absent random event must consume no permanent destination,
+indicator or empty-state space. Challenges opens the achievement list directly
+when the road has no current visitor. A temporary **Visitor** tab, beside
+**Achievements**, and a small marker on Challenges appear only while the existing
+phone event store exposes a current encounter. Accepting the arrival challenge
+opens Visitor; returning manually is possible through Challenges. A newly
+available visitor does not replace an achievement page the player is reading.
+
+An unfinished, already granted reward keeps Visitor available until the existing
+farewell flow finishes, even if the original visit deadline has elapsed. An
+expired uncompleted visit or finished farewell removes the tab and marker and
+returns the panel to achievements. This changes presentation only: arrival
+interruption gates, deadlines, proof collection, reward grants and persistent
+presentation receipts retain their existing rules. The isolated artwork/review
+fixture may still render the quiet-road scene; the live shell does not.
+
+Achievement detail pages retain their path when a visitor appears or disappears.
+With the temporary switch absent, a contextual **Achievements** return control
+replaces the switch's former route back to the list.
+
 ## Ollie's answers, 2026-09-24
 
 - **(a) Accept the design as written?** Yes, with the changes below.

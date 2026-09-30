@@ -1,8 +1,6 @@
 import XCTest
 
-/// Challenges › Achievements: a diary page has no back button of its own;
-/// tapping the Achievements tab is the way back to the diary list (Ollie,
-/// 28 Sep 2026). Runs on the real shell seeded with the fixed review book.
+/// Idle Challenges opens the achievement list without an empty encounter page.
 @MainActor
 final class IronroadAchievementsTabTests: XCTestCase {
     private var app: XCUIApplication!
@@ -30,6 +28,10 @@ final class IronroadAchievementsTabTests: XCTestCase {
     func testTappingAchievementsReturnsFromADiaryPageToTheList() {
         let row = app.descendants(matching: .any)["notice-board.diary-row.barbell"]
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the Barbell diary row should be listed")
+        XCTAssertFalse(app.descendants(matching: .any)["notice-board.tab-switch"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["event.quiet"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["notice-board.tab-switch.visitor"].exists)
+        XCTAssertFalse((app.buttons["phone.navigation.quests"].value as? String ?? "").contains("Visitor waiting"))
         row.tap()
 
         let page = app.descendants(matching: .any)["notice-board.diary-page.barbell"]
@@ -39,7 +41,7 @@ final class IronroadAchievementsTabTests: XCTestCase {
             "the diary page has no back button of its own"
         )
 
-        app.descendants(matching: .any)["notice-board.tab-switch.achievements"].firstMatch.tap()
+        app.buttons["notice-board.achievements.back"].tap()
 
         XCTAssertTrue(row.waitForExistence(timeout: 5), "tapping Achievements should return to the diary list")
         XCTAssertFalse(page.exists, "the diary page should be closed")
