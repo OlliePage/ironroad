@@ -8569,16 +8569,18 @@
       "id": "pl-testflight-group-read",
       "area": "platform",
       "title": "Verify TestFlight group availability through supported API",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Use reverse group-build list to verify uploaded build membership.",
-      "session": "Codex/testflight-group-read — Correct Apple build-group lookup using supported paginated group builds endpoint",
       "depends": [
         "pl-testflight-upload"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/testflight.md"
+      ],
       "updated": "2026-09-30",
-      "releaseExemption": "Read-only distribution status verification; no product gameplay change."
+      "releaseExemption": "Read-only distribution status verification; no product gameplay change.",
+      "branch": "Codex/testflight-group-read"
     }
   ],
   "branches": [
