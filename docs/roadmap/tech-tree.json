@@ -8461,7 +8461,7 @@
       "id": "pl-device-updater-push-recovery",
       "area": "platform",
       "title": "Reliable update verification and restored update notices",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Retry empty version reads, distinguish notification failures, and recover confirmed device push setup.",
       "depends": [
@@ -8469,11 +8469,12 @@
       ],
       "evidence": [
         "docs/operations/2026-09-30-updater-verification-repair.md",
-        "docs/operations/2026-09-30-updater-verification-repair.md#physical-update-notice-confirmation"
+        "docs/operations/2026-09-30-updater-verification-repair.md#physical-update-notice-confirmation",
+        "https://github.com/OlliePage/ironroad/pull/258",
+        "teardown 2026-09-30: kept resources — Retain updater configuration and other-owner source worktrees; preserve this run review logs for 90 days. Clean managed review checkout is available for reuse; no secrets or active-owner resources are removed."
       ],
       "updated": "2026-09-30",
-      "releaseExemption": "Owner-only updater verification and local push configuration repair; no game feature or server deployment.",
-      "branch": "Codex/updater-verification-push-recovery"
+      "releaseExemption": "Owner-only updater verification and local push configuration repair; no game feature or server deployment."
     },
     {
       "id": "pl-watch-update-diagnostics",
