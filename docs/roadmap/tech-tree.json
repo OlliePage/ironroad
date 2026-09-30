@@ -8512,6 +8512,21 @@
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Owner-only updater guidance, not a distributed game capability."
+    },
+    {
+      "id": "pl-testflight-prepare",
+      "area": "platform",
+      "title": "Prepare internal TestFlight app builds",
+      "status": "active",
+      "size": "S",
+      "summary": "Separate clean Release archive/export and six-bundle verification from explicit owner distribution.",
+      "session": "Codex/testflight-prepare — Prepare audited owner-only TestFlight archives without uploading",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [],
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only distribution preparation tooling; Apple upload and device qualification remain separate."
     }
   ],
   "branches": [
