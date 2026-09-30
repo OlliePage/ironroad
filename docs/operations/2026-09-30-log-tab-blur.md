@@ -94,3 +94,12 @@ The evidence manifest records exact sources, destinations, byte counts and
 SHA-256 hashes (copy budget 8 MiB). These are durable PR evidence, not generated
 art or source design references. Temporary logs/results remain held through
 review; no other session's files were removed.
+
+
+## Merge qualification
+
+Owner requested completion through merge. Integrated current master including merged #254 and #190 at `fde3cd59`; the Log production fix and its tests remain unchanged. Same-day release notes are combined, and canonical roadmap evidence is preserved.
+
+Fresh integrated iPhone 17e/iOS27 run: 13 passed, zero failed/skipped, xcodebuild exit0. This includes all11 widget tests, populated Log scrolling/native-bar regression and actual-shell tab switching/reopening. One SwiftUI publishing-during-view-update warning was emitted; retained as an unresolved existing fixture/runtime follow-up, not described as fixed. Evidence: external `pr-native-20260930/pr255-integrated.xcresult`, log and command receipt.
+
+Independent final review found no concrete blocker. Physical intermittent-blur reproduction and real-account pull-to-refresh remain follow-up observations; their unchanged paths are not new merge gates for this narrow navigation-bar fix. No physical acceptance or deployment is claimed.
