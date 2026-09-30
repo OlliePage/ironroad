@@ -3873,6 +3873,9 @@
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
         "ui-log-back",
+        "sh-log-tab-blur",
+        "sh-widget-avatar-persistence",
+        "sh-ephemeral-visitors",
         "sh-inventory-log-placement"
       ],
       "evidence": [],
@@ -8377,6 +8380,56 @@
       "updated": "2026-09-28",
       "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
       "branch": "claude/ssd-1tb-paths"
+    },
+    {
+      "id": "sh-log-tab-blur",
+      "area": "shell",
+      "title": "Readable Adventure Log tabs",
+      "status": "branch",
+      "size": "S",
+      "summary": "Hide the redundant native navigation bar on the Adventure Log root so its scroll-edge blur cannot cover the Workouts and Lifts controls.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-log-tab-blur.md",
+        "native 2026-09-30: 14 iOS27 presentation tests, 3 iOS26.5 regressions and reviewed full-shell UI test passed; physical blur/refresh acceptance pending"
+      ],
+      "updated": "2026-09-30",
+      "branch": "Codex/log-tab-blur"
+    },
+    {
+      "id": "sh-widget-avatar-persistence",
+      "area": "shell",
+      "title": "Persistent widget appearance",
+      "status": "branch",
+      "size": "S",
+      "summary": "Keep the last validated character portrait visible while the app is closed, preserving account revocation and snapshot validation.",
+      "depends": [
+        "sh-widget"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-widget-avatar-persistence.md",
+        "native 2026-09-30: 11 widget tests passed on iOS 27; signed device build and deep signature verification passed; physical Home Screen acceptance pending"
+      ],
+      "updated": "2026-09-30",
+      "branch": "Codex/widget-avatar-persistence"
+    },
+    {
+      "id": "sh-ephemeral-visitors",
+      "area": "shell",
+      "title": "Show visitors only during an encounter",
+      "status": "branch",
+      "size": "S",
+      "summary": "Challenges defaults to achievements; temporary Visitor tab preserves active visits and unfinished rewards.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-ephemeral-visitors.md"
+      ],
+      "updated": "2026-09-30",
+      "branch": "Codex/ephemeral-visitors"
     }
   ],
   "branches": [
