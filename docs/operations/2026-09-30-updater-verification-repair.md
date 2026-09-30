@@ -29,7 +29,7 @@ no actionable issues. No app source, app build or signing behavior changed.
 ## Local update-notice setup
 
 The owner confirmed only update notices were missing, not workout/game pushes.
-The active updater directory has no push configuration; the September 23
+At investigation start, the active updater directory had no push configuration; the September 23
 health-results release record already recorded that absence on this Mac.
 The production server still has push enabled and its existing signing identity.
 No evidence establishes deletion by the latest updater.
@@ -39,8 +39,14 @@ credential, into a mode-0600 file under SSD `Libraries/Ironroad/OperatorSecrets`
 The repository-owned registration reader and APNs sender were compiled and
 cached in the existing updater `push-tools` directory. The live read-only lookup
 returned exactly one enabled sandbox registration per platform for the owner.
-Physical-device mapping confirmation and real update-notice acceptance are
-tracked in the private operational receipt; unit tests do not establish them.
+The owner confirmed that the connected iPhone and Watch are the only pair used
+with Ironroad. Both were independently queried again and reported 0.1.0 (3505).
+The matching per-platform registrations were bound in a mode-0600 configuration
+under SSD `Libraries/Ironroad/OperatorConfig`, linked from the existing updater
+state directory. The normal updater sender and acknowledgement ledger then
+recorded Apple acceptance for both devices without reinstalling or opening an
+app. Original run receipts remain unchanged. Physical display still requires
+the owner to confirm what appeared; Apple acceptance alone does not prove it.
 
 ## Storage and retained evidence
 
@@ -56,3 +62,15 @@ helper. No server deployment or database mutation was performed.
 The Claude artifact publishing tool is unavailable in this session. The
 roadmap was published through the repository script to its GitHub Pages mirror
 using the supported HTTPS remote override after SSH authentication failed.
+
+## Operational receipt and retention
+
+Private acceptance evidence: node Scratch `push-recovery-receipt.json`, plus
+`iOS-verified.json` and `watchOS-verified.json`. No token or private-key content
+is present in those receipts. The existing updater acknowledgement ledger
+contains accepted entries for both devices at the originally installed source.
+The durable key and configuration remain in Libraries; they must not be removed
+with build scratch. Retain the small diagnostic receipt/test logs for at least
+90 days, review 29 December 2026. Reusable helper binaries remain with updater
+state, and the excluded Swift/Colima caches are rebuildable. No bulk database
+copy was made.
