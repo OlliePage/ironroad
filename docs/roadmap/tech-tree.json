@@ -8498,16 +8498,18 @@
       "id": "pl-updater-late-unlock",
       "area": "platform",
       "title": "Keep devices locked while app updates build",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Clarify the build and install unlock window and prevent device-dependent builds.",
-      "session": "Codex/updater-late-unlock — Guard generic builds and ask for unlock only for the selected device installation",
       "depends": [
         "pl-device-updater"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-30-updater-unlock-window.md"
+      ],
       "updated": "2026-09-30",
-      "releaseExemption": "Owner-only updater guidance, not a distributed game capability."
+      "releaseExemption": "Owner-only updater guidance, not a distributed game capability.",
+      "branch": "Codex/updater-late-unlock"
     }
   ],
   "branches": [

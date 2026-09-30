@@ -178,7 +178,7 @@ class UpdateTests(unittest.TestCase):
             with self.subTest(profile=profile), self.assertRaises(up.UpdateError):
                 up.audit_device_profiles({"watchOS": watch}, {"watchOS": "watchOS-udid"}, lambda _: profile)
 
-    def exercise_run(self, only, bad_complication=False):
+    def exercise_run(self, only, bad_complication=False, enforce_late_device_contact=False):
         calls = []
         def execute(arguments, **kwargs):
             words = [str(argument) for argument in arguments]
@@ -208,8 +208,18 @@ class UpdateTests(unittest.TestCase):
             return result
         reads = []
         def installed(platform, identifier, name, **kwargs):
+            if enforce_late_device_contact:
+                self.assertTrue(any(call[0] == "xcodebuild" for call in calls))
+                self.assertTrue(any("verify-push-build-metadata.py" in word for call in calls for word in call))
+                self.assertIn("provisioning", updater.status)
             reads.append((platform, identifier, name))
             return {"version": "0.1.0", "build": "1" if name.endswith("-before") else "100"}
+        if enforce_late_device_contact:
+            def locked(platform, identifier, name):
+                self.assertTrue(any(call[0] == "xcodebuild" for call in calls))
+                self.assertIn("provisioning", updater.status)
+                return False
+            updater.locked = Mock(side_effect=locked)
         args = Namespace(revision=None, phone=None, watch=None, only=only, check=False, build_only=False)
         with patch.object(up, "Updater", return_value=updater), \
                 patch.object(updater, "prepare_checkout", return_value=self.root), \
@@ -219,6 +229,15 @@ class UpdateTests(unittest.TestCase):
                 patch.object(up, "read_profile", side_effect=profile):
             outcome = up.foreground(self.directory, self.run_directory, updater.status, args)
         return updater, calls, actions, reads, outcome
+
+    def test_build_keeps_devices_locked_until_audited_install_stage(self):
+        updater, calls, actions, reads, outcome = self.exercise_run(
+            "phone", enforce_late_device_contact=True)
+        self.assertEqual(outcome, 0)
+        build = next(call for call in calls if call[0] == "xcodebuild")
+        self.assertIn("generic/platform=iOS", build)
+        self.assertFalse(any("id=" in word for word in build))
+        self.assertIn("Devices can stay locked while the apps build", self.output.getvalue())
 
     def test_each_selected_device_builds_queries_installs_and_notifies_without_the_other(self):
         for only, platform, scheme in (("phone", "iOS", "Ironroad"), ("watch", "watchOS", "IronroadWatch")):
@@ -853,6 +872,8 @@ class UpdateTests(unittest.TestCase):
         self.assertLess(names.index("iOS-lock-2"), names.index("iOS-install"))
         self.assertIn("iPhone is locked. Unlock it", self.output.getvalue())
         self.assertIn("iPhone unlocked; continuing", self.output.getvalue())
+        self.assertIn("until its installation finishes", self.output.getvalue())
+        self.assertNotIn("until the update finishes", self.output.getvalue())
         self.assertNotIn("(it was locked)", updater.status["devices"]["iOS"]["readback"])
 
     def test_phone_that_stays_locked_is_installed_after_bounded_wait(self):
