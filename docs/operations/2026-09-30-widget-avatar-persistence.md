@@ -93,3 +93,9 @@ The claim/release scripts regenerated both roadmap pages and returned the
 existing node to branch-qualified state. A new evidence entry records the native results; this is branch qualification,
 not merged or live status. The legacy Claude
 artifact publisher is unavailable in this session.
+
+Owner-authorised installation subsequently succeeded on paired iPhone 17 Pro
+`00008150-0006586C0C3B401C`: devicectl reported bundle
+`uk.co.ollie.ironroad` installed, exit 0. The user has been asked to open once,
+close the app and observe the large Home Screen widget across the hour boundary.
+Installation is verified; that observation remains pending.
