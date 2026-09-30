@@ -164,6 +164,30 @@ final class IronroadUISmokeTests: XCTestCase {
         XCTAssertTrue(button("phone.adventure-log.tab.collections").waitForExistence(timeout: 5))
     }
 
+    func testCollectionsRoutesAtLargestAccessibilityTextSize() {
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        button("phone.navigation.adventure-log").tap()
+        button("phone.adventure-log.tab.collections").tap()
+        let items = button("phone.adventure-log.collection.items")
+        let pets = button("phone.adventure-log.collection.pets")
+        XCTAssertTrue(items.isHittable)
+        XCTAssertTrue(pets.isHittable)
+        XCTAssertFalse(items.frame.intersects(pets.frame))
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "Collections — largest accessibility text size"
+        capture.lifetime = .keepAlways
+        add(capture)
+        for (route, screen) in [("items", "phone.item-log.screen"), ("pets", "phone.pets.screen")] {
+            button("phone.adventure-log.collection.\(route)").tap()
+            assertVisible(screen)
+            XCTAssertTrue(button("phone.panel.back").isHittable)
+            button("phone.panel.back").tap()
+            XCTAssertTrue(items.waitForExistence(timeout: 5))
+        }
+    }
+
     func testSkillsReturnsToOverviewWhenReopened() {
         button("phone.skills.chest").tap()
         assertVisible("phone.skill.chest.detail")

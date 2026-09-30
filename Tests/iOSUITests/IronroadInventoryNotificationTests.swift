@@ -72,6 +72,26 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         capture.name = "Inventory — real coins swap with owned equipment"; capture.lifetime = .keepAlways; add(capture)
     }
 
+    func testItemMenuRemainsAvailableInInventoryOnlyGrid() {
+        let app = app()
+        defer { app.terminate() }
+        let weapon = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Barbell'")
+        ).firstMatch
+        XCTAssertTrue(weapon.waitForExistence(timeout: 10))
+        weapon.tap()
+        for action in ["equip", "drop", "examine", "cancel"] {
+            XCTAssertTrue(app.buttons["phone.inventory.menu.\(action)"].isHittable)
+        }
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "Inventory — item actions after collection relocation"
+        capture.lifetime = .keepAlways
+        add(capture)
+        app.buttons["phone.inventory.menu.cancel"].tap()
+        XCTAssertTrue(app.buttons["phone.inventory.menu.cancel"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(weapon.isHittable)
+    }
+
     func testZeroBalanceLeavesNoFakeCurrencySlots() {
         let app = app(balance: 0, equipped: true)
         defer { app.terminate() }
