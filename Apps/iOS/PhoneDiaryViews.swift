@@ -54,6 +54,7 @@ enum DiarySymbol {
 /// game font per the drawing.
 struct PhoneNoticeBoardScreen<Board: View>: View {
     @ObservedObject var diaries: PhoneDiaryStore
+    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @ViewBuilder var board: () -> Board
 
     enum Tab: Hashable { case board, achievements }
@@ -72,10 +73,13 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
     /// selected) returns to the list: the diary page has no back button of
     /// its own (Ollie, 28 Sep 2026: the tab is the way home).
     @State private var achievementsPath: [DiaryID] = []
+    private var showsAchievementsSwitch: Bool {
+        diaries.showsAchievementsSwitch || strengthStandards.isConfigured
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            if diaries.showsAchievementsSwitch {
+            if showsAchievementsSwitch {
                 StoneTwoWaySwitch(
                     tabs: [Tab.board, Tab.achievements], selection: $tab,
                     font: IronroadStyle.gameFont(size: 11),
@@ -98,7 +102,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
             case .board:
                 board()
             case .achievements:
-                PhoneAchievementsScreen(diaries: diaries, path: $achievementsPath)
+                PhoneAchievementsScreen(diaries: diaries, strengthStandards: strengthStandards, path: $achievementsPath)
             }
         }
         .background(IronroadStyle.background)
@@ -116,8 +120,11 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
             guard !Task.isCancelled else { return }
             await diaries.markNoticesSeen()
         }
-        .onChange(of: diaries.showsAchievementsSwitch) { _, shows in
-            if !shows { tab = .board }
+        .onChange(of: showsAchievementsSwitch) { _, shows in
+            if !shows {
+                tab = .board
+                achievementsPath = []
+            }
         }
     }
 }
@@ -127,6 +134,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
 /// tapping the Achievements tab above, which clears `path`.
 struct PhoneAchievementsScreen: View {
     @ObservedObject var diaries: PhoneDiaryStore
+    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @Binding var path: [DiaryID]
     // DEBUG-only: a full-shell review screenshot can push straight to a
     // diary page (and scroll it to a task or reward) with no simulator
@@ -175,6 +183,8 @@ struct PhoneAchievementsScreen: View {
                             .foregroundStyle(IronroadStyle.muted)
                             .padding(.top, 40)
                     }
+                    PhoneStrengthStandardsView(store: strengthStandards)
+                        .padding(.top, 16)
                     if let message = diaries.actionMessage {
                         Text(message).font(.caption).foregroundStyle(IronroadStyle.decayText)
                     }

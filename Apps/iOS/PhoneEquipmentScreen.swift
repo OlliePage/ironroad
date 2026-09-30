@@ -882,7 +882,7 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
         NavigationStack {
             let settings = ConnectionSettings.preview()
             PhoneInventoryScreen(viewModel: .preview(equipped: false), skills: .preview(), settings: settings,
-                                 lampSpends: PhoneLampSpendBook(), clueScrolls: PhoneClueScrollStore(settings: settings))
+                                 lampSpends: PhoneLampSpendBook(settings: settings), clueScrolls: PhoneClueScrollStore(settings: settings))
         }
     }
 #endif

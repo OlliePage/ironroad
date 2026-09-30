@@ -2110,7 +2110,8 @@ multiplier stacking (multiplicative, uncapped, weekends 1.5× and never above
 2×), lamp stacking (never merge), endurance-versus-conditioning (unchanged),
 onboarding (level 1, one backfilled session, a prologue; total level leads
 Home and the widget, fitness level a headline on the character and fight
-screens, aerobic efficiency inside the endurance detail). Still open: the
+screens). The aerobic-efficiency card was removed from scope on 2026-09-28
+(see `ironroad-app-spec.md#headline-numbers`). Still open: the
 flexibility rate; the endurance level at which Flee unlocks; the exact
 weekend figure under 2×; re-basing the drop cap; re-pricing tiered terrain
 against the 10× Move Point span.
@@ -2653,6 +2654,16 @@ machines with only the Command Line Tools, where swift-testing ships incomplete
 test file fails with `no such module '_Testing_Foundation'`. It detects that
 case, works around it, and passes straight through when Xcode is present — so it
 is safe anywhere, and worth using on CI.
+
+Toolchains as of 28 September 2026: the M5 Mac mini updated itself to Xcode
+27.0 (27A266a, Swift 6.4) at 17:45 that day, matching the laptop, with the iOS
+and watchOS 27.0 simulators alongside the older 26.5 ones. The Fly image stays
+on the Dockerfile's digest-pinned Swift 6.2.4 and is not affected by a Mac
+update. Swift 6.4 enforces GRDB's rule that a database `Row` may not cross an
+`await`, which 6.3 let through: a test that reads rows asynchronously must
+return `SQLiteTestRowSnapshot` values (or plain values it has already pulled
+out of the row), never `Row` itself. One test written on 6.3 on 27 September
+broke the whole persistence test build on 6.4 until it was converted.
 
 The app targets need the iOS platform SDK, which Xcode does not install by
 default: `xcodebuild -downloadPlatform iOS`.

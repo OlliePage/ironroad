@@ -26,6 +26,59 @@ struct WorkoutOutcomePresentationTests {
             schemaVersion: 1, route: "workout_outcome", category: "IRONROAD_EQUIPMENT_FOUND_V1", eventID: "../bad"
         ) == nil)
     }
+    @Test("Diary tier notices have their own category, action and route, and reject the outcome route")
+    func diaryTierRoute() throws {
+        let notice = WorkoutOutcomePresentationPayload(
+            contentVersion: 1, category: .diaryTier, categoryIdentifier: .diaryTier,
+            title: "Barbell Diary: Medium complete",
+            body: "Congratulations! You have completed all of the medium tasks in the Barbell Diary. "
+                + "Your Standard Lamp is ready to claim.",
+            iconToken: .adventureLog, actionIdentifier: .viewDiary, actionTitle: "View diary", route: .diaryTier
+        )
+        #expect(try notice.validated() == notice)
+        #expect(WorkoutOutcomeCategoryIdentifier.diaryTier.rawValue == "IRONROAD_DIARY_TIER_V1")
+        #expect(WorkoutOutcomeActionIdentifier.viewDiary.rawValue == "VIEW_DIARY")
+        #expect(WorkoutOutcomePresentationRouteToken.diaryTier.rawValue == "diary_tier")
+
+        let wrongRoute = WorkoutOutcomePresentationPayload(
+            contentVersion: 1, category: .diaryTier, categoryIdentifier: .diaryTier,
+            title: "Barbell Diary: Medium complete", body: "Your Standard Lamp is ready to claim.",
+            iconToken: .adventureLog, actionIdentifier: .viewDiary, actionTitle: "View diary", route: .workoutOutcome
+        )
+        #expect(throws: WorkoutOutcomeContentError.inconsistentPresentation) { try wrongRoute.validated() }
+
+        let wrongAction = WorkoutOutcomePresentationPayload(
+            contentVersion: 1, category: .diaryTier, categoryIdentifier: .diaryTier,
+            title: "Barbell Diary: Medium complete", body: "Your Standard Lamp is ready to claim.",
+            iconToken: .adventureLog, actionIdentifier: .viewWorkout, actionTitle: "View diary", route: .diaryTier
+        )
+        #expect(throws: WorkoutOutcomeContentError.inconsistentPresentation) { try wrongAction.validated() }
+    }
+
+    @Test("The `\"ironroad\"` diary tier payload round-trips through JSON exactly")
+    func diaryTierPushPayloadRoundTrips() throws {
+        let tierPayload = DiaryTierPushPayload(diary: "barbell", tier: .medium, diaryComplete: false)
+        let tierData = try APIJSONCoding.encode(tierPayload)
+        let decodedTier = try APIJSONCoding.decode(DiaryTierPushPayload.self, from: tierData)
+        #expect(decodedTier == tierPayload)
+        #expect(decodedTier.kind == "diaryTier")
+        #expect(decodedTier.diary == "barbell")
+        #expect(decodedTier.tier == "medium")
+        #expect(decodedTier.diaryComplete == false)
+
+        let diaryPayload = DiaryTierPushPayload(diary: "barbell", tier: .elite, diaryComplete: true)
+        let diaryData = try APIJSONCoding.encode(diaryPayload)
+        let decodedDiary = try APIJSONCoding.decode(DiaryTierPushPayload.self, from: diaryData)
+        #expect(decodedDiary == diaryPayload)
+        #expect(decodedDiary.diaryComplete == true)
+
+        let object = try JSONSerialization.jsonObject(with: diaryData) as? [String: Any]
+        #expect(object?["kind"] as? String == "diaryTier")
+        #expect(object?["diary"] as? String == "barbell")
+        #expect(object?["tier"] as? String == "elite")
+        #expect(object?["diaryComplete"] as? Bool == true)
+    }
+
     @Test("The fresh bench fixture uses one frozen multi-level presentation")
     func benchFixture() throws {
         let result = try WorkoutOutcomePresenter.make(

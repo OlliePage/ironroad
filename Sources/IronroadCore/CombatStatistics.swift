@@ -12,6 +12,10 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
     public let stamina: Int
     /// Stamina returned at the start of every turn after the first.
     public let staminaRegen: Int
+    /// What Flee is measured against. Under v2 and v3, the mean of the two
+    /// cardio skills, same as Stamina. Under v4 (decision 10a), endurance
+    /// alone — conditioning already feeds Stamina, so this gives the two
+    /// cardio skills distinct jobs.
     public let escape: Int
     public let prayer: Int
     /// The Chi pool, full at every fight's start and never refilled during it.
@@ -70,7 +74,7 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
                 + cardio * rules.staminaPerLevelNumerator / rules.staminaPerLevelDenominator,
             staminaRegen: rules.staminaRegenBase
                 + cardio * rules.staminaRegenPerLevelNumerator / rules.staminaRegenPerLevelDenominator,
-            escape: cardio,
+            escape: rules.fleeIsEnduranceGamble ? level(.endurance) : cardio,
             prayer: prayer,
             chi: rules.chiBase + prayer * rules.chiPerLevelNumerator / rules.chiPerLevelDenominator,
             maxHitByAttack: rules.damageFromWeaponSkills

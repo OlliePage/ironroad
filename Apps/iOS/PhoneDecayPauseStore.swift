@@ -17,6 +17,16 @@ final class PhoneDecayPauseStore: ObservableObject {
     @Published private(set) var isSaving = false
     @Published private(set) var isActive = false
     @Published private(set) var errorMessage: String?
+    /// Only accepted user start/end responses produce a token. The renderer
+    /// consumes each UUID once, possibly after Settings closes. Reads and
+    /// failed mutations retain it; account/lifecycle invalidation clears it.
+    @Published private(set) var curtainAnimationID: UUID?
+
+    func presentation(at date: Date) -> DecayPausePresentation {
+        DecayPausePresentation(snapshot: snapshot, isLastKnown: isLastKnown, now: date)
+    }
+
+    var refreshDeadline: Date? { presentation(at: now()).deadline }
 
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<DecayPauseStatePayload>
@@ -52,7 +62,7 @@ final class PhoneDecayPauseStore: ObservableObject {
     }
 
     func refresh() async {
-        guard isActive, !Task.isCancelled else { return }
+        guard isActive, !Task.isCancelled, !isSaving else { return }
         configurationDidChange()
         guard let client = clientProvider(), let identity = activeIdentity,
               identity.scope != "unconfigured" else {
@@ -75,14 +85,14 @@ final class PhoneDecayPauseStore: ObservableObject {
     }
 
     func start() async {
-        await mutate { try await $0.start() }
+        await mutate(closing: true) { try await $0.start() }
     }
 
     func end() async {
-        await mutate { try await $0.end() }
+        await mutate(closing: false) { try await $0.end() }
     }
 
-    private func mutate(_ operation: (any DecayPauseAPI) async throws -> DecayPauseStatePayload) async {
+    private func mutate(closing: Bool, _ operation: (any DecayPauseAPI) async throws -> DecayPauseStatePayload) async {
         guard isActive, !Task.isCancelled, !isSaving else { return }
         configurationDidChange()
         guard let client = clientProvider(), let identity = activeIdentity,
@@ -90,6 +100,11 @@ final class PhoneDecayPauseStore: ObservableObject {
             errorMessage = DecayPauseClientError.writeNotConfigured.errorDescription
             return
         }
+        let wasClosed = presentation(at: now()).isClosed
+        // A pending read predates the user's operation. Invalidate it now,
+        // including failures, rather than allowing it to repaint mid-write.
+        readGeneration &+= 1
+        isLoading = false
         writeGeneration &+= 1
         let owner = writeGeneration
         isSaving = true
@@ -102,9 +117,14 @@ final class PhoneDecayPauseStore: ObservableObject {
             readGeneration &+= 1
             isLoading = false
             publish(state, identity: identity)
+            let isClosed = presentation(at: now()).isClosed
+            if isClosed == closing, wasClosed != isClosed {
+                curtainAnimationID = UUID()
+            }
         } catch {
             guard acceptsWrite(owner, identity) else { return }
             errorMessage = Self.message(error)
+            isLastKnown = snapshot != nil
         }
     }
 
@@ -136,6 +156,7 @@ final class PhoneDecayPauseStore: ObservableObject {
     }
 
     private func cancelOperations() {
+        curtainAnimationID = nil
         readGeneration &+= 1
         writeGeneration &+= 1
         isLoading = false

@@ -121,4 +121,16 @@ public struct Species: Codable, Sendable, Equatable, Identifiable {
         }
         return best
     }
+
+    /// Decision 10a: what Flee's odds are measured against under v4, roughly
+    /// 20, 45 and 70 across the three tiers. A function of `tier` rather than
+    /// a fifth per-species knob, since the design ties it to tier alone;
+    /// `escapeThreshold` is untouched and keeps doing v2 and v3's job.
+    public var pursuitRating: Int {
+        switch tier {
+        case 1: 20
+        case 2: 45
+        default: 70
+        }
+    }
 }

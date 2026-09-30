@@ -138,25 +138,10 @@ struct PhoneLiftRecordScreen: View {
             Text(row.dateText)
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(IronroadStyle.cream)
-            ForEach(Array(row.groups.enumerated()), id: \.offset) { _, group in
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    if let mark = group.mark {
-                        Text(mark)
-                            .font(.system(size: 8, weight: .heavy))
-                            .foregroundStyle(IronroadStyle.header)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 2)
-                                    .stroke(IronroadStyle.phoneBronze.opacity(0.7), lineWidth: 1)
-                            }
-                    }
-                    Text(group.sets.joined(separator: "  ·  "))
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(IronroadStyle.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            Text(row.sets.joined(separator: "  ·  "))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(IronroadStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, alignment: .leading)

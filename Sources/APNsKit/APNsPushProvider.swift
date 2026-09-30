@@ -68,6 +68,12 @@ struct APNsWireMessage: APNSMessage, Equatable {
     let levelUpVersion: Int?
     let notificationID: String?
     let finalLevel: Int?
+    /// `nt-diary-notices`: the phone's exact payload contract for a diary
+    /// tier or whole-diary completion push. Nil for every other kind — this
+    /// is the only kind whose custom data nests under its own key rather
+    /// than flattening onto the envelope's top level, because the phone
+    /// builder relies on exactly this shape.
+    let ironroad: DiaryTierPushPayload?
 
     enum CodingKeys: String, CodingKey {
         case aps
@@ -78,6 +84,7 @@ struct APNsWireMessage: APNSMessage, Equatable {
         case levelUpVersion = "level_up_version"
         case notificationID = "notification_id"
         case finalLevel = "final_level"
+        case ironroad
     }
 }
 
@@ -179,6 +186,15 @@ public struct APNsPushProvider: PushProvider, Sendable {
                 throw APNsProviderRequestError.invalidDelivery
             }
         }
+        if delivery.diaryTierNotification != nil {
+            guard delivery.presentation.category == .diaryTier else {
+                throw APNsProviderRequestError.invalidDelivery
+            }
+        } else {
+            guard delivery.presentation.category != .diaryTier else {
+                throw APNsProviderRequestError.invalidDelivery
+            }
+        }
         // D4 follow-up (Ollie, 25 Sep): a `.silentBackground` delivery drops
         // `alert`/`mutable-content` and sets `content-available` instead, so
         // nothing is ever shown — it only wakes an open or backgrounded app
@@ -201,7 +217,8 @@ public struct APNsPushProvider: PushProvider, Sendable {
             iconToken: iconToken,
             levelUpVersion: delivery.levelUpNotification == nil ? nil : 1,
             notificationID: delivery.levelUpNotification?.notificationID,
-            finalLevel: delivery.levelUpNotification?.finalLevel
+            finalLevel: delivery.levelUpNotification?.finalLevel,
+            ironroad: delivery.diaryTierNotification
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

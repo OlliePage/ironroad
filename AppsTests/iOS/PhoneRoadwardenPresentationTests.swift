@@ -79,9 +79,9 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         XCTAssertTrue(firstText.contains("continue"), firstText)
         try host.scrollMainContentToBottom()
         let receiptText = try await host.renderedText(test: self, name: "roadwarden-narrow-max-receipt") {
-            $0.contains("bag")
+            $0.contains("inventory")
         }
-        XCTAssertTrue(receiptText.contains("bag"), receiptText)
+        XCTAssertTrue(receiptText.contains("inventory"), receiptText)
     }
 
     func testBackgroundPoseDoesNotAdvancePresentation() async throws {

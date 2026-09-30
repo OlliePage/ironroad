@@ -11,15 +11,16 @@ struct IronroadApp: App {
     @StateObject private var energyStore: RecoveryEnergyStore
     @StateObject private var cardioStore: CardioAwardStore
     @StateObject private var prayerStore: PrayerAwardStore
+    @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     private let runsLiveRefreshes: Bool
 
     init() {
         #if DEBUG
             let isUISmokeTest = DeveloperLaunchMode.isIsolated
-            let settings = isUISmokeTest
-                ? ConnectionSettings.preview()
-                : ConnectionSettings()
+            let settings = PhonePauseCurtainShellProof.isRequested
+                ? PhonePauseCurtainShellProof.makeSettings()
+                : (isUISmokeTest ? ConnectionSettings.preview() : ConnectionSettings())
         #else
             let isUISmokeTest = false
             let settings = ConnectionSettings()
@@ -85,6 +86,10 @@ struct IronroadApp: App {
         // Mindful minutes for Prayer share cardio's reasoning: a Health
         // background delivery must find a listening store at launch.
         _prayerStore = StateObject(wrappedValue: PrayerAwardStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
+        // Weigh-ins from Health share the same reasoning again: a background
+        // delivery that wakes the app for a new bodyMass sample must find a
+        // listening store already in place.
+        _bodyMassHealthSync = StateObject(wrappedValue: BodyMassHealthSyncStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
         let notifications = PhoneNotificationCoordinator.shared
         if !isUISmokeTest {
             notifications.configure(settings: settings)
@@ -95,7 +100,9 @@ struct IronroadApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-                if RoadwardenProofConfiguration.isRequested {
+                if PhonePauseCurtainProof.isRequested {
+                    PhonePauseCurtainProof()
+                } else if RoadwardenProofConfiguration.isRequested {
                     RoadwardenProof { rootScreen }
                 } else if EquipmentArtProof.isRequested {
                     EquipmentArtProof()
@@ -150,6 +157,7 @@ struct IronroadApp: App {
                         viewModel: viewModel, settings: settings, energyStore: energyStore,
                         notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
                         initialDestination: .quests, cardioStore: cardioStore, prayerStore: prayerStore,
+                        bodyMassHealthSync: bodyMassHealthSync,
                         diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date()))
                     )
                     .environmentObject(settings)
@@ -166,8 +174,19 @@ struct IronroadApp: App {
     private var rootScreen: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
             notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
-            cardioStore: cardioStore, prayerStore: prayerStore)
+            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
+            pauseStore: pauseReviewStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
     }
+
+    private var pauseReviewStore: (() -> PhoneDecayPauseStore)? {
+        #if DEBUG
+        if PhonePauseCurtainShellProof.isRequested {
+            return { PhonePauseCurtainShellProof.makeStore(settings: settings) }
+        }
+        #endif
+        return nil
+    }
+
 }

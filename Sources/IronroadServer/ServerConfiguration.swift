@@ -195,6 +195,11 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// The QA server's own default is `true` — `QAServerConfiguration` sets
     /// it before delegating here, never this one.
     public let diariesEnabled: Bool
+    /// `DIARY_PUSH_ENABLED` (`nt-diary-notices`). Independent of
+    /// `diariesEnabled`: a tier or whole-diary lock-screen push additionally
+    /// needs this flag, off by default so the push ships dark and is
+    /// switched on at release.
+    public let diaryPushEnabled: Bool
     /// The Quarryman and the Ironbelly (`it-random-events-server`). Off until
     /// the phone can show them: one visit may be live at a time, so a hidden
     /// lifting visitor would also block the Roadwarden.
@@ -275,6 +280,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         pushEnabled: Bool,
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
+        diaryPushEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         liftHistoryImportEnabled: Bool = true,
         roadwardenEnabled: Bool = false,
@@ -312,6 +318,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.pushEnabled = pushEnabled
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
+        self.diaryPushEnabled = diaryPushEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
         self.roadwardenEnabled = roadwardenEnabled
@@ -501,6 +508,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": diariesEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "DIARIES_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let diaryPushEnabled: Bool
+        switch environment["DIARY_PUSH_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": diaryPushEnabled = true
+        case "false", "0": diaryPushEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "DIARY_PUSH_ENABLED", reason: "Use true, false, 1 or 0.")
         }
         let roadwardenEnabled: Bool
         switch environment["ROADWARDEN_ENABLED"]?.lowercased() ?? "false" {
@@ -787,6 +801,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             pushEnabled: pushEnabled,
             decayDigestEnabled: decayDigestEnabled,
             diariesEnabled: diariesEnabled,
+            diaryPushEnabled: diaryPushEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
             liftHistoryImportEnabled: liftHistoryImportEnabled,
             roadwardenEnabled: roadwardenEnabled,

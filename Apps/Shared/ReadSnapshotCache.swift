@@ -77,6 +77,14 @@ struct ReadSnapshotCache<Value: Codable & Sendable>: Sendable {
         }
     }
 
+    /// A definite server answer can invalidate a formerly successful read.
+    /// Only this kind/account's snapshot is removed; other scopes survive.
+    func invalidate(scope: String) throws {
+        let url = fileURL(scope: scope)
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try FileManager.default.removeItem(at: url)
+    }
+
     func fileURL(scope: String) -> URL {
         let digest = SHA256.hash(data: Data(scope.utf8))
             .map { String(format: "%02x", $0) }.joined()
@@ -85,6 +93,17 @@ struct ReadSnapshotCache<Value: Codable & Sendable>: Sendable {
 }
 
 enum ReadPayloadValidation {
+    static func equipment(_ value: EquipmentStatePayload) throws {
+        let worn = value.items.filter(\.isEquipped)
+        guard Set(value.items.map(\.id)).count == value.items.count,
+              Set(worn.map(\.item.slot)).count == worn.count,
+              value.items.allSatisfy({ owned in
+                  owned.item == EquipmentCatalog.item(owned.item.id)
+                      && !owned.sourceWorkoutID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                      && owned.acquiredAt.timeIntervalSinceReferenceDate.isFinite
+              }) else { throw SkillsAPIError.malformedResponse }
+    }
+
     static func syncStatus(_ payload: WorkoutSyncPayload) throws {
         let dates = [payload.connectedAt, payload.bootstrapCompletedAt,
                      payload.lastSourceContactAt, payload.lastCompletedSourceCheckAt,

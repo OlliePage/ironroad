@@ -41,6 +41,10 @@ public struct SQLiteStoreSet: Sendable {
     public let activityAnswers: SQLiteActivityAnswerStore
     public let activitySettlement: SQLiteActivitySettlementStore
     public let skillPets: SQLiteSkillPetStore
+    /// `it-collection-log` (re-briefed 2026-09-22): the OSRS-style "what have
+    /// I obtained?" log at `GET /item-log`, distinct from `collectionLog`
+    /// above (the per-lift record screen, `sh-skill-records`).
+    public let itemLog: SQLiteItemLogStore
     public let sessionDrops: SQLiteSessionDropStore
     public let equipmentDiscoveries: SQLiteEquipmentDiscoveryStore
     public let shop: SQLiteShopStore
@@ -124,6 +128,7 @@ public struct SQLiteStoreSet: Sendable {
         monitoringFilesystemUsePercent: (@Sendable () throws -> Double)? = nil,
         monitoringArchiveCount: (@Sendable () throws -> Int)? = nil,
         diariesEnabled: Bool = false,
+        diaryPushEnabled: Bool = false,
         // The four lamp grades' shares of a level (`it-lamps`). `.default`
         // is the spec's 2/5/10/25 per cent; tunable, not yet read from the
         // environment.
@@ -238,6 +243,7 @@ public struct SQLiteStoreSet: Sendable {
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
+        self.itemLog = SQLiteItemLogStore(database: database)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.equipmentDiscoveries = SQLiteEquipmentDiscoveryStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules)
@@ -257,7 +263,7 @@ public struct SQLiteStoreSet: Sendable {
         self.contentFallback = fallback
         self.content = SQLiteContentStore(database: database, source: catalogueSource)
         self.diaries = SQLiteDiaryStore(database: database, bodyMass: bodyMassProvider, source: catalogueSource,
-            enabled: diariesEnabled)
+            enabled: diariesEnabled, pushEnabled: diaryPushEnabled, deliveryCreationEnabled: deliveryCreationEnabled)
     }
 
     /// The latest published `content_version` row, decoded and rebuilt with
@@ -343,6 +349,7 @@ public struct SQLiteStoreSet: Sendable {
             activityAnswers: activityAnswers,
             activitySettlement: activitySettlement,
             skillPets: skillPets,
+            itemLog: itemLog,
             sessionDrops: sessionDrops,
             equipmentDiscoveries: equipmentDiscoveries,
             shop: shop,

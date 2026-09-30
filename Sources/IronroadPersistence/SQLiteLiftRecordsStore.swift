@@ -65,7 +65,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
 
     private static func readTemplates(from db: Database) throws -> [LiftTemplate] {
         let rows = try Row.fetchAll(
-            db, sql: "SELECT id, title, type, primary_muscle_group FROM exercise_template ORDER BY id"
+            db, sql: "SELECT id, title, type, primary_muscle_group, is_custom FROM exercise_template ORDER BY id"
         )
         return rows.map { row in
             let id: String = row["id"]
@@ -75,7 +75,8 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             let skill = groupRaw
                 .map(HevyMuscleGroup.init(rawValue:))
                 .flatMap(MuscleGroupAttribution.skill(for:))
-            return LiftTemplate(id: id, title: (title?.isEmpty == false ? title : nil) ?? id, type: type, skill: skill)
+            return LiftTemplate(id: id, title: (title?.isEmpty == false ? title : nil) ?? id, type: type,
+                                skill: skill, isCustom: (row["is_custom"] as Bool?) ?? false)
         }
     }
 
