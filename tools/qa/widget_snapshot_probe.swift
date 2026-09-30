@@ -22,7 +22,7 @@ struct WidgetSnapshotProbe {
         try check(snapshot.totalLevel == 300, "total matches current skill levels")
         try check(snapshot.lowestSkills.map(\.skill) == Array(Skill.allCases.prefix(5)), "ties use canonical order")
         try check(!snapshot.isStale(at: now) && snapshot.isStale(at: now.addingTimeInterval(3_600)), "stale boundary")
-        try check(snapshot.portrait(at: now) == .ironbound && snapshot.portrait(at: now.addingTimeInterval(3_600)) == nil, "portrait owns its freshness")
+        try check(snapshot.portrait(at: now) == .ironbound && snapshot.portrait(at: now.addingTimeInterval(3_600)) == .ironbound, "portrait survives the one-hour stale boundary")
         try check(SkillsWidgetPortrait.resolve(equippedIDs: []) == .unarmed, "known empty equipment")
         try check(SkillsWidgetPortrait.resolve(equippedIDs: nil) == nil, "missing equipment is not unarmed")
         try check(SkillsWidgetPortrait.resolve(equippedIDs: ["unknown"]) == nil, "unknown equipment")
@@ -31,6 +31,27 @@ struct WidgetSnapshotProbe {
         try store.activate(generation)
         try store.save(snapshot)
         try check(store.load(at: now) == snapshot, "atomic store round trip")
+        for portrait in [SkillsWidgetPortrait.unarmed, .ironbound] {
+            let saved = SkillsWidgetSnapshot(generation: generation, updatedAt: now, totalLevel: 300,
+                skills: rows, equipment: .init(generation: generation, updatedAt: now, portrait: portrait))
+            try store.save(saved)
+            for age: TimeInterval in [3_599, 3_600, 6_060, 86_400, 604_800] {
+                let later = now.addingTimeInterval(age)
+                let reopenedStore = SkillsWidgetStore(directory: directory)
+                try check(reopenedStore.load(at: later)?.portrait(at: later) == portrait,
+                          "persisted portrait survives app inactivity at \(age) seconds")
+            }
+        }
+        for (equipmentGeneration, savedAt, portrait) in [
+            (UUID(), now, SkillsWidgetPortrait.ironbound),
+            (generation, now.addingTimeInterval(301), .ironbound),
+            (generation, Date(timeIntervalSince1970: .infinity), .ironbound)
+        ] {
+            let invalidPortrait = SkillsWidgetSnapshot(generation: generation, updatedAt: now,
+                totalLevel: 300, skills: rows,
+                equipment: .init(generation: equipmentGeneration, updatedAt: savedAt, portrait: portrait))
+            try check(invalidPortrait.portrait(at: now) == nil, "invalid equipment authority remains hidden")
+        }
         let replacement = UUID()
         try store.activate(replacement)
         try check(store.load(at: now) == nil, "switch immediately revokes prior snapshot")

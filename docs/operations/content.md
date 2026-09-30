@@ -95,6 +95,12 @@ commit it. This is also the one check that runs only locally, against a captured
 your live Hevy account — it does not happen again when you publish, so it is worth running whenever a
 change touches a movement.
 
+## Build storage
+
+The default scratch directory is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/content-tool`. Before starting Swift, the helper requires the mounted volume UUID `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`, write access and at least 5 GiB free. A missing or different drive stops the command; it never automatically builds inside the repository. A scratch, package-cache, module-cache or temporary-directory symlink that escapes the verified destination also stops it.
+
+`IRONROAD_CONTENT_SCRATCH` remains an explicit absolute-path override for a dedicated build directory authorised on that machine, including the documented laptop exception. An override naming the approved SSD still verifies its mount and UUID. Empty or relative overrides are refused. Swift package/module caches and per-process temporary files stay under the chosen scratch directory. Existing small SwiftPM configuration and trust files retain their normal locations.
+
 ## Checking and committing
 
 Once `check` is clean, commit both files it touched:
