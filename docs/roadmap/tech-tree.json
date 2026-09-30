@@ -8356,7 +8356,8 @@
         "sh-widget"
       ],
       "evidence": [
-        "docs/operations/2026-09-30-widget-avatar-persistence.md"
+        "docs/operations/2026-09-30-widget-avatar-persistence.md",
+        "native 2026-09-30: 11 widget tests passed on iOS 27; signed device build and deep signature verification passed; physical Home Screen acceptance pending"
       ],
       "updated": "2026-09-30",
       "branch": "Codex/widget-avatar-persistence"

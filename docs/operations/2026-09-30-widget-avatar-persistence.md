@@ -16,7 +16,7 @@ This fixes age-based disappearance while the app is closed. A separate existing 
 - Swift parse check passed for the widget provider and native test source; art validation and roadmap freshness checks passed.
 - Independent read-only review found no blocking findings.
 - Shared Swift suite: all 3,360 tests in 381 suites passed (16.822 seconds of test execution; build 248.82 seconds), exit 0. This suite does not execute the UIKit widget publisher tests. Existing unused-variable compiler warnings were emitted in unrelated tests.
-- Native Simulator tests: unavailable. A bounded `simctl list devices booted` attempt timed out. The Xcode 27 wrapper was waiting on `xcodebuild -runFirstLaunch`; the task-owned pending processes were stopped. No simulator/runtime installation was pursued. Native widget rendering and signed physical Home Screen acceptance remain unverified.
+- Original environment: native Simulator tests were unavailable. A bounded `simctl list devices booted` attempt timed out. The Xcode 27 wrapper was waiting on `xcodebuild -runFirstLaunch`; the task-owned pending processes were stopped. No simulator/runtime installation was pursued. Native widget rendering and signed physical Home Screen acceptance remain unverified.
 
 ## Storage and handoff receipt
 
@@ -44,3 +44,52 @@ Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on
 ```
 
 Internal free space moved by roughly 1 GiB during the run. Checked internal SwiftPM cache and Xcode DerivedData: both remain 0 bytes; existing CoreSimulator data is 4 KiB and framework modification time predates this run. No task build/cache fallback was found; the remaining system-wide free-space variation is unattributed.
+
+
+## Native qualification on the 2 TB SSD Mac — 30 September 2026
+
+The prior first-launch blocker is resolved on this machine. At submitted code
+`b70bf976a1e5f8741ffe05d68ec4aa4ba7807f8b`, the native
+`IronroadTests/PhoneSkillsWidgetTests` suite passed all 11 tests with zero failures
+and zero skips on iPhone 17e / iOS 27.0 (arm64), built with Xcode 27. The xcresult
+summary and process exit 0 were both checked. This exercises the actual phone
+publisher and disk snapshot store, including persisted unarmed/barbell portraits,
+age boundaries, failed refreshes and account revocation. No runtime source was
+changed during qualification.
+
+Evidence is retained on the verified volume (UUID
+`74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`) under
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-native-20260930/`:
+
+- `pr254-checked.xcresult`: 11 passed, 0 failed, 0 skipped.
+- `pr254-native.log`: completed native build and test log.
+- `test-summaries.json` and `native-results.json`: measured counts, exact commands and source SHA.
+
+The paired repository instructions are restored to this task's explicit 2 TB
+storage policy. The 1 TB paths above remain the original environment's historical
+receipt, not instructions for this machine. Xcode compilation caching is disabled
+for this run after its initial cache allocated 37 GiB; packages, DerivedData,
+module caches and per-process temporary files are explicitly external.
+
+### Remaining device acceptance
+
+The automated tests do not establish Home Screen rendering or WidgetKit refresh
+on a physical device. Before closing that hold, install the signed candidate,
+open the connected app once, return to the large Home Screen widget, and confirm
+that the portrait remains present after closing the app and crossing the original
+one-hour boundary. Check that equipment replacement refreshes the portrait and
+account disconnection revokes it. Record OS version, source SHA and observation
+times. Do not describe the documented offline cold-launch limitation as fixed.
+
+
+The generic iOS Debug device build also completed with `BUILD SUCCEEDED` and
+exit 0 using existing signing assets; `codesign --verify --deep --strict` passed.
+The build includes the embedded Watch app and widgets. Candidate app:
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-native-20260930/device-derived/Build/Products/Debug-iphoneos/Ironroad.app`.
+Build log: `pr254-device-build.log` in the same run directory. This is a signed
+build, not an installation or observed physical Home Screen pass.
+
+The claim/release scripts regenerated both roadmap pages and returned the
+existing node to branch-qualified state. A new evidence entry records the native results; this is branch qualification,
+not merged or live status. The legacy Claude
+artifact publisher is unavailable in this session.

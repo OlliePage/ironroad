@@ -21,7 +21,7 @@ and helper files inside its repository; do not create sibling checkouts or
 updater shortcuts directly under `~/Developer`.
 
 **Storage decision, 2026-09-15:** all new relocatable storage belongs on
-`/Volumes/1TB_SSD_Storage/MacOffload`. This includes the primary Ironroad
+`/Volumes/2TB_SSD_Storage/MacOffload`. This includes the primary Ironroad
 checkout (target `Development/Projects/ironroad`) and every existing worktree,
 not only new work. Active callers require a coordinated migration with content
 verification, Git repair and rollback; temporary holds must name the owner and
@@ -41,7 +41,7 @@ required. Keep explicit build/cache paths and check available space. Set
 commands on the laptop. The SSD machine retains its original checks and no
 silent internal fallback.
 
-Before writes, verify mount UUID `F4A058E2-EB97-4268-A3B0-E4D8147C3AD2`,
+Before writes, verify mount UUID `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`,
 writability, free space and each tool's actual output/cache paths. Never fall
 back internally when the SSD is unavailable. Configure Swift scratch and
 Xcode build/dependency/download paths explicitly; an external worktree alone
