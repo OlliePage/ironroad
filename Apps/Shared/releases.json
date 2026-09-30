@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-09-30",
+      "notes": [
+        "Your widget keeps your last saved character appearance when you have not opened the app recently."
+      ]
+    },
+    {
       "date": "2026-09-28",
       "label": "Server v20",
       "notes": [

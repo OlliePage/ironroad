@@ -18,7 +18,7 @@ struct SkillsWidgetProvider: TimelineProvider {
         let now = Date()
         let snapshot = SkillsWidgetStore.shared()?.load(at: now)
         var dates = [now]
-        for savedAt in [snapshot?.updatedAt, snapshot?.equipment?.updatedAt].compactMap({ $0 }) {
+        if let savedAt = snapshot?.updatedAt {
             let expires = savedAt.addingTimeInterval(SkillsWidgetContract.staleInterval)
             if expires > now { dates.append(expires) }
         }
