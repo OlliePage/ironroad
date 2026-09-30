@@ -3875,7 +3875,8 @@
         "ui-log-back",
         "sh-log-tab-blur",
         "sh-widget-avatar-persistence",
-        "sh-ephemeral-visitors"
+        "sh-ephemeral-visitors",
+        "pl-content-storage"
       ],
       "evidence": [],
       "updated": "2026-09-30"
@@ -8397,6 +8398,22 @@
       "updated": "2026-09-28",
       "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
       "branch": "claude/ssd-1tb-paths"
+    },
+    {
+      "id": "pl-content-storage",
+      "area": "platform",
+      "title": "Verify content-tool scratch storage",
+      "status": "branch",
+      "size": "S",
+      "summary": "Verify the approved SSD identity and refuse automatic internal build fallback.",
+      "depends": [
+        "pl-content-pipeline"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-content-ssd-qualification.md"
+      ],
+      "updated": "2026-09-30",
+      "branch": "claude/content-ssd-path"
     },
     {
       "id": "sh-ephemeral-visitors",
