@@ -1,0 +1,160 @@
+import importlib.util
+import plistlib
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import prepare_testflight as tf
+
+SHA = 'a' * 40
+
+class PreparationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.run = Path(self.temp.name)
+
+    def package(self):
+        app = self.run / 'Ironroad.app'
+        for relative, identifier in tf.BUNDLES.items():
+            bundle = app / relative
+            bundle.mkdir(parents=True, exist_ok=True)
+            info = dict(CFBundleIdentifier=identifier, CFBundleVersion='3000',
+                        CFBundleShortVersionString='0.1.0')
+            if relative in ('', 'Watch/Ironroad.app'):
+                info.update(IronroadSourceRevision=SHA, IronroadAPSEnvironment='production')
+            if relative == 'Watch/Ironroad.app':
+                info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True)
+            (bundle / 'Info.plist').write_bytes(plistlib.dumps(info))
+        return app
+
+    def entitlements(self, bundle):
+        identifier = plistlib.loads((bundle / 'Info.plist').read_bytes())['CFBundleIdentifier']
+        ent = {'application-identifier': tf.TEAM + '.' + identifier,
+               'com.apple.developer.team-identifier': tf.TEAM, 'get-task-allow': False}
+        if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.watch'):
+            ent['aps-environment'] = 'production'
+        if identifier == tf.MAIN_ID:
+            ent.update({'com.apple.developer.healthkit': True,
+                        'com.apple.developer.healthkit.background-delivery': True})
+        if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.widgets.skills'):
+            ent['com.apple.security.application-groups'] = [tf.APP_GROUP]
+        if identifier in (tf.MAIN_ID + '.watch', tf.MAIN_ID + '.watch.complications'):
+            ent['keychain-access-groups'] = [tf.TEAM + '.' + tf.MAIN_ID + '.watch.complications']
+        return ent
+
+    def test_export_is_local_internal_only_and_does_not_renumber(self):
+        options = tf.export_options()
+        self.assertEqual(options['method'], 'app-store-connect')
+        self.assertEqual(options['destination'], 'export')
+        self.assertIs(options['testFlightInternalTestingOnly'], True)
+        self.assertIs(options['manageAppVersionAndBuildNumber'], False)
+
+    def test_archive_uses_release_generic_destination_and_external_outputs(self):
+        cmd = tf.archive_command(self.run, SHA, '3000')
+        self.assertIn('archive', cmd)
+        self.assertEqual(cmd[cmd.index('-configuration') + 1], 'Release')
+        self.assertEqual(cmd[cmd.index('-destination') + 1], 'generic/platform=iOS')
+        self.assertIn('CURRENT_PROJECT_VERSION=3000', cmd)
+        self.assertIn('IRONROAD_SOURCE_REVISION=' + SHA, cmd)
+        self.assertNotIn('-allowProvisioningDeviceRegistration', cmd)
+        for option in ('-archivePath', '-derivedDataPath', '-clonedSourcePackagesDirPath'):
+            self.assertTrue(Path(cmd[cmd.index(option)+1]).is_relative_to(self.run))
+
+    def test_all_six_bundles_pass_distribution_audit(self):
+        app = self.package()
+        result = tf.audit(app, SHA, '3000', distribution=True, signed=self.entitlements)
+        self.assertEqual(len(result['bundles']), 6)
+
+    def test_missing_or_wrong_widget_version_fails(self):
+        app = self.package()
+        info = app / 'PlugIns/IronroadSkillsWidget.appex/Info.plist'
+        data = plistlib.loads(info.read_bytes()); data['CFBundleVersion'] = '1'
+        info.write_bytes(plistlib.dumps(data))
+        with self.assertRaises(tf.UpdateError): tf.audit(app, SHA, '3000', signed=self.entitlements)
+        info.unlink()
+        with self.assertRaises(tf.UpdateError): tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_secrets_tests_and_unexpected_extensions_are_rejected(self):
+        app = self.package()
+        for name in ('BundledWorlds.json', '.env.local', 'AuthKey.p8', 'Hidden.xctest', 'PlugIns/Unexpected.appex'):
+            with self.subTest(name=name):
+                path = app / name; path.touch()
+                with self.assertRaises(tf.UpdateError): tf.audit(app, SHA, '3000', signed=self.entitlements)
+                path.unlink()
+
+    def test_distribution_rejects_development_push_and_debugger_entitlement(self):
+        app = self.package()
+        for key, value in [('aps-environment', 'development'), ('get-task-allow', True),
+                           ('com.apple.developer.team-identifier', 'WRONG')]:
+            def bad(bundle):
+                ent = self.entitlements(bundle); ent[key] = value; return ent
+            with self.subTest(key=key), self.assertRaises(tf.UpdateError):
+                tf.audit(app, SHA, '3000', distribution=True, signed=bad)
+
+    def test_distribution_requires_shared_capabilities(self):
+        app = self.package()
+        for key in ('com.apple.security.application-groups', 'keychain-access-groups',
+                    'com.apple.developer.healthkit.background-delivery'):
+            def bad(bundle):
+                ent = self.entitlements(bundle); ent.pop(key, None); return ent
+            with self.subTest(key=key), self.assertRaises(tf.UpdateError):
+                tf.audit(app, SHA, '3000', distribution=True, signed=bad)
+
+    def test_pipeline_audits_before_and_after_export_and_never_uploads(self):
+        calls = []
+        def execute(arguments, **kwargs):
+            words = list(map(str, arguments)); calls.append(words)
+            if 'rev-parse' in words: return SHA
+            if '-exportArchive' in words:
+                (self.run / 'export').mkdir()
+                (self.run / 'export/Ironroad.ipa').touch()
+            if words[0] == 'ditto':
+                (self.run / 'export-audit/Payload/Ironroad.app').mkdir(parents=True)
+            return ''
+        def inspect(app, revision, number, **kwargs):
+            calls.append(['audit', kwargs.get('distribution', False)])
+            return {'bundles': list(tf.BUNDLES.values())}
+        receipt = tf.prepare(self.run, '3000', execute, inspect)
+        self.assertEqual(receipt['phase'], 'prepared')
+        self.assertIs(receipt['uploadPerformed'], False)
+        self.assertIn('externalFreeBytes', receipt['storageBefore'])
+        self.assertIn('internalFreeBytes', receipt['storageAfter'])
+        self.assertGreater(receipt['outputBytes'], 0)
+        archive = next(i for i,c in enumerate(calls) if 'archive' in c)
+        export = next(i for i,c in enumerate(calls) if '-exportArchive' in c)
+        self.assertLess(archive, calls.index(['audit', False]))
+        self.assertLess(calls.index(['audit', False]), export)
+        self.assertGreater(calls.index(['audit', True]), export)
+        self.assertFalse(any('upload' in str(c) or 'devicectl' in str(c) for c in calls))
+
+    def test_archive_audit_failure_stops_export_and_records_failure(self):
+        calls = []
+        def execute(arguments, **kwargs):
+            calls.append(list(map(str, arguments)))
+            return SHA if 'rev-parse' in arguments else ''
+        def reject(*args, **kwargs): raise tf.UpdateError('unsafe package')
+        with self.assertRaises(tf.UpdateError): tf.prepare(self.run, '3000', execute, reject)
+        self.assertFalse(any('-exportArchive' in c for c in calls))
+        import json
+        receipt = json.loads((self.run / 'receipt.json').read_text())
+        self.assertEqual(receipt['phase'], 'failed')
+        self.assertIs(receipt['uploadPerformed'], False)
+
+    def test_build_numbers_are_explicit_positive_integers(self):
+        for value in ('', '0', '01', '1.1', '-1', '1;upload', '12345678901234567890'):
+            with self.subTest(value=value), self.assertRaises(tf.UpdateError): tf.build_number(value)
+        self.assertEqual(tf.build_number('3000'), '3000')
+
+    def test_storage_rejects_wrong_volume_and_low_space_without_mkdir(self):
+        info = {'VolumeUUID': tf.VOLUME_UUID, 'MountPoint': str(tf.VOLUME), 'Writable': True}
+        for change, free in [({'VolumeUUID': 'wrong'}, 100 * 1024**3), ({}, 1)]:
+            with self.subTest(change=change), patch.object(tf, 'volume_info', return_value=info | change), \
+                 patch.object(tf.shutil, 'disk_usage', return_value=type('Space', (), {'free': free})()), \
+                 patch.object(Path, 'is_mount', return_value=True), \
+                 self.assertRaises(tf.UpdateError): tf.check_storage()
+
+if __name__ == '__main__': unittest.main()
