@@ -8469,7 +8469,8 @@
         "pl-device-updater"
       ],
       "evidence": [],
-      "updated": "2026-09-30"
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only updater verification and local push configuration repair; no game feature or server deployment."
     }
   ],
   "branches": [
