@@ -8517,16 +8517,18 @@
       "id": "pl-testflight-prepare",
       "area": "platform",
       "title": "Prepare internal TestFlight app builds",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Separate clean Release archive/export and six-bundle verification from explicit owner distribution.",
-      "session": "Codex/testflight-prepare — Prepare audited owner-only TestFlight archives without uploading",
       "depends": [
         "pl-device-updater"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-30-testflight-preparation-evidence.md"
+      ],
       "updated": "2026-09-30",
-      "releaseExemption": "Owner-only distribution preparation tooling; Apple upload and device qualification remain separate."
+      "releaseExemption": "Owner-only distribution preparation tooling; Apple upload and device qualification remain separate.",
+      "branch": "Codex/testflight-prepare"
     }
   ],
   "branches": [
