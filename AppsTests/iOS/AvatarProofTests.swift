@@ -62,6 +62,8 @@ struct AvatarProofTests {
     @Test func proofAndSmokeLaunchAreIsolatedEvenWithConflictingFlags() {
         #expect(DeveloperLaunchMode.isIsolated(["--ironroad-avatar-proof", "--ironroad-live-demo"]))
         #expect(DeveloperLaunchMode.isIsolated(["--ironroad-ui-smoke"]))
+        #expect(DeveloperLaunchMode.isIsolated(["--ironroad-visitor-qualification"]))
+        #expect(DeveloperLaunchMode.isIsolated(["--ironroad-visitor-qualification", "--ironroad-live-demo"]))
         #expect(DeveloperLaunchMode.isIsolated(["--ironroad-pause-curtain-shell-proof"]))
         #expect(DeveloperLaunchMode.isIsolated(["--ironroad-pause-curtain-shell-proof", "--ironroad-live-demo"]))
         #expect(!DeveloperLaunchMode.isIsolated([]))

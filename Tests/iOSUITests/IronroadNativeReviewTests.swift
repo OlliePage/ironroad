@@ -49,6 +49,35 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertFalse(element("phone.fitness.guide").exists)
     }
 
+    func testAdventureLogTabsRemainReachableAfterSwitchingAndReopening() {
+        launch()
+        defer { app.terminate() }
+        XCTAssertTrue(element("phone.world.closed-gate").waitForExistence(timeout: 10))
+        open("adventure-log", screen: "phone.adventure-log.screen")
+
+        let workouts = app.buttons["phone.adventure-log.tab.workouts"]
+        let lifts = app.buttons["phone.adventure-log.tab.lifts"]
+        XCTAssertTrue(workouts.waitForExistence(timeout: 5))
+        XCTAssertTrue(workouts.isHittable)
+        XCTAssertTrue(lifts.isHittable)
+        capture("log-workouts-in-shell")
+
+        lifts.tap()
+        XCTAssertTrue(element("phone.log.lifts").waitForExistence(timeout: 5))
+        XCTAssertTrue(workouts.isHittable)
+        XCTAssertTrue(lifts.isHittable)
+        capture("log-lifts-in-shell")
+        workouts.tap()
+        XCTAssertTrue(element("phone.log.lifts").waitForNonExistence(timeout: 5),
+                      "Switching to Workouts must replace the Lifts content")
+
+        open("home", screen: "phone.home.screen")
+        open("adventure-log", screen: "phone.adventure-log.screen")
+        XCTAssertTrue(workouts.isHittable)
+        XCTAssertTrue(lifts.isHittable)
+        capture("log-reopened-in-shell")
+    }
+
     func testFullAppScreenTour() {
         launch()
         defer { app.terminate() }
@@ -91,11 +120,8 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(element("phone.wiki.article.kinetics").waitForExistence(timeout: 5))
         capture("09-wiki-kinetics")
 
-        // The Notice Board tab (renamed from Quests, 27 Sep 2026) shows the visitor's notice board (2026-09-14 amendment,
-        // docs/product/2026-09-14-clue-scrolls-in-the-bag.md; implemented in
-        // 1f3c24a1). With no active visitor its identifier is "event.quiet",
-        // not the old "phone.quests.screen".
-        open("quests", screen: "event.quiet")
+        // Without a visitor, Challenges opens achievements directly.
+        open("quests", screen: "notice-board.achievements")
         capture("10-quests-retained")
         open("inventory", screen: "phone.inventory.screen")
         let coinSlots = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Kinetics'"))

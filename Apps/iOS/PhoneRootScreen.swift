@@ -26,6 +26,7 @@ struct PhoneRootScreen: View {
     @StateObject private var diaries: PhoneDiaryStore
     @StateObject private var strengthStandards: PhoneStrengthStandardsStore
     @State private var presentsRandomEvent = false
+    @State private var challengesPresentation = ChallengesPresentation()
     @State private var widgetDefersRandomEvent = false
     @State private var widgetPresentationRevision = 0
     @State private var announcesRandomEvent = false
@@ -94,6 +95,7 @@ struct PhoneRootScreen: View {
         prayerStore: PrayerAwardStore? = nil,
         bodyMassHealthSync: BodyMassHealthSyncStore? = nil,
         diaries: PhoneDiaryStore? = nil,
+        randomEvents: PhoneRandomEventStore? = nil,
         pauseStore: (() -> PhoneDecayPauseStore)? = nil
     ) {
         self.viewModel = viewModel
@@ -118,7 +120,7 @@ struct PhoneRootScreen: View {
         _prayerStore = StateObject(wrappedValue: prayerStore ?? PrayerAwardStore(settings: settings))
         _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
         _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
-        _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
+        _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
@@ -286,7 +288,8 @@ struct PhoneRootScreen: View {
                                 connectionState: nil,
                                 unseenOutcomeCount: 0,
                                 focusedTab: $focusedTab,
-                                mapLocked: !Self.previewsWorld
+                                mapLocked: !Self.previewsWorld,
+                                hasActiveVisitor: randomEvents.currentEvent != nil
                             )
                         }
                         Spacer(minLength: 0)
@@ -467,7 +470,8 @@ struct PhoneRootScreen: View {
             eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
             presentsRandomEvent = true
         }
-        .onChange(of: randomEvents.currentEvent?.id) { _, id in
+        .onChange(of: randomEvents.currentEvent?.id, initial: true) { _, id in
+            challengesPresentation.updateVisitor(id)
             if id == nil { presentsRandomEvent = false }
         }
         .onChange(of: randomEvents.completionRevision) { _, _ in
@@ -703,6 +707,9 @@ struct PhoneRootScreen: View {
         Task {
             guard await randomEvents.setPresentationStage(next.rawValue, eventID: eventID) else { return }
             if next == .board {
+                guard let eventID, randomEvents.currentEvent?.id == eventID else { return }
+                challengesPresentation.updateVisitor(eventID)
+                challengesPresentation.select(.visitor)
                 presentsRandomEvent = false
                 openDestination(.quests)
             } else if next == .finished {
@@ -883,37 +890,41 @@ struct PhoneRootScreen: View {
                 // one bundle, so both must learn it has been opened.
                 dropOpened: { await bagStore.refresh(); await clueScrolls.refresh() },
                 outcomeInbox: outcomeInbox,
-                diaries: diaries
+                diaries: diaries,
+                pets: petStore,
+                itemLog: itemLogStore
             )
         case .quests:
-            PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: strengthStandards) {
-                PhoneRandomEventBoard(notice: randomEventNotice,
-                    stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
-                        guard randomEventNotice?.verified == true else { return }
-                        let destination = shell.openDestination
-                        Task {
-                            guard await randomEvents.setReturnDestination(destination?.rawValue,
-                                eventID: randomEvents.currentEvent?.id) else { return }
-                            eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
-                            presentsRandomEvent = true
+            PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: strengthStandards,
+                presentation: $challengesPresentation,
+                isActive: shell.openDestination == .quests && !presentsRandomEvent && scenePhase == .active) {
+                if let notice = randomEventNotice {
+                    PhoneRandomEventBoard(notice: notice,
+                        stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
+                            guard notice.verified, let eventID = randomEvents.currentEvent?.id else { return }
+                            let destination = shell.openDestination
+                            Task {
+                                guard await randomEvents.setReturnDestination(destination?.rawValue,
+                                    eventID: eventID), randomEvents.currentEvent?.id == eventID else { return }
+                                eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+                                presentsRandomEvent = true
+                            }
                         }
-                    }
+                }
             }
         case .inventory:
             NavigationStack {
-                PhoneBagTabs(pets: petStore, itemLog: itemLogStore) {
-                    PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                        lampSpends: lampSpends, clueScrolls: clueScrolls,
-                        isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                        bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
-                        // Rubbing a lamp or opening a clue casket changes the bag
-                        // on the server.
-                        onBagChanged: {
-                            async let bag: Void = bagStore.refresh()
-                            async let skills: Void = viewModel.refresh()
-                            _ = await (bag, skills)
-                        })
-                }
+                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
+                    lampSpends: lampSpends, clueScrolls: clueScrolls,
+                    isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
+                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                    // Rubbing a lamp or opening a clue casket changes the bag
+                    // on the server.
+                    onBagChanged: {
+                        async let bag: Void = bagStore.refresh()
+                        async let skills: Void = viewModel.refresh()
+                        _ = await (bag, skills)
+                    })
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
@@ -1268,6 +1279,7 @@ private struct PhoneFrameNavigationBar: View {
     let unseenOutcomeCount: Int
     let focusedTab: AccessibilityFocusState<ShellDestination?>.Binding
     var mapLocked = false
+    var hasActiveVisitor = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -1278,7 +1290,12 @@ private struct PhoneFrameNavigationBar: View {
                             .overlay(alignment: .topTrailing) {
                                 if unseenOutcomeCount > 0, item == .home || item == .adventureLog {
                                     PhoneOutcomeCountBadge(count: unseenOutcomeCount).offset(x: 7, y: -2)
-
+                                } else if item == .quests && hasActiveVisitor {
+                                    Circle().fill(IronroadStyle.header)
+                                        .frame(width: 9, height: 9)
+                                        .overlay(Circle().stroke(IronroadStyle.background, lineWidth: 2))
+                                        .offset(x: 4, y: -2)
+                                        .accessibilityHidden(true)
                                 }
                             }
                         Text(item.compactTitle)
@@ -1314,7 +1331,8 @@ private struct PhoneFrameNavigationBar: View {
                     }
                 }
                 .accessibilityLabel(item.title)
-                .accessibilityValue(selected == item ? "Selected" : "")
+                .accessibilityValue([selected == item ? "Selected" : nil,
+                    item == .quests && hasActiveVisitor ? "Visitor waiting" : nil].compactMap { $0 }.joined(separator: ", "))
                 .accessibilityAddTraits(selected == item ? .isSelected : [])
                 .accessibilityHint(selected == item ? "Closes this panel" : "Opens \(item.title)")
                 .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")

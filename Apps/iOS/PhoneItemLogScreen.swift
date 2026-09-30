@@ -5,10 +5,8 @@ import SwiftUI
 /// obtained?" — every catalogue item and skill pet, grouped by where it came
 /// from, missing entries shown as dark silhouettes of their own art.
 ///
-/// [ASSUMPTION] Reached from the Bag tab strip, alongside Bag and Pets
-/// (`PhoneBagTabs`, `Apps/iOS/PhonePetsScreen.swift`): the design doc names
-/// no screen home for the log, and the bag is where every other "what do I
-/// own" surface already lives, pets included.
+/// Reached from Log > Collections. Inventory is only the inventory grid;
+/// discovery records and pets belong to the main Log (owner, 30 Sep 2026).
 struct PhoneItemLogScreen: View {
     @ObservedObject var store: PhoneItemLogStore
     @State private var detail: ItemLogEntryPayload?

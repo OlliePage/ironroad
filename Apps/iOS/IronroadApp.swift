@@ -144,6 +144,16 @@ struct IronroadApp: App {
                     // show the diary mark and "Counts towards" with no
                     // simulator interaction (it-diaries-polish task 3).
                     PhoneLogLiftsReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-visitor-qualification") {
+                    PhoneVisitorQualificationScreen(settings: settings, cardio: cardioStore) { events in
+                        PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
+                            notifications: notifications, runsLiveRefreshes: true, initialDestination: .quests,
+                            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
+                            diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date())),
+                            randomEvents: events)
+                    }
+                    .environmentObject(settings)
+                    .preferredColorScheme(.dark)
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-diaries-review-shell"
                 ) {

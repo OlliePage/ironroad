@@ -27,6 +27,11 @@ shows an unavailable state. These illustrations do not claim to represent live
 body growth or every outfit; that renderer remains a separate roadmap item.
 The portrait and skills must belong to the same active account.
 
+As requested on 30 September, the last validated portrait remains visible while
+the app is closed, including after the one-hour stale boundary. Age changes the
+saved-reading label, not the appearance. A new accepted equipment reading replaces
+the portrait; account changes and disconnects still revoke it.
+
 Verification covers stable lowest-skill selection, malformed or missing data,
 account switches and late responses, equipment matching, stale readings, deep
 links, both widget sizes, narrow layouts and accessibility sizes. Native renders
