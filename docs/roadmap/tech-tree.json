@@ -8498,7 +8498,7 @@
       "id": "pl-updater-late-unlock",
       "area": "platform",
       "title": "Keep devices locked while app updates build",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Clarify the build and install unlock window and prevent device-dependent builds.",
       "depends": [
@@ -8506,11 +8506,12 @@
       ],
       "evidence": [
         "docs/operations/2026-09-30-updater-unlock-window.md",
-        "scripts/tests/test_update_apps.py"
+        "https://github.com/OlliePage/ironroad/pull/261",
+        "scripts/tests/test_update_apps.py",
+        "teardown 2026-09-30: kept resources — Codex retains the review worktree and small external test logs for owner physical-device follow-up; preserve the durable receipt through 2026-12-29. No build cache or device installation was created."
       ],
       "updated": "2026-09-30",
-      "releaseExemption": "Owner-only updater guidance, not a distributed game capability.",
-      "branch": "Codex/updater-late-unlock"
+      "releaseExemption": "Owner-only updater guidance, not a distributed game capability."
     }
   ],
   "branches": [
