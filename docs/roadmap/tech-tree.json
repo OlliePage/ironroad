@@ -3876,6 +3876,7 @@
         "sh-log-tab-blur",
         "sh-widget-avatar-persistence",
         "sh-ephemeral-visitors",
+        "sh-inventory-log-placement",
         "pl-content-storage"
       ],
       "evidence": [],
@@ -7593,9 +7594,10 @@
       ],
       "evidence": [
         "Apps/iOS/PhoneBagItemDetail.swift",
-        "Sources/IronroadCore/ItemExamine.swift"
+        "Sources/IronroadCore/ItemExamine.swift",
+        "docs/operations/2026-09-30-examine-native-qualification.md"
       ],
-      "updated": "2026-09-28",
+      "updated": "2026-09-30",
       "branch": "Codex/examine-hospitality"
     },
     {
@@ -8349,6 +8351,39 @@
       "blocker": "Codex/ui-log-back PR 252: Back regression passes; integrated diary-suite retry needed after accessibility-query timeout"
     },
     {
+      "id": "sh-inventory-log-placement",
+      "area": "shell",
+      "title": "Inventory and collection log placement",
+      "status": "branch",
+      "size": "S",
+      "summary": "Inventory opens directly to its grid; item and pet discoveries live in Collections under the main Log, retaining pet selection.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-inventory-log-placement.md"
+      ],
+      "updated": "2026-09-30",
+      "branch": "Codex/inventory-log-placement"
+    },
+    {
+      "id": "pl-ssd-1tb-paths",
+      "area": "platform",
+      "title": "1 TB SSD path compliance",
+      "status": "branch",
+      "size": "S",
+      "summary": "Point active tools, storage guards, tests and instructions at the replacement 1TB_SSD_Storage volume (UUID F4A058E2) after the 2 TB drive was retired on 25 September 2026.",
+      "depends": [
+        "pl-ssd-mount-rename"
+      ],
+      "evidence": [
+        "tools/roadmap/storage.py"
+      ],
+      "updated": "2026-09-28",
+      "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
+      "branch": "claude/ssd-1tb-paths"
+    },
+    {
       "id": "sh-log-tab-blur",
       "area": "shell",
       "title": "Readable Adventure Log tabs",
@@ -8383,21 +8418,20 @@
       "branch": "Codex/widget-avatar-persistence"
     },
     {
-      "id": "pl-ssd-1tb-paths",
-      "area": "platform",
-      "title": "1 TB SSD path compliance",
+      "id": "sh-ephemeral-visitors",
+      "area": "shell",
+      "title": "Show visitors only during an encounter",
       "status": "branch",
       "size": "S",
-      "summary": "Point active tools, storage guards, tests and instructions at the replacement 1TB_SSD_Storage volume (UUID F4A058E2) after the 2 TB drive was retired on 25 September 2026.",
+      "summary": "Challenges defaults to achievements; temporary Visitor tab preserves active visits and unfinished rewards.",
       "depends": [
-        "pl-ssd-mount-rename"
+        "sh-iphone"
       ],
       "evidence": [
-        "tools/roadmap/storage.py"
+        "docs/operations/2026-09-30-ephemeral-visitors.md"
       ],
-      "updated": "2026-09-28",
-      "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
-      "branch": "claude/ssd-1tb-paths"
+      "updated": "2026-09-30",
+      "branch": "Codex/ephemeral-visitors"
     },
     {
       "id": "pl-content-storage",
@@ -8414,22 +8448,6 @@
       ],
       "updated": "2026-09-30",
       "branch": "claude/content-ssd-path"
-    },
-    {
-      "id": "sh-ephemeral-visitors",
-      "area": "shell",
-      "title": "Show visitors only during an encounter",
-      "status": "branch",
-      "size": "S",
-      "summary": "Challenges defaults to achievements; temporary Visitor tab preserves active visits and unfinished rewards.",
-      "depends": [
-        "sh-iphone"
-      ],
-      "evidence": [
-        "docs/operations/2026-09-30-ephemeral-visitors.md"
-      ],
-      "updated": "2026-09-30",
-      "branch": "Codex/ephemeral-visitors"
     }
   ],
   "branches": [
