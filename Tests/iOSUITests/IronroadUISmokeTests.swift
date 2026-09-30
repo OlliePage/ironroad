@@ -127,16 +127,41 @@ final class IronroadUISmokeTests: XCTestCase {
         assertVisible("phone.inventory.screen")
         let first = element("phone.inventory.slot.0")
         let last = element("phone.inventory.slot.27")
-        XCTAssertTrue(first.isHittable)
-        XCTAssertTrue(last.isHittable)
-        // The bag shares the panel with its Bag | Pets switch (PR #155), so
-        // the switch counts towards the height the inventory fills.
-        let bagTab = button("phone.inventory.tab.bag")
-        XCTAssertLessThan(bagTab.frame.maxY, first.frame.minY)
-        XCTAssertGreaterThan(bagTab.frame.union(last.frame).height,
+        for slot in 0..<28 {
+            XCTAssertTrue(element("phone.inventory.slot.\(slot)").isHittable)
+        }
+        for tab in ["bag", "pets", "log"] {
+            XCTAssertFalse(button("phone.inventory.tab.\(tab)").exists)
+        }
+        XCTAssertGreaterThan(first.frame.union(last.frame).height,
                              element("phone.shell.overlay").frame.height * 0.65)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "Full inventory"; shot.lifetime = .keepAlways; add(shot)
+    }
+
+    func testCollectionsAndPetsBelongToLogAndReturnToTheirSection() {
+        button("phone.navigation.adventure-log").tap()
+        assertVisible("phone.adventure-log.screen")
+        button("phone.adventure-log.tab.collections").tap()
+        for (route, screen) in [("items", "phone.item-log.screen"), ("pets", "phone.pets.screen")] {
+            let entry = button("phone.adventure-log.collection.\(route)")
+            XCTAssertTrue(entry.isHittable)
+            entry.tap()
+            assertVisible(screen)
+            button("phone.panel.back").tap()
+            XCTAssertTrue(button("phone.adventure-log.collection.items").waitForExistence(timeout: 5))
+            XCTAssertTrue(button("phone.adventure-log.collection.pets").isHittable)
+        }
+        button("phone.adventure-log.tab.lifts").tap()
+        XCTAssertFalse(button("phone.adventure-log.collection.items").exists)
+        button("phone.adventure-log.tab.workouts").tap()
+        XCTAssertFalse(button("phone.adventure-log.collection.pets").exists)
+        button("phone.navigation.inventory").tap()
+        assertVisible("phone.inventory.screen")
+        XCTAssertFalse(button("phone.inventory.tab.bag").exists)
+        XCTAssertFalse(element("phone.pets.screen").isHittable)
+        button("phone.navigation.adventure-log").tap()
+        XCTAssertTrue(button("phone.adventure-log.tab.collections").waitForExistence(timeout: 5))
     }
 
     func testSkillsReturnsToOverviewWhenReopened() {

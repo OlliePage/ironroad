@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-09-30",
+      "notes": [
+        "Inventory now opens straight to your items; pet and item collections are in Log."
+      ]
+    },
+    {
       "date": "2026-09-28",
       "label": "Server v20",
       "notes": [
