@@ -61,6 +61,22 @@ class APITests(unittest.TestCase):
         with self.assertRaises(up.UploadError): api.url('https://other.example/v1/builds')
         with self.assertRaises(up.UploadError): api.url('http://api.appstoreconnect.apple.com/v1/builds')
 
+    def test_snapshot_reads_group_builds_through_supported_paginated_route(self):
+        api=up.Connect(lambda:'secret'); row,included=build()
+        calls=[]
+        def request(path):
+            calls.append(path)
+            if '/betaGroups/g1/builds?' in path:
+                return {'data':[{'id':'other'}],'links':{'next':up.API+'/betaGroups/g1/builds?cursor=2'}} if 'cursor=2' not in path else {'data':[{'id':'b1'}]}
+            if path.endswith('/builds/b1/buildBetaDetail'):
+                return {'data':{'attributes':{'internalBuildState':'IN_BETA_TESTING'}}}
+            raise up.UploadError('Unsupported GET_RELATED betaGroups endpoint')
+        with patch.object(api,'builds',return_value=([row],included)), patch.object(api,'request',side_effect=request):
+            found,groups=api.snapshot({'appID':'42','version':'0.1.0','buildNumber':'3555','groupIDs':['g1']})
+        self.assertEqual(groups,['g1'])
+        self.assertEqual(found['_internalBuildState'],'IN_BETA_TESTING')
+        self.assertFalse(any('/builds/b1/betaGroups' in path for path in calls))
+
     def test_next_build_is_numeric_not_lexicographic_and_counts_local_attempts(self):
         rows = [{'attributes': {'version': n}} for n in ('9', '100', '99')]
         self.assertEqual(up.next_number(rows, ['105']), '106')
