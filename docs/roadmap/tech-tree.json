@@ -7586,7 +7586,7 @@
       "id": "it-examine-hospitality",
       "area": "items",
       "title": "Everyday item Examine writing pilot",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Five existing obtainable inventory items gain authored descriptions; unknown and unauthored IDs keep the current fallback.",
       "depends": [
@@ -7595,10 +7595,11 @@
       "evidence": [
         "Apps/iOS/PhoneBagItemDetail.swift",
         "Sources/IronroadCore/ItemExamine.swift",
-        "docs/operations/2026-09-30-examine-native-qualification.md"
+        "docs/operations/2026-09-30-examine-native-qualification.md",
+        "https://github.com/OlliePage/ironroad/pull/235",
+        "teardown 2026-09-30: kept resources — Preserve original other-owner worktree and native qualification evidence. Retain current 159 MiB harness output for active-user review by 14 October and small logs for 90 days; clean managed checkout remains reusable."
       ],
-      "updated": "2026-09-30",
-      "branch": "Codex/examine-hospitality"
+      "updated": "2026-09-30"
     },
     {
       "id": "it-strength-achievements",
