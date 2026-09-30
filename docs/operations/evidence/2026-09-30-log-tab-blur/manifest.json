@@ -1,0 +1,36 @@
+{
+  "owner": "PR255 native qualification",
+  "sourceAppCommit": "e86e189260ec136d9dc7103a0b4d4c40877af6ce",
+  "created": "2026-09-30",
+  "purpose": "Unmodified native regression and full-shell captures",
+  "copyBudgetBytes": 8388608,
+  "status": "Inspected simulator evidence; physical reproduction remains open",
+  "reviewBy": "2026-10-14",
+  "retention": "Preserve as PR evidence; originals and xcresults remain in external run scratch",
+  "files": [
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-native-20260930/pr255-visual/CD1830DC-046A-43DE-B2F3-DE34AEF4221E.png",
+      "destination": "docs/operations/evidence/2026-09-30-log-tab-blur/scrolled-host.png",
+      "bytes": 1042108,
+      "sha256": "e054317895a6c8247dcab00593144f837f07e31802063ae574a7d196890f5ba3"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-native-20260930/pr255-shell-visual/0D69CB27-F176-48B7-AD16-D440D1D20A38.png",
+      "destination": "docs/operations/evidence/2026-09-30-log-tab-blur/shell-workouts.png",
+      "bytes": 1593709,
+      "sha256": "5785b35f184f652ac8a8e3c1939db5dcbd240914a2d4f00e09ea6e587118c5e1"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-native-20260930/pr255-shell-visual/B04B1B13-4F26-4781-9C2D-A9FD5A3360B4.png",
+      "destination": "docs/operations/evidence/2026-09-30-log-tab-blur/shell-lifts.png",
+      "bytes": 1678903,
+      "sha256": "30fdef41887c8faea52a36c466a0e2da801010cfa7a0051fffdd001b481b17d4"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-native-20260930/pr255-shell-visual/E6F9C6D1-C0F4-4073-ADC0-36BECC2892C5.png",
+      "destination": "docs/operations/evidence/2026-09-30-log-tab-blur/shell-reopened.png",
+      "bytes": 1590259,
+      "sha256": "826d4c164ec68f3c41601d4d372e416a1c408695cb11383d44e451b5d65542ca"
+    }
+  ]
+}

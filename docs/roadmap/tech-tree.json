@@ -8395,6 +8395,7 @@
       ],
       "evidence": [
         "docs/operations/2026-09-30-log-tab-blur.md",
+        "docs/operations/2026-09-30-log-tab-blur.md#merge-qualification",
         "native 2026-09-30: 14 iOS27 presentation tests, 3 iOS26.5 regressions and reviewed full-shell UI test passed; physical blur/refresh acceptance pending"
       ],
       "updated": "2026-09-30",

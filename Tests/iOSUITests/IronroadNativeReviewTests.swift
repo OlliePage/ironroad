@@ -49,6 +49,35 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertFalse(element("phone.fitness.guide").exists)
     }
 
+    func testAdventureLogTabsRemainReachableAfterSwitchingAndReopening() {
+        launch()
+        defer { app.terminate() }
+        XCTAssertTrue(element("phone.world.closed-gate").waitForExistence(timeout: 10))
+        open("adventure-log", screen: "phone.adventure-log.screen")
+
+        let workouts = app.buttons["phone.adventure-log.tab.workouts"]
+        let lifts = app.buttons["phone.adventure-log.tab.lifts"]
+        XCTAssertTrue(workouts.waitForExistence(timeout: 5))
+        XCTAssertTrue(workouts.isHittable)
+        XCTAssertTrue(lifts.isHittable)
+        capture("log-workouts-in-shell")
+
+        lifts.tap()
+        XCTAssertTrue(element("phone.log.lifts").waitForExistence(timeout: 5))
+        XCTAssertTrue(workouts.isHittable)
+        XCTAssertTrue(lifts.isHittable)
+        capture("log-lifts-in-shell")
+        workouts.tap()
+        XCTAssertTrue(element("phone.log.lifts").waitForNonExistence(timeout: 5),
+                      "Switching to Workouts must replace the Lifts content")
+
+        open("home", screen: "phone.home.screen")
+        open("adventure-log", screen: "phone.adventure-log.screen")
+        XCTAssertTrue(workouts.isHittable)
+        XCTAssertTrue(lifts.isHittable)
+        capture("log-reopened-in-shell")
+    }
+
     func testFullAppScreenTour() {
         launch()
         defer { app.terminate() }
