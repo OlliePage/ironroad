@@ -8480,16 +8480,18 @@
       "id": "pl-watch-update-diagnostics",
       "area": "platform",
       "title": "Clear Watch update progress and connection diagnostics",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Distinguish unavailable Watch version reads from confirmed old builds and make retries actionable.",
-      "session": "Codex/watch-update-diagnostics — Improve Watch delivery logging without weakening install verification",
       "depends": [
         "pl-device-updater"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-30-watch-update-diagnostics.md"
+      ],
       "updated": "2026-09-30",
-      "releaseExemption": "Owner-only updater diagnostics; no gameplay or server release change."
+      "releaseExemption": "Owner-only updater diagnostics; no gameplay or server release change.",
+      "branch": "Codex/watch-update-diagnostics"
     }
   ],
   "branches": [

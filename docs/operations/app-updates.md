@@ -160,6 +160,17 @@ when the run starts, or only the Watch is selected, it skips this wait as
 before. The receipt records which route actually installed the Watch app:
 `"route": "delivered by iPhone"` or `"route": "direct install"`.
 
+During the wait, each check reports the installed version or says that verification
+is unavailable. A failed developer connection cannot establish whether the iPhone
+has delivered the app. The fallback therefore says "delivery not confirmed".
+Repeated polling failures keep their command output in the run log, while the
+terminal shows a short warning and the last confirmed version. The receipt and
+status summary retain that observation separately from the verified install result.
+Each query has a 75-second process timeout; a query and the polling interval can
+finish after the five-minute polling window. A second window is announced if the
+direct install fails. If the Watch remains unverified, the summary includes Xcode
+connection checks and preserves the iPhone result.
+
 Pass `--watch-delivery-wait 0` to restore the old direct-only behaviour, for
 example `python3 scripts/update_apps.py --watch-delivery-wait 0`. `make
 update-watch` always installs directly, since a Watch-only run has no phone
