@@ -18,7 +18,7 @@ this change. This tooling change does not require a player release-log entry.
 
 ## Verification
 
-- `make test-updater`: 79 tests passed, including failed polls, empty listings,
+- `make test-updater`: 80 tests passed after integrating current master (including PR #258), including failed polls, empty listings,
   process timeout, later delivery recovery and mismatched direct readback.
 - New logging regressions were observed failing before their implementation.
 - `git diff --check`: passed.

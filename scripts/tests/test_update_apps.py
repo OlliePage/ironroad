@@ -687,11 +687,18 @@ class UpdateTests(unittest.TestCase):
         updater = self.updater()
         with patch.object(updater, "installed", return_value={"version": "0.1.0", "build": "100"}), \
                 patch.object(updater, "send_notice", side_effect=up.PushError("APNs unavailable")), \
-                patch.object(updater, "device_result") as action:
+                patch.object(updater, "device_result") as action, self.assertLogs(up.logger, level="ERROR") as logs:
             with self.assertRaises(up.UpdateError):
                 updater.install_pair({"iOS": "phone"}, {"iOS": "Phone.app"}, "0.1.0", "100")
         self.assertFalse(action.called)
         self.assertEqual(updater.status["devices"]["iOS"]["state"], "installed and verified")
+        state = json.loads((self.run_directory / "receipt.json").read_text())["devices"]["iOS"]
+        self.assertEqual(state.get("noticeError"), "APNs unavailable")
+        self.assertNotIn("error", state)
+        self.assertIn("notification failed", "\n".join(logs.output))
+        self.assertNotIn("ERROR:update_apps:iPhone: installed and verified", "\n".join(logs.output))
+        up.show_device_results(updater.status)
+        self.assertIn("Notification failed: APNs unavailable", self.output.getvalue())
 
     def test_bad_readback_is_not_reported_as_installed(self):
         updater = self.updater()
@@ -810,12 +817,28 @@ class UpdateTests(unittest.TestCase):
 
     def test_already_current_empty_read_without_install_is_unconfirmed_not_mismatched(self):
         updater = self.updater()
-        with patch.object(updater, "installed", side_effect=[{"version": "0.1.0", "build": "100"}, None]), \
+        with patch.object(updater, "installed", side_effect=[{"version": "0.1.0", "build": "100"}, None, None]) as read, \
                 patch.object(updater, "device_result") as action:
             with self.assertRaises(up.UpdateError):
-                updater.install_pair({"iOS": "phone"}, {"iOS": "Phone.app"}, "0.1.0", "100")
+                updater.install_pair({"watchOS": "watch"}, {"watchOS": "Watch.app"}, "0.1.0", "100")
         self.assertFalse(action.called)
-        self.assertIn("could not be read back", updater.status["devices"]["iOS"]["error"])
+        self.assertEqual(read.call_count, 3)
+        self.assertIn("could not be read back", updater.status["devices"]["watchOS"]["error"])
+        updater.send_notice.assert_not_called()
+
+    def test_already_current_watch_retries_empty_verification_without_reinstalling(self):
+        updater = self.updater()
+        target = {"version": "0.1.0", "build": "100"}
+        with patch.object(updater, "installed", side_effect=[target, None, target]) as read, \
+                patch.object(updater, "device_result") as action:
+            try:
+                updater.install_pair({"watchOS": "watch"}, {"watchOS": "Watch.app"}, "0.1.0", "100")
+            except up.UpdateError as error:
+                self.fail(f"A transient empty verification should recover: {error}")
+        action.assert_not_called()
+        self.assertEqual(read.call_count, 3)
+        self.assertEqual(updater.status["devices"]["watchOS"]["state"], "installed and verified")
+        updater.send_notice.assert_called_once_with("watchOS", "watch", "0.1.0", "100")
 
     def test_locked_phone_is_asked_to_unlock_before_installing(self):
         phone = self.products()

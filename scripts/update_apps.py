@@ -257,6 +257,8 @@ def show_device_results(status):
             print(f"  {value['error']}")
         if value.get("recovery"):
             print(f"  {value['recovery']}")
+        if value.get("noticeError"):
+            print(f"  Notification failed: {value['noticeError']}")
         if value.get("readback"):
             print(f"  {value['readback']}")
         if value.get("notice"):
@@ -671,10 +673,12 @@ class Updater:
                     try:
                         after = self.installed(platform, identifier, f"{platform}-after")
                     except UpdateError:
-                        # Retry the idempotent read once, never the installation.
-                        # Without a matching read, only the device's own install
-                        # record of this build can stand in for it.
-                        logger.warning("%s: connection interrupted; retrying installed-version verification once…", label)
+                        after = None
+                    if after is None:
+                        # Empty app lists can be transient too. Retry only the
+                        # idempotent read, never the installation; an install
+                        # record is still required if both reads are unavailable.
+                        logger.warning("%s: version read unavailable; retrying installed-version verification once…", label)
                         try:
                             after = self.installed(platform, identifier, f"{platform}-after-retry")
                         except UpdateError:
@@ -700,7 +704,12 @@ class Updater:
                                ", delivered by iPhone" if route == "delivered by iPhone" else "")
                 else:
                     logger.warning("%s: installed %s (%s); %s", label, version, build_number, after["readback"])
-                state["notice"] = self.send_notice(platform, identifier, version, build_number)
+                try:
+                    state["notice"] = self.send_notice(platform, identifier, version, build_number)
+                except (UpdateError, PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+                    state["noticeError"] = str(error)
+                    logger.error("%s: notification failed — %s", label, error)
+                    failures.append(platform)
             except (UpdateError, PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 state["error"] = str(error)
                 if state["state"] not in INSTALLED_STATES:
