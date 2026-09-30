@@ -55,3 +55,42 @@ Evidence is in
 `pr255-checked.xcresult`, `pr255-native.log`, and `test-summaries.json`.
 Runtime code is unchanged. Paired instructions are restored to the current
 explicit 2 TB mount and UUID; original 1 TB measurements above remain historical.
+
+
+### Additional navigation and visual evidence
+
+On iPhone 17e / iOS 26.5, three targeted tests passed with no failures or skips:
+the twelve-row scroll/bar regression, primary shell navigation, and lift-detail
+Back navigation (including switching to a different lift). The new real-shell
+`testAdventureLogTabsRemainReachableAfterSwitchingAndReopening` then passed with
+its reviewed Workouts-content assertion, zero failures/skips and no runtime
+warnings in the final xcresult. Independent review identified that missing
+content assertion; it was added before the final passing run.
+
+Logs/results: `pr255-ios265.log` / `pr255-ios265.xcresult` and
+`pr255-shell-final.log` / `pr255-shell-final.xcresult` in the external run directory.
+Screenshots captured before the assertion-only strengthening retain identical
+production UI code. They are unmodified exports, inspected at native aspect:
+
+- [Scrolled populated Log](evidence/2026-09-30-log-tab-blur/scrolled-host.png): both labels clear after scrolling to the top.
+- [Workouts in the full shell](evidence/2026-09-30-log-tab-blur/shell-workouts.png).
+- [Lifts in the full shell](evidence/2026-09-30-log-tab-blur/shell-lifts.png).
+- [Reopened Log](evidence/2026-09-30-log-tab-blur/shell-reopened.png).
+
+The full-shell captures intentionally use the isolated disconnected review
+profile (loading/unavailable content); they prove tab geometry and navigation,
+not server-loaded full-shell content. The populated scrolling case is a hosted
+screen fixture. No broad blur is visible over either label in these captures.
+The initial capture run reported a SwiftUI publishing-during-view-update warning;
+the final strengthened test's xcresult reported none. No warning fix is claimed.
+
+The original intermittent physical-device sequence and real-account
+pull-to-refresh remain owner acceptance, so this PR remains draft. The iPhone
+currently runs the separately authorised #254 ageing candidate; it was not
+replaced during this qualification. Shared domain/server sources are unchanged,
+so the unrelated full portable suite was not repeated.
+
+The evidence manifest records exact sources, destinations, byte counts and
+SHA-256 hashes (copy budget 8 MiB). These are durable PR evidence, not generated
+art or source design references. Temporary logs/results remain held through
+review; no other session's files were removed.
