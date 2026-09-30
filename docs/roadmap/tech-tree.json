@@ -3874,7 +3874,8 @@
         "sh-power-forge-feedback",
         "ui-log-back",
         "sh-log-tab-blur",
-        "sh-widget-avatar-persistence"
+        "sh-widget-avatar-persistence",
+        "sh-ephemeral-visitors"
       ],
       "evidence": [],
       "updated": "2026-09-30"
@@ -8396,6 +8397,22 @@
       "updated": "2026-09-28",
       "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
       "branch": "claude/ssd-1tb-paths"
+    },
+    {
+      "id": "sh-ephemeral-visitors",
+      "area": "shell",
+      "title": "Show visitors only during an encounter",
+      "status": "branch",
+      "size": "S",
+      "summary": "Challenges defaults to achievements; temporary Visitor tab preserves active visits and unfinished rewards.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-ephemeral-visitors.md"
+      ],
+      "updated": "2026-09-30",
+      "branch": "Codex/ephemeral-visitors"
     }
   ],
   "branches": [
