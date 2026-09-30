@@ -13,8 +13,9 @@ import Foundation
 /// refresh loop, a scope per server connection, durable commits before any
 /// mutating request — because that is the store whose failure modes have
 /// already been found on a real phone. Raw mindful or sleep samples are
-/// read, turned into minutes, and forgotten within one refresh pass; nothing
-/// raw is written to disk or sent anywhere.
+/// read and turned into minutes within one refresh pass. Merged processed
+/// time ranges stay in the protected local document to prevent overlap credit;
+/// no raw sample or source metadata is sent to the server.
 @MainActor
 final class PrayerAwardStore: ObservableObject {
     /// Reuses `CardioAwardStore`'s own typealias: every derived award shares
@@ -225,20 +226,28 @@ final class PrayerAwardStore: ObservableObject {
     }
 
     private func creditSession(
-        _ session: PrayerCredit.Session, dayMinutesBefore: Double
+        _ session: PrayerCredit.Session, dayMinutesBefore: Double,
+        previouslyProcessed: [DateInterval], protectionStart: Date?
     ) async -> SessionCreditOutcome {
         // `DateInterval` traps if `end < start`; a session that does not end
         // after it starts is degenerate and earns nothing, exactly as
         // `PrayerCredit.creditableMinutes` treats it, but that guard runs
         // too late to protect the `DateInterval` built just below it.
-        guard session.end >= session.start else {
+        guard session.start.timeIntervalSince1970.isFinite,
+              session.end.timeIntervalSince1970.isFinite,
+              session.end > session.start,
+              let sampleID = UUID(uuidString: session.id) else {
             return SessionCreditOutcome(
                 sessionMinutes: 0, creditedMinutes: 0, awardID: nil, outboxEntry: nil
             )
         }
         let sleep = await readSleepIntervals(DateInterval(start: session.start, end: session.end))
         let sessionMinutes = max(0, session.end.timeIntervalSince(session.start)) / 60
-        let creditedMinutes = PrayerCredit.creditableMinutes(of: session, excludingSleep: sleep)
+        let eligibleStart = max(session.start, protectionStart ?? session.start)
+        let eligible = PrayerCredit.Session(id: session.id, start: eligibleStart, end: session.end)
+        let creditedMinutes = PrayerCredit.creditableMinutes(
+            of: eligible, excludingSleep: sleep, previouslyProcessed: previouslyProcessed
+        )
         let xp = (try? PrayerCredit.awardXP(
             sessionMinutes: creditedMinutes, dayMinutesBefore: dayMinutesBefore,
             constants: ScoringVersion.current.cardio
@@ -249,7 +258,7 @@ final class PrayerAwardStore: ObservableObject {
                 awardID: nil, outboxEntry: nil
             )
         }
-        let awardID = DerivedAwardConstants.awardIDPrefix + UUID().uuidString.lowercased()
+        let awardID = DerivedAwardConstants.awardIDPrefix + sampleID.uuidString.lowercased()
         let request = DerivedAwardRequest(
             awardID: awardID, source: "healthkit.mindful-minutes", skill: .prayer,
             xp: xp, occurredAt: session.end, formulaVersion: ScoringVersion.current.id
@@ -270,20 +279,50 @@ final class PrayerAwardStore: ObservableObject {
     private func pullAndCreditSessions() async {
         do {
             let changes = try await healthKit.changes(
-                after: document.anchorData, since: document.activationAt
+                after: document.processedIntervals == nil ? nil : document.anchorData, since: document.activationAt
             )
             guard permitsWork else { return }
             let instant = now()
             var candidate = document
-            for session in changes.added {
+            // Old documents did not retain intervals. Recover only already-known
+            // IDs from a full read; never recompute their totals or queued requests.
+            if candidate.processedIntervals == nil {
+                let knownIDs = Set(candidate.creditedSessions.keys.map { $0.lowercased() })
+                let recovered = changes.added.filter {
+                    knownIDs.contains($0.id.lowercased()) && validInterval($0)
+                }
+                candidate.processedIntervals = PrayerCredit.union(recovered.map {
+                    DateInterval(start: $0.start, end: $0.end)
+                })
+                let recoveredIDs = Set(recovered.map { $0.id.lowercased() })
+                if !knownIDs.isSubset(of: recoveredIDs) {
+                    candidate.overlapProtectionStartedAt = instant
+                }
+            }
+            let ordered = changes.added.filter { validInterval($0) }.sorted {
+                if $0.start != $1.start { return $0.start < $1.start }
+                if $0.end != $1.end { return $0.end < $1.end }
+                return $0.id.lowercased() < $1.id.lowercased()
+            }
+            var processedIDs = Set(candidate.creditedSessions.keys.map { $0.lowercased() })
+            for rawSession in ordered {
+                guard validInterval(rawSession), let uuid = UUID(uuidString: rawSession.id) else { continue }
+                let session = PrayerCredit.Session(id: uuid.uuidString.lowercased(),
+                    start: rawSession.start, end: rawSession.end)
                 guard session.end > candidate.activationAt, session.end <= instant else { continue }
-                guard candidate.creditedSessions[session.id] == nil else { continue }
+                guard !processedIDs.contains(session.id) else { continue }
+                processedIDs.insert(session.id)
 
                 let dayKey = PrayerCredit.dayKey(for: session.end, calendar: .current)
                 let dayMinutesBefore = candidate.dayMinutes[dayKey] ?? 0
-                let outcome = await creditSession(session, dayMinutesBefore: dayMinutesBefore)
+                let outcome = await creditSession(session, dayMinutesBefore: dayMinutesBefore,
+                    previouslyProcessed: candidate.processedIntervals ?? [],
+                    protectionStart: candidate.overlapProtectionStartedAt)
                 guard permitsWork else { return }
 
+                candidate.processedIntervals = PrayerCredit.union(
+                    (candidate.processedIntervals ?? []) + [DateInterval(start: session.start, end: session.end)]
+                )
                 candidate.dayMinutes[dayKey] = dayMinutesBefore + outcome.creditedMinutes
                 if let outboxEntry = outcome.outboxEntry, let awardID = outcome.awardID {
                     candidate.outbox.append(outboxEntry)
@@ -301,6 +340,9 @@ final class PrayerAwardStore: ObservableObject {
             candidate.anchorData = changes.anchorData ?? candidate.anchorData
             try await commitIfChanged(candidate)
             clearError(prefix: "Apple Health")
+            if candidate.overlapProtectionStartedAt != nil {
+                lastError = "Some earlier mindful records are unavailable. Existing XP is unchanged; only time after the overlap-protection upgrade can earn new XP."
+            }
         } catch HealthKitMindfulClientError.invalidSavedAnchor {
             // The anchor is only a cursor; rebuild it from a full read.
             // Already-credited sessions are skipped by id on the way back in.
@@ -317,6 +359,11 @@ final class PrayerAwardStore: ObservableObject {
             guard permitsWork else { return }
             lastError = "Apple Health mindful minutes couldn't be read. Existing XP is unchanged."
         }
+    }
+
+    private func validInterval(_ session: PrayerCredit.Session) -> Bool {
+        session.start.timeIntervalSince1970.isFinite && session.end.timeIntervalSince1970.isFinite
+            && session.end > session.start
     }
 
     /// Submit queued requests, oldest first, byte-identical every time.

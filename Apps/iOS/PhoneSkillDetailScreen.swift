@@ -604,6 +604,19 @@ private struct PhoneSkillXPLedgerScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                    } else if entry.kind.lowercased() == "earned",
+                              entry.exerciseIndex == nil,
+                              DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [snapshot.skill]) == .mindfulSession,
+                              let version = viewModel.payloadConfigurationVersion {
+                        NavigationLink {
+                            PhoneMindfulAwardDetailScreen(entry: entry, settings: settings,
+                                sourceConfigurationVersion: version)
+                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+                        } label: {
+                            PhoneSkillLedgerEntryRow(entry: entry, skill: snapshot.skill,
+                                showsHealthDisclosure: true)
+                        }
+                        .buttonStyle(.plain)
                     } else {
                         PhoneSkillLedgerEntryRow(
                             entry: entry,
@@ -641,6 +654,7 @@ private struct PhoneSkillLedgerEntryRow: View {
     let entry: SkillLedgerEntryPayload
     let skill: Skill
     var showsSetDisclosure = false
+    var showsHealthDisclosure = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -708,14 +722,14 @@ private struct PhoneSkillLedgerEntryRow: View {
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(0.45)
                         .foregroundStyle(
-                            showsSetDisclosure
+                            (showsSetDisclosure || showsHealthDisclosure)
                                 ? IronroadStyle.figure
                                 : awardKind == "granted"
                                     ? IronroadStyle.levelUp
                                     : IronroadStyle.lagging
                         )
 
-                    if showsSetDisclosure {
+                    if showsSetDisclosure || showsHealthDisclosure {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 9, weight: .black))
                             .foregroundStyle(IronroadStyle.figure)
@@ -735,9 +749,11 @@ private struct PhoneSkillLedgerEntryRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint(
-            showsSetDisclosure
-                ? "Opens every recorded set and its exact \(skill.displayName) XP"
-                : ""
+            showsHealthDisclosure
+                ? "Opens the award receipt and original Apple Health record details"
+                : showsSetDisclosure
+                    ? "Opens every recorded set and its exact \(skill.displayName) XP"
+                    : ""
         )
     }
 
@@ -856,6 +872,7 @@ private struct PhoneSkillLedgerEntryRow: View {
 
     private var statusLabel: String? {
         if showsSetDisclosure { return "VIEW SETS" }
+        if showsHealthDisclosure { return "VIEW DETAILS" }
         if awardKind == "granted" { return "EXPLICIT AWARD" }
         // A Health award never had exercises to record, and an Atrophy row
         // never earned any, so "summary only" would suggest something is
