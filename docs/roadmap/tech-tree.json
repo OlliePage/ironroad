@@ -8488,7 +8488,8 @@
         "pl-device-updater"
       ],
       "evidence": [],
-      "updated": "2026-09-30"
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only updater diagnostics; no gameplay or server release change."
     }
   ],
   "branches": [
