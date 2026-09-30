@@ -70,7 +70,7 @@ phone package once, including its embedded Watch app.
 The preliminary installed-version query only avoids redundant installs: if the
 connection interrupts that query, the updater still attempts the audited build.
 After installation, a matching independent version read is required whenever
-the device can list its apps. One interrupted verification read is retried once;
+the device can list its apps. One interrupted or empty verification read is retried once;
 installation itself is not retried.
 
 From 22 September 2026 the iPhone (iOS 26.6.2 with Xcode's CoreDevice 518.33 on
@@ -97,7 +97,9 @@ on your iPhone/Apple Watch.” It never launches or activates either app. Tappin
 the notification opens the app normally; dismissing it needs no app interaction.
 These notices do not enter the workout inbox or award XP.
 
-Installation and acknowledgement are reported separately. An APNs failure keeps
+Installation and acknowledgement are reported separately. A notification failure
+is labelled "Notification failed" and saved as `noticeError` in the device receipt;
+the verified installation stays successful. An APNs failure keeps
 the successful install and a pending notice for retry. Accepted notices are saved
 in a local ledger, so repeating the same update does not send them again. A stable
 APNs collapse identifier also covers retries after a lost response; Apple controls
