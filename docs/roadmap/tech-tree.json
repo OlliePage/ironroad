@@ -3876,7 +3876,8 @@
         "sh-log-tab-blur",
         "sh-widget-avatar-persistence",
         "sh-ephemeral-visitors",
-        "sh-inventory-log-placement"
+        "sh-inventory-log-placement",
+        "pl-content-storage"
       ],
       "evidence": [],
       "updated": "2026-09-30"
@@ -8431,6 +8432,22 @@
       ],
       "updated": "2026-09-30",
       "branch": "Codex/ephemeral-visitors"
+    },
+    {
+      "id": "pl-content-storage",
+      "area": "platform",
+      "title": "Verify content-tool scratch storage",
+      "status": "branch",
+      "size": "S",
+      "summary": "Verify the approved SSD identity and refuse automatic internal build fallback.",
+      "depends": [
+        "pl-content-pipeline"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-content-ssd-qualification.md"
+      ],
+      "updated": "2026-09-30",
+      "branch": "claude/content-ssd-path"
     }
   ],
   "branches": [
