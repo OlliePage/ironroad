@@ -8354,7 +8354,7 @@
       "id": "sh-inventory-log-placement",
       "area": "shell",
       "title": "Inventory and collection log placement",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Inventory opens directly to its grid; item and pet discoveries live in Collections under the main Log, retaining pet selection.",
       "depends": [
@@ -8364,8 +8364,7 @@
         "docs/operations/2026-09-30-inventory-log-placement.md"
       ],
       "updated": "2026-09-30",
-      "branch": "Codex/inventory-log-placement",
-      "session": "Codex/inventory-log-placement — Qualify combined navigation after merging widget, reroll and Log fixes"
+      "branch": "Codex/inventory-log-placement"
     },
     {
       "id": "pl-ssd-1tb-paths",
