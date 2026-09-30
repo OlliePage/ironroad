@@ -26,6 +26,9 @@ class PreparationTests(unittest.TestCase):
                         CFBundleShortVersionString='0.1.0')
             if relative in ('', 'Watch/Ironroad.app'):
                 info.update(IronroadSourceRevision=SHA, IronroadAPSEnvironment='production')
+            if relative == '':
+                info.update(NSHealthShareUsageDescription='Read Health records for game progress.',
+                            NSHealthUpdateUsageDescription='Ironroad does not write Health records.')
             if relative == 'Watch/Ironroad.app':
                 info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True)
             (bundle / 'Info.plist').write_bytes(plistlib.dumps(info))
@@ -40,7 +43,7 @@ class PreparationTests(unittest.TestCase):
         if identifier == tf.MAIN_ID:
             ent.update({'com.apple.developer.healthkit': True,
                         'com.apple.developer.healthkit.background-delivery': True})
-        if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.widgets.skills'):
+        if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.skillswidget'):
             ent['com.apple.security.application-groups'] = [tf.APP_GROUP]
         if identifier in (tf.MAIN_ID + '.watch', tf.MAIN_ID + '.watch.complications'):
             ent['keychain-access-groups'] = [tf.TEAM + '.' + tf.MAIN_ID + '.watch.complications']
@@ -68,6 +71,32 @@ class PreparationTests(unittest.TestCase):
         app = self.package()
         result = tf.audit(app, SHA, '3000', distribution=True, signed=self.entitlements)
         self.assertEqual(len(result['bundles']), 6)
+
+    def test_widget_identifier_has_one_component_below_phone(self):
+        self.assertEqual(tf.BUNDLES['PlugIns/IronroadSkillsWidget.appex'],
+                         tf.MAIN_ID + '.skillswidget')
+
+    def test_old_widget_identity_is_rejected(self):
+        app = self.package()
+        path = app / 'PlugIns/IronroadSkillsWidget.appex/Info.plist'
+        info = plistlib.loads(path.read_bytes())
+        info['CFBundleIdentifier'] = tf.MAIN_ID + '.widgets.skills'
+        path.write_bytes(plistlib.dumps(info))
+        with self.assertRaises(tf.UpdateError):
+            tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_health_usage_descriptions_are_required_before_export(self):
+        app = self.package()
+        path = app / 'Info.plist'
+        original = plistlib.loads(path.read_bytes())
+        for key in ('NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription'):
+            for value in (None, '', '   '):
+                info = dict(original)
+                if value is None: info.pop(key)
+                else: info[key] = value
+                path.write_bytes(plistlib.dumps(info))
+                with self.subTest(key=key, value=value), self.assertRaises(tf.UpdateError):
+                    tf.audit(app, SHA, '3000', signed=self.entitlements)
 
     def test_missing_or_wrong_widget_version_fails(self):
         app = self.package()
