@@ -103,6 +103,6 @@ Installation is verified; the subsequent observation is recorded below.
 
 ### Owner-confirmed physical hour boundary — 30 September
 
-Installed source remains `b70bf976a1e5f8741ffe05d68ec4aa4ba7807f8b` on the paired iPhone 17 Pro. Around 09:45 BST the owner confirmed the large Home Screen portrait was visible and the app closed. At approximately 10:46 BST, in response to the one-hour check, the owner confirmed: “Portrait is still visible; app stayed closed”. No replacement build or app launch was performed between observations. This establishes the requested physical closed-app portrait persistence across the original one-hour expiry boundary.
+Installed source remains `b70bf976a1e5f8741ffe05d68ec4aa4ba7807f8b` on the paired iPhone 17 Pro, running iOS 27.0.1 (read-only devicectl details confirmed). Around 09:45 BST the owner confirmed the large Home Screen portrait was visible and the app closed. At approximately 10:46 BST, in response to the one-hour check, the owner confirmed: “Portrait is still visible; app stayed closed”. No replacement build or app launch was performed between observations. This establishes the requested physical closed-app portrait persistence across the original one-hour expiry boundary.
 
 Equipment replacement and account-disconnection rendering on the physical widget remain unobserved; automated revocation and invalid-data tests passed. Keep those distinct from the now-passed ageing check. The existing offline cold-launch limitation is unchanged. No merge or production release is claimed.
