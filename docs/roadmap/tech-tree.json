@@ -3873,6 +3873,7 @@
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
         "ui-log-back",
+        "sh-log-tab-blur",
         "sh-widget-avatar-persistence"
       ],
       "evidence": [],
@@ -8344,6 +8345,23 @@
       ],
       "updated": "2026-09-28",
       "blocker": "Codex/ui-log-back PR 252: Back regression passes; integrated diary-suite retry needed after accessibility-query timeout"
+    },
+    {
+      "id": "sh-log-tab-blur",
+      "area": "shell",
+      "title": "Readable Adventure Log tabs",
+      "status": "branch",
+      "size": "S",
+      "summary": "Hide the redundant native navigation bar on the Adventure Log root so its scroll-edge blur cannot cover the Workouts and Lifts controls.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-log-tab-blur.md",
+        "native 2026-09-30: 14 iOS27 presentation tests, 3 iOS26.5 regressions and reviewed full-shell UI test passed; physical blur/refresh acceptance pending"
+      ],
+      "updated": "2026-09-30",
+      "branch": "Codex/log-tab-blur"
     },
     {
       "id": "sh-widget-avatar-persistence",
