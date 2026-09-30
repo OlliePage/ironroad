@@ -7591,9 +7591,10 @@
       ],
       "evidence": [
         "Apps/iOS/PhoneBagItemDetail.swift",
-        "Sources/IronroadCore/ItemExamine.swift"
+        "Sources/IronroadCore/ItemExamine.swift",
+        "docs/operations/2026-09-30-examine-native-qualification.md"
       ],
-      "updated": "2026-09-28",
+      "updated": "2026-09-30",
       "branch": "Codex/examine-hospitality"
     },
     {
