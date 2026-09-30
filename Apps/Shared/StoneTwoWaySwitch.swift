@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The stone two-way switch at the top of a phone list screen for picking
-/// between two views without navigating away — "Workouts | Lifts" on the Log
+/// The shared stone section switch for choosing content without navigating
+/// away — "Workouts | Lifts | Collections" on the Log
 /// tab (`PhoneAdventureLogScreen.logTabSwitch`), "Board | Achievements" on
 /// the Notice Board tab (`PhoneNoticeBoardScreen`). One shared view so a
 /// second switch reads as the same stone tile control, not a new one.

@@ -5,7 +5,8 @@
       "date": "2026-09-30",
       "notes": [
         "Your widget keeps your last saved character appearance when you have not opened the app recently.",
-        "The Adventure Log no longer places an empty navigation bar over the Workouts and Lifts tabs."
+        "The Adventure Log no longer places an empty navigation bar over the Workouts and Lifts tabs.",
+        "Inventory now opens straight to your items; pet and item collections are in Log."
       ]
     },
     {

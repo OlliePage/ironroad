@@ -14,6 +14,8 @@ struct PhoneAdventureLogScreen: View {
     /// call site) — the Lifts list then simply marks nothing
     /// (it-diaries-polish task 3).
     var diaries: PhoneDiaryStore?
+    private let pets: PhonePetStore?
+    private let itemLog: PhoneItemLogStore?
     @StateObject private var viewModel: PhoneAdventureLogViewModel
     @StateObject private var logLiftsViewModel: PhoneLogLiftsViewModel
     private let managesLifecycle: Bool
@@ -34,12 +36,15 @@ struct PhoneAdventureLogScreen: View {
         openOutcomeInbox: @escaping () -> Void,
         permitsRefresh: @escaping @MainActor () -> Bool = { true },
         outcomeInbox: PhoneOutcomeInbox? = nil,
-        diaries: PhoneDiaryStore? = nil
+        diaries: PhoneDiaryStore? = nil,
+        pets: PhonePetStore? = nil,
+        itemLog: PhoneItemLogStore? = nil
     ) {
         self.init(settings: settings, xpFinalizationRevision: xpFinalizationRevision,
                   unseenOutcomeCount: unseenOutcomeCount, openOutcomeInbox: openOutcomeInbox,
                   viewModel: PhoneAdventureLogViewModel(settings: settings, permitsRefresh: permitsRefresh),
-                  managesLifecycle: true, outcomeInbox: outcomeInbox, diaries: diaries)
+                  managesLifecycle: true, outcomeInbox: outcomeInbox, diaries: diaries,
+                  pets: pets, itemLog: itemLog)
     }
 
     init(
@@ -53,7 +58,9 @@ struct PhoneAdventureLogScreen: View {
         removed: (@MainActor () async -> Void)? = nil,
         dropOpened: (@MainActor () async -> Void)? = nil,
         outcomeInbox: PhoneOutcomeInbox? = nil,
-        diaries: PhoneDiaryStore? = nil
+        diaries: PhoneDiaryStore? = nil,
+        pets: PhonePetStore? = nil,
+        itemLog: PhoneItemLogStore? = nil
     ) {
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
@@ -62,6 +69,8 @@ struct PhoneAdventureLogScreen: View {
         self.managesLifecycle = managesLifecycle
         self.outcomeInbox = outcomeInbox
         self.diaries = diaries
+        self.pets = pets
+        self.itemLog = itemLog
         self.refreshAction = refresh ?? { await viewModel.refresh() }
         self.removalDidComplete = removed ?? refresh ?? { await viewModel.refresh() }
         self.dropDidOpen = dropOpened ?? {}
@@ -92,15 +101,27 @@ struct PhoneAdventureLogScreen: View {
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                    case .collections:
+                        collectionLinks
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
                     }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
                 .refreshable {
-                    await beginRefresh()?.value
-                    if logLiftsViewModel.hasLoadedOnce {
-                        await logLiftsViewModel.refresh()
+                    switch logTab {
+                    case .workouts, .lifts:
+                        await beginRefresh()?.value
+                        if logLiftsViewModel.hasLoadedOnce {
+                            await logLiftsViewModel.refresh()
+                        }
+                    case .collections:
+                        async let petRefresh: Void? = pets?.refresh()
+                        async let itemRefresh: Void? = itemLog?.refresh()
+                        _ = await (petRefresh, itemRefresh)
                     }
                 }
                 // Kept off the outer view: a second `.alert` beside the
@@ -175,12 +196,12 @@ struct PhoneAdventureLogScreen: View {
         .accessibilityIdentifier("phone.adventure-log.screen")
     }
 
-    /// Workouts | Lifts, styled like `PhoneSkillLiftsSection`'s own filter
+    /// Workouts | Lifts | Collections, styled like `PhoneSkillLiftsSection`'s own filter
     /// bar. Workouts stays the default so nothing about the existing timeline
     /// changes for a player who never opens Lifts.
     private var logTabSwitch: some View {
         StoneTwoWaySwitch(
-            tabs: PhoneLogTab.allCases, selection: $logTab,
+            tabs: pets != nil && itemLog != nil ? PhoneLogTab.allCases : [.workouts, .lifts], selection: $logTab,
             label: logTabLabel, identifier: { "phone.adventure-log.tab.\(logTabIdentifier($0))" }
         )
     }
@@ -189,6 +210,7 @@ struct PhoneAdventureLogScreen: View {
         switch tab {
         case .workouts: "WORKOUTS"
         case .lifts: "LIFTS"
+        case .collections: "COLLECTIONS"
         }
     }
 
@@ -196,7 +218,47 @@ struct PhoneAdventureLogScreen: View {
         switch tab {
         case .workouts: "workouts"
         case .lifts: "lifts"
+        case .collections: "collections"
         }
+    }
+
+    @ViewBuilder
+    private var collectionLinks: some View {
+        if let itemLog, let pets {
+            NavigationLink {
+                PhoneItemLogScreen(store: itemLog)
+                    .navigationTitle("Item collection")
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+            } label: {
+                collectionRow("ITEM COLLECTION", detail: "Items and pet drops you have found.", icon: "book.closed")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.adventure-log.collection.items")
+
+            NavigationLink {
+                PhonePetsScreen(store: pets)
+                    .navigationTitle("Pets")
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+            } label: {
+                collectionRow("PETS", detail: "Your pet collection and the pet you show on Skills.", icon: "pawprint")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.adventure-log.collection.pets")
+        }
+    }
+
+    private func collectionRow(_ title: String, detail: String, icon: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).font(.title2).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(IronroadStyle.gameFont(size: 17))
+                Text(detail).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(IronroadStyle.figure)
+        .padding(12)
+        .modifier(PhonePanelCell())
     }
 
     @ViewBuilder

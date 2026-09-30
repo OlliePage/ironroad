@@ -827,15 +827,19 @@ The intended capacity rule is that a full bag blocks new drops and something mus
 
 **Decided (decision 3):** lamps never merge. A stack is distinct lamps applied one at a time; a batch-spend control applies several sequentially under one confirmation.
 
-Tabbed alongside the bag: pets, collection log, quests.
+**Owner correction, 30 September 2026:** Inventory is the inventory only, with no
+Bag/Pets/Log subsection tabs. Pet records and the item collection log belong in
+the main Log destination. The implementation groups these under Log → Collections;
+Workouts and Lifts remain the other Log sections. Quests keep their existing
+separate destination; this correction does not move them into Inventory.
 
 **Quests tab (renamed Notice Board, 27 Sep 2026).** The random-event visitor's notice board (see *Random events* under *Drops*), and nothing else. The clue scroll lives in the bag and opens from there (Ollie, 2026-09-14, [amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)); decision 20's no-expiry and one-open-at-a-time rules stand, its container clause is withdrawn. Completion of a scroll or a visit is detected automatically from a qualifying workout and pushes like a level-up; the reward arrives as a casket you open.
 
-**Pets tab.** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
+**Pets (Log → Collections).** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
 
 **Diaries tab.** Seven domains, four tiers each, every tier a checklist that ticks automatically. All tiers visible and completable in any order — nothing gates behind a lower tier. Completing a tier unlocks a cosmetic; completing all four in a domain unlocks something better.
 
-**Collection log.** Muscle-group sections with a filled/total count each. Grid of entry slots, filled ones showing the exercise and its tier pip, empty ones greyed. Tap for sessions, best e1RM, lifetime volume, first logged. Filter: all / obtained / missing.
+**Collection log (Log → Collections).** Records obtainable items and pet discoveries, grouped by source, with obtained/total counts and missing entries shown as silhouettes. Obtained entries show their discovery record. Per-lift history remains under Log → Lifts; pet selection remains on the Pets screen.
 
 **Settings.** Max heart rate — observed value from Health, with manual override. Body mass source. Decay pause toggle and its four-week annual budget. Notification preferences per type. Complication picker. Hevy connection status and key re-entry. Units.
 
