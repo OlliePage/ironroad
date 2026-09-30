@@ -8547,6 +8547,21 @@
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Distribution validation correction; Apple processing and physical migration qualification follow separately."
+    },
+    {
+      "id": "pl-testflight-upload",
+      "area": "platform",
+      "title": "Upload owner TestFlight builds from CLI",
+      "status": "active",
+      "size": "M",
+      "summary": "API-key upload, exact build processing checks, automatic build numbers and internal group verification.",
+      "session": "Codex/testflight-upload — Automate approved owner TestFlight uploads with API-key signing and resumable processing verification",
+      "depends": [
+        "pl-testflight-validation"
+      ],
+      "evidence": [],
+      "updated": "2026-09-30",
+      "releaseExemption": "Distribution tooling; live API-key signing/upload and physical-device qualification are recorded separately."
     }
   ],
   "branches": [
