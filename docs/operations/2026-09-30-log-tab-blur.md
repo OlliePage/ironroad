@@ -39,3 +39,19 @@ Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on
 /dev/disk3s1s1   228Gi    13Gi    75Gi    15%    484k  786M    0%   /
 /dev/disk5s1     931Gi    23Gi   908Gi     3%    398k  9.5G    0%   /Volumes/1TB_SSD_Storage
 ```
+
+
+## Native qualification on the 2 TB SSD Mac
+
+At source `e86e189260ec136d9dc7103a0b4d4c40877af6ce`, all 14
+`PhoneWorkoutPresentationTests` passed on iPhone 17e / iOS 27.0, with zero failures
+or skips. The new scroll/navigation-bar regression executed successfully. Both
+xcodebuild exit 0 and the xcresult counts were verified. This supersedes the
+original environment's first-launch execution blocker, not the remaining
+full-shell visual and physical-device acceptance.
+
+Evidence is in
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-native-20260930/`:
+`pr255-checked.xcresult`, `pr255-native.log`, and `test-summaries.json`.
+Runtime code is unchanged. Paired instructions are restored to the current
+explicit 2 TB mount and UUID; original 1 TB measurements above remain historical.

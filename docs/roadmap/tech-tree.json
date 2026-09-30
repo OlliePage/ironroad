@@ -8349,7 +8349,7 @@
       "id": "sh-log-tab-blur",
       "area": "shell",
       "title": "Readable Adventure Log tabs",
-      "status": "blocked",
+      "status": "branch",
       "size": "S",
       "summary": "Hide the redundant native navigation bar on the Adventure Log root so its scroll-edge blur cannot cover the Workouts and Lifts controls.",
       "depends": [
@@ -8359,7 +8359,7 @@
         "docs/operations/2026-09-30-log-tab-blur.md"
       ],
       "updated": "2026-09-30",
-      "blocker": "Final source review passed; native regression, full-shell blur and push/Back acceptance remain pending because Xcode first-launch status exits 69."
+      "branch": "Codex/log-tab-blur"
     },
     {
       "id": "pl-ssd-1tb-paths",
