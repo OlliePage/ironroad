@@ -53,7 +53,8 @@ working directory. Include it on each command, or first run `cd ~/Developer/iron
 
 The updater manages its build checkout internally; no shortcut or extra working
 directory is needed. Keep helpers inside the project: `~/Developer` holds project
-roots only. Agent worktrees belong under `.claude/worktrees/`.
+roots only. Agent worktrees belong under
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/`.
 
 ## What reaches the devices
 
@@ -87,9 +88,16 @@ notice. If the device lists apps but not Ironroad, or the record names anything
 else, the device is reported as not verified. A different listed version is
 still reported as "Installed version did not match the built product."
 
-Before a direct install the updater checks whether the device is locked. If it
+The iPhone and Watch can stay locked throughout the build. The initial paired-device
+listing selects the intended devices and their hardware UDIDs without asking for
+an unlock; builds use generic iOS/watchOS destinations. No lock-state or installed-app
+query occurs until the products and provisioning have been audited.
+
+Before a direct install the updater checks whether that device is locked. If it
 is, the updater asks for it to be unlocked, waits up to 2 minutes, and then
-installs anyway. `make update-check` reports "installed version unknown" when
+installs anyway. Keep that device unlocked for its installation; the phone does not
+need to stay awake for the remaining Watch update. Apple still controls whether a
+locked device accepts installation; there is no lock bypass. `make update-check` reports "installed version unknown" when
 the device lists no apps, rather than "update available".
 It queries each physical device afterwards to confirm the installed build, then
 sends that device an ordinary push: “Ironroad updated — Version … is installed

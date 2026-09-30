@@ -497,7 +497,7 @@ class Updater:
         if self.unlock_timeout <= 0:
             logger.warning("%s is locked; installing anyway. Unlock it if the installation fails.", label)
             return
-        logger.warning("%s is locked. Unlock it and keep it unlocked until the update finishes "
+        logger.warning("%s is locked. Unlock it and keep it unlocked until its installation finishes "
                        "(waiting up to %ds)…", label, self.unlock_timeout)
         deadline = self.clock() + self.unlock_timeout
         attempt = 0
@@ -780,6 +780,7 @@ class Updater:
         self.execute([source / "scripts/regenerate-project.sh", "--check"], cwd=source)
         self.release_log_notice(source, revision)
         self.phase("building")
+        logger.info("Devices can stay locked while the apps build; any unlock request comes just before installation.")
         derived = self.directory / "build"
         # Building does not need a debugger-ready device. Xcode's physical Watch
         # destination can stay unavailable even when devicectl can install and
