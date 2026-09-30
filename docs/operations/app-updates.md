@@ -284,3 +284,8 @@ once before update acknowledgements can use an existing registration.
 Apple references: [command-line tools](https://developer.apple.com/documentation/xcode/xcode-command-line-tool-reference),
 [running on physical devices](https://developer.apple.com/documentation/Xcode/running-your-app-on-simulated-or-physical-devices),
 and [bundle build numbers](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion).
+
+## Internal TestFlight preparation
+
+The separate [TestFlight preparation command](testflight.md) archives and audits
+an owner-only distribution package without uploading or contacting devices.
