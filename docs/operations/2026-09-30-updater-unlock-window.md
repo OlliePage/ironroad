@@ -32,5 +32,7 @@ fixtures clean up automatically. Red/green logs and roadmap preview are retained
 for review; no diagnostic source copies were made. Git control metadata remains
 in the existing primary checkout. Initial free capacity: SSD 81 GiB, internal
 164 GiB; post-tests: SSD 80 GiB, internal 163 GiB (shared concurrent machine).
+Measured retained size: worktree 944 MiB; scratch 484 KiB. Subsequent concurrent
+activity reduced SSD free capacity to 43 GiB; internal remained 163 GiB.
 Retain this report; review scratch logs after PR acceptance, no earlier than
 2 October 2026. The worktree remains available for PR review.
