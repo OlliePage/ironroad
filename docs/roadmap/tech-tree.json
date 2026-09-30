@@ -8349,7 +8349,7 @@
       "id": "sh-ephemeral-visitors",
       "area": "shell",
       "title": "Show visitors only during an encounter",
-      "status": "blocked",
+      "status": "branch",
       "size": "S",
       "summary": "Challenges defaults to achievements; temporary Visitor tab preserves active visits and unfinished rewards.",
       "depends": [
@@ -8359,7 +8359,7 @@
         "docs/operations/2026-09-30-ephemeral-visitors.md"
       ],
       "updated": "2026-09-30",
-      "blocker": "3362 shared tests and final native source compilation pass. Simulator navigation, visual and VoiceOver acceptance remain held by incomplete Xcode first-launch setup."
+      "branch": "Codex/ephemeral-visitors"
     },
     {
       "id": "pl-ssd-1tb-paths",

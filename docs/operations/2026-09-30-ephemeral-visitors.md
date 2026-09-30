@@ -8,18 +8,18 @@ Challenges now opens achievements directly. A current encounter adds an Achievem
 
 Diary details have a contextual Achievements return control when the temporary switch is absent. Notice acknowledgement waits four seconds for the current notice list while it is visible: navigation, diary details, Visitor, an encounter cover or backgrounding cancels the delay; late-loaded notices restart it. The isolated art/review specimen can still render the quiet-road scene, but the live shell never constructs a nil-notice board.
 
-## Verification
+## Original branch verification
 
 - Test-first probe against the baseline orchestration module fails because `ChallengesPresentation` does not exist. This is a missing-feature compile failure, not a reproduced runtime failure. Two shared tests cover idle refusal, non-stealing arrival, explicit Visitor selection, same-event refresh retention, removal and replacement.
 - Full shared Swift suite: 3,362 tests in 381 suites passed, exit 0; build 525.98 seconds (including the slow dependency checkout), test execution 15.425 seconds. Both new presentation tests passed; the release-note validator passed as part of this run. Existing unrelated compiler warnings were emitted.
 - Final native SDK source/module compilation: 141 core sources and 178 app/shared sources passed for arm64 iOS 18 Simulator deployment using the installed iPhone Simulator SDK. This does not link/sign an app, bundle resources, run a simulator or install on a phone.
 - Updated native UI-test sources typecheck: idle Challenges, absent Visitor/quiet placeholder/marker, contextual diary return, smoke navigation and native review entry point. These interactions were not executed.
 - Independent read-only review: notice timing finding corrected; no remaining concrete source-level finding.
-- `xcodebuild -checkFirstLaunchStatus` exits 69. Native interaction is held by incomplete Xcode first-launch setup; this task did not install simulator components or run a bulk internal setup.
+- At original creation, `xcodebuild -checkFirstLaunchStatus` exited 69. Native interaction is held by incomplete Xcode first-launch setup; this task did not install simulator components or run a bulk internal setup.
 
 ### Required before release
 
-Use a qualified simulator or phone to verify: idle achievements with no Visitor tab/indicator/quiet scene; arrival and accept-to-Visitor; manual return through Challenges; expiry while Visitor is selected; expiry/arrival while a diary detail is open and both return routes; granted reward access after the original deadline; farewell removes the tab/marker; account switch; VoiceOver selected/waiting values and large text. Check notice delay after a slow refresh, while a detail/encounter is open, and after backgrounding. Source compilation and pure state tests do not satisfy these integration/visual gates.
+The native follow-up below now proves idle Achievements (earlier two-test run), arrival acceptance and manual return, selected Visitor expiry, expired granted-reward access, farewell removal, and the hosted notice-delay cancellation/restart boundary. Still required: expiry/arrival while a diary detail is open and both return routes, real scene-background cancellation and slow late notice refresh, account switch through the live shell, VoiceOver selected/waiting values, and large text. Physical-device visual/gesture acceptance remains separate.
 
 Draft PR only. No merge, deployment or installation is claimed. Earlier widget, Log blur and Inventory relocation fixes are independent PRs based on the same master; this branch does not incorporate their unmerged changes.
 
@@ -39,3 +39,31 @@ The mirrored instruction files use the currently approved SSD UUID/path. Roadmap
 Final measured storage: worktree 938 MiB, run scratch 3.4 GiB, reusable Swift cache 420 MiB; 902 GiB external and 74 GiB internal free. No material internal growth was observed.
 
 The full suite created 5 bounded source provenance fixtures under this external worktree and removed every one. Paths, copied byte counts and removal evidence are retained in `test-fixture-receipt.txt` in the run scratch; no such fixture remains. These are automated test inputs, not player or agent-state copies.
+
+
+## Native qualification follow-up (30 September, 2 TB SSD machine)
+
+Plan: add hosted tests against the actual shell and event store, retaining production defaults; verify timed expiry without a network refresh, persisted completed rewards with an expired deadline, notice acknowledgement cancellation and arrival acceptance. Use existing app-hosted test fixtures and only an optional event-store injection matching the shell's diary/pause seams. Run the focused native suites, review independently, then update this receipt and existing draft PR. No merge, deployment or physical-device install is authorised for this follow-up.
+
+Owner: Codex visitor-native-qualification subtask. Worktree: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/Codex/visitor-native-qualification/ironroad`. Scratch: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/visitor-native-qualification`. SSD UUID verified `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`, writable, initially 116 GiB free; internal disk initially 211 GiB free. Initial estimate was under 12 GiB. Own DerivedData, process temp and module paths are external; existing external package caches are reused with package updates disabled. DerivedData has a supported Time Machine exclusion. Build invocation and logs are recorded by the scratch `run.py` and per-attempt JSON.
+
+The earlier 1 TB receipt above is historical source evidence, not this machine's destination. AGENTS.md and CLAUDE.md are restored together to the current 2 TB path and UUID. Roadmap claimed locally for this qualification; live-artifact publication remains unavailable and no direct master push is made.
+
+
+### Qualification results
+
+Xcode 27, iPhone 17e Simulator, iOS 27.0 (24A434), device `D788A882-5688-4F77-B21B-07C41B2ADF46`: **17 tests passed, 0 failed, 0 skipped**, `xcodebuild` exit 0, 439 seconds including build/startup. Native result: `visitors-v5.xcresult` (9.2 MiB); complete command and exit in `visitors-v5.json`, log in `visitors-v5.log`, machine-readable count in `summary.json`, all under the follow-up scratch path above.
+
+- Three app-hosted lifecycle tests: the real store's timer publishes expiry and removes the real shell's temporary destination without refresh; a grant with a past `departsAt` and visits disabled survives restart until farewell finishes and does not reappear; the real four-second notice delay cancels when inactive or Visitor is selected, restarts in Achievements, and acknowledges exactly once.
+- Three real UI interactions through `PhoneRootScreen`: arrival Continue → challenge Continue selects Visitor, manual navigation away/back retains it; selected Visitor expires to Achievements with marker/quiet scene absent; an expired completed grant opens farewell and Return removes the tab/marker. The DEBUG-only fixture seeds the real store's scoped cached payload; it does not implement the transitions itself. Its launch flag forces isolated credentials even without the additional smoke flag.
+- Four existing `PhoneRandomEventStoreTests` and seven `AvatarProofTests`, including qualification-mode isolation, passed in the same run. Earlier parent qualification at `478f3b02` executed the idle Achievements and primary navigation tests; the original 3,362-test shared suite evidence remains applicable to unchanged shared logic.
+- Independent read-only review found no production regression. Timing and test-query issues were corrected: wait for actual receipt state, allow cold expiry rendering, require a stable Achievements landmark, and scope Return to the farewell cover. A first fixture compile error and an unsupported hosted accessibility action were corrected/replaced; they were test-development failures, not claimed product failures. V3 proved the other paths but its failure-result collection stalled; that owned process was stopped, and V5 is the authoritative complete passing bundle.
+
+No event, proof, reward or release behavior changed. The only Release-code change is optional store injection into the shell with its existing default preserved. No new player release note is needed for this qualification-only follow-up. PR remains draft for the manual holds above. No merge, deploy, physical-device install or live-artifact publication is claimed.
+
+
+### Follow-up storage reconciliation
+
+Final worktree: 938 MiB; retained scratch: 1.7 GiB, including the 9.2 MiB passing result bundle and reusable compiled test products. During compilation, Xcode temporarily reported 37 GiB in external `DerivedData/CompilationCache.noindex` even with `COMPILATION_CACHE_ENABLE_CACHING=NO`; after the completed run and a no-holder check it had reduced to 28 KiB, which this task removed. `cache-cleanup.json` records that exact residual removal; no 37 GiB reclaim is attributed to it. Observed final free space was 106 GiB external / 203 GiB internal, compared with 116 / 211 GiB initially, amid concurrent native builds. The existing OS-managed iPhone 17e simulator remained at `/Users/olliepage/Library/Developer/CoreSimulator/Devices/D788A882-5688-4F77-B21B-07C41B2ADF46` (2.9 GiB measured); no unsupported relocation or new simulator was performed. Temporary synthetic UI receipt directories are accounted for separately in `ui-fixture-cleanup.json`; no player/agent state was copied.
+
+Retain the open-PR worktree and the passing result/logs. Rebuildable native products remain held until the remaining manual qualification is resolved; this task owns their review by 14 October 2026, with small reports retained at least 90 days. No other worker's cache or source was removed. Roadmap was released back to `branch` with this evidence and both pages rebuilt; parent coordination retains the live-publication hold.

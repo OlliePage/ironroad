@@ -95,6 +95,7 @@ struct PhoneRootScreen: View {
         prayerStore: PrayerAwardStore? = nil,
         bodyMassHealthSync: BodyMassHealthSyncStore? = nil,
         diaries: PhoneDiaryStore? = nil,
+        randomEvents: PhoneRandomEventStore? = nil,
         pauseStore: (() -> PhoneDecayPauseStore)? = nil
     ) {
         self.viewModel = viewModel
@@ -119,7 +120,7 @@ struct PhoneRootScreen: View {
         _prayerStore = StateObject(wrappedValue: prayerStore ?? PrayerAwardStore(settings: settings))
         _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
         _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
-        _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
+        _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
