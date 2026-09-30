@@ -89,11 +89,28 @@ rebuildable caches and extracted audit copies for cleanup, checking active calle
 and preserving the archive/export/source evidence needed for follow-up. Do not
 remove another active run or worktree merely because it is old.
 
+## Initial upload validation correction
+
+The first archive (build 3553) was signed in Organizer, but Apple rejected its
+upload: the phone was missing `NSHealthUpdateUsageDescription` and the skills
+widget identifier had a two-component suffix. The phone now includes both Health
+purpose strings; its HealthKit clients request read access with `toShare: []` and
+do not save Health records. The audit rejects either missing or blank string.
+
+The widget identifier is now `uk.co.ollie.ironroad.skillswidget`. This replaces the
+previous extension identity, so an existing skills widget may need adding again
+from the widget gallery. The phone/Watch identities, signing team, Keychain groups
+and `group.uk.co.ollie.ironroad.widgets` data group are unchanged. Do not uninstall
+the phone app as a migration step. A new archive/build is required; editing the
+rejected archive is not supported.
+
 ## Validation boundary
 
 Tooling is covered by mocked command-order and fixture-based audit tests plus the
-existing updater suite. No real archive/export/upload, Apple acceptance or device
-migration has yet been performed for this command.
+existing updater suite. The first real archive passed its six-bundle audit; command-line export could
+not access Xcode accounts. Organizer signing succeeded, but upload was rejected
+as described above. The corrected archive, Apple acceptance and device migration
+remain unverified until the next rollout attempt.
 
 Apple references: [internal testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers),
 [cloud-managed certificates](https://developer.apple.com/help/account/certificates/cloud-managed-certificates),

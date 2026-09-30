@@ -31,7 +31,7 @@ MAIN_ID = 'uk.co.ollie.ironroad'
 APP_GROUP = 'group.uk.co.ollie.ironroad.widgets'
 BUNDLES = {
     '': MAIN_ID,
-    'PlugIns/IronroadSkillsWidget.appex': MAIN_ID + '.widgets.skills',
+    'PlugIns/IronroadSkillsWidget.appex': MAIN_ID + '.skillswidget',
     'PlugIns/IronroadNotificationService.appex': MAIN_ID + '.notification-service',
     'PlugIns/IronroadNotificationContent.appex': MAIN_ID + '.notification-content',
     'Watch/Ironroad.app': MAIN_ID + '.watch',
@@ -121,6 +121,10 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
         if relative == 'Watch/Ironroad.app' and (info.get('WKCompanionAppBundleIdentifier') != MAIN_ID
                                                 or info.get('WKApplication') is not True):
             raise UpdateError('Watch companion metadata differs.')
+        if identifier == MAIN_ID:
+            for key in ('NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription'):
+                if not isinstance(info.get(key), str) or not info[key].strip():
+                    raise UpdateError('Missing Health purpose string: ' + key)
         ent = signed(bundle)
         if (ent.get('application-identifier') != TEAM + '.' + identifier
                 or ent.get('com.apple.developer.team-identifier') != TEAM):
@@ -132,7 +136,7 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
         if identifier == MAIN_ID and not all(ent.get(key) is True for key in (
                 'com.apple.developer.healthkit', 'com.apple.developer.healthkit.background-delivery')):
             raise UpdateError('Phone HealthKit capability missing.')
-        if identifier in (MAIN_ID, MAIN_ID + '.widgets.skills') and APP_GROUP not in ent.get('com.apple.security.application-groups', []):
+        if identifier in (MAIN_ID, MAIN_ID + '.skillswidget') and APP_GROUP not in ent.get('com.apple.security.application-groups', []):
             raise UpdateError('Widget app group missing: ' + identifier)
         if identifier in (MAIN_ID + '.watch', MAIN_ID + '.watch.complications'):
             if TEAM + '.' + MAIN_ID + '.watch.complications' not in ent.get('keychain-access-groups', []):
