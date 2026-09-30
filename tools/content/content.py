@@ -24,7 +24,9 @@ import argparse
 import getpass
 import json
 import os
+import plistlib
 import re
+import shutil
 import ssl
 import subprocess
 import sys
@@ -34,7 +36,12 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SSD_ROOT = Path("/Volumes/2TB SSD_Storage/MacOffload")
+SSD_ROOT = Path("/Volumes/2TB_SSD_Storage/MacOffload")
+SSD_VOLUME = SSD_ROOT.parent
+SSD_UUID = "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851"
+# A fresh content-tool build previously used about 1 GiB; reserve capacity
+# for dependencies, caches and concurrent workers before starting Swift.
+MINIMUM_FREE = 5 * 1024**3
 DEVELOPER_DIR = Path("/Applications/Xcode.app/Contents/Developer")
 QA_CERTIFICATE = ROOT / "qa" / "certs" / "localhost.crt"
 
@@ -46,35 +53,69 @@ LIVE_SERVER_DEFAULT = "https://ironroad.fly.dev"
 
 
 def _ssd_mounted() -> bool:
-    return SSD_ROOT.exists()
+    return SSD_VOLUME.is_mount()
 
 
 def scratch_choice(env: dict | None = None) -> tuple[Path, str]:
-    """Where `swift run` builds and caches this tool: `$IRONROAD_CONTENT_SCRATCH`
-    if set, else the external SSD's scratch area if it is mounted, else a
-    path inside the repository. Returns the path and a label for `check`
-    to print, so Ollie always sees which one is in play (never a silent
-    internal fallback when the SSD was expected)."""
+    """Verify the default SSD, or an explicit machine-authorised absolute path.
+
+    The laptop exception requires IRONROAD_CONTENT_SCRATCH. Missing SSDs never
+    select repository/internal storage automatically. An override naming the
+    approved volume still verifies that volume before any directories exist.
+    """
     env = os.environ if env is None else env
     override = env.get("IRONROAD_CONTENT_SCRATCH")
-    if override:
-        return Path(override), "IRONROAD_CONTENT_SCRATCH"
-    if _ssd_mounted():
-        return (
-            SSD_ROOT / "Development" / "Scratch" / "ironroad" / "content-tool",
-            "the external SSD",
-        )
-    return (
-        ROOT / ".build" / "content-tool",
-        "inside the repository; the external SSD is not mounted",
-    )
+    if override is not None:
+        if not override or not Path(override).is_absolute():
+            raise ValueError("IRONROAD_CONTENT_SCRATCH must be an absolute path")
+        requested = Path(override)
+        source = "IRONROAD_CONTENT_SCRATCH"
+    else:
+        requested = SSD_ROOT / "Development/Scratch/ironroad/content-tool"
+        source = "the external SSD"
+    destination = requested.resolve()
+    if override is None or requested.is_relative_to(SSD_VOLUME) or destination.is_relative_to(SSD_VOLUME):
+        if not _ssd_mounted():
+            raise ValueError(f"Approved SSD is not mounted at {SSD_VOLUME}; no internal fallback")
+        try:
+            info = plistlib.loads(subprocess.check_output(
+                ["diskutil", "info", "-plist", str(SSD_VOLUME)], stderr=subprocess.PIPE, timeout=15))
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            raise ValueError("Could not verify approved SSD identity; no internal fallback") from error
+        if (not isinstance(info, dict) or info.get("VolumeUUID") != SSD_UUID or info.get("MountPoint") != str(SSD_VOLUME)
+                or not info.get("Writable")):
+            raise ValueError("Approved SSD identity or write permission differs; no internal fallback")
+        if not destination.is_relative_to(SSD_VOLUME.resolve()):
+            raise ValueError("Content scratch resolves outside approved SSD; no internal fallback")
+    for name in ("package-cache", "module-cache", "tmp"):
+        if not (destination / name).resolve().is_relative_to(destination):
+            raise ValueError(f"Content {name} resolves outside verified scratch: {destination}")
+    ancestor = destination
+    while not ancestor.exists():
+        ancestor = ancestor.parent
+    if not ancestor.is_dir() or not os.access(ancestor, os.W_OK | os.X_OK):
+        raise ValueError(f"Content scratch is not writable: {destination}")
+    if shutil.disk_usage(ancestor).free < MINIMUM_FREE:
+        raise ValueError(f"Content scratch needs at least {MINIMUM_FREE} free bytes: {destination}")
+    return destination, source
 
 
-def swift_env() -> dict:
+def swift_env(scratch: Path) -> dict:
     env = os.environ.copy()
     if DEVELOPER_DIR.exists():
         env["DEVELOPER_DIR"] = str(DEVELOPER_DIR)
+    temporary = scratch / "tmp"
+    temporary.mkdir(parents=True, exist_ok=True)
+    env["TMPDIR"] = str(temporary)
+    env["CLANG_MODULE_CACHE_PATH"] = str(scratch / "module-cache")
+    env["SWIFTPM_MODULECACHE_OVERRIDE"] = str(scratch / "module-cache")
     return env
+
+
+def swift_command(scratch: Path, action: str) -> list[str]:
+    return ["swift", "run", "--scratch-path", str(scratch),
+            "--cache-path", str(scratch / "package-cache"),
+            "ironroad-content", action]
 
 
 def print_command(command: list[str]) -> None:
@@ -85,21 +126,18 @@ def print_command(command: list[str]) -> None:
 
 
 def cmd_check(show_movements: bool) -> int:
-    scratch, source = scratch_choice()
+    try:
+        scratch, source = scratch_choice()
+    except (OSError, ValueError) as error:
+        print(f"Storage refused: {error}", file=sys.stderr)
+        return 1
     print(f"Scratch path: {scratch} ({source})")
-    command = [
-        "swift",
-        "run",
-        "--scratch-path",
-        str(scratch),
-        "ironroad-content",
-        "check",
-    ]
+    command = swift_command(scratch, "check")
     if show_movements:
         command.append("--movements")
     print_command(command)
     try:
-        result = subprocess.run(command, cwd=str(ROOT), env=swift_env())
+        result = subprocess.run(command, cwd=str(ROOT), env=swift_env(scratch))
     except OSError as error:
         print(f"Could not run {command[0]}: {error}", file=sys.stderr)
         return 1
@@ -111,20 +149,17 @@ def run_export_json() -> tuple[str, int]:
     output (the compact JSON document); standard error is left to flow
     straight to the terminal, exactly as `check`'s is, so any problem the
     checker reports is visible immediately."""
-    scratch, source = scratch_choice()
+    try:
+        scratch, source = scratch_choice()
+    except (OSError, ValueError) as error:
+        print(f"Storage refused: {error}", file=sys.stderr)
+        return "", 1
     print(f"Scratch path: {scratch} ({source})")
-    command = [
-        "swift",
-        "run",
-        "--scratch-path",
-        str(scratch),
-        "ironroad-content",
-        "export-json",
-    ]
+    command = swift_command(scratch, "export-json")
     print_command(command)
     try:
         result = subprocess.run(
-            command, cwd=str(ROOT), env=swift_env(), stdout=subprocess.PIPE, text=True
+            command, cwd=str(ROOT), env=swift_env(scratch), stdout=subprocess.PIPE, text=True
         )
     except OSError as error:
         print(f"Could not run {command[0]}: {error}", file=sys.stderr)
