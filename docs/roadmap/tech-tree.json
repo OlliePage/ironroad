@@ -7586,7 +7586,7 @@
       "id": "it-examine-hospitality",
       "area": "items",
       "title": "Everyday item Examine writing pilot",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "Five existing obtainable inventory items gain authored descriptions; unknown and unauthored IDs keep the current fallback.",
       "depends": [
@@ -7598,7 +7598,8 @@
         "docs/operations/2026-09-30-examine-native-qualification.md"
       ],
       "updated": "2026-09-30",
-      "branch": "Codex/examine-hospitality"
+      "branch": "codex/examine-merge-ready",
+      "session": "codex/examine-merge-ready — Reconcile current master, date the unpublished release note and refresh bounded merge qualification"
     },
     {
       "id": "it-strength-achievements",
