@@ -1,0 +1,242 @@
+"""Upload safety contracts: no Apple calls, credentials or native builds."""
+import base64
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, str(Path(__file__).parents[1]))
+import testflight_upload as up
+
+
+def build(number='3555', state='VALID', version='0.1.0', app='42'):
+    return {'id': 'b1', 'type': 'builds', '_internalBuildState': 'IN_BETA_TESTING', 'attributes': {'version': number,
+            'processingState': state, 'buildAudienceType': 'INTERNAL_ONLY',
+            'usesNonExemptEncryption': False}, 'relationships': {
+            'app': {'data': {'id': app}}, 'preReleaseVersion': {'data': {'id': 'v1'}}}}, [
+            {'id': 'v1', 'type': 'preReleaseVersions', 'attributes': {'version': version, 'platform': 'IOS'}}]
+
+
+class APITests(unittest.TestCase):
+    def test_jwt_uses_es256_raw_signature_and_short_lifetime(self):
+        der = b'\x30\x44\x02\x20' + b'a' * 32 + b'\x02\x20' + b'b' * 32
+        token = up.jwt('KEY1234567', 'issuer', Path('/outside/key.p8'), now=100,
+                       sign=lambda data, path: der)
+        head, body, sig = token.split('.')
+        decode = lambda value: json.loads(base64.urlsafe_b64decode(value + '=' * (-len(value) % 4)))
+        self.assertEqual(decode(head)['alg'], 'ES256')
+        self.assertEqual(decode(body)['exp'], 700)
+        self.assertEqual(decode(body)['aud'], 'appstoreconnect-v1')
+        self.assertEqual(base64.urlsafe_b64decode(sig + '=='), b'a' * 32 + b'b' * 32)
+
+    def test_real_openssl_es256_jwt_signature_verifies(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary); key=root/'test.p8'; public=root/'test.pub'
+            generated=subprocess.run(['/usr/bin/openssl','genpkey','-algorithm','EC','-pkeyopt','ec_paramgen_curve:P-256'],capture_output=True,check=True)
+            key.write_bytes(generated.stdout); key.chmod(0o600)
+            public.write_bytes(subprocess.check_output(['/usr/bin/openssl','pkey','-in',str(key),'-pubout']))
+            token=up.jwt('KEY1234567','issuer',key,now=100)
+            head,body,encoded=token.split('.')
+            raw=base64.urlsafe_b64decode(encoded+'==')
+            integers=[]
+            for number in (raw[:32],raw[32:]):
+                number=number.lstrip(b'\x00') or b'\x00'
+                if number[0]&0x80: number=b'\x00'+number
+                integers.append(b'\x02'+bytes([len(number)])+number)
+            content=b''.join(integers); signature=root/'signature.der'
+            signature.write_bytes(b'\x30'+bytes([len(content)])+content)
+            verified=subprocess.run(['/usr/bin/openssl','dgst','-sha256','-verify',str(public),'-signature',str(signature)],input=(head+'.'+body).encode(),capture_output=True)
+            self.assertEqual(verified.returncode,0)
+
+    def test_bad_or_oversized_signature_is_rejected(self):
+        for raw in (b'', b'RSA signature', b'\x30\x44\x02\x20' + b'a' * 65):
+            with self.subTest(raw=raw), self.assertRaises(up.UploadError): up.raw_signature(raw)
+
+    def test_pagination_follows_all_pages_but_never_external_host(self):
+        api = up.Connect(lambda: 'secret')
+        with patch.object(api, 'request', side_effect=[{'data': [{'id': '1'}], 'links': {'next': up.API + '/builds?cursor=2'}}, {'data': [{'id': '2'}]}]):
+            self.assertEqual([r['id'] for r in api.rows('/builds')], ['1', '2'])
+        with self.assertRaises(up.UploadError): api.url('https://other.example/v1/builds')
+        with self.assertRaises(up.UploadError): api.url('http://api.appstoreconnect.apple.com/v1/builds')
+
+    def test_next_build_is_numeric_not_lexicographic_and_counts_local_attempts(self):
+        rows = [{'attributes': {'version': n}} for n in ('9', '100', '99')]
+        self.assertEqual(up.next_number(rows, ['105']), '106')
+        with self.assertRaises(up.UploadError): up.next_number([{'attributes': {'version': '1.2'}}], [])
+        with self.assertRaises(up.UploadError): up.next_number([], ['9999'])
+
+    def test_exact_build_rejects_other_app_version_and_audience(self):
+        row, included = build()
+        self.assertEqual(up.exact_build([row], included, '42', '0.1.0', '3555')['id'], 'b1')
+        for field, value in [('app', '99'), ('version', '9.9')]:
+            row, included = build(**{field: value})
+            with self.subTest(field=field), self.assertRaises(up.UploadError):
+                up.exact_build([row], included, '42', '0.1.0', '3555')
+        row, included = build(); row['attributes']['buildAudienceType'] = 'APP_STORE_ELIGIBLE'
+        with self.assertRaises(up.UploadError): up.exact_build([row], included, '42', '0.1.0', '3555')
+
+    def test_only_existing_internal_automatic_private_groups_allowed(self):
+        group = {'id': 'g1', 'attributes': {'name': 'Internal Testing', 'isInternalGroup': True, 'hasAccessToAllBuilds': True, 'publicLinkEnabled': False}}
+        self.assertEqual(up.automatic_groups([group]), ['g1'])
+        for field, value in [('isInternalGroup', False), ('hasAccessToAllBuilds', False), ('publicLinkEnabled', True)]:
+            wrong = dict(group, attributes=dict(group['attributes'], **{field: value}))
+            with self.subTest(field=field), self.assertRaises(up.UploadError): up.automatic_groups([wrong])
+
+
+class UploadTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.run = Path(self.temp.name)
+        self.state = {'schema': 1, 'appID': '42', 'bundleID': 'uk.co.ollie.ironroad',
+                      'version': '0.1.0', 'buildNumber': '3555', 'revision': 'a'*40,
+                      'groupIDs': ['g1'], 'uploadAttempted': False}
+
+    def test_upload_attempt_is_persisted_before_network_command(self):
+        def send():
+            saved = json.loads((self.run/'upload-state.json').read_text())
+            self.assertTrue(saved['uploadAttempted'])
+            raise up.UploadError('network uncertain')
+        with self.assertRaises(up.UploadError):
+            up.submit_once(self.run, self.state, send)
+        self.assertTrue(json.loads((self.run/'upload-state.json').read_text())['uploadAttempted'])
+
+    def test_resume_after_uncertain_upload_never_sends_again(self):
+        self.state['uploadAttempted'] = True
+        calls = []
+        up.submit_once(self.run, self.state, lambda: calls.append('upload'))
+        self.assertEqual(calls, [])
+
+    def test_poll_waits_for_exact_build_and_group_membership(self):
+        row, included = build(); snapshots = iter([(None, []), (row, []), (row, ['g1'])])
+        times = iter(range(20))
+        result = up.poll(self.state, lambda: next(snapshots), timeout=10,
+                         clock=lambda: next(times), sleep=lambda seconds: None)
+        self.assertEqual(result['id'], 'b1')
+
+    def test_failed_processing_and_timeout_are_not_success(self):
+        row, _ = build(state='INVALID')
+        with self.assertRaisesRegex(up.UploadError, 'INVALID'):
+            up.poll(self.state, lambda: (row, []), timeout=5, sleep=lambda seconds: None)
+        times = iter([0, 1, 6])
+        with self.assertRaisesRegex(up.UploadError, 'timed out'):
+            up.poll(self.state, lambda: (None, []), timeout=5, clock=lambda: next(times), sleep=lambda seconds: None)
+
+    def test_valid_but_missing_encryption_answer_is_not_ready(self):
+        row, _ = build(); row['attributes']['usesNonExemptEncryption'] = None
+        with self.assertRaisesRegex(up.UploadError, 'encryption'):
+            up.poll(self.state, lambda: (row, ['g1']), timeout=5, sleep=lambda seconds: None)
+
+    def test_archive_digest_detects_mutation_and_external_links(self):
+        archive = self.run/'app.xcarchive'; archive.mkdir()
+        binary = archive/'binary'; binary.write_bytes(b'tested')
+        original = up.tree_digest(archive)
+        binary.write_bytes(b'different')
+        self.assertNotEqual(up.tree_digest(archive), original)
+        (archive/'outside').symlink_to(self.run/'other')
+        with self.assertRaises(up.UploadError): up.tree_digest(archive)
+
+    def test_valid_without_internal_availability_times_out(self):
+        row, _ = build(); row['_internalBuildState'] = 'READY_FOR_BETA_TESTING'
+        times = iter([0, 1, 6])
+        with self.assertRaisesRegex(up.UploadError, 'timed out'):
+            up.poll(self.state, lambda: (row, ['g1']), timeout=5, clock=lambda: next(times), sleep=lambda seconds: None)
+
+    def test_release_gate_runs_project_swift_tests_with_external_paths(self):
+        calls = []
+        up.release_tests(self.run/'source', self.run, lambda args, **kwargs: calls.append(args))
+        swift = next(args for args in calls if str(args[0]).endswith('scripts/test.sh'))
+        self.assertIn('--scratch-path', swift)
+        self.assertIn('--cache-path', swift)
+        self.assertIn('--config-path', swift)
+        self.assertIn('--security-path', swift)
+        self.assertIn('--disable-dependency-cache', swift)
+        self.assertTrue(any('unittest' in args for args in calls))
+
+    def test_auth_credentials_reject_key_inside_repo_and_permissive_mode(self):
+        path=self.run/'AuthKey.p8'; path.write_text('not a real key'); path.chmod(0o644)
+        env={'ASC_KEY_ID':'KEY1234567','ASC_ISSUER_ID':'12345678-1234-1234-1234-123456789012','ASC_KEY_PATH':str(path)}
+        with self.assertRaises(up.UploadError): up.credentials(env, repo=self.run/'source')
+        path.chmod(0o600)
+        with self.assertRaises(up.UploadError): up.credentials(env, repo=self.run)
+
+
+class PipelineTests(unittest.TestCase):
+    def setUp(self):
+        from types import SimpleNamespace
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name); self.run = self.root/'run'; self.run.mkdir()
+        self.calls = []
+        self.group = {'id':'g1','attributes':{'name':'Internal Testing','isInternalGroup':True,'hasAccessToAllBuilds':True,'publicLinkEnabled':False}}
+        self.api = SimpleNamespace(app=lambda *a:'42', rows=lambda path:[self.group], builds=lambda *a:([], []), snapshot=lambda state:(build(number=state['buildNumber'])[0], ['g1']))
+        self.auth = up.Auth('KEY1234567','issuer',self.root/'key.p8')
+        self.tf = SimpleNamespace(MAIN_ID='uk.co.ollie.ironroad', RUNS=self.root,
+                                  prepare=self.prepare, audit=self.audit,
+                                  export_options=lambda:{'destination':'export','testFlightInternalTestingOnly':True,'manageAppVersionAndBuildNumber':False})
+        self.addCleanup(patch.stopall)
+        patch.object(up, 'clean_source').start()
+        patch.object(up, 'release_tests', side_effect=lambda *args:self.calls.append('tests')).start()
+
+    def prepare(self, run, number, *, execute, before_archive, resume):
+        (run/'source').mkdir(exist_ok=True)
+        before_archive(run/'source', 'a'*40)
+        self.calls.append('archive')
+        archive = run/'Ironroad.xcarchive/Products/Applications/Ironroad.app'; archive.mkdir(parents=True,exist_ok=True)
+        (archive/'binary').write_bytes(b'archived')
+        (run/'export').mkdir(exist_ok=True); (run/'export/app.ipa').write_bytes(b'signed-ipa')
+        result={'phase':'prepared','revision':'a'*40,'audit':{'version':'0.1.0'}}
+        (run/'receipt.json').write_text(json.dumps(result))
+        return result
+
+    def audit(self, *args, **kwargs):
+        self.calls.append('audit')
+        return {'version':'0.1.0'}
+
+    def execute(self, args, **kwargs):
+        self.calls.append('upload')
+        self.assertIn('-authenticationKeyPath', args)
+        self.assertIn('-allowProvisioningUpdates', args)
+        import plistlib
+        options=plistlib.loads((self.run/'UploadOptions.plist').read_bytes())
+        self.assertEqual(options['destination'],'upload')
+        self.assertIs(options['testFlightInternalTestingOnly'],True)
+        self.assertIs(options['manageAppVersionAndBuildNumber'],False)
+
+    def test_tests_archive_audit_upload_and_exact_availability_order(self):
+        result = up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        self.assertEqual(result['phase'],'available')
+        self.assertLess(self.calls.index('tests'),self.calls.index('archive'))
+        self.assertLess(self.calls.index('audit'),self.calls.index('upload'))
+        self.assertEqual(result['buildNumber'],'1')
+        self.calls.clear()
+        up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
+        self.assertEqual(self.calls,[])
+
+    def test_failed_project_test_prevents_archive_and_upload(self):
+        with patch.object(up,'release_tests',side_effect=up.UploadError('test failed')):
+            with self.assertRaisesRegex(up.UploadError,'test failed'):
+                up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        self.assertNotIn('archive',self.calls)
+        self.assertNotIn('upload',self.calls)
+
+    def test_uncertain_upload_resume_polls_without_native_commands(self):
+        def uncertain(*args,**kwargs): raise up.UploadError('connection lost')
+        first = up.upload_run(self.run,self.tf,self.api,self.auth,execute=uncertain)
+        self.assertEqual(first['phase'], 'available')
+        self.assertEqual(first['uploadCommandError'], 'UploadError')
+        self.calls.clear()
+        result=up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
+        self.assertEqual(result['phase'],'available'); self.assertEqual(self.calls,[])
+
+    def test_archive_mutation_on_resume_blocks_success(self):
+        up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        (self.run/'Ironroad.xcarchive/Products/Applications/Ironroad.app/binary').write_bytes(b'changed')
+        with self.assertRaisesRegex(up.UploadError,'archive digest'):
+            up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
+
+    def test_build_number_race_prevents_upload(self):
+        self.api.builds=lambda app,*number: ([build(number='1')[0]],[]) if number else ([],[])
+        with self.assertRaisesRegex(up.UploadError,'duplicate'):
+            up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        self.assertNotIn('upload',self.calls)

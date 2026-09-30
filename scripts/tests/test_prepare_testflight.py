@@ -25,7 +25,7 @@ class PreparationTests(unittest.TestCase):
             info = dict(CFBundleIdentifier=identifier, CFBundleVersion='3000',
                         CFBundleShortVersionString='0.1.0')
             if relative in ('', 'Watch/Ironroad.app'):
-                info.update(IronroadSourceRevision=SHA, IronroadAPSEnvironment='production')
+                info.update(IronroadSourceRevision=SHA, IronroadAPSEnvironment='production', ITSAppUsesNonExemptEncryption=False)
             if relative == '':
                 info.update(NSHealthShareUsageDescription='Read Health records for game progress.',
                             NSHealthUpdateUsageDescription='Ironroad does not write Health records.')
@@ -71,6 +71,28 @@ class PreparationTests(unittest.TestCase):
         app = self.package()
         result = tf.audit(app, SHA, '3000', distribution=True, signed=self.entitlements)
         self.assertEqual(len(result['bundles']), 6)
+
+    def test_missing_encryption_metadata_fails_archive_audit(self):
+        app = self.package()
+        for relative in ('', 'Watch/Ironroad.app'):
+            path = app / relative / 'Info.plist'
+            info = plistlib.loads(path.read_bytes()); info.pop('ITSAppUsesNonExemptEncryption')
+            path.write_bytes(plistlib.dumps(info))
+            with self.assertRaises(tf.UpdateError): tf.audit(app, SHA, '3000', signed=self.entitlements)
+            info['ITSAppUsesNonExemptEncryption'] = False; path.write_bytes(plistlib.dumps(info))
+
+    def test_failed_release_tests_prevent_archive(self):
+        calls = []
+        def execute(args, **kwargs):
+            calls.append(list(map(str, args)))
+            return SHA if 'rev-parse' in args else ''
+        def failed_tests(source, revision):
+            self.assertEqual(source, self.run / 'source')
+            self.assertEqual(revision, SHA)
+            raise tf.UpdateError('project test failed')
+        with self.assertRaises(tf.UpdateError):
+            tf.prepare(self.run, '3000', execute, before_archive=failed_tests)
+        self.assertFalse(any('archive' in args for args in calls))
 
     def test_widget_identifier_has_one_component_below_phone(self):
         self.assertEqual(tf.BUNDLES['PlugIns/IronroadSkillsWidget.appex'],

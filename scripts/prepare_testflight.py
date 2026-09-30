@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Prepare a local, audited internal-TestFlight export; never upload or install.
+"""Prepare an audited TestFlight export, or explicitly upload it with API-key auth.
 
 Run without arguments and enter a new build number checked in App Store Connect.
 All relocatable output stays on the approved SSD. Xcode account signing may
-contact Apple; no API key is required or created by this tool.
+contact Apple. The explicit upload mode uses an existing private API key.
 """
 import argparse
+import json
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 import os
@@ -24,8 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 VOLUME = Path('/Volumes/2TB_SSD_Storage')
 VOLUME_UUID = '74D12A56-7E2E-3D69-8DC7-16D8FA0AA851'
 RUNS = VOLUME / 'MacOffload/Development/Scratch/ironroad/testflight/runs'
-# 25 GiB peak build/export allowance plus 10 GiB shared-machine reserve.
-MINIMUM_FREE = 35 * 1024**3
+# Xcode can reserve 37 GiB for fixed CAS even with compile-cache flags disabled.
+MINIMUM_FREE = 60 * 1024**3
 TEAM = '4YXXQUP56L'
 MAIN_ID = 'uk.co.ollie.ironroad'
 APP_GROUP = 'group.uk.co.ollie.ironroad.widgets'
@@ -50,7 +51,7 @@ def volume_info():
         ['diskutil', 'info', '-plist', str(VOLUME)], stderr=subprocess.PIPE, timeout=15))
 
 
-def check_storage():
+def check_storage(minimum_free=MINIMUM_FREE):
     if not VOLUME.is_mount():
         raise UpdateError('Approved external SSD is not mounted; no internal fallback.')
     info = volume_info()
@@ -61,8 +62,8 @@ def check_storage():
         raise UpdateError('TestFlight output resolves outside the approved SSD.')
     if shutil.disk_usage('/').free < 30 * 1024**3:
         print('Warning: internal disk has under 30 GiB free; all build outputs remain external.')
-    if shutil.disk_usage(VOLUME).free < MINIMUM_FREE:
-        raise UpdateError('TestFlight preparation needs 35 GiB free on the external SSD including reserve.')
+    if shutil.disk_usage(VOLUME).free < minimum_free:
+        raise UpdateError('Insufficient external space for TestFlight (60 GiB required for native preparation).')
 
 
 def export_options():
@@ -80,6 +81,8 @@ def archive_command(run, revision, number):
             '-packageCachePath', str(run / 'package-cache'), '-disablePackageRepositoryCache',
             '-disableAutomaticPackageResolution', '-onlyUsePackageVersionsFromResolvedFile',
             '-allowProvisioningUpdates', 'COMPILATION_CACHE_ENABLE_CACHING=NO',
+            'SWIFT_ENABLE_COMPILE_CACHE=NO', 'CLANG_ENABLE_COMPILE_CACHE=NO',
+            'SWIFT_ENABLE_EXPLICIT_MODULES=NO', 'COMPILER_INDEX_STORE_ENABLE=NO',
             'CLANG_MODULE_CACHE_PATH=' + str(run / 'module-cache'),
             'SWIFT_MODULE_CACHE_PATH=' + str(run / 'module-cache'),
             'CURRENT_PROJECT_VERSION=' + number, 'IRONROAD_SOURCE_REVISION=' + revision, 'archive']
@@ -116,6 +119,8 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
         if not isinstance(version, str) or not version or info.get('CFBundleShortVersionString') != version:
             raise UpdateError('Marketing versions differ between bundles.')
         if relative in ('', 'Watch/Ironroad.app'):
+            if info.get('ITSAppUsesNonExemptEncryption') is not False:
+                raise UpdateError('Missing exempt-encryption metadata: ' + identifier)
             if info.get('IronroadSourceRevision') != revision or info.get('IronroadAPSEnvironment') != 'production':
                 raise UpdateError('Release source/push metadata mismatch: ' + identifier)
         if relative == 'Watch/Ironroad.app' and (info.get('WKCompanionAppBundleIdentifier') != MAIN_ID
@@ -156,8 +161,10 @@ def storage_snapshot(run):
                 internalFreeBytes=shutil.disk_usage('/').free)
 
 
-def prepare(run, number, execute=logged_command, inspect=audit):
+def prepare(run, number, execute=logged_command, inspect=audit, *, before_archive=None, resume=False):
     """Only local export. Every externally signed product is audited after export."""
+    if resume:
+        shutil.copyfile(run / 'receipt.json', run / 'receipt-before-resume.json')
     receipt = dict(phase='starting', buildNumber=number, uploadPerformed=False, directory=str(run),
                    storageBefore=storage_snapshot(run))
     def phase(value, **fields):
@@ -165,21 +172,31 @@ def prepare(run, number, execute=logged_command, inspect=audit):
         atomic_json(run / 'receipt.json', receipt)
         print('TestFlight:', value, flush=True)
     try:
-        phase('fetching')
-        execute(['git', 'fetch', 'origin', 'refs/heads/master:refs/remotes/origin/master'], cwd=ROOT)
-        revision = execute(['git', 'rev-parse', '--verify', 'origin/master^{commit}'], cwd=ROOT).strip()
+        source = run / 'source'
+        if resume:
+            revision = execute(['git', 'rev-parse', '--verify', 'HEAD'], cwd=source).strip()
+            prior = json.loads((run / 'receipt-before-resume.json').read_text())
+            if revision != prior.get('revision') or execute(['git', 'status', '--porcelain'], cwd=source).strip():
+                raise UpdateError('Resume source differs from the original clean checkout.')
+        else:
+            phase('fetching')
+            execute(['git', 'fetch', 'origin', 'refs/heads/master:refs/remotes/origin/master'], cwd=ROOT)
+            revision = execute(['git', 'rev-parse', '--verify', 'origin/master^{commit}'], cwd=ROOT).strip()
         if not re.fullmatch(r'[a-f0-9]{40}', revision):
             raise UpdateError('Could not resolve an exact merged source revision.')
         phase('preparing', revision=revision)
-        source = run / 'source'
-        execute(['git', 'worktree', 'add', '--detach', source, revision], cwd=ROOT)
+        if not resume:
+            execute(['git', 'worktree', 'add', '--detach', source, revision], cwd=ROOT)
         if (source / 'Secrets').exists() or (source / '.env').exists():
             raise UpdateError('Clean archive source unexpectedly contains local credentials.')
         execute([source / 'scripts/regenerate-project.sh', '--check'], cwd=source)
         for name in ('DerivedData', 'packages', 'package-cache', 'module-cache'):
             cache = run / name
-            cache.mkdir()
+            cache.mkdir(exist_ok=resume)
             execute(['tmutil', 'addexclusion', str(cache)], cwd=source)
+        if before_archive is not None:
+            phase('testing')
+            before_archive(source, revision)
         phase('archiving')
         execute(archive_command(run, revision, number), cwd=source, timeout=3600, build=True)
         app = run / 'Ironroad.xcarchive/Products/Applications/Ironroad.app'
@@ -219,9 +236,24 @@ def prepare(run, number, execute=logged_command, inspect=audit):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mode', nargs='?', choices=('prepare', 'upload', 'check-auth'), default='prepare')
+    parser.add_argument('--resume', type=Path, help='Resume one uploader run; never retry an uncertain upload.')
+    parser.add_argument('--processing-timeout', type=int, default=1800)
     parser.add_argument('--build-number', help='New integer checked against App Store Connect; prompts by default.')
     args = parser.parse_args(argv)
     try:
+        if args.mode == 'check-auth':
+            if args.build_number or args.resume:
+                raise UpdateError('check-auth does not accept a build number or resume run.')
+            import testflight_upload
+            return testflight_upload.check_auth(sys.modules[__name__])
+        if args.mode == 'upload':
+            if args.build_number or args.processing_timeout < 1:
+                raise UpdateError('Upload selects a new build number automatically; timeout must be positive.')
+            import testflight_upload
+            return testflight_upload.main(sys.modules[__name__], args.resume, timeout=args.processing_timeout)
+        if args.resume:
+            raise UpdateError('--resume is available only with upload.')
         number = build_number(args.build_number or input('New App Store Connect build number: ').strip())
         check_storage()
         os.umask(0o077)
