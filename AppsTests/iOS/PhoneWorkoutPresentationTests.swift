@@ -285,6 +285,43 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("hevy synced"), text)
     }
 
+    func testAdventureLogRootKeepsNativeBarHiddenAndTabsReadableAfterScrolling() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        await fixture.historyAPI.succeed(.init(workouts: (0..<12).flatMap {
+            workoutHistoryFixture(id: "log-scroll-\($0)").workouts
+        }))
+        await fixture.coordinator.history.refresh()
+        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.reads.settings,
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: fixture.coordinator.history)
+            .environment(\.isPhoneShellOverlay, true))
+        defer { host.close() }
+        try await settle()
+
+        func controllers(_ root: UIViewController) -> [UIViewController] {
+            [root] + root.children.flatMap(controllers)
+        }
+        let root = try XCTUnwrap(host.window.rootViewController)
+        let navigation = try XCTUnwrap(controllers(root).compactMap { $0 as? UINavigationController }.first)
+        XCTAssertTrue(navigation.isNavigationBarHidden,
+                      "The shell already owns the header; a native bar can blur the Log's first row.")
+
+        func views(_ root: UIView) -> [UIView] { [root] + root.subviews.flatMap(views) }
+        let scroll = try XCTUnwrap(views(host.window).compactMap { $0 as? UIScrollView }
+            .filter { !$0.isHidden && $0.isScrollEnabled && $0.bounds.width > 0 && $0.bounds.height > 0 }
+            .max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height })
+        XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height,
+                             "The fixture must exercise a genuinely scrolling log.")
+        scroll.setContentOffset(CGPoint(x: 0, y: 80), animated: false)
+        try await settle()
+        scroll.setContentOffset(CGPoint(x: -scroll.adjustedContentInset.left,
+                                       y: -scroll.adjustedContentInset.top), animated: false)
+        let text = try await host.renderedText(test: self, name: "log-tabs-after-scroll",
+            until: { $0.contains("workouts") && $0.contains("lifts") })
+        XCTAssertTrue(text.contains("workouts") && text.contains("lifts"), text)
+        XCTAssertTrue(navigation.isNavigationBarHidden)
+    }
+
     func testCachedHistoryAndEmptyHistoryRenderTheirReadState() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }

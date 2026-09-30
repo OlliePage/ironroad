@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-09-30",
+      "notes": [
+        "The Adventure Log no longer places an empty navigation bar over the Workouts and Lifts tabs."
+      ]
+    },
+    {
       "date": "2026-09-28",
       "label": "Server v20",
       "notes": [

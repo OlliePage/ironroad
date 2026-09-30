@@ -113,6 +113,9 @@ struct PhoneAdventureLogScreen: View {
             }
             .tint(IronroadStyle.figure)
             .containerBackground(.clear, for: .navigation)
+            // The shell draws the header. Match the other root destinations:
+            // an empty native bar adds a scroll-edge blur over the tab row.
+            .toolbar(.hidden, for: .navigationBar)
             // One destination, outside the lazy List and its lift-row buttons.
             .navigationDestination(isPresented: Binding(
                 get: { selectedLift != nil },

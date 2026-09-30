@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-28",
+    "asOf": "2026-09-30",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3872,10 +3872,11 @@
         "go-friends",
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
-        "ui-log-back"
+        "ui-log-back",
+        "sh-log-tab-blur"
       ],
       "evidence": [],
-      "updated": "2026-09-28"
+      "updated": "2026-09-30"
     },
     {
       "id": "qa-roadmap-pages",
@@ -8343,6 +8344,22 @@
       ],
       "updated": "2026-09-28",
       "blocker": "Codex/ui-log-back PR 252: Back regression passes; integrated diary-suite retry needed after accessibility-query timeout"
+    },
+    {
+      "id": "sh-log-tab-blur",
+      "area": "shell",
+      "title": "Readable Adventure Log tabs",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Hide the redundant native navigation bar on the Adventure Log root so its scroll-edge blur cannot cover the Workouts and Lifts controls.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-log-tab-blur.md"
+      ],
+      "updated": "2026-09-30",
+      "blocker": "Native regression and visual acceptance pending: Xcode first-launch status exits 69 on this host."
     },
     {
       "id": "pl-ssd-1tb-paths",
