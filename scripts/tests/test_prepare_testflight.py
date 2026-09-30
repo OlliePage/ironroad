@@ -160,6 +160,7 @@ class PreparationTests(unittest.TestCase):
         def execute(arguments, **kwargs):
             words = list(map(str, arguments)); calls.append(words)
             if 'rev-parse' in words: return SHA
+            if 'archive' in words: (self.run / 'Ironroad.xcarchive').mkdir()
             if '-exportArchive' in words:
                 (self.run / 'export').mkdir()
                 (self.run / 'export/Ironroad.ipa').touch()
@@ -194,6 +195,84 @@ class PreparationTests(unittest.TestCase):
         receipt = json.loads((self.run / 'receipt.json').read_text())
         self.assertEqual(receipt['phase'], 'failed')
         self.assertIs(receipt['uploadPerformed'], False)
+
+    def export_retry_fixture(self):
+        calls = []
+        archive = self.run/'Ironroad.xcarchive'
+        def execute(args, **kwargs):
+            words = list(map(str, args)); calls.append(words)
+            if 'rev-parse' in words: return SHA
+            if 'archive' in words:
+                archive.mkdir(exist_ok=True); (archive/'binary').write_bytes(b'verified')
+            if '-exportArchive' in words:
+                if sum('-exportArchive' in call for call in calls) == 1:
+                    raise tf.UpdateError('distribution identity unavailable')
+                (self.run/'export').mkdir(exist_ok=True)
+                (self.run/'export/Ironroad.ipa').write_bytes(b'exported')
+            if words[0] == 'ditto':
+                (self.run/'export-audit/Payload/Ironroad.app').mkdir(parents=True,exist_ok=True)
+            return ''
+        def inspect(app, revision, number, **kwargs):
+            calls.append(['audit', kwargs.get('distribution',False)])
+            return dict(revision=revision,buildNumber=number,version='0.1.0')
+        return calls,execute,inspect
+
+    def test_failed_export_resumes_verified_archive_without_rebuild(self):
+        import json
+        calls,execute,inspect = self.export_retry_fixture()
+        with self.assertRaises(tf.UpdateError): tf.prepare(self.run,'3000',execute,inspect)
+        failed=json.loads((self.run/'receipt.json').read_text())
+        self.assertIn('archiveSHA256',failed)
+        self.assertEqual(failed['failedPhase'],'exporting')
+        receipt=tf.prepare(self.run,'3000',execute,inspect,resume=True)
+        self.assertEqual(receipt['phase'],'prepared')
+        self.assertEqual(sum('archive' in call for call in calls),1)
+        self.assertEqual(sum('-exportArchive' in call for call in calls),2)
+        self.assertEqual(calls.count(['audit',False]),2)
+        self.assertEqual(receipt['archiveSHA256'],failed['archiveSHA256'])
+
+    def test_interrupted_resume_keeps_archive_checkpoint_for_next_retry(self):
+        import json
+        calls,execute,inspect = self.export_retry_fixture()
+        with self.assertRaises(tf.UpdateError): tf.prepare(self.run,'3000',execute,inspect)
+        checkpoint=json.loads((self.run/'receipt.json').read_text())['archiveSHA256']
+        def interrupted(args, **kwargs):
+            if '--check' in args: raise tf.UpdateError('interrupted before export retry')
+            return execute(args, **kwargs)
+        with self.assertRaises(tf.UpdateError):
+            tf.prepare(self.run,'3000',interrupted,inspect,resume=True)
+        self.assertEqual(json.loads((self.run/'receipt.json').read_text())['archiveSHA256'],checkpoint)
+        receipt=tf.prepare(self.run,'3000',execute,inspect,resume=True)
+        self.assertEqual(receipt['phase'],'prepared')
+        self.assertEqual(sum('archive' in call for call in calls),1)
+
+    def test_rejected_resume_keeps_original_identity_for_recovery(self):
+        import json
+        calls,execute,inspect = self.export_retry_fixture()
+        with self.assertRaises(tf.UpdateError): tf.prepare(self.run,'3000',execute,inspect)
+        def dirty(args, **kwargs):
+            if 'status' in args: return ' M project.yml'
+            return execute(args, **kwargs)
+        with self.assertRaises(tf.UpdateError):
+            tf.prepare(self.run,'3000',dirty,inspect,resume=True)
+        with self.assertRaises(tf.UpdateError):
+            tf.prepare(self.run,'3001',execute,inspect,resume=True)
+        preserved=json.loads((self.run/'receipt.json').read_text())
+        self.assertEqual(preserved['revision'],SHA)
+        self.assertEqual(preserved['buildNumber'],'3000')
+        receipt=tf.prepare(self.run,'3000',execute,inspect,resume=True)
+        self.assertEqual(receipt['phase'],'prepared')
+        self.assertEqual(sum('archive' in call for call in calls),1)
+
+    def test_failed_export_resume_rejects_changed_archive(self):
+        calls,execute,inspect = self.export_retry_fixture()
+        with self.assertRaises(tf.UpdateError): tf.prepare(self.run,'3000',execute,inspect)
+        (self.run/'Ironroad.xcarchive/binary').write_bytes(b'changed')
+        for _ in range(2):
+            with self.assertRaisesRegex(tf.UpdateError,'archive'):
+                tf.prepare(self.run,'3000',execute,inspect,resume=True)
+        self.assertEqual(sum('archive' in call for call in calls),1)
+        self.assertEqual(sum('-exportArchive' in call for call in calls),1)
 
     def test_build_numbers_are_explicit_positive_integers(self):
         for value in ('', '0', '01', '1.1', '-1', '1;upload', '12345678901234567890'):

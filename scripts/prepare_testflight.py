@@ -163,10 +163,16 @@ def storage_snapshot(run):
 
 def prepare(run, number, execute=logged_command, inspect=audit, *, before_archive=None, resume=False):
     """Only local export. Every externally signed product is audited after export."""
+    prior = {}
     if resume:
+        prior = json.loads((run / 'receipt.json').read_text())
         shutil.copyfile(run / 'receipt.json', run / 'receipt-before-resume.json')
-    receipt = dict(phase='starting', buildNumber=number, uploadPerformed=False, directory=str(run),
+    receipt = dict(phase='starting', buildNumber=prior.get('buildNumber', number), uploadPerformed=False, directory=str(run),
                    storageBefore=storage_snapshot(run))
+    if prior.get('revision'):
+        receipt['revision'] = prior['revision']
+    if prior.get('archiveSHA256'):
+        receipt['archiveSHA256'] = prior['archiveSHA256']
     def phase(value, **fields):
         receipt.update(phase=value, **fields)
         atomic_json(run / 'receipt.json', receipt)
@@ -175,7 +181,8 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, before_archiv
         source = run / 'source'
         if resume:
             revision = execute(['git', 'rev-parse', '--verify', 'HEAD'], cwd=source).strip()
-            prior = json.loads((run / 'receipt-before-resume.json').read_text())
+            if prior.get('buildNumber') != number:
+                raise UpdateError('Resume build number differs from the original run.')
             if revision != prior.get('revision') or execute(['git', 'status', '--porcelain'], cwd=source).strip():
                 raise UpdateError('Resume source differs from the original clean checkout.')
         else:
@@ -197,14 +204,25 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, before_archiv
         if before_archive is not None:
             phase('testing')
             before_archive(source, revision)
-        phase('archiving')
-        execute(archive_command(run, revision, number), cwd=source, timeout=3600, build=True)
+        from testflight_upload import tree_digest
+        checkpoint = prior.get('archiveSHA256')
+        # A checkpoint exists only after a complete audit. Keep it through
+        # failed retries so a later resume cannot silently rebuild a changed archive.
+        export_retry = bool(checkpoint)
+        if export_retry:
+            if tree_digest(run / 'Ironroad.xcarchive') != checkpoint:
+                raise UpdateError('Resume archive differs from its verified checkpoint.')
+            phase('auditing preserved archive')
+        else:
+            phase('archiving')
+            execute(archive_command(run, revision, number), cwd=source, timeout=3600, build=True)
+            phase('auditing archive')
         app = run / 'Ironroad.xcarchive/Products/Applications/Ironroad.app'
-        phase('auditing archive')
         inspect(app, revision, number)
+        checkpoint = tree_digest(run / 'Ironroad.xcarchive')
         options = run / 'ExportOptions.plist'
         options.write_bytes(plistlib.dumps(export_options()))
-        phase('exporting')
+        phase('exporting', archiveSHA256=checkpoint)
         execute(['xcodebuild', '-exportArchive', '-archivePath', run / 'Ironroad.xcarchive',
                  '-exportPath', run / 'export', '-exportOptionsPlist', options,
                  '-allowProvisioningUpdates'], cwd=source, timeout=1800, build=True)
@@ -221,7 +239,7 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, before_archiv
         phase('prepared', audit=result, archive=str(run / 'Ironroad.xcarchive'), ipa=str(ipas[0]),
               nextAction='Owner uploads the same archive with Xcode Organizer: TestFlight Internal Only; preserve version/build.')
     except BaseException as error:
-        phase('failed', error=str(error))
+        phase('failed', failedPhase=receipt.get('phase'), error=str(error))
         raise
     finally:
         try:
