@@ -8456,6 +8456,20 @@
         "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
       "updated": "2026-09-30"
+    },
+    {
+      "id": "pl-device-updater-push-recovery",
+      "area": "platform",
+      "title": "Reliable update verification and restored update notices",
+      "status": "active",
+      "size": "S",
+      "summary": "Retry empty version reads, distinguish notification failures, and recover confirmed device push setup.",
+      "session": "Codex/updater-verification-push-recovery — Repair updater verification and investigate missing device notifications",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [],
+      "updated": "2026-09-30"
     }
   ],
   "branches": [
