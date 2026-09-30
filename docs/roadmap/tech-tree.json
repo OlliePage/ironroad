@@ -8493,6 +8493,21 @@
       "updated": "2026-09-30",
       "releaseExemption": "Owner-only updater diagnostics; no gameplay or server release change.",
       "branch": "Codex/watch-update-diagnostics"
+    },
+    {
+      "id": "pl-updater-late-unlock",
+      "area": "platform",
+      "title": "Keep devices locked while app updates build",
+      "status": "active",
+      "size": "S",
+      "summary": "Clarify the build and install unlock window and prevent device-dependent builds.",
+      "session": "Codex/updater-late-unlock — Guard generic builds and ask for unlock only for the selected device installation",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [],
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only updater guidance, not a distributed game capability."
     }
   ],
   "branches": [
