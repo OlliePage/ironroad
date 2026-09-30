@@ -2,7 +2,7 @@
 
 ## Finding and correction
 
-The owner supplied a Home Screen capture of Ironroad's Adventure Log with a broad blur over the Workouts / Lifts first row. The game header and workout cards remain clear.
+The owner supplied an in-app capture of Ironroad's Adventure Log with a broad blur over the Workouts / Lifts first row. The game header and workout cards remain clear.
 
 Source inspection finds that the Log root leaves its native navigation bar enabled under the custom shell header. Home, Skills and Inventory explicitly hide theirs. The Log has no root toolbar content to display. The shell header uses translucent colour, not a blur effect. Apple documents the system scroll-edge effect as a progressive blur beside navigation controls: https://developer.apple.com/documentation/swiftui/scrolledgeeffectstyle.
 
@@ -17,7 +17,7 @@ The correction puts `.toolbar(.hidden, for: .navigationBar)` on the Log's root Z
 - Native regression added to `PhoneWorkoutPresentationTests`: twelve distinct workout rows, actual scrollable content, hidden native navigation bar, scroll down/return to top and OCR recognition of both tab labels. It is unexecuted; no red/green or screenshot acceptance is claimed.
 - `xcodebuild -checkFirstLaunchStatus` exits 69 on this host. The preceding widget task also established that simctl waits on first-launch setup. No setup/runtime installation was attempted for this task.
 - The shared Sources, Tests, package manifests and shared test runner are byte-identical to the preceding widget task's tested revision `b70bf976`, where 3,360 shared tests passed. That evidence does not exercise UIKit or this fix; the unrelated suite was not rerun.
-- Independent source review supports the targeted correction. Final diff review is recorded in the PR.
+- Independent source review supports the targeted correction. Final diff review found no blocking issues; the native test does not include full-shell geometry or push/Back acceptance.
 
 Draft/merge hold: run the native regression and reproduce the supplied full-shell view. Check initial Log opening, repeated Workouts/Lifts switching, scrolling to the top, workout/lift detail → Back, and closing/reopening Log. Confirm both labels remain sharp and tappable, Back still works and pull-to-refresh remains available. Test the affected OS version and a narrow phone. Until then this is a proposed source fix, not a verified device fix. No merge or installation occurred.
 
