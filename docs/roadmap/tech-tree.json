@@ -8569,18 +8569,18 @@
       "id": "pl-testflight-group-read",
       "area": "platform",
       "title": "Verify TestFlight group availability through supported API",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Use reverse group-build list to verify uploaded build membership.",
       "depends": [
         "pl-testflight-upload"
       ],
       "evidence": [
-        "docs/operations/testflight.md"
+        "docs/operations/testflight.md",
+        "teardown 2026-09-30: kept resources — Retain uploader worktree for queued3555 live qualification; preserve small regression and readonly API evidence90days."
       ],
       "updated": "2026-09-30",
-      "releaseExemption": "Read-only distribution status verification; no product gameplay change.",
-      "branch": "Codex/testflight-group-read"
+      "releaseExemption": "Read-only distribution status verification; no product gameplay change."
     }
   ],
   "branches": [
