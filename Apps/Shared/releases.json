@@ -4,6 +4,7 @@
     {
       "date": "2026-09-30",
       "notes": [
+        "Five everyday inventory items now have their own descriptions on iPhone.",
         "Challenges opens achievements, with a Visitor tab only while a visit or reward awaits.",
         "Your widget keeps your last saved character appearance when you have not opened the app recently.",
         "The Adventure Log no longer places an empty navigation bar over the Workouts and Lifts tabs.",
@@ -14,7 +15,6 @@
       "date": "2026-09-28",
       "label": "Server v20",
       "notes": [
-        "Five everyday inventory items now have their own descriptions on iPhone.",
         "Back from a lift record returns to your log instead of opening another exercise.",
         "Unfinished lamp spends can be safely checked after restarting, even when no lamps remain.",
         "Five strength standards now show your progress and qualifying lifts in Achievements.",
