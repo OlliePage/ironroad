@@ -6,6 +6,36 @@ import Testing
 @Suite("Fight payloads")
 struct FightPayloadsTests {
 
+    @Test("A preview from a pre-v4 server still decodes and uses legacy Flee rules",
+          arguments: [CombatRules.v2, .v3])
+    func legacyFightPreview(rules: CombatRules) throws {
+        let species = SpeciesRegistry.species("moor_bandit")!
+        let character = CombatStatistics.project(
+            levelsBySkill: [.endurance: 10, .conditioning: 40], weapon: nil, rules: rules
+        )
+        let preview = FightPreviewPayload(species: species, character: character, weapon: nil,
+                                          rulesVersion: rules.schemaVersion)
+        var wire = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(preview)) as? [String: Any])
+        wire.removeValue(forKey: "rulesVersion")
+        let decoded = try APIJSONCoding.decode(FightPreviewPayload.self, from: JSONSerialization.data(withJSONObject: wire))
+        #expect(decoded.character == character)
+        let displayRules = try #require(CombatRules.supported(schemaVersion: decoded.rulesVersion))
+        #expect(!Flee.locked(escape: decoded.character.escape, species: species, rules: displayRules))
+        #expect(Flee.unlockLevel(species: species, rules: displayRules) == 5)
+        #expect(Flee.chancePercent(escape: decoded.character.escape, species: species, rules: displayRules) == 90)
+    }
+
+    @Test("A versioned preview retains the server's selected rules", arguments: [2, 3, 4])
+    func versionedFightPreview(version: Int) throws {
+        let rules = try #require(CombatRules.supported(schemaVersion: version))
+        let preview = FightPreviewPayload(
+            species: SpeciesRegistry.species("moor_bandit")!,
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil, rules: rules),
+            weapon: nil, rulesVersion: version
+        )
+        #expect(try APIJSONCoding.decode(FightPreviewPayload.self, from: APIJSONCoding.encode(preview)) == preview)
+    }
+
     @Test("Seeds are sixteen lowercase hex digits and round-trip")
     func seedHex() {
         #expect(SeedHex.encode(0) == "0000000000000000")

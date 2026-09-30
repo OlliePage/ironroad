@@ -32,6 +32,9 @@ from update_push import PushError, send as send_update_push
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLES = {"iOS": "uk.co.ollie.ironroad", "watchOS": "uk.co.ollie.ironroad.watch"}
 DEVICE_NAMES = {"iOS": "iPhone", "watchOS": "Apple Watch"}
+# The "What's new" release log Settings reads on both apps. See CLAUDE.md's
+# "Release log (What's new)" section for who updates it and when.
+RELEASES_JSON_PATH = "Apps/Shared/releases.json"
 VERIFIED = "installed and verified"
 # From 22 Sep 2026 the iPhone (iOS 26.6.2, CoreDevice 518.33) answered every
 # app-list query with no apps at all, Apple's own included, locked or not,
@@ -375,6 +378,49 @@ class Updater:
         self.delivery_timeout, self.delivery_interval = 300, 20
         self.unlock_timeout, self.unlock_interval = 120, 5
 
+    def release_log_notice(self, source, revision):
+        """Warn, without failing the update, when app-visible commits landed
+
+        since `Apps/Shared/releases.json` was last touched, and log the
+        newest release date the build ships. This is a courtesy check, not a
+        gate: a Git failure or a missing/malformed file here must never stop
+        an otherwise-good build from installing.
+        """
+        last_touch = None
+        try:
+            last_touch = self.execute(["git", "-C", source, "log", "-1", "--format=%H",
+                                       revision, "--", RELEASES_JSON_PATH])
+        except UpdateError:
+            pass
+        if last_touch:
+            changed = None
+            try:
+                # `--no-merges` drops merge commits outright, and excluding
+                # the release log itself from the pathspec means a commit
+                # that only touches it is never counted as an app change.
+                changed = self.execute([
+                    "git", "-C", source, "log", "--no-merges", "--format=%H",
+                    f"{last_touch}..{revision}", "--", "Apps", "Sources", f":!{RELEASES_JSON_PATH}"])
+            except UpdateError:
+                pass
+            if changed:
+                count = len([line for line in changed.splitlines() if line.strip()])
+                if count:
+                    logger.warning(
+                        "What's new: %d commit(s) changed the apps since %s was last updated — "
+                        "check Settings → What's new covers them.", count, RELEASES_JSON_PATH)
+        newest = None
+        try:
+            data = json.loads((Path(source) / RELEASES_JSON_PATH).read_text())
+            releases = data.get("releases")
+            if isinstance(releases, list) and releases:
+                candidate = releases[0].get("date")
+                if isinstance(candidate, str):
+                    newest = candidate
+        except (OSError, ValueError, AttributeError):
+            pass
+        logger.info("What's new: newest release shipped is %s.", newest or "none recorded")
+
     def phase(self, value, **fields):
         previous = self.status.get("phase")
         self.status.update(phase=value, updatedAt=now(), **fields)
@@ -679,6 +725,7 @@ class Updater:
         self.phase("preparing")
         source = self.prepare_checkout(revision)
         self.execute([source / "scripts/regenerate-project.sh", "--check"], cwd=source)
+        self.release_log_notice(source, revision)
         self.phase("building")
         derived = self.directory / "build"
         # Building does not need a debugger-ready device. Xcode's physical Watch

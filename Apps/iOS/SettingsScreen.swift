@@ -9,6 +9,7 @@ struct SettingsScreen: View {
     private let prayerStore: PrayerAwardStore?
     private let decayPauseStore: PhoneDecayPauseStore?
     private let bodyMassStore: PhoneBodyMassStore?
+    private let bodyMassHealthSyncStore: BodyMassHealthSyncStore?
     private let skillModel: SkillGridViewModel?
     private let syncStatus: PhoneWorkoutSyncStatusViewModel?
     private let refreshWorkoutProgress: () async -> Void
@@ -47,6 +48,7 @@ struct SettingsScreen: View {
         energyStore: RecoveryEnergyStore? = nil,
         notifications: PhoneNotificationCoordinator,
         bodyMassStore: PhoneBodyMassStore? = nil,
+        bodyMassHealthSyncStore: BodyMassHealthSyncStore? = nil,
         skillModel: SkillGridViewModel? = nil,
         syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
         refreshWorkoutProgress: @escaping () async -> Void = {},
@@ -61,6 +63,7 @@ struct SettingsScreen: View {
         self.prayerStore = prayerStore
         self.decayPauseStore = decayPauseStore
         self.bodyMassStore = bodyMassStore
+        self.bodyMassHealthSyncStore = bodyMassHealthSyncStore
         self.skillModel = skillModel
         self.syncStatus = syncStatus
         self.refreshWorkoutProgress = refreshWorkoutProgress
@@ -142,7 +145,8 @@ struct SettingsScreen: View {
                     VStack(spacing: 0) {
                         if let bodyMassStore {
                             settingsLink("Body weight", detail: "Measurements used for your training", icon: "scalemass", id: "body-mass") {
-                                PhoneBodyMassScreen(store: bodyMassStore, refresh: refreshWorkoutProgress)
+                                PhoneBodyMassScreen(store: bodyMassStore, healthSync: bodyMassHealthSyncStore,
+                                                    refresh: refreshWorkoutProgress)
                             }
                             settingsDivider
                         }
@@ -204,6 +208,10 @@ struct SettingsScreen: View {
                                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                                 .accessibilityIdentifier("phone.settings.diagnostics.screen")
                             }
+                        }
+                        settingsDivider
+                        settingsLink("What's new", detail: whatsNewDetail, icon: "newspaper", id: "whats-new") {
+                            whatsNewPage
                         }
                     }
                     .settingsSurface()
@@ -424,6 +432,40 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("phone.settings.save")
             }.listRowBackground(IronroadStyle.inset)
         }
+    }
+
+    /// The latest release's display date, or a plain fallback for the
+    /// unlikely case the bundled log is empty.
+    private var whatsNewDetail: String {
+        ReleaseLog.current.releases.first?.displayDate ?? "Nothing recorded yet"
+    }
+
+    private var whatsNewPage: some View {
+        PhoneSettingsPage(title: "What's new", identifier: "phone.settings.whats-new.screen") {
+            if ReleaseLog.current.releases.isEmpty {
+                Section {
+                    Text("Nothing recorded yet.")
+                        .foregroundStyle(IronroadStyle.muted)
+                }.listRowBackground(IronroadStyle.inset)
+            } else {
+                // Newest first: the log's own order, unchanged.
+                ForEach(ReleaseLog.current.releases) { release in
+                    Section {
+                        ForEach(release.notes, id: \.self) { note in
+                            Text(note).foregroundStyle(IronroadStyle.cream)
+                        }
+                    } header: {
+                        Text(whatsNewSectionHeader(for: release)).font(IronroadStyle.gameFont(size: 17))
+                    }
+                    .listRowBackground(IronroadStyle.inset)
+                }
+            }
+        }
+    }
+
+    private func whatsNewSectionHeader(for release: ReleaseLog.Release) -> String {
+        guard let label = release.label, !label.isEmpty else { return release.displayDate }
+        return "\(release.displayDate) · \(label)"
     }
 
     private var notificationPage: some View {

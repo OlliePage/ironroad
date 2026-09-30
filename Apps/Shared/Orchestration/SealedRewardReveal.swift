@@ -69,13 +69,13 @@ public enum SealedRewardRevealCopy {
     public static let opened = "Opened"
     public static let stillSealed = "Still sealed"
     public static let openAction = "OPEN"
-    public static let addedToBag = "Added to your bag."
-    public static let alreadyOpened = "Already opened. These items are in your bag."
+    public static let addedToBag = "Added to your inventory."
+    public static let alreadyOpened = "Already opened. These items are in your inventory."
     public static let empty = "Nothing inside."
-    public static let unreadable = "Couldn't show what was inside. Check your bag."
+    public static let unreadable = "Couldn't show what was inside. Check your inventory."
     /// The Watch never holds the app write key, so it cannot open a drop.
     public static let openOnPhone = "Sealed. Open it on your iPhone."
-    public static let accessibilityHint = "Opens this drop and adds it to your bag"
+    public static let accessibilityHint = "Opens this drop and adds it to your inventory"
 
     public static func heading(_ casket: SealedRewardReveal.Casket) -> String {
         switch casket {

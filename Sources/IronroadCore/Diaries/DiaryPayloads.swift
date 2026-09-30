@@ -75,9 +75,16 @@ public struct DiaryTaskPayload: Codable, Sendable, Equatable, Identifiable {
     /// The task's latest strike, while it is not ticked by anything else.
     /// Nil once the task ticks again, even if a strike is still on record.
     public let strike: DiaryStrikePayload?
+    /// Hevy exercise template ids that would tick or advance this task if
+    /// trained (`DiaryAdvancement`, it-diaries-polish task 3) — nil for a
+    /// completed or struck task, or a requirement kind the rule excludes.
+    /// Optional and additive: a phone build that predates this field simply
+    /// never decodes it.
+    public let advancingTemplateIDs: [String]?
 
     public init(id: String, text: String, detail: String?, completedAt: Date?, evidence: String?,
-                progress: DiaryProgressPayload?, strike: DiaryStrikePayload?) {
+                progress: DiaryProgressPayload?, strike: DiaryStrikePayload?,
+                advancingTemplateIDs: [String]? = nil) {
         self.id = id
         self.text = text
         self.detail = detail
@@ -85,6 +92,7 @@ public struct DiaryTaskPayload: Codable, Sendable, Equatable, Identifiable {
         self.evidence = evidence
         self.progress = progress
         self.strike = strike
+        self.advancingTemplateIDs = advancingTemplateIDs
     }
 
     public var isComplete: Bool { completedAt != nil }
@@ -93,10 +101,16 @@ public struct DiaryTaskPayload: Codable, Sendable, Equatable, Identifiable {
 public struct DiaryProgressPayload: Codable, Sendable, Equatable {
     public let fraction: Double
     public let text: String
+    /// Record-tier names of the distinct things already counted towards a
+    /// counting requirement (different lifts, different activity kinds),
+    /// capped to a sensible length with a trailing "and N more" note; nil
+    /// for every other requirement kind (it-diaries-polish task 2).
+    public let counted: [String]?
 
-    public init(fraction: Double, text: String) {
+    public init(fraction: Double, text: String, counted: [String]? = nil) {
         self.fraction = fraction
         self.text = text
+        self.counted = counted
     }
 }
 

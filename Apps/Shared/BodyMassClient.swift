@@ -27,9 +27,9 @@ struct PreparedBodyMassReading: Equatable, Sendable {
     let request: BodyMassReadingRequest
 
     static func prepare(kilograms: Double, measuredAt: Date, readingID: String,
-                        now: Date) throws -> Self {
+                        now: Date, source: BodyMassSource = .manual) throws -> Self {
         let request = BodyMassReadingRequest(readingID: readingID, kilograms: kilograms,
-                                             measuredAt: measuredAt, source: .manual)
+                                             measuredAt: measuredAt, source: source)
         do {
             try BodyMassReadings.validate(request, now: now)
             return try restore(body: APIJSONCoding.encode(request))
@@ -41,7 +41,8 @@ struct PreparedBodyMassReading: Equatable, Sendable {
               let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
               Set(object.keys) == ["readingID", "kilograms", "measuredAt", "source"],
               let request = try? APIJSONCoding.decode(BodyMassReadingRequest.self, from: body),
-              request.source == .manual, BodyMass.validate(kilograms: request.kilograms),
+              request.source == .manual || request.source == .healthKit,
+              BodyMass.validate(kilograms: request.kilograms),
               BodyMass.isRepresentable(request.measuredAt),
               request.readingID.range(of: BodyMassReadings.readingIDPattern, options: .regularExpression) != nil else {
             throw BodyMassClientError.invalidInput

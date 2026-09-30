@@ -1,0 +1,236 @@
+import Foundation
+import Hummingbird
+import HummingbirdTesting
+import IronroadCore
+import Testing
+
+@testable import IronroadServer
+
+@Suite("Health activity route")
+struct HealthActivityRouteTests {
+    private static let readKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
+    private static let writeKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
+    private static let webhookSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
+    private static let instant = Date(timeIntervalSince1970: 1_788_590_400) // 2026-09-05T06:40:00Z
+    private static let uuid = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+
+    private struct NoProcessor: WorkoutProcessor {
+        func process(workoutID: String) async throws {}
+    }
+
+    private static let validSubmission = HealthActivitySubmission(
+        submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: .running,
+        startedAt: instant.addingTimeInterval(-1_800), endedAt: instant.addingTimeInterval(-600),
+        activeSeconds: 1_200, distanceMetres: 4_000, averageWatts: nil,
+        method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6
+    )
+
+    private actor RecordingHealthActivityStore: HealthActivityStore {
+        private(set) var calls = 0
+        var result: HealthActivityRecordResult
+
+        init(result: HealthActivityRecordResult = .recorded(RecordingHealthActivityStore.defaultReceipt)) {
+            self.result = result
+        }
+
+        func setResult(_ value: HealthActivityRecordResult) { result = value }
+
+        func record(_ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date,
+                    for user: UserID) async throws -> HealthActivityRecordResult {
+            calls += 1
+            return result
+        }
+
+        static let defaultReceipt = HealthActivityReceiptPayload(
+            submissionID: "health-\(uuid)", activityID: "activity-health-\(uuid)",
+            linkState: .founding, method: .performanceDistance,
+            explanation: ActivityScoreCopy.scoredFromDistance.message, baseXP: [], duplicate: false)
+    }
+
+    private struct NoWorkoutHealthActivityStore: HealthActivityStore {
+        func record(_ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date,
+                    for user: UserID) async throws -> HealthActivityRecordResult {
+            .conflict
+        }
+    }
+
+    private func makeApplication(
+        healthActivities: (any HealthActivityStore)?,
+        activityScoringEnabled: Bool,
+        derivedAwards: (any DerivedAwardStore)? = nil,
+        appWriteAPIKey: String? = writeKey
+    ) -> some ApplicationProtocol {
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
+            ledger: InMemoryIngestLedger(),
+            processor: NoProcessor(),
+            archive: InMemoryRawBodyArchive(),
+            runner: ImmediateBackgroundRunner()
+        )
+        return Application(router: WebhookRouter.build(
+            ingest: ingest,
+            webhookPath: "/webhooks/hevy",
+            xpStore: InMemorySkillXPStore(),
+            readAPIKey: Self.readKey,
+            appWriteAPIKey: appWriteAPIKey,
+            derivedAwards: derivedAwards,
+            healthActivities: healthActivities,
+            activityScoringEnabled: activityScoringEnabled,
+            now: { Self.instant }
+        ))
+    }
+
+    private static func decode<Value: Decodable>(_ buffer: ByteBuffer, as type: Value.Type) throws -> Value {
+        try APIJSONCoding.decode(type, from: Data(buffer.readableBytesView))
+    }
+
+    private struct ErrorEnvelope: Decodable {
+        struct Detail: Decodable {
+            let code: String
+            let message: String
+            let reason: String?
+        }
+        let error: Detail
+    }
+
+    @Test("The route is unavailable while ACTIVITY_SCORING_ENABLED is off, and the store is never reached")
+    func routeIsUnavailableWhileTheFlagIsOff() async throws {
+        let store = RecordingHealthActivityStore()
+        let app = makeApplication(healthActivities: store, activityScoringEnabled: false)
+        try await app.test(.router) { client in
+            try await client.execute(uri: "/activities/health", method: .post,
+                                     headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                     body: ByteBuffer(data: try APIJSONCoding.encode(Self.validSubmission))) { response in
+                #expect(response.status == .serviceUnavailable)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "service_unavailable")
+            }
+        }
+        #expect(await store.calls == 0)
+    }
+
+    @Test("A valid submission is recorded")
+    func validSubmissionIsRecorded() async throws {
+        let store = RecordingHealthActivityStore()
+        let app = makeApplication(healthActivities: store, activityScoringEnabled: true)
+        try await app.test(.router) { client in
+            try await client.execute(uri: "/activities/health", method: .post,
+                                     headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                     body: ByteBuffer(data: try APIJSONCoding.encode(Self.validSubmission))) { response in
+                #expect(response.status == .ok)
+                let receipt = try Self.decode(response.body, as: HealthActivityReceiptPayload.self)
+                #expect(receipt.duplicate == false)
+                #expect(receipt.activityID == "activity-health-\(Self.uuid)")
+            }
+        }
+        #expect(await store.calls == 1)
+    }
+
+    @Test("A retried submission is recorded as a duplicate")
+    func retryIsDuplicate() async throws {
+        let store = RecordingHealthActivityStore()
+        var duplicateReceipt = RecordingHealthActivityStore.defaultReceipt
+        duplicateReceipt = HealthActivityReceiptPayload(
+            submissionID: duplicateReceipt.submissionID, activityID: duplicateReceipt.activityID,
+            linkState: duplicateReceipt.linkState, method: duplicateReceipt.method,
+            explanation: duplicateReceipt.explanation, baseXP: duplicateReceipt.baseXP, duplicate: true)
+        await store.setResult(.duplicate(duplicateReceipt))
+        let app = makeApplication(healthActivities: store, activityScoringEnabled: true)
+        try await app.test(.router) { client in
+            try await client.execute(uri: "/activities/health", method: .post,
+                                     headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                     body: ByteBuffer(data: try APIJSONCoding.encode(Self.validSubmission))) { response in
+                #expect(response.status == .ok)
+                let receipt = try Self.decode(response.body, as: HealthActivityReceiptPayload.self)
+                #expect(receipt.duplicate)
+            }
+        }
+    }
+
+    @Test("A changed body under the same submission id answers 409")
+    func changedBodyIsConflict() async throws {
+        let app = makeApplication(healthActivities: NoWorkoutHealthActivityStore(), activityScoringEnabled: true)
+        try await app.test(.router) { client in
+            try await client.execute(uri: "/activities/health", method: .post,
+                                     headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                     body: ByteBuffer(data: try APIJSONCoding.encode(Self.validSubmission))) { response in
+                #expect(response.status == .conflict)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "health_activity_conflict")
+            }
+        }
+    }
+
+    @Test("An unknown top-level key is refused before the store is ever reached")
+    func unknownKeyIsRefused() async throws {
+        let store = RecordingHealthActivityStore()
+        let app = makeApplication(healthActivities: store, activityScoringEnabled: true)
+        let body = """
+            {"submissionID":"health-\(Self.uuid)","workoutUUID":"\(Self.uuid)","sourceRevision":1,\
+            "activity":"running","startedAt":"2026-09-05T06:10:00Z","endedAt":"2026-09-05T06:30:00Z",\
+            "activeSeconds":1200,"distanceMetres":4000,"averageWatts":null,"method":"performanceDistance",\
+            "heartRateBaseXP":null,"formulaVersion":6,"unexpectedField":true}
+            """
+        try await app.test(.router) { client in
+            try await client.execute(uri: "/activities/health", method: .post,
+                                     headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                     body: ByteBuffer(string: body)) { response in
+                #expect(response.status == .badRequest)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "invalid_request")
+            }
+        }
+        #expect(await store.calls == 0)
+    }
+
+    @Test("A heart-rate figure without the heart-rate method is refused")
+    func heartRateFigureWithoutHeartRateMethodIsRefused() async throws {
+        let store = RecordingHealthActivityStore()
+        let app = makeApplication(healthActivities: store, activityScoringEnabled: true)
+        let submission = HealthActivitySubmission(
+            submissionID: "health-\(Self.uuid)", workoutUUID: Self.uuid, sourceRevision: 1, activity: .tennis,
+            startedAt: Self.instant.addingTimeInterval(-3_600), endedAt: Self.instant.addingTimeInterval(-600),
+            activeSeconds: 3_000, distanceMetres: nil, averageWatts: nil,
+            method: .performanceDistance, heartRateBaseXP: 100, formulaVersion: 6
+        )
+        try await app.test(.router) { client in
+            try await client.execute(uri: "/activities/health", method: .post,
+                                     headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                     body: ByteBuffer(data: try APIJSONCoding.encode(submission))) { response in
+                #expect(response.status == .badRequest)
+                let error = try Self.decode(response.body, as: ErrorEnvelope.self).error
+                #expect(error.code == "health_activity_invalid")
+                #expect(error.reason == "heart_rate_figure_without_heart_rate_method")
+            }
+        }
+        #expect(await store.calls == 0)
+    }
+
+    @Test("The legacy /awards/derived route is unchanged whichever way the activity flag is set")
+    func legacyDerivedRouteIsUnchanged() async throws {
+        let source = DerivedAwardSources.source(id: "healthkit.workout.endurance")!
+        let legacyBody = """
+            {"awardID":"derived-\(Self.uuid)",\
+            "source":"\(source.id)","skill":"endurance","xp":1250.5,\
+            "occurredAt":"2026-09-05T06:39:00Z","formulaVersion":1}
+            """
+        for flag in [false, true] {
+            let derivedAwards = RecordingDerivedAwardStoreForActivityFlagTest()
+            let app = makeApplication(healthActivities: nil, activityScoringEnabled: flag, derivedAwards: derivedAwards)
+            try await app.test(.router) { client in
+                try await client.execute(uri: "/awards/derived", method: .post,
+                                         headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                         body: ByteBuffer(string: legacyBody)) { response in
+                    #expect(response.status == .ok)
+                }
+            }
+        }
+    }
+
+    private actor RecordingDerivedAwardStoreForActivityFlagTest: DerivedAwardStore {
+        func record(_ request: DerivedAwardRequest, source: DerivedAwardSource, receivedAt: Date,
+                    for user: UserID) async throws -> DerivedAwardRecordResult {
+            .recorded(SkillTotals(skill: .endurance, earned: 1_250.5, granted: 0))
+        }
+    }
+}

@@ -64,7 +64,7 @@ struct FightRouteTests {
             previewedRules.append(rules.schemaVersion)
             return FightPreviewPayload(species: species,
                                        character: CombatStatistics.project(levelsBySkill: levelsBySkill, weapon: nil, rules: rules),
-                                       weapon: nil)
+                                       weapon: nil, rulesVersion: rules.schemaVersion)
         }
 
         func submit(fightID: Int64, plays: [FightPlay], fingerprint: String,
@@ -400,11 +400,13 @@ struct FightRouteTests {
         }
     }
 
-    @Test("A fight opens under the newest rules the phone names, and v2 for a phone that names none")
+    @Test("A fight opens under the newest rules the phone names, v2 for a phone that names none, v3 for one that names only v3, and v4 for this branch's own build")
     func rulesNegotiation() async throws {
         let store = RecordingFightStore()
         try await makeApplication(fights: store).test(.router) { client in
-            let cases: [(header: String?, expected: Int)] = [(nil, 2), ("2", 2), ("3", 3), ("9", 3), ("three", 2)]
+            let cases: [(header: String?, expected: Int)] = [
+                (nil, 2), ("2", 2), ("3", 3), ("4", 4), ("9", 4), ("three", 2)
+            ]
             for (header, expected) in cases {
                 var headers: HTTPFields = [.authorization: Self.writeKey, .contentType: "application/json"]
                 if let header { headers[.init(CombatRules.clientVersionHeader)!] = header }
@@ -425,18 +427,20 @@ struct FightRouteTests {
                 let code = try Self.errorCode(response.body)
                 #expect(code == "rules_unsupported")
             }
-            for (header, expected) in [(String?.none, 2), ("3", 3)] {
+            for (header, expected) in [(String?.none, 2), ("3", 3), ("4", 4)] {
                 var headers: HTTPFields = [.authorization: Self.readKey]
                 if let header { headers[.init(CombatRules.clientVersionHeader)!] = header }
                 try await client.execute(uri: "/fights/preview/anvil", method: .get, headers: headers) { response in
                     #expect(response.status == .ok)
                     let preview = try Self.decode(response.body, as: FightPreviewPayload.self)
-                    #expect((preview.character.maxHitByAttack != nil) == (expected == 3))
+                    // v3 and v4 both read damage from the weapon's lifting skills.
+                    #expect((preview.character.maxHitByAttack != nil) == (expected >= 3))
+                    #expect(preview.rulesVersion == expected)
                 }
             }
         }
-        #expect(await store.openedRules == [2, 2, 3, 3, 2])
-        #expect(await store.previewedRules == [2, 3])
+        #expect(await store.openedRules == [2, 2, 3, 4, 4, 2])
+        #expect(await store.previewedRules == [2, 3, 4])
     }
 
     @Test("A fight the engine would refuse to start answers a clear error and issues no seed")

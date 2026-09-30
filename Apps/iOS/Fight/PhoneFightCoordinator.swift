@@ -31,6 +31,15 @@ enum FightEncounter: Equatable {
         }
     }
 
+    /// What `open` would snapshot right now, or already did. Lets the card's
+    /// Flee lock line read the rules a real fight would, before one opens.
+    var rulesVersion: Int {
+        switch self {
+        case .preview(let preview): preview.rulesVersion
+        case .resuming(let ticket): ticket.input.rulesVersion
+        }
+    }
+
     var isResuming: Bool {
         if case .resuming = self { true } else { false }
     }

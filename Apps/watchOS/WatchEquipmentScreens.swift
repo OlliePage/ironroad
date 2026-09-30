@@ -5,6 +5,7 @@ struct WatchInventoryScreen: View {
     @ObservedObject var model: WatchEquipmentReadModel
     @ObservedObject var skills: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var bag: WatchBagReadModel
     let refresh: () async -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
@@ -101,23 +102,38 @@ struct WatchInventoryScreen: View {
             balance: id == InventoryArrangement.currencyID ? balance : nil,
             index: index, large: dynamicTypeSize > .xLarge,
             reserved: id.map { !availableIDs.contains($0) } ?? false,
-            unownedArt: id.flatMap(WatchBagArt.entry(forUnownedBagID:)))
+            unownedArt: id.flatMap(WatchBagArt.entry(forUnownedBagID:)),
+            stackQuantity: id.flatMap(stackQuantity(forBagID:)))
+    }
+
+    /// The Watch's own read of a canonical bag stack's held count
+    /// (`WatchBagReadModel`, requested alongside equipment for the Inventory
+    /// tab) — nil for any id outside that namespace, or before that read
+    /// completes once.
+    private func stackQuantity(forBagID id: String) -> Int? {
+        BagInventoryProjection.stackItemID(fromBagID: id).flatMap(bag.quantity(for:))
     }
 
     @ViewBuilder private func slot(_ index: Int) -> some View {
         let id = arrangement.slots[index]
         let item = bagItems.first { $0.id == id }
         let unownedArt = id.flatMap(WatchBagArt.entry(forUnownedBagID:))
+        let heldQuantity = id.flatMap(stackQuantity(forBagID:))
         // The clue scroll (and its casket) live in the bag without an owned
         // equipment record (PR #149, `it-quests-ui`), so `item` above is
         // always nil for them; `isClue` is what tells that apart from any
-        // other phone-only bag entry the Watch doesn't model yet. Those other
-        // entries (the phone's `bag:`-prefixed stacks, e.g. lamps) are a
-        // permanent kind of slot the Watch cannot read yet, not one the phone
-        // simply hasn't synced — see `WatchBagArt` below.
+        // other phone-only bag entry the Watch doesn't fully model yet. Those
+        // other entries (the phone's `bag:`-prefixed stacks, e.g. lamps) draw
+        // through `WatchBagArt` below and, once `WatchBagReadModel` has read
+        // one, carry a real count — but they are still never draggable and
+        // never join `availableIDs`, since the Watch still cannot establish
+        // that one is gone (only that its count changed).
         let isClue = id.map(ClueScrollBag.isClueID) ?? false
         let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
-            : item?.item.name ?? unownedArt?.label ?? (id == nil ? "Empty" : "Item available on iPhone")
+            : item?.item.name ?? unownedArt.map { entry in
+                heldQuantity.map { "\(entry.label), \($0)" } ?? entry.label
+              }
+            ?? (id == nil ? "Empty" : "Item available on iPhone")
         let framed = cell(id: id, index: index)
             .opacity(drag?.id == id && id != nil ? 0.25 : 1)
             .overlay { RoundedRectangle(cornerRadius: 5).stroke(WatchMasterStyle.gold,
@@ -131,17 +147,18 @@ struct WatchInventoryScreen: View {
             }
         if isClue && movingID == nil {
             // Not draggable yet (it never joins `availableIDs` above). With
-            // no move pending, the slot opens Quests, which already has the
-            // scroll's full detail, instead of the dead tap a plain
-            // "reserved" slot would give it. Gating the `NavigationLink` on
-            // `movingID == nil` (rather than a gesture mask on top of it)
-            // means no Button sits in the view tree at all while a move is
-            // pending, so there is nothing for a pending tap to race against.
+            // no move pending, the slot opens Challenges, which
+            // already has the scroll's full detail, instead of the dead tap
+            // a plain "reserved" slot would give it. Gating the
+            // `NavigationLink` on `movingID == nil` (rather than a gesture
+            // mask on top of it) means no Button sits in the view tree at
+            // all while a move is pending, so there is nothing for a
+            // pending tap to race against.
             NavigationLink(value: WatchOutcomeDestination.tab(.quests)) { framed }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Slot \(index + 1), \(label)")
-                .accessibilityHint("Open Quests")
+                .accessibilityHint("Open Challenges")
                 .accessibilityIdentifier("watch.inventory.slot.\(index)")
         } else if isClue {
             // A move is pending: place the moved item here, the same swap
@@ -244,40 +261,70 @@ private struct WatchInventorySlotFrames: PreferenceKey {
 }
 
 /// The Watch inventory's art for a bag slot with no `OwnedEquipmentItemPayload`
-/// behind it. The clue scroll and its casket are one such kind (PR #149,
-/// `it-quests-ui`, put them in the bag by id — `ClueScrollBag.idPrefix` — with
-/// no server-side bag row and so no owned-item record for the Watch to read)
-/// and are mapped below.
+/// behind it. Two kinds of id land here:
 ///
-/// They are not the only kind. The phone's own `bag:`-prefixed stacks
-/// (`PhoneInventoryScreen.availableIDs`, e.g. lamps — session drops award one
-/// up to 20% of the time, `SessionDrops.swift`) have no owned-item record
-/// either, and are a *permanent* phone-only bag entry the Watch does not
-/// model yet (`docs/operations/2026-09-16-watch-inventory-parity.md`), the
-/// same as the clue scroll did before this change — not a slot the phone
-/// merely hasn't synced. They still fall through to the "reserved" box
-/// below and so still draw as an empty box on the Watch; giving them their
-/// own entry here (or reusing the phone's art from a Watch-visible
-/// catalogue) is roadmap node `sh-watch-bag-stack-art`, not done in this
-/// file. Add the next mapped kind here, not in the "reserved" branch, or
-/// it draws as an empty box again the way the clue scroll did.
+/// - A clue scroll or casket (PR #149, `it-quests-ui`; `ClueScrollBag.idPrefix`):
+///   no server-side bag row, so no owned-item record for the Watch to read.
+/// - A canonical bag stack (`BagInventoryProjection.idPrefix`) — a lamp,
+///   fragment or the session table's ledger-side potion, `SessionDrops.swift`
+///   — which the Watch has never read a quantity for (`WatchEquipmentScreens`
+///   has no bag read at all until `WatchBagReadModel`, added alongside this).
+///
+/// Both used to fall through to the generic "reserved" box below (`sh-watch-
+/// bag-stack-art`; the clue scroll's own version of this bug was PR #166).
+/// Add the next mapped kind here, not in the "reserved" branch, or it draws
+/// as an empty box again the way the clue scroll did.
 enum WatchBagArt {
     struct Entry: Equatable {
         let assetName: String
         let label: String
+        /// True when `assetName` is an SF Symbol (`Image(systemName:)`)
+        /// rather than a catalogue asset (`Image(_:)`/`WatchMasterIcon`).
+        var isSystemImage = false
     }
 
     static func entry(forUnownedBagID id: String) -> Entry? {
-        guard ClueScrollBag.isClueID(id) else { return nil }
-        // Both the open scroll and its unopened casket reuse the Quests
-        // glyph on the Watch's small grid, exactly as the phone's own bag
-        // reuses it for the scroll (`PhoneClueScrollArt`); the phone's
-        // richer casket art (`RoadwardenCasketBase`/`Lid`) is iOS-only and
-        // has no Watch catalogue entry yet. The label says "Clue" rather
-        // than naming either state, since this id alone can't tell a still-
-        // open scroll from a completed casket (the phone's kind comes from a
-        // second read, `GET /drops`, that the Watch's bag doesn't have).
-        return Entry(assetName: "NavQuests", label: "Clue")
+        if ClueScrollBag.isClueID(id) {
+            // Both the open scroll and its unopened casket reuse the Notice
+            // Board glyph on the Watch's small grid, exactly as the phone's own bag
+            // reuses it for the scroll (`PhoneClueScrollArt`); the phone's
+            // richer casket art (`RoadwardenCasketBase`/`Lid`) is iOS-only and
+            // has no Watch catalogue entry yet. The label says "Clue" rather
+            // than naming either state, since this id alone can't tell a still-
+            // open scroll from a completed casket (the phone's kind comes from a
+            // second read, `GET /drops`, that the Watch's bag doesn't have).
+            return Entry(assetName: "NavQuests", label: "Clue")
+        }
+        // A canonical bag stack: an item with no worn slot that never earns
+        // an `OwnedEquipmentItemPayload` (`SessionDropTable.default`,
+        // `FragmentSets.all`) — lamps, fragments, the ledger-side potions.
+        // `item.slot == nil` is what keeps this from ever matching the
+        // Ironbound Barbell, the one other `ledgerSide` item, which is a
+        // real weapon with its own owned-item record instead.
+        guard let itemID = BagInventoryProjection.stackItemID(fromBagID: id),
+              let item = ItemCatalog.item(itemID), item.ledgerSide, item.slot == nil
+        else { return nil }
+        switch item.kind {
+        case .lamp:
+            guard let grade = LampGrade(itemID: itemID) else { return nil }
+            // The phone's own lamp art (`ItemArtworkAsset`, the Roadwarden
+            // renders) lives in the iOS-only `Apps/iOS/RoadwardenAssets.xcassets`.
+            // This compact "Icon" rendition of that same approved art — sized
+            // for a small grid cell, unused anywhere before this — is copied
+            // byte-for-byte into the shared, Watch-visible catalogue
+            // (`Apps/Shared/SkillAssets.xcassets/Items`) rather than
+            // commissioning new Watch-only art.
+            return Entry(assetName: "RoadwardenLamp\(grade.rawValue.capitalized)Icon", label: item.name)
+        default:
+            // Fragments and the session table's ledger-side potions have no
+            // dedicated art on either device yet: the phone's own `ItemArtwork`
+            // falls back to this exact SF Symbol for them today
+            // (`Apps/Shared/ItemArtwork.swift`), so this draws the same
+            // placeholder rather than inventing new art ahead of it. It still
+            // reads as occupied (a real name and, when held more than one,
+            // a count) rather than the muted, non-interactive reserved box.
+            return Entry(assetName: "shippingbox.fill", label: item.name, isSystemImage: true)
+        }
     }
 }
 
@@ -288,6 +335,10 @@ struct WatchInventoryCell: View {
     let large: Bool
     var reserved = false
     var unownedArt: WatchBagArt.Entry? = nil
+    /// The stack's held count, when the Watch has read one
+    /// (`WatchBagReadModel`) — nil for a kind it hasn't read, exactly like a
+    /// phone bag row showing no count until its quantity is known.
+    var stackQuantity: Int? = nil
     private var occupied: Bool { item != nil || balance != nil || reserved || unownedArt != nil }
     var body: some View {
         ZStack {
@@ -300,9 +351,28 @@ struct WatchInventoryCell: View {
                     if large { Text(item.item.name).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
                 }
             } else if let unownedArt {
-                VStack(spacing: 2) {
-                    WatchMasterIcon(name: unownedArt.assetName, size: large ? 36 : 31)
-                    if large { Text(unownedArt.label).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
+                ZStack(alignment: .topLeading) {
+                    VStack(spacing: 2) {
+                        if unownedArt.isSystemImage {
+                            Image(systemName: unownedArt.assetName).resizable().scaledToFit()
+                                .frame(width: large ? 30 : 25, height: large ? 30 : 25)
+                        } else {
+                            WatchMasterIcon(name: unownedArt.assetName, size: large ? 36 : 31)
+                        }
+                        if large { Text(unownedArt.label).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Same top-leading placement and style the Kinetics pouch
+                    // already uses for its own count (`KineticsInventoryIcon`),
+                    // so a bag stack's count reads as the Watch's one existing
+                    // convention for "this slot holds more than one", not a new one.
+                    if let stackQuantity, stackQuantity > 1 {
+                        Text(InventoryQuantity.text(Int64(stackQuantity)))
+                            .font(IronroadStyle.gameFont(size: 13))
+                            .foregroundStyle(WatchMasterStyle.cream)
+                            .shadow(color: .black, radius: 0, x: 1, y: 1)
+                            .lineLimit(1).minimumScaleFactor(0.5).padding(3)
+                    }
                 }
             } else if reserved {
                 Image(systemName: "shippingbox").foregroundStyle(WatchMasterStyle.muted)

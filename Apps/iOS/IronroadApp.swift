@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import SwiftUI
 
 @main
@@ -10,15 +11,16 @@ struct IronroadApp: App {
     @StateObject private var energyStore: RecoveryEnergyStore
     @StateObject private var cardioStore: CardioAwardStore
     @StateObject private var prayerStore: PrayerAwardStore
+    @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     private let runsLiveRefreshes: Bool
 
     init() {
         #if DEBUG
             let isUISmokeTest = DeveloperLaunchMode.isIsolated
-            let settings = isUISmokeTest
-                ? ConnectionSettings.preview()
-                : ConnectionSettings()
+            let settings = PhonePauseCurtainShellProof.isRequested
+                ? PhonePauseCurtainShellProof.makeSettings()
+                : (isUISmokeTest ? ConnectionSettings.preview() : ConnectionSettings())
         #else
             let isUISmokeTest = false
             let settings = ConnectionSettings()
@@ -30,28 +32,29 @@ struct IronroadApp: App {
             // source, a scheme, launch arguments or terminal output. The app
             // immediately moves it to Keychain and removes the one-use file.
             // Release builds contain none of this path.
-            let demoKeyURL = FileManager.default.urls(
-                for: .cachesDirectory,
-                in: .userDomainMask
-            )[0].appendingPathComponent(".ironroad-live-demo-key")
-            let environmentKey = ProcessInfo.processInfo.environment[
-                "IRONROAD_LIVE_DEMO_KEY"
-            ]?.trimmingCharacters(in: .whitespacesAndNewlines)
-            let oneUseFileKey = try? String(
-                contentsOf: demoKeyURL,
-                encoding: .utf8
-            ).trimmingCharacters(in: .whitespacesAndNewlines)
-            if !isUISmokeTest,
-               ProcessInfo.processInfo.arguments.contains("--ironroad-live-demo"),
-               let demoKey = [environmentKey, oneUseFileKey]
-                   .compactMap({ $0 })
-                   .first(where: { !$0.isEmpty }),
-               !demoKey.isEmpty {
-                settings.serverURLString = "https://ironroad.fly.dev"
-                settings.readKey = demoKey
-                if settings.save() {
-                    if oneUseFileKey != nil {
-                        try? FileManager.default.removeItem(at: demoKeyURL)
+            if !isUISmokeTest {
+                let demoKeyURL = FileManager.default.urls(
+                    for: .cachesDirectory,
+                    in: .userDomainMask
+                )[0].appendingPathComponent(".ironroad-live-demo-key")
+                let environmentKey = ProcessInfo.processInfo.environment[
+                    "IRONROAD_LIVE_DEMO_KEY"
+                ]?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let oneUseFileKey = try? String(
+                    contentsOf: demoKeyURL,
+                    encoding: .utf8
+                ).trimmingCharacters(in: .whitespacesAndNewlines)
+                if ProcessInfo.processInfo.arguments.contains("--ironroad-live-demo"),
+                   let demoKey = [environmentKey, oneUseFileKey]
+                       .compactMap({ $0 })
+                       .first(where: { !$0.isEmpty }),
+                   !demoKey.isEmpty {
+                    settings.serverURLString = "https://ironroad.fly.dev"
+                    settings.readKey = demoKey
+                    if settings.save() {
+                        if oneUseFileKey != nil {
+                            try? FileManager.default.removeItem(at: demoKeyURL)
+                        }
                     }
                 }
             }
@@ -76,13 +79,17 @@ struct IronroadApp: App {
         #else
         _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
         #endif
-        _energyStore = StateObject(wrappedValue: RecoveryEnergyStore(settings: settings))
+        _energyStore = StateObject(wrappedValue: RecoveryEnergyStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
         // Created at launch, like the Energy store, so a HealthKit background
         // delivery that wakes the app finds a store already listening.
-        _cardioStore = StateObject(wrappedValue: CardioAwardStore(settings: settings))
+        _cardioStore = StateObject(wrappedValue: CardioAwardStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
         // Mindful minutes for Prayer share cardio's reasoning: a Health
         // background delivery must find a listening store at launch.
-        _prayerStore = StateObject(wrappedValue: PrayerAwardStore(settings: settings))
+        _prayerStore = StateObject(wrappedValue: PrayerAwardStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
+        // Weigh-ins from Health share the same reasoning again: a background
+        // delivery that wakes the app for a new bodyMass sample must find a
+        // listening store already in place.
+        _bodyMassHealthSync = StateObject(wrappedValue: BodyMassHealthSyncStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
         let notifications = PhoneNotificationCoordinator.shared
         if !isUISmokeTest {
             notifications.configure(settings: settings)
@@ -93,10 +100,22 @@ struct IronroadApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-                if EquipmentArtProof.isRequested {
+                if PhonePauseCurtainProof.isRequested {
+                    PhonePauseCurtainProof()
+                } else if RoadwardenProofConfiguration.isRequested {
+                    RoadwardenProof { rootScreen }
+                } else if EquipmentArtProof.isRequested {
                     EquipmentArtProof()
                 } else if EquipmentDiscoveryProof.isRequested {
                     PhoneEquipmentDiscoveryProof()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-lift-history-review") {
+                    NavigationStack {
+                        PhoneLiftRecordScreen(
+                            record: LiftHistoryReviewSamples.record, skill: .biceps,
+                            reviewHistory: LiftHistoryReviewSamples.history
+                        )
+                    }
+                    .environmentObject(settings)
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-avatar-proof") {
                     AvatarRuntimeProofScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-forge") {
@@ -112,6 +131,37 @@ struct IronroadApp: App {
                 ) {
                     PhoneWorkoutDropDemoScreen()
                         .preferredColorScheme(.dark)
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-diaries-review"
+                ) {
+                    PhoneDiaryReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-diaries-review-lifts"
+                ) {
+                    // The Log tab's Lifts list and a lift's record page,
+                    // seeded from the same fixed review book
+                    // `--ironroad-diaries-review` uses, so a screenshot can
+                    // show the diary mark and "Counts towards" with no
+                    // simulator interaction (it-diaries-polish task 3).
+                    PhoneLogLiftsReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-diaries-review-shell"
+                ) {
+                    // The real app shell (top/bottom navigation intact),
+                    // opened straight on Notice Board, with the diaries
+                    // store seeded from the fixed review book instead of a
+                    // fetch — for a screenshot that needs the whole chrome
+                    // around the Board | Achievements switch, not just the
+                    // isolated screen `--ironroad-diaries-review` shows.
+                    PhoneRootScreen(
+                        viewModel: viewModel, settings: settings, energyStore: energyStore,
+                        notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
+                        initialDestination: .quests, cardioStore: cardioStore, prayerStore: prayerStore,
+                        bodyMassHealthSync: bodyMassHealthSync,
+                        diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date()))
+                    )
+                    .environmentObject(settings)
+                    .preferredColorScheme(.dark)
                 } else {
                     rootScreen
                 }
@@ -124,8 +174,19 @@ struct IronroadApp: App {
     private var rootScreen: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
             notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
-            cardioStore: cardioStore, prayerStore: prayerStore)
+            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
+            pauseStore: pauseReviewStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
     }
+
+    private var pauseReviewStore: (() -> PhoneDecayPauseStore)? {
+        #if DEBUG
+        if PhonePauseCurtainShellProof.isRequested {
+            return { PhonePauseCurtainShellProof.makeStore(settings: settings) }
+        }
+        #endif
+        return nil
+    }
+
 }

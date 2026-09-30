@@ -1,0 +1,148 @@
+import Foundation
+import GRDB
+import HevyKit
+import IronroadCore
+import IronroadServer
+
+/// Per-lift records as a projection over the scored trace ingest already
+/// keeps, unioned with the counting-only Hevy history (plan 2026-09-27,
+/// decision D6) when the caller says history is enabled. Nothing here is
+/// ever written; disabling history simply drops the union's second half, so
+/// a disabled importer never leaves stale rows visible.
+public struct SQLiteLiftRecordsStore: LiftRecordsStore {
+    private let database: IronroadDatabase
+    private let epleyRepetitionDivisor: Double
+
+    public init(database: IronroadDatabase, liftingConstants: LiftingXP.Constants = .default) {
+        self.database = database
+        self.epleyRepetitionDivisor = liftingConstants.epleyRepetitionDivisor
+    }
+
+    public func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload {
+        let (templates, observations, history) = try await database.writer.read { db in
+            (
+                try Self.readTemplates(from: db),
+                try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user),
+                try Self.readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
+            )
+        }
+        return LiftRecords.skillLifts(
+            skill: skill, templates: templates, observations: observations, history: history,
+            epleyRepetitionDivisor: epleyRepetitionDivisor
+        )
+    }
+
+    public func liftSessions(
+        _ skill: Skill, key: String, historyEnabled: Bool, for user: UserID
+    ) async throws -> LiftSessionsPayload? {
+        let (templates, observations) = try await database.writer.read { db in
+            (
+                try Self.readTemplates(from: db),
+                try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user)
+            )
+        }
+        return LiftRecords.liftSessions(skill: skill, key: key, templates: templates, observations: observations)
+    }
+
+    public func workoutCounts(workoutID: String, historyEnabled: Bool, for user: UserID) async throws -> WorkoutLiftCountsPayload? {
+        try await database.writer.read { db in
+            let known = try Bool.fetchOne(
+                db,
+                sql: """
+                    SELECT EXISTS(
+                        SELECT 1 FROM workout_log WHERE user_id = ? AND workout_id = ? AND deleted_at IS NULL
+                    )
+                    """,
+                arguments: [user.rawValue, workoutID]
+            ) ?? false
+            guard known else { return nil }
+
+            let templates = try Self.readTemplates(from: db)
+            let observations = try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user)
+            return LiftRecords.workoutCounts(workoutID: workoutID, templates: templates, observations: observations)
+        }
+    }
+
+    private static func readTemplates(from db: Database) throws -> [LiftTemplate] {
+        let rows = try Row.fetchAll(
+            db, sql: "SELECT id, title, type, primary_muscle_group, is_custom FROM exercise_template ORDER BY id"
+        )
+        return rows.map { row in
+            let id: String = row["id"]
+            let title: String? = row["title"]
+            let type: String? = row["type"]
+            let groupRaw: String? = row["primary_muscle_group"]
+            let skill = groupRaw
+                .map(HevyMuscleGroup.init(rawValue:))
+                .flatMap(MuscleGroupAttribution.skill(for:))
+            return LiftTemplate(id: id, title: (title?.isEmpty == false ? title : nil) ?? id, type: type,
+                                skill: skill, isCustom: (row["is_custom"] as Bool?) ?? false)
+        }
+    }
+
+    private static func readObservations(
+        historyEnabled: Bool, from db: Database, for user: UserID
+    ) throws -> [LiftObservation] {
+        let scoredSQL = """
+            SELECT e.workout_id AS workout_id, l.ended_at AS ended_at, e.exercise_index AS exercise_index,
+                   e.title AS title, e.template_id AS template_id,
+                   s.set_index AS set_index, s.set_type AS set_type, s.weight_kg AS weight_kg, s.repetitions AS repetitions
+            FROM workout_exercise e
+            JOIN workout_log l ON l.workout_id = e.workout_id AND l.user_id = e.user_id AND l.deleted_at IS NULL
+            JOIN workout_set s ON s.workout_id = e.workout_id AND s.exercise_index = e.exercise_index AND s.user_id = e.user_id
+            WHERE e.user_id = ? AND e.template_id IS NOT NULL
+            """
+        let historySQL = """
+            UNION ALL
+            SELECT e.workout_id AS workout_id, w.ended_at AS ended_at, e.exercise_index AS exercise_index,
+                   e.title AS title, e.template_id AS template_id,
+                   s.set_index AS set_index, s.set_type AS set_type, s.weight_kg AS weight_kg, s.repetitions AS repetitions
+            FROM lift_history_workout w
+            JOIN lift_history_exercise e ON e.user_id = w.user_id AND e.workout_id = w.workout_id
+            JOIN lift_history_set s ON s.user_id = e.user_id AND s.workout_id = e.workout_id AND s.exercise_index = e.exercise_index
+            WHERE w.user_id = ? AND e.template_id IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM workout_log l WHERE l.user_id = w.user_id AND l.workout_id = w.workout_id)
+            """
+        let sql = historyEnabled ? scoredSQL + "\n" + historySQL : scoredSQL
+        let arguments: StatementArguments = historyEnabled ? [user.rawValue, user.rawValue] : [user.rawValue]
+        let rows = try Row.fetchAll(db, sql: sql, arguments: arguments)
+        return rows.map { row in
+            LiftObservation(
+                workoutID: row["workout_id"],
+                endedAt: Date(timeIntervalSince1970: row["ended_at"]),
+                exerciseIndex: row["exercise_index"],
+                setIndex: row["set_index"],
+                templateID: row["template_id"],
+                exerciseTitle: row["title"] ?? "",
+                setType: row["set_type"] ?? "normal",
+                weightKilograms: row["weight_kg"],
+                repetitions: row["repetitions"]
+            )
+        }
+    }
+
+    private static func readHistoryStatus(
+        historyEnabled: Bool, from db: Database, for user: UserID
+    ) throws -> LiftHistoryStatusPayload {
+        guard historyEnabled else {
+            return LiftHistoryStatusPayload(state: .disabled, workoutsCounted: 0, countedFrom: nil)
+        }
+        let workoutsCounted = try Int.fetchOne(
+            db, sql: "SELECT COUNT(*) FROM lift_history_workout WHERE user_id = ?", arguments: [user.rawValue]
+        ) ?? 0
+        let countedFrom = try Double.fetchOne(
+            db, sql: "SELECT MIN(ended_at) FROM lift_history_workout WHERE user_id = ?", arguments: [user.rawValue]
+        ).map(Date.init(timeIntervalSince1970:))
+
+        guard let row = try Row.fetchOne(
+            db, sql: "SELECT completed_at, failure_code FROM lift_history_import WHERE user_id = ?", arguments: [user.rawValue]
+        ) else {
+            return LiftHistoryStatusPayload(state: .waiting, workoutsCounted: workoutsCounted, countedFrom: countedFrom)
+        }
+
+        let completedAt: Double? = row["completed_at"]
+        let failureCode: String? = row["failure_code"]
+        let state: LiftHistoryState = completedAt != nil ? .complete : (failureCode != nil ? .failed : .counting)
+        return LiftHistoryStatusPayload(state: state, workoutsCounted: workoutsCounted, countedFrom: countedFrom)
+    }
+}

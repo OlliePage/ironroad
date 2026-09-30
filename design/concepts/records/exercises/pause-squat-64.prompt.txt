@@ -1,0 +1,7 @@
+Prompt: Deterministic 64x64 transparent reduction using tools/art/clean_exercise_picture.py; no new generation.
+Source: pause-squat.png
+Source SHA-256: 68136dfca53aa9393cd2c5cbf67d7e0cdb937777a72b741102918d74a8314d8a
+prompt: A man doing a paused barbell back squat at deepest controlled point: hips below knee height, both heels planted shoulder-width, knees bent, torso braced and inclined, loaded iron-grey barbell across upper trapezius BEHIND neck, both hands gripping bar outside shoulders. Three-quarter side view, no rack, no pause symbols. Red: quadriceps on the visible front thighs only. Match reference exactly in style and character: same man with short brown hair, warm tan skin, bare torso, dark grey shorts, black trainers with white soles; chunky retro pixel art, visible square pixels, dark brown 1-2 pixel outline, three-to-four-tone shading, iron-grey equipment. Centered filling most of square canvas, pure black background, no text, border, floor or arrows. Highlight ONLY quadriceps in saturated red; chest, back, shoulders, arms, abdomen and calves natural tan with NO RED. Keep shorts entirely dark grey, never red. Equipment must not pass through body. Reference supplies ONLY man and rendering, NEVER its pose, muscle highlighting or equipment unless specifically requested.
+image 1: design/concepts/records/exercises/bench-press-barbell.png
+tool: Codex desktop built-in image_gen.imagegen (model/version not exposed), 2026-09-27
+purpose: exercise picture for lift pause-squat (batch 12); candidate pending owner approval

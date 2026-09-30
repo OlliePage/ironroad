@@ -33,9 +33,18 @@ public struct SQLiteStoreSet: Sendable {
     public let decayDigest: SQLiteDecayDigestStore
     public let journey: SQLiteJourneyStore
     public let collectionLog: SQLiteCollectionLogStore
+    public let liftRecords: SQLiteLiftRecordsStore
+    public let liftHistoryImport: SQLiteLiftHistoryImportStore
     public let strengthStandards: SQLiteStrengthStandardsStore
     public let derivedAwards: SQLiteDerivedAwardStore
+    public let healthActivities: SQLiteHealthActivityStore
+    public let activityAnswers: SQLiteActivityAnswerStore
+    public let activitySettlement: SQLiteActivitySettlementStore
     public let skillPets: SQLiteSkillPetStore
+    /// `it-collection-log` (re-briefed 2026-09-22): the OSRS-style "what have
+    /// I obtained?" log at `GET /item-log`, distinct from `collectionLog`
+    /// above (the per-lift record screen, `sh-skill-records`).
+    public let itemLog: SQLiteItemLogStore
     public let sessionDrops: SQLiteSessionDropStore
     public let equipmentDiscoveries: SQLiteEquipmentDiscoveryStore
     public let shop: SQLiteShopStore
@@ -119,6 +128,7 @@ public struct SQLiteStoreSet: Sendable {
         monitoringFilesystemUsePercent: (@Sendable () throws -> Double)? = nil,
         monitoringArchiveCount: (@Sendable () throws -> Int)? = nil,
         diariesEnabled: Bool = false,
+        diaryPushEnabled: Bool = false,
         // The four lamp grades' shares of a level (`it-lamps`). `.default`
         // is the spec's 2/5/10/25 per cent; tunable, not yet read from the
         // environment.
@@ -151,6 +161,7 @@ public struct SQLiteStoreSet: Sendable {
             content: workoutOutcomeContent,
             deliveryCreationEnabled: deliveryCreationEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
+            randomEventsEnabled: randomEventsEnabled,
             randomEventRules: randomEventRules
         )
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
@@ -203,14 +214,36 @@ public struct SQLiteStoreSet: Sendable {
             }
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
+        self.liftRecords = SQLiteLiftRecordsStore(database: database)
+        self.liftHistoryImport = SQLiteLiftHistoryImportStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules)
+        // Stage 3: built unconditionally, exactly like `derivedAwards` above;
+        // `ACTIVITY_SCORING_ENABLED` gates the route, not construction, so an
+        // operator can flip it without restarting into different store
+        // wiring. Its roll closures go unused until stage 4.
+        self.healthActivities = SQLiteHealthActivityStore(database: database, bodyMassResolver: datedBodyMassResolver,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules)
+        // Stage 4: built unconditionally, exactly like `healthActivities`
+        // above; `ACTIVITY_SCORING_ENABLED` gates the answer route and the
+        // settlement service, not construction.
+        self.activityAnswers = SQLiteActivityAnswerStore(database: database,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules, bodyMassResolver: datedBodyMassResolver)
+        self.activitySettlement = SQLiteActivitySettlementStore(database: database,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules, bodyMassResolver: datedBodyMassResolver)
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
+        self.itemLog = SQLiteItemLogStore(database: database)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.equipmentDiscoveries = SQLiteEquipmentDiscoveryStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules)
@@ -230,7 +263,7 @@ public struct SQLiteStoreSet: Sendable {
         self.contentFallback = fallback
         self.content = SQLiteContentStore(database: database, source: catalogueSource)
         self.diaries = SQLiteDiaryStore(database: database, bodyMass: bodyMassProvider, source: catalogueSource,
-            enabled: diariesEnabled)
+            enabled: diariesEnabled, pushEnabled: diaryPushEnabled, deliveryCreationEnabled: deliveryCreationEnabled)
     }
 
     /// The latest published `content_version` row, decoded and rebuilt with
@@ -246,17 +279,25 @@ public struct SQLiteStoreSet: Sendable {
     private static func loadCatalogueSource(
         database: IronroadDatabase
     ) -> (source: DiaryCatalogueSource, fallback: (version: Int, problems: [ContentProblem])?) {
+        // `.builtInOrEmpty()`, not `.builtIn`, on every path here: a boot
+        // must never crash on the built-in list (PR #125 review, finding
+        // 10) — a later, unrelated drift between `BuiltInContent.swift` and
+        // the checker logs loudly and leaves diaries unavailable instead of
+        // taking a live server down in a crash loop, even with diaries off.
         let row: Row?
         do {
             row = try database.writer.read { db in
                 try Row.fetchOne(db, sql: "SELECT version, body_json FROM content_version ORDER BY version DESC LIMIT 1")
             }
         } catch {
-            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn),
-                    (0, [ContentProblem(table: "document", row: "", message: "Reading the published content failed: \(error)")]))
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn),
+                    (0, builtInProblems + [ContentProblem(table: "document", row: "",
+                        message: "Reading the published content failed: \(error)")]))
         }
         guard let row else {
-            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn), nil)
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn), builtInProblems.isEmpty ? nil : (0, builtInProblems))
         }
         let version: Int = row["version"]
         let bodyJSON: String = row["body_json"]
@@ -265,10 +306,13 @@ public struct SQLiteStoreSet: Sendable {
             let catalogue = try DiaryCatalogue(document: document)
             return (DiaryCatalogueSource(version: version, catalogue: catalogue), nil)
         } catch let failure as ContentCheckFailure {
-            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn), (version, failure.problems))
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn), (version, failure.problems + builtInProblems))
         } catch {
-            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn),
-                    (version, [ContentProblem(table: "document", row: "", message: "Decoding the published content failed: \(error)")]))
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn),
+                    (version, builtInProblems + [ContentProblem(table: "document", row: "",
+                        message: "Decoding the published content failed: \(error)")]))
         }
     }
 
@@ -297,9 +341,15 @@ public struct SQLiteStoreSet: Sendable {
             decayDigest: decayDigest,
             journey: journey,
             collectionLog: collectionLog,
+            liftRecords: liftRecords,
+            liftHistoryImport: liftHistoryImport,
             strengthStandards: strengthStandards,
             derivedAwards: derivedAwards,
+            healthActivities: healthActivities,
+            activityAnswers: activityAnswers,
+            activitySettlement: activitySettlement,
             skillPets: skillPets,
+            itemLog: itemLog,
             sessionDrops: sessionDrops,
             equipmentDiscoveries: equipmentDiscoveries,
             shop: shop,

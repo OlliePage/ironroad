@@ -110,6 +110,7 @@ struct Entrypoint {
                 decayDigestEnabled: configuration.decayDigestEnabled,
                 projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
                 diariesEnabled: configuration.diariesEnabled,
+                diaryPushEnabled: configuration.diaryPushEnabled,
                 refreshExerciseTemplates: { [] }
             )
             do {
@@ -145,6 +146,7 @@ struct Entrypoint {
             deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
             clueScrollRules: clueScrollRules,
+            randomEventsEnabled: configuration.roadwardenEnabled,
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
@@ -161,6 +163,7 @@ struct Entrypoint {
                 try MonitoringFilesystem.archiveFileCount(in: configuration.archiveDirectory)
             },
             diariesEnabled: configuration.diariesEnabled,
+            diaryPushEnabled: configuration.diaryPushEnabled,
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
@@ -183,7 +186,10 @@ struct Entrypoint {
             shopRules: configuration.shopRules,
             journeyNodeRules: configuration.journeyNodeRules,
             clueScrollRules: clueScrollRules,
-            monitoringThresholds: monitoringThresholds
+            monitoringThresholds: monitoringThresholds,
+            activityScoringEnabled: configuration.activityScoringEnabled,
+            activitySettlementInterval: .seconds(configuration.activitySettlementIntervalSeconds),
+            liftHistoryImportEnabled: configuration.liftHistoryImportEnabled
         )
 
         // Step 4: build push delivery, if enabled. This stays in the
@@ -246,6 +252,8 @@ struct Entrypoint {
                     try await hevy.workoutEvents(since: since, page: page, pageSize: pageSize)
                 },
                 fetchWorkouts: { page, size in try await hevy.workouts(page: page, pageSize: size) },
+                diariesEnabled: configuration.diariesEnabled,
+                diaryPushEnabled: configuration.diaryPushEnabled,
                 logger: logger
             )
         } catch {

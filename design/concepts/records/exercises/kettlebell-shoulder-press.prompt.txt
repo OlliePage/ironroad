@@ -1,0 +1,7 @@
+Status: candidate, awaiting Ollie approval.
+Tool: built-in image_gen, 2026-09-27.
+Reference: design/concepts/records/exercises/bench-press-barbell.png
+Reference role: character and rendering only.
+Prompt:
+The man performs a standing SINGLE-ARM kettlebell shoulder press at the halfway hardest point. Working elbow bent90degrees with upper arm near horizontal, forearm vertical, one kettlebell held above shoulder outside face. Kettlebell bell rests behind outside of forearm, wrist neutral; other arm relaxed by side. Feet shoulder-width, three-quarter front side view, body upright without leaning. Red: deltoid and triceps of pressing arm ONLY. Match the reference exactly in style and character: the same man (short brown hair, warm tan skin, bare torso, dark grey shorts, black trainers with white soles), chunky retro pixel art with visible square pixels, a dark brown 1-2 pixel outline, three-to-four-tone shading, iron-grey equipment, side or three-quarter side view, centred and filling most of a square canvas, flat pure black background, no text, no border, no floor. Highlight ONLY the working muscles listed in saturated red. Show the hardest point of the movement. Equipment must never pass through the body.
+The reference supplies character and pixel style ONLY. Replace pose, equipment and red mask with this exercise. Chest, abdomen, back below traps, forearms, biceps and legs stay natural tan. Highlight only named shoulder/triceps/trap regions, unilateral only when specified. Clearly visible large square pixels, no motion trails or labels.

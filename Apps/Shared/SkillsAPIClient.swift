@@ -13,6 +13,11 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
     case malformedResponse
     case replayMismatch
     case fightRetired
+    /// `GET /diaries` answered `diaries_unavailable`: the server has
+    /// `DIARIES_ENABLED` off. Distinct from `.server(status: 503)` so the
+    /// phone can hide the Achievements switch rather than show a broken
+    /// screen (spec §4).
+    case diariesDisabled
 
     var errorDescription: String? {
         switch self {
@@ -40,8 +45,28 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
             // 410 means either fight_rules_retired or fight_abandoned; this
             // copy is true of both.
             "This fight can no longer be finished, so nothing was recorded. Start a new one."
+        case .diariesDisabled:
+            "The diaries are not switched on for this server yet."
         }
     }
+}
+
+/// The one shape every diary route's error body can carry
+/// (`WebhookRouter.apiError`): `{"error":{"code": "…", …}}`. Decoded only to
+/// tell `diaries_unavailable` (the feature is off) apart from any other 503.
+private struct DiaryAPIErrorEnvelope: Decodable {
+    struct Body: Decodable { let code: String }
+    let error: Body
+}
+
+/// Only these lamp responses prove the request wrote nothing. A generic 409
+/// can instead mean an existing ID/body conflict and must remain unresolved.
+enum LampSpendRefusal: Error, Sendable, Equatable {
+    case insufficientHeld, skillAtMaximumLevel, invalidRequest
+}
+private struct LampSpendErrorEnvelope: Decodable {
+    struct Body: Decodable { let code: String }
+    let error: Body
 }
 
 /// `POST /fights` answers 409 for exactly one reason: another encounter is
@@ -275,12 +300,61 @@ struct SkillsAPIClient: Sendable {
         try await sendAPI(readRequest(path: ["quests"]), as: QuestsPayload.self)
     }
 
+    /// `GET /skills/{skill}/lifts`. The route writes with
+    /// `writeJSONEncodable`'s default encoder, the same as `/skills` and
+    /// `/workouts`, so its dates are bare epoch-second numbers, not RFC
+    /// 3339 strings — this decodes through the plain `get` helper, not
+    /// `sendAPI`.
+    func skillLifts(for skill: Skill) async throws -> SkillLiftsPayload {
+        try await get(
+            baseURL.appendingPathComponent("skills").appendingPathComponent(skill.rawValue).appendingPathComponent("lifts"),
+            as: SkillLiftsPayload.self
+        )
+    }
+
+    /// `GET /skills/{skill}/lifts/sessions?lift={key}`, the default decoder
+    /// for the same reason as `skillLifts`.
+    func liftSessions(for skill: Skill, key: String) async throws -> LiftSessionsPayload {
+        let path = baseURL.appendingPathComponent("skills").appendingPathComponent(skill.rawValue)
+            .appendingPathComponent("lifts").appendingPathComponent("sessions")
+        guard var components = URLComponents(url: path, resolvingAgainstBaseURL: false) else {
+            throw SkillsAPIError.malformedResponse
+        }
+        components.queryItems = [URLQueryItem(name: "lift", value: key)]
+        guard let url = components.url else { throw SkillsAPIError.malformedResponse }
+        return try await get(url, as: LiftSessionsPayload.self)
+    }
+
+    /// `GET /workouts/{id}/counts`. A 404 means the workout has no lift
+    /// lines (unknown, deleted, or nothing trained that maps to a lift);
+    /// callers treat that the same as an empty panel.
+    func workoutCounts(id: String) async throws -> WorkoutLiftCountsPayload {
+        try await get(
+            baseURL.appendingPathComponent("workouts").appendingPathComponent(id).appendingPathComponent("counts"),
+            as: WorkoutLiftCountsPayload.self
+        )
+    }
+
+    /// This route uses Foundation's default date encoding, like the lift records.
+    func strengthStandards() async throws -> StrengthStandardsPayload {
+        let payload = try await send(readRequest(path: ["strength-standards"]), as: StrengthStandardsPayload.self)
+        try StrengthStandardsReadValidation.validate(payload)
+        return payload
+    }
+
     /// `GET /pets`. The route writes with the default encoder, so the default
     /// decoder reads its dates.
     func pets() async throws -> SkillPetsPayload {
         let payload = try await send(readRequest(path: ["pets"]), as: SkillPetsPayload.self)
         do { try PetCollection.validate(payload) } catch { throw SkillsAPIError.malformedResponse }
         return payload
+    }
+
+    /// `GET /item-log` (`it-collection-log`, re-briefed 2026-09-22): the
+    /// OSRS-style "what have I obtained?" log. No dates in the payload, so
+    /// the plain decoder `pets()` uses is enough.
+    func itemLog() async throws -> ItemLogPayload {
+        try await send(readRequest(path: ["item-log"]), as: ItemLogPayload.self)
     }
 
     func bag() async throws -> BagPayload {
@@ -317,7 +391,7 @@ struct SkillsAPIClient: Sendable {
     func spendLamps(_ request: LampSpendRequest) async throws -> LampSpendResponse {
         try await sendAPI(
             try writeRequest(path: ["bag", "lamps", "spend"], method: "POST", body: request),
-            as: LampSpendResponse.self
+            as: LampSpendResponse.self, identifiesLampRefusal: true
         )
     }
 
@@ -328,6 +402,88 @@ struct SkillsAPIClient: Sendable {
     func recoverPile() async throws -> PilePayload {
         try await sendAPI(try writeRequest(path: ["pile", "recover"], method: "POST", body: nil as Data?),
                           as: PilePayload.self)
+    }
+
+    // MARK: - Diaries
+
+    /// `GET /diaries`. Encoded with `APIJSONCoding` server-side (RFC 3339
+    /// dates, like the fight routes), so this reads the raw response itself
+    /// rather than going through `get`/`send`'s bare `JSONDecoder`, in order
+    /// to tell a `diaries_unavailable` 503 (the feature switched off) apart
+    /// from any other server error.
+    func diaries() async throws -> DiariesPayload {
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await transport(readRequest(path: ["diaries"]))
+        } catch {
+            throw SkillsAPIError.transport
+        }
+        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
+        switch http.statusCode {
+        case 200..<300:
+            break
+        case 401, 403:
+            throw SkillsAPIError.unauthorised
+        case 503 where (try? APIJSONCoding.decode(DiaryAPIErrorEnvelope.self, from: data))?.error.code
+                == "diaries_unavailable":
+            throw SkillsAPIError.diariesDisabled
+        default:
+            throw SkillsAPIError.server(status: http.statusCode)
+        }
+        do {
+            return try APIJSONCoding.decode(DiariesPayload.self, from: data)
+        } catch {
+            throw SkillsAPIError.malformedResponse
+        }
+    }
+
+    /// `POST /diaries/tasks/{taskID}/strike`: ignores the task's current
+    /// evidence. Returns the refreshed book, exactly as `restore` does.
+    func diaryStrike(taskID: String) async throws -> DiariesPayload {
+        try await sendAPI(
+            try writeRequest(path: ["diaries", "tasks", taskID, "strike"], method: "POST", body: nil as Data?),
+            as: DiariesPayload.self
+        )
+    }
+
+    /// `POST /diaries/tasks/{taskID}/restore`: removes the task's most
+    /// recent strike.
+    func diaryRestore(taskID: String) async throws -> DiariesPayload {
+        try await sendAPI(
+            try writeRequest(path: ["diaries", "tasks", taskID, "restore"], method: "POST", body: nil as Data?),
+            as: DiariesPayload.self
+        )
+    }
+
+    /// `POST /diaries/{diary}/{tier}/claim`.
+    func diaryClaim(diary: DiaryID, tier: DiaryTier) async throws -> DiaryRewardClaimReceipt {
+        try await sendAPI(
+            try writeRequest(path: ["diaries", diary.rawValue, tier.rawValue, "claim"], method: "POST",
+                             body: nil as Data?),
+            as: DiaryRewardClaimReceipt.self
+        )
+    }
+
+    /// `POST /diaries/seen`: marks notices shown.
+    func diarySeen(taskIDs: [String]) async throws -> DiaryAcknowledgementReceipt {
+        try await sendAPI(
+            try writeRequest(path: ["diaries", "seen"], method: "POST", body: DiaryAcknowledgement(taskIDs: taskIDs)),
+            as: DiaryAcknowledgementReceipt.self
+        )
+    }
+
+    /// `POST /diaries/outings`: the Health activity summaries the Hills,
+    /// Water and Mobility diaries need (spec §4, plan Task 9) — runs, walks
+    /// and hikes with ascent, swims, rows and paddles, yoga and the rest.
+    /// The server is idempotent on `id`, so a retried batch after a lost
+    /// response never double-counts.
+    func diarySubmitOutings(_ outings: [DiaryOutingPayload]) async throws -> DiaryOutingReceipt {
+        try await sendAPI(
+            try writeRequest(path: ["diaries", "outings"], method: "POST",
+                             body: DiaryOutingSubmission(outings: outings)),
+            as: DiaryOutingReceipt.self
+        )
     }
 
     private func readRequest(path: [String]) -> URLRequest {
@@ -359,7 +515,7 @@ struct SkillsAPIClient: Sendable {
     /// dates as RFC 3339 strings, which a bare `JSONDecoder` rejects, and
     /// they answer 410 and 422, which `send` does not name.
     private func sendAPI<Value: Decodable & Sendable>(
-        _ request: URLRequest, as type: Value.Type
+        _ request: URLRequest, as type: Value.Type, identifiesLampRefusal: Bool = false
     ) async throws -> Value {
         let data: Data
         let response: URLResponse
@@ -370,6 +526,14 @@ struct SkillsAPIClient: Sendable {
         }
         guard let http = response as? HTTPURLResponse else {
             throw SkillsAPIError.malformedResponse
+        }
+        if identifiesLampRefusal, let refusal = try? JSONDecoder().decode(LampSpendErrorEnvelope.self, from: data) {
+            switch (http.statusCode, refusal.error.code) {
+            case (409, "lamps_not_held"): throw LampSpendRefusal.insufficientHeld
+            case (409, "skill_at_maximum_level"): throw LampSpendRefusal.skillAtMaximumLevel
+            case (400, "not_a_lamp"), (400, "lamp_request_invalid"): throw LampSpendRefusal.invalidRequest
+            default: break
+            }
         }
         switch http.statusCode {
         case 200..<300: break
@@ -462,6 +626,27 @@ struct SkillsAPIClient: Sendable {
         request.timeoutInterval = 15
         request.httpBody = body
         return try await sendAPI(request, as: DerivedAwardReceiptPayload.self)
+    }
+
+    /// `POST /activities/health` (stage 3): the D6 summary the phone scored
+    /// locally, sent with the exact bytes queued. Byte-identical on retry,
+    /// exactly as `submitDerivedAward` above; a 404 or 503 (the server is
+    /// older, or `ACTIVITY_SCORING_ENABLED` is off) both fall to
+    /// `.server(status:)`, which the store keeps queued rather than drops.
+    func submitHealthActivity(body: Data) async throws -> HealthActivityReceiptPayload {
+        guard let appWriteKey,
+              !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw SkillsAPIError.writeNotConfigured }
+        var request = URLRequest(
+            url: baseURL.appendingPathComponent("activities").appendingPathComponent("health")
+        )
+        request.httpMethod = "POST"
+        request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 15
+        request.httpBody = body
+        return try await sendAPI(request, as: HealthActivityReceiptPayload.self)
     }
 
     private func get<Value: Decodable & Sendable>(

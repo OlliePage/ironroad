@@ -9,18 +9,25 @@ struct PhoneRootScreen: View {
     @ObservedObject var notifications: PhoneNotificationCoordinator
     @ObservedObject private var outcomeInbox: PhoneOutcomeInbox
     @StateObject private var equipmentModel: PhoneEquipmentViewModel
+    @StateObject private var widgetPublisher: PhoneSkillsWidgetPublisher
     @StateObject private var fight: PhoneFightCoordinator
     @StateObject private var journey: PhoneJourneyStore
     @StateObject private var workoutCoordinator: PhoneWorkoutRefreshCoordinator
     @StateObject private var cardioStore: CardioAwardStore
     @StateObject private var prayerStore: PrayerAwardStore
+    @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
-    @StateObject private var lampSpends = PhoneLampSpendBook()
+    @StateObject private var itemLogStore: PhoneItemLogStore
+    @StateObject private var lampSpends: PhoneLampSpendBook
     @StateObject private var clueScrolls: PhoneClueScrollStore
+    @StateObject private var diaries: PhoneDiaryStore
+    @StateObject private var strengthStandards: PhoneStrengthStandardsStore
     @State private var presentsRandomEvent = false
+    @State private var widgetDefersRandomEvent = false
+    @State private var widgetPresentationRevision = 0
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
     @State private var keyboardVisible = false
@@ -35,10 +42,14 @@ struct PhoneRootScreen: View {
         #endif
     }
     private let runsLiveRefreshes: Bool
+    private let runsPauseRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var shell: ShellOverlayPresentation
+    // Remains true throughout the panel's closing animation, not just while
+    // its logical destination is selected.
+    @State private var shellOverlayVisible: Bool
     @State private var fitnessGuideSource: String?
     @State private var fitnessAnchors: [String: CGRect] = [:]
     @State private var wikiTopic: PhoneWikiTopic?
@@ -80,13 +91,18 @@ struct PhoneRootScreen: View {
         workoutCoordinator: PhoneWorkoutRefreshCoordinator? = nil,
         initialDestination: ShellDestination? = nil,
         cardioStore: CardioAwardStore? = nil,
-        prayerStore: PrayerAwardStore? = nil
+        prayerStore: PrayerAwardStore? = nil,
+        bodyMassHealthSync: BodyMassHealthSyncStore? = nil,
+        diaries: PhoneDiaryStore? = nil,
+        pauseStore: (() -> PhoneDecayPauseStore)? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
         self.energyStore = energyStore
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
+        // An injected pause store may run independently of other live services.
+        self.runsPauseRefreshes = runsLiveRefreshes || pauseStore != nil
         if let workoutCoordinator {
             precondition(workoutCoordinator.skills === viewModel,
                 "The shell and workout coordinator must share Skills.")
@@ -100,25 +116,36 @@ struct PhoneRootScreen: View {
         let sharedCardioStore = cardioStore ?? CardioAwardStore(settings: settings)
         _cardioStore = StateObject(wrappedValue: sharedCardioStore)
         _prayerStore = StateObject(wrappedValue: prayerStore ?? PrayerAwardStore(settings: settings))
-        _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
+        _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
+        _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
+        _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
+        _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook(settings: settings))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
+        _strengthStandards = StateObject(wrappedValue: PhoneStrengthStandardsStore(settings: settings))
+        _diaries = StateObject(wrappedValue: diaries ?? PhoneDiaryStore(
+            settings: settings, healthEnabled: { sharedCardioStore.enabled }
+        ))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
+        let sharedEquipment: PhoneEquipmentViewModel
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
-            _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel.preview(
-                equipped: CommandLine.arguments.contains("--ironroad-review-equipped")))
+            sharedEquipment = PhoneEquipmentViewModel.preview(
+                equipped: CommandLine.arguments.contains("--ironroad-review-equipped"))
             _bagStore = StateObject(wrappedValue: PhoneBagStore.preview())
         } else {
-            _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+            sharedEquipment = PhoneEquipmentViewModel(settings: settings)
             _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         }
         #else
-        _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+        sharedEquipment = PhoneEquipmentViewModel(settings: settings)
         _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         #endif
+        _equipmentModel = StateObject(wrappedValue: sharedEquipment)
+        _widgetPublisher = StateObject(wrappedValue: PhoneSkillsWidgetPublisher(
+            settings: settings, skills: viewModel, equipment: sharedEquipment, enabled: runsLiveRefreshes))
         #if DEBUG
             let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
         #else
@@ -158,9 +185,10 @@ struct PhoneRootScreen: View {
             }
         #endif
         _shell = State(initialValue: initialShell)
+        _shellOverlayVisible = State(initialValue: initialShell.openDestination != nil)
     }
 
-    var body: some View {
+    private var shellPresentation: some View {
         ZStack {
             IronroadStyle.background.ignoresSafeArea()
 
@@ -169,54 +197,61 @@ struct PhoneRootScreen: View {
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
                         PhoneShellPillar().frame(width: PhoneShellOverlayLayout.sideRailWidth)
-                        ZStack {
-                            if !Self.previewsWorld {
-                                PhoneClosedWorldView()
-                                    .overlay {
-                                        Color.black.opacity(shell.isShowingJourney ? 0 : 0.55)
-                                            .allowsHitTesting(false)
-                                            .accessibilityHidden(true)
+                        TimelineView(.explicit(pauseTimelineDates)) { context in
+                            let presentation = decayPause.presentation(at: context.date)
+                            ZStack {
+                                Group {
+                                    if !Self.previewsWorld {
+                                        PhoneClosedWorldView()
+                                            .overlay {
+                                                Color.black.opacity(shell.isShowingJourney ? 0 : 0.55)
+                                                    .allowsHitTesting(false)
+                                                    .accessibilityHidden(true)
+                                            }
+                                    } else if let session = fight.session {
+                                        FightScreen(
+                                            session: session,
+                                            play: { fight.play($0) },
+                                            setPrayer: { fight.setPrayer($0, lit: $1) },
+                                            endTurn: { fight.endTurn() },
+                                            flee: { fight.flee() }
+                                        )
+                                    } else {
+                                        WorldMapView(
+                                            region: .lowlands,
+                                            avatarLegIndex: journey.displayedLeg,
+                                            obscuredBottomFraction: 0,
+                                            onSelectNode: { node in
+                                                guard shell.isShowingJourney, journey.phase == .idle,
+                                                      fight.phase == .idle else { return }
+                                                if node.legIndex == journey.displayedLeg, let speciesID = node.speciesID {
+                                                    Task { await fight.beginEncounter(speciesID: speciesID) }
+                                                } else {
+                                                    Task { await journey.tap(node) }
+                                                }
+                                            },
+                                            allowsWalking: journey.phase == .idle && fight.phase == .idle,
+                                            avatarPresentation: avatarDirector.presentation,
+                                            avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
+                                            avatarWalkDuration: avatarDirector.walkDuration,
+                                            avatarShowsApproximateGlyph: avatarBakeIsApproximate,
+                                            avatarOnClipComplete: { avatarDirector.clipDidComplete() }
+                                        )
                                     }
-                            } else if let session = fight.session {
-                                FightScreen(
-                                    session: session,
-                                    play: { fight.play($0) },
-                                    setPrayer: { fight.setPrayer($0, lit: $1) },
-                                    endTurn: { fight.endTurn() },
-                                    flee: { fight.flee() }
-                                )
-                            } else {
-                                WorldMapView(
-                                    region: .lowlands,
-                                    avatarLegIndex: journey.displayedLeg,
-                                    obscuredBottomFraction: 0,
-                                    onSelectNode: { node in
-                                        guard shell.isShowingJourney, journey.phase == .idle,
-                                              fight.phase == .idle else { return }
-                                        if node.legIndex == journey.displayedLeg, let speciesID = node.speciesID {
-                                            Task { await fight.beginEncounter(speciesID: speciesID) }
-                                        } else {
-                                            Task { await journey.tap(node) }
-                                        }
-                                    },
-                                    allowsWalking: journey.phase == .idle && fight.phase == .idle,
-                                    avatarPresentation: avatarDirector.presentation,
-                                    avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
-                                    avatarWalkDuration: avatarDirector.walkDuration,
-                                    avatarShowsApproximateGlyph: avatarBakeIsApproximate,
-                                    avatarOnClipComplete: { avatarDirector.clipDidComplete() }
-                                )
-                            }
-                            if Self.previewsWorld {
-                                fightOverlay
-                                journeyOverlay
+                                    if Self.previewsWorld {
+                                        fightOverlay
+                                        journeyOverlay
+                                    }
+                                }
+                                .accessibilityHidden(presentation.isClosed)
+                                pauseCurtain(presentation)
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipped()
-                        .allowsHitTesting(shell.isShowingJourney)
+                        .allowsHitTesting(shell.isShowingJourney && !shellOverlayVisible)
                         .accessibilityElement(children: .contain)
-                        .accessibilityHidden(!shell.isShowingJourney)
+                        .accessibilityHidden(!shell.isShowingJourney || shellOverlayVisible)
                         PhoneShellPillar(isTrailing: true).frame(width: PhoneShellOverlayLayout.sideRailWidth)
                     }
                     .frame(width: proxy.size.width, height: well.height)
@@ -229,6 +264,7 @@ struct PhoneRootScreen: View {
                             height: max(0, well.height - (showsResourceIsland ? 52 : 0))),
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
+                            shellOverlayVisible = false
                             focusedTab = $0
                             if $0 == .settings { settingsPresentationID = UUID() }
                         }
@@ -343,7 +379,20 @@ struct PhoneRootScreen: View {
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
                    value: outcomeInbox.banner?.id)
+        .task { widgetPublisher.synchronize() }
+        .onOpenURL { url in
+            PhoneSkillsWidgetRoute.open(url, shell: &shell) {
+                fitnessGuideSource = nil
+                outcomeInbox.presentedDetail = nil
+                outcomeInbox.isShowingInbox = false
+                presentsRandomEvent = false
+                announcesRandomEvent = false
+                widgetDefersRandomEvent = true
+                widgetPresentationRevision &+= 1
+            }
+        }
         .onChange(of: shell.openDestination) { old, destination in
+            if destination != .skills { widgetDefersRandomEvent = false }
             if destination == .inventory, runsLiveRefreshes {
                 Task {
                     async let bag: Void = bagStore.refresh()
@@ -371,12 +420,14 @@ struct PhoneRootScreen: View {
                 inbox: outcomeInbox,
                 performStoredAction: routeStoredAction,
                 openAdventureLog: { openDestination(.adventureLog) },
-                openSealedReward: openSealedReward
+                openSealedReward: openSealedReward,
+                itemLog: itemLogStore,
+                settings: settings
             )
         }
-        .modifier(PhoneDiscoveryNoticeModifier(settings: settings))
+        .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision))
         .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
-            guard action.matches(settings) else { return }
+            guard runsLiveRefreshes, action.matches(settings) else { return }
             Task {
                 guard action.matches(settings) else { return }
                 async let equipment: Void = equipmentModel.refresh()
@@ -395,12 +446,7 @@ struct PhoneRootScreen: View {
         }
         .overlay(alignment: .top) {
             if announcesRandomEvent {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(RandomEventPresentationCopy.arrival).font(.headline)
-                    Text(RandomEventPresentationCopy.visitor).font(.subheadline)
-                }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                    .foregroundStyle(IronroadStyle.darkLabel).background(IronroadStyle.cream)
-                    .padding(16).accessibilityIdentifier("event.arrival-banner")
+                PhoneRandomEventArrivalBanner()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -425,6 +471,7 @@ struct PhoneRootScreen: View {
             if id == nil { presentsRandomEvent = false }
         }
         .onChange(of: randomEvents.completionRevision) { _, _ in
+            guard runsLiveRefreshes else { return }
             Task { await equipmentModel.refresh(); await bagStore.refresh() }
         }
         .onChange(of: cardioStore.pendingWorkoutCount) { _, _ in
@@ -435,6 +482,31 @@ struct PhoneRootScreen: View {
             guard runsLiveRefreshes else { return }
             Task { await randomEvents.refresh() }
         }
+    }
+
+    // Keep layout and lifecycle as separate expressions so the complete shell
+    // remains tractable for the SwiftUI type checker as services are added.
+    var body: some View {
+        shellPresentation
+        // Pause restoration owns its own task: slow energy, Health or bag
+        // requests must never delay protection status on launch/foreground.
+        .task(id: "\(settings.configurationVersion)-\(scenePhase)") {
+            let active = runsPauseRefreshes && scenePhase == .active
+            decayPause.setActive(active)
+            guard active else { return }
+            await decayPause.refresh()
+        }
+        .task(id: decayPause.refreshDeadline) {
+            guard runsPauseRefreshes, let deadline = decayPause.refreshDeadline else { return }
+            let delay = deadline.timeIntervalSinceNow
+            guard delay > 0 else { return }
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            guard !Task.isCancelled, scenePhase == .active else { return }
+            await decayPause.refresh()
+        }
+        .onChange(of: shell.openDestination) { _, destination in
+            if destination != nil { shellOverlayVisible = true }
+        }
         .task(id: settings.configurationVersion) {
             guard runsLiveRefreshes else { return }
             // These services cannot delay or own workout progress refresh.
@@ -442,10 +514,12 @@ struct PhoneRootScreen: View {
             async let equipment: Void = equipmentModel.refresh()
             async let cardio: Void = cardioStore.start()
             async let prayer: Void = prayerStore.start()
-            _ = await (energy, equipment, cardio, prayer)
+            async let bodyMassHealth: Void = bodyMassHealthSync.start()
+            _ = await (energy, equipment, cardio, prayer, bodyMassHealth)
             await randomEvents.refresh()
             await bagStore.refresh()
             await petStore.refresh()
+            await itemLogStore.refresh()
             await clueScrolls.refresh()
             if Self.previewsWorld { await journey.refresh() }
         }
@@ -454,16 +528,20 @@ struct PhoneRootScreen: View {
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
             petStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            itemLogStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
-            decayPause.setActive(runsLiveRefreshes && scenePhase == .active)
+            decayPause.setActive(runsPauseRefreshes && scenePhase == .active)
+            diaries.setActive(runsLiveRefreshes && scenePhase == .active)
         }
         .onChange(of: scenePhase) { _, phase in
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
             bagStore.setActive(runsLiveRefreshes && phase == .active)
             petStore.setActive(runsLiveRefreshes && phase == .active)
+            itemLogStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
-            decayPause.setActive(runsLiveRefreshes && phase == .active)
+            decayPause.setActive(runsPauseRefreshes && phase == .active)
+            diaries.setActive(runsLiveRefreshes && phase == .active)
             sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
                 sceneRefreshTask = Task {
@@ -471,12 +549,14 @@ struct PhoneRootScreen: View {
                     async let equipment: Void = equipmentModel.refresh()
                     async let cardio: Void = cardioStore.refresh()
                     async let prayer: Void = prayerStore.refresh()
+                    async let bodyMassHealth: Void = bodyMassHealthSync.refresh()
                     async let notifications: Void = notifications
                         .refreshAuthorizationAndRegistration()
-                    _ = await (energy, equipment, cardio, prayer, notifications)
+                    _ = await (energy, equipment, cardio, prayer, bodyMassHealth, notifications)
                     await randomEvents.refresh()
                     await bagStore.refresh()
                     await petStore.refresh()
+                    await itemLogStore.refresh()
                     await clueScrolls.refresh()
                     if Self.previewsWorld { await journey.refresh() }
                 }
@@ -548,6 +628,13 @@ struct PhoneRootScreen: View {
             guard runsLiveRefreshes else { return }
             workoutCoordinator.progressionDidChange()
         }
+        // A Health weigh-in reaching the server moves the recorded average
+        // the Body weight screen shows; join the same follow-up refresh
+        // rather than waiting for the next scheduled poll.
+        .onChange(of: bodyMassHealthSync.syncRevision) { _, _ in
+            guard runsLiveRefreshes else { return }
+            workoutCoordinator.progressionDidChange()
+        }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.root")
@@ -564,12 +651,43 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentRandomEvent: Bool {
-        guard randomEvents.currentEvent != nil, !presentsRandomEvent else { return false }
+        guard runsLiveRefreshes, randomEvents.currentEvent != nil, !presentsRandomEvent,
+              !widgetDefersRandomEvent else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
                 || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation,
             destination: shell.openDestination)
+    }
+
+    // Redraw the well once now and once at expiry. An unpaused world has
+    // no ticking timer, and navigation remains outside this timeline.
+    private var pauseTimelineDates: [Date] {
+        let now = Date()
+        guard let deadline = decayPause.refreshDeadline, deadline > now else { return [now] }
+        return [now, deadline]
+    }
+
+    private func pauseCurtain(_ presentation: DecayPausePresentation) -> some View {
+        PhonePauseCurtain(
+            isClosed: presentation.isClosed,
+            animationID: decayPause.curtainAnimationID,
+            isWorldVisible: shell.openDestination == nil && !shellOverlayVisible,
+            title: !presentation.isClosed ? "Welcome back" :
+                (presentation.isConfirmed ? "Your place is kept" :
+                    (decayPause.errorMessage == nil ? "Checking your pause" : "Pause status unconfirmed")),
+            pauseDescription: pauseDescription(presentation),
+            isSaving: decayPause.isSaving,
+            errorMessage: decayPause.errorMessage,
+            onResume: { Task { await decayPause.end() } }
+        )
+    }
+
+    private func pauseDescription(_ presentation: DecayPausePresentation) -> String {
+        if !presentation.isClosed { return "Skill decay resumed." }
+        guard let deadline = presentation.deadline else { return "Connect to check your pause." }
+        let date = deadline.formatted(.dateTime.day().month(.wide))
+        return presentation.isConfirmed ? "Until \(date)" : "Last checked: until \(date)"
     }
 
     private var randomEventPresentationKey: String {
@@ -657,6 +775,9 @@ struct PhoneRootScreen: View {
             destination = .quests
         case .viewEquipment:
             destination = .inventory
+        case .viewDiary:
+            // Achievement diaries live on the Challenges tab (nt-diary-notices).
+            destination = .quests
         }
         // A stored destination action opens its panel; tab-button taps keep
         // their existing toggle behavior when that panel is already selected.
@@ -699,6 +820,7 @@ struct PhoneRootScreen: View {
                 settings: settings, energyStore: energyStore,
                 notifications: notifications,
                 bodyMassStore: bodyMass,
+                bodyMassHealthSyncStore: bodyMassHealthSync,
                 skillModel: viewModel,
                 syncStatus: workoutCoordinator.syncStatus,
                 refreshWorkoutProgress: { await workoutCoordinator.refresh() },
@@ -760,23 +882,26 @@ struct PhoneRootScreen: View {
                 // The log's drop and the bag's clue casket are two doors onto
                 // one bundle, so both must learn it has been opened.
                 dropOpened: { await bagStore.refresh(); await clueScrolls.refresh() },
-                outcomeInbox: outcomeInbox
+                outcomeInbox: outcomeInbox,
+                diaries: diaries
             )
         case .quests:
-            PhoneRandomEventBoard(notice: randomEventNotice,
-                stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
-                    guard randomEventNotice?.verified == true else { return }
-                    let destination = shell.openDestination
-                    Task {
-                        guard await randomEvents.setReturnDestination(destination?.rawValue,
-                            eventID: randomEvents.currentEvent?.id) else { return }
-                        eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
-                        presentsRandomEvent = true
+            PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: strengthStandards) {
+                PhoneRandomEventBoard(notice: randomEventNotice,
+                    stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
+                        guard randomEventNotice?.verified == true else { return }
+                        let destination = shell.openDestination
+                        Task {
+                            guard await randomEvents.setReturnDestination(destination?.rawValue,
+                                eventID: randomEvents.currentEvent?.id) else { return }
+                            eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+                            presentsRandomEvent = true
+                        }
                     }
-                }
+            }
         case .inventory:
             NavigationStack {
-                PhoneBagTabs(pets: petStore) {
+                PhoneBagTabs(pets: petStore, itemLog: itemLogStore) {
                     PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
                         lampSpends: lampSpends, clueScrolls: clueScrolls,
                         isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
@@ -1338,7 +1463,7 @@ private struct PhoneLockedDestinationScreen: View {
     private var message: String {
         switch destination {
         case .quests:
-            "Quest mechanics are not live yet. When they arrive, progress will be calculated from stored workouts rather than invented activity."
+            "Challenges are not live yet. When they arrive, progress will be calculated from stored workouts rather than invented activity."
         case .inventory:
             "Rewards are locked until server-backed drops and collections ship. Nothing is missing from your account."
         default:

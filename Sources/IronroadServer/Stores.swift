@@ -130,6 +130,20 @@ public protocol CollectionLogStore: Sendable {
     func collectionLog(for user: UserID) async throws -> CollectionLogPayload
 }
 
+/// Per-lift records over the scored trace and the counting-only Hevy
+/// history (plan 2026-09-27). Nothing here is ever written.
+public protocol LiftRecordsStore: Sendable {
+    func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload
+    /// Nil when the workout is unknown or deleted. `historyEnabled` must be
+    /// the same flag `skillLifts` is called with, or a workout's own count
+    /// line can disagree with the lift's lifetime total about whether a
+    /// history session counts (review fix ahead of merge, 27 Sep 2026).
+    func workoutCounts(workoutID: String, historyEnabled: Bool, for user: UserID) async throws -> WorkoutLiftCountsPayload?
+    /// Nil when the skill has no lift keyed `key`. `historyEnabled` must
+    /// match `skillLifts`'s, so the history holds exactly the counted sessions.
+    func liftSessions(_ skill: Skill, key: String, historyEnabled: Bool, for user: UserID) async throws -> LiftSessionsPayload?
+}
+
 /// Body mass as of a date. Today the configured constant answers every
 /// date; a weigh-in log slots in behind the same shape later, which is why
 /// the strength standards evaluator never reads today's mass directly.
@@ -526,6 +540,53 @@ public extension DerivedAwardStore {
     }
 }
 
+/// The outcome of one Health activity submission, keyed on its
+/// `submissionID`. Stage 3: founds the activity and credits its XP now, but
+/// rolls no one-off reward — stage 4 settles every activity once, from
+/// order-free inputs, so the loot is the same whichever app's record
+/// arrives first (owner decision 2, 27 September 2026).
+public enum HealthActivityRecordResult: Sendable, Equatable {
+    case recorded(HealthActivityReceiptPayload)
+    case duplicate(HealthActivityReceiptPayload)
+    case conflict
+}
+
+public protocol HealthActivityStore: Sendable {
+    func record(
+        _ submission: HealthActivitySubmission,
+        record: ActivityRecord,
+        receivedAt: Date,
+        for user: UserID
+    ) async throws -> HealthActivityRecordResult
+}
+
+/// `POST /activities/questions/{recordID}/answer` (stage 4 Task 7). Mirrors
+/// persistence's own internal `ActivityAnswerOutcome` one-for-one; kept as a
+/// separate public type here because `IronroadServer` may not depend on
+/// `IronroadPersistence` — the concrete store translates between the two.
+public enum ActivityAnswerOutcome: Sendable, Equatable {
+    case answered(ActivityAnswerReceiptPayload)
+    case duplicate(ActivityAnswerReceiptPayload)
+    case conflict
+    case notFound
+}
+
+public protocol ActivityAnswerStore: Sendable {
+    func answer(
+        recordID: String,
+        _ request: ActivityAnswerRequest,
+        answeredAt: Date,
+        for user: UserID
+    ) async throws -> ActivityAnswerOutcome
+}
+
+/// The settlement sweep's store seam (stage 4 Task 5): periodically settles
+/// every activity that has become complete or reached its own deadline and
+/// that no in-transaction link or answer has already settled inline.
+public protocol ActivitySettlementStore: Sendable {
+    func settleDue(now: Date, for user: UserID) async throws -> Int
+}
+
 /// Read-only skill-pet projection: `GET /pets`. A pet is won by the roll
 /// `WorkoutScoreStore`'s pet-rolling `commit` overload persists beside a
 /// scored workout's award; nothing behind this protocol is ever written, and
@@ -575,6 +636,11 @@ public enum ProjectionReason: String, Sendable, Equatable, CaseIterable {
     case devReplay = "dev_replay"
     case energyFinalized = "energy_finalized"
     case decayEvaluation = "decay_evaluation"
+    /// Stage 4: linking or answering "Same activity?" re-prices an activity
+    /// under its stamped rules and replays from its own time (D5).
+    case activityRevision = "activity_revision"
+    /// Stage 4: an activity's loot is rolled exactly once, at settlement.
+    case activitySettlement = "activity_settlement"
 }
 
 /// What one `ProjectionStore.replay` call did. `levelsChanged` carries only

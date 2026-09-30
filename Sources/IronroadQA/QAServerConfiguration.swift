@@ -187,6 +187,9 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// `fromEnvironment`'s comment at that assignment.
     public let diariesEnabled: Bool
     public let liftingVisitorsEnabled: Bool
+    /// Roadwarden arrivals and proof completion require explicit server opt-in.
+    /// The phone capability gate still applies independently.
+    public let roadwardenEnabled: Bool
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -212,6 +215,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
+        roadwardenEnabled: Bool = false,
         host: String,
         port: Int,
         webhookPath: String,
@@ -233,6 +237,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.roadwardenEnabled = roadwardenEnabled
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -386,6 +391,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             decayDigestEnabled: base.decayDigestEnabled,
             diariesEnabled: base.diariesEnabled,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
+            roadwardenEnabled: base.roadwardenEnabled,
             host: base.host,
             port: base.port,
             webhookPath: base.webhookPath,

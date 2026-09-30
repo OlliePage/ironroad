@@ -63,6 +63,24 @@ full contract is §4 of `docs/roadmap/production-schematic.md`. In practice:
 2. **Move it when the evidence moves.** `python3 tools/roadmap/claim.py <node-id> --release
    branch|merged|live --evidence <path>`. `branch` when the tests pass on your branch, `merged`
    when it is on master, `live` when it is deployed or proven. Never before.
+2a. **Tear down before merged/live.** Build in
+    `MacOffload/Development/Scratch/ironroad/<node-id>/` and, when a worktree is needed,
+    `MacOffload/Development/Worktrees/ironroad/<node-id>`. Once the work is merged, run
+    `python3 tools/roadmap/claim.py <node-id> --teardown` from another checkout to clear that
+    build output and remove the worktree; `--release merged|live` refuses otherwise, naming what
+    is left. In the worktree only a top-level `.build`/`DerivedData` that `git check-ignore`
+    confirms is actually ignored is ever touched, never `build`/`cache` there, since a worktree
+    can hold real tracked source by those names; the worktree itself is only removed when it has
+    no uncommitted, untracked or non-regenerable ignored files (a stray `.env`, `qa/data/`,
+    `Secrets/`, a nested worktree, ...) and is merged. `--keep-resources "<reason>"` bypasses the
+    gate only for a recorded reason on a merged/live release — an empty reason, or one on any
+    other status, is refused. The nightly sweep is report-only: `sweep --dry-run` inventories old Scratch
+    output and holds every candidate. Destructive sweeping is disabled until an existing
+    owner/acceptance/hold/retention proof contract is integrated; age alone is insufficient.
+    Worktree removal requires trusted process checks, a canonical path, and only top-level
+    ignored `.build/` or `DerivedData/` directories; other ignored paths keep the worktree.
+    Before deleting any worktree build output, the same preflight holds active/unverified,
+    dirty, locked, unmerged, nested or otherwise protected worktrees and their node Scratch.
 3. **Commit the graph and both built pages with the work.** The claim and release commands run
    the build script; never hand-edit `docs/roadmap/index.html` or `tech-tree.html`.
 4. **Republish the live preview after every claim or release.** The page Ollie watches during a
@@ -97,3 +115,22 @@ around the guard for one session, `export IRONROAD_ROADMAP_GUARD=off` and say wh
 
 Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, this file and
 `AGENTS.md` is exempt, so tending the roadmap itself never needs a claim.
+
+## Release log (What's new)
+
+`Apps/Shared/releases.json` is what players read in Settings → What's new on iPhone and
+Watch. **Every PR that changes something a player can see or feel adds one line to it in
+the same PR:** add it to the entry dated today (London date), creating that entry at the
+top if it does not exist yet; newest first. One plain-English sentence, UK English, 100
+characters or fewer, saying what the player will notice — not the implementation. No PR
+numbers, node ids or jargon. Skip chores, refactors, tests, docs, CI, tooling, roadmap
+moves, and anything still behind an off flag (the PR that turns the flag on adds the
+line). Never rewrite a past entry except to fix a mistake in it.
+
+**At release** (the receipt step, before `make update`): compare the PRs merged since the
+previous release receipt against `releases.json` and add any lines that are missing. When
+the release includes a Fly deploy, set that day's entry's `"label"` to `"Server vN"`.
+
+`./scripts/test.sh` validates the file's shape and content (version, non-empty, dates
+unique and newest-first, notes short and PR/node-reference-free). `make update` warns,
+without failing, when app commits have landed since `releases.json` was last touched.

@@ -1,5 +1,9 @@
 # Grill session — decisions taken
 
+> Scope amendment, 28 September 2026: Ollie removed the aerobic-efficiency card,
+> trend lines and accompanying VO2 max display. References below record the
+> earlier proposal and are superseded by `ironroad-app-spec.md#headline-numbers`.
+
 **Date:** 6 September 2026, three sessions · **Status:** decided by Ollie; binding · **Source:** `research/2026-09-06-grill-session-decisions.md`, Ollie's own record, reproduced verbatim below the rule; this copy is the one the spec, README, HANDOVER, product designs, contracts and pitch cite. Where they contradict it, this record wins until they are corrected. The companion art brief is `research/art/ironroad-art-brief.md`. The plan that makes the corrections, changes the tech tree and commissions the work is `docs/superpowers/plans/2026-09-06-grill-session-pivots.md`.
 
 ---
@@ -132,6 +136,8 @@ At endurance 40 that is 70 per cent against a tier-one bandit and 20 per cent ag
 **On failure** the monster takes a free uncontested turn and the fight resumes. If that attack kills you it becomes a death; if not, you are still in the fight with less left. Each attempt costs Stamina, so repeated attempts are self-limiting.
 
 **Endurance rather than conditioning,** because a chase is sustained rather than explosive, and conditioning already feeds Stamina — this gives the two cardio skills distinct jobs.
+
+> **Ollie, 28 September 2026:** unlock at Endurance 50; each attempt costs 5 Stamina (revised from 10 later the same day, so a character with Endurance 50 and Conditioning 1 can afford an attempt). Closes the "endurance level at which Flee unlocks" item on the still-open list below. (Implemented in `fi-flee`: `CombatRules.v4.fleeUnlockEnduranceLevel` and `fleeStaminaCost`.)
 
 ## 11. Character style: painterly, over 3D-authored geometry
 
@@ -504,7 +510,9 @@ already lists.
 
 ## Still open
 
-The flexibility rate, which has never been set. The endurance level at which Flee unlocks. The exact bonus-weekend figure within the ≤ 2× ceiling. Whether the drop table's 1,250 XP cap is inert — checkable in the code. Re-pricing tiered terrain against the new Move Point span.
+The flexibility rate, which has never been set. The exact bonus-weekend figure within the ≤ 2× ceiling. Whether the drop table's 1,250 XP cap is inert — checkable in the code. Re-pricing tiered terrain against the new Move Point span.
+
+(The endurance level at which Flee unlocks was closed 28 September 2026 — see decision 10a's amendment.)
 
 **Accepted risks, carried forward:** no invariant test on loot-derived Move Points; distance-to-next-level shown on the wrist at high heart rate; friend leaderboards ranked on total level.
 

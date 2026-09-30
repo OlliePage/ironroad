@@ -158,6 +158,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// `it-random-events-server`: whether the Quarryman and the Ironbelly are
     /// drawn and judged beside the clue scrolls, and the rules they read.
     private let liftingVisitorsEnabled: Bool
+    /// `ROADWARDEN_ENABLED`: gates the Roadwarden's arrival at an activity's
+    /// settlement, exactly as `SQLiteHealthActivityStore`, the answer store
+    /// and the sweep already do. Review finding 4 (PR #187, 28 Sep 2026):
+    /// this used to reuse `liftingVisitorsEnabled` (`LIFTING_VISITORS_ENABLED`)
+    /// for that gate, so which flag decided a linked activity's loot depended
+    /// on whether Hevy or Health arrived first — a whichever-arrived-first
+    /// difference owner decision 2 forbids.
+    private let randomEventsEnabled: Bool
     private let randomEventRules: RandomEventRules
     /// Where a skipped visitor step is reported; the workout still scores.
     private let visitorLogger: Logger
@@ -175,6 +183,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
+        randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
@@ -190,6 +199,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.user = user
         self.clueScrollRules = clueScrollRules
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.randomEventsEnabled = randomEventsEnabled
         self.randomEventRules = randomEventRules
         self.visitorLogger = visitorLogger
         self.pilotDropRoll = pilotDropRoll
@@ -221,6 +231,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
         terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none,
         liftingVisitorsEnabled: Bool = false,
+        randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
@@ -228,6 +239,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.randomEventsEnabled = randomEventsEnabled
         self.randomEventRules = randomEventRules
         self.visitorLogger = visitorLogger
         self.pilotDropRoll = pilotDropRoll
@@ -602,6 +614,32 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls, scoringInput: scoringInput, scoringResult: scoringResult)
     }
 
+    public func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
+        activities: [ActivityAwardRequest]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        try await commitScore(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
+            rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
+            scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls,
+            scoringInput: scoringInput, scoringResult: scoringResult, activities: activities)
+    }
+
+    public func activityExerciseIndices(workoutID: String) async throws -> Set<Int> {
+        try await database.writer.read { db in
+            let recordIDs = try String.fetchAll(db, sql: """
+                SELECT record_id FROM activity_record WHERE user_id = ? AND source = 'hevy' AND source_workout_id = ?
+                """, arguments: [user.rawValue, workoutID])
+            return Set(recordIDs.compactMap { id in id.split(separator: "-").last.flatMap { Int($0) } })
+        }
+    }
+
     private func commitScore(
         workoutID: String,
         xpBySkill: [Skill: Double],
@@ -619,8 +657,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         attribution: [Int: [Skill: Double]],
         unitRolls: [Double],
         scoringInput: WorkoutScoringInput?,
-        scoringResult: WorkoutScoring.Result?
+        scoringResult: WorkoutScoring.Result?,
+        activities: [ActivityAwardRequest] = []
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        for request in activities {
+            guard request.record.sourceWorkoutID == workoutID, request.record.occurredAt == occurredAt else {
+                throw SQLiteStoreValidationError.invalidOccurrenceDate
+            }
+        }
         try validateXPForAppend(xpBySkill)
         try validate(occurredAt: occurredAt)
         try validate(bests: rollingBests)
@@ -697,6 +741,38 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
+            // Activity scoring stage 2: founds, links or holds pending each
+            // row's own activity award in this same transaction, before the
+            // causal-suffix replay below folds it. Writes no `xp_event` of
+            // its own — the `performReplay(…)` call further down does, from
+            // `activityReplayAnchor` (stage 4: a sure link to an earlier
+            // activity replays from that activity's own time, not this
+            // workout's, or its revised XP never reaches `xp_event`).
+            // Settlement is deferred (`settleImmediately: false`): this
+            // workout's own `workout_scoring_input` row (below) does not
+            // exist yet, and a settling activity's nested replay would
+            // otherwise fold this workout without it, refused as missing
+            // verified historical input. Collected ids settle once this
+            // workout's own causal-suffix replay has landed, further down.
+            var activityReplayAnchor: Date?
+            var activityIDsToSettle: [String] = []
+            for request in activities {
+                let resolution = try resolveActivity(request, causeKey: "hevy-import:\(workoutID):\(request.record.recordID)",
+                                                     recordedAt: committedAt,
+                                                     settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
+                                                         randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                                                     settlementFinalizer: outcomeFinalizer, settlementEventID: eventIDGenerator,
+                                                     settleImmediately: false, bodyMassResolver: bodyMassResolver,
+                                                     in: db, for: user)
+                if let anchor = resolution.replayAnchor {
+                    activityReplayAnchor = activityReplayAnchor.map { min($0, anchor) } ?? anchor
+                }
+                switch resolution.kind {
+                case .founded: activityIDsToSettle.append(request.activityID)
+                case .linked(let activityID, _): activityIDsToSettle.append(activityID)
+                case .pending, .duplicate: break
+                }
+            }
             if let scoringInput, let scoringResult {
                 try validateScoringInput(scoringInput, workoutID: workoutID)
                 let json = String(decoding: try JSONEncoder().encode(scoringInput), as: UTF8.self)
@@ -733,7 +809,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 // Source + the entire causal suffix commit together. The
                 // writer rereads grants, Energy, dated mass and every prior
                 // input; no async provider is entered from this transaction.
-                try performReplay(anchor: occurredAt, reason: .hevyImport, now: committedAt, in: db, for: user,
+                // A sure link to an earlier activity (stage 4) replays from
+                // that activity's own time when it precedes this workout's.
+                let replayAnchor = activityReplayAnchor.map { min($0, occurredAt) } ?? occurredAt
+                try performReplay(anchor: replayAnchor, reason: .hevyImport, now: committedAt, in: db, for: user,
                                   bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals,
                                   causeKey: "hevy-import:\(workoutID)")
                 let actualBase = try Double.fetchOne(db, sql: "SELECT unmodified_base_xp FROM workout_base_award WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workoutID])
@@ -746,6 +825,17 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     guard let skill = Skill(rawValue: row["skill"]) else { throw WorkoutScoring.Error.invalidProgression }
                     return (skill, row["xp"] as Double)
                 })
+            }
+            // Deferred from the loop above: this workout's own historical
+            // input now exists, so a settling activity's nested replay can
+            // fold it. Settlement is otherwise a no-op here for any activity
+            // this workout does not complete or make due.
+            for activityID in activityIDsToSettle {
+                try settleActivity(activityID, now: committedAt,
+                                   rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
+                                       randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                                   finalizer: outcomeFinalizer, eventIDGenerator: eventIDGenerator,
+                                   bodyMassResolver: bodyMassResolver, in: db, for: user)
             }
             for equipmentDrop in equipmentDrops {
                 try writeEquipmentDrop(
@@ -978,8 +1068,7 @@ func readTotals(
                            SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
                     FROM xp_event event
                     LEFT JOIN recovery_energy_xp_outcome outcome
-                      ON outcome.workout_id = event.workout_id
-                     AND outcome.user_id = event.user_id
+                      ON \(activityAwareEnergyOutcomeJoinSQL())
                     WHERE event.user_id = ?
                       AND (? IS NULL OR event.kind <> 'earned' OR event.workout_id <> ?)
                     GROUP BY event.skill, event.kind
@@ -1030,8 +1119,7 @@ func readTotals(
                           AND (? IS NULL OR workout_id <> ?)
                     ) event
                     LEFT JOIN recovery_energy_xp_outcome outcome
-                      ON outcome.workout_id = event.workout_id
-                     AND outcome.user_id = event.user_id
+                      ON \(activityAwareEnergyOutcomeJoinSQL())
                     GROUP BY event.skill
                     """,
                 arguments: [user.rawValue, excludingEarnedWorkoutID, excludingEarnedWorkoutID]

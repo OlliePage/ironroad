@@ -22,9 +22,17 @@ struct PhoneWorkoutOutcomeScreen: View {
     let performStoredAction: (ProgressionInboxItem) -> Void
     let openAdventureLog: () -> Void
     private let openSealedReward: SealedRewardOpener?
+    /// Feeds the sealed reward's new-item banner (`it-collection-log`). Nil
+    /// in previews/tests, where the reveal simply shows no "NEW" badges. A
+    /// plain reference: authoritative first-find IDs from the open response
+    /// are retained with this reveal across later item-log refreshes.
+    private let itemLog: PhoneItemLogStore?
     private let historyActionLabel: String
     private let renderIdentity: PhoneOutcomePresentationIdentity
     private let reduceMotionOverride: Bool?
+    /// Nil in previews/tests that construct the screen without a live
+    /// connection; the counts panel (Task 14) simply has nothing to load.
+    private let settings: ConnectionSettings?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -34,6 +42,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     @State private var revealPhase = 0
     @State private var revealIdentity: PhoneOutcomeRenderTaskIdentity?
     @State private var sealedReward: (eventID: String, reveal: SealedRewardReveal)?
+    @State private var newlyObtained: (eventID: String, itemIDs: Set<String>)?
 
     init(
         detail: PhoneOutcomeDetail,
@@ -41,21 +50,25 @@ struct PhoneWorkoutOutcomeScreen: View {
         performStoredAction: @escaping (ProgressionInboxItem) -> Void,
         openAdventureLog: @escaping () -> Void,
         openSealedReward: SealedRewardOpener? = nil,
+        itemLog: PhoneItemLogStore? = nil,
         historyActionLabel: String = "Adventure Log",
         reduceMotionOverride: Bool? = nil,
-        detailsExpandedInitially: Bool = false
+        detailsExpandedInitially: Bool = false,
+        settings: ConnectionSettings? = nil
     ) {
         self.detail = detail
         self.inbox = inbox
         self.performStoredAction = performStoredAction
         self.openAdventureLog = openAdventureLog
         self.openSealedReward = openSealedReward
+        self.itemLog = itemLog
         self.historyActionLabel = historyActionLabel
         // Capture when the presentation is constructed, before its task can
         // yield to a connection change or another presentation.
         renderIdentity = inbox.presentationIdentity
         self.reduceMotionOverride = reduceMotionOverride
         _detailsExpanded = State(initialValue: detailsExpandedInitially)
+        self.settings = settings
     }
 
     private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
@@ -214,6 +227,11 @@ struct PhoneWorkoutOutcomeScreen: View {
                 if displayedPhase >= 1 {
                     outcomeTotals(outcome)
                         .transition(.scale.combined(with: .opacity))
+
+                    if let settings, outcome.source == .hevy, let workoutID = outcome.workoutID {
+                        PhoneLiftCountsPanel(workoutID: workoutID, settings: settings)
+                            .transition(.opacity)
+                    }
                 }
 
                 if displayedPhase >= 2 {
@@ -228,9 +246,11 @@ struct PhoneWorkoutOutcomeScreen: View {
                     // drop, with the final facts so the sequence stays inside
                     // its four seconds and Reduce Motion shows it at once.
                     if let reveal = rewardReveal(for: outcome) {
-                        PhoneSealedRewardView(reveal: reveal, canOpen: openSealedReward != nil) {
-                            openReward(of: outcome)
-                        }
+                        PhoneSealedRewardView(
+                            reveal: reveal, canOpen: openSealedReward != nil,
+                            open: { openReward(of: outcome) },
+                            newItemIDs: newlyObtained?.eventID == outcome.id ? (newlyObtained?.itemIDs ?? []) : []
+                        )
                         .transition(.opacity)
                     }
 
@@ -320,14 +340,29 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func openReward(of outcome: WorkoutOutcomePayload) {
         guard let openSealedReward, var reveal = rewardReveal(for: outcome), reveal.beginOpening() else { return }
         sealedReward = (outcome.id, reveal)
+        newlyObtained = nil
+        let requestIdentity = settings.map { ReadRequestIdentity.current($0) }
         Task { @MainActor in
+            guard !Task.isCancelled,
+                  requestIdentity == settings.map({ ReadRequestIdentity.current($0) }) else { return }
+            var newItemIDs: Set<String> = []
             do {
-                reveal.finish(try await openSealedReward(reveal.dropID))
+                let response = try await openSealedReward(reveal.dropID)
+                guard !Task.isCancelled,
+                      requestIdentity == settings.map({ ReadRequestIdentity.current($0) }) else { return }
+                reveal.finish(response)
+                if let requestIdentity {
+                    newItemIDs = itemLog?.newEntries(in: response, requestedWorkoutID: reveal.dropID,
+                                                    identity: requestIdentity) ?? []
+                }
             } catch {
                 reveal.fail(message: WorkoutLogDropCopy.failure(error))
             }
-            guard sealedReward?.eventID == outcome.id else { return }
+            guard !Task.isCancelled, sealedReward?.eventID == outcome.id,
+                  requestIdentity == settings.map({ ReadRequestIdentity.current($0) }) else { return }
             sealedReward = (outcome.id, reveal)
+            newlyObtained = (outcome.id, newItemIDs)
+            await itemLog?.refresh()
         }
     }
 

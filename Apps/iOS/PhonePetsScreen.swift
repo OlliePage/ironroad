@@ -6,11 +6,15 @@ import SwiftUI
 /// arrangement and any drag are not rebuilt by switching tabs.
 struct PhoneBagTabs<Bag: View>: View {
     enum Tab: String, CaseIterable, Identifiable {
-        case bag = "BAG", pets = "PETS"
+        case bag = "BAG", pets = "PETS", log = "LOG"
         var id: Self { self }
     }
 
     @ObservedObject var pets: PhonePetStore
+    // [ASSUMPTION] The item log (`it-collection-log`) has no design-doc home
+    // of its own; this bag tab strip, where every other "what do I own"
+    // surface already lives, is the least surprising place.
+    @ObservedObject var itemLog: PhoneItemLogStore
     @ViewBuilder let bag: Bag
     @State private var tab = Tab.bag
 
@@ -34,6 +38,7 @@ struct PhoneBagTabs<Bag: View>: View {
             ZStack {
                 bag.opacity(tab == .bag ? 1 : 0).allowsHitTesting(tab == .bag).accessibilityHidden(tab != .bag)
                 if tab == .pets { PhonePetsScreen(store: pets) }
+                if tab == .log { PhoneItemLogScreen(store: itemLog) }
             }
         }
     }

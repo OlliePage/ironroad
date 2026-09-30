@@ -14,6 +14,7 @@ struct PhoneSkillDetailScreen: View {
     let xpFinalizationRevision: Int
     private let refreshSkills: @MainActor () async -> Void
     @StateObject private var ledgerModel: PhoneSkillLedgerViewModel
+    @StateObject private var liftsModel: PhoneSkillLiftsViewModel
 
     init(
         snapshot: SkillSnapshot,
@@ -33,6 +34,12 @@ struct PhoneSkillDetailScreen: View {
                 settings: settings
             )
         )
+        _liftsModel = StateObject(
+            wrappedValue: PhoneSkillLiftsViewModel(
+                skill: snapshot.skill,
+                settings: settings
+            )
+        )
     }
 
     var body: some View {
@@ -42,7 +49,15 @@ struct PhoneSkillDetailScreen: View {
             ScrollView {
                 VStack(spacing: 12) {
                     hero
-                    xpLedger
+                    // A lifting skill's lifts replace the inline XP ledger
+                    // (D9, plan 2026-09-27): the ledger moves one level down,
+                    // behind its own row. Every other skill is unchanged.
+                    if snapshot.skill.isLifting {
+                        PhoneSkillLiftsSection(skill: snapshot.skill, model: liftsModel)
+                        xpLedgerRow
+                    } else {
+                        xpLedger
+                    }
                     if !(ledgerModel.payload?.activeEffects.isEmpty ?? true) { activeEffects }
                 }
                 .frame(maxWidth: 560)
@@ -53,6 +68,7 @@ struct PhoneSkillDetailScreen: View {
             .refreshable {
                 await refreshSkills()
                 await ledgerModel.refresh()
+                if snapshot.skill.isLifting { await liftsModel.refresh() }
             }
         }
         .preferredColorScheme(.dark)
@@ -62,13 +78,44 @@ struct PhoneSkillDetailScreen: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .task(id: settings.configurationVersion) {
             await ledgerModel.refresh()
+            if snapshot.skill.isLifting { await liftsModel.refresh() }
         }
         .onChange(of: xpFinalizationRevision) { _, _ in
-            Task { await ledgerModel.refresh() }
+            Task {
+                await ledgerModel.refresh()
+                if snapshot.skill.isLifting { await liftsModel.refresh() }
+            }
         }
         .accessibilityIdentifier(
             "phone.skill.\(snapshot.skill.rawValue).detail"
         )
+    }
+
+    private var xpLedgerRow: some View {
+        NavigationLink {
+            PhoneSkillXPLedgerScreen(snapshot: snapshot, settings: settings, viewModel: ledgerModel)
+                .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+        } label: {
+            HStack {
+                Text(LiftRecordCopy.xpLedgerRow)
+                    .font(IronroadStyle.gameFont(size: 16))
+                    .foregroundStyle(IronroadStyle.figure)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .black))
+                    .foregroundStyle(IronroadStyle.figure)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity)
+            .stoneSurface(
+                IronroadStyle.phoneRail,
+                border: IronroadStyle.phoneBronze,
+                cornerRadius: 4,
+                seed: snapshot.skill.designSeed &+ 2_650
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("phone.skill.\(snapshot.skill.rawValue).xp-ledger")
     }
 
     private var snapshot: SkillSnapshot {
@@ -198,23 +245,34 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
         }
 
         isLoading = true
-        do {
-            let response = try await SkillsAPIClient(
-                baseURL: configuration.url,
-                readKey: configuration.key
-            ).ledger(for: skill)
-            guard generation == refreshGeneration,
-                  configurationVersion == settings.configurationVersion
-            else { return }
+        let client = SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
+        let skill = skill
+        let outcome = await ServerReadRefresh.perform(classify: Self.failure) {
+            let response = try await client.ledger(for: skill)
             guard response.skill == skill.rawValue else {
                 throw SkillsAPIError.malformedResponse
             }
+            return response
+        }
+        guard generation == refreshGeneration else { return }
+        switch outcome {
+        case .loaded(let response):
+            guard configurationVersion == settings.configurationVersion else { return }
             payload = response
             payloadConfigurationVersion = configurationVersion
             errorMessage = nil
-        } catch {
-            guard generation == refreshGeneration else { return }
-            errorMessage = "Training history couldn't be updated. Try again shortly."
+        case .cancelled:
+            // The screen went away or was replaced mid-read; rows already
+            // shown are still true, so say nothing (September 2026: Biceps
+            // showed "couldn't be updated" while the server logged no error).
+            // With nothing shown yet, read again outside the cancelled task:
+            // opening the XP ledger row cancels the parent's first read while
+            // the pushed screen, seeing it in flight, waits on it.
+            if payload == nil {
+                Task { await self.refresh() }
+            }
+        case .failed(let failure):
+            errorMessage = failure.trainingHistoryMessage
         }
 
         if generation == refreshGeneration {
@@ -230,6 +288,15 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
             return
         }
         await refresh()
+    }
+
+    private nonisolated static func failure(_ error: any Error) -> ServerReadFailure {
+        switch error as? SkillsAPIError {
+        case .unauthorised, .notConfigured: .unauthorised
+        case .malformedResponse: .unreadable
+        case .transport, nil: .unreachable
+        case .some: .serverError
+        }
     }
 }
 

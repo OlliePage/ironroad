@@ -51,6 +51,19 @@ public enum WebhookRouter {
         equipment: (any EquipmentStore)? = nil,
         equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
+        // `GET /item-log` (`it-collection-log`, re-briefed 2026-09-22): the
+        // OSRS-style "what have I obtained?" log. A distinct route from
+        // `/collection-log` above, which despite its name is the per-lift
+        // record screen (`sh-skill-records`) and keeps its old name on
+        // purpose. Optional for the same reason every other read projection
+        // here is: a router built without it serves the route as 503.
+        itemLog: (any ItemLogStore)? = nil,
+        // `GET /skills/{skill}/lifts` and `GET /workouts/{workoutID}/counts`
+        // (plan 2026-09-27, decision D2). `liftHistoryEnabled` mirrors
+        // `IRONROAD_LIFT_HISTORY_IMPORT`, so a disabled importer also hides
+        // any history rows a previous run left behind.
+        liftRecords: (any LiftRecordsStore)? = nil,
+        liftHistoryEnabled: Bool = false,
         strengthStandards: (any StrengthStandardsStore)? = nil,
         bodyMass: (any BodyMassStore)? = nil,
         // `GET /decay/pause`, `POST /decay/pause` and `POST /decay/pause/end`.
@@ -60,6 +73,18 @@ public enum WebhookRouter {
         decayPause: (any DecayPauseStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
         derivedAwardConstants: DerivedAwardConstants = .default,
+        // `POST /activities/health` (stage 3). Optional for the same reason
+        // `derivedAwards` above is: a router built without it serves the
+        // route as 503. `activityScoringEnabled` is a second, independent
+        // gate — `ACTIVITY_SCORING_ENABLED` — so an operator can switch the
+        // route off without rebuilding the store graph.
+        healthActivities: (any HealthActivityStore)? = nil,
+        activityScoringEnabled: Bool = false,
+        // `POST /activities/questions/{recordID}/answer` (stage 4 Task 7).
+        // Optional for the same reason `healthActivities` above is: a router
+        // built without it serves the route as 503, gated by the same
+        // `activityScoringEnabled` flag.
+        activityAnswers: (any ActivityAnswerStore)? = nil,
         skillPets: (any SkillPetStore)? = nil,
         // `GET /drops` and `POST /drops/{workoutID}/open`. Optional for the
         // same reason every other read/write pair here is: a router built
@@ -427,6 +452,135 @@ public enum WebhookRouter {
             }
         }
 
+        // Same shape as /collection-log (plan 2026-09-27, decision D2): a
+        // read-only projection over the template cache, the immutable trace
+        // and the counting-only Hevy history, gated by the read key. 404 for
+        // an unknown or non-lifting skill, since only `Skill.lifting` has a
+        // lifts page.
+        router.get("/skills/:skill/lifts") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let rawSkill = context.parameters.get("skill"),
+                  let skill = Skill(rawValue: rawSkill),
+                  Skill.lifting.contains(skill)
+            else {
+                return Response(status: .notFound)
+            }
+            guard let liftRecords else {
+                return Response(status: .serviceUnavailable)
+            }
+            do {
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(
+                    try await liftRecords.skillLifts(
+                        skill, historyEnabled: liftHistoryEnabled,
+                        for: currentUser.user(origin: .apiRequest)
+                    )
+                )
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read skill lifts", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        // One lift's session ledger (sh-lift-history), fetched when its page
+        // opens rather than carried in the list above, which would otherwise
+        // hold every set of every lift in the skill. The lift key is a
+        // lower-cased name with spaces ("drag curl"), so it travels as a
+        // query item rather than a path segment.
+        router.get("/skills/:skill/lifts/sessions") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let rawSkill = context.parameters.get("skill"),
+                  let skill = Skill(rawValue: rawSkill),
+                  Skill.lifting.contains(skill)
+            else {
+                return Response(status: .notFound)
+            }
+            guard let key = request.uri.queryParameters["lift"].map(String.init),
+                  !key.isEmpty, key.utf8.count <= 200
+            else {
+                return Response(status: .badRequest)
+            }
+            guard let liftRecords else {
+                return Response(status: .serviceUnavailable)
+            }
+            do {
+                guard let sessions = try await liftRecords.liftSessions(
+                    skill, key: key, historyEnabled: liftHistoryEnabled,
+                    for: currentUser.user(origin: .apiRequest)
+                ) else {
+                    return Response(status: .notFound)
+                }
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(sessions)
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read lift sessions", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        // The OSRS-style count lines for one workout (plan 2026-09-27,
+        // decision D2). Same workout ID validation as `GET /workouts/:workoutID`.
+        router.get("/workouts/:workoutID/counts") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let liftRecords else {
+                return Response(status: .serviceUnavailable)
+            }
+            guard let workoutID = context.parameters.get("workoutID"),
+                  !workoutID.isEmpty,
+                  workoutID.utf8.count <= workoutHistoryConstants.maximumWorkoutIDLength
+            else {
+                return Response(status: .badRequest)
+            }
+            do {
+                guard let counts = try await liftRecords.workoutCounts(
+                    workoutID: workoutID, historyEnabled: liftHistoryEnabled, for: currentUser.user(origin: .apiRequest)
+                ) else {
+                    return Response(status: .notFound)
+                }
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(counts)
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read workout counts", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
         // Same shape as /collection-log: a read-only projection over the
         // template cache and the immutable trace, gated by the read key.
         router.get("/strength-standards") { request, _ -> Response in
@@ -484,6 +638,37 @@ public enum WebhookRouter {
                 )
             } catch {
                 logger.error("Could not read skill pets", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        // Same shape as `/pets`: a read-only projection, gated by the read
+        // key, 503 when the server was composed without the store. An item,
+        // once found, is never un-found, so there is no write side.
+        router.get("/item-log") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let itemLog else {
+                return Response(status: .serviceUnavailable)
+            }
+            do {
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(
+                    try await itemLog.itemLog(for: currentUser.user(origin: .apiRequest))
+                )
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read the item log", metadata: [
                     "error": .string(String(describing: error))
                 ])
                 return Response(status: .serviceUnavailable)
@@ -1983,7 +2168,7 @@ public enum WebhookRouter {
                 case .unknownItem:
                     return apiError(.notFound, code: "item_not_found", message: "No such item.")
                 case .notOwned:
-                    return apiError(.conflict, code: "item_not_owned", message: "That item is not in the bag.")
+                    return apiError(.conflict, code: "item_not_owned", message: "That item is not in your inventory.")
                 case .wrongSlot:
                     return apiError(.badRequest, code: "wrong_slot", message: "That item does not fit this slot.")
                 case .requirementNotMet(let requirement):
@@ -2067,7 +2252,7 @@ public enum WebhookRouter {
                     levelsBySkill: levelsBySkill, at: now(), for: user) {
                 case .applied(let find): return try apiJSONResponse(.ok, find)
                 case .notFound: return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
-                case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your bag.")
+                case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your inventory.")
                 case .requirementNotMet(let requirement):
                     return apiError(.conflict, code: "requirement_not_met", message: "Needs \(requirement.skill.displayName) \(requirement.level).")
                 case .staleSlot:
@@ -2431,6 +2616,108 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func healthActivityUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "Health activities are temporarily unavailable.")
+        }
+
+        // Stage 3 (D6): the phone's Health workout summary. Off unless both
+        // `ACTIVITY_SCORING_ENABLED` and the store are present, entirely
+        // independent of the phone's own `ScoringVersion.current.activity`
+        // gate — the phone stays on `/awards/derived` at v5 regardless.
+        router.post("/activities/health") { request, _ -> Response in
+            guard activityScoringEnabled, let healthActivities, appWriteAPIKey != nil else {
+                return healthActivityUnavailable()
+            }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            let receivedAt = now()
+            do {
+                let data = try await collectHealthActivityBody(request)
+                let submission = try decodeSubsetJSON(
+                    HealthActivitySubmission.self, from: data, allowedKeys: Set(HealthActivities.keys)
+                )
+                let record: ActivityRecord
+                do {
+                    record = try HealthActivities.validate(submission, now: receivedAt)
+                } catch let reason as HealthActivityValidationError {
+                    return apiError(.badRequest, code: "health_activity_invalid",
+                        message: healthActivityInvalidMessage(reason),
+                        reason: healthActivityInvalidReason(reason))
+                }
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await healthActivities.record(submission, record: record, receivedAt: receivedAt, for: user) {
+                case .recorded(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .duplicate(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .conflict:
+                    return apiError(.conflict, code: "health_activity_conflict",
+                        message: "This submission id was already recorded with a different body.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(HealthActivities.maximumBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the Health activity contract.")
+            } catch {
+                logger.error("Could not record a Health activity", metadata: ["error": .string(String(describing: error))])
+                return healthActivityUnavailable()
+            }
+        }
+
+        @Sendable func activityAnswerUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "Activity questions are temporarily unavailable.")
+        }
+
+        // Stage 4 (D4 Task 7): answers "Same activity?" for a doubtful
+        // candidate. Off unless both `ACTIVITY_SCORING_ENABLED` and the store
+        // are present, exactly like `/activities/health` above.
+        router.post("/activities/questions/:recordID/answer") { request, context -> Response in
+            guard activityScoringEnabled, let activityAnswers, appWriteAPIKey != nil else {
+                return activityAnswerUnavailable()
+            }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let recordID = context.parameters.get("recordID"), !recordID.isEmpty else {
+                return apiError(.notFound, code: "activity_question_not_found", message: "No such activity question.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let answerRequest = try decodeExactJSON(ActivityAnswerRequest.self, from: data, keys: ["answer"])
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await activityAnswers.answer(recordID: recordID, answerRequest, answeredAt: now(), for: user) {
+                case .answered(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .duplicate(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .conflict:
+                    return apiError(.conflict, code: "activity_answer_conflict",
+                        message: "This activity question already has a different answer.")
+                case .notFound:
+                    return apiError(.notFound, code: "activity_question_not_found", message: "No such activity question.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request body is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the activity answer contract.")
+            } catch {
+                logger.error("Could not record an activity answer", metadata: ["error": .string(String(describing: error))])
+                return activityAnswerUnavailable()
+            }
+        }
+
         @Sendable func shopUnavailable() -> Response {
             apiError(.serviceUnavailable, code: "service_unavailable",
                 message: "The shop is temporarily unavailable.")
@@ -2671,6 +2958,68 @@ private func collectDerivedAwardBody(
         return Data(buffer.readableBytesView)
     } catch {
         throw StrictJSONError.tooLarge
+    }
+}
+
+private func collectHealthActivityBody(_ request: Request) async throws -> Data {
+    do {
+        let buffer = try await request.body.collect(upTo: HealthActivities.maximumBodyBytes)
+        return Data(buffer.readableBytesView)
+    } catch {
+        throw StrictJSONError.tooLarge
+    }
+}
+
+/// Exact JSON shape, but a *subset* of `allowedKeys` rather than all of
+/// them: `HealthActivitySubmission`'s own encoder always writes all twelve
+/// (`HealthActivities.keys`, explicit `null` for an absent optional), but a
+/// future client that never has a given field — say, `averageWatts` on a
+/// workout type that never carries power — should not need a matching
+/// server release first. An unknown key still refuses.
+private func decodeSubsetJSON<Value: Decodable>(
+    _ type: Value.Type,
+    from data: Data,
+    allowedKeys: Set<String>
+) throws -> Value {
+    try validateJSONShape(data)
+    guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+          Set(object.keys).isSubset(of: allowedKeys) else {
+        throw StrictJSONError.invalid
+    }
+    return try APIJSONCoding.decode(type, from: data)
+}
+
+private func healthActivityInvalidReason(_ error: HealthActivityValidationError) -> String {
+    switch error {
+    case .malformedID: "malformed_id"
+    case .invalidInterval: "invalid_interval"
+    case .occurredInTheFuture: "occurred_in_the_future"
+    case .invalidMeasurement: "invalid_measurement"
+    case .heartRateFigureWithoutHeartRateMethod: "heart_rate_figure_without_heart_rate_method"
+    case .missingHeartRateFigure: "missing_heart_rate_figure"
+    case .unsupportedFormulaVersion: "unsupported_formula_version"
+    case .unsupportedRevision: "unsupported_revision"
+    }
+}
+
+private func healthActivityInvalidMessage(_ error: HealthActivityValidationError) -> String {
+    switch error {
+    case .malformedID:
+        "submissionID must be 'health-' followed by workoutUUID, a lowercase UUID."
+    case .invalidInterval:
+        "startedAt, endedAt and activeSeconds do not describe a valid window."
+    case .occurredInTheFuture:
+        "endedAt is too far in the future."
+    case .invalidMeasurement:
+        "A measurement was negative or unreadable."
+    case .heartRateFigureWithoutHeartRateMethod:
+        "heartRateBaseXP was supplied for a method other than heartRateFallback."
+    case .missingHeartRateFigure:
+        "method was heartRateFallback but heartRateBaseXP was missing."
+    case .unsupportedFormulaVersion:
+        "formulaVersion does not name a scoring version with activity rules."
+    case .unsupportedRevision:
+        "sourceRevision must be 1 or greater."
     }
 }
 

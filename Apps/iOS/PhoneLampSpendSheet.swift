@@ -1,14 +1,6 @@
 import IronroadCore
 import SwiftUI
 
-/// Lamp spends whose answer never arrived, kept for the life of the app
-/// rather than the sheet, so closing and reopening the sheet and retrying
-/// resends the same request id instead of rubbing more lamps.
-@MainActor
-final class PhoneLampSpendBook: ObservableObject {
-    @Published var pending = LampSpendPendingRequests()
-}
-
 /// Rubbing lamps (`it-lamps`): choose how many of the stack, choose a skill
 /// from the fixed grid order with what the lamps would pay it, confirm once.
 /// The lamps are rubbed one at a time on the server, so the preview and the
@@ -25,9 +17,6 @@ struct PhoneLampSpendSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var quantity = 1
     @State private var confirming: LampSpendPresentation.SkillOption?
-    @State private var isSpending = false
-    @State private var result: String?
-    @State private var errorMessage: String?
     /// Previews wait for a skills read started after this: the sheet opening,
     /// then each spend.
     @State private var levelsNeededSince = Date()
@@ -50,28 +39,23 @@ struct PhoneLampSpendSheet: View {
                 Section {
                     HStack(spacing: 16) {
                         PhoneBagItemArt(stack: ItemStack(itemID: grade.itemID, quantity: held)).frame(width: 56, height: 56)
-                        Text("\(held.formatted()) in the bag").font(.headline)
+                        Text("\(held.formatted()) in your inventory").font(.headline)
                     }
                     if let range {
                         Stepper(value: $quantity, in: range) {
                             Text("\(LampSpendPresentation.lampsLabel): \(quantity)").monospacedDigit()
                         }
-                        .disabled(isSpending)
+                        .disabled(book.isSpending || book.needsRecovery)
                         .accessibilityIdentifier("phone.lamp.quantity")
                     }
                 }
-                if let result {
-                    Section { Text(result).font(.headline).accessibilityIdentifier("phone.lamp.result") }
-                }
-                if let errorMessage {
-                    Section { Text(errorMessage).accessibilityIdentifier("phone.lamp.error") }
-                }
-                if range != nil {
+                Section { PhoneLampRecoveryPanel(book: book, onRecovered: refreshAfterSpend) }
+                if range != nil && book.canStartNewSpend {
                     if levelsAreLive {
                         Section(LampSpendPresentation.pickSkill) {
                             ForEach(options) { option in
                                 Button { confirming = option } label: { row(option) }
-                                    .disabled(!option.isAvailable || isSpending)
+                                    .disabled(!option.isAvailable || book.isSpending)
                                     .accessibilityIdentifier("phone.lamp.skill.\(option.skill.rawValue)")
                             }
                         }
@@ -97,7 +81,7 @@ struct PhoneLampSpendSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.frame(minWidth: 44, minHeight: 44)
                 }
-                if isSpending {
+                if book.isSpending {
                     ToolbarItem(placement: .principal) { ProgressView(LampSpendPresentation.working) }
                 }
             }
@@ -118,6 +102,7 @@ struct PhoneLampSpendSheet: View {
                 if let range = LampSpendPresentation.quantityRange(held: value) { quantity = min(quantity, range.upperBound) }
             }
             .task {
+                book.reload()
                 levelsNeededSince = Date()
                 await skills.refresh()
             }
@@ -140,36 +125,49 @@ struct PhoneLampSpendSheet: View {
     }
 
     private func spend(on skill: Skill) async {
-        guard !isSpending else { return }
-        guard let read = settings.configuration, let write = settings.writeConfiguration, write.url == read.url else {
-            errorMessage = LampSpendPresentation.failureWriteKey
-            return
-        }
-        let request = book.pending.request(grade: grade, skill: skill, quantity: quantity)
-        isSpending = true
-        defer { isSpending = false }
-        do {
-            let response = try await SkillsAPIClient(baseURL: read.url, readKey: read.key, appWriteKey: write.key)
-                .spendLamps(request)
-            book.pending.settle(request)
-            result = LampSpendPresentation.resultMessage(response)
-            errorMessage = nil
-        } catch SkillsAPIError.conflict, SkillsAPIError.invalidRequest {
-            book.pending.settle(request)
-            errorMessage = LampSpendPresentation.failureNotApplied
-        } catch SkillsAPIError.writeNotConfigured, SkillsAPIError.unauthorised {
-            book.pending.settle(request)
-            errorMessage = LampSpendPresentation.failureWriteKey
-        } catch SkillsAPIError.transport {
-            // No answer: the spend may have landed. The request stays pending
-            // so a retry replays it rather than rubbing again.
-            errorMessage = LampSpendPresentation.failureUnreachable
-        } catch {
-            errorMessage = LampSpendPresentation.failureOther
-        }
-        // Whatever happened, show the bag and levels as the server now has
-        // them, and wait for that read before previewing again.
+        await book.spend(grade: grade, skill: skill, quantity: quantity)
+        await refreshAfterSpend()
+    }
+
+    private func refreshAfterSpend() async {
         levelsNeededSince = Date()
         await onSpent()
+    }
+}
+
+/// Shared by the normal lamp sheet and Inventory's stock-independent recovery
+/// sheet. Checking a saved result never creates or edits its request.
+struct PhoneLampRecoveryPanel: View {
+    @ObservedObject var book: PhoneLampSpendBook
+    let onRecovered: @MainActor () async -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let request = book.pendingRequest, let grade = LampGrade(itemID: ItemID(rawValue: request.itemID)) {
+                Text("Unfinished lamp spend").font(.headline)
+                Text("\(request.quantity) × \(LampSpendPresentation.lampName(grade)) · \(request.skill.displayName)")
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Check the earlier result, even if no lamps remain in your inventory.")
+                    .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                Button("Check result") {
+                    Task { await book.retry(); await onRecovered() }
+                }.frame(minHeight: 44).disabled(book.isSpending || book.isStorageBlocked)
+                    .accessibilityIdentifier("phone.lamp.recovery.retry")
+            }
+            if let message = book.resultMessage {
+                Text(message).font(.headline).accessibilityIdentifier("phone.lamp.result")
+            }
+            if let message = book.errorMessage {
+                Text(message).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("phone.lamp.error")
+            }
+            if book.isStorageBlocked {
+                Button("Try loading recovery") { book.reload() }
+                    .frame(minHeight: 44).accessibilityIdentifier("phone.lamp.recovery.reload")
+            }
+            if book.isSpending { ProgressView("Checking lamp result…") }
+        }
+        .foregroundStyle(IronroadStyle.cream)
+        .accessibilityIdentifier("phone.lamp.recovery")
     }
 }

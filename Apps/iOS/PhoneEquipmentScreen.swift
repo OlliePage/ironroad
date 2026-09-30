@@ -532,7 +532,7 @@ private struct PhoneWornSlotCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(item != nil ? .isButton : [])
-        .accessibilityHint(item != nil ? "Unequips it and returns it to your bag" : "")
+        .accessibilityHint(item != nil ? "Unequips it and returns it to your inventory" : "")
         .accessibilityAction {
             guard item != nil, !isUpdating, let onUnequip else { return }
             onUnequip()
@@ -882,7 +882,7 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
         NavigationStack {
             let settings = ConnectionSettings.preview()
             PhoneInventoryScreen(viewModel: .preview(equipped: false), skills: .preview(), settings: settings,
-                                 lampSpends: PhoneLampSpendBook(), clueScrolls: PhoneClueScrollStore(settings: settings))
+                                 lampSpends: PhoneLampSpendBook(settings: settings), clueScrolls: PhoneClueScrollStore(settings: settings))
         }
     }
 #endif

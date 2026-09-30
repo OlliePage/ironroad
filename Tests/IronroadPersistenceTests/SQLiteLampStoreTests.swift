@@ -176,6 +176,31 @@ struct SQLiteLampStoreTests {
         #expect(try await count(database, "SELECT COUNT(*) FROM lamp_spend") == 1)
     }
 
+    @Test("Restart replay after the final lamp was consumed returns the original award without spending again")
+    func zeroStockRestartReplay() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedBag(database, itemID: "lamp_standard", quantity: 1)
+        let intent = request(quantity: 1)
+        guard case .recorded(let first) = try await SQLiteLampStore(database: database)
+            .spend(intent, at: Self.now, for: .owner) else {
+            Issue.record("The first spend should commit")
+            return
+        }
+        #expect(try await held(database, itemID: "lamp_standard") == 0)
+        let beforeRetry = try await totals(database)
+        // Recreate the service as after a restart; discard the first reply.
+        guard case .duplicate(let replay) = try await SQLiteLampStore(database: database)
+            .spend(intent, at: Self.now.addingTimeInterval(60), for: .owner) else {
+            Issue.record("The last lamp's original intent must remain replayable")
+            return
+        }
+        #expect(replay.requestID == first.requestID && replay.xpByLamp == first.xpByLamp)
+        #expect(try await held(database, itemID: "lamp_standard") == 0)
+        #expect(try await totals(database) == beforeRetry)
+        #expect(try await count(database, "SELECT COUNT(*) FROM lamp_spend") == 1)
+        #expect(try await count(database, "SELECT COUNT(*) FROM xp_award WHERE workout_id LIKE 'lamp_%'") == 1)
+    }
+
     @Test("The same request id with a different body is a conflict and writes nothing", arguments: [
         (skill: Skill.chest, quantity: 1, itemID: "lamp_standard"),
         (skill: Skill.back, quantity: 2, itemID: "lamp_standard"),

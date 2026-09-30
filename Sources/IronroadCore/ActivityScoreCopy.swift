@@ -23,6 +23,10 @@ public enum ActivityScoreCopy: String, Sendable, Equatable, CaseIterable {
     /// too fast to be a real reading, so the record is refused rather than
     /// scored at the speed factor's cap.
     case implausiblePace
+    /// Stage 3, Task 1: an attested heart-rate figure outside the band it
+    /// could plausibly have come from — a buggy or hostile client, never a
+    /// real session — is refused rather than paid or recomputed.
+    case heartRateUnscoreable
 
     public var message: String {
         switch self {
@@ -50,6 +54,8 @@ public enum ActivityScoreCopy: String, Sendable, Equatable, CaseIterable {
             "The active time was longer than the whole activity, so this activity was not scored."
         case .implausiblePace:
             "The recorded pace is faster than this activity allows, so this was not scored."
+        case .heartRateUnscoreable:
+            "The attested heart-rate figure is outside what this activity could plausibly earn, so it was not scored."
         }
     }
 }

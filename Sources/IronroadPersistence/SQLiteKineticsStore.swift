@@ -46,7 +46,21 @@ func readKineticsReceipt(workoutID: String, in db: Database, for user: UserID) t
 }
 
 /// Same stored, finalized XP as the outcome: progression + muscle memory, then Energy.
+///
+/// Addendum Task A3: an activity's own id never has a
+/// `recovery_energy_xp_outcome` row of its own — that table is keyed by real
+/// Hevy workout ids. A Hevy-founded activity's Energy status and multiplier
+/// are read from the workout its `energy_workout_id` names instead; a
+/// Health-founded activity (that column NULL) matches nothing there, and the
+/// multiplier below correctly defaults to the neutral 1.
 func kineticsEligibleXP(workoutID: String, in db: Database, for user: UserID) throws -> Double {
+    var energyLookupID = workoutID
+    if ActivityAwards.isActivityAwardID(workoutID),
+       let activityRow = try Row.fetchOne(db, sql: "SELECT energy_workout_id FROM activity WHERE user_id = ? AND activity_id = ?",
+                                          arguments: [user.rawValue, workoutID]),
+       let energyWorkoutID = activityRow["energy_workout_id"] as String? {
+        energyLookupID = energyWorkoutID
+    }
     let row = try Row.fetchOne(db, sql: """
         SELECT
           COALESCE((SELECT SUM(xp) FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned'), 0) +
@@ -55,7 +69,7 @@ func kineticsEligibleXP(workoutID: String, in db: Database, for user: UserID) th
           (SELECT multiplier_numerator * 1.0 / multiplier_denominator FROM recovery_energy_xp_outcome
             WHERE user_id = ? AND workout_id = ?) AS multiplier
         """, arguments: [user.rawValue, workoutID, user.rawValue, workoutID,
-                           user.rawValue, workoutID, user.rawValue, workoutID])!
+                           user.rawValue, energyLookupID, user.rawValue, energyLookupID])!
     let status: String? = row["status"]
     guard status != "pending" else { return 0 }
     return (row["xp"] as Double) * ((row["multiplier"] as Double?) ?? 1)
@@ -63,9 +77,12 @@ func kineticsEligibleXP(workoutID: String, in db: Database, for user: UserID) th
 
 /// Replays may correct eligible earnings, but never create eligibility or rewrite the original celebration.
 /// No Kinetics spending is enabled in this release; future spending must use a debit ledger.
+/// An activity's forge was priced once, at settlement, and stands (D5): a
+/// later revision moves XP but never reconciles Kinetics already forged.
 func reconcileKinetics(in db: Database, for user: UserID) throws {
-    let ids = try String.fetchAll(db, sql: "SELECT workout_id FROM kinetics_forge WHERE user_id = ?",
-                                 arguments: [user.rawValue])
+    let ids = try String.fetchAll(db, sql: """
+        SELECT workout_id FROM kinetics_forge WHERE user_id = ? AND workout_id NOT LIKE '\(ActivityAwards.idPrefix)%'
+        """, arguments: [user.rawValue])
     for id in ids {
         let units = try Kinetics.units(forXP: kineticsEligibleXP(workoutID: id, in: db, for: user))
         try db.execute(sql: "UPDATE kinetics_forge SET current_units = ? WHERE user_id = ? AND workout_id = ?",

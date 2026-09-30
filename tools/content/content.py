@@ -29,6 +29,7 @@ import ssl
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -161,6 +162,24 @@ def ask_address(default: str) -> str:
     return value or default
 
 
+def address_scheme_problem(address: str) -> str | None:
+    """None when the address is acceptable; otherwise the reason it is
+    refused. Only `https://` is accepted, except `http://` to localhost or
+    127.0.0.1 for the QA rig (PR #125 review, finding 15): any other
+    `http://` address would send CONTENT_PUBLISH_API_KEY in the clear
+    before a server-side redirect ever ran, and a typo (dropping the "s")
+    is an easy way to end up there."""
+    parsed = urllib.parse.urlparse(address)
+    if parsed.scheme == "https":
+        return None
+    if parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1", "::1"):
+        return None
+    return (
+        f"Refusing to publish to {address!r}: only an https:// address is accepted "
+        "(http is allowed only to localhost, for the QA rig)."
+    )
+
+
 def ssl_context_for(is_live: bool) -> ssl.SSLContext | None:
     """The live server has a normal publicly trusted certificate (Fly
     terminates TLS with one), so the system default trust store is enough.
@@ -274,6 +293,10 @@ def cmd_publish() -> int:
     choice = ask_server_choice()
     is_live = choice == "2"
     address = ask_address(LIVE_SERVER_DEFAULT if is_live else TEST_SERVER_DEFAULT)
+    scheme_problem = address_scheme_problem(address)
+    if scheme_problem:
+        print(scheme_problem, file=sys.stderr)
+        return 1
 
     context = ssl_context_for(is_live)
     if context is None:

@@ -40,6 +40,41 @@ public enum DiaryCopy {
         "You have completed \(count) diary tasks."
     }
 
+    // MARK: - Push notification copy (nt-diary-notices)
+
+    /// "Barbell Diary: Medium complete" — the lock-screen title for a tier
+    /// completion push.
+    public static func pushTierTitle(_ definition: DiaryDefinition, _ tier: DiaryTier) -> String {
+        "\(title(definition)): \(tierName(tier)) complete"
+    }
+
+    /// "Barbell Diary complete" — the lock-screen title for a whole-diary
+    /// completion push.
+    public static func pushDiaryCompleteTitle(_ definition: DiaryDefinition) -> String {
+        "\(title(definition)) complete"
+    }
+
+    /// "Congratulations! You have completed all of the medium tasks in the
+    /// Barbell Diary. Your Standard Lamp is ready to claim." Elite names
+    /// both the lamp and the cosmetic: "Your Radiant Lamp and Barbell Cape
+    /// are ready to claim."
+    public static func pushTierBody(_ definition: DiaryDefinition, _ tier: DiaryTier, rewardNames: [String]) -> String {
+        "\(tierNotice(definition, tier)) \(rewardClaimSentence(rewardNames))"
+    }
+
+    /// "You have completed every task in the Barbell Diary. Your rewards
+    /// are ready to claim."
+    public static func pushDiaryCompleteBody(_ definition: DiaryDefinition) -> String {
+        "You have completed every task in the \(title(definition)). Your rewards are ready to claim."
+    }
+
+    private static func rewardClaimSentence(_ names: [String]) -> String {
+        guard !names.isEmpty else { return "Your reward is ready to claim." }
+        guard names.count > 1 else { return "Your \(names[0]) is ready to claim." }
+        let joined = names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
+        return "Your \(joined) are ready to claim."
+    }
+
     /// Up to three task messages as they are; more collapse into one line.
     /// Tier messages always stay, since finishing a tier is the moment.
     public static func noticeLines(_ notices: [DiaryNoticePayload]) -> [String] {
@@ -63,7 +98,61 @@ public enum DiaryCopy {
     public static let doneLabel = "Done"
     public static let notYetLabel = "Not yet"
 
+    // MARK: - Swipe to untick (spec §4)
+
+    public static let untick = "Untick"
+    public static let restore = "Restore"
+    public static let struckHint = "This won't count for this task. Swipe back to restore."
+    public static let swipeOfflineMessage = "Couldn't reach the server. Try again when you're connected."
+    /// Shown when a strike/restore is refused because the task's evidence
+    /// has already moved on the server since the phone's last read (another
+    /// device acted on it, or a claim changed its tier) — review finding 7:
+    /// distinct from `swipeOfflineMessage`, since the server did answer, and
+    /// followed by a refresh so the row shows the real state, not the guess.
+    public static let taskChangedMessage = "This task has changed since your last refresh. Refreshing…"
+
+    /// The small "struck out" note on a task whose evidence has been
+    /// ignored: names what was ignored, then the standing hint.
+    public static func struckNote(evidenceLine: String) -> String {
+        "Ignored: \(evidenceLine). \(struckHint)"
+    }
+
     public static func taskCount(completed: Int, of total: Int) -> String { "\(completed) of \(total) tasks" }
+
+    // MARK: - OSRS-style progress bars (it-diaries-polish)
+
+    /// "Counted: Bench Press (Barbell), Deadlift (Barbell)": the distinct
+    /// things a counting task already has, in record-tier words — the same
+    /// wording `evidence` uses.
+    public static func countedLine(_ names: [String]) -> String {
+        "Counted: \(names.joined(separator: ", "))"
+    }
+
+    /// The overflow note `DiaryBook.cappedCounted` appends once a counted
+    /// list passes its cap: "and 3 more".
+    public static func andMoreNote(_ count: Int) -> String { "and \(count) more" }
+
+    /// The heading above a lift's "Counts towards" list on its record page.
+    public static let countsTowardsHeading = "Counts towards"
+
+    /// VoiceOver label for the Log tab's Lifts-list scroll glyph
+    /// (`PhoneLiftRowContent`'s `diaryMark`).
+    public static let diaryMarkAccessibilityLabel = "Counts towards a diary task"
+
+    /// One tier's clause in a diary row's VoiceOver sentence: "Easy
+    /// complete", "Medium 3 of 5" or "Hard not started".
+    public static func tierPhrase(_ tier: DiaryTier, isComplete: Bool, completed: Int, total: Int) -> String {
+        if isComplete { return "\(tierName(tier)) complete" }
+        guard completed > 0 else { return "\(tierName(tier)) not started" }
+        return "\(tierName(tier)) \(completed) of \(total)"
+    }
+
+    /// "Barbell, 12 of 21 tasks; Easy complete, Medium 3 of 5, Hard 3 of 6,
+    /// Elite not started": the Achievements list row's whole VoiceOver
+    /// sentence, one clause per tier in `DiaryTier` order.
+    public static func diaryRowAccessibilityLabel(name: String, completed: Int, total: Int, tierPhrases: [String]) -> String {
+        "\(name), \(taskCount(completed: completed, of: total)); \(tierPhrases.joined(separator: ", "))"
+    }
 
     // MARK: - Registration
 
@@ -74,14 +163,18 @@ public enum DiaryCopy {
             strings += [definition.name, title(definition), definition.motto]
             for tier in DiaryTier.allCases {
                 strings += [taskNotice(definition, tier), tierNotice(definition, tier)]
-                strings += DiaryCatalogue.builtIn.rewards(diary: definition.id, tier: tier)
+                let rewardNames = DiaryCatalogue.builtIn.rewards(diary: definition.id, tier: tier)
                     .compactMap { ItemCatalog.item($0.itemID)?.name }
+                strings += rewardNames
+                strings += [pushTierTitle(definition, tier), pushTierBody(definition, tier, rewardNames: rewardNames)]
             }
+            strings += [pushDiaryCompleteTitle(definition), pushDiaryCompleteBody(definition)]
         }
         strings += DiaryTier.allCases.map(tierName)
         strings += [collapsedNotice(count: 12), screenTitle, boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
-                    taskCount(completed: 13, of: 21)]
+                    taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage,
+                    taskChangedMessage, countsTowardsHeading, diaryMarkAccessibilityLabel]
         return strings
     }
 
@@ -102,6 +195,7 @@ public enum DiaryCopy {
             endedAt: Date(timeIntervalSince1970: 2_700), durationSeconds: 2_700, distanceMetres: nil, ascentMetres: nil)
         strings += [
             DiaryJudge.summary(of: bench), DiaryJudge.summary(of: run), DiaryJudge.summary(of: yoga),
+            struckNote(evidenceLine: "3 Sep 2026 · \(DiaryJudge.summary(of: bench))"),
             "Pull Up, 12 repetitions", "Handstand Hold, 31 seconds", "10 different lifts",
             "5,250 kg in one sitting", "250,400 kg in all", "1,000 repetitions in all",
             "Squat 1.62 + bench press 1.21 + deadlift 2.2 = 5.03 × body mass",
@@ -114,7 +208,19 @@ public enum DiaryCopy {
             "best 3,450 of 5,000 kg in one sitting", "12,340 of 250,000 kg", "620 of 1,000 repetitions",
             "2 of 3 logged", "best 4.94 km of 5 km", "best 25:30 of 25:00", "longest 3.2 km of 5 km",
             "best 45 of 60 minutes", "best 320 m of 1,345 m", "30 km of 100 km", "2.5 of 10 hours",
-            "620 m of 978 m", "best 2,100 m of 3,064 m inside 24 hours", "best 2 of 3 weeks in a row"
+            "620 m of 978 m", "best 2,100 m of 3,064 m inside 24 hours", "best 2 of 3 weeks in a row",
+            countedLine(["Bench Press", "Deadlift", "Bent Over Row"]),
+            countedLine(["Swim", "Row"]),
+            andMoreNote(3),
+            tierPhrase(.easy, isComplete: true, completed: 5, total: 5),
+            tierPhrase(.medium, isComplete: false, completed: 3, total: 5),
+            tierPhrase(.hard, isComplete: false, completed: 0, total: 6),
+            diaryRowAccessibilityLabel(name: "Barbell", completed: 12, total: 21, tierPhrases: [
+                tierPhrase(.easy, isComplete: true, completed: 5, total: 5),
+                tierPhrase(.medium, isComplete: false, completed: 3, total: 5),
+                tierPhrase(.hard, isComplete: false, completed: 3, total: 6),
+                tierPhrase(.elite, isComplete: false, completed: 0, total: 5)
+            ])
         ]
         return strings
     }

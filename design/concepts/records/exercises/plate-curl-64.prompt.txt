@@ -1,0 +1,7 @@
+Prompt: Deterministic 64x64 transparent reduction using tools/art/clean_exercise_picture.py; no new generation.
+Source: plate-curl.png
+Source SHA-256: 61ea2d8437d9c3df4f71c3793d4c8ebd2626cf04b3612dae2cc2b39f0255cafa
+prompt: A man doing a standing plate curl at peak contraction: both hands grasp opposite sides of a single vertical round iron-grey weight plate, elbows tucked near ribs and bent tightly, plate held just below chest height. Hands grip plate rim at about 3 and 9 oclock. Three-quarter side view. No barbell, bench or cable. Red: biceps on the front of working upper arms only. Match reference exactly in style and character: same man with short brown hair, warm tan skin, bare torso, dark grey shorts, black trainers with white soles; chunky retro pixel art, visible square pixels, dark brown 1-2 pixel outline, three-to-four-tone shading, iron-grey equipment. Centered filling most of square canvas, pure black background, no text, border, floor or arrows. Highlight ONLY front upper-arm biceps in saturated red; chest, back, shoulders, forearms, abdomen and legs natural tan with NO RED. Keep shorts entirely dark grey, never red. Equipment must not pass through body. Reference supplies ONLY man and rendering, NEVER its pose, chest highlighting or equipment unless specifically requested.
+image 1: design/concepts/records/exercises/bench-press-barbell.png
+tool: Codex desktop built-in image_gen.imagegen (model/version not exposed), 2026-09-27
+purpose: exercise picture for lift plate-curl (batch 20); candidate pending owner approval

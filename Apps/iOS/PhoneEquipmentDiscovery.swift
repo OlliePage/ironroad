@@ -123,7 +123,7 @@ struct PhoneEquipmentDiscoveryScreen: View {
                             .accessibilityIdentifier("equipment.discovery.equip")
                     }
                     if find.seenAt == nil {
-                        Button("Keep in bag") { Task { await store.choose(.keep) } }
+                        Button("Keep in inventory") { Task { await store.choose(.keep) } }
                             .disabled(store.isActing)
                             .buttonStyle(.bordered)
                             .tint(IronroadStyle.figure)
@@ -181,6 +181,7 @@ struct PhoneEquipmentDiscoveryDestination: View {
 
 struct PhoneDiscoveryNoticeModifier: ViewModifier {
     @ObservedObject var settings: ConnectionSettings
+    var dismissRevision: Int = 0
     @ObservedObject private var selection = EquipmentDiscoveryNotificationSelection.shared
     @State private var presents = false
     @State private var findID: String?
@@ -191,6 +192,7 @@ struct PhoneDiscoveryNoticeModifier: ViewModifier {
                 PhoneEquipmentDiscoveryDestination(settings: settings, initialID: findID)
             }
             .onChange(of: selection.findID) { _, id in present(id) }
+            .onChange(of: dismissRevision) { _, _ in presents = false }
             .task { present(selection.findID) }
             .onChange(of: settings.configurationVersion) { _, _ in
                 presents = false

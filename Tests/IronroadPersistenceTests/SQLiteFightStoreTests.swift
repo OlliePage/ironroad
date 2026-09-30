@@ -522,8 +522,9 @@ struct SQLiteFightStoreTests {
     @Test("A fled fight writes no drop and no pile row, and leaves the bag untouched")
     func fled() async throws {
         let store = try Self.makeStore()
-        // A moor bandit's escape threshold is far below a level-99 escape
-        // stat, so the first `.run` at most seeds succeeds immediately.
+        // Opens under the default rules (v4): a moor bandit's pursuit rating,
+        // 20, is far below a level-99 character's endurance, so the chance
+        // caps at 90% and the first `.run` at most seeds succeeds immediately.
         var seed: UInt64 = 1
         var fled: (ticket: FightTicket, plays: [FightPlay], log: FightLog)?
         while fled == nil && seed < 500 {

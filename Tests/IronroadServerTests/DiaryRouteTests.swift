@@ -2,6 +2,7 @@ import Foundation
 import Hummingbird
 import HummingbirdTesting
 import IronroadCore
+import IronroadPersistence
 import Testing
 
 @testable import IronroadServer
@@ -94,6 +95,39 @@ struct DiaryRouteTests {
             try await client.execute(
                 uri: "/diaries/barbell/easy/claim", method: .post,
                 headers: [.authorization: Self.writeKey, .contentType: "application/json"]
+            ) { response in
+                #expect(response.status == .serviceUnavailable)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diaries_unavailable")
+            }
+        }
+    }
+
+    /// Review of PR #125, finding 14: the test above proves only that the
+    /// router's own error mapping is correct for a stub told to fail — it
+    /// would still pass if the entrypoint dropped `diariesEnabled:` (it is
+    /// passed in two places) and every real server route answered as if the
+    /// flag were on. This one builds the real chain — `IronroadDatabase` →
+    /// `SQLiteStoreSet` (its `diariesEnabled` left at its default `false`,
+    /// deliberately never passed here) → `SQLiteDiaryStore` → the router —
+    /// and checks the same 503, so a dropped wiring argument fails here too.
+    @Test("The real store composition, with diaries left at its default off, answers 503 diaries_unavailable")
+    func realCompositionWithDiariesOffAnswersUnavailable() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let storeSet = SQLiteStoreSet(
+            database: database, user: .owner, energyXPDeadlinePolicy: .default,
+            projectionBodyMassResolver: { _, _, _ in nil }, refreshExerciseTemplates: { [] }
+        )
+        try await application(store: storeSet.diaries).test(.router) { client in
+            try await client.execute(uri: "/diaries", method: .get, headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .serviceUnavailable)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diaries_unavailable")
+            }
+            try await client.execute(
+                uri: "/diaries/outings", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: Self.validOutingsBody)
             ) { response in
                 #expect(response.status == .serviceUnavailable)
                 let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)

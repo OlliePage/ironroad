@@ -10,7 +10,12 @@ struct PhoneAdventureLogScreen: View {
     let xpFinalizationRevision: Int
     let unseenOutcomeCount: Int
     let openOutcomeInbox: () -> Void
+    /// Nil when the caller has no diaries store to share (every existing
+    /// call site) — the Lifts list then simply marks nothing
+    /// (it-diaries-polish task 3).
+    var diaries: PhoneDiaryStore?
     @StateObject private var viewModel: PhoneAdventureLogViewModel
+    @StateObject private var logLiftsViewModel: PhoneLogLiftsViewModel
     private let managesLifecycle: Bool
     private let outcomeInbox: PhoneOutcomeInbox?
     private let refreshAction: @MainActor () async -> Void
@@ -19,6 +24,8 @@ struct PhoneAdventureLogScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var isMounted = false
     @State private var managedRefreshTask: Task<Void, Never>?
+    @State private var logTab: PhoneLogTab = .workouts
+    @State private var selectedLift: LiftRecordPayload?
 
     init(
         settings: ConnectionSettings,
@@ -26,12 +33,13 @@ struct PhoneAdventureLogScreen: View {
         unseenOutcomeCount: Int,
         openOutcomeInbox: @escaping () -> Void,
         permitsRefresh: @escaping @MainActor () -> Bool = { true },
-        outcomeInbox: PhoneOutcomeInbox? = nil
+        outcomeInbox: PhoneOutcomeInbox? = nil,
+        diaries: PhoneDiaryStore? = nil
     ) {
         self.init(settings: settings, xpFinalizationRevision: xpFinalizationRevision,
                   unseenOutcomeCount: unseenOutcomeCount, openOutcomeInbox: openOutcomeInbox,
                   viewModel: PhoneAdventureLogViewModel(settings: settings, permitsRefresh: permitsRefresh),
-                  managesLifecycle: true, outcomeInbox: outcomeInbox)
+                  managesLifecycle: true, outcomeInbox: outcomeInbox, diaries: diaries)
     }
 
     init(
@@ -44,7 +52,8 @@ struct PhoneAdventureLogScreen: View {
         refresh: (@MainActor () async -> Void)? = nil,
         removed: (@MainActor () async -> Void)? = nil,
         dropOpened: (@MainActor () async -> Void)? = nil,
-        outcomeInbox: PhoneOutcomeInbox? = nil
+        outcomeInbox: PhoneOutcomeInbox? = nil,
+        diaries: PhoneDiaryStore? = nil
     ) {
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
@@ -52,10 +61,12 @@ struct PhoneAdventureLogScreen: View {
         self.openOutcomeInbox = openOutcomeInbox
         self.managesLifecycle = managesLifecycle
         self.outcomeInbox = outcomeInbox
+        self.diaries = diaries
         self.refreshAction = refresh ?? { await viewModel.refresh() }
         self.removalDidComplete = removed ?? refresh ?? { await viewModel.refresh() }
         self.dropDidOpen = dropOpened ?? {}
         _viewModel = StateObject(wrappedValue: viewModel)
+        _logLiftsViewModel = StateObject(wrappedValue: PhoneLogLiftsViewModel(settings: settings))
     }
 
     var body: some View {
@@ -64,15 +75,34 @@ struct PhoneAdventureLogScreen: View {
                 PhoneDestinationBackground()
 
                 List {
-                    content
+                    logTabSwitch
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                        .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 8, trailing: 2))
+
+                    switch logTab {
+                    case .workouts:
+                        content
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                    case .lifts:
+                        PhoneLogLiftsSection(model: logLiftsViewModel,
+                                             openLift: { selectedLift = $0 }, diaries: diaries)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                    }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
-                .refreshable { await beginRefresh()?.value }
+                .refreshable {
+                    await beginRefresh()?.value
+                    if logLiftsViewModel.hasLoadedOnce {
+                        await logLiftsViewModel.refresh()
+                    }
+                }
                 // Kept off the outer view: a second `.alert` beside the
                 // removal alert on the same view would silence one of them.
                 .alert("Drop not opened", isPresented: Binding(
@@ -83,6 +113,16 @@ struct PhoneAdventureLogScreen: View {
             }
             .tint(IronroadStyle.figure)
             .containerBackground(.clear, for: .navigation)
+            // One destination, outside the lazy List and its lift-row buttons.
+            .navigationDestination(isPresented: Binding(
+                get: { selectedLift != nil },
+                set: { if !$0 { selectedLift = nil } }
+            )) {
+                if let selectedLift {
+                    PhoneLiftRecordScreen(record: selectedLift, skill: selectedLift.skill, diaries: diaries)
+                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                }
+            }
         }
         .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
@@ -104,8 +144,12 @@ struct PhoneAdventureLogScreen: View {
             stopManagedRefresh()
         }
         .onChange(of: settings.configurationVersion) { _, _ in
+            selectedLift = nil
             guard managesLifecycle else { return }
             _ = beginRefresh()
+            if logLiftsViewModel.hasLoadedOnce {
+                Task { await logLiftsViewModel.refresh() }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             guard managesLifecycle, isMounted else { return }
@@ -126,6 +170,30 @@ struct PhoneAdventureLogScreen: View {
                 Button("OK", role: .cancel) { viewModel.removalErrorMessage = nil }
             } message: { Text(viewModel.removalErrorMessage ?? "") }
         .accessibilityIdentifier("phone.adventure-log.screen")
+    }
+
+    /// Workouts | Lifts, styled like `PhoneSkillLiftsSection`'s own filter
+    /// bar. Workouts stays the default so nothing about the existing timeline
+    /// changes for a player who never opens Lifts.
+    private var logTabSwitch: some View {
+        StoneTwoWaySwitch(
+            tabs: PhoneLogTab.allCases, selection: $logTab,
+            label: logTabLabel, identifier: { "phone.adventure-log.tab.\(logTabIdentifier($0))" }
+        )
+    }
+
+    private func logTabLabel(_ tab: PhoneLogTab) -> String {
+        switch tab {
+        case .workouts: "WORKOUTS"
+        case .lifts: "LIFTS"
+        }
+    }
+
+    private func logTabIdentifier(_ tab: PhoneLogTab) -> String {
+        switch tab {
+        case .workouts: "workouts"
+        case .lifts: "lifts"
+        }
     }
 
     @ViewBuilder
@@ -485,6 +553,8 @@ struct PhoneWorkoutDetailScreen: View {
                         : "No skill XP was awarded for this workout."),
                 seed: 3_402
             )
+
+            PhoneLiftCountsPanel(workoutID: summary.id, settings: settings)
 
             // The server marks every Health award detailsAvailable = false,
             // so it must be recognised before the legacy summary panel, or it
@@ -1634,7 +1704,7 @@ private struct PhoneWorkoutDropButton: View {
         .buttonStyle(.plain)
         .disabled(isOpening)
         .accessibilityLabel(isOpening ? "Opening session drop" : "Unopened session drop")
-        .accessibilityHint("Opens this workout's drop and adds it to your bag")
+        .accessibilityHint("Opens this workout's drop and adds it to your inventory")
         .accessibilityIdentifier("phone.workout.drop.\(workoutID)")
     }
 }
@@ -1697,8 +1767,8 @@ struct PhoneWorkoutDropResultSheet: View {
                         }
 
                         Text(opened.alreadyOpened
-                             ? "Already opened. These items are in your bag."
-                             : "Added to your bag.")
+                             ? "Already opened. These items are in your inventory."
+                             : "Added to your inventory.")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(IronroadStyle.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)

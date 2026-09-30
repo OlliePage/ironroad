@@ -47,14 +47,25 @@ public struct SQLiteDiaryStore: DiaryStore {
     private let source: DiaryCatalogueSource
     private let enabled: Bool
     private let rules: DiaryRules
+    /// `DIARY_PUSH_ENABLED` (`nt-diary-notices`), default off so the push
+    /// ships dark and is switched on at release. Independent of `enabled`
+    /// (`DIARIES_ENABLED`): materialisation only ever runs while diaries are
+    /// enabled at all, but a push additionally needs this flag *and*
+    /// `deliveryCreationEnabled` (the server-wide APNs master switch every
+    /// other notification kind already gates on).
+    private let pushEnabled: Bool
+    private let deliveryCreationEnabled: Bool
 
     public init(database: IronroadDatabase, bodyMass: SQLiteBodyMassProvider, source: DiaryCatalogueSource,
-                enabled: Bool = false, rules: DiaryRules = .default) {
+                enabled: Bool = false, rules: DiaryRules = .default,
+                pushEnabled: Bool = false, deliveryCreationEnabled: Bool = false) {
         self.database = database
         self.bodyMass = bodyMass
         self.source = source
         self.enabled = enabled
         self.rules = rules
+        self.pushEnabled = pushEnabled
+        self.deliveryCreationEnabled = deliveryCreationEnabled
     }
 
     public func diaries(at date: Date, for user: UserID) async throws -> DiariesPayload {
@@ -272,12 +283,45 @@ public struct SQLiteDiaryStore: DiaryStore {
             ), for: user)
         }
 
+        // `nt-diary-notices`: a tier or whole-diary lock-screen push, never a
+        // single task. The announced-at row is recorded whenever `materialise`
+        // runs at all — which is only while `enabled` (`DIARIES_ENABLED`) is
+        // true — regardless of `pushEnabled`: recording is what makes the
+        // dedupe durable, and it must happen even with push off, or
+        // switching `DIARY_PUSH_ENABLED` on later would find every tier
+        // Ollie has already finished looking "newly complete" and queue a
+        // push for each of them (review, PR #240, blocker). Only the actual
+        // delivery is gated on `pushEnabled` (`enqueueDiaryTierPushes` reads
+        // it internally). Every call site shares this one path (`GET
+        // /diaries`, `POST /diaries/outings`, a strike, a restore, a claim,
+        // and the post-score-commit hook), so a tier's completion is
+        // announced from whichever of them next observes it, exactly once.
+        //
+        // The one-time per-user baseline (re-review, PR #240) runs first,
+        // in this same write: it silently records every tier already
+        // complete the first time this user is ever materialised, so a
+        // deployment that starts with `DIARY_PUSH_ENABLED=true` — never
+        // having been off — cannot flood a real account with its entire
+        // history. After it runs, everything it just backfilled is already
+        // recorded, so the ordinary pass below finds nothing new for it.
+        try baselineDiaryTierPushIfNeeded(standings: standings, catalogue: snapshot.catalogue, at: date, in: db, for: user)
+        let diaryTierCandidates = try newlyCompleteDiaryTiers(standings: standings, catalogue: snapshot.catalogue, in: db, for: user)
+        if !diaryTierCandidates.isEmpty {
+            try enqueueDiaryTierPushes(diaryTierCandidates, diaryComplete: { diary in
+                DiaryTier.allCases.allSatisfy {
+                    DiaryBook.tierIsComplete(diary, $0, standings: standings, catalogue: snapshot.catalogue)
+                }
+            }, catalogue: snapshot.catalogue, pushEnabled: pushEnabled, deliveryCreationEnabled: deliveryCreationEnabled,
+                at: date, in: db, for: user)
+        }
+
         let refreshedStates = try readNoticeStates(in: db, for: user)
         let claims = try readStoredClaims(in: db, for: user)
         let evidenceSince = try readEvidenceSince(in: db, for: user)
+        let library = try readLibraryTemplates(in: db)
         let payload = DiaryBook.payload(catalogue: snapshot.catalogue, catalogueVersion: snapshot.version,
             standings: standings, strikes: strikes, noticeStates: refreshedStates, claims: claims,
-            evidenceSince: evidenceSince)
+            evidenceSince: evidenceSince, library: library)
         // Catalogue order for free: `standings` follows `snapshot.catalogue
         // .tasks`, and `noticeUpdates` maps over `standings` preserving
         // order, so `updates` already is catalogue order.
@@ -358,6 +402,21 @@ private func readSets(in db: Database, for user: UserID) throws -> [DiarySetEvid
             durationSeconds: row["duration_seconds"],
             distanceMetres: row["distance_metres"]
         )
+    }
+}
+
+/// The whole cached Hevy exercise library, for `DiaryAdvancement`'s "counts
+/// towards" rule — every template ever cached, not only the ones a set has
+/// used (the same house form `SQLiteLiftRecordsStore.readTemplates` reads),
+/// so an untrained variant of an already-trained lift can still be matched.
+private func readLibraryTemplates(in db: Database) throws -> [DiaryLibraryTemplate] {
+    try Row.fetchAll(db, sql: """
+        SELECT id, title, type, primary_muscle_group, COALESCE(is_custom, 0) AS is_custom
+        FROM exercise_template ORDER BY id
+        """).map { row in
+        DiaryLibraryTemplate(
+            id: row["id"], title: row["title"] ?? row["id"], type: row["type"],
+            primaryMuscleGroup: row["primary_muscle_group"], isCustom: row["is_custom"])
     }
 }
 
