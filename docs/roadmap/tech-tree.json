@@ -8461,16 +8461,18 @@
       "id": "pl-device-updater-push-recovery",
       "area": "platform",
       "title": "Reliable update verification and restored update notices",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Retry empty version reads, distinguish notification failures, and recover confirmed device push setup.",
-      "session": "Codex/updater-verification-push-recovery — Repair updater verification and investigate missing device notifications",
       "depends": [
         "pl-device-updater"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-30-updater-verification-repair.md"
+      ],
       "updated": "2026-09-30",
-      "releaseExemption": "Owner-only updater verification and local push configuration repair; no game feature or server deployment."
+      "releaseExemption": "Owner-only updater verification and local push configuration repair; no game feature or server deployment.",
+      "branch": "Codex/updater-verification-push-recovery"
     }
   ],
   "branches": [
