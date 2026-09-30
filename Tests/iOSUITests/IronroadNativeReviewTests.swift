@@ -120,11 +120,8 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(element("phone.wiki.article.kinetics").waitForExistence(timeout: 5))
         capture("09-wiki-kinetics")
 
-        // The Notice Board tab (renamed from Quests, 27 Sep 2026) shows the visitor's notice board (2026-09-14 amendment,
-        // docs/product/2026-09-14-clue-scrolls-in-the-bag.md; implemented in
-        // 1f3c24a1). With no active visitor its identifier is "event.quiet",
-        // not the old "phone.quests.screen".
-        open("quests", screen: "event.quiet")
+        // Without a visitor, Challenges opens achievements directly.
+        open("quests", screen: "notice-board.achievements")
         capture("10-quests-retained")
         open("inventory", screen: "phone.inventory.screen")
         let coinSlots = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Kinetics'"))

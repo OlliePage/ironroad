@@ -214,11 +214,8 @@ final class IronroadUISmokeTests: XCTestCase {
 
     func testSwitchingBetweenOverlaysKeepsOneOpen() {
         app.buttons["phone.navigation.quests"].tap()
-        // The Notice Board tab (renamed from Quests, 27 Sep 2026) shows the visitor's notice board (2026-09-14 amendment,
-        // docs/product/2026-09-14-clue-scrolls-in-the-bag.md; implemented in
-        // 1f3c24a1). With no active visitor its identifier is "event.quiet",
-        // not the old "phone.quests.screen".
-        assertVisible("event.quiet")
+        // Without a visitor, Challenges opens achievements directly.
+        assertVisible("notice-board.achievements")
 
         app.buttons["phone.navigation.inventory"].tap()
         assertVisible("phone.inventory.screen")
