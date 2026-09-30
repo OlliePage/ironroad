@@ -8354,17 +8354,18 @@
       "id": "sh-inventory-log-placement",
       "area": "shell",
       "title": "Inventory and collection log placement",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Inventory opens directly to its grid; item and pet discoveries live in Collections under the main Log, retaining pet selection.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
-        "docs/operations/2026-09-30-inventory-log-placement.md"
+        "docs/operations/2026-09-30-inventory-log-placement.md",
+        "https://github.com/OlliePage/ironroad/pull/256",
+        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
-      "updated": "2026-09-30",
-      "branch": "Codex/inventory-log-placement"
+      "updated": "2026-09-30"
     },
     {
       "id": "pl-ssd-1tb-paths",
@@ -8387,7 +8388,7 @@
       "id": "sh-log-tab-blur",
       "area": "shell",
       "title": "Readable Adventure Log tabs",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Hide the redundant native navigation bar on the Adventure Log root so its scroll-edge blur cannot cover the Workouts and Lifts controls.",
       "depends": [
@@ -8396,16 +8397,17 @@
       "evidence": [
         "docs/operations/2026-09-30-log-tab-blur.md",
         "docs/operations/2026-09-30-log-tab-blur.md#merge-qualification",
-        "native 2026-09-30: 14 iOS27 presentation tests, 3 iOS26.5 regressions and reviewed full-shell UI test passed; physical blur/refresh acceptance pending"
+        "https://github.com/OlliePage/ironroad/pull/255",
+        "native 2026-09-30: 14 iOS27 presentation tests, 3 iOS26.5 regressions and reviewed full-shell UI test passed; physical blur/refresh acceptance pending",
+        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
-      "updated": "2026-09-30",
-      "branch": "Codex/log-tab-blur"
+      "updated": "2026-09-30"
     },
     {
       "id": "sh-widget-avatar-persistence",
       "area": "shell",
       "title": "Persistent widget appearance",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Keep the last validated character portrait visible while the app is closed, preserving account revocation and snapshot validation.",
       "depends": [
@@ -8415,42 +8417,45 @@
         "device 2026-09-30: owner-authorised signed candidate installed on iPhone 17 Pro; Home Screen ageing observation pending",
         "docs/operations/2026-09-30-widget-avatar-persistence.md",
         "docs/operations/2026-09-30-widget-avatar-persistence.md#owner-confirmed-physical-hour-boundary--30-september",
-        "native 2026-09-30: 11 widget tests passed on iOS 27; signed device build and deep signature verification passed; physical Home Screen acceptance pending"
+        "https://github.com/OlliePage/ironroad/pull/254",
+        "native 2026-09-30: 11 widget tests passed on iOS 27; signed device build and deep signature verification passed; physical Home Screen acceptance pending",
+        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
-      "updated": "2026-09-30",
-      "branch": "Codex/widget-avatar-persistence"
+      "updated": "2026-09-30"
     },
     {
       "id": "sh-ephemeral-visitors",
       "area": "shell",
       "title": "Show visitors only during an encounter",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Challenges defaults to achievements; temporary Visitor tab preserves active visits and unfinished rewards.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
-        "docs/operations/2026-09-30-ephemeral-visitors.md"
+        "docs/operations/2026-09-30-ephemeral-visitors.md",
+        "https://github.com/OlliePage/ironroad/pull/257",
+        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
-      "updated": "2026-09-30",
-      "branch": "Codex/ephemeral-visitors"
+      "updated": "2026-09-30"
     },
     {
       "id": "pl-content-storage",
       "area": "platform",
       "title": "Verify content-tool scratch storage",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Verify the approved SSD identity and refuse automatic internal build fallback.",
       "depends": [
         "pl-content-pipeline"
       ],
       "evidence": [
-        "docs/operations/2026-09-30-content-ssd-qualification.md"
+        "docs/operations/2026-09-30-content-ssd-qualification.md",
+        "https://github.com/OlliePage/ironroad/pull/190",
+        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
-      "updated": "2026-09-30",
-      "branch": "claude/content-ssd-path"
+      "updated": "2026-09-30"
     }
   ],
   "branches": [
