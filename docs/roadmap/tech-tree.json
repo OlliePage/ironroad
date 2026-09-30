@@ -3875,7 +3875,9 @@
         "ui-log-back",
         "sh-log-tab-blur",
         "sh-widget-avatar-persistence",
-        "sh-ephemeral-visitors"
+        "sh-ephemeral-visitors",
+        "sh-inventory-log-placement",
+        "pl-content-storage"
       ],
       "evidence": [],
       "updated": "2026-09-30"
@@ -7592,9 +7594,10 @@
       ],
       "evidence": [
         "Apps/iOS/PhoneBagItemDetail.swift",
-        "Sources/IronroadCore/ItemExamine.swift"
+        "Sources/IronroadCore/ItemExamine.swift",
+        "docs/operations/2026-09-30-examine-native-qualification.md"
       ],
-      "updated": "2026-09-28",
+      "updated": "2026-09-30",
       "branch": "Codex/examine-hospitality"
     },
     {
@@ -8348,38 +8351,20 @@
       "blocker": "Codex/ui-log-back PR 252: Back regression passes; integrated diary-suite retry needed after accessibility-query timeout"
     },
     {
-      "id": "sh-log-tab-blur",
+      "id": "sh-inventory-log-placement",
       "area": "shell",
-      "title": "Readable Adventure Log tabs",
+      "title": "Inventory and collection log placement",
       "status": "branch",
       "size": "S",
-      "summary": "Hide the redundant native navigation bar on the Adventure Log root so its scroll-edge blur cannot cover the Workouts and Lifts controls.",
+      "summary": "Inventory opens directly to its grid; item and pet discoveries live in Collections under the main Log, retaining pet selection.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
-        "docs/operations/2026-09-30-log-tab-blur.md",
-        "native 2026-09-30: 14 iOS27 presentation tests, 3 iOS26.5 regressions and reviewed full-shell UI test passed; physical blur/refresh acceptance pending"
+        "docs/operations/2026-09-30-inventory-log-placement.md"
       ],
       "updated": "2026-09-30",
-      "branch": "Codex/log-tab-blur"
-    },
-    {
-      "id": "sh-widget-avatar-persistence",
-      "area": "shell",
-      "title": "Persistent widget appearance",
-      "status": "branch",
-      "size": "S",
-      "summary": "Keep the last validated character portrait visible while the app is closed, preserving account revocation and snapshot validation.",
-      "depends": [
-        "sh-widget"
-      ],
-      "evidence": [
-        "docs/operations/2026-09-30-widget-avatar-persistence.md",
-        "native 2026-09-30: 11 widget tests passed on iOS 27; signed device build and deep signature verification passed; physical Home Screen acceptance pending"
-      ],
-      "updated": "2026-09-30",
-      "branch": "Codex/widget-avatar-persistence"
+      "branch": "Codex/inventory-log-placement"
     },
     {
       "id": "pl-ssd-1tb-paths",
@@ -8399,6 +8384,43 @@
       "branch": "claude/ssd-1tb-paths"
     },
     {
+      "id": "sh-log-tab-blur",
+      "area": "shell",
+      "title": "Readable Adventure Log tabs",
+      "status": "branch",
+      "size": "S",
+      "summary": "Hide the redundant native navigation bar on the Adventure Log root so its scroll-edge blur cannot cover the Workouts and Lifts controls.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-log-tab-blur.md",
+        "docs/operations/2026-09-30-log-tab-blur.md#merge-qualification",
+        "native 2026-09-30: 14 iOS27 presentation tests, 3 iOS26.5 regressions and reviewed full-shell UI test passed; physical blur/refresh acceptance pending"
+      ],
+      "updated": "2026-09-30",
+      "branch": "Codex/log-tab-blur"
+    },
+    {
+      "id": "sh-widget-avatar-persistence",
+      "area": "shell",
+      "title": "Persistent widget appearance",
+      "status": "branch",
+      "size": "S",
+      "summary": "Keep the last validated character portrait visible while the app is closed, preserving account revocation and snapshot validation.",
+      "depends": [
+        "sh-widget"
+      ],
+      "evidence": [
+        "device 2026-09-30: owner-authorised signed candidate installed on iPhone 17 Pro; Home Screen ageing observation pending",
+        "docs/operations/2026-09-30-widget-avatar-persistence.md",
+        "docs/operations/2026-09-30-widget-avatar-persistence.md#owner-confirmed-physical-hour-boundary--30-september",
+        "native 2026-09-30: 11 widget tests passed on iOS 27; signed device build and deep signature verification passed; physical Home Screen acceptance pending"
+      ],
+      "updated": "2026-09-30",
+      "branch": "Codex/widget-avatar-persistence"
+    },
+    {
       "id": "sh-ephemeral-visitors",
       "area": "shell",
       "title": "Show visitors only during an encounter",
@@ -8413,6 +8435,22 @@
       ],
       "updated": "2026-09-30",
       "branch": "Codex/ephemeral-visitors"
+    },
+    {
+      "id": "pl-content-storage",
+      "area": "platform",
+      "title": "Verify content-tool scratch storage",
+      "status": "branch",
+      "size": "S",
+      "summary": "Verify the approved SSD identity and refuse automatic internal build fallback.",
+      "depends": [
+        "pl-content-pipeline"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-content-ssd-qualification.md"
+      ],
+      "updated": "2026-09-30",
+      "branch": "claude/content-ssd-path"
     }
   ],
   "branches": [

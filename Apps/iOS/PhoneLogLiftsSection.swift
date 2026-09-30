@@ -8,6 +8,7 @@ import SwiftUI
 enum PhoneLogTab: CaseIterable, Hashable {
     case workouts
     case lifts
+    case collections
 }
 
 /// Fetches every lifting skill's lifts concurrently, the same client path

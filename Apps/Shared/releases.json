@@ -4,7 +4,10 @@
     {
       "date": "2026-09-30",
       "notes": [
-        "Challenges opens achievements, with a Visitor tab only while a visit or reward awaits."
+        "Challenges opens achievements, with a Visitor tab only while a visit or reward awaits.",
+        "Your widget keeps your last saved character appearance when you have not opened the app recently.",
+        "The Adventure Log no longer places an empty navigation bar over the Workouts and Lifts tabs.",
+        "Inventory now opens straight to your items; pet and item collections are in Log."
       ]
     },
     {
@@ -26,7 +29,7 @@
         "The game now says inventory everywhere it used to say bag.",
         "Different versions of one lift now count once in diaries, so a few ticks may clear.",
         "Lamps and other stacked items now show their pictures and counts in the Watch inventory.",
-        "You can now sync weigh-ins from Apple Health in Settings → Body weight.",
+        "You can now sync weigh-ins from Apple Health in Settings \u2192 Body weight.",
         "Pause curtains close when you return to the world after pausing skill decay.",
         "Your inventory now has a collection log showing every item you've found and where it came from.",
         "Flee now shows your odds to escape a fight, and costs Stamina to try.",
@@ -77,7 +80,7 @@
       "notes": [
         "Apple Health workouts get notifications, inbox entries and rewards, just like Hevy ones.",
         "Skill history names awards that came from Apple Health.",
-        "Strength standards retuned: a 2× bodyweight deadlift is now reachable.",
+        "Strength standards retuned: a 2\u00d7 bodyweight deadlift is now reachable.",
         "Equipment can drop more than once, and you can drop items from your bag.",
         "Rub lamps from your bag for XP.",
         "The bag menu is bigger and opens above or below the item.",

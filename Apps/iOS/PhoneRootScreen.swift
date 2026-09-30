@@ -890,7 +890,9 @@ struct PhoneRootScreen: View {
                 // one bundle, so both must learn it has been opened.
                 dropOpened: { await bagStore.refresh(); await clueScrolls.refresh() },
                 outcomeInbox: outcomeInbox,
-                diaries: diaries
+                diaries: diaries,
+                pets: petStore,
+                itemLog: itemLogStore
             )
         case .quests:
             PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: strengthStandards,
@@ -912,19 +914,17 @@ struct PhoneRootScreen: View {
             }
         case .inventory:
             NavigationStack {
-                PhoneBagTabs(pets: petStore, itemLog: itemLogStore) {
-                    PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                        lampSpends: lampSpends, clueScrolls: clueScrolls,
-                        isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                        bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
-                        // Rubbing a lamp or opening a clue casket changes the bag
-                        // on the server.
-                        onBagChanged: {
-                            async let bag: Void = bagStore.refresh()
-                            async let skills: Void = viewModel.refresh()
-                            _ = await (bag, skills)
-                        })
-                }
+                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
+                    lampSpends: lampSpends, clueScrolls: clueScrolls,
+                    isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
+                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                    // Rubbing a lamp or opening a clue casket changes the bag
+                    // on the server.
+                    onBagChanged: {
+                        async let bag: Void = bagStore.refresh()
+                        async let skills: Void = viewModel.refresh()
+                        _ = await (bag, skills)
+                    })
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
