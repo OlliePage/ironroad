@@ -8358,6 +8358,7 @@
       "evidence": [
         "device 2026-09-30: owner-authorised signed candidate installed on iPhone 17 Pro; Home Screen ageing observation pending",
         "docs/operations/2026-09-30-widget-avatar-persistence.md",
+        "docs/operations/2026-09-30-widget-avatar-persistence.md#owner-confirmed-physical-hour-boundary--30-september",
         "native 2026-09-30: 11 widget tests passed on iOS 27; signed device build and deep signature verification passed; physical Home Screen acceptance pending"
       ],
       "updated": "2026-09-30",
