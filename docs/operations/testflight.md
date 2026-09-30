@@ -163,7 +163,11 @@ is not claimed to be the byte digest of Apple's uploaded payload.
 
 If interrupted, invoke `upload --resume` with the existing run directory. Before
 an upload attempt, preparation can resume the same clean checkout and reuse a
-passing test result only for that exact SHA. Once an upload has been attempted,
+passing test result only for that exact SHA. A failed local export keeps its
+audited archive digest checkpoint: resume verifies that digest, re-audits the
+archive and retries export without rebuilding. A changed archive or source is
+rejected; a missing checkpoint requires normal preparation. Once an upload has
+been attempted,
 resume never uploads again: it only verifies preserved source/artifacts and polls
 the recorded app, marketing version, platform and build number. A transport error
 also continues bounded polling because Apple may already have received the build.
