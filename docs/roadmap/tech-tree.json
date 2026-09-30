@@ -8505,7 +8505,8 @@
         "pl-device-updater"
       ],
       "evidence": [
-        "docs/operations/2026-09-30-updater-unlock-window.md"
+        "docs/operations/2026-09-30-updater-unlock-window.md",
+        "scripts/tests/test_update_apps.py"
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Owner-only updater guidance, not a distributed game capability.",
