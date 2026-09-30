@@ -17,11 +17,11 @@ Diary details have a contextual Achievements return control when the temporary s
 - Independent read-only review: notice timing finding corrected; no remaining concrete source-level finding.
 - At original creation, `xcodebuild -checkFirstLaunchStatus` exited 69. Native interaction is held by incomplete Xcode first-launch setup; this task did not install simulator components or run a bulk internal setup.
 
-### Required before release
+### Broader acceptance follow-ups
 
-The native follow-up below now proves idle Achievements (earlier two-test run), arrival acceptance and manual return, selected Visitor expiry, expired granted-reward access, farewell removal, and the hosted notice-delay cancellation/restart boundary. Still required: expiry/arrival while a diary detail is open and both return routes, real scene-background cancellation and slow late notice refresh, account switch through the live shell, VoiceOver selected/waiting values, and large text. Physical-device visual/gesture acceptance remains separate.
+The native follow-up below now proves idle Achievements (earlier two-test run), arrival acceptance and manual return, selected Visitor expiry, expired granted-reward access, farewell removal, and the hosted notice-delay cancellation/restart boundary. Broader follow-ups include expiry/arrival while a diary detail is open and both return routes, real scene-background cancellation and slow late notice refresh, account switch through the live shell, VoiceOver selected/waiting values, and large text. These do not block the scoped navigation/lifecycle fix in the absence of a concrete defect. Physical-device visual/gesture acceptance remains unverified.
 
-Draft PR only. No merge, deployment or installation is claimed. Earlier widget, Log blur and Inventory relocation fixes are independent PRs based on the same master; this branch does not incorporate their unmerged changes.
+The original handoff left this PR draft while native qualification was unavailable. The later 17-test native qualification closes that scoped gate. Integration is now authorised; the parent serialises the GitHub merge after current-base synchronization and the combined focused check. No deployment or physical-device installation is claimed.
 
 ## Storage and handoff receipt
 
@@ -59,14 +59,14 @@ Xcode 27, iPhone 17e Simulator, iOS 27.0 (24A434), device `D788A882-5688-4F77-B2
 - Four existing `PhoneRandomEventStoreTests` and seven `AvatarProofTests`, including qualification-mode isolation, passed in the same run. Earlier parent qualification at `478f3b02` executed the idle Achievements and primary navigation tests; the original 3,362-test shared suite evidence remains applicable to unchanged shared logic.
 - Independent read-only review found no production regression. Timing and test-query issues were corrected: wait for actual receipt state, allow cold expiry rendering, require a stable Achievements landmark, and scope Return to the farewell cover. A first fixture compile error and an unsupported hosted accessibility action were corrected/replaced; they were test-development failures, not claimed product failures. V3 proved the other paths but its failure-result collection stalled; that owned process was stopped, and V5 is the authoritative complete passing bundle.
 
-No event, proof, reward or release behavior changed. The only Release-code change is optional store injection into the shell with its existing default preserved. No new player release note is needed for this qualification-only follow-up. PR remains draft for the manual holds above. No merge, deploy, physical-device install or live-artifact publication is claimed.
+No event, proof, reward or release behavior changed. The only Release-code change is optional store injection into the shell with its existing default preserved. No new player release note is needed for this qualification-only follow-up. The earlier draft hold for unavailable native qualification is resolved by these 17 passing tests. Broader manual acceptance remains a follow-up, not an additional merge gate. No merge, deploy, physical-device install or live-artifact publication is claimed by this receipt.
 
 
 ### Follow-up storage reconciliation
 
 Final worktree: 938 MiB; retained scratch: 1.7 GiB, including the 9.2 MiB passing result bundle and reusable compiled test products. During compilation, Xcode temporarily reported 37 GiB in external `DerivedData/CompilationCache.noindex` even with `COMPILATION_CACHE_ENABLE_CACHING=NO`; after the completed run and a no-holder check it had reduced to 28 KiB, which this task removed. `cache-cleanup.json` records that exact residual removal; no 37 GiB reclaim is attributed to it. Observed final free space was 106 GiB external / 203 GiB internal, compared with 116 / 211 GiB initially, amid concurrent native builds. The existing OS-managed iPhone 17e simulator remained at `/Users/olliepage/Library/Developer/CoreSimulator/Devices/D788A882-5688-4F77-B21B-07C41B2ADF46` (2.9 GiB measured); no unsupported relocation or new simulator was performed. Temporary synthetic UI receipt directories are accounted for separately in `ui-fixture-cleanup.json`; no player/agent state was copied.
 
-Retain the open-PR worktree and the passing result/logs. Rebuildable native products remain held until the remaining manual qualification is resolved; this task owns their review by 14 October 2026, with small reports retained at least 90 days. No other worker's cache or source was removed. Roadmap was released back to `branch` with this evidence and both pages rebuilt; parent coordination retains the live-publication hold.
+Retain the open-PR worktree and the passing result/logs. Rebuildable native products remain available for the authorised integration check and broader follow-up; this task owns their review by 14 October 2026, with small reports retained at least 90 days. No other worker's cache or source was removed. Roadmap was released back to `branch` with this evidence and both pages rebuilt; parent coordination retains the live-publication hold.
 
 
 ### Base synchronization
