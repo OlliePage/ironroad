@@ -7586,7 +7586,7 @@
       "id": "it-examine-hospitality",
       "area": "items",
       "title": "Everyday item Examine writing pilot",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Five existing obtainable inventory items gain authored descriptions; unknown and unauthored IDs keep the current fallback.",
       "depends": [
@@ -7598,8 +7598,7 @@
         "docs/operations/2026-09-30-examine-native-qualification.md"
       ],
       "updated": "2026-09-30",
-      "branch": "codex/examine-merge-ready",
-      "session": "codex/examine-merge-ready — Reconcile current master, date the unpublished release note and refresh bounded merge qualification"
+      "branch": "Codex/examine-hospitality"
     },
     {
       "id": "it-strength-achievements",
@@ -8475,6 +8474,21 @@
       "updated": "2026-09-30",
       "releaseExemption": "Owner-only updater verification and local push configuration repair; no game feature or server deployment.",
       "branch": "Codex/updater-verification-push-recovery"
+    },
+    {
+      "id": "pl-watch-update-diagnostics",
+      "area": "platform",
+      "title": "Clear Watch update progress and connection diagnostics",
+      "status": "active",
+      "size": "S",
+      "summary": "Distinguish unavailable Watch version reads from confirmed old builds and make retries actionable.",
+      "session": "Codex/watch-update-diagnostics — Improve Watch delivery logging without weakening install verification",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [],
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only updater diagnostics; no gameplay or server release change."
     }
   ],
   "branches": [
