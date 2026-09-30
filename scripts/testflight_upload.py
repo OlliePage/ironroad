@@ -162,10 +162,14 @@ class Connect:
         rows, included = self.builds(state['appID'], state['buildNumber'])
         row = exact_build(rows, included, state['appID'], state['version'], state['buildNumber'])
         if row is None: return None, []
-        groups = self.rows('/builds/' + row['id'] + '/betaGroups?limit=200')
+        # Apple does not support GET_RELATED for build.betaGroups (HTTP403).
+        # Read the supported inverse relation, including every page.
+        groups = [group for group in state['groupIDs']
+                  if any(build['id'] == row['id'] for build in
+                         self.rows('/betaGroups/' + group + '/builds?limit=200'))]
         detail = self.request('/builds/' + row['id'] + '/buildBetaDetail')
         row = dict(row, _internalBuildState=detail.get('data', {}).get('attributes', {}).get('internalBuildState'))
-        return row, [group['id'] for group in groups]
+        return row, groups
 
 
 def next_number(rows, local):

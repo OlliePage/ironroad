@@ -172,7 +172,12 @@ re-upload the same number. Poll-only resume needs 1 GiB free, not archive capaci
 
 Success requires Apple `VALID`, `INTERNAL_ONLY`, cleared exempt-encryption
 metadata, `IN_BETA_TESTING`, and membership of the recorded automatic internal
-group. Failed/invalid processing, missing compliance, expired testing, identity
+group. Group membership is read through the paginated `/betaGroups/{id}/builds`
+endpoint: Apple rejects reading `/builds/{id}/betaGroups` with HTTP 403 because
+that relationship supports only create/delete operations. This is an API route
+restriction, not a reason to expand the key role. The supported route and
+`IN_BETA_TESTING` were verified read-only against accepted build 3554.
+Failed/invalid processing, missing compliance, expired testing, identity
 mismatch or timeout remain failures with a resumable receipt. The default polling
 limit is 30 minutes; `--processing-timeout` changes that limit in seconds.
 
