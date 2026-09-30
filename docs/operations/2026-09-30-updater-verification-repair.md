@@ -45,8 +45,7 @@ The matching per-platform registrations were bound in a mode-0600 configuration
 under SSD `Libraries/Ironroad/OperatorConfig`, linked from the existing updater
 state directory. The normal updater sender and acknowledgement ledger then
 recorded Apple acceptance for both devices without reinstalling or opening an
-app. Original run receipts remain unchanged. Physical display still requires
-the owner to confirm what appeared; Apple acceptance alone does not prove it.
+app. Original run receipts remain unchanged. The owner subsequently confirmed receiving the notice on both devices.
 
 ## Storage and retained evidence
 
@@ -74,3 +73,10 @@ with build scratch. Retain the small diagnostic receipt/test logs for at least
 90 days, review 29 December 2026. Reusable helper binaries remain with updater
 state, and the excluded Swift/Colima caches are rebuildable. No bulk database
 copy was made.
+
+## Physical update-notice confirmation
+
+After Apple accepted the two ordinary updater notices, the owner confirmed
+"Received on both" in this session. This proves restored update-notice delivery
+on the current iPhone and Watch. No workout notification settings were changed.
+The retry/logging code remains a separate PR awaiting merge into master.
