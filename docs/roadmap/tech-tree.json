@@ -8552,16 +8552,18 @@
       "id": "pl-testflight-upload",
       "area": "platform",
       "title": "Upload owner TestFlight builds from CLI",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "API-key upload, exact build processing checks, automatic build numbers and internal group verification.",
-      "session": "Codex/testflight-upload — Automate approved owner TestFlight uploads with API-key signing and resumable processing verification",
       "depends": [
         "pl-testflight-validation"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/testflight.md"
+      ],
       "updated": "2026-09-30",
-      "releaseExemption": "Distribution tooling; live API-key signing/upload and physical-device qualification are recorded separately."
+      "releaseExemption": "Distribution tooling; live API-key signing/upload and physical-device qualification are recorded separately.",
+      "branch": "Codex/testflight-upload"
     }
   ],
   "branches": [
