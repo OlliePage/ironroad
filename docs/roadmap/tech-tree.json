@@ -3873,7 +3873,8 @@
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
         "ui-log-back",
-        "sh-log-tab-blur"
+        "sh-log-tab-blur",
+        "sh-widget-avatar-persistence"
       ],
       "evidence": [],
       "updated": "2026-09-30"
@@ -8360,6 +8361,23 @@
       ],
       "updated": "2026-09-30",
       "branch": "Codex/log-tab-blur"
+    },
+    {
+      "id": "sh-widget-avatar-persistence",
+      "area": "shell",
+      "title": "Persistent widget appearance",
+      "status": "branch",
+      "size": "S",
+      "summary": "Keep the last validated character portrait visible while the app is closed, preserving account revocation and snapshot validation.",
+      "depends": [
+        "sh-widget"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-widget-avatar-persistence.md",
+        "native 2026-09-30: 11 widget tests passed on iOS 27; signed device build and deep signature verification passed; physical Home Screen acceptance pending"
+      ],
+      "updated": "2026-09-30",
+      "branch": "Codex/widget-avatar-persistence"
     },
     {
       "id": "pl-ssd-1tb-paths",
