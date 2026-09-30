@@ -8530,6 +8530,21 @@
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Owner-only distribution preparation tooling; Apple upload and device qualification remain separate."
+    },
+    {
+      "id": "pl-testflight-validation",
+      "area": "platform",
+      "title": "Pass initial TestFlight upload validation",
+      "status": "active",
+      "size": "S",
+      "summary": "Supply accurate read-only Health purpose metadata and a valid directly-suffixed widget bundle ID.",
+      "session": "Codex/testflight-validation — Fix Apple upload validation for Health purpose metadata and skills widget identity",
+      "depends": [
+        "pl-testflight-prepare"
+      ],
+      "evidence": [],
+      "updated": "2026-09-30",
+      "releaseExemption": "Distribution validation correction; Apple processing and physical migration qualification follow separately."
     }
   ],
   "branches": [
