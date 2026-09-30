@@ -8581,6 +8581,21 @@
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Read-only distribution status verification; no product gameplay change."
+    },
+    {
+      "id": "pl-testflight-export-resume",
+      "area": "platform",
+      "title": "Resume TestFlight export from verified archive",
+      "status": "active",
+      "size": "S",
+      "summary": "Keep source and audited archive checkpoint across signing failures.",
+      "session": "Codex/testflight-export-resume — Resume failed signing export without repeating verified native archive or tests",
+      "depends": [
+        "pl-testflight-group-read"
+      ],
+      "evidence": [],
+      "updated": "2026-09-30",
+      "releaseExemption": "Distribution retry tooling; native signing and upload remain separate live evidence."
     }
   ],
   "branches": [
