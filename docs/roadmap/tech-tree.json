@@ -8535,18 +8535,18 @@
       "id": "pl-testflight-validation",
       "area": "platform",
       "title": "Pass initial TestFlight upload validation",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Supply accurate read-only Health purpose metadata and a valid directly-suffixed widget bundle ID.",
       "depends": [
         "pl-testflight-prepare"
       ],
       "evidence": [
-        "docs/operations/testflight.md"
+        "docs/operations/testflight.md",
+        "teardown 2026-09-30: kept resources — Retain source worktree and small validation receipts for corrected build3554 and physical widget migration follow-up; receipt retention90days."
       ],
       "updated": "2026-09-30",
-      "releaseExemption": "Distribution validation correction; Apple processing and physical migration qualification follow separately.",
-      "branch": "Codex/testflight-validation"
+      "releaseExemption": "Distribution validation correction; Apple processing and physical migration qualification follow separately."
     }
   ],
   "branches": [
