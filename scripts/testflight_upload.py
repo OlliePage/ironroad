@@ -244,7 +244,7 @@ def digest(path):
     return result.hexdigest()
 
 
-def tree_digest(root):
+def tree_digest(root, *, root_info_bytes=None):
     result = hashlib.sha256()
     if not root.is_dir(): raise UploadError('Missing archive for upload identity verification.')
     for path in sorted(root.rglob('*')):
@@ -253,10 +253,33 @@ def tree_digest(root):
             if not path.resolve().is_relative_to(root.resolve()):
                 raise UploadError('Archive symlink points outside the archive.')
             result.update(b'L' + os.readlink(path).encode())
-        elif path.is_file(): result.update(b'F' + digest(path).encode())
+        elif path.is_file():
+            file_hash = (hashlib.sha256(root_info_bytes).hexdigest()
+                         if root_info_bytes is not None and path == root / 'Info.plist'
+                         else digest(path))
+            result.update(b'F' + file_hash.encode())
         elif path.is_dir(): result.update(b'D')
         else: raise UploadError('Unsupported archive entry.')
     return result.hexdigest()
+
+
+def verify_uploaded_archive(root, state):
+    """Prove unchanged payload, allowing Xcode's post-upload history only."""
+    if tree_digest(root) == state['archiveSHA256']:
+        return
+    info_path = root / 'Info.plist'
+    if state.get('uploadAttempted') is True and info_path.is_file() and not info_path.is_symlink():
+        import plistlib
+        try:
+            info = plistlib.loads(info_path.read_bytes())
+            if isinstance(info, dict) and isinstance(info.get('Distributions'), list):
+                del info['Distributions']
+                original_info = plistlib.dumps(info, fmt=plistlib.FMT_XML, sort_keys=True)
+                if tree_digest(root, root_info_bytes=original_info) == state['archiveSHA256']:
+                    return
+        except (ValueError, TypeError, plistlib.InvalidFileException):
+            pass
+    raise UploadError('Resume archive digest differs from the audited upload receipt.')
 
 
 def clean_source(source, revision):
@@ -362,8 +385,7 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
                 atomic_json(path, state)
         validate_state(state, tf.MAIN_ID, app)
         clean_source(run / 'source', state['revision'])
-        if tree_digest(run / 'Ironroad.xcarchive') != state['archiveSHA256']:
-            raise UploadError('Resume archive digest differs from the audited upload receipt.')
+        verify_uploaded_archive(run / 'Ironroad.xcarchive', state)
         ipa = Path(state['ipa']).resolve()
         if not ipa.is_relative_to(run.resolve()) or digest(ipa) != state['ipaSHA256']:
             raise UploadError('Resume IPA digest differs from the audited upload receipt.')

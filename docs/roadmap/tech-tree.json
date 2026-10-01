@@ -8603,16 +8603,18 @@
       "id": "pl-testflight-upload-history",
       "area": "platform",
       "title": "Verify archives after Xcode upload bookkeeping",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Keep strict payload proof while accepting only Xcode distribution history metadata.",
-      "session": "Codex/testflight-upload-history — Verify unchanged upload payload when Xcode records distribution history",
       "depends": [
         "pl-testflight-export-resume"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/testflight.md"
+      ],
       "updated": "2026-10-01",
-      "releaseExemption": "Post-upload bookkeeping verification; no new app payload or upload."
+      "releaseExemption": "Post-upload bookkeeping verification; no new app payload or upload.",
+      "branch": "Codex/testflight-upload-history"
     }
   ],
   "branches": [
