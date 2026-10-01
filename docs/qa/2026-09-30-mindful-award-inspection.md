@@ -48,7 +48,7 @@ store, excluded from backup. No raw measurements or source metadata go to the se
 ## Qualification holds
 
 Update, 1 October: the Metal component and native build holds are resolved.
-Physical-device tests are waiting for the phone to be unlocked. See
+All 23 selected physical-device tests passed on 1 October. See
 [the native qualification receipt](2026-10-01-mindful-native-verification.md).
 The following records the original 30 September state.
 

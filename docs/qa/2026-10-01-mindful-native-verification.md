@@ -30,10 +30,26 @@ mindfulness row, the real receipt screen, XP and award identity, the unavailable
 Health explanation, and a single Back to the row. It retains a screenshot.
 Independent source review found no blocking isolation or behaviour issue.
 
-**Pending:** Xcode reached destination preflight, then requested that the user
-unlock the iPhone. No native test pass is claimed yet. Live Health provenance,
-Health permission prompts and VoiceOver are outside the disabled-Health fixture.
-No historical XP correction or live server mutation is part of these tests.
+**Passed on the physical iPhone:** 22 unit tests in two suites, zero failures
+and zero skipped, plus one UI test, zero failures and zero skipped. Both clean
+standalone invocations exited 0 with TEST EXECUTE SUCCEEDED. The unit suite
+includes all 15 PrayerAwardStore tests and seven AvatarProof/isolation tests.
+The final UI screenshot was exported and visually inspected: the receipt,
+amount, exact award ID, disabled-Health explanation and Back control are readable.
+
+The initial combined invocation waited for unlock, then lost its unit-host
+connection to testmanagerd during bootstrap. Its UI test passed, but the overall
+invocation failed. A separate unit retry and separate UI retry both passed;
+these clean results, not the initial aggregate, are the final execution evidence.
+The initial automatic device diagnostic collector also reported a partial
+bundle; that private diagnostic remains local and was not added to Git.
+
+Live Health provenance, permission prompts and VoiceOver remain outside this
+disabled-Health fixture. No historical XP correction or live server mutation
+was performed. The source tested is commit 77c6cfd2; subsequent changes only
+record results and move the roadmap status. The task-created QA app and its
+XCTest runner were removed after tests. The user's original app is still
+uk.co.ollie.ironroad, version 0.1.0, build 3554.
 
 ## Storage and artifacts
 
@@ -48,25 +64,34 @@ F4A058E2-EB97-4268-A3B0-E4D8147C3AD2, unless explicitly marked OS-managed.
   Its active toolchain is mounted through Apple's cryptex mechanism. No
   protected directory was moved or symlinked.
 - Scratch: MacOffload/Development/Scratch/ironroad/pr-mindful-dedup/
-  native-2026-10-01, 697 MiB at build completion. Includes generated QA project,
-  spec, native.py, signed test app, logs and pending device-results.xcresult.
+  native-2026-10-01, 693 MiB after device verification. Includes generated QA project,
+  spec, native.py, signed test app, logs and device result bundles.
 - Existing task DerivedData is 1.8 GiB. Process temp, package cache, module
   cache and build locations remain explicitly external. QA DerivedData is
   excluded using Time Machine's supported control, not the source worktree.
 - The generated QA project references source files in place; no repository,
   live state or user Health data was cloned. Diagnostic configuration budget
   below 1 MiB; no credentials copied into the QA app.
-- Native logs: production.log, qa.log, test.log; component log:
+- Native logs: production.log, qa.log, test.log (initial failed bootstrap),
+  unit.log and ui.log (clean passes). Result bundles: unit-results.xcresult
+  and ui-results.xcresult; structured summaries unit-summary.json and
+  ui-summary.json. Final screenshot: final-screenshots/
+  82F0EBAC-4196-472D-802F-BCEFF67900B5.png. Component log:
   metal-download.log. native.py reproduces the build/test invocations.
 - Test-without-building initially consulted Xcode's stale default DerivedData
   path on the retired 2 TB volume and logged unwritable log-directory warnings;
-  the explicit result bundle remained external. The runner now specifies the
-  QA DerivedData path for future test invocations too.
-- Internal available storage declined from approximately 20 to 17 GiB.
+  the explicit result bundle remained external. The clean unit/UI retries explicitly used the QA DerivedData path and
+  reported no stale-path log errors.
+- Internal available storage declined from approximately 20 to 16 GiB.
   No large recently written files were found in the inspected user caches,
   user temporary directory or /Library/Developer. Xcode's user caches were
   under 3 MiB; OS swap was approximately 10 GiB in use. No further component
   downloads were started and no unrelated cleanup was attempted.
-- Retain failed/preflight evidence until qualification completes; review by
-  15 October 2026. Root task owns retry and cleanup. Remove only rebuildable
-  outputs after checking active users; keep this small receipt at least 90 days.
+- Qualification completed for these test gates. The two task-created phone apps
+  were removed after all test processes exited; the worktree/PR remain unmerged.
+  Proposed cleanup: release QA DerivedData and disposable test build outputs
+  after 48 hours with an active-user check; retain initial failure evidence,
+  Metal export and reproducibility helpers until 15 October 2026 for review.
+  Keep passing result summaries/screenshots and this receipt at least 90 days.
+  Root task owns the review; no other session's data or protected OS assets
+  were removed.
