@@ -1,5 +1,8 @@
 # Ironroad
 
+For internal beta releases, use the [CLI TestFlight release guide](docs/operations/testflight.md)
+for prerequisites, upload and safe recovery.
+
 <img src="design/branding/exports/iron-road-icon-256.png" alt="Iron Road app icon" width="128" height="128">
 
 [Approved icon and brand assets](design/branding/index.html) · [Asset notes](design/branding/README.md)
