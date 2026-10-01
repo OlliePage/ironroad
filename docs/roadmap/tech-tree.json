@@ -6788,7 +6788,7 @@
       "id": "pr-mindful-dedup",
       "area": "progression",
       "title": "Mindful XP overlap protection and receipts",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Count overlapping mindful time once and inspect device-local Health session provenance from Prayer XP history.",
       "depends": [
@@ -6796,10 +6796,11 @@
       ],
       "evidence": [
         "docs/qa/2026-09-30-mindful-award-inspection.md",
-        "docs/qa/2026-10-01-mindful-native-verification.md"
+        "docs/qa/2026-10-01-mindful-native-verification.md",
+        "https://github.com/OlliePage/ironroad/pull/260",
+        "teardown 2026-10-01: kept resources — Retain physical-device result bundles, failure diagnostics and reproducibility helpers through 15 October review; passing summaries and screenshots for 90 days. Root task owns cleanup after active-user checks; preserve this clean review worktree pending receipt merge."
       ],
-      "updated": "2026-10-01",
-      "branch": "Codex/mindfulness-award-inspection"
+      "updated": "2026-10-01"
     },
     {
       "id": "in-activity-identity",
