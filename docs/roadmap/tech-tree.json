@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-30",
+    "asOf": "2026-10-01",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -8598,6 +8598,21 @@
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Distribution retry tooling; native signing and upload remain separate live evidence."
+    },
+    {
+      "id": "pl-testflight-upload-history",
+      "area": "platform",
+      "title": "Verify archives after Xcode upload bookkeeping",
+      "status": "active",
+      "size": "S",
+      "summary": "Keep strict payload proof while accepting only Xcode distribution history metadata.",
+      "session": "Codex/testflight-upload-history — Verify unchanged upload payload when Xcode records distribution history",
+      "depends": [
+        "pl-testflight-export-resume"
+      ],
+      "evidence": [],
+      "updated": "2026-10-01",
+      "releaseExemption": "Post-upload bookkeeping verification; no new app payload or upload."
     }
   ],
   "branches": [
