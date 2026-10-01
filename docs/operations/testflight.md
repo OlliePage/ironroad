@@ -153,8 +153,10 @@ current widget is `uk.co.ollie.ironroad.skillswidget`; an old skills widget may
 need adding again. Phone/Watch identities, Keychain groups and shared data group
 are unchanged. The Health clients request read access with `toShare: []`.
 
-All build/test outputs and caches stay in the external run. Rebuildable caches
-are excluded from Time Machine; unique source/archive/export/receipts are not.
+Configurable build/test outputs and caches stay in the external run. Existing
+macOS-managed CoreSimulator state and Xcode signing diagnostics may still write
+to internal storage. Rebuildable external caches are excluded from Time Machine;
+unique source/archive/export/receipts are not.
 Retain small receipts and logs for at least 90 days. After acceptance, review
 owned caches and audit copies for cleanup only after checking active callers;
 preserve source, archive and IPA needed for recovery. Never delete another
