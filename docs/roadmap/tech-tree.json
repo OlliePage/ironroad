@@ -8615,6 +8615,21 @@
       ],
       "updated": "2026-10-01",
       "releaseExemption": "Post-upload bookkeeping verification; no new app payload or upload."
+    },
+    {
+      "id": "pl-testflight-release-guide",
+      "area": "platform",
+      "title": "CLI TestFlight release guide",
+      "status": "active",
+      "size": "S",
+      "summary": "Give the owner one current release and recovery guide.",
+      "session": "Codex/testflight-release-guide — Document verified CLI release and recovery",
+      "depends": [
+        "pl-testflight-upload-history"
+      ],
+      "evidence": [],
+      "updated": "2026-10-01",
+      "releaseExemption": "Documentation of the verified release workflow; no app payload change."
     }
   ],
   "branches": [
