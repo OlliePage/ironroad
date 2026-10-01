@@ -199,3 +199,10 @@ References: [API-key cloud signing](https://developer.apple.com/videos/play/wwdc
 [build processing API](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-builds),
 [internal testing state](https://developer.apple.com/documentation/appstoreconnectapi/internalbetastate),
 [encryption exemption](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption).
+
+After upload, Xcode may add `Distributions` to the archive's root `Info.plist`.
+Resume first checks the original full archive digest. Only after a recorded upload
+attempt may it reconstruct that one plist without distribution history in memory;
+the entire reconstructed archive must still match the original digest. No payload,
+other metadata, stored digest or on-disk archive is changed. The pre-upload check
+always requires the unmodified full digest. A successful upload is never repeated.

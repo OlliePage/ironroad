@@ -251,6 +251,36 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(up.UploadError,'archive digest'):
             up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
 
+    def test_distribution_history_after_upload_preserves_proof_without_resubmit(self):
+        import plistlib
+        original_prepare = self.tf.prepare
+        def prepare(*args, **kwargs):
+            result = original_prepare(*args, **kwargs)
+            (self.run/'Ironroad.xcarchive/Info.plist').write_bytes(plistlib.dumps({'Name':'Ironroad'}))
+            return result
+        self.tf.prepare = prepare
+        def upload(*args, **kwargs):
+            self.execute(*args, **kwargs)
+            info = self.run/'Ironroad.xcarchive/Info.plist'
+            info.write_bytes(plistlib.dumps({'Name':'Ironroad','Distributions':[{'upload':'completed'}]}))
+        result = up.upload_run(self.run,self.tf,self.api,self.auth,execute=upload)
+        self.assertEqual(result['phase'],'available')
+        self.assertNotEqual(up.tree_digest(self.run/'Ironroad.xcarchive'),result['archiveSHA256'])
+        self.calls.clear()
+        up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=upload)
+        self.assertEqual(self.calls,[])
+        archive = self.run/'Ironroad.xcarchive'
+        with self.assertRaisesRegex(up.UploadError,'archive digest'):
+            up.verify_uploaded_archive(archive,dict(result,uploadAttempted=False))
+        info = archive/'Info.plist'
+        info.write_bytes(plistlib.dumps({'Name':'Changed','Distributions':[]}))
+        with self.assertRaisesRegex(up.UploadError,'archive digest'):
+            up.verify_uploaded_archive(archive,result)
+        info.write_bytes(plistlib.dumps({'Name':'Ironroad','Distributions':[]}))
+        (archive/'Products/Applications/Ironroad.app/binary').write_bytes(b'changed')
+        with self.assertRaisesRegex(up.UploadError,'archive digest'):
+            up.verify_uploaded_archive(archive,result)
+
     def test_build_number_race_prevents_upload(self):
         self.api.builds=lambda app,*number: ([build(number='1')[0]],[]) if number else ([],[])
         with self.assertRaisesRegex(up.UploadError,'duplicate'):
