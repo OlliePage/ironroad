@@ -2761,7 +2761,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.ironroad.widgets.skills;
+				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.ironroad.skillswidget;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -2879,6 +2879,7 @@
 				INFOPLIST_FILE = Apps/iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your sleep duration from Apple Health to restore the optional Energy game resource, reads the workouts you record there, with their heart rate and active energy, to score Endurance and Conditioning XP, and reads your recorded body weight to keep strength scoring current, all on this iPhone. Sleep never earns XP. Raw Health data stays on this iPhone; only the finished XP, and your recorded weight, are sent to your own server.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad reads the Health data you choose to share for game progress. It does not add or change Health records.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -2906,7 +2907,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.ironroad.widgets.skills;
+				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.ironroad.skillswidget;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -2945,6 +2946,7 @@
 				INFOPLIST_FILE = Apps/iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your sleep duration from Apple Health to restore the optional Energy game resource, reads the workouts you record there, with their heart rate and active energy, to score Endurance and Conditioning XP, and reads your recorded body weight to keep strength scoring current, all on this iPhone. Sleep never earns XP. Raw Health data stays on this iPhone; only the finished XP, and your recorded weight, are sent to your own server.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad reads the Health data you choose to share for game progress. It does not add or change Health records.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;

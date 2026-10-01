@@ -8511,6 +8511,145 @@
       "updated": "2026-09-30",
       "releaseExemption": "Owner-only updater diagnostics; no gameplay or server release change.",
       "branch": "Codex/watch-update-diagnostics"
+    },
+    {
+      "id": "pl-updater-late-unlock",
+      "area": "platform",
+      "title": "Keep devices locked while app updates build",
+      "status": "merged",
+      "size": "S",
+      "summary": "Clarify the build and install unlock window and prevent device-dependent builds.",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-updater-unlock-window.md",
+        "https://github.com/OlliePage/ironroad/pull/261",
+        "scripts/tests/test_update_apps.py",
+        "teardown 2026-09-30: kept resources — Codex retains the review worktree and small external test logs for owner physical-device follow-up; preserve the durable receipt through 2026-12-29. No build cache or device installation was created."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only updater guidance, not a distributed game capability."
+    },
+    {
+      "id": "pl-testflight-prepare",
+      "area": "platform",
+      "title": "Prepare internal TestFlight app builds",
+      "status": "merged",
+      "size": "S",
+      "summary": "Separate clean Release archive/export and six-bundle verification from explicit owner distribution.",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-testflight-preparation-evidence.md",
+        "https://github.com/OlliePage/ironroad/pull/262",
+        "teardown 2026-09-30: kept resources — Owner-authorised first native TestFlight archive/export is in progress; retain worktree, archive and receipts for upload and physical acceptance, with small evidence retained at least 90 days."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only distribution preparation tooling; Apple upload and device qualification remain separate."
+    },
+    {
+      "id": "pl-testflight-validation",
+      "area": "platform",
+      "title": "Pass initial TestFlight upload validation",
+      "status": "merged",
+      "size": "S",
+      "summary": "Supply accurate read-only Health purpose metadata and a valid directly-suffixed widget bundle ID.",
+      "depends": [
+        "pl-testflight-prepare"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-09-30: kept resources — Retain source worktree and small validation receipts for corrected build3554 and physical widget migration follow-up; receipt retention90days."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Distribution validation correction; Apple processing and physical migration qualification follow separately."
+    },
+    {
+      "id": "pl-testflight-upload",
+      "area": "platform",
+      "title": "Upload owner TestFlight builds from CLI",
+      "status": "merged",
+      "size": "M",
+      "summary": "API-key upload, exact build processing checks, automatic build numbers and internal group verification.",
+      "depends": [
+        "pl-testflight-validation"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-09-30: kept resources — Preserve source worktree and validation receipts for API-key signing/upload live qualification; small receipts retained90days, no new native output this change."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Distribution tooling; live API-key signing/upload and physical-device qualification are recorded separately."
+    },
+    {
+      "id": "pl-testflight-group-read",
+      "area": "platform",
+      "title": "Verify TestFlight group availability through supported API",
+      "status": "merged",
+      "size": "S",
+      "summary": "Use reverse group-build list to verify uploaded build membership.",
+      "depends": [
+        "pl-testflight-upload"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-09-30: kept resources — Retain uploader worktree for queued3555 live qualification; preserve small regression and readonly API evidence90days."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Read-only distribution status verification; no product gameplay change."
+    },
+    {
+      "id": "pl-testflight-export-resume",
+      "area": "platform",
+      "title": "Resume TestFlight export from verified archive",
+      "status": "merged",
+      "size": "S",
+      "summary": "Keep source and audited archive checkpoint across signing failures.",
+      "depends": [
+        "pl-testflight-group-read"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-09-30: kept resources — Retain CLI source worktree and small validation receipts for queued native signing qualification after owner certificate approval; no new native outputs."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Distribution retry tooling; native signing and upload remain separate live evidence."
+    },
+    {
+      "id": "pl-testflight-upload-history",
+      "area": "platform",
+      "title": "Verify archives after Xcode upload bookkeeping",
+      "status": "merged",
+      "size": "S",
+      "summary": "Keep strict payload proof while accepting only Xcode distribution history metadata.",
+      "depends": [
+        "pl-testflight-export-resume"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-10-01: kept resources — Retain uploader worktree and build3555 archive/source/proofs for 90-day receipt and physical TestFlight follow-up."
+      ],
+      "updated": "2026-10-01",
+      "releaseExemption": "Post-upload bookkeeping verification; no new app payload or upload."
+    },
+    {
+      "id": "pl-testflight-release-guide",
+      "area": "platform",
+      "title": "CLI TestFlight release guide",
+      "status": "merged",
+      "size": "S",
+      "summary": "Document verified CLI release, recovery and macOS-managed storage boundaries.",
+      "depends": [
+        "pl-testflight-upload-history"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-10-01: kept resources — Retain documented CLI entrypoint and build3555 recovery artefacts pending physical acceptance and 90-day receipt retention."
+      ],
+      "updated": "2026-10-01",
+      "releaseExemption": "Documentation of the verified release workflow; no app payload change."
     }
   ],
   "branches": [
