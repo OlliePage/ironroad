@@ -14,6 +14,15 @@ struct PhoneMindfulAwardDetailScreen: View {
     @State private var message = "Reading the original Health record…"
     @State private var generation = 0
 
+    init(entry: SkillLedgerEntryPayload, settings: ConnectionSettings,
+         sourceConfigurationVersion: Int, healthPreferences: UserDefaults = .standard) {
+        self.entry = entry
+        self.settings = settings
+        self.sourceConfigurationVersion = sourceConfigurationVersion
+        _healthEnabled = AppStorage(wrappedValue: false, "ironroad.prayerAwardsEnabled",
+                                    store: healthPreferences)
+    }
+
     private var requestKey: String {
         "\(settings.configurationVersion):\(healthEnabled):\(scenePhase == .active)"
     }
@@ -45,6 +54,7 @@ struct PhoneMindfulAwardDetailScreen: View {
                                     .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
                             } else {
                                 Text(healthEnabled ? message : "Mindful minutes are disabled. Enable them in Settings to inspect the original Health record.")
+                                    .accessibilityIdentifier("phone.mindful.health-unavailable")
                                     .font(.system(size: 13)).foregroundStyle(IronroadStyle.muted)
                             }
                         }

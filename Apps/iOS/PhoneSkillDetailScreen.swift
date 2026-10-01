@@ -608,15 +608,8 @@ private struct PhoneSkillXPLedgerScreen: View {
                               entry.exerciseIndex == nil,
                               DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [snapshot.skill]) == .mindfulSession,
                               let version = viewModel.payloadConfigurationVersion {
-                        NavigationLink {
-                            PhoneMindfulAwardDetailScreen(entry: entry, settings: settings,
-                                sourceConfigurationVersion: version)
-                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
-                        } label: {
-                            PhoneSkillLedgerEntryRow(entry: entry, skill: snapshot.skill,
-                                showsHealthDisclosure: true)
-                        }
-                        .buttonStyle(.plain)
+                        PhoneMindfulLedgerLink(entry: entry, settings: settings,
+                                               sourceConfigurationVersion: version)
                     } else {
                         PhoneSkillLedgerEntryRow(
                             entry: entry,
@@ -1875,3 +1868,64 @@ private enum PhoneSkillXPFormat {
         )
     }
 }
+
+/// Shared by training history and the isolated native navigation proof.
+private struct PhoneMindfulLedgerLink: View {
+    let entry: SkillLedgerEntryPayload
+    @ObservedObject var settings: ConnectionSettings
+    let sourceConfigurationVersion: Int
+    var healthPreferences: UserDefaults = .standard
+
+    var body: some View {
+        NavigationLink {
+            PhoneMindfulAwardDetailScreen(entry: entry, settings: settings,
+                sourceConfigurationVersion: sourceConfigurationVersion,
+                healthPreferences: healthPreferences)
+                .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+        } label: {
+            PhoneSkillLedgerEntryRow(entry: entry, skill: .prayer, showsHealthDisclosure: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("phone.mindful.award.open")
+    }
+}
+
+#if DEBUG
+struct PhoneMindfulDetailProofScreen: View {
+    @MainActor static func makeSettings() -> ConnectionSettings {
+        precondition(DeveloperLaunchMode.isIsolated)
+        return ConnectionSettings(
+            defaults: UserDefaults(suiteName: "MindfulDetailProfile-" + UUID().uuidString)!,
+            activatesConnectivity: false, loadsStoredValues: false,
+            bundledCredentials: { _ in nil }, phoneProfileWriter: { _ in 0 })
+    }
+
+    @ObservedObject var settings: ConnectionSettings
+    // An empty private suite keeps Health disabled regardless of the user's
+    // standard preference. No preference value is written by this proof.
+    private let healthPreferences = UserDefaults(suiteName: "MindfulDetailProof-" + UUID().uuidString)!
+    private let entry = SkillLedgerEntryPayload(
+        id: "mindful-proof-ledger-row", workoutID: "derived-aaaaaaaa-0000-0000-0000-000000000001",
+        workoutTitle: "Mindful minutes", occurredAt: Date(timeIntervalSince1970: 1_790_758_020),
+        exerciseIndex: nil, exerciseTitle: nil, setCount: 0, xp: 352.85,
+        kind: "earned", detailsAvailable: false)
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PhoneDestinationBackground()
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("ISOLATED DEMO · NO HEALTH READS")
+                        .font(.system(size: 11, weight: .bold)).foregroundStyle(IronroadStyle.header)
+                    PhoneMindfulLedgerLink(entry: entry, settings: settings,
+                        sourceConfigurationVersion: settings.configurationVersion,
+                        healthPreferences: healthPreferences)
+                    Spacer()
+                }.padding(14)
+            }
+            .navigationTitle("Training history")
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+#endif

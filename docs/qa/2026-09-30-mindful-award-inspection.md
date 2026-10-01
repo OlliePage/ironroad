@@ -47,6 +47,11 @@ store, excluded from backup. No raw measurements or source metadata go to the se
 
 ## Qualification holds
 
+Update, 1 October: the Metal component and native build holds are resolved.
+Physical-device tests are waiting for the phone to be unlocked. See
+[the native qualification receipt](2026-10-01-mindful-native-verification.md).
+The following records the original 30 September state.
+
 Full native build failed because the Metal toolchain is missing. Xcode also
 reports CoreSimulator 1051.55.0 versus required 1171.7.0 and a CoreDevice plugin
 symbol mismatch. No simulator runtime was available. SDK checking and portable

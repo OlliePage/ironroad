@@ -18,9 +18,11 @@ struct IronroadApp: App {
     init() {
         #if DEBUG
             let isUISmokeTest = DeveloperLaunchMode.isIsolated
-            let settings = PhonePauseCurtainShellProof.isRequested
-                ? PhonePauseCurtainShellProof.makeSettings()
-                : (isUISmokeTest ? ConnectionSettings.preview() : ConnectionSettings())
+            let settings = ProcessInfo.processInfo.arguments.contains("--ironroad-mindful-detail-proof")
+                ? PhoneMindfulDetailProofScreen.makeSettings()
+                : (PhonePauseCurtainShellProof.isRequested
+                    ? PhonePauseCurtainShellProof.makeSettings()
+                    : (isUISmokeTest ? ConnectionSettings.preview() : ConnectionSettings()))
         #else
             let isUISmokeTest = false
             let settings = ConnectionSettings()
@@ -120,6 +122,8 @@ struct IronroadApp: App {
                     AvatarRuntimeProofScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-forge") {
                     PhoneForgeProof()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-mindful-detail-proof") {
+                    PhoneMindfulDetailProofScreen(settings: settings)
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-set-ledger"
                 ) {
