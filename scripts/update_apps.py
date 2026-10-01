@@ -226,13 +226,13 @@ def status_log_path(directory, status):
 def show_status(directory):
     status = read_status(directory)
     if status is None:
-        print("No update run recorded. Use make update-check to inspect the devices.")
+        print("No update run recorded. Use make update-local-check to inspect the devices.")
         return
     phase = status["phase"]
     try:
         with update_lock(directory):
             if phase in ACTIVE_PHASES:
-                phase = "interrupted — run make update to retry"
+                phase = "interrupted — run make update-local to retry"
     except UpdateError:
         pass
     print(f"Update: {phase}")
@@ -243,7 +243,7 @@ def show_status(directory):
         print(status["error"])
     log = status_log_path(directory, status)
     print(f"Log: {log}" + (" (not found)" if not log.is_file() else ""))
-    print("Run make update-check for a fresh comparison with merged master and both devices.")
+    print("Run make update-local-check for a fresh comparison with merged master and both devices.")
 
 
 def show_device_results(status):
@@ -725,7 +725,7 @@ class Updater:
             self.phase("installing")
         if failures:
             raise UpdateError("Update or acknowledgement incomplete for " + ", ".join(failures) +
-                              ". See each device's error and rerun make update; verified installs are retained.")
+                              ". See each device's error and rerun make update-local; verified installs are retained.")
 
     def run(self, args):
         self.status["only"] = args.only
@@ -888,7 +888,7 @@ def foreground(directory, run_directory, status, args):
         updater.run(args)
         return 0
     except KeyboardInterrupt:
-        updater.phase("interrupted", error="Update interrupted. Verified installs are retained; run make update to retry.")
+        updater.phase("interrupted", error="Update interrupted. Verified installs are retained; run make update-local to retry.")
         return 130
     except (UpdateError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         updater.phase("failed", error=str(error))

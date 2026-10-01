@@ -22,8 +22,8 @@ import uuid
 from update_apps import UpdateError, RunOutput, atomic_json, command
 
 ROOT = Path(__file__).resolve().parents[1]
-VOLUME = Path('/Volumes/2TB_SSD_Storage')
-VOLUME_UUID = '74D12A56-7E2E-3D69-8DC7-16D8FA0AA851'
+VOLUME = Path('/Volumes/1TB_SSD_Storage')
+VOLUME_UUID = 'F4A058E2-EB97-4268-A3B0-E4D8147C3AD2'
 RUNS = VOLUME / 'MacOffload/Development/Scratch/ironroad/testflight/runs'
 # Xcode can reserve 37 GiB for fixed CAS even with compile-cache flags disabled.
 MINIMUM_FREE = 60 * 1024**3

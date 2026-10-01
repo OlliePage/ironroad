@@ -5,16 +5,19 @@ build. It waits until Apple makes that exact build available to the existing
 **Internal Testing** group. It does not install on devices, deploy the backend,
 change tester membership or release to the App Store.
 
-The working entrypoint is in this retained external worktree; the older primary
-checkout may not contain the uploader yet. Each command is one line:
+Run `make update` (or simply `make`) from the project root. It invokes the audited
+uploader below and waits for internal tester availability. `make update-foreground`
+is the same TestFlight route. `make update-check` checks read-only Apple access and
+the existing automatic internal group; it does not build or upload.
 
-```sh
-python3 /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/testflight-prepare/scripts/prepare_testflight.py check-auth
-```
+Use `make help` for the command summary. Direct installation remains available as
+`make update-local` (also `make update-device`), `make update-phone`, and
+`make update-watch`. Local progress and installed-version checks are
+`make update-local-status` and `make update-local-check`. Device selection cannot
+be combined with TestFlight targets. See [direct installation](app-updates.md).
 
-```sh
-python3 /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/testflight-prepare/scripts/prepare_testflight.py upload
-```
+The underlying entrypoint is `scripts/prepare_testflight.py`, with `check-auth`,
+`upload`, and `prepare` modes.
 
 `check-auth` is read-only: it checks the configured credentials, Ironroad app and
 automatic internal group, and reports the next remote build number. It does not
@@ -31,7 +34,7 @@ from Apple's paginated history and retained local runs. Do not supply
   SHA is recorded in the run receipt; the marketing version comes from that
   source. Another master merge before the fetch can therefore enter the release.
 - Keep the approved external SSD connected with at least **60 GiB free**. The
-  script verifies UUID `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`. Run only one native
+  script verifies UUID `F4A058E2-EB97-4268-A3B0-E4D8147C3AD2`. Run only one native
   build across Ironroad, Spending Stone and other projects. Upload mode refuses
   an existing `xcodebuild` and stops its own run below 15 GiB free. Xcode can
   reserve about 37 GiB for compilation cache even with cache flags disabled.
@@ -63,7 +66,7 @@ signing error requires it; ordinary releases use the CLI.
 
 The printed `Upload run:` directory is under:
 
-`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/`
+`/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/`
 
 The exact clean source runs all script tests and the real Swift suite
 (`scripts/test.sh`) before a generic iOS Release archive. The phone archive embeds
@@ -89,15 +92,12 @@ flow; the default processing wait is 1,800 seconds.
 
 ## Resume a failed or interrupted run
 
-Keep its directory and use `upload --resume` with that exact path. For example,
-this resumes the already accepted 3555 run without uploading it again:
-
-```sh
-python3 /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/testflight-prepare/scripts/prepare_testflight.py upload --resume /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/20261001T070951Z-b40d6d09
-```
-
-For another release, substitute the directory printed by that run. Inspect
-`upload.log`, `receipt.json` and `upload-state.json` before choosing recovery.
+Keep its directory and use the entrypoint's `upload --resume` option with the exact
+`Upload run:` path. Inspect `upload.log`, `receipt.json` and `upload-state.json`
+before choosing recovery. Resume accepts only a direct run directory under the
+currently approved 1 TB SSD runs root. Historical receipts created on the retired
+2 TB volume need a separately verified recovery/migration; changing a path in a
+receipt does not prove the source or archive identity.
 
 | Failure point | Recovery |
 | --- | --- |
@@ -143,7 +143,7 @@ source `e8cb17f8f6259110847c76da40b3922feb5108e3`: 188 script tests, 3,362 Swift
 tests and five project-generator tests passed, followed by archive/export and
 all six bundle audits. Apple reported internal testing availability, with one
 internal tester. After the distribution-history verification fix, poll-only
-resume exited 0 without another upload. The run in the resume example retains
+resume exited 0 without another upload. The original 2 TB run `20261001T070951Z-b40d6d09` retained
 its `completion-receipt.json`, source, archive, IPA and logs. Physical installation
 and notification delivery are separate checks.
 
