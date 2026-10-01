@@ -3877,7 +3877,8 @@
         "sh-widget-avatar-persistence",
         "sh-ephemeral-visitors",
         "sh-inventory-log-placement",
-        "pl-content-storage"
+        "pl-content-storage",
+        "pr-mindful-dedup"
       ],
       "evidence": [],
       "updated": "2026-09-30"
@@ -6782,6 +6783,23 @@
         "Tests/IronroadPersistenceTests/SQLiteDecayPauseStoreTests.swift"
       ],
       "updated": "2026-09-24"
+    },
+    {
+      "id": "pr-mindful-dedup",
+      "area": "progression",
+      "title": "Mindful XP overlap protection and receipts",
+      "status": "branch",
+      "size": "M",
+      "summary": "Count overlapping mindful time once and inspect device-local Health session provenance from Prayer XP history.",
+      "depends": [
+        "pr-flex-prayer"
+      ],
+      "evidence": [
+        "docs/qa/2026-09-30-mindful-award-inspection.md",
+        "docs/qa/2026-10-01-mindful-native-verification.md"
+      ],
+      "updated": "2026-10-01",
+      "branch": "Codex/mindfulness-award-inspection"
     },
     {
       "id": "in-activity-identity",

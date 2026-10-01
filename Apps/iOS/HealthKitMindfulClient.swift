@@ -167,6 +167,39 @@ final class HealthKitMindfulClient: MindfulHealthReading {
         }
     }
 
+    /// Exact UUID lookup only. Source metadata stays on this device.
+    func detail(sampleID: String) async throws -> MindfulHealthDetail? {
+        guard isHealthDataAvailable else {
+            throw HealthKitMindfulClientError.healthDataUnavailable
+        }
+        guard let uuid = UUID(uuidString: sampleID) else { return nil }
+        let type = try requiredMindfulType()
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: type,
+                predicate: HKQuery.predicateForObject(with: uuid),
+                limit: 1,
+                sortDescriptors: nil
+            ) { _, samples, error in
+                if let error { continuation.resume(throwing: error); return }
+                guard let sample = samples?.first as? HKCategorySample,
+                      sample.uuid == uuid else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                continuation.resume(returning: MindfulHealthDetail(
+                    sampleID: sample.uuid.uuidString.lowercased(),
+                    start: sample.startDate,
+                    end: sample.endDate,
+                    sourceName: sample.sourceRevision.source.name,
+                    sourceBundle: sample.sourceRevision.source.bundleIdentifier,
+                    device: sample.device?.name
+                ))
+            }
+            healthStore.execute(query)
+        }
+    }
+
     private func requiredMindfulType() throws -> HKCategoryType {
         guard let type = HKObjectType.categoryType(forIdentifier: .mindfulSession) else {
             throw HealthKitMindfulClientError.mindfulTypeUnavailable
@@ -214,4 +247,13 @@ private final class HealthKitMindfulObserverCompletion: @unchecked Sendable {
     }
 
     func call() { block() }
+}
+
+struct MindfulHealthDetail: Sendable, Equatable {
+    let sampleID: String
+    let start: Date
+    let end: Date
+    let sourceName: String
+    let sourceBundle: String
+    let device: String?
 }
