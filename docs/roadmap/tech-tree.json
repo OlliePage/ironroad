@@ -3883,10 +3883,11 @@
         "pl-content-storage",
         "pr-mindful-dedup",
         "sh-update-testflight",
-        "qa-watch-scheme-generated"
+        "qa-watch-scheme-generated",
+        "pl-testflight-ready-notice"
       ],
       "evidence": [],
-      "updated": "2026-10-01"
+      "updated": "2026-10-02"
     },
     {
       "id": "qa-roadmap-pages",
@@ -8747,6 +8748,20 @@
         "scripts/tests/test_snapshot_rehearsal_workdir.py",
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-02"
+    },
+    {
+      "id": "pl-testflight-ready-notice",
+      "area": "platform",
+      "title": "Phone notice when a TestFlight build is ready",
+      "status": "active",
+      "size": "S",
+      "summary": "make update sends Ollie's iPhone an Ironroad push when Apple makes the new TestFlight build available; update notices follow the device's current push environment",
+      "session": "claude/testflight-ready-push — Send an Ironroad push to the iPhone when a TestFlight build becomes available",
+      "depends": [
+        "sh-update-testflight"
+      ],
+      "evidence": [],
       "updated": "2026-10-02"
     }
   ],
