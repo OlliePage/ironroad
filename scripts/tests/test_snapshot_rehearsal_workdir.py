@@ -525,5 +525,33 @@ class ConfirmPreapproveTests(unittest.TestCase):
         self.assertNotIn("preapprove_rehearsal", self.state.values)
 
 
+class BootEnvironmentTests(unittest.TestCase):
+    def read(self, toml):
+        with tempfile.TemporaryDirectory() as root:
+            Path(root, "fly.toml").write_text(toml)
+            path = Path(root, "boot.env")
+            with patch.object(rehearsal, "ROOT", Path(root)):
+                rehearsal.boot_environment(path)
+            lines = path.read_text().splitlines()
+        return dict(line.split("=", 1) for line in lines)
+
+    def test_deployed_feature_switches_reach_the_boot_check(self):
+        # A v6 scoring image refuses to boot without the switch it ships with.
+        env = self.read(
+            '[env]\n  ACTIVITY_SCORING_ENABLED = "true"\n  DIARIES_ENABLED = "true"\n'
+        )
+        self.assertEqual(env["ACTIVITY_SCORING_ENABLED"], "true")
+        self.assertEqual(env["DIARIES_ENABLED"], "true")
+
+    def test_safety_overrides_win_over_fly_toml(self):
+        env = self.read(
+            '[env]\n  PUSH_ENABLED = "true"\n  IRONROAD_IMPORT_INTERVAL_SECONDS = "300"\n'
+            '  FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"\n'
+        )
+        self.assertEqual(env["PUSH_ENABLED"], "false")
+        self.assertEqual(env["IRONROAD_IMPORT_INTERVAL_SECONDS"], "0")
+        self.assertEqual(env["FAILED_INGEST_RETRY_INTERVAL_SECONDS"], "86400")
+
+
 if __name__ == "__main__":
     unittest.main()
