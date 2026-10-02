@@ -1071,6 +1071,21 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(terminal.getvalue(), "")
             self.assertEqual(output, "" if build else "live progress")
 
+    def test_closed_stdin_keeps_child_off_an_open_terminal_input(self):
+        # Release tests run from a Terminal tab must not wait on its input.
+        read_end, write_end = os.pipe()
+        saved = os.dup(0)
+        os.dup2(read_end, 0)
+        try:
+            with redirect_stdout(io.StringIO()):
+                output = up.command([sys.executable, "-c", "import sys; print(repr(sys.stdin.read()))"],
+                                    cwd=self.root, timeout=5, stdin=subprocess.DEVNULL)
+        finally:
+            os.dup2(saved, 0)
+            for descriptor in (saved, read_end, write_end):
+                os.close(descriptor)
+        self.assertEqual(output, "''")
+
     def test_plain_activity_message_reaches_terminal_before_long_command_finishes(self):
         acknowledged = self.root / "activity observed"
 

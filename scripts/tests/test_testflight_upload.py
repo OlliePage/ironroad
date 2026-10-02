@@ -1,6 +1,7 @@
 """Upload safety contracts: no Apple calls, credentials or native builds."""
 import base64
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -169,6 +170,15 @@ class UploadTests(unittest.TestCase):
         self.assertIn('--security-path', swift)
         self.assertIn('--disable-dependency-cache', swift)
         self.assertTrue(any('unittest' in args for args in calls))
+
+    def test_release_gate_tests_never_read_the_operators_terminal(self):
+        # On 2 October 2026 a Terminal tab's open input hung the rehearsal tests.
+        calls = []
+        up.release_tests(self.run/'source', self.run, lambda args, **kwargs: calls.append((args, kwargs)))
+        tests = [kwargs for args, kwargs in calls if 'unittest' in args or str(args[0]).endswith('scripts/test.sh')]
+        self.assertEqual(len(tests), 2)
+        for kwargs in tests:
+            self.assertIs(kwargs.get('stdin'), subprocess.DEVNULL)
 
     def test_auth_credentials_reject_key_inside_repo_and_permissive_mode(self):
         path=self.run/'AuthKey.p8'; path.write_text('not a real key'); path.chmod(0o644)

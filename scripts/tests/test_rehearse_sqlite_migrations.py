@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -23,8 +24,8 @@ with open(os.environ['CALL_LOG'], 'a') as f:
         ['TMPDIR', 'XDG_CACHE_HOME', 'CLANG_MODULE_CACHE_PATH', 'SWIFTPM_MODULECACHE_OVERRIDE']}})+'\n')
 mode = os.environ.get('FAIL_MODE', '')
 if a[0] == 'test': sys.exit(1 if mode == 'test' else 0)
-if a[0] == 'repl' or '-e' in a:
-    sys.stdin.read()
+# The real script passes this program with -e and pipes nothing into it.
+if '-e' in a:
     if mode == 'import':
         print('do { print("IRONROAD_MIGRATION_OK") }')
         print("error: no such module 'CNIOAtomics'"); sys.exit(0)
@@ -121,7 +122,7 @@ sys.stdout.buffer.write(plistlib.dumps(info))
         if work: argv += ['--work-dir', str(self.work)]
         return subprocess.run(argv+list(args), cwd=self.base,
                               env=dict(self.env, FAIL_MODE=mode), text=True,
-                              capture_output=True, timeout=20)
+                              stdin=subprocess.DEVNULL, capture_output=True, timeout=20)
 
     def calls(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
@@ -362,6 +363,24 @@ os.execv(os.environ['REAL_SQLITE'], [os.environ['REAL_SQLITE'], *args])
                                'ledger': 'Unexpected migration ledger'}[mode], result.stderr)
                 self.assertNotIn('Migration rehearsal passed:', result.stdout)
                 self.assertTrue(self.database.is_file())
+
+
+@unittest.skipUnless(shutil.which('sqlite3'), 'SQLite CLI is required')
+class TerminalInputTests(unittest.TestCase):
+    def test_rehearsal_tests_ignore_an_open_stdin(self):
+        # make update runs these tests from a Terminal tab. On 2 October 2026 the
+        # fake Swift waited on that open input until every rehearsal call timed out.
+        name = ('test_rehearse_sqlite_migrations.MigrationRehearsalTests.'
+                'test_job_count_follows_memory_and_can_be_overridden')
+        read_end, write_end = os.pipe()
+        self.addCleanup(os.close, write_end)
+        try:
+            child = subprocess.run([sys.executable, '-B', '-m', 'unittest', name],
+                                   cwd=Path(__file__).parent, stdin=read_end,
+                                   capture_output=True, text=True, timeout=120)
+        finally:
+            os.close(read_end)
+        self.assertEqual(child.returncode, 0, child.stderr)
 
 
 if __name__ == '__main__':
