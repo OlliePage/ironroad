@@ -8383,6 +8383,7 @@
         "design/reviews/2026-09-28-loot-casket/README.md",
         "docs/art/2026-09-28-loot-casket-closed-and-lid-brief.md",
         "docs/art/decision-log.md",
+        "merged with master 2 Oct: diary chest and Roadwarden reveal shots checked, 5 celebration UI tests pass, independent review clear",
         "native simulator captures 28 Sep: reveal, Reduce Motion, sealed drop; iOS and Watch compile gates pass; art validator passes; device acceptance and closed/lid art outstanding"
       ],
       "updated": "2026-10-02",
