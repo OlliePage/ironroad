@@ -8835,17 +8835,18 @@
       "id": "pl-apns-environment-key-reason",
       "area": "platform",
       "title": "APNs wrong-environment key reason",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A 403 BadEnvironmentKeyInToken from APNs classifies as apns_provider_configuration, Apple's real reason string",
       "depends": [
         "pl-testflight-ready-notice"
       ],
       "evidence": [
-        "Tests/APNsKitTests/APNsPushProviderTests.swift"
+        "Sources/APNsKit/APNsPushProvider.swift",
+        "Tests/APNsKitTests/APNsPushProviderTests.swift",
+        "teardown 2026-10-02: freed 3.2 GB; worktree removed"
       ],
-      "updated": "2026-10-02",
-      "branch": "claude/pl-apns-environment-key-reason"
+      "updated": "2026-10-02"
     }
   ],
   "branches": [
