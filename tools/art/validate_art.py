@@ -360,6 +360,31 @@ def check_approved_visuals(root: Path) -> list[str]:
                     raise ValueError(f"{anchor['id']}: {key} hash differs from approved reference")
             if not re.search(r"^prompt:\s*\S", path(anchor.get("prompt")).read_text(), re.MULTILINE | re.IGNORECASE):
                 raise ValueError(f"{anchor['id']}: exact prompt sidecar missing prompt")
+        # Approved runtime art that is not one of the three style anchors (the
+        # canonical loot casket, AD-038): pinned files and exact prompts, so a
+        # silent regeneration or swap fails here as an anchor's would.
+        for asset in data.get("approvedAssets", []):
+            if not isinstance(asset, dict) or not asset.get("id"):
+                raise ValueError("approved asset without an id")
+            decision = decisions.get(asset.get("decision"), {})
+            if decision.get("origin") != "USER" or decision.get("status") not in {"anchor", "in build"}:
+                raise ValueError(f"{asset['id']}: no current USER approval")
+            if not isinstance(asset.get("scope"), str) or not asset["scope"].strip():
+                raise ValueError(f"{asset['id']}: missing approval scope")
+            path(asset.get("record"))
+            files = asset.get("files")
+            if not isinstance(files, list) or not files:
+                raise ValueError(f"{asset['id']}: no pinned files")
+            for pinned in files:
+                digest = hashlib.sha256(path(pinned.get("path")).read_bytes()).hexdigest()
+                if digest != pinned.get("sha256"):
+                    raise ValueError(f"{asset['id']}: {pinned.get('path')} hash differs from approved file")
+            prompts = asset.get("prompts")
+            if not isinstance(prompts, list) or not prompts:
+                raise ValueError(f"{asset['id']}: exact prompts missing")
+            for prompt in prompts:
+                if not re.search(r"^prompt:\s*\S", path(prompt).read_text(), re.MULTILINE | re.IGNORECASE):
+                    raise ValueError(f"{asset['id']}: exact prompt file {prompt} missing prompt")
     except (OSError, ValueError, TypeError) as exc:
         breaches.append(f"T-ART-06 {exc}")
     for consumer in VISUAL_CONSUMERS:

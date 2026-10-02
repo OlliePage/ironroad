@@ -22,6 +22,20 @@ Historical runtime captures remain technical evidence, not alternative design
 approval. Exact prompt sidecars retain historical input names for provenance.
 See [the retirement record](2026-09-24-fight-reference-cleanup.md).
 
+## Canonical loot casket — 2026-09-28
+
+Ollie approved the matching lit open and lidless casket as the canonical way
+loot reaches the player (AD-038). The 1254 px masters, exact prompts and
+provenance are in `design/items/approved/loot-casket-v1/`, pinned under
+`approvedAssets` in `design/style/approved-visuals.json`. The two states share
+one body registration; derive every size and every future state (closed, lid)
+from these masters, never from a smaller export. Keep the opening full of
+white-gold light with amber falloff, a soft alpha glow and bounce light on the
+lid's inner face, with the darker lower exterior preserved; no coins, objects,
+dark rectangles or empty interior. The earlier lidless base with a central
+rivet is superseded. Closed-state and separate-lid art is still to come; see
+[the follow-up brief](2026-09-28-loot-casket-closed-and-lid-brief.md).
+
 ## What is approved
 
 | Reference | Authority |

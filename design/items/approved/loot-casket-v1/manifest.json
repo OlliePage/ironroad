@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "store_id": "loot-casket-v1",
+  "approval_id": "AD-038",
+  "approval_status": "approved_artwork",
+  "approval_quote": [
+    "That looks great.",
+    "as it will be the canonical way we get loot to the players"
+  ],
+  "approved_on": "2026-09-28",
+  "owner_session": "01a0e8da-9cb3-7d90-99a2-2d0bd561d069",
+  "source_package": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/art/2026-09-28-lit-casket/canonical-loot-casket-v1",
+  "scope": "Matching open and lidless lit casket: wood grain, hanging brass buckle, ironwork, 1254 px registration and gold-light treatment. Both states share the same body pixels.",
+  "not_covered": "A matching closed state, a separate animated lid, and device acceptance.",
+  "superseded": "The earlier lidless base with a central round rivet (the art chat's candidates, and the older RoadwardenCasketBase/RoadwardenCasketLid pair in the app catalogue, which no runtime view pairs with the lit art).",
+  "prompts": [
+    "provenance/prompts.txt",
+    "provenance/RoadwardenCasketBaseLit-matched-v3.prompt.txt"
+  ],
+  "masters": [
+    {
+      "asset_name": "RoadwardenCasketOpenLit",
+      "path": "masters/RoadwardenCasketOpenLit.png",
+      "sha256": "4cdd3057e6b2f6ce411945756ae13d127382618b2891f5e0a5459834e441ffeb",
+      "bytes": 1599874,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "asset_name": "RoadwardenCasketBaseLit",
+      "path": "masters/RoadwardenCasketBaseLit.png",
+      "sha256": "ff3e0d8f08274d978ca73e11a3be63e03f47715cfca2daba2d324406cd6ff923",
+      "bytes": 1398936,
+      "size": [
+        1254,
+        1254
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "path": "provenance/RoadwardenCasketBaseLit-matched-v3.prompt.txt",
+      "sha256": "da1171d69db2ac8d4bca7344ca1ad8fcd9ab7e3089cc1846867ef19081fdf9bf",
+      "bytes": 1349
+    },
+    {
+      "path": "provenance/art-validation.txt",
+      "sha256": "be75373129b0091ada186e4da96d93aa31bad50ff353ca8c6dc931b78e72e3c5",
+      "bytes": 28
+    },
+    {
+      "path": "provenance/build_canonical_pack.py",
+      "sha256": "a3dba52f329df440a423a2da5953f5e2b4e13a85f46086efd049f64d3a03a7bb",
+      "bytes": 7726
+    },
+    {
+      "path": "provenance/compose_exact_pair.py",
+      "sha256": "16949d8579c428e857234c0c1121df646d189c6a724af756aaa561cf62f80bea",
+      "bytes": 2952
+    },
+    {
+      "path": "provenance/exact-pair-verification.json",
+      "sha256": "82c7031604d9c9d5e2ad662169ae009b35c366f5ce5e42dcef6ba4761e6e2599",
+      "bytes": 650
+    },
+    {
+      "path": "provenance/prompts.txt",
+      "sha256": "5bd85946e2c34204a9a3db72f3cf93ae9e4a34c30a4408ae7abd9cbe708e0c45",
+      "bytes": 3967
+    },
+    {
+      "path": "provenance/shared-body-mask.png",
+      "sha256": "596e2b61f8db0718854fdf0796789699277819db082130e24a251b18e9f2b568",
+      "bytes": 4075
+    },
+    {
+      "path": "APPROVAL.md",
+      "sha256": "95bbd80e0ecd6d74a3fe58e95b3db6c4202605fc3c6dd032a82f164517351bd4",
+      "bytes": 739
+    },
+    {
+      "path": "prompt-back.md",
+      "sha256": "d34a1d6b750c8c5fcfe010d8a4512e3fc41e571bb3b012f79e348508b11b817c",
+      "bytes": 3259
+    },
+    {
+      "path": "package-manifest.json",
+      "sha256": "f9b673fe62123c084911c56ba5cb13cd995db54ad67e43d7b3932c1aa3ed574c",
+      "bytes": 9231
+    },
+    {
+      "path": "package-README.md",
+      "sha256": "f68c82c006407ccbc423d57c0e9c7cd7ed9853bd5167d3af30bd04a1cd4817ac",
+      "bytes": 2239
+    }
+  ],
+  "runtime": {
+    "rule": "Raster slot pixels >= displayed points x display scale; each file is the package's own export, derived by the art chat directly from the master (Lanczos, premultiplied alpha). Never resample from a smaller export.",
+    "uses": [
+      {
+        "asset_name": "RoadwardenCasketOpenLit",
+        "view": "RoadwardenCasketRig (Roadwarden reveal)",
+        "displayed_points": 300
+      },
+      {
+        "asset_name": "RoadwardenCasketBaseLit",
+        "view": "PhoneDropCasketIcon opened (sealed reward, drop result)",
+        "displayed_points": 54
+      }
+    ],
+    "files": [
+      {
+        "asset_name": "RoadwardenCasketOpenLit",
+        "scale": "1x",
+        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-384.png",
+        "pixels": 384,
+        "package_export": "exports/384/RoadwardenCasketOpenLit.png",
+        "sha256": "919afe7ca70e98ea3ba028e61a08fef9abc1395d1dd909ac48eb37aa99736a35"
+      },
+      {
+        "asset_name": "RoadwardenCasketOpenLit",
+        "scale": "2x",
+        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-768.png",
+        "pixels": 768,
+        "package_export": "exports/768/RoadwardenCasketOpenLit.png",
+        "sha256": "9c697f50f9868aadf0e78844b8c7d11c4030dd8a28e7d8a250d1aa0dda944229"
+      },
+      {
+        "asset_name": "RoadwardenCasketOpenLit",
+        "scale": "3x",
+        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-1024.png",
+        "pixels": 1024,
+        "package_export": "exports/1024/RoadwardenCasketOpenLit.png",
+        "sha256": "96218f72af707aed10fb091de21e67608bebb1996db15081975b21afe83398df"
+      },
+      {
+        "asset_name": "RoadwardenCasketBaseLit",
+        "scale": "1x",
+        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-64.png",
+        "pixels": 64,
+        "package_export": "exports/64/RoadwardenCasketBaseLit.png",
+        "sha256": "47a40e6ab5b35b919a1a95dc87f0cc473a6cfc395345b4cca1c84e53abf8bc4a"
+      },
+      {
+        "asset_name": "RoadwardenCasketBaseLit",
+        "scale": "2x",
+        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-128.png",
+        "pixels": 128,
+        "package_export": "exports/128/RoadwardenCasketBaseLit.png",
+        "sha256": "7649b2f2d598fdbcc19d907c9954ab9e018739e011a84528a02a1dc4407661ad"
+      },
+      {
+        "asset_name": "RoadwardenCasketBaseLit",
+        "scale": "3x",
+        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-192.png",
+        "pixels": 192,
+        "package_export": "exports/192/RoadwardenCasketBaseLit.png",
+        "sha256": "2c59306bb140b18d9efc30847adaea3e9b5f117d29f2b859cbb95b6f6381c0ce"
+      }
+    ],
+    "note": "A new use larger than these displayed sizes needs larger slots taken from the masters or their package exports."
+  }
+}
