@@ -11,17 +11,31 @@ set -euo pipefail
 usage() {
     cat >&2 <<'EOF'
 Usage:
-  ./scripts/rehearse-sqlite-migrations.sh COPY.rehearsal.sqlite --confirm-disposable-copy --work-dir ABSOLUTE_PATH
+  ./scripts/rehearse-sqlite-migrations.sh COPY.rehearsal.sqlite --confirm-disposable-copy --work-dir ABSOLUTE_PATH [--package-cache ABSOLUTE_PATH]
 
 The database is modified in place. It must be a closed, local, disposable copy
 whose filename ends in .rehearsal.sqlite. /data paths, symlinks, and the
 DATABASE_PATH environment value are refused. Nothing is deleted.
 All build, cache and temporary files go under the required work directory.
 Allow up to 6 GiB there; choose storage appropriate to this machine.
+--package-cache names a directory that persists between attempts, so SwiftPM
+reuses downloaded package repositories instead of fetching them again. Only
+downloads are shared: every build, module cache and temporary file stays under
+the work directory, so each attempt still compiles from scratch. On the SSD the
+cache must be on the SSD too.
+Compiler jobs come from IRONROAD_REHEARSAL_JOBS, else the logical CPU count on
+a Mac with 32 GiB of memory or more, else 2.
 EOF
 }
 
-if [[ "$#" -ne 4 || "$2" != "--confirm-disposable-copy" \
+package_cache_argument=""
+if [[ "$#" -eq 6 && "$5" == "--package-cache" && "$6" == /* && "$6" != "/" ]]; then
+    package_cache_argument=$6
+elif [[ "$#" -ne 4 ]]; then
+    usage
+    exit 64
+fi
+if [[ "$2" != "--confirm-disposable-copy" \
     || "$3" != "--work-dir" || "$4" != /* || "$4" == "/" ]]; then
     usage
     exit 64
@@ -81,7 +95,7 @@ fi
 
 # A missing mount must never become a new directory on the internal disk.
 # Explicit local laptop paths are supported; the named SSD requires its proof.
-python3 - "$work_directory_argument" <<'PYSTORAGE'
+python3 - "$work_directory_argument" "$package_cache_argument" <<'PYSTORAGE'
 import os
 from pathlib import Path
 import plistlib
@@ -100,7 +114,17 @@ try:
                   "module-cache/clang", "tmp", "config", "security"):
         if not (resolved / child).resolve().is_relative_to(resolved):
             raise ValueError(f"the {child} output path resolves outside the work directory")
-    if resolved.is_relative_to(mount):
+    cache_resolved = None
+    if len(sys.argv) > 2 and sys.argv[2]:
+        cache_path = Path(sys.argv[2])
+        cache_resolved = cache_path.resolve()
+        if cache_resolved == Path("/"):
+            raise ValueError("the package cache must not resolve to the filesystem root")
+        if cache_path.is_relative_to(mount) and not cache_resolved.is_relative_to(mount):
+            raise ValueError("the requested SSD package cache resolves outside the SSD")
+        if resolved.is_relative_to(mount) and not cache_resolved.is_relative_to(mount):
+            raise ValueError("the package cache must be on the SSD when the work directory is")
+    if resolved.is_relative_to(mount) or (cache_resolved and cache_resolved.is_relative_to(mount)):
         result = subprocess.run(["diskutil", "info", "-plist", str(mount)],
                                 check=True, capture_output=True)
         info = plistlib.loads(result.stdout)
@@ -121,6 +145,11 @@ PYSTORAGE
 # builds, interpreter and child processes must share these storage boundaries.
 mkdir -p -- "$work_directory_argument"
 work_directory=$(cd -- "$work_directory_argument" && pwd -P)
+package_cache="$work_directory/cache/swiftpm"
+if [[ -n "$package_cache_argument" ]]; then
+    mkdir -p -- "$package_cache_argument"
+    package_cache=$(cd -- "$package_cache_argument" && pwd -P)
+fi
 scratch_directory="$work_directory/build"
 module_cache="$work_directory/module-cache/swift"
 clang_module_cache="$work_directory/module-cache/clang"
@@ -129,18 +158,33 @@ export XDG_CACHE_HOME="$work_directory/cache"
 export CLANG_MODULE_CACHE_PATH="$clang_module_cache"
 export SWIFTPM_MODULECACHE_OVERRIDE="$module_cache"
 mkdir -p -- "$scratch_directory" "$module_cache" "$clang_module_cache" \
-    "$TMPDIR" "$XDG_CACHE_HOME/swiftpm" "$work_directory/config" "$work_directory/security"
+    "$TMPDIR" "$XDG_CACHE_HOME" "$package_cache" "$work_directory/config" "$work_directory/security"
 # Bound compiler concurrency to limit memory pressure and OS-managed swap.
 # Pin SwiftPM's native build system: from Swift 6.4 (Xcode 27, the laptop) the
 # default is Swift Build, which writes no description.json build plan, so the
 # persistence compiler's module maps could not be read below. Native is the
 # default before 6.4 (the SSD machine's 6.3.3). A toolchain without it refuses
 # the flag at the first Swift command, before any migration runs on the copy.
+# Default to every logical CPU on a Mac with 32 GiB or more; keep 2 below that,
+# which suited the 16 GB Mac mini and the laptop.
+jobs=${IRONROAD_REHEARSAL_JOBS:-}
+if [[ -z "$jobs" ]]; then
+    memory_bytes=$(sysctl -n hw.memsize 2>/dev/null || echo 0)
+    if [[ "$memory_bytes" =~ ^[0-9]+$ && "$memory_bytes" -ge $((32 * 1024 ** 3)) ]]; then
+        jobs=$(sysctl -n hw.logicalcpu 2>/dev/null || echo 2)
+    else
+        jobs=2
+    fi
+fi
+if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Compiler job count must be a positive integer, got '$jobs'." >&2
+    exit 64
+fi
 swiftpm_arguments=(
     --build-system native
-    --jobs 2
+    --jobs "$jobs"
     --scratch-path "$scratch_directory"
-    --cache-path "$XDG_CACHE_HOME/swiftpm"
+    --cache-path "$package_cache"
     --config-path "$work_directory/config"
     --security-path "$work_directory/security"
     -Xswiftc -module-cache-path -Xswiftc "$module_cache"
@@ -257,7 +301,7 @@ done
 
 repository_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 
-printf 'Build: %s\nSwiftPM cache: %s\n' "$scratch_directory" "$XDG_CACHE_HOME/swiftpm"
+printf 'Build: %s\nSwiftPM cache: %s\nCompiler jobs: %s\n' "$scratch_directory" "$package_cache" "$jobs"
 printf 'Configuration: %s; security: %s\n' "$work_directory/config" "$work_directory/security"
 printf 'Module caches: %s; %s\nTemporary: %s\n' "$module_cache" "$clang_module_cache" "$TMPDIR"
 echo "Running the focused migration test suite..."

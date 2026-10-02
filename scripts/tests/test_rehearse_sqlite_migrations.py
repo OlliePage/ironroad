@@ -110,6 +110,7 @@ sys.stdout.buffer.write(plistlib.dumps(info))
                         CALL_LOG=str(self.log), FAKE_CLT=str(clt),
                         OLD_BUILD=str(self.base/'old build'), PYTHONDONTWRITEBYTECODE='1')
         self.env.pop('DATABASE_PATH', None)
+        self.env.pop('IRONROAD_REHEARSAL_JOBS', None)
 
     def executable(self, name, contents):
         path = self.bin/name; path.write_text(contents); path.chmod(0o755)
@@ -192,7 +193,7 @@ sys.stdout.buffer.write(plistlib.dumps(info))
                 self.assertTrue(Path(call['env'][key]).is_relative_to(self.work), (key, call))
             if '-e' not in args:
                 self.assertIn('--jobs', args)
-                self.assertEqual(args[args.index('--jobs')+1], '2')
+                self.assertIn(args[args.index('--jobs')+1], ['2', str(os.cpu_count())])
                 # Swift 6.4 defaults to Swift Build, which writes no build plan.
                 self.assertIn('--build-system', args)
                 self.assertEqual(args[args.index('--build-system')+1], 'native')
@@ -213,6 +214,68 @@ sys.stdout.buffer.write(plistlib.dumps(info))
         with sqlite3.connect(self.database) as db:
             self.assertEqual(db.execute('SELECT identifier FROM grdb_migrations ORDER BY rowid').fetchall(), [('v1',), ('v2',)])
             self.assertEqual(db.execute('SELECT payload FROM game_event').fetchone(), ('keep',))
+
+    def sysctl(self, memory, cpus):
+        self.executable('sysctl', '#!/bin/sh\ncase "$2" in hw.memsize) echo %d;; hw.logicalcpu) echo %d;; esac\n' % (memory, cpus))
+
+    def jobs_used(self, result):
+        self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+        args = self.calls()[0]['args']
+        return args[args.index('--jobs')+1]
+
+    def test_job_count_follows_memory_and_can_be_overridden(self):
+        self.sysctl(48*1024**3, 18)
+        result = self.run_script()
+        self.assertEqual(self.jobs_used(result), '18')
+        self.assertIn('Compiler jobs: 18', result.stdout)
+        self.sysctl(16*1024**3, 8)
+        self.log.unlink()
+        self.database_reset()
+        self.assertEqual(self.jobs_used(self.run_script()), '2')
+        self.env['IRONROAD_REHEARSAL_JOBS'] = '5'
+        self.log.unlink()
+        self.database_reset()
+        self.assertEqual(self.jobs_used(self.run_script()), '5')
+        self.env['IRONROAD_REHEARSAL_JOBS'] = 'many'
+        self.assertEqual(self.run_script().returncode, 64)
+
+    def database_reset(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("DELETE FROM grdb_migrations WHERE identifier='v2'")
+
+    def test_package_cache_is_shared_but_build_output_is_per_work_directory(self):
+        cache = self.base/'shared package cache'
+        caches = []
+        for name in ['attempt one', 'attempt two']:
+            self.work = self.base/name
+            self.log.unlink(missing_ok=True)
+            self.database_reset()
+            result = self.run_script('--package-cache', str(cache))
+            self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+            self.assertIn('SwiftPM cache: '+str(cache), result.stdout)
+            for call in self.calls():
+                args = call['args']
+                if '--cache-path' in args:
+                    self.assertEqual(args[args.index('--cache-path')+1], str(cache))
+                    self.assertTrue(Path(args[args.index('--scratch-path')+1]).is_relative_to(self.work))
+            caches.append(cache.exists())
+        self.assertEqual(caches, [True, True])
+        self.assertFalse((self.base/'attempt one/cache/swiftpm').exists() and
+                         any((self.base/'attempt one/cache/swiftpm').iterdir()))
+
+    def test_package_cache_must_be_absolute_and_on_the_ssd_with_an_ssd_work_directory(self):
+        before = self.fingerprint()
+        for bad in ['relative', '/']:
+            with self.subTest(bad=bad):
+                self.assertEqual(self.run_script('--package-cache', bad).returncode, 64)
+        if self.base.is_relative_to('/Volumes/2TB_SSD_Storage'):
+            internal = Path(tempfile.mkdtemp(prefix='internal-cache-', dir='/private/tmp'))
+            self.addCleanup(shutil.rmtree, internal, True)
+            result = self.run_script('--package-cache', str(internal))
+            self.assertEqual(result.returncode, 69, result.stderr)
+            self.assertEqual(self.calls(), [])
+            self.assertEqual(os.listdir(internal), [])
+        self.assertEqual(self.fingerprint(), before)
 
     def test_closed_wal_copy_without_sidecars_can_be_rehearsed(self):
         with sqlite3.connect(self.database) as db:
