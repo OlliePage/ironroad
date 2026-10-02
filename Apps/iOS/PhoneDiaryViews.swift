@@ -44,43 +44,33 @@ enum DiarySymbol {
     }
 }
 
-/// The Notice Board tab (`ShellDestination.quests`): master's existing
-/// content stays the default "Board" view, unchanged; when the server has
-/// diaries switched on, a Board | Achievements switch sits above it (owner
-/// correction, 28 Sep 2026 — the tile keeps its "Notice Board" name; only
-/// this internal switch is new). The switch itself is the same stone tile
-/// control as the Log tab's "Workouts | Lifts" (`StoneTwoWaySwitch`,
-/// factored out of `PhoneAdventureLogScreen` in review round 2), in the
-/// game font per the drawing.
+/// Challenges opens achievements directly. A Visitor tab exists only while the
+/// store has a current encounter, including an unfinished granted reward.
 struct PhoneNoticeBoardScreen<Board: View>: View {
     @ObservedObject var diaries: PhoneDiaryStore
+    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
+    @Binding var presentation: ChallengesPresentation
+    var isActive: Bool
+    /// nt-diary-notices: set when a tapped tier/diary push is already
+    /// acknowledged (`PhoneDiaryCelebrationQueue.handlePushTap`'s
+    /// `.openDiary` outcome) — shows Achievements and pushes this diary's
+    /// own page, then clears itself. `.constant(nil)` elsewhere.
+    var openDiaryID: Binding<DiaryID?> = .constant(nil)
     @ViewBuilder var board: () -> Board
-
-    enum Tab: Hashable { case board, achievements }
-    // DEBUG-only: a full-shell review screenshot can start on Achievements
-    // with no simulator interaction (`--ironroad-diaries-review-achievements`).
-    @State private var tab: Tab = {
-        #if DEBUG
-        ProcessInfo.processInfo.arguments.contains("--ironroad-diaries-review-achievements") ? .achievements : .board
-        #else
-        .board
-        #endif
-    }()
-
-    /// The diary page open on top of the Achievements list, if any. Held
-    /// here so tapping the Achievements tab (even when it is already
-    /// selected) returns to the list: the diary page has no back button of
-    /// its own (Ollie, 28 Sep 2026: the tab is the way home).
     @State private var achievementsPath: [DiaryID] = []
+
+    private var selection: Binding<ChallengesPresentation.Section> {
+        Binding(get: { presentation.selectedSection }, set: { presentation.select($0) })
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            if diaries.showsAchievementsSwitch {
+            if presentation.hasVisitor {
                 StoneTwoWaySwitch(
-                    tabs: [Tab.board, Tab.achievements], selection: $tab,
+                    tabs: [ChallengesPresentation.Section.achievements, .visitor], selection: selection,
                     font: IronroadStyle.gameFont(size: 11),
-                    label: { $0 == .board ? DiaryCopy.boardTab : DiaryCopy.achievementsTab },
-                    identifier: { $0 == .board ? "notice-board.tab-switch.board" : "notice-board.tab-switch.achievements" },
+                    label: { $0 == .visitor ? "Visitor" : DiaryCopy.achievementsTab },
+                    identifier: { $0 == .visitor ? "notice-board.tab-switch.visitor" : "notice-board.tab-switch.achievements" },
                     seedBase: 3_400,
                     onTap: { if $0 == .achievements { achievementsPath = [] } }
                 )
@@ -88,45 +78,57 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
                 .padding(.top, 10)
                 .padding(.bottom, 6)
                 .background(IronroadStyle.background)
-                // `.contain` keeps each tab's own identifier and label
-                // reachable (tests, VoiceOver); an identifier on the bare
-                // container overrode both buttons'.
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("notice-board.tab-switch")
+            } else if !achievementsPath.isEmpty {
+                Button { achievementsPath = [] } label: {
+                    Label(DiaryCopy.achievementsTab, systemImage: "chevron.left")
+                        .font(IronroadStyle.gameFont(size: 13))
+                        .foregroundStyle(IronroadStyle.header)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 16)
+                .accessibilityIdentifier("notice-board.achievements.back")
             }
-            switch tab {
-            case .board:
+            if presentation.showsVisitor {
                 board()
-            case .achievements:
-                PhoneAchievementsScreen(diaries: diaries, path: $achievementsPath)
+            } else {
+                PhoneAchievementsScreen(diaries: diaries, strengthStandards: strengthStandards, path: $achievementsPath)
             }
         }
         .background(IronroadStyle.background)
         .task { await diaries.refresh() }
-        // Acknowledges the notices strip a few seconds after Achievements
-        // is opened, not the instant it appears (review finding 3): marking
-        // it seen immediately emptied the "Well done!" lines before they
-        // could be read. `.task(id:)` restarts (so the delay runs again on
-        // a later visit) and cancels this pending sleep the moment `tab`
-        // changes away from `.achievements` or the screen disappears, so
-        // leaving early never fires the acknowledgement mid-read either.
-        .task(id: tab) {
-            guard tab == .achievements else { return }
-            try? await Task.sleep(for: .seconds(4))
-            guard !Task.isCancelled else { return }
-            await diaries.markNoticesSeen()
-        }
-        .onChange(of: diaries.showsAchievementsSwitch) { _, shows in
-            if !shows { tab = .board }
-        }
+        // The timed mark-all-seen on a visible Achievements list (review
+        // finding 3) is superseded on this branch: the diary celebration
+        // (nt-diary-celebration) is the primary moment for a notice and
+        // acknowledges each task itself on advance or close. A second,
+        // timer-based acknowledgement racing it could mark a notice seen
+        // before the celebration ever got to show it (coordinator review
+        // 28 Sep, should-fix 6).
+        .onChange(of: openDiaryID.wrappedValue) { _, id in openDiaryPage(id) }
+        // `.onChange` never fires for a value a view already carries on its
+        // first appearance (this screen is only built once `.quests` is
+        // first opened), so a push tap that opens it in the same update
+        // would otherwise never navigate.
+        .onAppear { openDiaryPage(openDiaryID.wrappedValue) }
+    }
+
+    private func openDiaryPage(_ id: DiaryID?) {
+        guard let id else { return }
+        presentation.select(.achievements)
+        achievementsPath = [id]
+        openDiaryID.wrappedValue = nil
     }
 }
 
 /// "ACHIEVEMENT DIARIES": the notices strip, then one stone row per diary
 /// (`design/…/Main.dc.html`). A diary page pushed from here is left by
-/// tapping the Achievements tab above, which clears `path`.
+/// tapping Achievements in the temporary switch or the contextual return control.
 struct PhoneAchievementsScreen: View {
     @ObservedObject var diaries: PhoneDiaryStore
+    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @Binding var path: [DiaryID]
     // DEBUG-only: a full-shell review screenshot can push straight to a
     // diary page (and scroll it to a task or reward) with no simulator
@@ -175,6 +177,8 @@ struct PhoneAchievementsScreen: View {
                             .foregroundStyle(IronroadStyle.muted)
                             .padding(.top, 40)
                     }
+                    PhoneStrengthStandardsView(store: strengthStandards)
+                        .padding(.top, 16)
                     if let message = diaries.actionMessage {
                         Text(message).font(.caption).foregroundStyle(IronroadStyle.decayText)
                     }

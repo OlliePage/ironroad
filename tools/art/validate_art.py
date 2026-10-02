@@ -361,7 +361,7 @@ def check_approved_visuals(root: Path) -> list[str]:
             if not re.search(r"^prompt:\s*\S", path(anchor.get("prompt")).read_text(), re.MULTILINE | re.IGNORECASE):
                 raise ValueError(f"{anchor['id']}: exact prompt sidecar missing prompt")
         # Approved runtime art that is not one of the three style anchors (the
-        # canonical loot casket, AD-037): pinned files and exact prompts, so a
+        # canonical loot casket, AD-038): pinned files and exact prompts, so a
         # silent regeneration or swap fails here as an anchor's would.
         for asset in data.get("approvedAssets", []):
             if not isinstance(asset, dict) or not asset.get("id"):

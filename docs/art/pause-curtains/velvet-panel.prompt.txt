@@ -1,0 +1,9 @@
+Prompt:
+Use case: stylized-concept
+Asset type: production-intent 2D texture plate for ONE velvet curtain panel in an iPhone fantasy adventure game's pause animation.
+Primary request: a rich, quietly luxurious burgundy velvet curtain, straight-on orthographic view, suitable for runtime cloth gathering and horizontal compression. Full-bleed rectangular fabric only, portrait aspect ratio 2:3, target 1024 x 1536.
+Subject: ONE continuous hanging panel of heavy wine-red / oxblood velvet, generously tailored, with about seven broad vertical pleats and finer irregular wrinkles. Pleats fall naturally from above the top crop all the way beyond the bottom crop. Deep soft recesses, subtly luminous nap on the ridges, tactile brushed pile, convincing weight and depth. Slight asymmetry in folds so it feels handmade, with a calm vertical rhythm.
+Style: exceptionally crafted painterly fantasy game material, grounded and dimensional; close textile study with readable large folds at phone size, fine velvet grain on inspection. Iron Road palette of muted burgundy, warm umber shadows, restrained copper-red reflected light. Elegant and welcoming, not sinister or theatrical spectacle.
+Lighting: soft warm diffuse frontal light from upper left, controlled modest highlights. Avoid glossy silk, metallic red, plastic specular shine, oversaturated scarlet, black crushed recesses. Bottom remains readable.
+Composition: fabric covers EVERY pixel, top/bottom/left/right bleed naturally off image. No room, no stage, no opening, no centre split, no rod, no wall, no frame, no tassels, no cords, no trim, no floor, no pooling hem, no writing, no embroidery, no emblems, no UI, no border. This is a clean reusable fabric asset, not a mockup.
+Constraints: single fabric panel, nearly straight consistent pleats, camera absolutely front on, no perspective taper. Make small fold imperfections tasteful. All decorative fittings and text will be rendered natively elsewhere.

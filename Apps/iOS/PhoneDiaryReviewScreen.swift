@@ -15,6 +15,7 @@ import SwiftUI
 /// holding its struck task).
 struct PhoneDiaryReviewScreen: View {
     @StateObject private var diaries: PhoneDiaryStore
+    @StateObject private var strengthStandards = PhoneStrengthStandardsStore(settings: .preview())
 
     init() {
         _diaries = StateObject(wrappedValue: PhoneDiaryStore(
@@ -66,9 +67,61 @@ struct PhoneDiaryReviewScreen: View {
                     PhoneDiaryPageScreen(diary: diary, diaries: diaries, scrollToTaskID: scrollTarget(diary))
                 }
             } else {
-                PhoneAchievementsScreen(diaries: diaries, path: .constant([]))
+                PhoneAchievementsScreen(diaries: diaries, strengthStandards: strengthStandards, path: .constant([]))
             }
         }
         .preferredColorScheme(.dark)
     }
 }
+
+
+#if DEBUG
+/// Native interaction qualification uses the production shell/store and a cached
+/// server receipt, with the smoke launch's unconfigured, in-memory settings.
+/// No new network endpoint, proof shortcut or reward-grant behavior is involved.
+struct PhoneVisitorQualificationScreen<Content: View>: View {
+    let settings: ConnectionSettings
+    let cardio: CardioAwardStore
+    @ViewBuilder var content: (PhoneRandomEventStore) -> Content
+    @State private var events: PhoneRandomEventStore?
+    @State private var failure: String?
+
+    var body: some View {
+        Group {
+            if let events { content(events) }
+            else if let failure { Text(failure) }
+            else { ProgressView() }
+        }
+        .task {
+            guard events == nil else { return }
+            // This harness is only valid with the no-credentials smoke launch.
+            guard settings.configuration == nil else { failure = "Use the UI smoke launch"; return }
+            let instant = Date()
+            let mode = ProcessInfo.processInfo.environment["IRONROAD_VISITOR_QUALIFICATION"] ?? "arrival"
+            let completed = mode == "farewell"
+            let expiry = instant.addingTimeInterval(completed ? -120 : mode == "expiry" ? 15 : 120)
+            let event = RandomEventPayload(id: 42, visitorID: .roadwarden, templateID: .distanceOuting,
+                params: .init(skill: .endurance, target: 5_000), conditionText: "Cover 5 km in one outing",
+                pitch: .atLevel, targetLevel: 20, lampGrade: .lesser, cosmeticAlreadyOwned: false,
+                arrivedAt: instant.addingTimeInterval(-3_600), departsAt: expiry,
+                completedAt: completed ? expiry.addingTimeInterval(-60) : nil,
+                reward: completed ? [.init(itemID: "lamp_lesser", quantity: 1)] : [],
+                rewardWorkoutID: completed ? "qualification-proof" : nil)
+            var document = PhoneRandomEventDocument()
+            document.cachedAt = instant
+            document.cachedPayload = .init(enabled: !completed, active: completed ? nil : event,
+                completed: completed ? [event] : [], serverNow: instant)
+            document.presentations["42"] = .init(stage: completed ? "farewell" : mode == "expiry" ? "board" : "arrival")
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("visitor-qualification-\(UUID().uuidString)")
+            let persistence = PhoneRandomEventPersistence(rootOverride: root)
+            do {
+                let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+                try await persistence.save(document, scope: scope)
+                let store = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence)
+                await store.refresh()
+                events = store
+            } catch { failure = "Visitor fixture could not load: \(error)" }
+        }
+    }
+}
+#endif

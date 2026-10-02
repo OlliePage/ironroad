@@ -136,13 +136,37 @@ struct SQLiteActivityAwardTests {
         }
     }
 
-    @Test func workoutListShowsTheActivityWithItsTitleAndNoExercises() async throws {
+    /// Review fix (finding 2, PR #228, 28 Sep 2026): a Hevy-founded
+    /// activity's own synthetic id used to list on its own row too — the
+    /// double-listing the review caught (list rows summing 8256.0 against
+    /// 6827.6 in skill totals). Its receipt belongs inside its parent Hevy
+    /// workout's own row instead (owner decision 6), so the list must never
+    /// show this id at all. This fixture never seeds "w"'s own `xp_award`
+    /// row (`Self.found` only writes the activity's), so the list comes
+    /// back empty here; a real Hevy workout always carries its own award,
+    /// which is what `ActivityReceiptTests.hevyWorkoutListTotalIncludesItsActivityCredit`
+    /// covers with "w" seeded.
+    @Test func aHevyFoundedActivityNeverListsItsOwnRow() async throws {
         let database = try IronroadDatabase.inMemory()
+        // Review fix (finding 5, PR #228 re-review, 28 Sep 2026): the
+        // exclusion now requires the parent Hevy workout's own `workout_log`
+        // row to exist and be live (a real Hevy touch always has one in
+        // production) — seeded here so this test exercises that path
+        // rather than the "no parent row at all" one, which is not a real
+        // shape and belongs to `aDeletedHevyWorkoutsActivityFallsBackToItsOwnRow`
+        // (`ActivityReceiptTests.swift`) instead.
+        try await database.writer.write { db in
+            try claimAward(workoutID: "w", kind: .earned, occurredAt: Self.end, in: db, for: .owner)
+            try writeWorkoutHistory(
+                WorkoutDetailPayload(id: "w", title: "Full body", startedAt: Self.end.addingTimeInterval(-5400), endedAt: Self.end,
+                                     attributions: [], exercises: [], detailsAvailable: true, detailMessage: nil),
+                scoringVersion: 6, to: db, for: .owner
+            )
+        }
         _ = try Self.found(Self.row(), in: database)
         let store = SQLiteWorkoutHistoryStore(database: database)
         let recent = try await store.recentWorkouts(limit: 10, for: .owner)
-        let item = try #require(recent.first { $0.id == "activity-hevy-w-4" })
-        #expect(item.title == "Rowing")
+        #expect(!recent.contains { $0.id == "activity-hevy-w-4" })
         let detail = try #require(try await store.workout(id: "activity-hevy-w-4", for: .owner))
         #expect(detail.exercises.isEmpty)
     }
@@ -155,9 +179,16 @@ struct SQLiteActivityAwardTests {
         }
         _ = try await SQLiteProjectionStore(database: database)
             .rescore(toScoringVersion: 5, operationID: "restamp-test", now: Self.end.addingTimeInterval(60), for: .owner)
+        // Pulls the row into an owned SQLiteTestRowSnapshot inside the read
+        // closure, rather than returning a raw Row: GRDB marks Row's
+        // Sendable conformance unavailable, and a stricter compiler now
+        // catches a non-Sendable value crossing this closure's actor
+        // boundary where an older toolchain only warned. Uses the shared
+        // snapshot helper (qa-xcode27-test-compile sweep), the same idiom
+        // this suite already uses elsewhere for the same reason.
         let after = try await database.writer.read { db in
             (try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill ORDER BY skill").map(\.description),
-             try Row.fetchOne(db, sql: "SELECT scoring_version, rules_version FROM activity")!,
+             try SQLiteTestRowSnapshot.fetchOne(db, sql: "SELECT scoring_version, rules_version FROM activity")!,
              try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")!)
         }
         #expect(after.0 == before)

@@ -2,11 +2,8 @@ import Foundation
 
 /// A lift as the player thinks of it: one movement however it was loaded.
 ///
-/// The spec's curated movement table (decision 21) does not exist yet, so
-/// the grouping is read from Hevy's own titles, which put the equipment in a
-/// trailing parenthesis: "Bench Press (Barbell)". Only a known equipment word
-/// is stripped, because Hevy also uses parentheses for other things
-/// ("Plate Squeeze (Svend Press)"). Plan 2026-09-27, decision D3.
+/// Captured built-ins resolve through `CanonicalLiftMovements`; `parse` is
+/// retained for legacy saved links and uncatalogued/custom exercise history.
 public struct LiftMovement: Sendable, Equatable {
     public let name: String
     public let key: String

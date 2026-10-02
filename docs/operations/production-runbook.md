@@ -1157,6 +1157,86 @@ Only one value is accepted, and Hevy and Fly must match exactly, including any
    volume and rehearse recovery on a new volume. Never run repair SQL against
    the only canonical copy.
 
+## 12. Activity scoring rollout
+
+Stage 5's own switch-on, in order. `ScoringVersion.current` moves from v5 to
+v6 and `ACTIVITY_SCORING_ENABLED` moves from its default `false` to `true` in
+the same deploy (`fly.toml`); every earlier workout and award keeps its
+stamped version and replays unchanged (`historicalVersionsRemainStable`).
+
+1. **Confirm the deployed image is stage 4 or later, the rollback floor.**
+   `ironroad-server --print-migrations` must list at least
+   `v59-activity-awards`, `v60-activity-revision-and-settlement` and
+   `v61-activity-energy` (stages 2–4's own migrations; `v62-diaries` is
+   already live, landed separately with the diaries feature — only
+   `v64-activity-revision-related-id` and `v65-activity-correction-operation`
+   land with this stage — renumbered from v63/v64 to v64/v65 because
+   `v63-diary-tier-push`, the diary/whole-diary lock-screen push notice
+   tables, merged to master first and takes that slot). An image that
+   predates `v59-activity-awards` cannot read an `activity` row once one
+   exists — never deploy older than this floor from the moment stage 5
+   ships, whatever the flag says.
+2. **Rehearse on a private copy of the production database** (per
+   `docs/operations/qa-rig.md`'s "Activity correction rehearsal"): run the
+   new image's migrations against the copy, replay from scratch, and compare
+   `/skills` totals before and after. Expected: identical — nothing carries
+   a v6 stamp yet, since replay never re-scores existing evidence.
+3. **Install the phone build first.** It queues Health workouts for
+   `POST /activities/health`; the still-deployed stage-4 server answers 503
+   (the flag is off) and the phone keeps them queued, byte for byte, to send
+   once the server is upgraded. This order is the one that matters: it is
+   the only one where no Health workout is ever paid as a legacy derived
+   award while the server is still paying the same activity's Hevy row
+   under the old route — the one double-pay window stage 4 identified.
+4. **Deploy the server image** with `ScoringVersion.current == .v6` and
+   `ACTIVITY_SCORING_ENABLED = "true"`. Check: a Hevy webhook for a workout
+   whose row founds an activity does so; the phone's queued Health workouts
+   arrive and link to it or found their own.
+5. **Run the one previewed correction for the 19 September row.**
+   `ironroad-server activity-correction preview --workout incident
+   --exercise 4` (the real production Hevy workout id for that session, not
+   literally `incident` — that name is this repository's own test fixture
+   for the same shape). Ollie reads the printed JSON: expected base
+   Conditioning 700, back/hamstrings/core 231 each, `secondaryEffects` read
+   "none: settled waived, so no drops, pets, clue scrolls, Kinetics or
+   notices". Review fix (findings 1(b)/4, PR #228, 28 Sep 2026):
+   `creditedXPBySkill` is now the correction's real figure at its actual 19
+   September placement, from a dry-run replay that preview always rolls
+   back — not an approximation read from today's levels, and it now matches
+   exactly what `apply` goes on to credit. Read `knockOnXPBySkill` too: any
+   skill listed there is a *different*, later session whose own level
+   multiplier the backpay raises (expected under replay-based backpay, not
+   a bug) — confirm each entry names a workout Ollie recognises training
+   that skill after 19 September before applying. Then
+   `ironroad-server activity-correction apply --workout <id> --exercise 4
+   --digest <the printed digest> --operation
+   activity-correction-2026-09-19-row`. Check the corrected row's receipt
+   on the phone (owner decision: it reads as measured, credited, and
+   corrected once, with no finds — the correction settles waived).
+6. **Post-deploy checks.** Phone and Watch receipts show the same credited
+   figures for one activity (`receiptSurfacesAgree`); a deliberately
+   repeated Health workout (the phone resubmitting after a reinstall, say)
+   shows once in the Adventure Log, not twice.
+   1. **Settlement.** `ACTIVITY_SETTLEMENT_INTERVAL_SECONDS` is unset
+      (defaults to 300 seconds) or positive in `fly.toml`. Six hours after
+      an activity's first record, its receipt shows its finds; a Hevy row's
+      finds appear inside that workout's own entry, never as a separate
+      Adventure Log row (owner decision 6).
+7. **Rollback.** The only safe lever is **redeploying the image that was
+   live before this deploy** (`ScoringVersion.current` at v5) — whichever
+   Fly release that was at the time, not a fixed version number this
+   runbook could go stale naming. Do not set
+   `ACTIVITY_SCORING_ENABLED = "false"` on the stage-5 image by itself: with
+   `current` still `.v6`, that trips `ServerComposition.build`'s own
+   `activityScoringVersionAheadOfFlag` guard (PR #187 review finding 15,
+   which exists precisely to stop a flag/version mismatch from serving) and
+   the Machine crash-loops instead of rolling back. Redeploying the prior
+   image changes both together, so the guard never fires; it does not touch
+   already-founded activities or their revisions, which keep replaying
+   exactly as scored under their own stamped version. Never deploy an image
+   older than the stage-4 floor in step 1 once any `activity` row exists:
+   it cannot read the table at all.
+
 ## Maintenance record template
 
 ```text

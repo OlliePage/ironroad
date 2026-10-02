@@ -63,7 +63,7 @@ make the server silently disagree with the source attribution.
 
 Attribution comes from the Hevy exercise template's muscle group fields. Primary muscle gets 100% of the set's XP; secondary gets 33%. A set can therefore feed two skills.
 
-**Cardio (2):** endurance (steady state) and conditioning (high intensity). Both fed from HealthKit heart rate samples rather than distance, so rowing, running, and bike all count on the same terms. Split by session: the duration-weighted median below the version's conditioning band credits endurance; at or above it credits conditioning (band 3 on percentage of maximum under v1–v3; band 2 on reserve under v4). Walks and hikes are endurance by definition regardless of what their heart rate does. A cardio session also feeds muscle groups: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core; walking and hiking endurance and calves, quads and glutes (decision 17; the walking row is an assumption).
+**Cardio (2):** endurance (steady state) and conditioning (high intensity). Fed from any recorded activity, Hevy or Health, by measured performance first (distance and time, or power) and heart rate only as a fallback when no performance measure exists; a duration-only session earns half of an activity-specific estimate (v6, stage 5 — see `docs/product/2026-09-22-activity-scoring-amendment.md`, applied 28 September 2026). Split by activity and length: 10 active minutes or less, intervals and stop-start sports credit Conditioning; longer continuous efforts credit Endurance; walks and hikes are always Endurance regardless of length or heart rate. Under the superseded heart-rate-only versions (v1–v4), the split was instead the duration-weighted median heart-rate band (band 3 on percentage of maximum under v1–v3; band 2 on reserve under v4). A cardio session also feeds muscle groups: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core; walking and hiking endurance and calves, quads and glutes (decision 17; the walking row is an assumption).
 
 **Flexibility (1):** yoga, mobility, stretching and cool-down workouts from Health. Scored on minutes.
 
@@ -155,6 +155,8 @@ Session XP for a muscle group is the sum of its attributed set XP.
 
 ## Cardio XP (MyZone bands)
 
+**v6 (stage 5, applied 28 September 2026):** the performance method scores first — a fixed reference pace per activity, an intensity-priced reference minute (rowing and swimming 140 base XP, running and outdoor cycling 210, walking and hiking 70), a speed factor of 0.4–1.5 above or below the reference pace, and power scored by its cube root for cycling. Heart rate scores only an activity with no performance measure; a session with only a duration earns half of an activity-specific estimate. The two methods are never combined. The bands table below stands unchanged, both as the heart-rate method's own scale and as the pricing scale the performance method's reference minute is set against (a reference minute pays what the heart-rate path pays at that activity's published intensity, per decision 39 below).
+
 Points per minute by heart rate on the scoring version's scale. Under versions 1 to 3 the scale is percentage of maximum heart rate and the table is MyZone's:
 
 | Band | % of max HR | Points/min |
@@ -195,7 +197,7 @@ The MET-minute path works because MET-minutes fall straight out of HealthKit: on
 
 **Daily steps** outside recorded workouts: optional, and if you want it, count only steps above a 6,000/day baseline, at half the MET-minute rate, capped at 2,000 XP/day. Passive step data is noisy and uncapped it becomes the dominant XP source, which defeats the point.
 
-**Prayer** is 136 XP per credited minute (decision 8): the first 60 minutes each day at full rate, the next 30 at half, nothing beyond 90; minutes overlapping a detected sleep interval are not credited, computed on device. Prayer takes the full level multiplier `P` (decision 29): ten minutes a day reaches 83 in year one and 99 in 3.3 years, the fastest skill in the game, balanced by its decay (below). **Flexibility** takes the same curve and `P` at a rate not yet set.
+**Prayer** is 136 XP per credited minute (decision 8): the first 60 minutes each day at full rate, the next 30 at half, nothing beyond 90; minutes overlapping a detected sleep interval are not credited, computed on device. Prayer takes the full level multiplier `P` (decision 29): ten minutes a day reaches 83 in year one and 99 in 3.3 years, the fastest skill in the game, balanced by its decay (below). **Flexibility** takes the same curve and `P` at 68 base XP a credited minute (v6, stage 5, decision 8's daily curve): yoga feeds Flexibility, Pilates splits 50/50 with Core; no duration discount.
 
 Low-intensity sessions also reset the endurance grace clock in full. That's not a concession, it's accurate: easy volume genuinely maintains an aerobic base.
 
@@ -827,15 +829,19 @@ The intended capacity rule is that a full bag blocks new drops and something mus
 
 **Decided (decision 3):** lamps never merge. A stack is distinct lamps applied one at a time; a batch-spend control applies several sequentially under one confirmation.
 
-Tabbed alongside the bag: pets, collection log, quests.
+**Owner correction, 30 September 2026:** Inventory is the inventory only, with no
+Bag/Pets/Log subsection tabs. Pet records and the item collection log belong in
+the main Log destination. The implementation groups these under Log → Collections;
+Workouts and Lifts remain the other Log sections. Quests keep their existing
+separate destination; this correction does not move them into Inventory.
 
 **Quests tab (renamed Notice Board, 27 Sep 2026).** The random-event visitor's notice board (see *Random events* under *Drops*), and nothing else. The clue scroll lives in the bag and opens from there (Ollie, 2026-09-14, [amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)); decision 20's no-expiry and one-open-at-a-time rules stand, its container clause is withdrawn. Completion of a scroll or a visit is detected automatically from a qualifying workout and pushes like a level-up; the reward arrives as a casket you open.
 
-**Pets tab.** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
+**Pets (Log → Collections).** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
 
 **Diaries tab.** Seven domains, four tiers each, every tier a checklist that ticks automatically. All tiers visible and completable in any order — nothing gates behind a lower tier. Completing a tier unlocks a cosmetic; completing all four in a domain unlocks something better.
 
-**Collection log.** Muscle-group sections with a filled/total count each. Grid of entry slots, filled ones showing the exercise and its tier pip, empty ones greyed. Tap for sessions, best e1RM, lifetime volume, first logged. Filter: all / obtained / missing.
+**Collection log (Log → Collections).** Records obtainable items and pet discoveries, grouped by source, with obtained/total counts and missing entries shown as silhouettes. Obtained entries show their discovery record. Per-lift history remains under Log → Lifts; pet selection remains on the Pets screen.
 
 **Settings.** Max heart rate — observed value from Health, with manual override. Body mass source. Decay pause toggle and its four-week annual budget. Notification preferences per type. Complication picker. Hevy connection status and key re-entry. Units.
 

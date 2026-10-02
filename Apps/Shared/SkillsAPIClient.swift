@@ -59,6 +59,16 @@ private struct DiaryAPIErrorEnvelope: Decodable {
     let error: Body
 }
 
+/// Only these lamp responses prove the request wrote nothing. A generic 409
+/// can instead mean an existing ID/body conflict and must remain unresolved.
+enum LampSpendRefusal: Error, Sendable, Equatable {
+    case insufficientHeld, skillAtMaximumLevel, invalidRequest
+}
+private struct LampSpendErrorEnvelope: Decodable {
+    struct Body: Decodable { let code: String }
+    let error: Body
+}
+
 /// `POST /fights` answers 409 for exactly one reason: another encounter is
 /// still open. A result rather than a `SkillsAPIError` case, because the
 /// caller resumes rather than reports it.
@@ -325,6 +335,13 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    /// This route uses Foundation's default date encoding, like the lift records.
+    func strengthStandards() async throws -> StrengthStandardsPayload {
+        let payload = try await send(readRequest(path: ["strength-standards"]), as: StrengthStandardsPayload.self)
+        try StrengthStandardsReadValidation.validate(payload)
+        return payload
+    }
+
     /// `GET /pets`. The route writes with the default encoder, so the default
     /// decoder reads its dates.
     func pets() async throws -> SkillPetsPayload {
@@ -374,7 +391,7 @@ struct SkillsAPIClient: Sendable {
     func spendLamps(_ request: LampSpendRequest) async throws -> LampSpendResponse {
         try await sendAPI(
             try writeRequest(path: ["bag", "lamps", "spend"], method: "POST", body: request),
-            as: LampSpendResponse.self
+            as: LampSpendResponse.self, identifiesLampRefusal: true
         )
     }
 
@@ -498,7 +515,7 @@ struct SkillsAPIClient: Sendable {
     /// dates as RFC 3339 strings, which a bare `JSONDecoder` rejects, and
     /// they answer 410 and 422, which `send` does not name.
     private func sendAPI<Value: Decodable & Sendable>(
-        _ request: URLRequest, as type: Value.Type
+        _ request: URLRequest, as type: Value.Type, identifiesLampRefusal: Bool = false
     ) async throws -> Value {
         let data: Data
         let response: URLResponse
@@ -509,6 +526,14 @@ struct SkillsAPIClient: Sendable {
         }
         guard let http = response as? HTTPURLResponse else {
             throw SkillsAPIError.malformedResponse
+        }
+        if identifiesLampRefusal, let refusal = try? JSONDecoder().decode(LampSpendErrorEnvelope.self, from: data) {
+            switch (http.statusCode, refusal.error.code) {
+            case (409, "lamps_not_held"): throw LampSpendRefusal.insufficientHeld
+            case (409, "skill_at_maximum_level"): throw LampSpendRefusal.skillAtMaximumLevel
+            case (400, "not_a_lamp"), (400, "lamp_request_invalid"): throw LampSpendRefusal.invalidRequest
+            default: break
+            }
         }
         switch http.statusCode {
         case 200..<300: break
@@ -622,6 +647,20 @@ struct SkillsAPIClient: Sendable {
         request.timeoutInterval = 15
         request.httpBody = body
         return try await sendAPI(request, as: HealthActivityReceiptPayload.self)
+    }
+
+    /// `POST /activities/questions/{recordID}/answer` (stage 4 Task 7):
+    /// answers a pending "Same activity?" question. Same headers and timeout
+    /// as `submitDerivedAward`/`submitHealthActivity`; idempotent on the
+    /// server, so a retried tap after a lost response answers the same way.
+    func answerActivityQuestion(recordID: String, answer: ActivityAnswer) async throws -> ActivityAnswerReceiptPayload {
+        try await sendAPI(
+            try writeRequest(
+                path: ["activities", "questions", recordID, "answer"], method: "POST",
+                body: ActivityAnswerRequest(answer: answer)
+            ),
+            as: ActivityAnswerReceiptPayload.self
+        )
     }
 
     private func get<Value: Decodable & Sendable>(

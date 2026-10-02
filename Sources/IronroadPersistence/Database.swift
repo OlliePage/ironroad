@@ -2316,6 +2316,55 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v63-diary-tier-push") { db in
             try migrateDiaryTierPush(in: db)
         }
+
+        // Review finding 10 (PR #187, 28 Sep 2026), fixed in stage 5: a
+        // repeated Separate answer must return the same two-id
+        // `activityIDs` shape (`ActivityAnswerReceiptPayload`'s own doc
+        // comment) as the first answer. The original pending activity's id
+        // is overwritten out of `activity_record.activity_id` by the first
+        // Separate answer, so it has to be captured somewhere immutable —
+        // the revision row itself. Additive column, no CHECK, nil for every
+        // cause but `separated` (`MigrationPortabilityTests` pattern, as v61
+        // above). Renumbered from v63 to v64 (28 Sep 2026): PR #240 landed
+        // on master registering v63-diary-tier-push while this branch was
+        // still open, so this migration moves to the next free number after
+        // master's actual highest at merge time — no rehearsal had applied
+        // the old name, so the rename is safe.
+        migrator.registerMigration("v64-activity-revision-related-id") { db in
+            try db.execute(sql: "ALTER TABLE activity_revision ADD COLUMN related_activity_id TEXT")
+        }
+
+        // Review fix (finding 7, PR #228, 28 Sep 2026): apply's idempotency
+        // short-circuit keyed only on `cause_key` returned whatever
+        // `--workout`/`--exercise` the repeat call happened to pass, freshly
+        // recomputed at today's levels, silently claiming success without
+        // writing — an operator reusing an operation name for a second row
+        // was told it worked, with that row's own figures, and nothing
+        // applied. One row per operation, holding exactly what that
+        // operation actually applied, so a repeat can be verified against
+        // its real target and returns its real, historical result instead
+        // of a fresh, same-day approximation (finding 4). A plain new
+        // table, not a column on `activity_revision`: an operation names
+        // one correction, not one activity revision, and this must survive
+        // a settlement's own later revisions of the same activity.
+        // Renumbered from v64 to v65 for the same reason as the migration
+        // just above.
+        migrator.registerMigration("v65-activity-correction-operation") { db in
+            try db.execute(sql: """
+                CREATE TABLE activity_correction_operation (
+                    user_id TEXT NOT NULL,
+                    operation_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    exercise_index INTEGER NOT NULL,
+                    digest TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    credited_xp_json TEXT NOT NULL,
+                    knock_on_xp_json TEXT NOT NULL,
+                    applied_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, operation_id)
+                )
+                """)
+        }
         return migrator
     }
 }

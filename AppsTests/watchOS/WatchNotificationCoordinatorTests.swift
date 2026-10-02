@@ -420,6 +420,49 @@ struct WatchNotificationCoordinatorTests {
         #expect(haptics.played.isEmpty)
     }
 
+    /// nt-diary-celebration, DESIGN.md §2: "The Watch gets haptics only" for
+    /// a diary tier/diary push — no fetch, no presented outcome, and never
+    /// the route-fallback path even though the payload carries no
+    /// `event_id`/`route` of the workout-outcome shape at all.
+    @Test("A diaryTier push plays a success tap and never touches the outcome route")
+    func diaryTierPushPlaysHapticOnly() async throws {
+        let api = WatchOutcomeAPIFake(outcomes: [:])
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            api: api,
+            haptics: haptics
+        )
+        let payload: [AnyHashable: Any] = [
+            "aps": ["alert": ["title": "Barbell Diary", "body": "Medium tier complete"]],
+            "ironroad": ["kind": "diaryTier", "diary": "barbell", "tier": "medium", "diaryComplete": false]
+        ]
+        await coordinator.receive(userInfo: payload, isForeground: false)
+
+        #expect(haptics.played == [.diaryTier])
+        #expect(coordinator.presentedOutcome == nil)
+        #expect(await api.outcomeRequestCount() == 0)
+    }
+
+    @Test("A whole-diary push plays the diaryComplete pattern, distinct from a single tier")
+    func diaryCompletePushPlaysDistinctHaptic() async throws {
+        let api = WatchOutcomeAPIFake(outcomes: [:])
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            api: api,
+            haptics: haptics
+        )
+        let payload: [AnyHashable: Any] = [
+            "ironroad": ["kind": "diaryTier", "diary": "hills", "tier": "elite", "diaryComplete": true]
+        ]
+        await coordinator.receive(userInfo: payload, isForeground: false)
+
+        #expect(haptics.played == [.diaryComplete])
+    }
+
     @Test("Connection failure keeps bounded alert text but no outcome authority")
     func connectionFailure() async {
         let id = watchEventID(9)

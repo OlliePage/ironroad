@@ -1,4 +1,4 @@
-# Canonical loot casket v1 (AD-037)
+# Canonical loot casket v1 (AD-038)
 
 Ollie approved this pair on 28 September 2026 as the canonical way loot is
 presented to the player ("That looks great." and "as it will be the canonical

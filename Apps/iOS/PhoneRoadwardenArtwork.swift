@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Both poses retain one source canvas. The shader moves only cloth and the
 /// waving left forearm; the right hand, staff, boots and face stay registered.
@@ -35,6 +36,16 @@ struct RoadwardenCasketRig: View, Animatable {
         self.progress = isOpen ? 1 : 0
         self.reduceMotion = reduceMotion
     }
+    /// A lid part-way open, for a caller that drives the swing from its own
+    /// clock (the diary celebration's reward chest).
+    init(progress: Double, reduceMotion: Bool) {
+        self.progress = progress
+        self.reduceMotion = reduceMotion
+    }
+
+    /// The closed casket. Only this one closed image exists today; when
+    /// closed-state art matching the lit casket arrives, swap it here.
+    static let closedImageName = "RoadwardenCasketClosed"
     nonisolated var animatableData: Double {
         get { progress }
         set { progress = newValue }
@@ -43,10 +54,10 @@ struct RoadwardenCasketRig: View, Animatable {
 
     // The lid is cut from the painted open pose, so it only reads as the same
     // lid near that pose: turned further it floats as a flat card above the
-    // closed dome. The closed plate therefore hands over to the open master
-    // early, behind the rising light, and the lid swings only through its
-    // last few degrees (it-loot-casket-art, 28 Sep 2026; no closed-pose or
-    // separate lid art exists yet). Tunable.
+    // closed dome. The closed plate therefore hands over to the lit open
+    // master early, behind the rising light, and the lid swings only through
+    // its last few degrees (it-loot-casket-art; no closed-pose or separate
+    // lid art exists yet). Tunable.
     private static let handoverStart = 0.3
     private static let handoverLength = 0.3
     private static let swingDegrees = 24.0
@@ -56,29 +67,62 @@ struct RoadwardenCasketRig: View, Animatable {
     private var swing: Double {
         min(1, max(0, (opening - Self.handoverStart) / (1 - Self.handoverStart)))
     }
+    private var lidAngle: Double { reduceMotion ? 0 : (1 - swing) * Self.swingDegrees }
 
+    /// Back to front: the lit open body; the lid; then the haze and motes,
+    /// which may drift over the lid's inner face but are cut away from its
+    /// outer face, so no light ever crosses the outside of the lid (Ollie,
+    /// 28 Sep: "looks like the lights are going straight through the lid").
+    /// No disc or glow sits behind the chest. The closed plate fades out as
+    /// the open pose takes over.
     var body: some View {
         ZStack {
-            Ellipse().fill(RadialGradient(colors: [IronroadStyle.levelUp.opacity(0.42), .clear],
-                                         center: .center, startRadius: 6, endRadius: 135))
-                .scaleEffect(x: 1, y: 0.70).opacity(opening)
             Image(LootCasketArt.open).resizable().scaledToFit()
                 .mask(CasketHingeRegion(lid: false))
                 .opacity(handover)
-            Image(LootCasketArt.open).resizable().scaledToFit()
-                .mask(CasketHingeRegion(lid: true))
-                .rotation3DEffect(.degrees(reduceMotion ? 0 : (1 - swing) * Self.swingDegrees),
-                                  axis: (x: 1, y: 0.16, z: 0),
-                                  anchor: UnitPoint(x: 0.58, y: 0.45), perspective: 0.12)
+            lid
                 .opacity(handover)
-            Image("RoadwardenCasketClosed").resizable().scaledToFit()
-                .opacity(1 - handover)
-            if opening > 0 {
-                RoadwardenMotes(reduceMotion: reduceMotion, golden: true)
-                    .opacity(opening * 0.7).allowsHitTesting(false)
+            if opening > 0.05 {
+                RewardLightView(opening: .roadwardenOpen, layer: .haze, isOpen: true, reduceMotion: reduceMotion)
+                    .mask {
+                        ZStack {
+                            Rectangle()
+                            lidOuterFace.blendMode(.destinationOut)
+                        }
+                        .compositingGroup()
+                    }
+                    .opacity(opening)
             }
+            Image(Self.closedImageName).resizable().scaledToFit()
+                .opacity(1 - handover)
         }
         .aspectRatio(1, contentMode: .fit)
+    }
+
+    private func hinged<Content: View>(_ content: Content) -> some View {
+        content.rotation3DEffect(.degrees(lidAngle), axis: (x: 1, y: 0.16, z: 0),
+                                 anchor: UnitPoint(x: 0.58, y: 0.45), perspective: 0.12)
+    }
+
+    private var lid: some View {
+        hinged(
+            Image(LootCasketArt.open).resizable().scaledToFit()
+                .mask(CasketHingeRegion(lid: true))
+        )
+    }
+
+    /// The lid's outside (its strapped top band and the right end's disc):
+    /// the lid's own pixels minus its inner face.
+    private var lidOuterFace: some View {
+        hinged(
+            ZStack {
+                Image(LootCasketArt.open).resizable().scaledToFit()
+                    .mask(CasketHingeRegion(lid: true))
+                CasketPolygonShape(polygon: CasketOpening.roadwardenLidInnerFace)
+                    .blendMode(.destinationOut)
+            }
+            .compositingGroup()
+        )
     }
 }
 
@@ -124,7 +168,7 @@ struct RoadwardenMotes: View {
     }
 }
 
-/// The owner-approved canonical loot casket (AD-037, 28 Sep 2026), the way
+/// The owner-approved canonical loot casket (AD-038, 28 Sep 2026), the way
 /// loot is shown to the player. The lit open state is a lighting-only edit
 /// of `RoadwardenCasketOpen`, so the reveal's hinge seam, lid pivot and scale
 /// carry over unchanged; the lidless state shares its body pixel for pixel.

@@ -14,13 +14,18 @@ struct IronroadApp: App {
     @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     private let runsLiveRefreshes: Bool
+    #if DEBUG
+    @State private var activityReceiptFixture = PhoneActivityReceiptDemoFixture()
+    #endif
 
     init() {
         #if DEBUG
             let isUISmokeTest = DeveloperLaunchMode.isIsolated
-            let settings = isUISmokeTest
-                ? ConnectionSettings.preview()
-                : ConnectionSettings()
+            let settings = ProcessInfo.processInfo.arguments.contains("--ironroad-mindful-detail-proof")
+                ? PhoneMindfulDetailProofScreen.makeSettings()
+                : (PhonePauseCurtainShellProof.isRequested
+                    ? PhonePauseCurtainShellProof.makeSettings()
+                    : (isUISmokeTest ? ConnectionSettings.preview() : ConnectionSettings()))
         #else
             let isUISmokeTest = false
             let settings = ConnectionSettings()
@@ -68,6 +73,19 @@ struct IronroadApp: App {
         // keys, so it can never replace a choice someone made.
         if !isUISmokeTest { settings.connectToDefaultWorldIfUnconfigured() }
 
+        #if DEBUG
+        // Stage 5, Task 3: `--ironroad-demo-activity-receipts` needs a
+        // "configured" profile so `ConnectionSettings.configuration` resolves
+        // and the Adventure Log's own read/write closures run — the fixture
+        // below answers every one of them, so nothing here ever reaches
+        // this made-up host.
+        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-demo-activity-receipts") {
+            settings.serverURLString = "https://ironroad-activity-demo.invalid"
+            settings.readKey = "demo-activity-read"
+            settings.appWriteKey = "demo-activity-write"
+        }
+        #endif
+
         _settings = StateObject(wrappedValue: settings)
         #if DEBUG
         if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-inventory-review") {
@@ -100,7 +118,9 @@ struct IronroadApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-                if RoadwardenProofConfiguration.isRequested {
+                if PhonePauseCurtainProof.isRequested {
+                    PhonePauseCurtainProof()
+                } else if RoadwardenProofConfiguration.isRequested {
                     RoadwardenProof { rootScreen }
                 } else if EquipmentArtProof.isRequested {
                     EquipmentArtProof()
@@ -120,6 +140,8 @@ struct IronroadApp: App {
                     AvatarRuntimeProofScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-forge") {
                     PhoneForgeProof()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-mindful-detail-proof") {
+                    PhoneMindfulDetailProofScreen(settings: settings)
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-set-ledger"
                 ) {
@@ -136,6 +158,51 @@ struct IronroadApp: App {
                 ) {
                     PhoneDiaryReviewScreen()
                 } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-demo-activity-receipts"
+                ) {
+                    // Stage 5, Task 3: the real app shell, opened on the
+                    // Adventure Log, with the workout list, detail and
+                    // "Same activity?" answer all served by the fixture
+                    // instead of a network read — for manual review and
+                    // `IronroadActivityReceiptAcceptanceTests`.
+                    let fixture = activityReceiptFixture
+                    PhoneRootScreen(
+                        viewModel: viewModel, settings: settings, energyStore: energyStore,
+                        notifications: notifications,
+                        // `--ironroad-ui-smoke`'s own `runsLiveRefreshes`
+                        // would leave `workoutCoordinator` never `setActive`,
+                        // so the Adventure Log would never read even this
+                        // fixture. Every read this unlocks is answered by the
+                        // fixture below, never a real network call.
+                        runsLiveRefreshes: true,
+                        workoutCoordinator: PhoneWorkoutRefreshCoordinator(
+                            settings: settings, inbox: notifications.inbox, skills: viewModel,
+                            history: PhoneAdventureLogViewModel(
+                                settings: settings,
+                                request: { _, _ in await fixture.workoutList }
+                            )
+                        ),
+                        // No initial destination: `select(_:)` toggles a
+                        // destination closed when it is tapped while already
+                        // open, so the test's own first tap on Adventure Log
+                        // must be the one that opens it.
+                        cardioStore: cardioStore, prayerStore: prayerStore,
+                        activityDetailRequest: { _, _, id in try await fixture.detail(for: id) },
+                        activityAnswerRequest: { _, _, _, recordID, answer in
+                            await fixture.answer(recordID: recordID, answer: answer)
+                        }
+                    )
+                    .environmentObject(settings)
+                    .preferredColorScheme(.dark)
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-diary-celebration-review"
+                ) {
+                    PhoneDiaryCelebrationReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-sealed-reward-review"
+                ) {
+                    PhoneSealedRewardReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-diaries-review-lifts"
                 ) {
                     // The Log tab's Lifts list and a lift's record page,
@@ -144,6 +211,16 @@ struct IronroadApp: App {
                     // show the diary mark and "Counts towards" with no
                     // simulator interaction (it-diaries-polish task 3).
                     PhoneLogLiftsReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-visitor-qualification") {
+                    PhoneVisitorQualificationScreen(settings: settings, cardio: cardioStore) { events in
+                        PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
+                            notifications: notifications, runsLiveRefreshes: true, initialDestination: .quests,
+                            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
+                            diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date())),
+                            randomEvents: events)
+                    }
+                    .environmentObject(settings)
+                    .preferredColorScheme(.dark)
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-diaries-review-shell"
                 ) {
@@ -174,8 +251,19 @@ struct IronroadApp: App {
     private var rootScreen: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
             notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
-            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync)
+            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
+            pauseStore: pauseReviewStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
     }
+
+    private var pauseReviewStore: (() -> PhoneDecayPauseStore)? {
+        #if DEBUG
+        if PhonePauseCurtainShellProof.isRequested {
+            return { PhonePauseCurtainShellProof.makeStore(settings: settings) }
+        }
+        #endif
+        return nil
+    }
+
 }

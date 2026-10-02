@@ -1,0 +1,24 @@
+{
+  "tool": "OpenAI ImageGen",
+  "status": "Owner approved v7 native artwork and animation for app integration",
+  "asset": "Apps/iOS/WorldMapAssets.xcassets/PauseCurtainCelestial.imageset/celestial-tapestry.png",
+  "sha256": "80f074be7af65d31a1fb517e22163afc107bdbcd0c95711ad3ebd4b6bf6d4649",
+  "bytes": 3372189,
+  "dimensions": [
+    1024,
+    1536
+  ],
+  "prompt": "docs/art/pause-curtains/celestial-tapestry.prompt.txt",
+  "archive": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/celestial-tapestry-material-v1.png",
+  "selectedReference": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/stars-b-celestial-tapestry-v2.png",
+  "selectedReferenceSHA256": "09e6e5d7449c67e0bdb85c0ee3d8d625b137095a66ac4a821da59549139810bc",
+  "ownerSelection": "I've decided that this is more in keeping with the rest of the app design texture so let's go with this pattern that we had here",
+  "qualification": "Approved native preview and simulator integration; physical-device frame pacing and VoiceOver qualification remain separate.",
+  "ownerApproval": {
+    "date": "2026-09-28",
+    "quote": "Yeah that looks great",
+    "implementationRequest": "Okay let's build it properly and implement it",
+    "preview": "curtain-preview-v7.mp4",
+    "scope": "Celestial material, two broad folds per leaf, continuous gathering, small placard with 0.5-second delay after closure"
+  }
+}

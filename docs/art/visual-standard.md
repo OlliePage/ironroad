@@ -25,7 +25,7 @@ See [the retirement record](2026-09-24-fight-reference-cleanup.md).
 ## Canonical loot casket — 2026-09-28
 
 Ollie approved the matching lit open and lidless casket as the canonical way
-loot reaches the player (AD-037). The 1254 px masters, exact prompts and
+loot reaches the player (AD-038). The 1254 px masters, exact prompts and
 provenance are in `design/items/approved/loot-casket-v1/`, pinned under
 `approvedAssets` in `design/style/approved-visuals.json`. The two states share
 one body registration; derive every size and every future state (closed, lid)

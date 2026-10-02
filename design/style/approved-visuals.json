@@ -34,7 +34,7 @@
   "approvedAssets": [
     {
       "id": "loot-casket",
-      "decision": "AD-037",
+      "decision": "AD-038",
       "scope": "Canonical loot casket: the matching lit open and lidless states, their shared body registration and gold-light treatment. Not a closed state, separate lid or device acceptance.",
       "record": "design/items/approved/loot-casket-v1/manifest.json",
       "prompts": [

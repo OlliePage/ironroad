@@ -19,8 +19,8 @@ struct PrayerAwardRecordedSummary: Codable, Sendable, Equatable {
 
 /// Everything remembered about mindful minutes from Health, one protected
 /// document per server scope, exactly as `CardioAwardLocalDocument` keeps
-/// its own. No raw Health sample is kept: a session is read, turned into
-/// creditable minutes and (maybe) an award, then forgotten.
+/// its own. Only merged processed time ranges are retained for overlap
+/// protection; source metadata and raw Health samples are never stored.
 struct PrayerAwardLocalDocument: Codable, Sendable, Equatable {
     static let currentSchemaVersion = 1
 
@@ -41,6 +41,12 @@ struct PrayerAwardLocalDocument: Codable, Sendable, Equatable {
     /// award; it is still recorded here, against the empty string, so it is
     /// never retried.
     var creditedSessions: [String: String]
+    /// Optional for v1 compatibility: nil triggers a one-time full Health read
+    /// to recover known intervals without changing existing XP or award IDs.
+    var processedIntervals: [DateInterval]?
+    /// If legacy records cannot be recovered, time before this boundary is
+    /// uncertain and cannot safely earn again. New time after it still earns.
+    var overlapProtectionStartedAt: Date?
     /// Queued `POST /awards/derived` requests, exact bytes included, in the
     /// wire shape every derived award shares.
     var outbox: [CardioAwardOutboxRequest]
@@ -55,6 +61,8 @@ struct PrayerAwardLocalDocument: Codable, Sendable, Equatable {
         anchorData = nil
         dayMinutes = [:]
         creditedSessions = [:]
+        processedIntervals = []
+        overlapProtectionStartedAt = nil
         outbox = []
         lastAward = nil
     }
@@ -66,6 +74,8 @@ struct PrayerAwardLocalDocument: Codable, Sendable, Equatable {
               activationAt.timeIntervalSince1970.isFinite,
               dayMinutes.count <= 10_000,
               creditedSessions.count <= 100_000,
+              (processedIntervals?.count ?? 0) <= 100_000,
+              overlapProtectionStartedAt?.timeIntervalSince1970.isFinite != false,
               outbox.count <= 1_000
         else {
             throw PrayerAwardPersistenceError.invalidDocument
@@ -79,6 +89,13 @@ struct PrayerAwardLocalDocument: Codable, Sendable, Equatable {
             guard !sessionID.isEmpty,
                   awardID.isEmpty || DerivedAwards.isDerivedAwardID(awardID)
             else {
+                throw PrayerAwardPersistenceError.invalidDocument
+            }
+        }
+        for interval in processedIntervals ?? [] {
+            guard interval.start.timeIntervalSince1970.isFinite,
+                  interval.end.timeIntervalSince1970.isFinite,
+                  interval.end > interval.start else {
                 throw PrayerAwardPersistenceError.invalidDocument
             }
         }
@@ -112,6 +129,14 @@ actor PrayerAwardPersistence {
     init(fileManager: FileManager = .default, rootOverride: URL? = nil) {
         self.fileManager = fileManager
         self.rootOverride = rootOverride
+    }
+
+    /// Inspection must never quarantine, initialise or rewrite accounting state.
+    func readForInspection(scope: String) throws -> PrayerAwardLocalDocument? {
+        let url = try fileURL(scope: scope)
+        guard fileManager.fileExists(atPath: url.path) else { return nil }
+        let data = try Data(contentsOf: url)
+        return try JSONDecoder().decode(PrayerAwardLocalDocument.self, from: data).validated()
     }
 
     func load(scope: String) throws -> LoadResult {

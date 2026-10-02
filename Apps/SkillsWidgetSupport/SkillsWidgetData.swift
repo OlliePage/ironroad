@@ -68,10 +68,11 @@ struct SkillsWidgetSnapshot: Codable, Equatable, Sendable {
         Skill.allCases.compactMap { skill in skills.first { $0.skill == skill } }
     }
     func isStale(at date: Date) -> Bool { date.timeIntervalSince(updatedAt) >= SkillsWidgetContract.staleInterval }
+    // Appearance is last-known state, just like skill levels. Age only changes
+    // the freshness label; it must not erase a validated same-account portrait.
     func portrait(at date: Date) -> SkillsWidgetPortrait? {
         guard let equipment, equipment.generation == generation, equipment.updatedAt.timeIntervalSince1970.isFinite,
-              date.timeIntervalSince(equipment.updatedAt) >= -300,
-              date.timeIntervalSince(equipment.updatedAt) < SkillsWidgetContract.staleInterval else { return nil }
+              date.timeIntervalSince(equipment.updatedAt) >= -300 else { return nil }
         return equipment.portrait
     }
 }

@@ -1,7 +1,7 @@
 # Loot casket: closed state and separate lid still needed
 
 Follow-up brief for the art chat, 28 September 2026. Ollie approved the lit
-open and lidless casket as the canonical loot casket (AD-037;
+open and lidless casket as the canonical loot casket (AD-038;
 `design/items/approved/loot-casket-v1/`). The app now shows that art, but two
 pieces of matching art were not delivered, and the app is standing in for
 them with older plates. This brief says exactly what is missing and why.

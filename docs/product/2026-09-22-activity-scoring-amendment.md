@@ -3,9 +3,12 @@
 **Status:** decided by Ollie on 22 September 2026 (the D1–D6 decisions in the
 [activity-scoring plan](../superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md)
 and his sign-off of the [calibration report](../../qa/calibration/activity-scoring/report.md)).
-The spec and decision passages below are edited when the new scoring version
-ships (roadmap node `pr-activity-scoring`), because they describe live
-behaviour; until then v1–v5 behave exactly as written.
+Applied on 28 September 2026 with v6 (roadmap node `sh-activity-receipts`,
+stage 5's switch-on commit): `ScoringVersion.current` is v6 and the spec and
+decision passages below are edited. This is the code and spec state, not a
+claim about the production deployment — see
+`docs/operations/production-runbook.md` §12 for the operator's own rollout
+steps.
 
 ## What changes, in one paragraph
 

@@ -192,4 +192,69 @@ struct ActivitySettlementTests {
         #expect(try outcomes(hevyHeld) == 0)
         #expect(try outcomes(healthOnly) == 1)
     }
+
+    /// Review finding 5 (PR #187, 28 Sep 2026), re-review residual gap: a
+    /// Hevy-held activity's pilot win now reaches the bag
+    /// (`finalizeEquipmentDiscoveries` runs under the activity's own id,
+    /// since it opens no outcome of its own to run it for), but the push was
+    /// never queued — `SQLiteWorkoutOutcomeFinalizer`'s own
+    /// `queueEquipmentDiscoveryPush` call only runs from
+    /// `openAndFinishHealthOutcome`, which a Hevy-held activity never
+    /// reaches. The win itself is seeded directly (the real draw is a
+    /// low-probability RNG this test does not need to defeat); what is under
+    /// test is only that settlement finalises and pushes it exactly as a
+    /// workout that opens its own outcome would.
+    @Test func hevyHeldActivityPilotWinSendsADiscoveryPush() throws {
+        // Search fixture, not production behaviour: the settlement pilot
+        // draw is an internal seeded stream with no injection point (unlike
+        // `SQLiteDerivedAwardStore`'s own `pilotDropRoll`), so the only way
+        // to exercise a real win deterministically is to pick a paying
+        // record-id pair whose derived seed happens to win. Index 39 with
+        // scaled-up evidence (near the drop table's 40,000 XP chance cap)
+        // was found offline (a brute-force search over indices, discarded)
+        // to draw a real win; this pins that discovery so a future change to
+        // the drop table or the seeded stream that silently loses the win
+        // fails this test rather than leaving the fix unverified. What is
+        // under test is only the code added for finding 5: that a Hevy-held
+        // activity's win is both finalised and pushed — the search also
+        // caught a second, worse defect this fix needed: the old required
+        // `JOIN game_event ... state = 'terminal'` in
+        // `readEquipmentDiscovery`/`list` made every real win on this path
+        // throw `corruptStoredDiscovery` and roll back the whole settlement,
+        // because a Hevy-held activity never opens a `game_event` of its own
+        // (owner decision 6). Fixed alongside the push in
+        // `SQLiteEquipmentDiscoveryStore.swift`.
+        let database = try IronroadDatabase.inMemory()
+        let hevy = hevyRow(39, active: 1500, metres: 5000)
+        let health = healthRow("health-w39", active: 1525, metres: 4950, duration: 1600)
+        let activityID = "activity-hevy-w-39"
+        try database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO device_push_registration
+                    (installation_id, platform, environment, topic, token, revision, app_version, enabled, updated_at)
+                VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'ios', 'sandbox', 'uk.co.ollie.ironroad', ?, 1, '1.0', 1, ?)
+                """, arguments: [Data([1]), t0.timeIntervalSince1970])
+        }
+        _ = try database.writer.write { db in
+            try resolveActivity(hevy, causeKey: "t:hevy39", recordedAt: t0.addingTimeInterval(5400),
+                                bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+        }
+        _ = try database.writer.write { db in
+            try resolveActivity(health, causeKey: "t:health39", recordedAt: t0.addingTimeInterval(9000),
+                                settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: EnglishWorkoutOutcomeContentV1(), deliveryCreationEnabled: true),
+                                bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+        }
+        let (wonCount, finalizedWonCount, pushCount) = try database.writer.read { db in
+            (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM equipment_pilot_roll WHERE workout_id = ? AND won = 1", arguments: [activityID])!,
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM equipment_pilot_roll WHERE workout_id = ? AND won = 1 AND finalized_at IS NOT NULL", arguments: [activityID])!,
+             try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM equipment_discovery_push_delivery p
+                JOIN equipment_discovery d ON d.id = p.event_id
+                WHERE d.workout_id = ?
+                """, arguments: [activityID])!)
+        }
+        #expect(wonCount >= 1, "fixture no longer wins; re-search a record-id pair")
+        #expect(finalizedWonCount == wonCount)
+        #expect(pushCount == wonCount)
+    }
 }

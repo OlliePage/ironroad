@@ -57,6 +57,12 @@ enum WatchOutcomeHaptic: Sendable, Equatable {
     case none
     case success
     case levelUp
+    /// A diary tier completing (DESIGN.md §2, §4: "a tier gets a success tap").
+    case diaryTier
+    /// A whole diary completing: ".notification then .click" — a short
+    /// Core Haptics-adjacent run built from two stock Watch haptics, since
+    /// there is no fireworks-scale pattern on the wrist in this first version.
+    case diaryComplete
 }
 
 struct WatchNotificationEnvelope: Sendable, Equatable {
@@ -341,8 +347,14 @@ final class SystemWatchHaptics: WatchHapticPlaying {
     func play(_ haptic: WatchOutcomeHaptic) {
         switch haptic {
         case .none: return
-        case .success: WKInterfaceDevice.current().play(.success)
+        case .success, .diaryTier: WKInterfaceDevice.current().play(.success)
         case .levelUp: WKInterfaceDevice.current().play(.notification)
+        case .diaryComplete:
+            WKInterfaceDevice.current().play(.notification)
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(180))
+                WKInterfaceDevice.current().play(.click)
+            }
         }
     }
 }
@@ -584,6 +596,16 @@ final class WatchNotificationCoordinator: ObservableObject {
                 userInfo: userInfo,
                 isForeground: isForeground
             ))
+            return
+        }
+
+        // nt-diary-celebration / nt-diary-notices: the Watch never shows a
+        // page for this push, only haptics (DESIGN.md §2, "The Watch gets
+        // haptics only"). Checked ahead of the workoutOutcome route token
+        // since a diaryTier push carries no `event_id`/`route` of that
+        // shape at all, and must never fall through to `.routeFallback`.
+        if let diaryPush = DiaryTierPushPayload.from(userInfo: userInfo) {
+            haptics.play(diaryPush.diaryComplete ? .diaryComplete : .diaryTier)
             return
         }
 

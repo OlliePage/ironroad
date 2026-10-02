@@ -94,7 +94,7 @@ def atomic_json(path, value):
     temporary.replace(path)
 
 
-def command(args, cwd=ROOT, timeout=120, build=False):
+def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=None):
     env = os.environ.copy()
     env.pop("GH_TOKEN", None)
     env.pop("GITHUB_TOKEN", None)
@@ -123,7 +123,7 @@ def command(args, cwd=ROOT, timeout=120, build=False):
                             raise subprocess.TimeoutExpired(args, timeout)
                         events = ready.select(min(remaining, max(0, next_progress - time.monotonic())))
                         if time.monotonic() >= next_progress:
-                            logger.info("Still %s… (%ds elapsed)", "building the apps" if build else "working",
+                            logger.info("Still %s… (%ds elapsed)", activity or ("building the apps" if build else "working"),
                                         int(time.monotonic() - started))
                             next_progress = time.monotonic() + PROGRESS_INTERVAL
                         if not events:
@@ -146,10 +146,16 @@ def command(args, cwd=ROOT, timeout=120, build=False):
                 process.wait()
                 raise
     except (OSError, subprocess.TimeoutExpired) as error:
-        command_diagnostics(args, tail)
+        if retryable:
+            raw_output(f"Retryable command could not finish: {error}\n")
+        else:
+            command_diagnostics(args, tail)
         raise UpdateError(f"{args[0]} could not finish; check the run log and device connection.") from error
     if returncode:
-        command_diagnostics(args, tail)
+        if retryable:
+            raw_output(f"Retryable command failed with exit {returncode}.\n")
+        else:
+            command_diagnostics(args, tail)
         raise UpdateError(f"{args[0]} failed with exit {returncode}; see the run log.")
     return "".join(captured).strip()
 
@@ -220,13 +226,13 @@ def status_log_path(directory, status):
 def show_status(directory):
     status = read_status(directory)
     if status is None:
-        print("No update run recorded. Use make update-check to inspect the devices.")
+        print("No update run recorded. Use make update-local-check to inspect the devices.")
         return
     phase = status["phase"]
     try:
         with update_lock(directory):
             if phase in ACTIVE_PHASES:
-                phase = "interrupted — run make update to retry"
+                phase = "interrupted — run make update-local to retry"
     except UpdateError:
         pass
     print(f"Update: {phase}")
@@ -237,15 +243,22 @@ def show_status(directory):
         print(status["error"])
     log = status_log_path(directory, status)
     print(f"Log: {log}" + (" (not found)" if not log.is_file() else ""))
-    print("Run make update-check for a fresh comparison with merged master and both devices.")
+    print("Run make update-local-check for a fresh comparison with merged master and both devices.")
 
 
 def show_device_results(status):
     for platform, value in status.get("devices", {}).items():
         print(f"{DEVICE_NAMES.get(platform, platform)}: {value['state']}" +
               (f" · {value['version']} ({value['build']})" if value.get("build") else ""))
+        if value.get("lastObservedVersion") and value["state"] not in INSTALLED_STATES:
+            last = value["lastObservedVersion"]
+            print(f"  Last confirmed version: {last['version']} ({last['build']}); current version unverified.")
         if value.get("error"):
             print(f"  {value['error']}")
+        if value.get("recovery"):
+            print(f"  {value['recovery']}")
+        if value.get("noticeError"):
+            print(f"  Notification failed: {value['noticeError']}")
         if value.get("readback"):
             print(f"  {value['readback']}")
         if value.get("notice"):
@@ -437,20 +450,23 @@ class Updater:
         if message and previous != value:
             logger.info(message)
 
-    def device_result(self, arguments, name):
+    def device_result(self, arguments, name, retryable=False):
         path = self.run_directory / f"{name}.json"
         path.unlink(missing_ok=True)
         # Place tool options before the subcommand. Launch accepts trailing
         # application arguments, which must never swallow our JSON/log options.
-        self.execute(["xcrun", "devicectl", "--timeout", "60", "--json-output", path, *arguments], timeout=75)
+        options = {"retryable": True, "activity": "checking the Apple Watch version"} if retryable else {}
+        self.execute(["xcrun", "devicectl", "--timeout", "60", "--json-output", path, *arguments],
+                     timeout=75, **options)
         payload = json.loads(path.read_text())
         if payload.get("info", {}).get("outcome") != "success":
             raise UpdateError(f"Device command {name} did not report success.")
         return payload["result"]
 
-    def installed(self, platform, identifier, name):
+    def installed(self, platform, identifier, name, retryable=False):
+        options = {"retryable": True} if retryable else {}
         return installed_version(self.device_result([
-            "device", "info", "apps", "--device", identifier, "--bundle-id", BUNDLES[platform]], name),
+            "device", "info", "apps", "--device", identifier, "--bundle-id", BUNDLES[platform]], name, **options),
             BUNDLES[platform])
 
     def app_list_available(self, platform, identifier, name):
@@ -481,7 +497,7 @@ class Updater:
         if self.unlock_timeout <= 0:
             logger.warning("%s is locked; installing anyway. Unlock it if the installation fails.", label)
             return
-        logger.warning("%s is locked. Unlock it and keep it unlocked until the update finishes "
+        logger.warning("%s is locked. Unlock it and keep it unlocked until its installation finishes "
                        "(waiting up to %ds)…", label, self.unlock_timeout)
         deadline = self.clock() + self.unlock_timeout
         attempt = 0
@@ -551,19 +567,39 @@ class Updater:
         """
         if self.delivery_timeout <= 0:
             return None
-        if announce:
-            minutes = self.delivery_timeout / 60
-            minutes_text = f"{minutes:.0f}" if minutes == int(minutes) else f"{minutes:.1f}"
-            logger.info("Apple Watch: waiting up to %s min for the iPhone to deliver %s (%s)…",
-                        minutes_text, target["version"], target["build"])
+        minutes = self.delivery_timeout / 60
+        minutes_text = f"{minutes:.0f}" if minutes == int(minutes) else f"{minutes:.1f}"
+        logger.info("Apple Watch: %swaiting up to %s min to confirm iPhone delivery of %s (%s)…",
+                    "" if announce else "checking again — ", minutes_text, target["version"], target["build"])
+        logger.info("Apple Watch: each version check may take up to 75s; a running check and the polling interval can extend the wait.")
+        state = self.status["devices"]["watchOS"]
+        state.update(state="waiting for delivery verification", deliveryChecks=0, deliveryChecksUnavailable=0)
+        self.phase("installing")
         deadline = self.clock() + self.delivery_timeout
         attempt = 0
         while self.clock() < deadline:
             attempt += 1
+            state["deliveryChecks"] = attempt
             try:
-                reading = self.installed("watchOS", identifier, f"watchOS-delivery-{attempt}")
+                reading = self.installed("watchOS", identifier, f"watchOS-delivery-{attempt}", retryable=True)
             except UpdateError:
                 reading = None
+                state["deliveryChecksUnavailable"] += 1
+                last = state.get("lastObservedVersion")
+                detail = (f" Last confirmed version: {last['version']} ({last['build']})." if last else
+                          " No installed version confirmed yet.")
+                logger.warning("Apple Watch: check %d — verification unavailable; delivery is unknown.%s "
+                               "Retrying; command details are in the run log.", attempt, detail)
+            else:
+                if reading is not None:
+                    state["lastObservedVersion"] = reading
+                    if reading != target:
+                        logger.info("Apple Watch: check %d — reports %s (%s); waiting for %s (%s).",
+                                    attempt, reading["version"], reading["build"], target["version"], target["build"])
+                else:
+                    logger.warning("Apple Watch: check %d — device did not return an Ironroad version; "
+                                   "delivery is unknown. Retrying.", attempt)
+            self.phase("installing")
             if reading == target:
                 return reading
             self.sleep(self.delivery_interval)
@@ -586,6 +622,8 @@ class Updater:
                     # must not prevent an already audited app from installing.
                     before = None
                     logger.warning("%s: version check unavailable; attempting the verified build installation…", label)
+                if platform == "watchOS" and before is not None:
+                    state["lastObservedVersion"] = before
                 needs_install = force or before != target
                 delivered, route, record = None, None, None
                 # The phone's package embeds the Watch app; once the phone
@@ -598,7 +636,7 @@ class Updater:
                 if attempt_wait:
                     delivered = self._wait_for_watch_delivery(identifier, target)
                     if delivered is None:
-                        logger.warning("%s: iPhone has not delivered it yet; installing directly…", label)
+                        logger.warning("%s: delivery not confirmed; trying direct installation…", label)
                     else:
                         route = "delivered by iPhone"
                 if delivered is None:
@@ -635,16 +673,20 @@ class Updater:
                     try:
                         after = self.installed(platform, identifier, f"{platform}-after")
                     except UpdateError:
-                        # Retry the idempotent read once, never the installation.
-                        # Without a matching read, only the device's own install
-                        # record of this build can stand in for it.
-                        logger.warning("%s: connection interrupted; retrying installed-version verification once…", label)
+                        after = None
+                    if after is None:
+                        # Empty app lists can be transient too. Retry only the
+                        # idempotent read, never the installation; an install
+                        # record is still required if both reads are unavailable.
+                        logger.warning("%s: version read unavailable; retrying installed-version verification once…", label)
                         try:
                             after = self.installed(platform, identifier, f"{platform}-after-retry")
                         except UpdateError:
                             if not (record or {}).get("installedApplications"):
                                 raise
                             after = None
+                    if platform == "watchOS" and after is not None:
+                        state["lastObservedVersion"] = after
                     if after is None and record is not None:
                         after = self.confirm_from_install_record(platform, identifier, record, products[platform],
                                                                  build_number)
@@ -662,17 +704,28 @@ class Updater:
                                ", delivered by iPhone" if route == "delivered by iPhone" else "")
                 else:
                     logger.warning("%s: installed %s (%s); %s", label, version, build_number, after["readback"])
-                state["notice"] = self.send_notice(platform, identifier, version, build_number)
+                try:
+                    state["notice"] = self.send_notice(platform, identifier, version, build_number)
+                except (UpdateError, PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+                    state["noticeError"] = str(error)
+                    logger.error("%s: notification failed — %s", label, error)
+                    failures.append(platform)
             except (UpdateError, PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 state["error"] = str(error)
                 if state["state"] not in INSTALLED_STATES:
                     state["state"] = "not verified"
+                    if platform == "watchOS":
+                        state["recovery"] = ("Check the Watch connection in Xcode > Window > Devices and Simulators. "
+                                             "For tunnel errors, keep the Watch unlocked near the iPhone and Mac, "
+                                             "with Wi-Fi enabled on the same network. Retry after this run finishes; "
+                                             "verified iPhone installs are retained.")
+                        logger.warning("Apple Watch: %s", state["recovery"])
                 logger.error("%s: %s — %s", label, state['state'], error)
                 failures.append(platform)
             self.phase("installing")
         if failures:
             raise UpdateError("Update or acknowledgement incomplete for " + ", ".join(failures) +
-                              ". See each device's error and rerun make update; verified installs are retained.")
+                              ". See each device's error and rerun make update-local; verified installs are retained.")
 
     def run(self, args):
         self.status["only"] = args.only
@@ -727,6 +780,7 @@ class Updater:
         self.execute([source / "scripts/regenerate-project.sh", "--check"], cwd=source)
         self.release_log_notice(source, revision)
         self.phase("building")
+        logger.info("Devices can stay locked while the apps build; any unlock request comes just before installation.")
         derived = self.directory / "build"
         # Building does not need a debugger-ready device. Xcode's physical Watch
         # destination can stay unavailable even when devicectl can install and
@@ -834,7 +888,7 @@ def foreground(directory, run_directory, status, args):
         updater.run(args)
         return 0
     except KeyboardInterrupt:
-        updater.phase("interrupted", error="Update interrupted. Verified installs are retained; run make update to retry.")
+        updater.phase("interrupted", error="Update interrupted. Verified installs are retained; run make update-local to retry.")
         return 130
     except (UpdateError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         updater.phase("failed", error=str(error))

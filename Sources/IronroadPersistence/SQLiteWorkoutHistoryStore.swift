@@ -120,6 +120,41 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     LEFT JOIN recovery_energy_workout_debit debit
                         ON debit.workout_id = award.workout_id AND debit.user_id = award.user_id
                     WHERE award.kind = 'earned' AND award.user_id = ? AND history.deleted_at IS NULL
+                      -- Review fix (findings 2 and 6, PR #228, 28 Sep
+                      -- 2026): a Hevy-touched activity's receipt sits
+                      -- inside its parent Hevy workout's own row (owner
+                      -- decision 6, folded in below by
+                      -- readHevyWorkoutActivityCredit) — its own synthetic
+                      -- "activity-…" award must not also list separately,
+                      -- or the same XP is shown, and counted into skill
+                      -- totals, twice. A still-`pending` Hevy record counts
+                      -- as a touch too (its receipt and question belong
+                      -- under that same exercise, finding 6), so an
+                      -- activity a `.deadline` settlement pays before its
+                      -- question is answered does not list twice either. An
+                      -- activity with no Hevy record at all (Health-only)
+                      -- keeps its own row; the exclusion mirrors
+                      -- activityHasAHevyRecord's own check exactly, right
+                      -- down to requiring the Hevy workout that touch names
+                      -- to still exist and carry no deleted_at (finding 5,
+                      -- PR #228 re-review) — once it is deleted, this
+                      -- activity's own row is the only place left to show
+                      -- XP that skill totals still (correctly, per D4:
+                      -- "Hevy edits and deletions remain detection-only")
+                      -- keep counting.
+                      AND NOT (
+                          award.workout_id LIKE 'activity-%' AND EXISTS(
+                              SELECT 1 FROM activity_record record
+                              JOIN workout_log parent_workout
+                                ON parent_workout.user_id = record.user_id
+                               AND parent_workout.workout_id = record.source_workout_id
+                              WHERE record.user_id = award.user_id
+                                AND record.activity_id = award.workout_id
+                                AND record.source = 'hevy'
+                                AND record.link_state IN ('founding', 'linked', 'pending', 'separated')
+                                AND parent_workout.deleted_at IS NULL
+                          )
+                      )
                     ORDER BY award.occurred_at DESC, award.workout_id ASC
                     LIMIT ?
                     """,
@@ -127,6 +162,17 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             )
             let workoutIDs: [String] = rows.map { $0["workout_id"] }
             let attributions = try readWorkoutAttributions(
+                workoutIDs: workoutIDs,
+                for: user,
+                from: db
+            )
+            // Review fix (finding 1, PR #187, 28 Sep 2026): a Hevy-held
+            // activity's credited XP lives under its own ledger id
+            // (`SQLiteActivitySettlement`'s `awardID: activityID`), so the
+            // raw workout attributions above exclude it — fold it back in
+            // here, or the Adventure Log list row for that workout
+            // contradicts its own detail screen.
+            let activityCredit = try readHevyWorkoutActivityCredit(
                 workoutIDs: workoutIDs,
                 for: user,
                 from: db
@@ -149,13 +195,17 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     from: row,
                     workoutID: workoutID
                 )
+                let baseAttributions = attributions[workoutID] ?? []
+                let mergedAttributions = activityCredit[workoutID].map {
+                    mergeAttributions(baseAttributions, $0)
+                } ?? baseAttributions
                 return WorkoutSummaryPayload(
                     id: workoutID,
                     title: title ?? "Workout",
                     startedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
                     endedAt: Date(timeIntervalSince1970: endedAt ?? occurredAt),
                     exerciseCount: exerciseCount,
-                    attributions: attributions[workoutID] ?? [],
+                    attributions: mergedAttributions,
                     detailsAvailable: detailsAvailable == 1,
                     recoveryEnergyDebit: recoveryEnergyDebit,
                     recoveryEnergyXP: energyXP[workoutID]
@@ -248,6 +298,22 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             // false for a derived award, agreeing with the skill ledger's
             // untraced branch: there is no trace to open.
             let isDerivedAward = DerivedAwards.isDerivedAwardID(workoutID) || ActivityAwards.isActivityAwardID(workoutID)
+            // Stage 5, Task 2 (owner decision 6): a Hevy-held activity's
+            // receipt sits only under its own workout's exercise, never on
+            // an entry of its own — so `workout(id:)` on the activity's own
+            // synthetic id attaches `activity` only when it has no Hevy
+            // record, and `workout(id:)` on a real Hevy workout attaches
+            // `activities`, one per activity whose Hevy record came from it.
+            var activity: ActivityReceiptPayload?
+            var activities: [ActivityReceiptPayload]?
+            if ActivityAwards.isActivityAwardID(workoutID) {
+                if try !activityHasAHevyRecord(activityID: workoutID, in: db, for: user) {
+                    activity = try readActivityReceipt(activityID: workoutID, in: db, for: user)
+                }
+            } else if !DerivedAwards.isDerivedAwardID(workoutID) {
+                let receipts = try readActivityReceiptsForHevyWorkout(workoutID: workoutID, in: db, for: user)
+                if !receipts.isEmpty { activities = receipts }
+            }
             let detail = WorkoutDetailPayload(
                 id: workoutID,
                 title: title ?? "Workout",
@@ -258,7 +324,9 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 detailsAvailable: !isDerivedAward,
                 detailMessage: nil,
                 recoveryEnergyDebit: recoveryEnergyDebit,
-                recoveryEnergyXP: energyXP
+                recoveryEnergyXP: energyXP,
+                activity: activity,
+                activities: activities
             )
             if !isDerivedAward {
                 try validateReconciliation(detail, constants: constants)
@@ -527,6 +595,79 @@ private func readWorkoutAttributions(
         Skill.allCases.compactMap { skill in
             values[skill].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
         }
+    }
+}
+
+/// Review fix (finding 1, PR #187, 28 Sep 2026): the credited XP a Hevy
+/// workout's own settled activities carry, batched across a page of
+/// workouts for the Adventure Log list — the same ledger read
+/// `readActivityReceipt` does one activity at a time
+/// (`Sources/IronroadPersistence/SQLiteActivityReceipts.swift`), without
+/// building a full receipt per row. A Hevy-sourced touch — founding,
+/// linked, still-`pending` (finding 6, PR #228) or separated — counts,
+/// matching `activityHasAHevyRecord` exactly; an activity founded and paid
+/// by Health with no Hevy record at all never reaches a Hevy workout's own
+/// list row.
+private func readHevyWorkoutActivityCredit(
+    workoutIDs: [String],
+    for user: UserID,
+    from db: Database
+) throws -> [String: [WorkoutXPAttributionPayload]] {
+    guard !workoutIDs.isEmpty else { return [:] }
+    let placeholders = Array(repeating: "?", count: workoutIDs.count)
+        .joined(separator: ", ")
+    // Review fix (finding 5, PR #228, 28 Sep 2026): project through the
+    // same shared Energy rational `readActivityReceipt` and
+    // `readWorkoutAttributions` use, and filter `event.user_id` explicitly
+    // — see the comment at `readActivityReceipt`'s own xp_event read.
+    let rows = try Row.fetchAll(
+        db,
+        sql: """
+            SELECT record.source_workout_id AS hevy_workout_id, event.skill,
+                   SUM(event.xp * (\(recoveryEnergyXPProjectionSQL))) AS xp
+            FROM activity_record record
+            JOIN xp_event event
+              ON event.workout_id = record.activity_id AND event.kind = 'earned'
+              AND event.user_id = record.user_id
+            LEFT JOIN recovery_energy_xp_outcome outcome
+              ON \(activityAwareEnergyOutcomeJoinSQL())
+            WHERE record.user_id = ? AND record.source = 'hevy'
+              AND record.link_state IN ('founding', 'linked', 'pending', 'separated')
+              AND record.source_workout_id IN (\(placeholders))
+            GROUP BY record.source_workout_id, event.skill
+            """,
+        arguments: StatementArguments([user.rawValue] + workoutIDs)
+    )
+    var totals: [String: [Skill: Double]] = [:]
+    for row in rows {
+        let workoutID: String = row["hevy_workout_id"]
+        let rawSkill: String = row["skill"]
+        guard let skill = Skill(rawValue: rawSkill) else {
+            throw SQLiteWorkoutHistoryError.unknownStoredSkill(rawSkill)
+        }
+        totals[workoutID, default: [:]][skill] = row["xp"]
+    }
+    return totals.mapValues { values in
+        Skill.allCases.compactMap { skill in
+            values[skill].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
+        }
+    }
+}
+
+/// `base` with `extra` folded in per skill — the same shape
+/// `WorkoutExercisePayload`'s own `summedAttributions` produces, kept
+/// separate here since this file merges two already-built attribution
+/// lists rather than raw set rows.
+private func mergeAttributions(
+    _ base: [WorkoutXPAttributionPayload], _ extra: [WorkoutXPAttributionPayload]
+) -> [WorkoutXPAttributionPayload] {
+    var totals: [Skill: Double] = [:]
+    for attribution in base + extra {
+        guard let skill = Skill(rawValue: attribution.skill) else { continue }
+        totals[skill, default: 0] += attribution.xp
+    }
+    return Skill.allCases.compactMap { skill in
+        totals[skill].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
     }
 }
 

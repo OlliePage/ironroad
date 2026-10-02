@@ -1,5 +1,122 @@
 # Ironroad — handover
 
+**ACTIVITY SCORING, STAGE 5 — RECEIPTS AND THE CORRECTION TOOL, 2026-09-28.**
+A player tapping any activity now sees how it was worked out: method,
+whether it was measured or estimated, the XP each skill was credited, which
+apps recorded it, every revision (linked, confirmed same, separated,
+corrected), any pending "Same activity?" question, and its finds once
+settled. A Hevy row's receipt sits inside that workout's own Adventure Log
+entry, under the exercise that recorded it — only an activity with no Hevy
+record gets an entry of its own (owner decision 6, 27 Sep). The skill
+history names and opens the parent workout for a Hevy-held activity rather
+than showing it as a separate entry. The Watch shows the same credited
+figures and, for a pending question, `ActivityReceiptCopy.questionWaitingOnWatch`'s
+"Counted once. Answer Same activity? on your iPhone." with no answer
+buttons — Task 3's review-focus item 3.
+
+Two review findings from PR #187 were fixed on this branch first (both
+"acceptable while off", due before the flag goes on): **finding 5**, a
+Hevy-held activity's equipment-pilot win reached the bag but sent no
+discovery push — fixed, and along the way this fix's own test uncovered a
+second, worse defect the "reaches the bag" half depended on:
+`readEquipmentDiscovery`/`list` required a `game_event` row a Hevy-held
+activity's own id never gets, so every *real* win on that path threw
+`corruptStoredDiscovery` and rolled back the whole settlement, not merely
+the push — both fixed together
+(`Sources/IronroadPersistence/SQLiteEquipmentDiscoveryStore.swift`).
+**Finding 10**, a repeated Separate answer returned a different
+`activityIDs` shape than the first answer — fixed by capturing the left-
+behind pending activity's id on the revision row itself (migration
+`v64-activity-revision-related-id`, renumbered from `v63` after the master
+merge below), since `activity_record.activity_id` is
+overwritten by the first answer and cannot be read back on a retry.
+
+`ironroad-server activity-correction preview`/`apply` is built and tested
+(not yet run against production — that is Ollie's own step, per
+`docs/operations/production-runbook.md`'s new §12 "Activity scoring
+rollout"): a previewed, digest-checked, idempotent, one-row correction for
+the 19 September incident row, planned to run with operation id
+`activity-correction-2026-09-19-row`. It reads only stored `workout_log`/
+`workout_exercise`/`workout_set` rows — no Hevy fetch — and settles waived
+(owner decision, Loot 2: backpay is XP only, no drops/pets/clue
+scrolls/Kinetics/notices).
+
+**Independent review of PR #228 (28 Sep) found the code safe to merge but
+not safe to switch on**, and all of it is now fixed on this branch. Three
+blockers: (1) the correction tool built its body-mass resolver from the raw
+configured constant instead of `SQLiteBodyMassProvider`'s dated wrapper (the
+same one `rescore` and the live server get via `SQLiteStoreSet`), so its
+replay regraded unrelated later bodyweight workouts at today's configured
+mass — fixed in `Sources/ironroad-server/Entrypoint.swift`; preview also
+now runs the real mutation in a savepoint it always rolls back, so
+`creditedXPBySkill` is the correction's real historical figure and a new
+`knockOnXPBySkill` discloses every other workout's own level-multiplier
+drift the backpay causes (real and expected under replay-based backpay, not
+a bug — previously invisible to the operator). (2) The Adventure Log listed
+every Hevy-held activity twice, once as its own row and once folded into
+its parent Hevy workout — `recentWorkouts` now excludes any activity- award
+with a Hevy touch (founding/linked/pending/separated), and a still-pending
+Hevy row's receipt and question now surface under their own exercise too.
+(3) The runbook's first rollback lever (`ACTIVITY_SCORING_ENABLED = "false"`
+alone) crash-loops a v6-stamped image against PR #187's own
+`activityScoringVersionAheadOfFlag` guard — step 7 now says plainly that
+redeploying whichever image was live before this deploy is the only safe
+lever, not a fixed release number (reworded again in the re-review below,
+which found the runbook had drifted back to naming "Fly v21"). Five
+should-fix items also landed: Energy-aware, user-scoped credited-XP reads
+in receipts and the list; the correction's idempotency keyed to its stored
+operation (migration `v65-activity-correction-operation`, renumbered from
+`v64` after the master merge below), refusing a
+repeat that names a different target; `settleActivity`'s waived result is
+now required, never silently ignored; and the four tests the review named
+"cannot fail" were strengthened or rewritten to actually exercise what they
+claimed to cover.
+
+**Switched on.** `ScoringVersion.current` is `.v6` and `fly.toml` sets
+`ACTIVITY_SCORING_ENABLED = "true"` (the code's own env-var default stays
+`false`, for any deploy that doesn't set it explicitly); the flip landed as
+its own revertable commit at the tip of the PR #228 work
+(`9fe1d3bf`, after an earlier attempt at `f0225c43` was reverted at
+`eac3780e` for not yet having the review fixes below). The rollback floor is
+unchanged from stage 4: an image older than `v59-activity-awards` cannot
+read an `activity` row once any exists, and must never be deployed once one
+does.
+
+**Re-review of PR #228 (28 Sep) found six more issues, all now fixed on this
+branch.** Blocker: a Hevy row that links to or waits on a Health-started
+activity dropped that activity's receipt on the phone and Watch — the
+header counted the XP, the row and any pending "Same activity?" question
+didn't, because the receipt lookup matched only Hevy-shaped activity ids.
+Fixed by carrying the Hevy exercise index on the wire payload itself
+(`ActivityReceiptPayload.hevyExerciseIndex`, computed server-side from the
+record's own `source_workout_id`), so lookup no longer depends on the
+activity id's shape (`Apps/Shared/ActivityReceiptLookup.swift`,
+`Sources/IronroadPersistence/SQLiteActivityReceipts.swift`). Deleting a
+Hevy workout after switch-on left its cardio activity's XP in the skill
+totals but hidden from every Adventure Log row — per plan decision D4
+(Hevy edits/deletions stay detection-only), the fix keeps the XP and
+restores the activity's own row once its only Hevy touch's parent workout
+is soft-deleted (`SQLiteActivityReceipts.swift`,
+`SQLiteWorkoutHistoryStore.swift`). The correction CLI's body-mass wiring
+in `Sources/ironroad-server/Entrypoint.swift` — deliberately untested, per
+`Package.swift`'s own comment on that thin executable target — is now
+covered by extracting `SQLiteActivityCorrectionStore.datedBodyMassResolver`
+into the tested library. `operationTargetMismatch`, `settlementNotWaived`,
+and a repeat `apply` returning the figures stored at the first apply all
+gained tests. The rollback step now names redeploying whichever image was
+live before this deploy, not a Fly release number that would go stale.
+
+Merging master (PR #240, `nt-diary-notices`) after these fixes renumbered
+this stage's two migrations from `v63`/`v64` to `v64-activity-revision-related-id`/
+`v65-activity-correction-operation`, since master's `v63-diary-tier-push`
+took the `v63` slot first; no rehearsal had applied the old names, so the
+rename was safe. A new migration-ledger test proves a database already at
+`v63-diary-tier-push` upgrades cleanly through both
+(`Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`).
+
+Plan: `docs/superpowers/plans/2026-09-27-activity-stage5-receipts-and-switch-on.md`.
+Independent review: PR #228 (28 Sep).
+
 **ACTIVITY SCORING, STAGE 4 — PRE-MERGE FIXES, 2026-09-28.** A re-review of
 the fixes below (verdict: safe to merge with the flag off after one more
 change) found the new `v60RebuildsProjectionRunWithoutBreakingForeignKeys`
@@ -2654,6 +2771,16 @@ machines with only the Command Line Tools, where swift-testing ships incomplete
 test file fails with `no such module '_Testing_Foundation'`. It detects that
 case, works around it, and passes straight through when Xcode is present — so it
 is safe anywhere, and worth using on CI.
+
+Toolchains as of 28 September 2026: the M5 Mac mini updated itself to Xcode
+27.0 (27A266a, Swift 6.4) at 17:45 that day, matching the laptop, with the iOS
+and watchOS 27.0 simulators alongside the older 26.5 ones. The Fly image stays
+on the Dockerfile's digest-pinned Swift 6.2.4 and is not affected by a Mac
+update. Swift 6.4 enforces GRDB's rule that a database `Row` may not cross an
+`await`, which 6.3 let through: a test that reads rows asynchronously must
+return `SQLiteTestRowSnapshot` values (or plain values it has already pulled
+out of the row), never `Row` itself. One test written on 6.3 on 27 September
+broke the whole persistence test build on 6.4 until it was converted.
 
 The app targets need the iOS platform SDK, which Xcode does not install by
 default: `xcodebuild -downloadPlatform iOS`.

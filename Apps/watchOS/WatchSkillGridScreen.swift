@@ -856,7 +856,7 @@ struct WatchWorkoutDetailScreen: View {
                     WatchWorkoutDetailHeader(
                         title: title,
                         metadata: workoutMetadata,
-                        xpText: WatchXPFormat.text(viewModel.detail?.totalXP ?? summary?.totalXP ?? 0)
+                        xpText: WatchXPFormat.text(displayTotalXP)
                     )
                     }
 
@@ -901,22 +901,54 @@ struct WatchWorkoutDetailScreen: View {
         .onDisappear { viewModel.cancelRefresh() }
     }
 
+    /// The header's total, with every Hevy-held activity's credited XP
+    /// folded back in (review fix, finding 1, PR #187) — otherwise the
+    /// workout total contradicts a row that shows its own receipt's figure.
+    private var displayTotalXP: Double {
+        let base = viewModel.detail?.totalXP ?? summary?.totalXP ?? 0
+        return base + (viewModel.detail?.activities ?? []).reduce(0) {
+            $0 + ActivityReceiptLookup.creditedTotalXP($1)
+        }
+    }
+
     @ViewBuilder
     private var detailContent: some View {
         if let detail = viewModel.detail {
             WatchAttributionPanel(
-                attributions: detail.attributions,
+                attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
                 seed: 1_901
             )
 
-            if detail.detailsAvailable, !detail.exercises.isEmpty {
+            // Stage 5, Task 4, owner decision 6: an activity with no Hevy
+            // record carries its full receipt on its own detail, ahead of
+            // every other branch below — the same place the phone's
+            // `PhoneWorkoutDetailScreen` puts it.
+            if let activity = detail.activity {
+                WatchActivityReceiptView(receipt: activity)
+            } else if detail.detailsAvailable, !detail.exercises.isEmpty {
+                let activitiesByExercise = ActivityReceiptLookup.byExerciseIndex(in: detail)
                 ForEach(detail.exercises) { exercise in
                     NavigationLink {
-                        WatchExerciseDetailScreen(exercise: exercise)
+                        WatchExerciseDetailScreen(
+                            exercise: exercise,
+                            activityReceipt: activitiesByExercise[exercise.index]
+                        )
                     } label: {
-                        WatchExerciseRow(exercise: exercise)
+                        WatchExerciseRow(
+                            exercise: exercise,
+                            activityReceipt: activitiesByExercise[exercise.index]
+                        )
                     }
                     .buttonStyle(.plain)
+                }
+                // A Hevy row's receipt sits after the exercise list, not
+                // under its own exercise (the watch's screen is too small
+                // for that placement) — one entry per activity whose Hevy
+                // record came from this workout.
+                if let activities = detail.activities, !activities.isEmpty {
+                    ForEach(activities, id: \.activityID) { receipt in
+                        WatchActivityReceiptView(receipt: receipt)
+                    }
                 }
             } else {
                 let copy = WatchWorkoutDetailCopy.emptyExercisePanel(
@@ -956,6 +988,14 @@ struct WatchWorkoutDetailScreen: View {
 
 private struct WatchExerciseRow: View {
     let exercise: WorkoutExercisePayload
+    /// The activity receipt sitting after the exercise list that belongs to
+    /// this row, if any (owner decision 6) — folded into this row's own XP
+    /// so it never contradicts that receipt (review fix, finding 1, PR #187).
+    var activityReceipt: ActivityReceiptPayload?
+
+    private var displayXP: Double {
+        exercise.totalXP + ActivityReceiptLookup.creditedTotalXP(activityReceipt)
+    }
 
     var body: some View {
         HStack(spacing: 7) {
@@ -976,7 +1016,7 @@ private struct WatchExerciseRow: View {
             }
 
             Spacer(minLength: 2)
-            WatchXPBadge(xp: exercise.totalXP)
+            WatchXPBadge(xp: displayXP)
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 6)
@@ -993,6 +1033,18 @@ private struct WatchExerciseRow: View {
 
 private struct WatchExerciseDetailScreen: View {
     let exercise: WorkoutExercisePayload
+    var activityReceipt: ActivityReceiptPayload?
+
+    private var displayXP: Double {
+        exercise.totalXP + ActivityReceiptLookup.creditedTotalXP(activityReceipt)
+    }
+
+    private var displayAttributions: [WorkoutXPAttributionPayload] {
+        ActivityReceiptLookup.mergedAttributions(
+            exercise.attributions,
+            activities: activityReceipt.map { [$0] }
+        )
+    }
 
     var body: some View {
         ZStack {
@@ -1004,13 +1056,13 @@ private struct WatchExerciseDetailScreen: View {
                         eyebrow: "EXERCISE",
                         title: exercise.title,
                         metadata: "\(exercise.sets.count) \(exercise.sets.count == 1 ? "SET" : "SETS")",
-                        xp: exercise.totalXP,
+                        xp: displayXP,
                         exerciseTemplateID: exercise.templateID,
                         seed: 2_000
                     )
 
                     WatchAttributionPanel(
-                        attributions: exercise.attributions,
+                        attributions: displayAttributions,
                         seed: 2_001
                     )
 
@@ -1400,7 +1452,9 @@ private enum WatchSetFormat {
     }
 }
 
-private enum WatchXPFormat {
+/// Internal, not private: `WatchActivityReceiptView` (Task 4) reuses this
+/// same whole-XP formatting for its credited rows (`watchCreditsMatchThePhone`).
+enum WatchXPFormat {
     static func text(_ value: Double) -> String {
         max(0, value).formatted(
             .number

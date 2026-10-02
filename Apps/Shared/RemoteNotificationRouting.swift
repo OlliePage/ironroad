@@ -1,6 +1,23 @@
 import Foundation
 import IronroadCore
 
+/// Decodes the custom `"ironroad"` push dictionary (nt-diary-notices' wire
+/// contract) into Core's `DiaryTierPushPayload`. Kept in the app layer
+/// rather than Core (coordinator review, 28 Sep — merging PR #240 kept
+/// master's Core struct, whose memberwise `init` takes typed `DiaryID`/
+/// `DiaryTier` for the server side, not the wire's raw strings), so this
+/// round-trips through `Codable`/`JSONSerialization` instead of a second
+/// initializer Core does not need.
+extension DiaryTierPushPayload {
+    static func from(userInfo: [AnyHashable: Any]) -> Self? {
+        guard let raw = userInfo["ironroad"] as? [String: Any],
+              let data = try? JSONSerialization.data(withJSONObject: raw),
+              let payload = try? JSONDecoder().decode(Self.self, from: data),
+              payload.kind == "diaryTier" else { return nil }
+        return payload
+    }
+}
+
 /// The decision made from a remote notification's payload alone: which of
 /// the three things `IronroadAppDelegate.application(_:didReceiveRemoteNotification:)`
 /// and `IronroadWatchAppDelegate.didReceiveRemoteNotification(_:)` do next.
@@ -24,6 +41,20 @@ enum RemoteNotificationRoute: Equatable {
     case outcome
 }
 
+/// Where a *tapped* notification (`userNotificationCenter(_:didReceive
+/// response:)`) sends the player, as opposed to `RemoteNotificationRoute`
+/// above, which is the silent/foreground delivery decision. A diaryTier or
+/// whole-diary push (nt-diary-celebration/nt-diary-notices) carries none of
+/// the workout-outcome shape's `schema_version`/`event_id`/`route` fields at
+/// all — it is custom `"ironroad"` data alongside the ordinary alert — so it
+/// is checked ahead of, and instead of, the outcome/equipment categories.
+enum RemoteNotificationTapRoute: Equatable {
+    case ignoredUpdate
+    case diaryPush(DiaryTierPushPayload)
+    case equipmentFound(categoryIdentifier: String)
+    case outcome
+}
+
 enum RemoteNotificationRouting {
     /// Reads `aps.category` directly rather than a `UNNotification`'s own
     /// `categoryIdentifier`: a `.silentBackground` delivery (D4 follow-up,
@@ -34,6 +65,23 @@ enum RemoteNotificationRouting {
         let categoryIdentifier = (userInfo["aps"] as? [String: Any])?["category"] as? String
         guard categoryIdentifier != AppBuildInfo.updateNotificationCategory else {
             return .ignoredUpdate
+        }
+        if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+            return .equipmentFound(categoryIdentifier: categoryIdentifier ?? "")
+        }
+        return .outcome
+    }
+
+    /// `categoryIdentifier` comes from the tapped `UNNotification` itself
+    /// (`response.notification.request.content.categoryIdentifier`), never
+    /// re-read from `userInfo["aps"]["category"]` — `IronroadAppDelegate`
+    /// is the one place that distinction matters, and this keeps it exact.
+    static func tapRoute(categoryIdentifier: String?, userInfo: [AnyHashable: Any]) -> RemoteNotificationTapRoute {
+        guard categoryIdentifier != AppBuildInfo.updateNotificationCategory else {
+            return .ignoredUpdate
+        }
+        if let diaryPush = DiaryTierPushPayload.from(userInfo: userInfo) {
+            return .diaryPush(diaryPush)
         }
         if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
             return .equipmentFound(categoryIdentifier: categoryIdentifier ?? "")

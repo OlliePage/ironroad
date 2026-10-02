@@ -1,6 +1,6 @@
 # Canonical loot casket: integration review, 28 September 2026
 
-Roadmap node `it-loot-casket-art`; art decision AD-037. This records how the
+Roadmap node `it-loot-casket-art`; art decision AD-038. This records how the
 owner-approved lit casket was fitted to the app's existing reveals, what was
 measured against the older plates, and the native captures. Captures come
 from a headless iPhone 17 Pro simulator (iOS 26.5) running a Debug build of

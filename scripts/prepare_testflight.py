@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Prepare an audited TestFlight export, or explicitly upload it with API-key auth.
+
+Run without arguments and enter a new build number checked in App Store Connect.
+All relocatable output stays on the approved SSD. Xcode account signing may
+contact Apple. The explicit upload mode uses an existing private API key.
+"""
+import argparse
+import json
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import plistlib
+import re
+import shutil
+import shlex
+import subprocess
+import sys
+import uuid
+
+from update_apps import UpdateError, RunOutput, atomic_json, command
+
+ROOT = Path(__file__).resolve().parents[1]
+# Each Mac has its own approved SSD (M5 Mac mini: 2 TB; Ollie's other Mac: 1 TB). The UUID
+# still pins the mount point to that exact drive, so a stray directory never qualifies.
+APPROVED_VOLUMES = (('/Volumes/2TB_SSD_Storage', '74D12A56-7E2E-3D69-8DC7-16D8FA0AA851'),
+                    ('/Volumes/1TB_SSD_Storage', 'F4A058E2-EB97-4268-A3B0-E4D8147C3AD2'))
+
+
+def approved_volume():
+    for path, volume_uuid in APPROVED_VOLUMES:
+        if Path(path).is_mount():
+            return Path(path), volume_uuid
+    return Path(APPROVED_VOLUMES[0][0]), APPROVED_VOLUMES[0][1]
+
+
+VOLUME, VOLUME_UUID = approved_volume()
+RUNS = VOLUME / 'MacOffload/Development/Scratch/ironroad/testflight/runs'
+# Xcode can reserve 37 GiB for fixed CAS even with compile-cache flags disabled.
+MINIMUM_FREE = 60 * 1024**3
+TEAM = '4YXXQUP56L'
+MAIN_ID = 'uk.co.ollie.ironroad'
+APP_GROUP = 'group.uk.co.ollie.ironroad.widgets'
+BUNDLES = {
+    '': MAIN_ID,
+    'PlugIns/IronroadSkillsWidget.appex': MAIN_ID + '.skillswidget',
+    'PlugIns/IronroadNotificationService.appex': MAIN_ID + '.notification-service',
+    'PlugIns/IronroadNotificationContent.appex': MAIN_ID + '.notification-content',
+    'Watch/Ironroad.app': MAIN_ID + '.watch',
+    'Watch/Ironroad.app/PlugIns/IronroadComplications.appex': MAIN_ID + '.watch.complications',
+}
+
+
+def build_number(value):
+    if not re.fullmatch(r'[1-9][0-9]{0,3}', value):
+        raise UpdateError('Use a new integer build number between 1 and 9999, checked against App Store Connect.')
+    return value
+
+
+def volume_info():
+    return plistlib.loads(subprocess.check_output(
+        ['diskutil', 'info', '-plist', str(VOLUME)], stderr=subprocess.PIPE, timeout=15))
+
+
+def check_storage(minimum_free=MINIMUM_FREE):
+    if not VOLUME.is_mount():
+        raise UpdateError('Approved external SSD is not mounted; no internal fallback.')
+    info = volume_info()
+    if (info.get('VolumeUUID') != VOLUME_UUID or info.get('MountPoint') != str(VOLUME)
+            or not info.get('Writable')):
+        raise UpdateError('External SSD identity or writability differs; stopping.')
+    if not RUNS.resolve().is_relative_to(VOLUME.resolve()):
+        raise UpdateError('TestFlight output resolves outside the approved SSD.')
+    if shutil.disk_usage('/').free < 30 * 1024**3:
+        print('Warning: internal disk has under 30 GiB free; all build outputs remain external.')
+    if shutil.disk_usage(VOLUME).free < minimum_free:
+        raise UpdateError('Insufficient external space for TestFlight (60 GiB required for native preparation).')
+
+
+def export_options():
+    return dict(method='app-store-connect', destination='export', signingStyle='automatic',
+                teamID=TEAM, testFlightInternalTestingOnly=True,
+                manageAppVersionAndBuildNumber=False, uploadSymbols=True)
+
+
+def archive_command(run, revision, number):
+    return ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad',
+            '-configuration', 'Release', '-destination', 'generic/platform=iOS',
+            '-archivePath', str(run / 'Ironroad.xcarchive'),
+            '-derivedDataPath', str(run / 'DerivedData'),
+            '-clonedSourcePackagesDirPath', str(run / 'packages'),
+            '-packageCachePath', str(run / 'package-cache'), '-disablePackageRepositoryCache',
+            '-disableAutomaticPackageResolution', '-onlyUsePackageVersionsFromResolvedFile',
+            '-allowProvisioningUpdates', 'COMPILATION_CACHE_ENABLE_CACHING=NO',
+            'SWIFT_ENABLE_COMPILE_CACHE=NO', 'CLANG_ENABLE_COMPILE_CACHE=NO',
+            'SWIFT_ENABLE_EXPLICIT_MODULES=NO', 'COMPILER_INDEX_STORE_ENABLE=NO',
+            'CLANG_MODULE_CACHE_PATH=' + str(run / 'module-cache'),
+            'SWIFT_MODULE_CACHE_PATH=' + str(run / 'module-cache'),
+            'CURRENT_PROJECT_VERSION=' + number, 'IRONROAD_SOURCE_REVISION=' + revision, 'archive']
+
+
+def signed_entitlements(bundle):
+    # Strict verification covers every executable's code resources, including nested frameworks.
+    subprocess.run(['codesign', '--verify', '--deep', '--strict', str(bundle)],
+                   check=True, capture_output=True, timeout=60)
+    result = subprocess.run(['codesign', '--display', '--entitlements', ':-', str(bundle)],
+                            check=True, capture_output=True, timeout=30)
+    return plistlib.loads(result.stdout)
+
+
+def audit(app, revision, number, *, distribution=False, signed=signed_entitlements):
+    if any(path.name == 'BundledWorlds.json' or path.name.startswith('.env')
+           or path.suffix.lower() in {'.p8', '.p12', '.pfx', '.key', '.xctest'}
+           for path in app.rglob('*')):
+        raise UpdateError('App contains bundled credentials or a test host.')
+    actual = {str(path.relative_to(app)) for pattern in ('*.app', '*.appex') for path in app.rglob(pattern)}
+    if actual != set(BUNDLES) - {''}:
+        raise UpdateError('Embedded app/extension inventory differs from the six expected bundles.')
+    version, records = None, []
+    for relative, identifier in BUNDLES.items():
+        bundle = app / relative
+        try:
+            info = plistlib.loads((bundle / 'Info.plist').read_bytes())
+        except (OSError, ValueError) as error:
+            raise UpdateError('Missing or invalid bundle metadata: ' + relative) from error
+        if info.get('CFBundleIdentifier') != identifier or info.get('CFBundleVersion') != number:
+            raise UpdateError('Identity/build mismatch: ' + identifier)
+        if version is None:
+            version = info.get('CFBundleShortVersionString')
+        if not isinstance(version, str) or not version or info.get('CFBundleShortVersionString') != version:
+            raise UpdateError('Marketing versions differ between bundles.')
+        if relative in ('', 'Watch/Ironroad.app'):
+            if info.get('ITSAppUsesNonExemptEncryption') is not False:
+                raise UpdateError('Missing exempt-encryption metadata: ' + identifier)
+            if info.get('IronroadSourceRevision') != revision or info.get('IronroadAPSEnvironment') != 'production':
+                raise UpdateError('Release source/push metadata mismatch: ' + identifier)
+        if relative == 'Watch/Ironroad.app' and (info.get('WKCompanionAppBundleIdentifier') != MAIN_ID
+                                                or info.get('WKApplication') is not True):
+            raise UpdateError('Watch companion metadata differs.')
+        if identifier == MAIN_ID:
+            for key in ('NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription'):
+                if not isinstance(info.get(key), str) or not info[key].strip():
+                    raise UpdateError('Missing Health purpose string: ' + key)
+        ent = signed(bundle)
+        if (ent.get('application-identifier') != TEAM + '.' + identifier
+                or ent.get('com.apple.developer.team-identifier') != TEAM):
+            raise UpdateError('Signing team/application prefix differs: ' + identifier)
+        if distribution and ent.get('get-task-allow') is not False:
+            raise UpdateError('Export is not distribution-signed: ' + identifier)
+        if distribution and relative in ('', 'Watch/Ironroad.app') and ent.get('aps-environment') != 'production':
+            raise UpdateError('Exported push environment is not production: ' + identifier)
+        if identifier == MAIN_ID and not all(ent.get(key) is True for key in (
+                'com.apple.developer.healthkit', 'com.apple.developer.healthkit.background-delivery')):
+            raise UpdateError('Phone HealthKit capability missing.')
+        if identifier in (MAIN_ID, MAIN_ID + '.skillswidget') and APP_GROUP not in ent.get('com.apple.security.application-groups', []):
+            raise UpdateError('Widget app group missing: ' + identifier)
+        if identifier in (MAIN_ID + '.watch', MAIN_ID + '.watch.complications'):
+            if TEAM + '.' + MAIN_ID + '.watch.complications' not in ent.get('keychain-access-groups', []):
+                raise UpdateError('Watch shared Keychain group missing: ' + identifier)
+        records.append(identifier)
+    return dict(version=version, buildNumber=number, revision=revision,
+                bundles=records, productionPushVerified=distribution)
+
+
+def logged_command(arguments, **kwargs):
+    print('+ ' + shlex.join(list(map(str, arguments))), flush=True)
+    return command(arguments, **kwargs)
+
+
+def storage_snapshot(run):
+    return dict(externalFreeBytes=shutil.disk_usage(run).free,
+                internalFreeBytes=shutil.disk_usage('/').free)
+
+
+def prepare(run, number, execute=logged_command, inspect=audit, *, before_archive=None, resume=False):
+    """Only local export. Every externally signed product is audited after export."""
+    prior = {}
+    if resume:
+        prior = json.loads((run / 'receipt.json').read_text())
+        shutil.copyfile(run / 'receipt.json', run / 'receipt-before-resume.json')
+    receipt = dict(phase='starting', buildNumber=prior.get('buildNumber', number), uploadPerformed=False, directory=str(run),
+                   storageBefore=storage_snapshot(run))
+    if prior.get('revision'):
+        receipt['revision'] = prior['revision']
+    if prior.get('archiveSHA256'):
+        receipt['archiveSHA256'] = prior['archiveSHA256']
+    def phase(value, **fields):
+        receipt.update(phase=value, **fields)
+        atomic_json(run / 'receipt.json', receipt)
+        print('TestFlight:', value, flush=True)
+    try:
+        source = run / 'source'
+        if resume:
+            revision = execute(['git', 'rev-parse', '--verify', 'HEAD'], cwd=source).strip()
+            if prior.get('buildNumber') != number:
+                raise UpdateError('Resume build number differs from the original run.')
+            if revision != prior.get('revision') or execute(['git', 'status', '--porcelain'], cwd=source).strip():
+                raise UpdateError('Resume source differs from the original clean checkout.')
+        else:
+            phase('fetching')
+            execute(['git', 'fetch', 'origin', 'refs/heads/master:refs/remotes/origin/master'], cwd=ROOT)
+            revision = execute(['git', 'rev-parse', '--verify', 'origin/master^{commit}'], cwd=ROOT).strip()
+        if not re.fullmatch(r'[a-f0-9]{40}', revision):
+            raise UpdateError('Could not resolve an exact merged source revision.')
+        phase('preparing', revision=revision)
+        if not resume:
+            execute(['git', 'worktree', 'add', '--detach', source, revision], cwd=ROOT)
+        if (source / 'Secrets').exists() or (source / '.env').exists():
+            raise UpdateError('Clean archive source unexpectedly contains local credentials.')
+        execute([source / 'scripts/regenerate-project.sh', '--check'], cwd=source)
+        for name in ('DerivedData', 'packages', 'package-cache', 'module-cache'):
+            cache = run / name
+            cache.mkdir(exist_ok=resume)
+            execute(['tmutil', 'addexclusion', str(cache)], cwd=source)
+        if before_archive is not None:
+            phase('testing')
+            before_archive(source, revision)
+        from testflight_upload import tree_digest
+        checkpoint = prior.get('archiveSHA256')
+        # A checkpoint exists only after a complete audit. Keep it through
+        # failed retries so a later resume cannot silently rebuild a changed archive.
+        export_retry = bool(checkpoint)
+        if export_retry:
+            if tree_digest(run / 'Ironroad.xcarchive') != checkpoint:
+                raise UpdateError('Resume archive differs from its verified checkpoint.')
+            phase('auditing preserved archive')
+        else:
+            phase('archiving')
+            execute(archive_command(run, revision, number), cwd=source, timeout=3600, build=True)
+            phase('auditing archive')
+        app = run / 'Ironroad.xcarchive/Products/Applications/Ironroad.app'
+        inspect(app, revision, number)
+        checkpoint = tree_digest(run / 'Ironroad.xcarchive')
+        options = run / 'ExportOptions.plist'
+        options.write_bytes(plistlib.dumps(export_options()))
+        phase('exporting', archiveSHA256=checkpoint)
+        execute(['xcodebuild', '-exportArchive', '-archivePath', run / 'Ironroad.xcarchive',
+                 '-exportPath', run / 'export', '-exportOptionsPlist', options,
+                 '-allowProvisioningUpdates'], cwd=source, timeout=1800, build=True)
+        ipas = list((run / 'export').glob('*.ipa'))
+        if len(ipas) != 1:
+            raise UpdateError('Expected exactly one exported IPA.')
+        phase('auditing export')
+        extracted = run / 'export-audit'
+        execute(['ditto', '-x', '-k', ipas[0], extracted], cwd=source)
+        apps = list((extracted / 'Payload').glob('*.app'))
+        if len(apps) != 1:
+            raise UpdateError('Expected exactly one exported phone app.')
+        result = inspect(apps[0], revision, number, distribution=True)
+        phase('prepared', audit=result, archive=str(run / 'Ironroad.xcarchive'), ipa=str(ipas[0]),
+              nextAction='Owner uploads the same archive with Xcode Organizer: TestFlight Internal Only; preserve version/build.')
+    except BaseException as error:
+        phase('failed', failedPhase=receipt.get('phase'), error=str(error))
+        raise
+    finally:
+        try:
+            receipt['storageAfter'] = storage_snapshot(run)
+            receipt['outputBytes'] = sum(path.stat().st_size for path in run.rglob('*')
+                                         if path.is_file() and not path.is_symlink())
+            atomic_json(run / 'receipt.json', receipt)
+        except OSError as error:
+            print('Could not record final storage measurements:', error, file=sys.stderr)
+    return receipt
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mode', nargs='?', choices=('prepare', 'upload', 'check-auth'), default='prepare')
+    parser.add_argument('--resume', type=Path, help='Resume one uploader run; never retry an uncertain upload.')
+    parser.add_argument('--processing-timeout', type=int, default=1800)
+    parser.add_argument('--build-number', help='New integer checked against App Store Connect; prompts by default.')
+    args = parser.parse_args(argv)
+    try:
+        if args.mode == 'check-auth':
+            if args.build_number or args.resume:
+                raise UpdateError('check-auth does not accept a build number or resume run.')
+            import testflight_upload
+            return testflight_upload.check_auth(sys.modules[__name__])
+        if args.mode == 'upload':
+            if args.build_number or args.processing_timeout < 1:
+                raise UpdateError('Upload selects a new build number automatically; timeout must be positive.')
+            import testflight_upload
+            return testflight_upload.main(sys.modules[__name__], args.resume, timeout=args.processing_timeout)
+        if args.resume:
+            raise UpdateError('--resume is available only with upload.')
+        number = build_number(args.build_number or input('New App Store Connect build number: ').strip())
+        check_storage()
+        os.umask(0o077)
+        run = RUNS / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8])
+        run.mkdir(parents=True)
+        temporary = run / 'tmp'; temporary.mkdir()
+        # Process-scoped temporary storage; never changes machine configuration.
+        os.environ['TMPDIR'] = str(temporary)
+        print('Output:', run)
+        print('Local archive/export only. Automatic signing may contact Apple through your Xcode account.')
+        with (run / 'prepare.log').open('a', buffering=1) as log:
+            with redirect_stdout(RunOutput(sys.stdout, log)), redirect_stderr(RunOutput(sys.stderr, log)):
+                prepare(run, number)
+        print('Prepared; not uploaded. Receipt:', run / 'receipt.json')
+        return 0
+    except (UpdateError, OSError, ValueError, subprocess.SubprocessError, EOFError) as error:
+        print('TestFlight preparation:', error, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print('TestFlight preparation interrupted; retained output is available for review.', file=sys.stderr)
+        return 130
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -10,6 +10,19 @@ import Testing
 @Suite("Prayer credit")
 struct PrayerCreditTests {
 
+    @Test("Previously processed and sleep intervals exclude their union, never twice")
+    func processedIntervalsAndSleepShareOneUnion() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let session = PrayerCredit.Session(id: UUID().uuidString, start: start,
+            end: start.addingTimeInterval(1200))
+        let processed = DateInterval(start: start, duration: 600)
+        let sleep = DateInterval(start: start.addingTimeInterval(300), duration: 600)
+        #expect(PrayerCredit.creditableMinutes(of: session,
+            excludingSleep: [sleep], previouslyProcessed: [processed, processed]) == 5)
+        #expect(PrayerCredit.creditableMinutes(of: session,
+            excludingSleep: [], previouslyProcessed: [DateInterval(start: start, duration: 1200)]) == 0)
+    }
+
     // v5's cardio constants: 136 XP a credited minute, a 60-minute full-rate
     // cap, a 30-minute half-rate band above it.
     private let v5 = ScoringVersion.v5.cardio

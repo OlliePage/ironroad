@@ -177,13 +177,10 @@ public struct ScoringVersion: Sendable, Equatable {
         )
     )
 
-    /// Newly ingested workouts use v5: the approved v2 formula plus timed
+    /// Newly ingested workouts use v6: the approved v2 formula plus timed
     /// holds (v3) plus the cardio bands on heart-rate reserve (v4) plus the
-    /// prayer half-rate curve (v5). Its release still requires S1/S2
-    /// integration and the explicit calibration ruling recorded in the S2
-    /// work order; historical P-only calibration is not evidence that the
-    /// completed strength formula meets every old target. Computed, not
-    /// stored, so this is not mutable global state.
+    /// prayer half-rate curve (v5) plus recorded-activity scoring (v6, stage
+    /// 5). Computed, not stored, so this is not mutable global state.
     ///
     /// `ScoringWorkoutProcessor` resolves this value once per workout and
     /// scores with *its* `lifting` constants, then stamps `scoring_version`
@@ -196,7 +193,12 @@ public struct ScoringVersion: Sendable, Equatable {
     /// phone stamps derived awards with the same id, which is why the
     /// server must carry a version before any phone scores under it:
     /// deploy first, install second.
-    public static var current: ScoringVersion { v5 }
+    /// New ingests stamp v6 (stage 5's switch-on, 28 September 2026):
+    /// recorded activities from Hevy and Health score alongside lifting,
+    /// under the rules `qa/calibration/activity-scoring/report.md` signed
+    /// off. Every workout and award already stamped v1-v5 keeps that stamp
+    /// and replays unchanged (`historicalVersionsRemainStable`).
+    public static var current: ScoringVersion { v6 }
 
     /// v5 plus the recorded-activity rules Ollie signed off on
     /// 22 September 2026 (`qa/calibration/activity-scoring/report.md`).
