@@ -5460,24 +5460,6 @@
       "updated": "2026-10-02"
     },
     {
-      "id": "nt-diary-chest-tidy",
-      "area": "outcomes",
-      "title": "Diary chest screen tidy-ups",
-      "status": "branch",
-      "size": "S",
-      "summary": "Copy policy, haptics after dismissal, and timeline pause on the diary reward chest screen.",
-      "depends": [
-        "nt-diary-celebration"
-      ],
-      "evidence": [
-        "Apps/iOS/PhoneDiaryRewardChestScreen.swift",
-        "Sources/IronroadCore/Diaries/DiaryCopy.swift",
-        "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift"
-      ],
-      "updated": "2026-10-02",
-      "branch": "claude/diary-chest-tidy"
-    },
-    {
       "id": "sh-watch-inventory-grid",
       "area": "shell",
       "title": "Watch 28-slot inventory and item inspection",
@@ -8775,15 +8757,37 @@
       "id": "pl-testflight-ready-notice",
       "area": "platform",
       "title": "Phone notice when a TestFlight build is ready",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "make update sends Ollie's iPhone an Ironroad push when Apple makes the new TestFlight build available; update notices follow the device's current push environment",
-      "session": "claude/testflight-ready-push — Send an Ironroad push to the iPhone when a TestFlight build becomes available",
       "depends": [
         "sh-update-testflight"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "scripts/tests/test_testflight_upload.py",
+        "scripts/tests/test_update_push.py",
+        "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "nt-diary-chest-tidy",
+      "area": "outcomes",
+      "title": "Diary chest screen tidy-ups",
+      "status": "branch",
+      "size": "S",
+      "summary": "Copy policy, haptics after dismissal, and timeline pause on the diary reward chest screen.",
+      "depends": [
+        "nt-diary-celebration"
+      ],
+      "evidence": [
+        "Apps/iOS/PhoneDiaryRewardChestScreen.swift",
+        "Sources/IronroadCore/Diaries/DiaryCopy.swift",
+        "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift"
+      ],
+      "updated": "2026-10-02",
+      "branch": "claude/diary-chest-tidy"
     }
   ],
   "branches": [

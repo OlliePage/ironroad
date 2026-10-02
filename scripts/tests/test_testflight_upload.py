@@ -292,3 +292,55 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(up.UploadError,'duplicate'):
             up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
         self.assertNotIn('upload',self.calls)
+
+
+class ReadyNoticeTests(unittest.TestCase):
+    STATE = {'version': '0.1.0', 'buildNumber': '3558', 'revision': 'a' * 40}
+    CONFIG = {'devices': {'phone-udid': {'platform': 'iOS', 'installationID': 'p'},
+                          'watch-udid': {'platform': 'watchOS', 'installationID': 'w'}}}
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name)
+        self.sent = []
+        patcher = patch.object(up.update_push, 'configuration', return_value=self.CONFIG)
+        patcher.start(); self.addCleanup(patcher.stop)
+
+    def send(self, *args, **kwargs):
+        self.sent.append((args, kwargs))
+
+    def test_iphone_alone_is_told_the_build_is_ready(self):
+        # The Watch mirrors the phone's alert, so a second push would only buzz twice.
+        messages = up.announce_available(self.STATE, self.directory, send=self.send)
+        self.assertEqual(len(self.sent), 1)
+        (directory, platform, device, version, build_number, revision, _), options = self.sent[0]
+        self.assertEqual((platform, device, version, build_number, revision),
+                         ('iOS', 'phone-udid', '0.1.0', '3558', 'a' * 40))
+        self.assertEqual(options, {'kind': 'available'})
+        self.assertEqual(messages, ['iPhone told that build 3558 is ready (accepted by Apple)'])
+
+    def test_resumed_release_does_not_announce_the_same_build_twice(self):
+        up.announce_available(self.STATE, self.directory, send=self.send)
+        messages = up.announce_available(self.STATE, self.directory, send=self.send)
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(messages, ['iPhone already told that build 3558 is ready'])
+
+    def test_failed_send_is_retried_with_the_same_apns_identity(self):
+        def failing(*args, **kwargs):
+            self.sent.append((args, kwargs)); raise up.update_push.PushError('APNs down')
+        with self.assertRaisesRegex(up.update_push.PushError, 'APNs down'):
+            up.announce_available(self.STATE, self.directory, send=failing)
+        up.announce_available(self.STATE, self.directory, send=self.send)
+        self.assertEqual(len(self.sent), 2)
+        self.assertEqual(self.sent[0][0][6], self.sent[1][0][6])
+
+    def test_next_build_is_announced(self):
+        up.announce_available(self.STATE, self.directory, send=self.send)
+        up.announce_available(dict(self.STATE, buildNumber='3559', revision='b' * 40), self.directory, send=self.send)
+        self.assertEqual([call[0][4] for call in self.sent], ['3558', '3559'])
+
+    def test_no_mapped_iphone_is_reported_not_skipped_silently(self):
+        with patch.object(up.update_push, 'configuration', return_value={'devices': {}}):
+            with self.assertRaisesRegex(up.update_push.PushError, 'iPhone'):
+                up.announce_available(self.STATE, self.directory, send=self.send)
+        self.assertEqual(self.sent, [])

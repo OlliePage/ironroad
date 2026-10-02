@@ -1,4 +1,4 @@
-"""Operator-only update alerts using existing Fly registrations and Apple's key.
+"""Operator-only update and TestFlight-ready alerts using existing Fly registrations and Apple's key.
 
 No backend deployment or database writes. Tokens are read for an explicitly
 paired installation and passed to the Mac APNs sender in memory only.
@@ -52,11 +52,17 @@ def reader(directory, config):
     binary = cache / ("push-target-" + digest)
     if not binary.exists():
         print("Preparing the small read-only push registration helper…", flush=True)
-        private_command(["docker", "run", "--rm", "--platform", "linux/amd64", "--network", "none",
-                         "--mount", f"type=bind,source={source.parent},target=/source,readonly",
-                         "--mount", f"type=bind,source={cache},target=/out", BUILDER,
-                         "clang", "-Wall", "-Wextra", "-Werror", "-O2", "/source/update_push_target.c", "-ldl",
-                         "-o", "/out/" + binary.name], timeout=180)
+        # Source in and executable out over stdin/stdout: Colima on the M5 Mac shares only the
+        # SSD with its VM, so a bind mount of this repository's .git directory does not exist there.
+        built = private_command(["docker", "run", "-i", "--rm", "--platform", "linux/amd64", "--network", "none", BUILDER,
+                                 "sh", "-c", "cat > /tmp/helper.c && clang -Wall -Wextra -Werror -O2 /tmp/helper.c -ldl "
+                                 "-o /tmp/helper >&2 && cat /tmp/helper"], data=source.read_bytes(), timeout=180)
+        if not built.startswith(b"\x7fELF"):
+            raise PushError("The push registration helper build did not produce a Linux executable.")
+        partial = binary.with_suffix(".partial")
+        partial.write_bytes(built)
+        partial.chmod(0o755)
+        partial.replace(binary)
     remote = "/tmp/ironroad-" + binary.name
     probe = subprocess.run(["fly", "ssh", "console", "--quiet", "--app", config["flyApp"],
                             "--machine", config["machine"], "--command", shlex.join(["test", "-x", remote])],
@@ -76,21 +82,32 @@ def lookup(directory, config, platform=None, installation=None):
                             "--user", "ironroad", "--command", shlex.join(arguments)]).decode().strip()
 
 
-def send(directory, platform, device_identifier, version, build_number, revision, notification_id):
+def send(directory, platform, device_identifier, version, build_number, revision, notification_id, *, kind="installed"):
+    """kind is "installed" after a direct install, "available" once TestFlight offers the build."""
     config = configuration(directory)
     target = config["devices"].get(device_identifier)
     if not target or target.get("platform") != platform:
         raise PushError("This physical device has no confirmed push-installation mapping in push-config.json.")
-    token = lookup(directory, config, "ios" if platform == "iOS" else "watchos", target["installationID"])
-    if not re.fullmatch(r"(?:[0-9a-f]{2}){1,256}", token):
-        raise PushError("The selected installation did not return a valid push token.")
+    registration = lookup(directory, config, "ios" if platform == "iOS" else "watchos", target["installationID"])
+    match = re.fullmatch(r"(sandbox|production) ((?:[0-9a-f]{2}){1,256})", registration)
+    if not match:
+        raise PushError("The selected installation did not return a valid push registration.")
+    environment, token = match.groups()
+    # A direct install is development-signed (sandbox); a TestFlight build is production.
+    # Until the new app re-registers, the row still holds the previous build's environment,
+    # and Apple would accept a push the installed app can never receive.
+    expected = {"installed": "sandbox", "available": "production"}[kind]
+    if environment != expected:
+        raise PushError(f"The device is still registered for {environment} pushes, not {expected}; "
+                        "open the app once so it re-registers, then retry.")
     source = ROOT / "scripts/SendUpdatePush.swift"
     digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
     binary = directory / "push-tools" / ("send-update-" + digest)
     if not binary.exists():
         private_command(["xcrun", "swiftc", "-parse-as-library", source, "-o", binary], timeout=180)
     payload = {key: config[key] for key in ("keyPath", "keyID", "teamID")}
-    payload.update(token=token, topic="uk.co.ollie.ironroad" + (".watch" if platform == "watchOS" else ""),
+    payload.update(token=token, environment=environment, kind=kind,
+                   topic="uk.co.ollie.ironroad" + (".watch" if platform == "watchOS" else ""),
                    version=version, build=build_number, revision=revision, notificationID=notification_id)
     response = json.loads(private_command([binary], data=json.dumps(payload).encode(), timeout=45))
     if response.get("accepted") is not True or response.get("apnsID") != notification_id:
