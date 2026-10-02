@@ -3748,6 +3748,7 @@
         "sh-inventory-wording",
         "nt-diary-notices",
         "nt-diary-celebration",
+        "nt-diary-chest-tidy",
         "sh-lift-row-tap",
         "it-loot-casket-art",
         "sh-lift-badges-removed",
@@ -8757,7 +8758,7 @@
       "id": "pl-testflight-ready-notice",
       "area": "platform",
       "title": "Phone notice when a TestFlight build is ready",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "make update sends Ollie's iPhone an Ironroad push when Apple makes the new TestFlight build available; update notices follow the device's current push environment",
       "depends": [
@@ -8766,10 +8767,28 @@
       "evidence": [
         "docs/operations/testflight.md",
         "scripts/tests/test_testflight_upload.py",
-        "scripts/tests/test_update_push.py"
+        "scripts/tests/test_update_push.py",
+        "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-02"
+    },
+    {
+      "id": "nt-diary-chest-tidy",
+      "area": "outcomes",
+      "title": "Diary chest screen tidy-ups",
+      "status": "branch",
+      "size": "S",
+      "summary": "Copy policy, haptics after dismissal, and timeline pause on the diary reward chest screen.",
+      "depends": [
+        "nt-diary-celebration"
+      ],
+      "evidence": [
+        "Apps/iOS/PhoneDiaryRewardChestScreen.swift",
+        "Sources/IronroadCore/Diaries/DiaryCopy.swift",
+        "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift"
       ],
       "updated": "2026-10-02",
-      "branch": "claude/testflight-ready-push"
+      "branch": "claude/diary-chest-tidy"
     },
     {
       "id": "pl-rehearsal-speed",
