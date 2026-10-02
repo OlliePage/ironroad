@@ -337,6 +337,8 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
         return execute(args, **kwargs)
 
     def tests(source, revision):
+        from update_apps import Updater
+        Updater(run, run, {}, execute=execute).release_log_notice(source, revision)
         state.update(revision=revision, phase='testing')
         atomic_json(path, state)
         if state.get('testedRevision') != revision:

@@ -3878,10 +3878,11 @@
         "sh-ephemeral-visitors",
         "sh-inventory-log-placement",
         "pl-content-storage",
-        "pr-mindful-dedup"
+        "pr-mindful-dedup",
+        "sh-update-testflight"
       ],
       "evidence": [],
-      "updated": "2026-09-30"
+      "updated": "2026-10-01"
     },
     {
       "id": "qa-roadmap-pages",
@@ -5418,18 +5419,18 @@
       "id": "nt-diary-celebration",
       "area": "outcomes",
       "title": "Diary celebration and reward light",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Full-screen OSRS-style celebration for diary ticks, tiers and whole diaries with escalating pixel fireworks and haptics, Claim now into the inventory, and a gold-light reveal for every reward container.",
       "depends": [
         "it-diaries-polish"
       ],
       "evidence": [
-        "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift"
+        "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift",
+        "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift"
       ],
       "updated": "2026-10-02",
-      "branch": "claude/diary-celebration",
-      "session": "claude/diary-celebration — merge master and final checks"
+      "branch": "claude/diary-celebration"
     },
     {
       "id": "sh-watch-inventory-grid",
@@ -8460,6 +8461,19 @@
         "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
       "updated": "2026-09-30"
+    },
+    {
+      "id": "sh-update-testflight",
+      "area": "shell",
+      "title": "Default updates through TestFlight",
+      "status": "merged",
+      "size": "S",
+      "summary": "Route make update through audited internal TestFlight; retain explicit device installation.",
+      "depends": [],
+      "evidence": [
+        "docs/operations/2026-10-01-default-testflight-update.md"
+      ],
+      "updated": "2026-10-02"
     },
     {
       "id": "pl-content-storage",

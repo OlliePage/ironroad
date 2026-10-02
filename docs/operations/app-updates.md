@@ -1,20 +1,26 @@
-# Updating the iPhone and Watch apps
+# Direct installation on iPhone and Watch
+
+The default `make update` now uploads through TestFlight and waits for internal
+tester availability. See [TestFlight releases](testflight.md). This page covers
+the explicit `make update-local` route and its device-specific aliases.
+`make update-check` now checks TestFlight access; local installed-version checks
+use `make update-local-check`. `make update-status` still reports local runs.
 
 Run these from the project root (`~/Developer/ironroad` on Ollie's Mac):
 
 ```sh
-make update             # Update both devices.
+make update-local             # Update both devices.
 make update-watch       # Build/update/verify only the Watch.
 make update-phone       # Update/verify only the phone.
 make update-background  # Start a detached update; the terminal can close.
 make update-status      # Read its progress, device results and log location.
-make update-check       # Fetch master and query both installed app versions now.
+make update-local-check       # Fetch master and query both installed app versions now.
 ```
 
-Flag-style selection is also available: `make update -- --watch` or
-`make update -- --phone`. The extra `--` is required because Make consumes its
+Flag-style selection is also available: `make update-local -- --watch` or
+`make update-local -- --phone`. The extra `--` is required because Make consumes its
 own command-line options before reading the Makefile. Selection also works with
-`make update-check -- --watch` and `make update-background -- --phone`. Selecting
+`make update-local-check -- --watch` and `make update-background -- --phone`. Selecting
 both flags is an error; omit them to update both devices.
 
 A selected run does not require, query, install directly to, or notify the other
@@ -22,7 +28,7 @@ device. Watch-only builds use `IronroadWatch` and skip the phone build. Phone-on
 builds still contain the packaged companion Watch app; watchOS controls companion
 app automatic installation separately. The default remains both devices.
 
-`make update` stays attached to the terminal and shows plain `[INFO]` messages
+`make update-local` stays attached to the terminal and shows plain `[INFO]` messages
 for fetching, building, installing and verifying each device. Long commands show
 an activity message every 20 seconds. Raw compiler and device output streams to
 the saved log. When a command fails or times out, an `[ERROR]` message shows the
@@ -31,20 +37,20 @@ characters), with the full log available for deeper investigation. Private push
 credentials and provider output remain protected by the existing transport.
 The command ends with
 a summary for both devices; a failed install or notification exits nonzero and
-preserves any successful installation. `make update-foreground` remains an alias.
+preserves any successful installation. `make update-device` is also a local installation alias.
 
-Keep the terminal open for `make update`. Control-C stops the current command,
+Keep the terminal open for `make update-local`. Control-C stops the current command,
 records an interrupted run and prints the device results reached so far. Use
 `make update-background` when you want to close the terminal during an update.
 Its output goes to the saved log. `make update-status` is a snapshot of the last
-attempt and does not contact devices or GitHub. `update-check` queries them and
+attempt and does not contact devices or GitHub. `update-local-check` queries them and
 never installs anything. An unreachable device produces an error rather than a
 claim that it is current.
 
 From another terminal directory, point Make at the project root:
 
 ```sh
-make -C ~/Developer/ironroad update
+make -C ~/Developer/ironroad update-local
 make -C ~/Developer/ironroad update-status
 ```
 
@@ -97,7 +103,7 @@ Before a direct install the updater checks whether that device is locked. If it
 is, the updater asks for it to be unlocked, waits up to 2 minutes, and then
 installs anyway. Keep that device unlocked for its installation; the phone does not
 need to stay awake for the remaining Watch update. Apple still controls whether a
-locked device accepts installation; there is no lock bypass. `make update-check` reports "installed version unknown" when
+locked device accepts installation; there is no lock bypass. `make update-local-check` reports "installed version unknown" when
 the device lists no apps, rather than "update available".
 It queries each physical device afterwards to confirm the installed build, then
 sends that device an ordinary push: “Ironroad updated — Version … is installed
@@ -118,16 +124,16 @@ The app version appears at the bottom of Settings on both devices. For example,
 `0.1.0 (700)` is the marketing version and build number. The following line is
 the first twelve characters of the exact source commit. The numeric build is
 the full Git history's commit count for that revision, so repeated attempts at
-the same merged revision use the same number. `make update-check` compares that
+the same merged revision use the same number. `make update-local-check` compares that
 number with current merged master. Documentation-only master commits also get
 a new number; it identifies the whole checkout, not a separately tagged release.
 
 Ordinary Xcode Run builds show `Local Xcode build` unless the source stamp is
-explicitly supplied. `make update` is the route to an identifiable merged
+explicitly supplied. `make update-local` is the route to an identifiable merged
 build. It builds the tip captured at the start of the run; changes merged during
 the build arrive on the next update.
 
-Before building, `make update` checks `Apps/Shared/releases.json` — the "What's new" log
+Before building, `make update-local` checks `Apps/Shared/releases.json` — the "What's new" log
 Settings shows on both apps (see `CLAUDE.md`, "Release log (What's new)") — against the
 revision it is about to build. It logs the newest release date the build will ship, and,
 if any commit under `Apps/` or `Sources/` landed since the log was last touched, a
@@ -157,7 +163,7 @@ iOS normally delivers it to the paired Watch on its own within a few minutes,
 without any direct Mac→Watch install. This needs Automatic App Install on in
 the iPhone's Watch app (My Watch › General).
 
-Once the phone install verifies, `make update` waits up to 5 minutes for the
+Once the phone install verifies, `make update-local` waits up to 5 minutes for the
 Watch to report the matching build before it falls back to the direct
 Mac→Watch tunnel install. That direct route uses a Wi‑Fi developer tunnel to
 the Watch and times out or conflicts with an in-progress iPhone delivery far
@@ -216,7 +222,7 @@ A per-repository lock prevents overlapping runs across worktrees. If one device
 fails after the other succeeds, its individual result stays in the receipt.
 Reconnect/unlock it and run the command again; an already matching install is
 retained and a failed acknowledgement is retried. A crashed updater is reported as interrupted
-once its lock is gone. No scheduled daemon is installed: run `make update` when
+once its lock is gone. No scheduled daemon is installed: run `make update-local` when
 you want the newest merged build. The Mac must remain awake and connected while
 the build and installation complete.
 
@@ -236,7 +242,7 @@ makes that limitation explicit.
 Omit `--build-only` to install that candidate; candidate builds add `.1` to the
 build number and always install, because branch commit counts can coincide.
 They cannot be mistaken for a matching master build. Return both devices to merged master
-with ordinary `make update` afterwards. Do not use `--revision` for routine
+with ordinary `make update-local` afterwards. Do not use `--revision` for routine
 updates, or mix the managed build directory with `build-for-testing` products.
 
 Regression checks are `make test-updater` and `scripts/regenerate-project.sh
