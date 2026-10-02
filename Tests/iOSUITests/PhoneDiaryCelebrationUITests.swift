@@ -78,6 +78,31 @@ final class PhoneDiaryCelebrationUITests: XCTestCase {
         XCTAssertFalse(close.waitForExistence(timeout: 3), "Continue should close the celebration")
     }
 
+    /// Offline or failing: the chest stays shut, the waits-in-diary line
+    /// shows, nothing comes out, and Continue closes (DESIGN.md §3).
+    func testFailedClaimKeepsTheChestShut() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-diary-celebration-review"]
+        app.launchEnvironment = ["IRONROAD_DIARY_CELEBRATION_REVIEW_KIND": "diary",
+                                 "IRONROAD_DIARY_CELEBRATION_REVIEW_MS": "live",
+                                 "IRONROAD_DIARY_CELEBRATION_REVIEW_CLAIM": "fail",
+                                 "IRONROAD_DIARY_CELEBRATION_REVIEW_CHEST": "closed"]
+        app.launch()
+        let open = app.descendants(matching: .any)["phone.diary.chest.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 15), "the chest screen should offer Open chest")
+        open.tap()
+        let failed = app.descendants(matching: .any)["phone.diary.chest.failed"]
+        XCTAssertTrue(failed.waitForExistence(timeout: 10), "a failed claim should show the waits-in-diary line")
+        XCTAssertFalse(app.descendants(matching: .any)["phone.diary.chest.added"].exists, "nothing should come out")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "chest-flow-fail"; shot.lifetime = .keepAlways; add(shot)
+        let close = app.descendants(matching: .any)["phone.diary.chest.continue"]
+        XCTAssertTrue(close.exists)
+        close.tap()
+        XCTAssertFalse(close.waitForExistence(timeout: 3), "Continue should close the celebration")
+    }
+
     /// DESIGN.md §1/§3: a multi-task session advances one row per page via Next.
     func testMultiTaskChecklistAdvances() {
         launch(kind: "session", ms: 1_800)
