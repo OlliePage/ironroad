@@ -302,14 +302,16 @@ def release_tests(source, run, execute):
     for path in paths.values():
         path.mkdir(exist_ok=True)
         execute(['tmutil', 'addexclusion', path], cwd=source)
+    # Tests never read the operator's terminal: an open Terminal-tab input hung
+    # the rehearsal tests until they timed out on 2 October 2026.
     execute([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'scripts/tests'],
-            cwd=source, timeout=600, build=True)
+            cwd=source, timeout=600, build=True, stdin=subprocess.DEVNULL)
     execute([source / 'scripts/test.sh', '--scratch-path', paths['swift-tests'],
              '--cache-path', paths['swift-cache'], '--config-path', paths['swift-config'],
              '--security-path', paths['swift-security'], '--disable-dependency-cache', '--jobs', '4',
              '-Xswiftc', '-module-cache-path', '-Xswiftc', paths['test-modules'],
              '-Xcc', '-fmodules-cache-path=' + str(paths['test-modules'])],
-            cwd=source, timeout=3600, build=True)
+            cwd=source, timeout=3600, build=True, stdin=subprocess.DEVNULL)
 
 
 def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
