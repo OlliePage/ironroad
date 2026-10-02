@@ -24,6 +24,18 @@ struct PhoneRootScreen: View {
     @StateObject private var lampSpends: PhoneLampSpendBook
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
+    @StateObject private var diaryCelebration: PhoneDiaryCelebrationQueue
+    @ObservedObject private var diaryPushRouter = PhoneDiaryPushRouter.shared
+    /// Set by `handlePushTap`'s `.openDiary` outcome (the tapped tier is
+    /// already acknowledged): switches the Notice Board tab to Achievements
+    /// and pushes this diary's own page, consumed by `PhoneNoticeBoardScreen`.
+    @State private var pendingDiaryPushRoute: DiaryID?
+    /// The real workout name for the diary celebration's checklist header
+    /// (DiaryCopy.workoutHeader), captured off the outcome sheet as it is
+    /// shown — `presentIfNeeded` used to default to the placeholder "Today"
+    /// unconditionally, since nothing ever passed the real one in
+    /// (coordinator review 28 Sep, should-fix 11).
+    @State private var lastWorkoutName = "Today"
     @StateObject private var strengthStandards: PhoneStrengthStandardsStore
     @State private var presentsRandomEvent = false
     @State private var challengesPresentation = ChallengesPresentation()
@@ -127,9 +139,11 @@ struct PhoneRootScreen: View {
         _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook(settings: settings))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
         _strengthStandards = StateObject(wrappedValue: PhoneStrengthStandardsStore(settings: settings))
-        _diaries = StateObject(wrappedValue: diaries ?? PhoneDiaryStore(
+        let sharedDiaries = diaries ?? PhoneDiaryStore(
             settings: settings, healthEnabled: { sharedCardioStore.enabled }
-        ))
+        )
+        _diaries = StateObject(wrappedValue: sharedDiaries)
+        _diaryCelebration = StateObject(wrappedValue: PhoneDiaryCelebrationQueue(diaries: sharedDiaries))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         let sharedEquipment: PhoneEquipmentViewModel
         #if DEBUG
@@ -417,7 +431,15 @@ struct PhoneRootScreen: View {
                 shell.dismiss()
             }
         }
-        .fullScreenCover(item: $outcomeInbox.presentedDetail) { detail in
+        .fullScreenCover(item: $outcomeInbox.presentedDetail, onDismiss: {
+            // DESIGN.md §2's primary moment — "after the workout result
+            // closes" — never fired: nothing refreshed the diary book on
+            // this path, so `diaryCelebrationPresentationKey` never saw new
+            // notices unless the player happened to open Challenges
+            // (coordinator review 28 Sep, blocker 3).
+            guard runsLiveRefreshes else { return }
+            Task { await diaries.refresh() }
+        }) { detail in
             PhoneWorkoutOutcomeScreen(
                 detail: detail,
                 inbox: outcomeInbox,
@@ -427,6 +449,7 @@ struct PhoneRootScreen: View {
                 itemLog: itemLogStore,
                 settings: settings
             )
+            .onAppear { lastWorkoutName = Self.workoutName(for: detail) }
         }
         .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision))
         .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
@@ -446,6 +469,56 @@ struct PhoneRootScreen: View {
                     stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
                     advance: advanceRandomEvent, skip: skipRandomEvent)
             }
+        }
+        // The diary celebration (nt-diary-celebration, DESIGN.md §2): never
+        // covers the outcome sheet, the casket reveal, a random event, the
+        // keyboard or a system sheet — the same top-level-panel gate the
+        // random event uses, since both are "the next safe foreground
+        // moment" for a notice that is not itself the screen the player is
+        // already looking at.
+        .fullScreenCover(isPresented: Binding(
+            get: { diaryCelebration.isPresenting },
+            set: { presented in if !presented { diaryCelebration.closeAll() } }
+        )) {
+            PhoneDiaryCelebrationView(queue: diaryCelebration, diaries: diaries)
+        }
+        .task(id: diaryCelebrationPresentationKey) {
+            // Rule 3: a notice arriving mid-session joins its end if its
+            // page has not been reached yet; presenting from cold only
+            // happens at a safe moment.
+            if diaryCelebration.isPresenting {
+                diaryCelebration.refreshIfPossible(workoutName: lastWorkoutName)
+                return
+            }
+            guard canPresentDiaryCelebration else { return }
+            diaryCelebration.presentIfNeeded(workoutName: lastWorkoutName)
+        }
+        // nt-diary-notices: a tapped diaryTier/diaryComplete push, handed
+        // here by `IronroadAppDelegate` through `PhoneDiaryPushRouter`.
+        // `handlePushTap` refreshes the book itself.
+        //
+        // Two review fixes (28 Sep): (1) `pendingPush` is this task's own
+        // `id` (via `diaryPushTapKey`), so it must not be cleared until
+        // every await below has finished — clearing it first changed the id
+        // while `handlePushTap`'s `await diaries.refresh()` was still in
+        // flight, which cancelled that fetch as a side effect of reading
+        // its own trigger. (2) the tap is gated on `canPresentDiaryCelebration`
+        // the same way the random event is; a push arriving mid-fight (say)
+        // is left queued in `pendingPush` and this task re-fires on its own
+        // once `diaryPushTapKey` flips safe, rather than presenting over
+        // whatever already has the screen.
+        .task(id: diaryPushTapKey) {
+            guard let push = diaryPushRouter.pendingPush, canPresentDiaryCelebration else { return }
+            switch await diaryCelebration.handlePushTap(push, workoutName: lastWorkoutName) {
+            case .openedCelebration:
+                break // the fullScreenCover above is already bound to diaryCelebration.isPresenting
+            case .openDiary(let id):
+                openDestination(.quests)
+                pendingDiaryPushRoute = id
+            case .ignored:
+                break
+            }
+            diaryPushRouter.pendingPush = nil
         }
         .overlay(alignment: .top) {
             if announcesRandomEvent {
@@ -525,6 +598,7 @@ struct PhoneRootScreen: View {
             await petStore.refresh()
             await itemLogStore.refresh()
             await clueScrolls.refresh()
+            await diaries.refresh()
             if Self.previewsWorld { await journey.refresh() }
         }
         .onAppear {
@@ -562,6 +636,12 @@ struct PhoneRootScreen: View {
                     await petStore.refresh()
                     await itemLogStore.refresh()
                     await clueScrolls.refresh()
+                    // The primary moment (DESIGN.md §2): "the scene becomes
+                    // active" is one of the celebration's own safe-moment
+                    // triggers, so the diary book must be refreshed here too
+                    // (coordinator review 28 Sep, blocker 3), not only when
+                    // the player opens Challenges.
+                    await diaries.refresh()
                     if Self.previewsWorld { await journey.refresh() }
                 }
             }
@@ -696,6 +776,36 @@ struct PhoneRootScreen: View {
 
     private var randomEventPresentationKey: String {
         "\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent)"
+    }
+
+    private var canPresentDiaryCelebration: Bool {
+        guard runsLiveRefreshes, !diaryCelebration.isPresenting, !presentsRandomEvent else { return false }
+        return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
+            hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
+                || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
+                || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation,
+            destination: shell.openDestination)
+    }
+
+    private var diaryCelebrationPresentationKey: String {
+        "\(diaries.book?.notices.map(\.taskID).joined(separator: ",") ?? ""):\(canPresentDiaryCelebration)"
+    }
+
+    /// "Today" for anything without a real workout title (a correction, a
+    /// decay digest, a connection/unavailable placeholder) — those never
+    /// carry diary notices anyway, so this only matters for `.canonical`.
+    private static func workoutName(for detail: PhoneOutcomeDetail) -> String {
+        if case .canonical(let outcome) = detail { return outcome.workoutTitle }
+        return "Today"
+    }
+
+    /// Re-fires `.task(id: diaryPushTapKey)` whenever a new push lands or
+    /// `canPresentDiaryCelebration` flips — the same "queue until safe"
+    /// pattern `randomEventPresentationKey` already uses for the random
+    /// event's own arrival gate (should-fix 5, coordinator review 28 Sep).
+    private var diaryPushTapKey: String {
+        let push = diaryPushRouter.pendingPush.map { "\($0.diary):\($0.tier):\($0.diaryComplete)" } ?? ""
+        return "\(push):\(canPresentDiaryCelebration)"
     }
 
     private func advanceRandomEvent() {
@@ -897,7 +1007,8 @@ struct PhoneRootScreen: View {
         case .quests:
             PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: strengthStandards,
                 presentation: $challengesPresentation,
-                isActive: shell.openDestination == .quests && !presentsRandomEvent && scenePhase == .active) {
+                isActive: shell.openDestination == .quests && !presentsRandomEvent && scenePhase == .active,
+                openDiaryID: $pendingDiaryPushRoute) {
                 if let notice = randomEventNotice {
                     PhoneRandomEventBoard(notice: notice,
                         stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {

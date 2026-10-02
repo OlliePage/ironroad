@@ -394,7 +394,9 @@ private struct EventParchment<Content: View>: View {
     }
 }
 
-private struct EventAction: View {
+/// The reveal's full-width bronze action; shared with the diary reward
+/// chest screen, which reuses this reveal's layout.
+struct EventAction: View {
     var title: String
     var identifier: String
     var action: () -> Void

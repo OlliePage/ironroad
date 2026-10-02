@@ -51,15 +51,16 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
     @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @Binding var presentation: ChallengesPresentation
     var isActive: Bool
+    /// nt-diary-notices: set when a tapped tier/diary push is already
+    /// acknowledged (`PhoneDiaryCelebrationQueue.handlePushTap`'s
+    /// `.openDiary` outcome) — shows Achievements and pushes this diary's
+    /// own page, then clears itself. `.constant(nil)` elsewhere.
+    var openDiaryID: Binding<DiaryID?> = .constant(nil)
     @ViewBuilder var board: () -> Board
     @State private var achievementsPath: [DiaryID] = []
 
     private var selection: Binding<ChallengesPresentation.Section> {
         Binding(get: { presentation.selectedSection }, set: { presentation.select($0) })
-    }
-    private var visibleNotices: [DiaryNoticePayload] {
-        guard isActive, !presentation.showsVisitor, achievementsPath.isEmpty else { return [] }
-        return diaries.book?.notices ?? []
     }
 
     var body: some View {
@@ -99,15 +100,26 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
         }
         .background(IronroadStyle.background)
         .task { await diaries.refresh() }
-        // Only acknowledge after the list has actually remained visible. A diary
-        // page, another shell panel or the encounter cover cancels this delay.
-        // New notices restart it so a late refresh still gets the full interval.
-        .task(id: visibleNotices) {
-            guard !visibleNotices.isEmpty else { return }
-            try? await Task.sleep(for: .seconds(4))
-            guard !Task.isCancelled else { return }
-            await diaries.markNoticesSeen()
-        }
+        // The timed mark-all-seen on a visible Achievements list (review
+        // finding 3) is superseded on this branch: the diary celebration
+        // (nt-diary-celebration) is the primary moment for a notice and
+        // acknowledges each task itself on advance or close. A second,
+        // timer-based acknowledgement racing it could mark a notice seen
+        // before the celebration ever got to show it (coordinator review
+        // 28 Sep, should-fix 6).
+        .onChange(of: openDiaryID.wrappedValue) { _, id in openDiaryPage(id) }
+        // `.onChange` never fires for a value a view already carries on its
+        // first appearance (this screen is only built once `.quests` is
+        // first opened), so a push tap that opens it in the same update
+        // would otherwise never navigate.
+        .onAppear { openDiaryPage(openDiaryID.wrappedValue) }
+    }
+
+    private func openDiaryPage(_ id: DiaryID?) {
+        guard let id else { return }
+        presentation.select(.achievements)
+        achievementsPath = [id]
+        openDiaryID.wrappedValue = nil
     }
 }
 

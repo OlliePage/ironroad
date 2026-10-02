@@ -140,6 +140,14 @@ struct IronroadApp: App {
                 ) {
                     PhoneDiaryReviewScreen()
                 } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-diary-celebration-review"
+                ) {
+                    PhoneDiaryCelebrationReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-sealed-reward-review"
+                ) {
+                    PhoneSealedRewardReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-diaries-review-lifts"
                 ) {
                     // The Log tab's Lifts list and a lift's record page,
