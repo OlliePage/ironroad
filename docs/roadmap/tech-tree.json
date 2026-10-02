@@ -7373,7 +7373,7 @@
       "id": "qa-watch-scheme-generated",
       "area": "quality",
       "title": "Generated Watch scheme on master",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "PR 242 committed an Xcode-resaved IronroadWatch scheme, so regenerate-project.sh --check failed and every TestFlight release stopped before building. Restores the generator's scheme.",
       "depends": [
@@ -7383,8 +7383,7 @@
         "Ironroad.xcodeproj/xcshareddata/xcschemes/IronroadWatch.xcscheme",
         "scripts/regenerate-project.sh"
       ],
-      "updated": "2026-10-02",
-      "branch": "claude/fix-watch-scheme"
+      "updated": "2026-10-02"
     },
     {
       "id": "sh-watch-skill-grid-align",
