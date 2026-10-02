@@ -8776,7 +8776,7 @@
       "id": "nt-diary-chest-tidy",
       "area": "outcomes",
       "title": "Diary chest screen tidy-ups",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Copy policy, haptics after dismissal, and timeline pause on the diary reward chest screen.",
       "depends": [
@@ -8785,6 +8785,7 @@
       "evidence": [
         "Apps/iOS/PhoneDiaryRewardChestScreen.swift",
         "Sources/IronroadCore/Diaries/DiaryCopy.swift",
+        "TestFlight build 3564 (source 9e25e17f) available to the internal group 2 Oct 2026 18:27; iPhone notified",
         "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift",
         "https://github.com/OlliePage/ironroad/pull/276"
       ],
