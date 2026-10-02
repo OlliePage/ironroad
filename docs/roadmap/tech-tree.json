@@ -8524,16 +8524,18 @@
       "id": "sh-widget-identity-guard",
       "area": "shell",
       "title": "Keep placed widgets alive across builds",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Pin the skills widget's extension identity and kind, and make the direct installer verify the widget is embedded, so a placed Home Screen widget is never silently orphaned again.",
-      "session": "claude/widget-iron-road-rendering-z3spwg — Diagnose blank Home Screen widget after the 30 Sep identifier change; add identity guards",
       "depends": [
         "sh-widget",
         "pl-testflight-validation"
       ],
-      "evidence": [],
-      "updated": "2026-10-02"
+      "evidence": [
+        "docs/operations/2026-10-02-blank-widget-after-identity-change.md"
+      ],
+      "updated": "2026-10-02",
+      "branch": "claude/widget-iron-road-rendering-z3spwg"
     },
     {
       "id": "pl-content-storage",
