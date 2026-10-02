@@ -3878,10 +3878,12 @@
         "sh-ephemeral-visitors",
         "sh-inventory-log-placement",
         "pl-content-storage",
-        "pr-mindful-dedup"
+        "pr-mindful-dedup",
+        "sh-update-testflight",
+        "qa-watch-scheme-generated"
       ],
       "evidence": [],
-      "updated": "2026-09-30"
+      "updated": "2026-10-01"
     },
     {
       "id": "qa-roadmap-pages",
@@ -5418,17 +5420,19 @@
       "id": "nt-diary-celebration",
       "area": "outcomes",
       "title": "Diary celebration and reward light",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Full-screen OSRS-style celebration for diary ticks, tiers and whole diaries with escalating pixel fireworks and haptics, Claim now into the inventory, and a gold-light reveal for every reward container.",
       "depends": [
         "it-diaries-polish"
       ],
       "evidence": [
-        "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift"
+        "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift",
+        "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift",
+        "https://github.com/OlliePage/ironroad/pull/242",
+        "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/diary-celebration"
+      "updated": "2026-10-02"
     },
     {
       "id": "sh-watch-inventory-grid",
@@ -6834,15 +6838,13 @@
         "in-activity-identity"
       ],
       "evidence": [
-        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/activity-stage5-merge6-logs/test-targeted.log",
         "Tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
         "Tests/IronroadPersistenceTests/ActivityRolloutTests.swift",
-        "Third master merge (d27222d7): PhoneAdventureLogScreen/PhoneRootScreen/PhoneSkillDetailScreen conflicts resolved keeping both sides; no new master migrations, v64/v65 intact; persistence+activity tests and iOS/Watch gates green",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
       "updated": "2026-10-02",
       "branch": "claude/activity-stage5",
-      "session": "claude/activity-stage5 — fourth master merge (PR #242 diary celebration and later): resolve conflicts keeping both sides"
+      "session": "claude/activity-stage5 — fourth master merge: resolve releases/IronroadApp/PhoneRootScreen conflicts"
     },
     {
       "id": "sh-bag-menu-placement",
@@ -7367,6 +7369,22 @@
         "teardown 2026-09-28: freed 3.2 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "qa-watch-scheme-generated",
+      "area": "quality",
+      "title": "Generated Watch scheme on master",
+      "status": "merged",
+      "size": "S",
+      "summary": "PR 242 committed an Xcode-resaved IronroadWatch scheme, so regenerate-project.sh --check failed and every TestFlight release stopped before building. Restores the generator's scheme.",
+      "depends": [
+        "nt-diary-celebration"
+      ],
+      "evidence": [
+        "Ironroad.xcodeproj/xcshareddata/xcschemes/IronroadWatch.xcscheme",
+        "scripts/regenerate-project.sh"
+      ],
+      "updated": "2026-10-02"
     },
     {
       "id": "sh-watch-skill-grid-align",
@@ -8462,6 +8480,19 @@
         "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
       "updated": "2026-09-30"
+    },
+    {
+      "id": "sh-update-testflight",
+      "area": "shell",
+      "title": "Default updates through TestFlight",
+      "status": "merged",
+      "size": "S",
+      "summary": "Route make update through audited internal TestFlight; retain explicit device installation.",
+      "depends": [],
+      "evidence": [
+        "docs/operations/2026-10-01-default-testflight-update.md"
+      ],
+      "updated": "2026-10-02"
     },
     {
       "id": "pl-content-storage",

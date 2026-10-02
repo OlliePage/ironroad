@@ -240,40 +240,89 @@ final class PhoneDiaryStore: ObservableObject {
     /// Claims a complete tier's reward, then re-reads the book so every
     /// other tier's own state (another claim, a strike) stays authoritative
     /// rather than being hand-patched here.
+    ///
+    /// Restored (coordinator review 28 Sep, should-fix 7) to the pre-
+    /// celebration behaviour: only a genuine network failure sets the
+    /// offline message. A tap landing while another claim of the same
+    /// tier is already in flight, or while the app has no write
+    /// credentials at all, was always silent here — the refactor that
+    /// split this into `performClaim` briefly collapsed all three into one
+    /// `Bool`, which made a same-tier double tap show a false "couldn't
+    /// reach the server" instead of just doing nothing.
     func claim(diary: DiaryID, tier: DiaryTier) async {
+        if case .failed = await performClaim(diary: diary, tier: tier) {
+            actionMessage = DiaryCopy.swipeOfflineMessage
+        }
+    }
+
+    enum CelebrationClaimOutcome: Equatable { case succeeded, failed, inFlight }
+
+    /// The diary celebration's Claim now (DESIGN.md §3 "Claim now"): the
+    /// same idempotent claim as `claim(diary:tier:)` — a double tap pays
+    /// once — but reports a result the celebration can react to on its own
+    /// terms: `.failed` shows its offline line ("Your reward waits in the
+    /// diary."), `.inFlight` is never shown as a failure (should-fix 7).
+    func claimForCelebration(diary: DiaryID, tier: DiaryTier) async -> CelebrationClaimOutcome {
+        switch await performClaim(diary: diary, tier: tier) {
+        case .succeeded: .succeeded
+        case .inFlight: .inFlight
+        case .failed, .notConfigured: .failed
+        }
+    }
+
+    private enum ClaimAttempt { case succeeded, failed, inFlight, notConfigured }
+
+    private func performClaim(diary: DiaryID, tier: DiaryTier) async -> ClaimAttempt {
         let key = "\(diary.rawValue).\(tier.rawValue)"
-        guard !pendingClaimKeys.contains(key) else { return }
-        guard let (connection, writeKey) = writeCredentials() else { return }
+        guard !pendingClaimKeys.contains(key) else { return .inFlight }
+        guard let (connection, writeKey) = writeCredentials() else { return .notConfigured }
         let scope = scope
         pendingClaimKeys.insert(key)
         defer { pendingClaimKeys.remove(key) }
         actionMessage = nil
         do {
             _ = try await claimCall(connection.url, connection.key, writeKey, diary, tier)
-            guard scope == self.scope, scope == currentScope else { return }
+            guard scope == self.scope, scope == currentScope else { return .succeeded }
         } catch {
-            guard scope == self.scope, scope == currentScope else { return }
-            actionMessage = DiaryCopy.swipeOfflineMessage
-            return
+            return .failed
         }
         await refresh()
+        return .succeeded
     }
 
     /// Marks the book's current notices as seen. Best-effort: a failed
     /// acknowledgement only means the same notices show again next time.
-    func markNoticesSeen() async {
-        guard let book, !book.notices.isEmpty else { return }
-        let taskIDs = book.notices.map(\.taskID)
-        guard let (connection, writeKey) = writeCredentials() else { return }
+    @discardableResult
+    func markNoticesSeen() async -> Bool {
+        guard let book, !book.notices.isEmpty else { return true }
+        return await markNoticesSeen(taskIDs: book.notices.map(\.taskID))
+    }
+
+    /// Marks a specific subset of notices as seen: the diary celebration
+    /// (`PhoneDiaryCelebrationQueue`) acknowledges only the page it just
+    /// advanced past, per task id, rather than the whole book at once
+    /// (DESIGN.md §2 rule 5). Safe to call with the same id twice — the
+    /// server route is idempotent. Returns whether it reached the server;
+    /// the caller decides what a failure means (the celebration queue
+    /// retries quietly and, in the meantime, does not rebuild a session
+    /// from notices its own acknowledgement already tried and failed to
+    /// clear — coordinator review 28 Sep, should-fix 4: "offline reopen
+    /// loop").
+    @discardableResult
+    func markNoticesSeen(taskIDs: [String]) async -> Bool {
+        guard !taskIDs.isEmpty else { return true }
+        guard let (connection, writeKey) = writeCredentials() else { return false }
         let scope = scope
         do {
             _ = try await seenCall(connection.url, connection.key, writeKey, taskIDs)
-            guard scope == self.scope, scope == currentScope else { return }
+            guard scope == self.scope, scope == currentScope else { return true }
             let updated = self.book?.removingNotices(Set(taskIDs))
             self.book = updated
             if let updated, let scope { try? await persistence.save(updated, scope: scope) }
+            return true
         } catch {
-            // Left exactly as it was; nothing else depends on this call.
+            // Left exactly as it was; the caller retries.
+            return false
         }
     }
 

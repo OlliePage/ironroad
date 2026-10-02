@@ -210,6 +210,9 @@ class PipelineTests(unittest.TestCase):
         return {'version':'0.1.0'}
 
     def execute(self, args, **kwargs):
+        if args[0] == 'git':
+            self.calls.append('release-log')
+            return ''
         self.calls.append('upload')
         self.assertIn('-authenticationKeyPath', args)
         self.assertIn('-allowProvisioningUpdates', args)
@@ -222,6 +225,7 @@ class PipelineTests(unittest.TestCase):
     def test_tests_archive_audit_upload_and_exact_availability_order(self):
         result = up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
         self.assertEqual(result['phase'],'available')
+        self.assertLess(self.calls.index('release-log'),self.calls.index('tests'))
         self.assertLess(self.calls.index('tests'),self.calls.index('archive'))
         self.assertLess(self.calls.index('audit'),self.calls.index('upload'))
         self.assertEqual(result['buildNumber'],'1')
@@ -260,6 +264,8 @@ class PipelineTests(unittest.TestCase):
             return result
         self.tf.prepare = prepare
         def upload(*args, **kwargs):
+            if args[0][0] == 'git':
+                return self.execute(*args, **kwargs)
             self.execute(*args, **kwargs)
             info = self.run/'Ironroad.xcarchive/Info.plist'
             info.write_bytes(plistlib.dumps({'Name':'Ironroad','Distributions':[{'upload':'completed'}]}))

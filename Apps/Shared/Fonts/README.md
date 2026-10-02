@@ -19,3 +19,17 @@ release:
 The downloaded archive contains no separate licence file. Until the author
 clarifies those conflicting terms, this exact, unmodified font is for the local
 prototype only; do not submit a build containing it for public distribution.
+
+# Pixelify Sans
+
+`PixelifySans.ttf` is Pixelify Sans by the Pixelify Sans Project Authors
+(<https://github.com/eifetx/Pixelify-Sans>), the variable font
+`ofl/pixelifysans/PixelifySans[wght].ttf` from the Google Fonts repository
+(<https://github.com/google/fonts>), downloaded unmodified on 28 September
+2026. SHA-256:
+`9ba86cd010a4de309d263ceff8e8044092c9db7efda869620cb9ff1c4389e8a5`.
+
+It is the typeface of the approved diary celebration prototype and is used
+only by the diary celebration (`IronroadStyle.celebrationFont`). It is
+licensed under the SIL Open Font License 1.1, which permits bundling in an
+app; the licence text ships beside it as `PixelifySans-OFL.txt`.

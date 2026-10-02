@@ -79,12 +79,28 @@ enum IronroadStyle {
         return .system(size: size, weight: .regular, design: .monospaced)
     }
 
+    /// The diary celebration's type (nt-diary-celebration): Pixelify Sans,
+    /// the face the approved prototype is drawn in, bundled under
+    /// `Apps/Shared/Fonts` (SIL Open Font License, `PixelifySans-OFL.txt`).
+    /// Scales with Dynamic Type like `gameFont`; falls back to it if the
+    /// resource is missing.
+    static func celebrationFont(size: CGFloat) -> Font {
+        if let pixelifyFontName {
+            return .custom(pixelifyFontName, size: size, relativeTo: .body)
+        }
+        return gameFont(size: size)
+    }
+
+    static let pixelifyFontName: String? = registerBundledFont("PixelifySans")
+
     /// Registers the bundled bitmap typeface in each app process. Runtime
     /// registration keeps the shared iOS/watchOS setup in one place instead
     /// of maintaining separate generated Info.plist font arrays.
-    private static let runeScapeFontName: String? = {
+    private static let runeScapeFontName: String? = registerBundledFont("runescape_uf")
+
+    private static func registerBundledFont(_ resource: String) -> String? {
         guard let url = Bundle.main.url(
-            forResource: "runescape_uf",
+            forResource: resource,
             withExtension: "ttf"
         ),
         let descriptors = CTFontManagerCreateFontDescriptorsFromURL(
@@ -115,7 +131,7 @@ enum IronroadStyle {
         return CTFontCopyPostScriptName(resolved) as String == postScriptName
             ? postScriptName
             : nil
-    }()
+    }
 }
 
 extension Color {

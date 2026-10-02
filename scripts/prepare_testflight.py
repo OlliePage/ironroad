@@ -22,8 +22,20 @@ import uuid
 from update_apps import UpdateError, RunOutput, atomic_json, command
 
 ROOT = Path(__file__).resolve().parents[1]
-VOLUME = Path('/Volumes/2TB_SSD_Storage')
-VOLUME_UUID = '74D12A56-7E2E-3D69-8DC7-16D8FA0AA851'
+# Each Mac has its own approved SSD (M5 Mac mini: 2 TB; Ollie's other Mac: 1 TB). The UUID
+# still pins the mount point to that exact drive, so a stray directory never qualifies.
+APPROVED_VOLUMES = (('/Volumes/2TB_SSD_Storage', '74D12A56-7E2E-3D69-8DC7-16D8FA0AA851'),
+                    ('/Volumes/1TB_SSD_Storage', 'F4A058E2-EB97-4268-A3B0-E4D8147C3AD2'))
+
+
+def approved_volume():
+    for path, volume_uuid in APPROVED_VOLUMES:
+        if Path(path).is_mount():
+            return Path(path), volume_uuid
+    return Path(APPROVED_VOLUMES[0][0]), APPROVED_VOLUMES[0][1]
+
+
+VOLUME, VOLUME_UUID = approved_volume()
 RUNS = VOLUME / 'MacOffload/Development/Scratch/ironroad/testflight/runs'
 # Xcode can reserve 37 GiB for fixed CAS even with compile-cache flags disabled.
 MINIMUM_FREE = 60 * 1024**3

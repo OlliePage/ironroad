@@ -54,4 +54,85 @@ struct RemoteNotificationRoutingTests {
         #expect(RemoteNotificationRouting.route(userInfo: [:]) == .outcome)
         #expect(RemoteNotificationRouting.route(userInfo: ["aps": [String: Any]()]) == .outcome)
     }
+
+    // MARK: - Tap routing (nt-diary-celebration / nt-diary-notices)
+
+    @Test("A tapped diaryTier push routes to the diary path, ahead of the outcome route")
+    func tappedDiaryTierPushRoutesToDiaryPush() {
+        let userInfo: [AnyHashable: Any] = [
+            "aps": ["alert": ["title": "Barbell Diary", "body": "Medium tier complete"]],
+            "ironroad": ["kind": "diaryTier", "diary": "barbell", "tier": "medium", "diaryComplete": false]
+        ]
+        #expect(RemoteNotificationRouting.tapRoute(categoryIdentifier: nil, userInfo: userInfo)
+            == .diaryPush(DiaryTierPushPayload(diary: "barbell", tier: .medium, diaryComplete: false)))
+    }
+
+    @Test("A tapped whole-diary push decodes diaryComplete through the same tap route")
+    func tappedDiaryCompletePushRoutesToDiaryPush() {
+        let userInfo: [AnyHashable: Any] = [
+            "ironroad": ["kind": "diaryTier", "diary": "hills", "tier": "elite", "diaryComplete": true]
+        ]
+        #expect(RemoteNotificationRouting.tapRoute(categoryIdentifier: nil, userInfo: userInfo)
+            == .diaryPush(DiaryTierPushPayload(diary: "hills", tier: .elite, diaryComplete: true)))
+    }
+
+    @Test("The diary path takes priority even when the notification also carries an outcome category")
+    func diaryPushOutranksAnOutcomeCategory() {
+        let userInfo: [AnyHashable: Any] = [
+            "schema_version": 1,
+            "event_id": Self.eventID,
+            "route": "workout_outcome",
+            "aps": ["category": WorkoutOutcomeCategoryIdentifier.levelUp.rawValue],
+            "ironroad": ["kind": "diaryTier", "diary": "barbell", "tier": "easy", "diaryComplete": false]
+        ]
+        #expect(RemoteNotificationRouting.tapRoute(
+            categoryIdentifier: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue, userInfo: userInfo
+        ) == .diaryPush(DiaryTierPushPayload(diary: "barbell", tier: .easy, diaryComplete: false)))
+    }
+
+    @Test("A tapped update push is still ignored ahead of the diary check")
+    func tappedUpdatePushIsIgnored() {
+        #expect(RemoteNotificationRouting.tapRoute(
+            categoryIdentifier: AppBuildInfo.updateNotificationCategory, userInfo: [:]
+        ) == .ignoredUpdate)
+    }
+
+    @Test("A tapped equipment-found push still routes to equipment when there is no diary data")
+    func tappedEquipmentFoundPushRoutesToEquipment() {
+        let userInfo: [AnyHashable: Any] = [
+            "schema_version": 1, "event_id": Self.eventID, "route": "workout_outcome"
+        ]
+        #expect(RemoteNotificationRouting.tapRoute(
+            categoryIdentifier: WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue, userInfo: userInfo
+        ) == .equipmentFound(categoryIdentifier: WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue))
+    }
+
+    @Test("A tapped ordinary outcome push, with no diary data, still routes to the outcome path")
+    func tappedOutcomePushRoutesToOutcome() {
+        let userInfo: [AnyHashable: Any] = [
+            "schema_version": 1, "event_id": Self.eventID, "route": "workout_outcome"
+        ]
+        #expect(RemoteNotificationRouting.tapRoute(
+            categoryIdentifier: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue, userInfo: userInfo
+        ) == .outcome)
+    }
+
+    // MARK: - DiaryTierPushPayload.from(userInfo:) (coordinator review 28
+    // Sep: merging PR #240 kept master's Core struct, whose typed
+    // `DiaryID`/`DiaryTier` init has no room for the wire's raw strings, so
+    // this decoder lives here rather than in IronroadCoreTests. The tests
+    // above already exercise it indirectly through `tapRoute`; these two
+    // close the direct-decode gap the old Core-level suite covered.)
+
+    @Test("Returns nil for a push with no ironroad custom data")
+    func decodeNilWithoutCustomData() {
+        let userInfo: [AnyHashable: Any] = ["aps": ["alert": "Some other push"]]
+        #expect(DiaryTierPushPayload.from(userInfo: userInfo) == nil)
+    }
+
+    @Test("Returns nil for an unrelated ironroad kind, rather than throwing")
+    func decodeNilForOtherKind() {
+        let userInfo: [AnyHashable: Any] = ["ironroad": ["kind": "somethingElse"]]
+        #expect(DiaryTierPushPayload.from(userInfo: userInfo) == nil)
+    }
 }

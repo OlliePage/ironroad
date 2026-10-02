@@ -1,16 +1,29 @@
 .DEFAULT_GOAL := update
-.PHONY: update update-phone update-watch update-background update-foreground update-status update-check test-updater --phone --watch
+.PHONY: help update update-foreground update-check update-local update-device update-local-check update-local-status update-phone update-watch update-background update-status test-updater --phone --watch
 
-# GNU Make consumes options itself. Use `make update -- --watch` or the alias.
+# TestFlight releases always contain both the phone and embedded Watch app.
 UPDATE_SELECTION := $(sort $(if $(filter --phone update-phone,$(MAKECMDGOALS)),phone) $(if $(filter --watch update-watch,$(MAKECMDGOALS)),watch))
 ifneq ($(word 2,$(UPDATE_SELECTION)),)
-$(error Select either phone or watch; use make update for both)
+$(error Select either phone or watch; use make update-local for both)
+endif
+RELEASE_GOALS := $(filter update update-foreground update-check,$(MAKECMDGOALS))
+LOCAL_GOALS := $(filter update-local update-device update-local-check update-local-status update-phone update-watch update-background update-status --phone --watch,$(MAKECMDGOALS))
+ifneq ($(RELEASE_GOALS),)
+ifneq ($(LOCAL_GOALS),)
+$(error Do not mix TestFlight and local device targets; use make update-local for direct installation)
+endif
 endif
 UPDATE_ARGS := $(if $(UPDATE_SELECTION),--only $(UPDATE_SELECTION))
 
-# Run make update from the project root; the build checkout is managed internally.
-# Uses Xcode's command-line tools; the Xcode app need not be open.
-update update-foreground update-phone update-watch:
+update-foreground: update
+
+update:
+	@python3 scripts/prepare_testflight.py upload
+
+update-check:
+	@python3 scripts/prepare_testflight.py check-auth
+
+update-local update-device update-phone update-watch:
 	@python3 scripts/update_apps.py $(UPDATE_ARGS)
 
 --phone --watch:
@@ -19,11 +32,19 @@ update update-foreground update-phone update-watch:
 update-background:
 	@python3 scripts/update_apps.py --background $(UPDATE_ARGS)
 
-update-status:
+update-status update-local-status:
 	@python3 scripts/update_apps.py --status
 
-update-check:
+update-local-check:
 	@python3 scripts/update_apps.py --check $(UPDATE_ARGS)
 
+help:
+	@echo 'make update: test, upload and wait for internal TestFlight availability (also the default)'
+	@echo 'make update-check: read-only TestFlight credentials and group preflight; does not prove signing'
+	@echo 'make update-local (or update-device): direct phone and Watch installation'
+	@echo 'make update-phone / update-watch: direct installation on one device'
+	@echo 'make update-background / update-status / update-local-check: local device updater controls'
+	@echo 'TestFlight recovery: see docs/operations/testflight.md; resume the recorded run, never re-upload'
+
 test-updater:
-	python3 -m unittest discover -s scripts/tests -p 'test_update_*.py' -v
+	python3 -B -m unittest discover -s scripts/tests -p 'test_update_*.py' -v
