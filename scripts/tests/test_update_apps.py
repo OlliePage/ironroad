@@ -291,10 +291,10 @@ class UpdateTests(unittest.TestCase):
 
     def test_make_selection_aliases_and_flags(self):
         makefile = Path(__file__).resolve().parents[2] / "Makefile"
-        for goals, flags in ((["update"], []), (["update-watch"], ["--only", "watch"]),
+        for goals, flags in ((["update-local"], []), (["update-device"], []), (["update-watch"], ["--only", "watch"]),
                              (["update-phone"], ["--only", "phone"]),
-                             (["update", "--", "--watch"], ["--only", "watch"]),
-                             (["update-check", "--", "--phone"], ["--check", "--only", "phone"]),
+                             (["update-local", "--", "--watch"], ["--only", "watch"]),
+                             (["update-local-check", "--", "--phone"], ["--check", "--only", "phone"]),
                              (["update-background", "--", "--watch"], ["--background", "--only", "watch"])):
             with self.subTest(goals=goals):
                 output = subprocess.check_output(["make", "-n", "-f", str(makefile), *goals], cwd=self.root, text=True)
