@@ -3497,6 +3497,7 @@
         "in-missed-workout-recovery",
         "in-unopened-drop-replay",
         "en-workout-only-xp",
+        "pl-rehearsal-speed",
         "pl-rehearsal-image-tag",
         "pl-rehearsal-migration-count",
         "pl-release-0925",
@@ -8788,6 +8789,24 @@
       ],
       "updated": "2026-10-02",
       "branch": "claude/diary-chest-tidy"
+    },
+    {
+      "id": "pl-rehearsal-speed",
+      "area": "platform",
+      "title": "Faster release rehearsal build",
+      "status": "branch",
+      "size": "S",
+      "summary": "Shared SwiftPM package cache across rehearsal attempts and a job count sized to the Mac, so a release's migration build stops re-downloading every dependency and compiling two files at a time.",
+      "depends": [
+        "pl-bootcheck-flags"
+      ],
+      "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/rehearsal-speed/logs/run1.log",
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/rehearsal-speed/logs/run2.log",
+        "scripts/tests/test_rehearse_sqlite_migrations.py"
+      ],
+      "updated": "2026-10-02",
+      "branch": "claude/rehearsal-speed"
     }
   ],
   "branches": [
