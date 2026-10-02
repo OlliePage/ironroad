@@ -8,6 +8,8 @@ struct UpdatePushInput: Decodable {
     let keyID: String
     let teamID: String
     let token: String
+    let environment: String
+    let kind: String
     let topic: String
     let version: String
     let build: String
@@ -27,6 +29,8 @@ struct SendUpdatePush {
             let input = try JSONDecoder().decode(UpdatePushInput.self, from: FileHandle.standardInput.readDataToEndOfFile())
             guard ["uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"].contains(input.topic),
                   input.token.range(of: "^(?:[0-9a-f]{2}){1,256}$", options: .regularExpression) != nil,
+                  ["sandbox", "production"].contains(input.environment),
+                  ["installed", "available"].contains(input.kind),
                   input.keyID.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil,
                   input.teamID.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil,
                   input.version.range(of: "^[0-9]+(?:\\.[0-9]+){0,2}$", options: .regularExpression) != nil,
@@ -40,13 +44,20 @@ struct SendUpdatePush {
             let signature = try key.signature(for: Data(signingInput.utf8))
             let jwt = signingInput + "." + base64URL(signature.rawRepresentation)
             let deviceName = input.topic.hasSuffix(".watch") ? "Apple Watch" : "iPhone"
+            // "available" is sent when Apple makes the build available to internal testers;
+            // TestFlight, not this tool, then installs it.
+            let alert = input.kind == "available"
+                ? ["title": "Ironroad update ready", "body": "Version \(input.version) (\(input.build)) is ready to install from TestFlight."]
+                : ["title": "Ironroad updated", "body": "Version \(input.version) (\(input.build)) is installed on your \(deviceName)."]
             let payload: [String: Any] = [
-                "aps": ["alert": ["title": "Ironroad updated", "body": "Version \(input.version) (\(input.build)) is installed on your \(deviceName)."],
+                "aps": ["alert": alert,
                         "category": "IRONROAD_APP_UPDATE_V1", "thread-id": "ironroad-app-updates"],
                 "app_update": ["version": input.version, "build": input.build, "revision": input.revision]
             ]
-            // The updater audits Debug signing before reaching this sandbox-only tool.
-            var request = URLRequest(url: URL(string: "https://api.sandbox.push.apple.com/3/device/" + input.token)!)
+            // A token only works with the APNs environment its build was signed for:
+            // direct Xcode installs register sandbox, TestFlight builds production.
+            let host = input.environment == "production" ? "api.push.apple.com" : "api.sandbox.push.apple.com"
+            var request = URLRequest(url: URL(string: "https://" + host + "/3/device/" + input.token)!)
             request.httpMethod = "POST"
             request.timeoutInterval = 30
             request.httpBody = try JSONSerialization.data(withJSONObject: payload)

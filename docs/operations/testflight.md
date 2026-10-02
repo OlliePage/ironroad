@@ -92,6 +92,19 @@ of the recorded automatic group. A successful upload command alone is not this
 success condition. Processing failures, missing compliance or timeout stop the
 flow; the default processing wait is 1,800 seconds.
 
+Once the build is available, the Mac sends the iPhone mapped in the updater's
+`push-config.json` an ordinary Ironroad push: “Ironroad update ready — Version …
+(…) is ready to install from TestFlight.” The Watch shows it through the phone, so
+it gets no separate push. The notice follows the push environment the phone's
+installation is registered with on the server; a TestFlight build registers as
+production, a direct Xcode install as sandbox. It shares the direct updater's
+notice ledger, so resuming an available run does not announce the same build
+twice, and a failed send is retried with the same APNs identity on the next resume.
+A notice failure prints “Notification failed”, is saved as `noticeError` in
+`upload-state.json`, and leaves the release successful. Sending needs `fly` access
+and, the first time the registration helper's source changes, Docker (Colima) to
+compile it; the helper is cached by source digest after that.
+
 ## Resume a failed or interrupted run
 
 Keep its directory and use the entrypoint's `upload --resume` option with the exact
