@@ -316,6 +316,9 @@ def audit_products(app, revision, build_number, watch_only=False):
     bundles.append((watch / "PlugIns/IronroadComplications.appex", BUNDLES["watchOS"] + ".complications"))
     if not watch_only:
         bundles.extend([
+            # A Home Screen widget is bound to this exact extension identity:
+            # a missing or renamed widget leaves every placed widget blank.
+            (app / "PlugIns/IronroadSkillsWidget.appex", BUNDLES["iOS"] + ".skillswidget"),
             (app / "PlugIns/IronroadNotificationService.appex", BUNDLES["iOS"] + ".notification-service"),
             (app / "PlugIns/IronroadNotificationContent.appex", BUNDLES["iOS"] + ".notification-content"),
         ])
