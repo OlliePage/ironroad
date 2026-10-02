@@ -94,7 +94,7 @@ def atomic_json(path, value):
     temporary.replace(path)
 
 
-def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=None):
+def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=None, stdin=None):
     env = os.environ.copy()
     env.pop("GH_TOKEN", None)
     env.pop("GITHUB_TOKEN", None)
@@ -107,7 +107,7 @@ def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=
     captured = []
     tail = ""
     try:
-        with subprocess.Popen([str(arg) for arg in args], cwd=cwd, env=env,
+        with subprocess.Popen([str(arg) for arg in args], cwd=cwd, env=env, stdin=stdin,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               start_new_session=True) as process:
             try:
