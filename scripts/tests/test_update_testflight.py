@@ -55,7 +55,19 @@ class UpdateRoutingTests(unittest.TestCase):
         with patch.object(upload, 'main', side_effect=upload.UploadError('processing failed')):
             self.assertNotEqual(tf.main(['upload']), 0)
 
-    def test_current_approved_ssd(self):
-        self.assertEqual(str(tf.VOLUME), '/Volumes/1TB_SSD_Storage')
-        self.assertEqual(tf.VOLUME_UUID, 'F4A058E2-EB97-4268-A3B0-E4D8147C3AD2')
+    def test_uses_whichever_approved_ssd_is_mounted(self):
+        mounted = {'/Volumes/2TB_SSD_Storage': '74D12A56-7E2E-3D69-8DC7-16D8FA0AA851',
+                   '/Volumes/1TB_SSD_Storage': 'F4A058E2-EB97-4268-A3B0-E4D8147C3AD2'}
+        for path, uuid in mounted.items():
+            with self.subTest(path=path), patch.object(Path, 'is_mount', lambda self, p=path: str(self) == p):
+                self.assertEqual(tf.approved_volume(), (Path(path), uuid))
+
+    def test_no_approved_ssd_mounted_is_refused_without_fallback(self):
+        with patch.object(Path, 'is_mount', return_value=False):
+            volume, _ = tf.approved_volume()
+            self.assertTrue(str(volume).startswith('/Volumes/'))
+            with patch.multiple(tf, VOLUME=volume), self.assertRaisesRegex(tf.UpdateError, 'not mounted'):
+                tf.check_storage()
+
+    def test_runs_live_on_the_selected_ssd(self):
         self.assertTrue(tf.RUNS.is_relative_to(tf.VOLUME))

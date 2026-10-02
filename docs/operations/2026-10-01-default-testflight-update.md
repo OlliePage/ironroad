@@ -38,3 +38,17 @@ points to this run's verified external scratch, avoiding the old default mount.
 Graph and pages travel in this PR under the global no-direct-master rule.
 No Claude Artifact publishing tool is available in this session; the live preview
 has not been republished. This node is branch-qualified, not merged or live.
+
+## Correction, 2026-10-02: both Macs' SSDs
+
+The branch originally hard-coded the 1 TB SSD, which is absent on the M5 Mac mini
+where `make update` is normally run, so every upload there would have stopped at the
+storage check. `prepare_testflight.py` now selects whichever approved SSD is mounted
+(2 TB, UUID 74D12A56-7E2E-3D69-8DC7-16D8FA0AA851, or 1 TB, UUID
+F4A058E2-EB97-4268-A3B0-E4D8147C3AD2) and still verifies that drive's UUID before
+writing; with neither mounted it refuses as before.
+
+Verified on the M5 Mac mini, 2 October: `make update-check` read App Store Connect,
+found the automatic internal group and reported next build 3558; `check_storage()`
+selected `/Volumes/2TB_SSD_Storage` and passed with 67 GiB free. The script suite
+passed (197 tests, two existing skips). No upload was performed in this correction.

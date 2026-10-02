@@ -66,7 +66,9 @@ signing error requires it; ordinary releases use the CLI.
 
 The printed `Upload run:` directory is under:
 
-`/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/`
+`MacOffload/Development/Scratch/ironroad/testflight/runs/` on whichever approved SSD
+is mounted: `/Volumes/2TB_SSD_Storage` on the M5 Mac mini, `/Volumes/1TB_SSD_Storage`
+on the other Mac. Each is checked against its own volume UUID before anything is written.
 
 The exact clean source runs all script tests and the real Swift suite
 (`scripts/test.sh`) before a generic iOS Release archive. The phone archive embeds
@@ -95,9 +97,8 @@ flow; the default processing wait is 1,800 seconds.
 Keep its directory and use the entrypoint's `upload --resume` option with the exact
 `Upload run:` path. Inspect `upload.log`, `receipt.json` and `upload-state.json`
 before choosing recovery. Resume accepts only a direct run directory under the
-currently approved 1 TB SSD runs root. Historical receipts created on the retired
-2 TB volume need a separately verified recovery/migration; changing a path in a
-receipt does not prove the source or archive identity.
+runs root of the SSD mounted on this Mac, so resume a run on the Mac that started
+it. Changing a path in a receipt does not prove the source or archive identity.
 
 | Failure point | Recovery |
 | --- | --- |

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-01",
+    "asOf": "2026-10-02",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -8472,7 +8472,7 @@
       "evidence": [
         "docs/operations/2026-10-01-default-testflight-update.md"
       ],
-      "updated": "2026-10-01",
+      "updated": "2026-10-02",
       "branch": "Codex/update-testflight"
     },
     {
