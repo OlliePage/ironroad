@@ -33,6 +33,13 @@ struct PhoneDiaryRewardChestScreen: View {
 
     private enum Phase: Equatable { case closed, claiming, opened(Date), failed(Date) }
     @State private var phase: Phase = .closed
+    /// Set false on disappear so a claim that finishes after the player has
+    /// dismissed the screen does not fire haptics on a shut-down player.
+    @State private var onScreen = false
+    /// Stops the 60 fps timeline once the show is over: `animating` reads
+    /// the clock, which no state change re-evaluates, so the body needs a
+    /// state flip to re-read it (as PhoneDiaryCelebrationView does).
+    @State private var timelinePaused = false
     @AccessibilityFocusState private var headingFocused: Bool
     @Environment(\.scenePhase) private var scenePhase
 
@@ -47,15 +54,20 @@ struct PhoneDiaryRewardChestScreen: View {
     private var allOutMS: Double { riseStart(max(0, items.count - 1)) + Self.riseMS + 150 }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !animating)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: timelinePaused || !animating)) { context in
             let age = openedAge(now: context.date)
             content(age: age, failAge: failedAge(now: context.date))
+                .onChange(of: showFinished) { _, finished in
+                    if finished { timelinePaused = true }
+                }
         }
         .background(IronroadStyle.background.ignoresSafeArea())
         .foregroundStyle(IronroadStyle.cream)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.diary.chest")
+        .onDisappear { onScreen = false }
         .onAppear {
+            onScreen = true
             headingFocused = true
             if let previewOpenedAgoMS { phase = .opened(Date().addingTimeInterval(-Double(previewOpenedAgoMS) / 1000)) }
         }
@@ -64,8 +76,15 @@ struct PhoneDiaryRewardChestScreen: View {
     private var animating: Bool {
         guard previewOpenedAgoMS == nil, scenePhase == .active, !reduceMotion else { return false }
         switch phase {
-        case .opened(let at): return Date().timeIntervalSince(at) * 1000 < allOutMS + 100
-        case .failed(let at): return Date().timeIntervalSince(at) < 0.6
+        case .opened, .failed: return !showFinished
+        default: return false
+        }
+    }
+
+    private var showFinished: Bool {
+        switch phase {
+        case .opened(let at): return Date().timeIntervalSince(at) * 1000 >= allOutMS + 100
+        case .failed(let at): return Date().timeIntervalSince(at) >= 0.6
         default: return false
         }
     }
@@ -196,7 +215,7 @@ struct PhoneDiaryRewardChestScreen: View {
         case .opened:
             Text(" ").font(.body)
         default:
-            Text("Your reward awaits.").font(.body.italic())
+            Text(DiaryCopy.rewardAwaits).font(.body.italic())
         }
     }
 
@@ -225,11 +244,13 @@ struct PhoneDiaryRewardChestScreen: View {
         switch outcome {
         case .succeeded:
             let landings = items.indices.map { Int(riseStart($0) + Self.riseMS) }
-            haptics?.play(reduceMotion ? DiaryCelebrationHaptics.claimBeats()
-                                       : DiaryCelebrationHaptics.chestOpenBeats(landingsMS: landings))
+            if onScreen {
+                haptics?.play(reduceMotion ? DiaryCelebrationHaptics.claimBeats()
+                                           : DiaryCelebrationHaptics.chestOpenBeats(landingsMS: landings))
+            }
             phase = .opened(Date())
         case .failed:
-            haptics?.play(DiaryCelebrationHaptics.claimBeats())
+            if onScreen { haptics?.play(DiaryCelebrationHaptics.claimBeats()) }
             phase = .failed(Date())
         }
     }
