@@ -3783,10 +3783,11 @@
         "sh-watch-inventory-grid",
         "sh-complication-skill-picker",
         "sh-cardio-workout-details",
-        "sh-health-award-history"
+        "sh-health-award-history",
+        "sh-widget-identity-guard"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-10-02"
     },
     {
       "id": "go-living-world",
@@ -8517,6 +8518,21 @@
       "evidence": [
         "docs/operations/2026-10-01-default-testflight-update.md"
       ],
+      "updated": "2026-10-02"
+    },
+    {
+      "id": "sh-widget-identity-guard",
+      "area": "shell",
+      "title": "Keep placed widgets alive across builds",
+      "status": "active",
+      "size": "S",
+      "summary": "Pin the skills widget's extension identity and kind, and make the direct installer verify the widget is embedded, so a placed Home Screen widget is never silently orphaned again.",
+      "session": "claude/widget-iron-road-rendering-z3spwg — Diagnose blank Home Screen widget after the 30 Sep identifier change; add identity guards",
+      "depends": [
+        "sh-widget",
+        "pl-testflight-validation"
+      ],
+      "evidence": [],
       "updated": "2026-10-02"
     },
     {
