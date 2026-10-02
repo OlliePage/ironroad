@@ -158,8 +158,36 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
             rehearsal.rehearse(self.state, self.options)
         command = run.call_args_list[-1].args[0]
         work = build_root / "test" / "attempt-1"
-        self.assertEqual(command[-2:], ["--work-dir", work])
+        cache = build_root / "package-cache"
+        self.assertEqual(
+            command[-4:], ["--work-dir", work, "--package-cache", cache]
+        )
         self.assertEqual(self.state["rehearsal_attempts"][0]["work_dir"], str(work))
+
+    def test_rehearse_shares_one_package_cache_across_attempts(self):
+        build_root = self.root / "build root"
+        commands = []
+        for _ in range(2):
+            with (
+                patch.object(
+                    rehearsal, "select_build_work_root", return_value=build_root
+                ),
+                patch.object(
+                    rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])
+                ),
+                patch.object(rehearsal, "ledger", return_value=["v1"]),
+                patch.object(
+                    rehearsal, "run", return_value=subprocess.CompletedProcess([], 1)
+                ) as run,
+            ):
+                with self.assertRaises(rehearsal.RehearsalError):
+                    rehearsal.rehearse(self.state, self.options)
+            commands.append(run.call_args_list[-1].args[0])
+        first, second = commands
+        self.assertNotEqual(first[first.index("--work-dir") + 1],
+                            second[second.index("--work-dir") + 1])
+        self.assertEqual(first[-2:], ["--package-cache", build_root / "package-cache"])
+        self.assertEqual(second[-2:], first[-2:])
 
     def test_explicit_prompted_local_root_is_persisted_and_reused(self):
         local = self.root / "laptop build root"
@@ -333,7 +361,7 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
             rehearsal.rehearse(self.state, options)
         answer.assert_called_once()
         self.assertEqual(
-            run.call_args_list[-1].args[0][-2:],
+            run.call_args_list[-1].args[0][-4:-2],
             ["--work-dir", local / "test" / "attempt-1"],
         )
 

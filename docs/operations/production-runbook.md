@@ -509,8 +509,12 @@ build plan. A missing or unusable plan stops the rehearsal before migration.
 Validation reads use SQLite query-only mode, allowing required WAL bookkeeping
 files to be created for closed copies while refusing SQL writes.
 
-The snapshot workflow passes a separate work directory for each attempt. Its
-default build root is on the designated SSD. On the laptop, name an absolute
+The snapshot workflow passes a separate work directory for each attempt, plus
+one shared `<build root>/package-cache` so SwiftPM reuses downloaded packages
+across attempts and releases (only downloads are shared; every attempt still
+compiles from scratch). Compiler jobs default to the logical CPU count on a Mac
+with 32 GiB or more and 2 below that; `IRONROAD_REHEARSAL_JOBS` overrides it.
+Its default build root is on the designated SSD. On the laptop, name an absolute
 local directory; from `~/Developer/ironroad`:
 
 ```sh

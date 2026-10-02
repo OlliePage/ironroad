@@ -1663,6 +1663,9 @@ def rehearse(state, options):
     attempts_root.mkdir(mode=0o700, exist_ok=True)
     number = next_numbered(attempts_root, "attempt")
     work_dir = build_root / state["label"] / f"attempt-{number}"
+    # Downloads only: compiled output stays per attempt (a stale build once
+    # crashed after a struct layout change), but package clones persist.
+    package_cache = build_root / "package-cache"
     directory = private_directory(attempts_root / f"attempt-{number}")
     copy = directory / f"ironroad-{state['label']}.attempt-{number}.rehearsal.sqlite"
     log_path = directory / "rehearsal.log"
@@ -1674,6 +1677,7 @@ def rehearse(state, options):
         "download": state["download_dir"],
         "copy": str(copy),
         "work_dir": str(work_dir),
+        "package_cache": str(package_cache),
         "log": str(log_path),
         "started_at": now(),
         "exit": None,
@@ -1708,6 +1712,8 @@ def rehearse(state, options):
                 "--confirm-disposable-copy",
                 "--work-dir",
                 work_dir,
+                "--package-cache",
+                package_cache,
             ],
             check=False,
             timeout=3600,
