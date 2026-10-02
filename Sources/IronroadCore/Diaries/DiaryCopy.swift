@@ -63,6 +63,8 @@ public enum DiaryCopy {
     public static func rewardChestTitle(diaryName: String) -> String { "\(diaryName) Diary rewards" }
     public static let claiming = "Claiming…"
     public static let claimedIntoInventory = "Added to your inventory."
+    /// Under the shut reward chest, before it is opened.
+    public static let rewardAwaits = "Your reward awaits."
     public static let inYourInventory = "In your inventory"
     public static let inventoryLabel = "INVENTORY"
     public static let claimOfflineMessage = "Couldn't reach the server. Your reward waits in the diary."
@@ -271,7 +273,7 @@ public enum DiaryCopy {
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
                     taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage,
                     taskChangedMessage, countsTowardsHeading, diaryMarkAccessibilityLabel,
-                    diaryCompleteHeadline, claimNow, claiming, openChest, openingChest, rewardChestLabel, rewardChestTitle(diaryName: "Hills"), claimedIntoInventory, inYourInventory,
+                    diaryCompleteHeadline, claimNow, claiming, openChest, openingChest, rewardChestLabel, rewardChestTitle(diaryName: "Hills"), claimedIntoInventory, rewardAwaits, inYourInventory,
                     inventoryLabel, claimOfflineMessage, continueAction, seeDiary, nextAction, skipAll,
                     claimAll, celebrationSoundsSetting, taskCardHint, workoutHeader("Lower Body A"),
                     sessionSummary(count: 3), lastTaskLine("sample task"), rewardsLabel,
