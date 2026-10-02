@@ -8465,15 +8465,14 @@
       "id": "sh-update-testflight",
       "area": "shell",
       "title": "Default updates through TestFlight",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Route make update through audited internal TestFlight; retain explicit device installation.",
       "depends": [],
       "evidence": [
         "docs/operations/2026-10-01-default-testflight-update.md"
       ],
-      "updated": "2026-10-02",
-      "branch": "Codex/update-testflight"
+      "updated": "2026-10-02"
     },
     {
       "id": "pl-content-storage",
