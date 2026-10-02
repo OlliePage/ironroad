@@ -18,9 +18,11 @@ struct IronroadApp: App {
     init() {
         #if DEBUG
             let isUISmokeTest = DeveloperLaunchMode.isIsolated
-            let settings = isUISmokeTest
-                ? ConnectionSettings.preview()
-                : ConnectionSettings()
+            let settings = ProcessInfo.processInfo.arguments.contains("--ironroad-mindful-detail-proof")
+                ? PhoneMindfulDetailProofScreen.makeSettings()
+                : (PhonePauseCurtainShellProof.isRequested
+                    ? PhonePauseCurtainShellProof.makeSettings()
+                    : (isUISmokeTest ? ConnectionSettings.preview() : ConnectionSettings()))
         #else
             let isUISmokeTest = false
             let settings = ConnectionSettings()
@@ -100,7 +102,9 @@ struct IronroadApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-                if RoadwardenProofConfiguration.isRequested {
+                if PhonePauseCurtainProof.isRequested {
+                    PhonePauseCurtainProof()
+                } else if RoadwardenProofConfiguration.isRequested {
                     RoadwardenProof { rootScreen }
                 } else if EquipmentArtProof.isRequested {
                     EquipmentArtProof()
@@ -118,6 +122,8 @@ struct IronroadApp: App {
                     AvatarRuntimeProofScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-forge") {
                     PhoneForgeProof()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-mindful-detail-proof") {
+                    PhoneMindfulDetailProofScreen(settings: settings)
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-set-ledger"
                 ) {
@@ -150,6 +156,16 @@ struct IronroadApp: App {
                     // show the diary mark and "Counts towards" with no
                     // simulator interaction (it-diaries-polish task 3).
                     PhoneLogLiftsReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-visitor-qualification") {
+                    PhoneVisitorQualificationScreen(settings: settings, cardio: cardioStore) { events in
+                        PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
+                            notifications: notifications, runsLiveRefreshes: true, initialDestination: .quests,
+                            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
+                            diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date())),
+                            randomEvents: events)
+                    }
+                    .environmentObject(settings)
+                    .preferredColorScheme(.dark)
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-diaries-review-shell"
                 ) {
@@ -180,8 +196,19 @@ struct IronroadApp: App {
     private var rootScreen: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
             notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
-            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync)
+            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
+            pauseStore: pauseReviewStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
     }
+
+    private var pauseReviewStore: (() -> PhoneDecayPauseStore)? {
+        #if DEBUG
+        if PhonePauseCurtainShellProof.isRequested {
+            return { PhonePauseCurtainShellProof.makeStore(settings: settings) }
+        }
+        #endif
+        return nil
+    }
+
 }

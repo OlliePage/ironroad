@@ -38,6 +38,7 @@ struct PhoneRootScreen: View {
     @State private var lastWorkoutName = "Today"
     @StateObject private var strengthStandards: PhoneStrengthStandardsStore
     @State private var presentsRandomEvent = false
+    @State private var challengesPresentation = ChallengesPresentation()
     @State private var widgetDefersRandomEvent = false
     @State private var widgetPresentationRevision = 0
     @State private var announcesRandomEvent = false
@@ -54,10 +55,14 @@ struct PhoneRootScreen: View {
         #endif
     }
     private let runsLiveRefreshes: Bool
+    private let runsPauseRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var shell: ShellOverlayPresentation
+    // Remains true throughout the panel's closing animation, not just while
+    // its logical destination is selected.
+    @State private var shellOverlayVisible: Bool
     @State private var fitnessGuideSource: String?
     @State private var fitnessAnchors: [String: CGRect] = [:]
     @State private var wikiTopic: PhoneWikiTopic?
@@ -101,13 +106,17 @@ struct PhoneRootScreen: View {
         cardioStore: CardioAwardStore? = nil,
         prayerStore: PrayerAwardStore? = nil,
         bodyMassHealthSync: BodyMassHealthSyncStore? = nil,
-        diaries: PhoneDiaryStore? = nil
+        diaries: PhoneDiaryStore? = nil,
+        randomEvents: PhoneRandomEventStore? = nil,
+        pauseStore: (() -> PhoneDecayPauseStore)? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
         self.energyStore = energyStore
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
+        // An injected pause store may run independently of other live services.
+        self.runsPauseRefreshes = runsLiveRefreshes || pauseStore != nil
         if let workoutCoordinator {
             precondition(workoutCoordinator.skills === viewModel,
                 "The shell and workout coordinator must share Skills.")
@@ -122,8 +131,8 @@ struct PhoneRootScreen: View {
         _cardioStore = StateObject(wrappedValue: sharedCardioStore)
         _prayerStore = StateObject(wrappedValue: prayerStore ?? PrayerAwardStore(settings: settings))
         _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
-        _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
-        _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
+        _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
+        _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
@@ -192,9 +201,10 @@ struct PhoneRootScreen: View {
             }
         #endif
         _shell = State(initialValue: initialShell)
+        _shellOverlayVisible = State(initialValue: initialShell.openDestination != nil)
     }
 
-    var body: some View {
+    private var shellPresentation: some View {
         ZStack {
             IronroadStyle.background.ignoresSafeArea()
 
@@ -203,54 +213,61 @@ struct PhoneRootScreen: View {
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
                         PhoneShellPillar().frame(width: PhoneShellOverlayLayout.sideRailWidth)
-                        ZStack {
-                            if !Self.previewsWorld {
-                                PhoneClosedWorldView()
-                                    .overlay {
-                                        Color.black.opacity(shell.isShowingJourney ? 0 : 0.55)
-                                            .allowsHitTesting(false)
-                                            .accessibilityHidden(true)
+                        TimelineView(.explicit(pauseTimelineDates)) { context in
+                            let presentation = decayPause.presentation(at: context.date)
+                            ZStack {
+                                Group {
+                                    if !Self.previewsWorld {
+                                        PhoneClosedWorldView()
+                                            .overlay {
+                                                Color.black.opacity(shell.isShowingJourney ? 0 : 0.55)
+                                                    .allowsHitTesting(false)
+                                                    .accessibilityHidden(true)
+                                            }
+                                    } else if let session = fight.session {
+                                        FightScreen(
+                                            session: session,
+                                            play: { fight.play($0) },
+                                            setPrayer: { fight.setPrayer($0, lit: $1) },
+                                            endTurn: { fight.endTurn() },
+                                            flee: { fight.flee() }
+                                        )
+                                    } else {
+                                        WorldMapView(
+                                            region: .lowlands,
+                                            avatarLegIndex: journey.displayedLeg,
+                                            obscuredBottomFraction: 0,
+                                            onSelectNode: { node in
+                                                guard shell.isShowingJourney, journey.phase == .idle,
+                                                      fight.phase == .idle else { return }
+                                                if node.legIndex == journey.displayedLeg, let speciesID = node.speciesID {
+                                                    Task { await fight.beginEncounter(speciesID: speciesID) }
+                                                } else {
+                                                    Task { await journey.tap(node) }
+                                                }
+                                            },
+                                            allowsWalking: journey.phase == .idle && fight.phase == .idle,
+                                            avatarPresentation: avatarDirector.presentation,
+                                            avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
+                                            avatarWalkDuration: avatarDirector.walkDuration,
+                                            avatarShowsApproximateGlyph: avatarBakeIsApproximate,
+                                            avatarOnClipComplete: { avatarDirector.clipDidComplete() }
+                                        )
                                     }
-                            } else if let session = fight.session {
-                                FightScreen(
-                                    session: session,
-                                    play: { fight.play($0) },
-                                    setPrayer: { fight.setPrayer($0, lit: $1) },
-                                    endTurn: { fight.endTurn() },
-                                    flee: { fight.flee() }
-                                )
-                            } else {
-                                WorldMapView(
-                                    region: .lowlands,
-                                    avatarLegIndex: journey.displayedLeg,
-                                    obscuredBottomFraction: 0,
-                                    onSelectNode: { node in
-                                        guard shell.isShowingJourney, journey.phase == .idle,
-                                              fight.phase == .idle else { return }
-                                        if node.legIndex == journey.displayedLeg, let speciesID = node.speciesID {
-                                            Task { await fight.beginEncounter(speciesID: speciesID) }
-                                        } else {
-                                            Task { await journey.tap(node) }
-                                        }
-                                    },
-                                    allowsWalking: journey.phase == .idle && fight.phase == .idle,
-                                    avatarPresentation: avatarDirector.presentation,
-                                    avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
-                                    avatarWalkDuration: avatarDirector.walkDuration,
-                                    avatarShowsApproximateGlyph: avatarBakeIsApproximate,
-                                    avatarOnClipComplete: { avatarDirector.clipDidComplete() }
-                                )
-                            }
-                            if Self.previewsWorld {
-                                fightOverlay
-                                journeyOverlay
+                                    if Self.previewsWorld {
+                                        fightOverlay
+                                        journeyOverlay
+                                    }
+                                }
+                                .accessibilityHidden(presentation.isClosed)
+                                pauseCurtain(presentation)
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipped()
-                        .allowsHitTesting(shell.isShowingJourney)
+                        .allowsHitTesting(shell.isShowingJourney && !shellOverlayVisible)
                         .accessibilityElement(children: .contain)
-                        .accessibilityHidden(!shell.isShowingJourney)
+                        .accessibilityHidden(!shell.isShowingJourney || shellOverlayVisible)
                         PhoneShellPillar(isTrailing: true).frame(width: PhoneShellOverlayLayout.sideRailWidth)
                     }
                     .frame(width: proxy.size.width, height: well.height)
@@ -263,6 +280,7 @@ struct PhoneRootScreen: View {
                             height: max(0, well.height - (showsResourceIsland ? 52 : 0))),
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
+                            shellOverlayVisible = false
                             focusedTab = $0
                             if $0 == .settings { settingsPresentationID = UUID() }
                         }
@@ -284,7 +302,8 @@ struct PhoneRootScreen: View {
                                 connectionState: nil,
                                 unseenOutcomeCount: 0,
                                 focusedTab: $focusedTab,
-                                mapLocked: !Self.previewsWorld
+                                mapLocked: !Self.previewsWorld,
+                                hasActiveVisitor: randomEvents.currentEvent != nil
                             )
                         }
                         Spacer(minLength: 0)
@@ -524,7 +543,8 @@ struct PhoneRootScreen: View {
             eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
             presentsRandomEvent = true
         }
-        .onChange(of: randomEvents.currentEvent?.id) { _, id in
+        .onChange(of: randomEvents.currentEvent?.id, initial: true) { _, id in
+            challengesPresentation.updateVisitor(id)
             if id == nil { presentsRandomEvent = false }
         }
         .onChange(of: randomEvents.completionRevision) { _, _ in
@@ -538,6 +558,31 @@ struct PhoneRootScreen: View {
         .onChange(of: cardioStore.enabled) { _, _ in
             guard runsLiveRefreshes else { return }
             Task { await randomEvents.refresh() }
+        }
+    }
+
+    // Keep layout and lifecycle as separate expressions so the complete shell
+    // remains tractable for the SwiftUI type checker as services are added.
+    var body: some View {
+        shellPresentation
+        // Pause restoration owns its own task: slow energy, Health or bag
+        // requests must never delay protection status on launch/foreground.
+        .task(id: "\(settings.configurationVersion)-\(scenePhase)") {
+            let active = runsPauseRefreshes && scenePhase == .active
+            decayPause.setActive(active)
+            guard active else { return }
+            await decayPause.refresh()
+        }
+        .task(id: decayPause.refreshDeadline) {
+            guard runsPauseRefreshes, let deadline = decayPause.refreshDeadline else { return }
+            let delay = deadline.timeIntervalSinceNow
+            guard delay > 0 else { return }
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            guard !Task.isCancelled, scenePhase == .active else { return }
+            await decayPause.refresh()
+        }
+        .onChange(of: shell.openDestination) { _, destination in
+            if destination != nil { shellOverlayVisible = true }
         }
         .task(id: settings.configurationVersion) {
             guard runsLiveRefreshes else { return }
@@ -563,7 +608,7 @@ struct PhoneRootScreen: View {
             petStore.setActive(runsLiveRefreshes && scenePhase == .active)
             itemLogStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
-            decayPause.setActive(runsLiveRefreshes && scenePhase == .active)
+            decayPause.setActive(runsPauseRefreshes && scenePhase == .active)
             diaries.setActive(runsLiveRefreshes && scenePhase == .active)
         }
         .onChange(of: scenePhase) { _, phase in
@@ -573,7 +618,7 @@ struct PhoneRootScreen: View {
             petStore.setActive(runsLiveRefreshes && phase == .active)
             itemLogStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
-            decayPause.setActive(runsLiveRefreshes && phase == .active)
+            decayPause.setActive(runsPauseRefreshes && phase == .active)
             diaries.setActive(runsLiveRefreshes && phase == .active)
             sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
@@ -699,6 +744,36 @@ struct PhoneRootScreen: View {
             destination: shell.openDestination)
     }
 
+    // Redraw the well once now and once at expiry. An unpaused world has
+    // no ticking timer, and navigation remains outside this timeline.
+    private var pauseTimelineDates: [Date] {
+        let now = Date()
+        guard let deadline = decayPause.refreshDeadline, deadline > now else { return [now] }
+        return [now, deadline]
+    }
+
+    private func pauseCurtain(_ presentation: DecayPausePresentation) -> some View {
+        PhonePauseCurtain(
+            isClosed: presentation.isClosed,
+            animationID: decayPause.curtainAnimationID,
+            isWorldVisible: shell.openDestination == nil && !shellOverlayVisible,
+            title: !presentation.isClosed ? "Welcome back" :
+                (presentation.isConfirmed ? "Your place is kept" :
+                    (decayPause.errorMessage == nil ? "Checking your pause" : "Pause status unconfirmed")),
+            pauseDescription: pauseDescription(presentation),
+            isSaving: decayPause.isSaving,
+            errorMessage: decayPause.errorMessage,
+            onResume: { Task { await decayPause.end() } }
+        )
+    }
+
+    private func pauseDescription(_ presentation: DecayPausePresentation) -> String {
+        if !presentation.isClosed { return "Skill decay resumed." }
+        guard let deadline = presentation.deadline else { return "Connect to check your pause." }
+        let date = deadline.formatted(.dateTime.day().month(.wide))
+        return presentation.isConfirmed ? "Until \(date)" : "Last checked: until \(date)"
+    }
+
     private var randomEventPresentationKey: String {
         "\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent)"
     }
@@ -742,6 +817,9 @@ struct PhoneRootScreen: View {
         Task {
             guard await randomEvents.setPresentationStage(next.rawValue, eventID: eventID) else { return }
             if next == .board {
+                guard let eventID, randomEvents.currentEvent?.id == eventID else { return }
+                challengesPresentation.updateVisitor(eventID)
+                challengesPresentation.select(.visitor)
                 presentsRandomEvent = false
                 openDestination(.quests)
             } else if next == .finished {
@@ -922,38 +1000,42 @@ struct PhoneRootScreen: View {
                 // one bundle, so both must learn it has been opened.
                 dropOpened: { await bagStore.refresh(); await clueScrolls.refresh() },
                 outcomeInbox: outcomeInbox,
-                diaries: diaries
+                diaries: diaries,
+                pets: petStore,
+                itemLog: itemLogStore
             )
         case .quests:
             PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: strengthStandards,
-                                   openDiaryID: $pendingDiaryPushRoute) {
-                PhoneRandomEventBoard(notice: randomEventNotice,
-                    stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
-                        guard randomEventNotice?.verified == true else { return }
-                        let destination = shell.openDestination
-                        Task {
-                            guard await randomEvents.setReturnDestination(destination?.rawValue,
-                                eventID: randomEvents.currentEvent?.id) else { return }
-                            eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
-                            presentsRandomEvent = true
+                presentation: $challengesPresentation,
+                isActive: shell.openDestination == .quests && !presentsRandomEvent && scenePhase == .active,
+                openDiaryID: $pendingDiaryPushRoute) {
+                if let notice = randomEventNotice {
+                    PhoneRandomEventBoard(notice: notice,
+                        stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
+                            guard notice.verified, let eventID = randomEvents.currentEvent?.id else { return }
+                            let destination = shell.openDestination
+                            Task {
+                                guard await randomEvents.setReturnDestination(destination?.rawValue,
+                                    eventID: eventID), randomEvents.currentEvent?.id == eventID else { return }
+                                eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+                                presentsRandomEvent = true
+                            }
                         }
-                    }
+                }
             }
         case .inventory:
             NavigationStack {
-                PhoneBagTabs(pets: petStore, itemLog: itemLogStore) {
-                    PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                        lampSpends: lampSpends, clueScrolls: clueScrolls,
-                        isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                        bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
-                        // Rubbing a lamp or opening a clue casket changes the bag
-                        // on the server.
-                        onBagChanged: {
-                            async let bag: Void = bagStore.refresh()
-                            async let skills: Void = viewModel.refresh()
-                            _ = await (bag, skills)
-                        })
-                }
+                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
+                    lampSpends: lampSpends, clueScrolls: clueScrolls,
+                    isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
+                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                    // Rubbing a lamp or opening a clue casket changes the bag
+                    // on the server.
+                    onBagChanged: {
+                        async let bag: Void = bagStore.refresh()
+                        async let skills: Void = viewModel.refresh()
+                        _ = await (bag, skills)
+                    })
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
@@ -1308,6 +1390,7 @@ private struct PhoneFrameNavigationBar: View {
     let unseenOutcomeCount: Int
     let focusedTab: AccessibilityFocusState<ShellDestination?>.Binding
     var mapLocked = false
+    var hasActiveVisitor = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -1318,7 +1401,12 @@ private struct PhoneFrameNavigationBar: View {
                             .overlay(alignment: .topTrailing) {
                                 if unseenOutcomeCount > 0, item == .home || item == .adventureLog {
                                     PhoneOutcomeCountBadge(count: unseenOutcomeCount).offset(x: 7, y: -2)
-
+                                } else if item == .quests && hasActiveVisitor {
+                                    Circle().fill(IronroadStyle.header)
+                                        .frame(width: 9, height: 9)
+                                        .overlay(Circle().stroke(IronroadStyle.background, lineWidth: 2))
+                                        .offset(x: 4, y: -2)
+                                        .accessibilityHidden(true)
                                 }
                             }
                         Text(item.compactTitle)
@@ -1354,7 +1442,8 @@ private struct PhoneFrameNavigationBar: View {
                     }
                 }
                 .accessibilityLabel(item.title)
-                .accessibilityValue(selected == item ? "Selected" : "")
+                .accessibilityValue([selected == item ? "Selected" : nil,
+                    item == .quests && hasActiveVisitor ? "Visitor waiting" : nil].compactMap { $0 }.joined(separator: ", "))
                 .accessibilityAddTraits(selected == item ? .isSelected : [])
                 .accessibilityHint(selected == item ? "Closes this panel" : "Opens \(item.title)")
                 .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")

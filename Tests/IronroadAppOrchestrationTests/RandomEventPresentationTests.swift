@@ -5,6 +5,34 @@ import Testing
 
 @Suite("Random event presentation")
 struct RandomEventPresentationTests {
+    @Test("Visitors are absent when idle and appear without taking over achievements")
+    func visitorAvailability() {
+        var state = ChallengesPresentation()
+        #expect(!state.hasVisitor)
+        state.select(.visitor)
+        #expect(state.selectedSection == .achievements)
+        state.updateVisitor(42)
+        #expect(state.hasVisitor)
+        #expect(!state.showsVisitor)
+        state.select(.visitor)
+        #expect(state.showsVisitor)
+        state.updateVisitor(42)
+        #expect(state.showsVisitor)
+        state.updateVisitor(nil)
+        #expect(!state.hasVisitor)
+        #expect(state.selectedSection == .achievements)
+    }
+
+    @Test("A replacement visit does not inherit the previous visitor selection")
+    func visitorReplacement() {
+        var state = ChallengesPresentation()
+        state.updateVisitor(42)
+        state.select(.visitor)
+        state.updateVisitor(43)
+        #expect(state.visitorID == 43)
+        #expect(state.selectedSection == .achievements)
+    }
+
     @Test("A pending observation cannot reach a reward by continuing or skipping")
     func pendingProofCannotReveal() {
         for stage in RandomEventPresentationStage.allCases {

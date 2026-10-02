@@ -1,49 +1,6 @@
 import IronroadCore
 import SwiftUI
 
-/// Inventory's tabs: the bag and, beside it, the pets (spec §Screens,
-/// "Tabbed alongside the bag"). The bag stays mounted while Pets shows, so its
-/// arrangement and any drag are not rebuilt by switching tabs.
-struct PhoneBagTabs<Bag: View>: View {
-    enum Tab: String, CaseIterable, Identifiable {
-        case bag = "BAG", pets = "PETS", log = "LOG"
-        var id: Self { self }
-    }
-
-    @ObservedObject var pets: PhonePetStore
-    // [ASSUMPTION] The item log (`it-collection-log`) has no design-doc home
-    // of its own; this bag tab strip, where every other "what do I own"
-    // surface already lives, is the least surprising place.
-    @ObservedObject var itemLog: PhoneItemLogStore
-    @ViewBuilder let bag: Bag
-    @State private var tab = Tab.bag
-
-    var body: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                ForEach(Tab.allCases) { item in
-                    Button { tab = item } label: {
-                        Text(item.rawValue).font(IronroadStyle.gameFont(size: 17))
-                            .foregroundStyle(tab == item ? IronroadStyle.figure : IronroadStyle.muted)
-                            .frame(maxWidth: .infinity, minHeight: 32)
-                            .background(tab == item ? IronroadStyle.phoneSelectedTile.opacity(0.55) : Color.black.opacity(0.2),
-                                        in: RoundedRectangle(cornerRadius: 4))
-                            .overlay { RoundedRectangle(cornerRadius: 4).stroke(IronroadStyle.phoneBronze.opacity(0.7), lineWidth: 1) }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(tab == item ? .isSelected : [])
-                    .accessibilityIdentifier("phone.inventory.tab.\(item.rawValue.lowercased())")
-                }
-            }
-            ZStack {
-                bag.opacity(tab == .bag ? 1 : 0).allowsHitTesting(tab == .bag).accessibilityHidden(tab != .bag)
-                if tab == .pets { PhonePetsScreen(store: pets) }
-                if tab == .log { PhoneItemLogScreen(store: itemLog) }
-            }
-        }
-    }
-}
-
 struct PhonePetsScreen: View {
     @ObservedObject var store: PhonePetStore
     @State private var detail: PetCollection.Card?

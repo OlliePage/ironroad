@@ -12,6 +12,7 @@ private final class FakeMindfulHealth: MindfulHealthReading {
     var changeHandler: (() async -> Void)?
     var authorizationRequests = 0
     var changeReads = 0
+    var requestedAnchors: [Data?] = []
     var queued: [PrayerCredit.Session] = []
 
     func requestReadAuthorization() async throws { authorizationRequests += 1 }
@@ -22,6 +23,7 @@ private final class FakeMindfulHealth: MindfulHealthReading {
         -> HealthKitMindfulChanges
     {
         changeReads += 1
+        requestedAnchors.append(anchorData)
         let delivered = queued
         queued = []
         return HealthKitMindfulChanges(
@@ -191,6 +193,175 @@ private struct Harness {
 @MainActor
 struct PrayerAwardStoreTests {
 
+    @Test("Different Health IDs cannot earn twice for the same time, including after restart")
+    func overlapsSurviveRestart() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        let end = harness.clock.now
+        let first = mindfulSession(endingAt: end, minutes: 10)
+        harness.health.queued = [first]
+        await harness.store.refresh()
+        let request = try APIJSONCoding.decode(DerivedAwardRequest.self,
+            from: try #require(harness.submissions.bodies.first))
+        #expect(request.awardID == "derived-" + first.id)
+        harness.store.suspend()
+        let restarted = PrayerAwardStore(settings: configuredSettings(),
+            persistence: PrayerAwardPersistence(rootOverride: harness.directory),
+            healthKit: harness.health, readSleepIntervals: { _ in [] },
+            submitAward: { _, _, _, body in try harness.submissions.submit(body) },
+            now: { harness.clock.now })
+        harness.health.queued = [mindfulSession(endingAt: end, minutes: 10)]
+        await restarted.start()
+        #expect(harness.submissions.bodies.count == 1)
+        harness.clock.advance(seconds: 300)
+        harness.health.queued = [mindfulSession(endingAt: harness.clock.now, minutes: 10)]
+        await restarted.refresh()
+        #expect(harness.submissions.bodies.count == 2)
+        let partial = try APIJSONCoding.decode(DerivedAwardRequest.self,
+            from: try #require(harness.submissions.bodies.last))
+        #expect(partial.xp == 5 * 136)
+        #expect(restarted.todayCreditedMinutes == 15)
+    }
+
+    @Test("An overlapping batch is ordered deterministically and sleep is excluded only once")
+    func overlappingBatchAndSleepUnion() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        let firstEnd = harness.clock.now
+        let first = mindfulSession(id: "11111111-1111-4111-8111-111111111111",
+            endingAt: firstEnd, minutes: 10)
+        harness.clock.advance(seconds: 300)
+        let second = mindfulSession(id: "22222222-2222-4222-8222-222222222222",
+            endingAt: harness.clock.now, minutes: 10)
+        harness.sleep.recoveryEnabled = true
+        harness.sleep.asleep = [DateInterval(start: firstEnd.addingTimeInterval(-120),
+            end: firstEnd.addingTimeInterval(120))]
+        harness.health.queued = [second, first, first]
+        await harness.store.refresh()
+        let requests = try harness.submissions.bodies.map {
+            try APIJSONCoding.decode(DerivedAwardRequest.self, from: $0)
+        }
+        #expect(requests.map(\.awardID) == ["derived-" + first.id, "derived-" + second.id])
+        #expect(requests.map(\.xp) == [8 * 136, 3 * 136])
+        #expect(harness.store.todayCreditedMinutes == 11)
+    }
+
+    @Test("Malformed sample identities fail closed and retries retain identical bytes")
+    func invalidIdentityAndRetry() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        harness.health.queued = [mindfulSession(id: "invalid", endingAt: harness.clock.now, minutes: 10)]
+        await harness.store.refresh()
+        #expect(harness.submissions.bodies.isEmpty)
+        let valid = mindfulSession(endingAt: harness.clock.now, minutes: 10)
+        harness.submissions.fail(with: .transport)
+        harness.health.queued = [valid]
+        await harness.store.refresh()
+        harness.store.suspend()
+        let restarted = PrayerAwardStore(settings: configuredSettings(),
+            persistence: PrayerAwardPersistence(rootOverride: harness.directory),
+            healthKit: harness.health, readSleepIntervals: { _ in [] },
+            submitAward: { _, _, _, body in try harness.submissions.submit(body) },
+            now: { harness.clock.now })
+        harness.submissions.fail(with: nil)
+        harness.health.queued = [valid]
+        await restarted.start()
+        #expect(harness.submissions.bodies.count == 2)
+        #expect(harness.submissions.bodies.first == harness.submissions.bodies.last)
+    }
+
+    @Test("Legacy documents preserve totals and recover overlap intervals without replacing award IDs")
+    func legacyIntervalsRecovered() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        let end = harness.clock.now
+        let original = mindfulSession(endingAt: end, minutes: 10)
+        let oldAwardID = "derived-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        var legacy = PrayerAwardLocalDocument(activationAt: end.addingTimeInterval(-3600))
+        legacy.enabled = true
+        legacy.creditedSessions = [original.id: oldAwardID]
+        legacy.dayMinutes = [PrayerCredit.dayKey(for: end, calendar: .current): 10]
+        legacy.anchorData = Data([99])
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(legacy)) as? [String: Any])
+        json.removeValue(forKey: "processedIntervals")
+        let decoded = try JSONDecoder().decode(PrayerAwardLocalDocument.self,
+            from: JSONSerialization.data(withJSONObject: json))
+        let persistence = PrayerAwardPersistence(rootOverride: harness.directory)
+        let settings = configuredSettings()
+        let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        try await persistence.save(decoded, scope: scope)
+        harness.health.queued = [mindfulSession(endingAt: end, minutes: 10), original]
+        await harness.store.start()
+        #expect(harness.health.requestedAnchors.count == 1)
+        #expect(harness.health.requestedAnchors[0] == nil)
+        #expect(harness.submissions.bodies.isEmpty)
+        #expect(harness.store.todayCreditedMinutes == 10)
+        guard case .loaded(let saved) = try await persistence.load(scope: scope) else {
+            Issue.record("Missing migrated document"); return
+        }
+        #expect(saved.creditedSessions[original.id] == oldAwardID)
+        harness.clock.advance(seconds: 300)
+        harness.health.queued = [mindfulSession(endingAt: harness.clock.now, minutes: 10)]
+        await harness.store.refresh()
+        let request = try APIJSONCoding.decode(DerivedAwardRequest.self,
+            from: try #require(harness.submissions.bodies.first))
+        #expect(request.xp == 5 * 136)
+    }
+
+    @Test("Missing legacy records hold old time while a later spanning session earns only new time")
+    func missingLegacyRecordClipsAtMigration() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        let end = harness.clock.now
+        var legacy = PrayerAwardLocalDocument(activationAt: end.addingTimeInterval(-3600))
+        legacy.enabled = true
+        legacy.creditedSessions = [UUID().uuidString.lowercased(): "derived-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"]
+        legacy.dayMinutes = [PrayerCredit.dayKey(for: end, calendar: .current): 10]
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(legacy)) as? [String: Any])
+        json.removeValue(forKey: "processedIntervals")
+        let decoded = try JSONDecoder().decode(PrayerAwardLocalDocument.self,
+            from: JSONSerialization.data(withJSONObject: json))
+        let settings = configuredSettings()
+        try await PrayerAwardPersistence(rootOverride: harness.directory).save(decoded,
+            scope: RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey))
+        harness.health.queued = [mindfulSession(endingAt: end, minutes: 10)]
+        await harness.store.start()
+        #expect(harness.submissions.bodies.isEmpty)
+        #expect(harness.store.lastError != nil)
+        harness.clock.advance(seconds: 300)
+        harness.health.queued = [mindfulSession(endingAt: harness.clock.now, minutes: 10)]
+        await harness.store.refresh()
+        let request = try APIJSONCoding.decode(DerivedAwardRequest.self,
+            from: try #require(harness.submissions.bodies.first))
+        #expect(request.xp == 5 * 136)
+    }
+
+    @Test("Inspection does not create missing state or quarantine an unreadable document")
+    func inspectionIsReadOnly() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        let persistence = PrayerAwardPersistence(rootOverride: harness.directory)
+        #expect(try await persistence.readForInspection(scope: "missing") == nil)
+        #expect(!FileManager.default.fileExists(atPath: harness.directory.path))
+        try await persistence.save(PrayerAwardLocalDocument(activationAt: harness.clock.now), scope: "test")
+        let files = try #require(FileManager.default.enumerator(at: harness.directory,
+            includingPropertiesForKeys: nil)?.allObjects as? [URL])
+        let file = try #require(files.first { $0.pathExtension == "json" })
+        let invalid = Data("invalid document".utf8)
+        try invalid.write(to: file)
+        do {
+            _ = try await persistence.readForInspection(scope: "test")
+            Issue.record("Invalid document inspection must fail")
+        } catch {}
+        #expect(try Data(contentsOf: file) == invalid)
+        let after = try #require(FileManager.default.enumerator(at: harness.directory,
+            includingPropertiesForKeys: nil)?.allObjects as? [URL])
+        #expect(after.count == files.count)
+    }
+
     @Test("A store that is off never reads Health")
     func disabledStoreNeverReadsHealth() async throws {
         let harness = Harness()
@@ -233,7 +404,7 @@ struct PrayerAwardStoreTests {
         defer { harness.tearDown() }
         await harness.enable()
 
-        harness.health.queued = [mindfulSession(id: "s1", endingAt: harness.clock.now, minutes: 60)]
+        harness.health.queued = [mindfulSession(id: "11111111-1111-4111-8111-111111111111", endingAt: harness.clock.now, minutes: 60)]
         await harness.store.refresh()
         let first = try APIJSONCoding.decode(
             DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.first)
@@ -241,7 +412,7 @@ struct PrayerAwardStoreTests {
         #expect(first.xp == 8_160)
 
         harness.clock.advance(seconds: 600)
-        harness.health.queued = [mindfulSession(id: "s2", endingAt: harness.clock.now, minutes: 10)]
+        harness.health.queued = [mindfulSession(id: "22222222-2222-4222-8222-222222222222", endingAt: harness.clock.now, minutes: 10)]
         await harness.store.refresh()
         #expect(harness.submissions.bodies.count == 2)
         let second = try APIJSONCoding.decode(
@@ -257,13 +428,13 @@ struct PrayerAwardStoreTests {
         await harness.enable()
 
         // Ninety minutes already logged today, at the ceiling (75 credited).
-        harness.health.queued = [mindfulSession(id: "s1", endingAt: harness.clock.now, minutes: 90)]
+        harness.health.queued = [mindfulSession(id: "11111111-1111-4111-8111-111111111111", endingAt: harness.clock.now, minutes: 90)]
         await harness.store.refresh()
         #expect(harness.submissions.bodies.count == 1)
         #expect(abs(harness.store.todayCreditedMinutes - 75) < 0.001)
 
         harness.clock.advance(seconds: 600)
-        harness.health.queued = [mindfulSession(id: "s2", endingAt: harness.clock.now, minutes: 20)]
+        harness.health.queued = [mindfulSession(id: "22222222-2222-4222-8222-222222222222", endingAt: harness.clock.now, minutes: 20)]
         await harness.store.refresh()
 
         // No new award, no new outbox submission.
@@ -272,7 +443,7 @@ struct PrayerAwardStoreTests {
 
         // Recorded as credited: redelivering the same session id changes
         // nothing further.
-        harness.health.queued = [mindfulSession(id: "s2", endingAt: harness.clock.now, minutes: 20)]
+        harness.health.queued = [mindfulSession(id: "22222222-2222-4222-8222-222222222222", endingAt: harness.clock.now, minutes: 20)]
         await harness.store.refresh()
         #expect(harness.submissions.bodies.count == 1)
         #expect(abs(harness.store.todayCreditedMinutes - 75) < 0.001)
@@ -289,7 +460,7 @@ struct PrayerAwardStoreTests {
         harness.sleep.recoveryEnabled = true
         // The last 8 of the session's 20 minutes were asleep.
         harness.sleep.asleep = [DateInterval(start: end.addingTimeInterval(-8 * 60), end: end)]
-        harness.health.queued = [PrayerCredit.Session(id: "s1", start: start, end: end)]
+        harness.health.queued = [PrayerCredit.Session(id: "11111111-1111-4111-8111-111111111111", start: start, end: end)]
         await harness.store.refresh()
 
         #expect(harness.sleep.reads == 1)
@@ -313,7 +484,7 @@ struct PrayerAwardStoreTests {
         harness.sleep.recoveryEnabled = false
         // Sleep data exists, but recovery is off: the script reports none.
         harness.sleep.asleep = [DateInterval(start: end.addingTimeInterval(-8 * 60), end: end)]
-        harness.health.queued = [PrayerCredit.Session(id: "s1", start: start, end: end)]
+        harness.health.queued = [PrayerCredit.Session(id: "11111111-1111-4111-8111-111111111111", start: start, end: end)]
         await harness.store.refresh()
 
         let request = try APIJSONCoding.decode(
@@ -333,7 +504,7 @@ struct PrayerAwardStoreTests {
         // Ends a minute before activationAt (Assumption A6: enabling never
         // pays out history), so it is never credited.
         harness.health.queued = [
-            mindfulSession(id: "s1", endingAt: harness.clock.now.addingTimeInterval(-60), minutes: 10)
+            mindfulSession(id: "11111111-1111-4111-8111-111111111111", endingAt: harness.clock.now.addingTimeInterval(-60), minutes: 10)
         ]
         await harness.store.refresh()
         #expect(harness.submissions.bodies.isEmpty)
@@ -346,7 +517,7 @@ struct PrayerAwardStoreTests {
         defer { harness.tearDown() }
         await harness.enable()
         let end = harness.clock.now
-        let session = mindfulSession(id: "s1", endingAt: end, minutes: 10)
+        let session = mindfulSession(id: "11111111-1111-4111-8111-111111111111", endingAt: end, minutes: 10)
         harness.health.queued = [session]
         await harness.store.refresh()
         #expect(harness.submissions.bodies.count == 1)
@@ -363,7 +534,7 @@ struct PrayerAwardStoreTests {
         let harness = Harness()
         defer { harness.tearDown() }
         await harness.enable()
-        harness.health.queued = [mindfulSession(id: "s1", endingAt: harness.clock.now, minutes: 50)]
+        harness.health.queued = [mindfulSession(id: "11111111-1111-4111-8111-111111111111", endingAt: harness.clock.now, minutes: 50)]
         await harness.store.refresh()
         #expect(abs(harness.store.todayCreditedMinutes - 50) < 0.001)
 
@@ -375,8 +546,8 @@ struct PrayerAwardStoreTests {
         // of the same document) survives.
         #expect(abs(harness.store.todayCreditedMinutes - 50) < 0.001)
 
-        harness.clock.advance(seconds: 60)
-        harness.health.queued = [mindfulSession(id: "s2", endingAt: harness.clock.now, minutes: 20)]
+        harness.clock.advance(seconds: 1200)
+        harness.health.queued = [mindfulSession(id: "22222222-2222-4222-8222-222222222222", endingAt: harness.clock.now, minutes: 20)]
         await harness.store.refresh()
         // 50 before, 20 more crosses 60 at minute 10 of this session: the
         // first 10 minutes pay full rate, the next 10 at half.

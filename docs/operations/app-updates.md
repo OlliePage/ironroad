@@ -53,7 +53,8 @@ working directory. Include it on each command, or first run `cd ~/Developer/iron
 
 The updater manages its build checkout internally; no shortcut or extra working
 directory is needed. Keep helpers inside the project: `~/Developer` holds project
-roots only. Agent worktrees belong under `.claude/worktrees/`.
+roots only. Agent worktrees belong under
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/`.
 
 ## What reaches the devices
 
@@ -70,7 +71,7 @@ phone package once, including its embedded Watch app.
 The preliminary installed-version query only avoids redundant installs: if the
 connection interrupts that query, the updater still attempts the audited build.
 After installation, a matching independent version read is required whenever
-the device can list its apps. One interrupted verification read is retried once;
+the device can list its apps. One interrupted or empty verification read is retried once;
 installation itself is not retried.
 
 From 22 September 2026 the iPhone (iOS 26.6.2 with Xcode's CoreDevice 518.33 on
@@ -87,9 +88,16 @@ notice. If the device lists apps but not Ironroad, or the record names anything
 else, the device is reported as not verified. A different listed version is
 still reported as "Installed version did not match the built product."
 
-Before a direct install the updater checks whether the device is locked. If it
+The iPhone and Watch can stay locked throughout the build. The initial paired-device
+listing selects the intended devices and their hardware UDIDs without asking for
+an unlock; builds use generic iOS/watchOS destinations. No lock-state or installed-app
+query occurs until the products and provisioning have been audited.
+
+Before a direct install the updater checks whether that device is locked. If it
 is, the updater asks for it to be unlocked, waits up to 2 minutes, and then
-installs anyway. `make update-check` reports "installed version unknown" when
+installs anyway. Keep that device unlocked for its installation; the phone does not
+need to stay awake for the remaining Watch update. Apple still controls whether a
+locked device accepts installation; there is no lock bypass. `make update-check` reports "installed version unknown" when
 the device lists no apps, rather than "update available".
 It queries each physical device afterwards to confirm the installed build, then
 sends that device an ordinary push: “Ironroad updated — Version … is installed
@@ -97,7 +105,9 @@ on your iPhone/Apple Watch.” It never launches or activates either app. Tappin
 the notification opens the app normally; dismissing it needs no app interaction.
 These notices do not enter the workout inbox or award XP.
 
-Installation and acknowledgement are reported separately. An APNs failure keeps
+Installation and acknowledgement are reported separately. A notification failure
+is labelled "Notification failed" and saved as `noticeError` in the device receipt;
+the verified installation stays successful. An APNs failure keeps
 the successful install and a pending notice for retry. Accepted notices are saved
 in a local ledger, so repeating the same update does not send them again. A stable
 APNs collapse identifier also covers retries after a lost response; Apple controls
@@ -159,6 +169,17 @@ direct install itself. If the Watch is already on the target build
 when the run starts, or only the Watch is selected, it skips this wait as
 before. The receipt records which route actually installed the Watch app:
 `"route": "delivered by iPhone"` or `"route": "direct install"`.
+
+During the wait, each check reports the installed version or says that verification
+is unavailable. A failed developer connection cannot establish whether the iPhone
+has delivered the app. The fallback therefore says "delivery not confirmed".
+Repeated polling failures keep their command output in the run log, while the
+terminal shows a short warning and the last confirmed version. The receipt and
+status summary retain that observation separately from the verified install result.
+Each query has a 75-second process timeout; a query and the polling interval can
+finish after the five-minute polling window. A second window is announced if the
+direct install fails. If the Watch remains unverified, the summary includes Xcode
+connection checks and preserves the iPhone result.
 
 Pass `--watch-delivery-wait 0` to restore the old direct-only behaviour, for
 example `python3 scripts/update_apps.py --watch-delivery-wait 0`. `make
@@ -263,3 +284,8 @@ once before update acknowledgements can use an existing registration.
 Apple references: [command-line tools](https://developer.apple.com/documentation/xcode/xcode-command-line-tool-reference),
 [running on physical devices](https://developer.apple.com/documentation/Xcode/running-your-app-on-simulated-or-physical-devices),
 and [bundle build numbers](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion).
+
+## Internal TestFlight preparation
+
+The separate [TestFlight preparation command](testflight.md) archives and audits
+an owner-only distribution package without uploading or contacting devices.

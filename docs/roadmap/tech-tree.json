@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-28",
+    "asOf": "2026-10-02",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3872,10 +3872,16 @@
         "go-friends",
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
-        "ui-log-back"
+        "ui-log-back",
+        "sh-log-tab-blur",
+        "sh-widget-avatar-persistence",
+        "sh-ephemeral-visitors",
+        "sh-inventory-log-placement",
+        "pl-content-storage",
+        "pr-mindful-dedup"
       ],
       "evidence": [],
-      "updated": "2026-09-28"
+      "updated": "2026-09-30"
     },
     {
       "id": "qa-roadmap-pages",
@@ -5421,7 +5427,7 @@
       "evidence": [
         "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift"
       ],
-      "updated": "2026-09-28",
+      "updated": "2026-10-02",
       "branch": "claude/diary-celebration",
       "session": "claude/diary-celebration — merge master and final checks"
     },
@@ -6780,6 +6786,24 @@
       "updated": "2026-09-24"
     },
     {
+      "id": "pr-mindful-dedup",
+      "area": "progression",
+      "title": "Mindful XP overlap protection and receipts",
+      "status": "merged",
+      "size": "M",
+      "summary": "Count overlapping mindful time once and inspect device-local Health session provenance from Prayer XP history.",
+      "depends": [
+        "pr-flex-prayer"
+      ],
+      "evidence": [
+        "docs/qa/2026-09-30-mindful-award-inspection.md",
+        "docs/qa/2026-10-01-mindful-native-verification.md",
+        "https://github.com/OlliePage/ironroad/pull/260",
+        "teardown 2026-10-01: kept resources — Retain physical-device result bundles, failure diagnostics and reproducibility helpers through 15 October review; passing summaries and screenshots for 90 days. Root task owns cleanup after active-user checks; preserve this clean review worktree pending receipt merge."
+      ],
+      "updated": "2026-10-01"
+    },
+    {
       "id": "in-activity-identity",
       "area": "ingest",
       "title": "One award per real activity across Hevy and Health",
@@ -7582,7 +7606,7 @@
       "id": "it-examine-hospitality",
       "area": "items",
       "title": "Everyday item Examine writing pilot",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Five existing obtainable inventory items gain authored descriptions; unknown and unauthored IDs keep the current fallback.",
       "depends": [
@@ -7590,10 +7614,12 @@
       ],
       "evidence": [
         "Apps/iOS/PhoneBagItemDetail.swift",
-        "Sources/IronroadCore/ItemExamine.swift"
+        "Sources/IronroadCore/ItemExamine.swift",
+        "docs/operations/2026-09-30-examine-native-qualification.md",
+        "https://github.com/OlliePage/ironroad/pull/235",
+        "teardown 2026-09-30: kept resources — Preserve original other-owner worktree and native qualification evidence. Retain current 159 MiB harness output for active-user review by 14 October and small logs for 90 days; clean managed checkout remains reusable."
       ],
-      "updated": "2026-09-28",
-      "branch": "Codex/examine-hospitality"
+      "updated": "2026-09-30"
     },
     {
       "id": "it-strength-achievements",
@@ -7854,7 +7880,7 @@
       "id": "sh-pause-curtains",
       "area": "shell",
       "title": "Velvet pause curtains",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
       "depends": [
@@ -7870,8 +7896,7 @@
         "tools/art/tests/test_curtain_fold_math.py"
       ],
       "updated": "2026-09-28",
-      "branch": "Codex/pause-curtains",
-      "session": "Codex/pause-curtains — Wait for the world to be fully visible before playing a Settings pause curtain"
+      "branch": "Codex/pause-curtains"
     },
     {
       "id": "sh-lift-row-tap",
@@ -8334,7 +8359,7 @@
       "id": "ui-log-back",
       "area": "shell",
       "title": "Back returns from a lift record to its parent log",
-      "status": "branch",
+      "status": "blocked",
       "size": "S",
       "summary": "Fix stacked sibling lift navigation in the phone Log and cover parent Back behaviour.",
       "depends": [
@@ -8344,7 +8369,24 @@
         "docs/qa/2026-09-28-log-back.md"
       ],
       "updated": "2026-09-28",
-      "branch": "Codex/ui-log-back"
+      "blocker": "Codex/ui-log-back PR 252: Back regression passes; integrated diary-suite retry needed after accessibility-query timeout"
+    },
+    {
+      "id": "sh-inventory-log-placement",
+      "area": "shell",
+      "title": "Inventory and collection log placement",
+      "status": "merged",
+      "size": "S",
+      "summary": "Inventory opens directly to its grid; item and pet discoveries live in Collections under the main Log, retaining pet selection.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-inventory-log-placement.md",
+        "https://github.com/OlliePage/ironroad/pull/256",
+        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
+      ],
+      "updated": "2026-09-30"
     },
     {
       "id": "pl-ssd-1tb-paths",
@@ -8362,6 +8404,254 @@
       "updated": "2026-09-28",
       "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
       "branch": "claude/ssd-1tb-paths"
+    },
+    {
+      "id": "sh-log-tab-blur",
+      "area": "shell",
+      "title": "Readable Adventure Log tabs",
+      "status": "merged",
+      "size": "S",
+      "summary": "Hide the redundant native navigation bar on the Adventure Log root so its scroll-edge blur cannot cover the Workouts and Lifts controls.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-log-tab-blur.md",
+        "docs/operations/2026-09-30-log-tab-blur.md#merge-qualification",
+        "https://github.com/OlliePage/ironroad/pull/255",
+        "native 2026-09-30: 14 iOS27 presentation tests, 3 iOS26.5 regressions and reviewed full-shell UI test passed; physical blur/refresh acceptance pending",
+        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
+      ],
+      "updated": "2026-09-30"
+    },
+    {
+      "id": "sh-widget-avatar-persistence",
+      "area": "shell",
+      "title": "Persistent widget appearance",
+      "status": "merged",
+      "size": "S",
+      "summary": "Keep the last validated character portrait visible while the app is closed, preserving account revocation and snapshot validation.",
+      "depends": [
+        "sh-widget"
+      ],
+      "evidence": [
+        "device 2026-09-30: owner-authorised signed candidate installed on iPhone 17 Pro; Home Screen ageing observation pending",
+        "docs/operations/2026-09-30-widget-avatar-persistence.md",
+        "docs/operations/2026-09-30-widget-avatar-persistence.md#owner-confirmed-physical-hour-boundary--30-september",
+        "https://github.com/OlliePage/ironroad/pull/254",
+        "native 2026-09-30: 11 widget tests passed on iOS 27; signed device build and deep signature verification passed; physical Home Screen acceptance pending",
+        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
+      ],
+      "updated": "2026-09-30"
+    },
+    {
+      "id": "sh-ephemeral-visitors",
+      "area": "shell",
+      "title": "Show visitors only during an encounter",
+      "status": "merged",
+      "size": "S",
+      "summary": "Challenges defaults to achievements; temporary Visitor tab preserves active visits and unfinished rewards.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-ephemeral-visitors.md",
+        "https://github.com/OlliePage/ironroad/pull/257",
+        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
+      ],
+      "updated": "2026-09-30"
+    },
+    {
+      "id": "pl-content-storage",
+      "area": "platform",
+      "title": "Verify content-tool scratch storage",
+      "status": "merged",
+      "size": "S",
+      "summary": "Verify the approved SSD identity and refuse automatic internal build fallback.",
+      "depends": [
+        "pl-content-pipeline"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-content-ssd-qualification.md",
+        "https://github.com/OlliePage/ironroad/pull/190",
+        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
+      ],
+      "updated": "2026-09-30"
+    },
+    {
+      "id": "pl-device-updater-push-recovery",
+      "area": "platform",
+      "title": "Reliable update verification and restored update notices",
+      "status": "merged",
+      "size": "S",
+      "summary": "Retry empty version reads, distinguish notification failures, and recover confirmed device push setup.",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-updater-verification-repair.md",
+        "docs/operations/2026-09-30-updater-verification-repair.md#physical-update-notice-confirmation",
+        "https://github.com/OlliePage/ironroad/pull/258",
+        "teardown 2026-09-30: kept resources — Retain updater configuration and other-owner source worktrees; preserve this run review logs for 90 days. Clean managed review checkout is available for reuse; no secrets or active-owner resources are removed."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only updater verification and local push configuration repair; no game feature or server deployment."
+    },
+    {
+      "id": "pl-watch-update-diagnostics",
+      "area": "platform",
+      "title": "Clear Watch update progress and connection diagnostics",
+      "status": "branch",
+      "size": "S",
+      "summary": "Distinguish unavailable Watch version reads from confirmed old builds and make retries actionable.",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-watch-update-diagnostics.md"
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only updater diagnostics; no gameplay or server release change.",
+      "branch": "Codex/watch-update-diagnostics"
+    },
+    {
+      "id": "pl-updater-late-unlock",
+      "area": "platform",
+      "title": "Keep devices locked while app updates build",
+      "status": "merged",
+      "size": "S",
+      "summary": "Clarify the build and install unlock window and prevent device-dependent builds.",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-updater-unlock-window.md",
+        "https://github.com/OlliePage/ironroad/pull/261",
+        "scripts/tests/test_update_apps.py",
+        "teardown 2026-09-30: kept resources — Codex retains the review worktree and small external test logs for owner physical-device follow-up; preserve the durable receipt through 2026-12-29. No build cache or device installation was created."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only updater guidance, not a distributed game capability."
+    },
+    {
+      "id": "pl-testflight-prepare",
+      "area": "platform",
+      "title": "Prepare internal TestFlight app builds",
+      "status": "merged",
+      "size": "S",
+      "summary": "Separate clean Release archive/export and six-bundle verification from explicit owner distribution.",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-30-testflight-preparation-evidence.md",
+        "https://github.com/OlliePage/ironroad/pull/262",
+        "teardown 2026-09-30: kept resources — Owner-authorised first native TestFlight archive/export is in progress; retain worktree, archive and receipts for upload and physical acceptance, with small evidence retained at least 90 days."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Owner-only distribution preparation tooling; Apple upload and device qualification remain separate."
+    },
+    {
+      "id": "pl-testflight-validation",
+      "area": "platform",
+      "title": "Pass initial TestFlight upload validation",
+      "status": "merged",
+      "size": "S",
+      "summary": "Supply accurate read-only Health purpose metadata and a valid directly-suffixed widget bundle ID.",
+      "depends": [
+        "pl-testflight-prepare"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-09-30: kept resources — Retain source worktree and small validation receipts for corrected build3554 and physical widget migration follow-up; receipt retention90days."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Distribution validation correction; Apple processing and physical migration qualification follow separately."
+    },
+    {
+      "id": "pl-testflight-upload",
+      "area": "platform",
+      "title": "Upload owner TestFlight builds from CLI",
+      "status": "merged",
+      "size": "M",
+      "summary": "API-key upload, exact build processing checks, automatic build numbers and internal group verification.",
+      "depends": [
+        "pl-testflight-validation"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-09-30: kept resources — Preserve source worktree and validation receipts for API-key signing/upload live qualification; small receipts retained90days, no new native output this change."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Distribution tooling; live API-key signing/upload and physical-device qualification are recorded separately."
+    },
+    {
+      "id": "pl-testflight-group-read",
+      "area": "platform",
+      "title": "Verify TestFlight group availability through supported API",
+      "status": "merged",
+      "size": "S",
+      "summary": "Use reverse group-build list to verify uploaded build membership.",
+      "depends": [
+        "pl-testflight-upload"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-09-30: kept resources — Retain uploader worktree for queued3555 live qualification; preserve small regression and readonly API evidence90days."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Read-only distribution status verification; no product gameplay change."
+    },
+    {
+      "id": "pl-testflight-export-resume",
+      "area": "platform",
+      "title": "Resume TestFlight export from verified archive",
+      "status": "merged",
+      "size": "S",
+      "summary": "Keep source and audited archive checkpoint across signing failures.",
+      "depends": [
+        "pl-testflight-group-read"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-09-30: kept resources — Retain CLI source worktree and small validation receipts for queued native signing qualification after owner certificate approval; no new native outputs."
+      ],
+      "updated": "2026-09-30",
+      "releaseExemption": "Distribution retry tooling; native signing and upload remain separate live evidence."
+    },
+    {
+      "id": "pl-testflight-upload-history",
+      "area": "platform",
+      "title": "Verify archives after Xcode upload bookkeeping",
+      "status": "merged",
+      "size": "S",
+      "summary": "Keep strict payload proof while accepting only Xcode distribution history metadata.",
+      "depends": [
+        "pl-testflight-export-resume"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-10-01: kept resources — Retain uploader worktree and build3555 archive/source/proofs for 90-day receipt and physical TestFlight follow-up."
+      ],
+      "updated": "2026-10-01",
+      "releaseExemption": "Post-upload bookkeeping verification; no new app payload or upload."
+    },
+    {
+      "id": "pl-testflight-release-guide",
+      "area": "platform",
+      "title": "CLI TestFlight release guide",
+      "status": "merged",
+      "size": "S",
+      "summary": "Document verified CLI release, recovery and macOS-managed storage boundaries.",
+      "depends": [
+        "pl-testflight-upload-history"
+      ],
+      "evidence": [
+        "docs/operations/testflight.md",
+        "teardown 2026-10-01: kept resources — Retain documented CLI entrypoint and build3555 recovery artefacts pending physical acceptance and 90-day receipt retention."
+      ],
+      "updated": "2026-10-01",
+      "releaseExemption": "Documentation of the verified release workflow; no app payload change."
     }
   ],
   "branches": [

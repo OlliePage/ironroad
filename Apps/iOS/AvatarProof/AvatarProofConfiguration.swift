@@ -63,9 +63,13 @@ struct AvatarProofConfiguration: Equatable {
 enum DeveloperLaunchMode {
     static func isIsolated(_ arguments: [String]) -> Bool {
         arguments.contains("--ironroad-ui-smoke") || arguments.contains("--ironroad-avatar-proof")
+            || arguments.contains("--ironroad-mindful-detail-proof")
+            || arguments.contains("--ironroad-visitor-qualification")
             || arguments.contains(RoadwardenProofConfiguration.launchArgument)
             || arguments.contains(EquipmentArtProof.launchArgument)
             || arguments.contains(EquipmentDiscoveryProof.launchArgument)
+            || arguments.contains(PhonePauseCurtainProof.launchArgument)
+            || arguments.contains(PhonePauseCurtainShellProof.launchArgument)
     }
     static var isIsolated: Bool { isIsolated(ProcessInfo.processInfo.arguments) }
 }

@@ -72,3 +72,25 @@ public enum RandomEventPresentationCopy {
         "Roadwarden's Boots", "Lesser lamp", "Standard lamp", "Greater lamp", "Radiant lamp",
         "Endurance", "No visit time limit", "Less than a day remaining", "Challenge in progress"]
 }
+
+/// An encounter is a temporary destination. A new visit never takes over an
+/// achievements page; only an explicit selection or accepted challenge opens it.
+public struct ChallengesPresentation: Equatable, Sendable {
+    public enum Section: Hashable, Sendable { case achievements, visitor }
+    public private(set) var visitorID: Int64?
+    public private(set) var selectedSection: Section = .achievements
+
+    public init() {}
+    public var hasVisitor: Bool { visitorID != nil }
+    public var showsVisitor: Bool { hasVisitor && selectedSection == .visitor }
+
+    public mutating func updateVisitor(_ id: Int64?) {
+        guard visitorID != id else { return }
+        visitorID = id
+        selectedSection = .achievements
+    }
+
+    public mutating func select(_ section: Section) {
+        selectedSection = section == .visitor && !hasVisitor ? .achievements : section
+    }
+}
