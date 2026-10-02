@@ -14,7 +14,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from update_apps import UpdateError, atomic_json
+import update_push
+from update_apps import UpdateError, atomic_json, now, state_directory
 
 API = 'https://api.appstoreconnect.apple.com/v1'
 
@@ -403,6 +404,35 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
         raise
 
 
+def announce_available(state, directory, *, send=update_push.send):
+    """Tell each mapped iPhone the build is ready, once per build, using the same
+    ledger and stable APNs identity as direct-install notices."""
+    import hashlib
+    import uuid
+    phones = [device for device, target in update_push.configuration(directory)['devices'].items()
+              if target.get('platform') == 'iOS']
+    if not phones:
+        raise update_push.PushError('No iPhone is mapped in push-config.json, so nobody was told the build is ready.')
+    path = directory / 'update-notices.json'
+    messages = []
+    for device in phones:
+        ledger = json.loads(path.read_text()) if path.exists() else {}
+        identity = json.dumps(['testflight-available', device, state['revision'], state['version'], str(state['buildNumber'])])
+        key = hashlib.sha256(identity.encode()).hexdigest()
+        if ledger.get(key, {}).get('state') == 'accepted':
+            messages.append(f"iPhone already told that build {state['buildNumber']} is ready")
+            continue
+        notification_id = str(uuid.uuid5(uuid.NAMESPACE_URL, 'ironroad-app-update:' + key))
+        ledger[key] = {'state': 'pending', 'apnsID': notification_id}
+        atomic_json(path, ledger)
+        send(directory, 'iOS', device, state['version'], str(state['buildNumber']), state['revision'],
+             notification_id, kind='available')
+        ledger[key] = {'state': 'accepted', 'apnsID': notification_id, 'acceptedAt': now()}
+        atomic_json(path, ledger)
+        messages.append(f"iPhone told that build {state['buildNumber']} is ready (accepted by Apple)")
+    return messages
+
+
 def main(tf, resume=None, *, timeout=1800):
     import fcntl
     import signal
@@ -445,6 +475,15 @@ def main(tf, resume=None, *, timeout=1800):
                 with redirect_stdout(tf.RunOutput(sys.stdout, log)), redirect_stderr(tf.RunOutput(sys.stderr, log)):
                     result = upload_run(run, tf, Connect(auth.token), auth, resume=bool(resume), timeout=timeout)
             print('Available to the existing internal testing group; Apple build:', result['appleBuildID'])
+            # The release has succeeded; a failed notice is reported and recorded, never fatal.
+            try:
+                result['notice'] = announce_available(result, state_directory(tf.ROOT))
+                result.pop('noticeError', None)
+                for message in result['notice']: print(message)
+            except (UpdateError, update_push.PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+                result['noticeError'] = str(error)
+                print('Notification failed:', error, file=sys.stderr)
+            atomic_json(run / 'upload-state.json', result)
             return 0
         finally:
             stop.set()

@@ -109,7 +109,12 @@ It queries each physical device afterwards to confirm the installed build, then
 sends that device an ordinary push: “Ironroad updated — Version … is installed
 on your iPhone/Apple Watch.” It never launches or activates either app. Tapping
 the notification opens the app normally; dismissing it needs no app interaction.
-These notices do not enter the workout inbox or award XP.
+These notices do not enter the workout inbox or award XP. The sender uses the
+APNs environment the device's installation is currently registered with, so a
+device that last ran a TestFlight build (production) is reached until the newly
+installed Xcode build re-registers as sandbox; a push sent in between may be
+rejected and is then reported as "Notification failed". The TestFlight route
+sends its own "ready to install" notice; see [TestFlight releases](testflight.md).
 
 Installation and acknowledgement are reported separately. A notification failure
 is labelled "Notification failed" and saved as `noticeError` in the device receipt;

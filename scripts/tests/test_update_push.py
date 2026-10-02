@@ -47,15 +47,29 @@ class RegistrationLookupTests(unittest.TestCase):
     def test_returns_only_confirmed_owner_platform_and_installation(self):
         result = self.run_reader("ios", "phone-id")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), b"selected".hex())
+        self.assertEqual(result.stdout.strip(), "sandbox " + b"selected".hex())
+
+    def test_testflight_installation_returns_its_production_environment(self):
+        # A TestFlight build re-registers the same Keychain installation as production.
+        result = self.run_reader("ios", "prod")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.strip(), "production " + b"prod".hex())
 
     def test_setup_listing_contains_no_tokens_or_ineligible_rows(self):
         result = self.run_reader()
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(set(result.stdout.splitlines()), {"ios phone-id", "watchos watch-id"})
+        self.assertEqual(set(result.stdout.splitlines()),
+                         {"ios phone-id sandbox", "watchos watch-id sandbox", "ios prod production"})
 
-    def test_missing_disabled_production_wrong_topic_or_wrong_platform_never_returns_token(self):
-        for platform, installation in (("ios", "missing"), ("ios", "disabled"), ("ios", "prod"),
+    def test_unknown_environment_never_returns_token(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE device_push_registration SET environment='staging' WHERE installation_id='phone-id'")
+        result = self.run_reader("ios", "phone-id")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+
+    def test_missing_disabled_wrong_topic_or_wrong_platform_never_returns_token(self):
+        for platform, installation in (("ios", "missing"), ("ios", "disabled"),
                                        ("ios", "wrong-topic"), ("watchos", "phone-id"), ("ios", "' OR 1=1--")):
             with self.subTest(platform=platform, installation=installation):
                 result = self.run_reader(platform, installation)
@@ -85,6 +99,69 @@ class PrivateTransportTests(unittest.TestCase):
             with self.assertRaisesRegex(update_push.PushError, "no confirmed"):
                 update_push.send(Path("/unused"), "iOS", "unknown-phone", "0.1.0", "100", "a" * 40, "notice-id")
         lookup.assert_not_called()
+
+
+class HelperBuildTests(unittest.TestCase):
+    def test_helper_builds_over_stdin_without_sharing_host_folders_with_docker(self):
+        # Colima on the M5 Mac shares only the SSD, so bind mounts of .git paths do not exist.
+        calls = []
+        def transport(arguments, *, data=None, timeout=90):
+            calls.append((arguments, data))
+            return b"\x7fELF-helper"
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(update_push, "private_command", side_effect=transport), \
+                patch.object(update_push.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)):
+            remote = update_push.reader(Path(directory), {"flyApp": "app", "machine": "m"})
+            built = list((Path(directory) / "push-tools").glob("push-target-*"))
+            self.assertEqual([path.read_bytes() for path in built], [b"\x7fELF-helper"])
+            self.assertTrue(built[0].stat().st_mode & 0o100)
+        arguments, data = calls[0]
+        self.assertNotIn("--mount", arguments)
+        self.assertIn(b"device_push_registration", data)
+        self.assertTrue(remote.startswith("/tmp/ironroad-push-target-"))
+
+    def test_non_executable_build_output_is_not_cached(self):
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(update_push, "private_command", return_value=b"clang: error"):
+            with self.assertRaisesRegex(update_push.PushError, "Linux executable"):
+                update_push.reader(Path(directory), {"flyApp": "app", "machine": "m"})
+            self.assertEqual(list((Path(directory) / "push-tools").iterdir()), [])
+
+
+class SendTests(unittest.TestCase):
+    CONFIG = {"keyPath": "/k.p8", "keyID": "KEY1234567", "teamID": "TEAM123456",
+              "devices": {"phone-udid": {"platform": "iOS", "installationID": "phone-id"}}}
+
+    def sent_payload(self, registration, **options):
+        sent = []
+        def transport(arguments, *, data=None, timeout=90):
+            sent.append(json.loads(data))
+            return json.dumps({"accepted": True, "apnsID": "notice-id"}).encode()
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(update_push, "configuration", return_value=self.CONFIG), \
+                patch.object(update_push, "lookup", return_value=registration), \
+                patch.object(update_push, "private_command", side_effect=transport):
+            (Path(directory) / "push-tools").mkdir()
+            with patch.object(Path, "exists", return_value=True):
+                update_push.send(Path(directory), "iOS", "phone-udid", "0.1.0", "3558", "a" * 40, "notice-id", **options)
+        return sent[0]
+
+    def test_production_registration_is_sent_through_production_apns(self):
+        payload = self.sent_payload("production " + "ab" * 32, kind="available")
+        self.assertEqual(payload["environment"], "production")
+        self.assertEqual(payload["kind"], "available")
+        self.assertEqual(payload["token"], "ab" * 32)
+
+    def test_direct_install_notice_keeps_sandbox_and_installed_wording(self):
+        payload = self.sent_payload("sandbox " + "cd" * 32)
+        self.assertEqual(payload["environment"], "sandbox")
+        self.assertEqual(payload["kind"], "installed")
+
+    def test_unrecognised_lookup_output_sends_nothing(self):
+        for registration in ("ab" * 32, "staging " + "ab" * 32, "production not-hex"):
+            with self.subTest(registration=registration):
+                with self.assertRaisesRegex(update_push.PushError, "valid push"):
+                    self.sent_payload(registration)
 
 
 if __name__ == "__main__":
