@@ -8756,7 +8756,7 @@
       "id": "pl-testflight-ready-notice",
       "area": "platform",
       "title": "Phone notice when a TestFlight build is ready",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "make update sends Ollie's iPhone an Ironroad push when Apple makes the new TestFlight build available; update notices follow the device's current push environment",
       "depends": [
@@ -8765,10 +8765,10 @@
       "evidence": [
         "docs/operations/testflight.md",
         "scripts/tests/test_testflight_upload.py",
-        "scripts/tests/test_update_push.py"
+        "scripts/tests/test_update_push.py",
+        "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-02",
-      "branch": "claude/testflight-ready-push"
+      "updated": "2026-10-02"
     }
   ],
   "branches": [
