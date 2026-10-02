@@ -8814,7 +8814,7 @@
       "id": "pl-release-tests-stdin",
       "area": "platform",
       "title": "Release tests ignore the terminal's input",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "make update failed twice on 2 Oct with nine errors when run from a Terminal tab: the fake Swift in the migration rehearsal tests waited on the terminal's input. Tests and the release gate now run with input closed.",
       "depends": [
@@ -8822,12 +8822,13 @@
         "pl-rehearsal-speed"
       ],
       "evidence": [
+        "master 688568c (PR #278)",
         "scripts/tests/test_rehearse_sqlite_migrations.py",
         "scripts/tests/test_testflight_upload.py",
-        "scripts/tests/test_update_apps.py"
+        "scripts/tests/test_update_apps.py",
+        "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-02",
-      "branch": "claude/release-tests-stdin"
+      "updated": "2026-10-02"
     }
   ],
   "branches": [
