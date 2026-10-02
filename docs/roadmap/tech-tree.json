@@ -3879,7 +3879,8 @@
         "sh-inventory-log-placement",
         "pl-content-storage",
         "pr-mindful-dedup",
-        "sh-update-testflight"
+        "sh-update-testflight",
+        "qa-watch-scheme-generated"
       ],
       "evidence": [],
       "updated": "2026-10-01"
@@ -7367,6 +7368,23 @@
         "teardown 2026-09-28: freed 3.2 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "qa-watch-scheme-generated",
+      "area": "quality",
+      "title": "Generated Watch scheme on master",
+      "status": "branch",
+      "size": "S",
+      "summary": "PR 242 committed an Xcode-resaved IronroadWatch scheme, so regenerate-project.sh --check failed and every TestFlight release stopped before building. Restores the generator's scheme.",
+      "depends": [
+        "nt-diary-celebration"
+      ],
+      "evidence": [
+        "Ironroad.xcodeproj/xcshareddata/xcschemes/IronroadWatch.xcscheme",
+        "scripts/regenerate-project.sh"
+      ],
+      "updated": "2026-10-02",
+      "branch": "claude/fix-watch-scheme"
     },
     {
       "id": "sh-watch-skill-grid-align",
