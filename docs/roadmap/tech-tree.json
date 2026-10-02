@@ -8776,7 +8776,7 @@
       "id": "nt-diary-chest-tidy",
       "area": "outcomes",
       "title": "Diary chest screen tidy-ups",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Copy policy, haptics after dismissal, and timeline pause on the diary reward chest screen.",
       "depends": [
@@ -8785,16 +8785,16 @@
       "evidence": [
         "Apps/iOS/PhoneDiaryRewardChestScreen.swift",
         "Sources/IronroadCore/Diaries/DiaryCopy.swift",
-        "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift"
+        "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift",
+        "https://github.com/OlliePage/ironroad/pull/276"
       ],
-      "updated": "2026-10-02",
-      "branch": "claude/diary-chest-tidy"
+      "updated": "2026-10-02"
     },
     {
       "id": "pl-rehearsal-speed",
       "area": "platform",
       "title": "Faster release rehearsal build",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Shared SwiftPM package cache across rehearsal attempts and a job count sized to the Mac, so a release's migration build stops re-downloading every dependency and compiling two files at a time.",
       "depends": [
@@ -8803,10 +8803,10 @@
       "evidence": [
         "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/rehearsal-speed/logs/run1.log",
         "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/rehearsal-speed/logs/run2.log",
+        "https://github.com/OlliePage/ironroad/pull/277",
         "scripts/tests/test_rehearse_sqlite_migrations.py"
       ],
-      "updated": "2026-10-02",
-      "branch": "claude/rehearsal-speed"
+      "updated": "2026-10-02"
     }
   ],
   "branches": [
