@@ -72,8 +72,11 @@ struct PhoneDiaryRewardChestScreen: View {
 
     private func openedAge(now: Date) -> Double? {
         guard case .opened(let at) = phase else { return nil }
+        // Reduce Motion has no rise to wait for: the rewards, their names
+        // and Continue are all there as soon as the lid opens.
+        if reduceMotion { return 100_000 }
         if let previewOpenedAgoMS { return Double(previewOpenedAgoMS) }
-        return reduceMotion || scenePhase != .active ? 100_000 : max(0, now.timeIntervalSince(at) * 1000)
+        return scenePhase != .active ? 100_000 : max(0, now.timeIntervalSince(at) * 1000)
     }
 
     private func failedAge(now: Date) -> Double? {
