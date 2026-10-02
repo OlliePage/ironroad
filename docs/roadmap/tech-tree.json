@@ -8524,7 +8524,7 @@
       "id": "sh-widget-identity-guard",
       "area": "shell",
       "title": "Keep placed widgets alive across builds",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Pin the skills widget's extension identity and kind, and make the direct installer verify the widget is embedded, so a placed Home Screen widget is never silently orphaned again.",
       "depends": [
@@ -8532,10 +8532,11 @@
         "pl-testflight-validation"
       ],
       "evidence": [
-        "docs/operations/2026-10-02-blank-widget-after-identity-change.md"
+        "docs/operations/2026-10-02-blank-widget-after-identity-change.md",
+        "https://github.com/OlliePage/ironroad/pull/274",
+        "teardown 2026-10-02: kept resources — Cloud session: no SSD scratch or worktree was ever created for this node; nothing to tear down"
       ],
-      "updated": "2026-10-02",
-      "branch": "claude/widget-iron-road-rendering-z3spwg"
+      "updated": "2026-10-02"
     },
     {
       "id": "pl-content-storage",
