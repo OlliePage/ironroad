@@ -8370,7 +8370,7 @@
       "id": "it-loot-casket-art",
       "area": "items",
       "title": "Canonical lit loot casket",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Integrate Ollie's approved 28 Sep canonical loot casket: the open and lidless lit masters become RoadwardenCasketOpenLit and RoadwardenCasketBaseLit, the Roadwarden reveal and the workout's sealed casket show the lit open art, and the old lid and closed art are measured against the new master so the art chat knows what closed-state and separate-lid art is still needed.",
       "depends": [
@@ -8381,10 +8381,12 @@
         "design/items/approved/loot-casket-v1/manifest.json",
         "design/reviews/2026-09-28-loot-casket/README.md",
         "docs/art/2026-09-28-loot-casket-closed-and-lid-brief.md",
-        "native simulator captures 28 Sep: reveal, Reduce Motion, sealed drop; iOS and Watch compile gates pass; art validator passes; device acceptance and closed/lid art outstanding"
+        "https://github.com/OlliePage/ironroad/pull/247",
+        "iPhone 0.1.0 (3710) installed and verified 2 Oct 2026 with the lit casket rig; app-only change, server Fly v23 unchanged",
+        "native simulator captures 28 Sep: reveal, Reduce Motion, sealed drop; iOS and Watch compile gates pass; art validator passes; device acceptance and closed/lid art outstanding",
+        "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/loot-casket-art"
+      "updated": "2026-10-02"
     },
     {
       "id": "sh-lift-badges-removed",

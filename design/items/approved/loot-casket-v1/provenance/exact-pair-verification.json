@@ -1,0 +1,15 @@
+{
+  "master": "RoadwardenCasketOpenLit.png",
+  "lidless": "RoadwardenCasketBaseLit-exact.png",
+  "method": "Binary mask copies master RGBA pixels unchanged; generated lidless upper glow retained.",
+  "identical_shared_pixels": 845864,
+  "differing_shared_pixels": 0,
+  "mask": "shared-body-mask.png",
+  "size": [
+    1254,
+    1254
+  ],
+  "scope": "Shared body, wood grain, front buckle, ironwork and retained hinge regions. Upper glow differs; raised lid removed.",
+  "runtime_acceptance": "Not integrated; existing separate lid animation requires alignment review.",
+  "sha256": "ff3e0d8f08274d978ca73e11a3be63e03f47715cfca2daba2d324406cd6ff923"
+}

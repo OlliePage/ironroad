@@ -52,31 +52,36 @@ struct RoadwardenCasketRig: View, Animatable {
     }
     private var opening: Double { min(1, max(0, progress)) }
 
-    /// The art agent's lit variant (`RoadwardenCasketOpenLit`, same 1254 ×
-    /// 1254 registration) replaces the drawn interior light once it lands
-    /// in the asset catalogue; the haze and motes still rise over it.
-    private static let hasLitArt = UIImage(named: "RoadwardenCasketOpenLit") != nil
-    private var openCasketImageName: String { Self.hasLitArt ? "RoadwardenCasketOpenLit" : "RoadwardenCasketOpen" }
-    private var lidAngle: Double { reduceMotion ? 0 : (1 - opening) * 72 }
+    // The lid is cut from the painted open pose, so it only reads as the same
+    // lid near that pose: turned further it floats as a flat card above the
+    // closed dome. The closed plate therefore hands over to the lit open
+    // master early, behind the rising light, and the lid swings only through
+    // its last few degrees (it-loot-casket-art; no closed-pose or separate
+    // lid art exists yet). Tunable.
+    private static let handoverStart = 0.3
+    private static let handoverLength = 0.3
+    private static let swingDegrees = 24.0
+    private var handover: Double {
+        min(1, max(0, (opening - Self.handoverStart) / Self.handoverLength))
+    }
+    private var swing: Double {
+        min(1, max(0, (opening - Self.handoverStart) / (1 - Self.handoverStart)))
+    }
+    private var lidAngle: Double { reduceMotion ? 0 : (1 - swing) * Self.swingDegrees }
 
-    /// Back to front: the open body; the molten-gold interior and the glow
-    /// spilling over its front rim; the lid, whose inner face is warmed by
-    /// the light; then the haze and motes, which may drift over the lid's
-    /// inner face but are cut away from its outer face, so no light ever
-    /// crosses the outside of the lid (Ollie, 28 Sep: "looks like the
-    /// lights are going straight through the lid"). No disc or glow sits
-    /// behind the chest.
+    /// Back to front: the lit open body; the lid; then the haze and motes,
+    /// which may drift over the lid's inner face but are cut away from its
+    /// outer face, so no light ever crosses the outside of the lid (Ollie,
+    /// 28 Sep: "looks like the lights are going straight through the lid").
+    /// No disc or glow sits behind the chest. The closed plate fades out as
+    /// the open pose takes over.
     var body: some View {
         ZStack {
-            Image(openCasketImageName).resizable().scaledToFit()
+            Image(LootCasketArt.open).resizable().scaledToFit()
                 .mask(CasketHingeRegion(lid: false))
-                .opacity(opening)
-            if opening > 0.05, !Self.hasLitArt {
-                RewardLightView(opening: .roadwardenOpen, layer: .interior, isOpen: true, reduceMotion: reduceMotion)
-                    .opacity(opening)
-            }
+                .opacity(handover)
             lid
-                .opacity(opening)
+                .opacity(handover)
             if opening > 0.05 {
                 RewardLightView(opening: .roadwardenOpen, layer: .haze, isOpen: true, reduceMotion: reduceMotion)
                     .mask {
@@ -89,7 +94,7 @@ struct RoadwardenCasketRig: View, Animatable {
                     .opacity(opening)
             }
             Image(Self.closedImageName).resizable().scaledToFit()
-                .opacity(1 - opening)
+                .opacity(1 - handover)
         }
         .aspectRatio(1, contentMode: .fit)
     }
@@ -99,22 +104,10 @@ struct RoadwardenCasketRig: View, Animatable {
                                  anchor: UnitPoint(x: 0.58, y: 0.45), perspective: 0.12)
     }
 
-    /// The lid, its inner face warmed from below by an additive glow that
-    /// is brightest at the hinge line, nearest the light.
     private var lid: some View {
         hinged(
-            Image(openCasketImageName).resizable().scaledToFit()
+            Image(LootCasketArt.open).resizable().scaledToFit()
                 .mask(CasketHingeRegion(lid: true))
-                .overlay {
-                    if !Self.hasLitArt {
-                        LinearGradient(stops: [
-                            .init(color: Color(celebrationHex: 0xFFE93F, opacity: 0.05), location: 0.18),
-                            .init(color: Color(celebrationHex: 0xFFD23F, opacity: 0.55), location: 0.48)
-                        ], startPoint: .top, endPoint: .bottom)
-                        .mask(CasketPolygonShape(polygon: CasketOpening.roadwardenLidInnerFace).blur(radius: 3))
-                        .blendMode(.plusLighter)
-                    }
-                }
         )
     }
 
@@ -123,7 +116,7 @@ struct RoadwardenCasketRig: View, Animatable {
     private var lidOuterFace: some View {
         hinged(
             ZStack {
-                Image(openCasketImageName).resizable().scaledToFit()
+                Image(LootCasketArt.open).resizable().scaledToFit()
                     .mask(CasketHingeRegion(lid: true))
                 CasketPolygonShape(polygon: CasketOpening.roadwardenLidInnerFace)
                     .blendMode(.destinationOut)
@@ -174,3 +167,111 @@ struct RoadwardenMotes: View {
         }
     }
 }
+
+/// The owner-approved canonical loot casket (AD-038, 28 Sep 2026), the way
+/// loot is shown to the player. The lit open state is a lighting-only edit
+/// of `RoadwardenCasketOpen`, so the reveal's hinge seam, lid pivot and scale
+/// carry over unchanged; the lidless state shares its body pixel for pixel.
+/// The closed plate predates it but lands within about 18 px of the same
+/// body, so it stands in for the closed state until matching closed and
+/// separate-lid art exists (docs/art/2026-09-28-loot-casket-closed-and-lid-brief.md).
+/// The older lidless base and separate lid are a different drawing and are
+/// never paired with the lit art.
+enum LootCasketArt {
+    static let closed = "RoadwardenCasketClosed"
+    static let open = "RoadwardenCasketOpenLit"
+    static let lidless = "RoadwardenCasketBaseLit"
+}
+
+#if DEBUG
+import IronroadCore
+
+/// Static review of the canonical loot casket (it-loot-casket-art), with no
+/// network: the Roadwarden reveal's rig held at a chosen point of its swing
+/// (`--loot-casket-progress=0…1`, default 1), and the workout's sealed casket
+/// sealed and opened at its real 54 pt size. `--loot-casket-reduce-motion`
+/// renders the rig as Reduce Motion does. Launched with
+/// `--ironroad-loot-casket-review`; release builds contain none of it.
+struct LootCasketReviewScreen: View {
+    static let launchArgument = "--ironroad-loot-casket-review"
+    static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains(launchArgument) }
+
+    private let progress: Double
+    private let reduceMotion: Bool
+
+    init(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        let raw = arguments.first { $0.hasPrefix("--loot-casket-progress=") }?
+            .dropFirst("--loot-casket-progress=".count)
+        progress = raw.flatMap { Double($0) }.map { min(1, max(0, $0)) } ?? 1
+        reduceMotion = arguments.contains("--loot-casket-reduce-motion")
+    }
+
+    private var rig: RoadwardenCasketRig {
+        var rig = RoadwardenCasketRig(isOpen: false, reduceMotion: reduceMotion)
+        rig.progress = progress
+        return rig
+    }
+
+    private static func reveal(opened: Bool) -> SealedRewardReveal {
+        var reveal = SealedRewardReveal(reward: .sealed(dropID: "review-casket", clueCasket: false))!
+        guard opened else { return reveal }
+        _ = reveal.beginOpening()
+        reveal.finish(OpenDropsResponse(
+            workoutID: "review-casket",
+            items: [SessionDropItemPayload(itemID: "fragment_iron_frame", quantity: 1),
+                    SessionDropItemPayload(itemID: "lamp_lesser", quantity: 1)],
+            opened: true, duplicate: false))
+        return reveal
+    }
+
+    var body: some View {
+        if ProcessInfo.processInfo.arguments.contains("--loot-casket-animate") {
+            LootCasketRevealReplay(reduceMotion: reduceMotion)
+        } else {
+            board
+        }
+    }
+
+    private var board: some View {
+        VStack(spacing: 12) {
+            Text("LOOT CASKET · REVIEW · DEBUG · progress \(progress, specifier: "%.2f")\(reduceMotion ? " · reduce motion" : "")")
+                .font(.system(size: 9, weight: .heavy)).tracking(0.6)
+                .foregroundStyle(IronroadStyle.levelUp)
+            rig.frame(height: 300)
+            PhoneSealedRewardView(reveal: Self.reveal(opened: false), canOpen: true, open: {})
+            PhoneSealedRewardView(reveal: Self.reveal(opened: true), canOpen: false, open: {})
+            HStack(spacing: 18) {
+                PhoneDropCasketIcon(isOpen: false).frame(width: 29, height: 29)
+                PhoneDropCasketIcon(isOpen: false).frame(width: 54, height: 54)
+                PhoneDropCasketIcon(isOpen: true).frame(width: 54, height: 54)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20).padding(.top, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(IronroadStyle.background.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+    }
+}
+
+/// The real Roadwarden encounter, sealed casket first, turning to its
+/// opening stage 2.5 s after launch so the reveal's own animation can be
+/// recorded after the launch fade has finished.
+private struct LootCasketRevealReplay: View {
+    let reduceMotion: Bool
+    @State private var stage: RandomEventPresentationStage = .casket
+    private let configuration = RoadwardenProofConfiguration(arguments: [])
+
+    var body: some View {
+        PhoneRandomEventEncounter(notice: configuration.notice(for: .opening), stage: stage,
+                                  advance: {}, skip: {},
+                                  reduceMotionOverride: reduceMotion ? true : nil,
+                                  referenceDate: configuration.now)
+            .preferredColorScheme(.dark)
+            .task {
+                try? await Task.sleep(for: .seconds(2.5))
+                stage = .opening
+            }
+    }
+}
+#endif
