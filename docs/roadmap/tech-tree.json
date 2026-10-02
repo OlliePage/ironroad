@@ -6831,7 +6831,7 @@
       "id": "sh-activity-receipts",
       "area": "shell",
       "title": "Explained activity receipts and switch-on",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Stage 5: receipts on phone and Watch that name the method and both sources, v6 becomes current, server before phone, the single previewed 19 September correction, then ACTIVITY_SCORING_ENABLED on.",
       "depends": [
@@ -6842,10 +6842,11 @@
         "Fourth master merge (PR #242 diary celebration and later): releases/IronroadApp/PhoneRootScreen conflicts resolved keeping both sides; no new master migrations, v64/v65 intact; persistence+activity tests and iOS/Watch gates green",
         "Tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
         "Tests/IronroadPersistenceTests/ActivityRolloutTests.swift",
-        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md",
+        "https://github.com/OlliePage/ironroad/pull/228",
+        "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-02",
-      "branch": "claude/activity-stage5"
+      "updated": "2026-10-02"
     },
     {
       "id": "sh-bag-menu-placement",
