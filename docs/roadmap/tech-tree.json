@@ -8758,7 +8758,7 @@
       "id": "pl-testflight-ready-notice",
       "area": "platform",
       "title": "Phone notice when a TestFlight build is ready",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "make update sends Ollie's iPhone an Ironroad push when Apple makes the new TestFlight build available; update notices follow the device's current push environment",
       "depends": [
