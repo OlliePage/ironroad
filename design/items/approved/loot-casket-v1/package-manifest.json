@@ -1,0 +1,328 @@
+{
+  "name": "Ironroad canonical loot casket",
+  "version": 1,
+  "status": "owner-approved visual canonical; runtime integration pending",
+  "approval": "APPROVAL.md",
+  "created_utc": "2026-09-28T16:48:29.594719+00:00",
+  "owner_session": "01a0e8da-9cb3-7d90-99a2-2d0bd561d069",
+  "source_archive": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/art/2026-09-28-lit-casket",
+  "master_size": 1254,
+  "export_sizes": [
+    64,
+    96,
+    128,
+    192,
+    256,
+    384,
+    512,
+    768,
+    1024
+  ],
+  "resampling": "Pillow RGBa premultiplied alpha LANCZOS, directly from masters",
+  "assets": [
+    {
+      "path": "masters/RoadwardenCasketBaseLit.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "bytes": 1398936,
+      "sha256": "ff3e0d8f08274d978ca73e11a3be63e03f47715cfca2daba2d324406cd6ff923",
+      "transparent_pixels": 679117,
+      "partial_alpha_pixels": 892712
+    },
+    {
+      "path": "masters/RoadwardenCasketOpenLit.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "bytes": 1599874,
+      "sha256": "4cdd3057e6b2f6ce411945756ae13d127382618b2891f5e0a5459834e441ffeb",
+      "transparent_pixels": 645860,
+      "partial_alpha_pixels": 925418
+    },
+    {
+      "path": "exports/1024/RoadwardenCasketBaseLit.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "bytes": 1016669,
+      "sha256": "727014c28325aef8393860e59ab0e8068b958fd920cf67dc0d9cdda6ed4d61e3",
+      "transparent_pixels": 452540,
+      "partial_alpha_pixels": 595157
+    },
+    {
+      "path": "exports/1024/RoadwardenCasketOpenLit.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "bytes": 1165300,
+      "sha256": "96218f72af707aed10fb091de21e67608bebb1996db15081975b21afe83398df",
+      "transparent_pixels": 430155,
+      "partial_alpha_pixels": 616902
+    },
+    {
+      "path": "exports/128/RoadwardenCasketBaseLit.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "bytes": 24267,
+      "sha256": "7649b2f2d598fdbcc19d907c9954ab9e018739e011a84528a02a1dc4407661ad",
+      "transparent_pixels": 6858,
+      "partial_alpha_pixels": 9354
+    },
+    {
+      "path": "exports/128/RoadwardenCasketOpenLit.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "bytes": 27223,
+      "sha256": "292cab67579d945a5eec089915029d86892f2c1fc85e07a522322760dab50f1b",
+      "transparent_pixels": 6324,
+      "partial_alpha_pixels": 9754
+    },
+    {
+      "path": "exports/192/RoadwardenCasketBaseLit.png",
+      "size": [
+        192,
+        192
+      ],
+      "mode": "RGBA",
+      "bytes": 49767,
+      "sha256": "2c59306bb140b18d9efc30847adaea3e9b5f117d29f2b859cbb95b6f6381c0ce",
+      "transparent_pixels": 15604,
+      "partial_alpha_pixels": 20996
+    },
+    {
+      "path": "exports/192/RoadwardenCasketOpenLit.png",
+      "size": [
+        192,
+        192
+      ],
+      "mode": "RGBA",
+      "bytes": 56632,
+      "sha256": "57d72150594165d18bc4b1c961a7b30bb9336d3f1b0fc44bafcf0e9ea44b16d3",
+      "transparent_pixels": 14561,
+      "partial_alpha_pixels": 21842
+    },
+    {
+      "path": "exports/256/RoadwardenCasketBaseLit.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 82663,
+      "sha256": "aac530afaeecc8abc62163f93b2e7871c14fff871fb567142d3af4ef445125fa",
+      "transparent_pixels": 27991,
+      "partial_alpha_pixels": 37203
+    },
+    {
+      "path": "exports/256/RoadwardenCasketOpenLit.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 95076,
+      "sha256": "2c829ba85b15185706486d62c4d7c2b401ed9ad167d3a496766280eadeef13b6",
+      "transparent_pixels": 26264,
+      "partial_alpha_pixels": 38669
+    },
+    {
+      "path": "exports/384/RoadwardenCasketBaseLit.png",
+      "size": [
+        384,
+        384
+      ],
+      "mode": "RGBA",
+      "bytes": 169036,
+      "sha256": "999b020a24db7cb0b845ce3510f90fdaa29159e57053785e6d59dad53287f228",
+      "transparent_pixels": 63293,
+      "partial_alpha_pixels": 83687
+    },
+    {
+      "path": "exports/384/RoadwardenCasketOpenLit.png",
+      "size": [
+        384,
+        384
+      ],
+      "mode": "RGBA",
+      "bytes": 196926,
+      "sha256": "919afe7ca70e98ea3ba028e61a08fef9abc1395d1dd909ac48eb37aa99736a35",
+      "transparent_pixels": 59805,
+      "partial_alpha_pixels": 86804
+    },
+    {
+      "path": "exports/512/RoadwardenCasketBaseLit.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "bytes": 284971,
+      "sha256": "25b9f0069b2817cae42c5a4ce9ce62ba4080455b02a666d4297344b4cb94887c",
+      "transparent_pixels": 112895,
+      "partial_alpha_pixels": 148621
+    },
+    {
+      "path": "exports/512/RoadwardenCasketOpenLit.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "bytes": 330744,
+      "sha256": "1ce26c5982f95848e11919ecb3379725e182c0cb77af13ab662d0da06c58054c",
+      "transparent_pixels": 106982,
+      "partial_alpha_pixels": 154054
+    },
+    {
+      "path": "exports/64/RoadwardenCasketBaseLit.png",
+      "size": [
+        64,
+        64
+      ],
+      "mode": "RGBA",
+      "bytes": 7078,
+      "sha256": "47a40e6ab5b35b919a1a95dc87f0cc473a6cfc395345b4cca1c84e53abf8bc4a",
+      "transparent_pixels": 1635,
+      "partial_alpha_pixels": 2381
+    },
+    {
+      "path": "exports/64/RoadwardenCasketOpenLit.png",
+      "size": [
+        64,
+        64
+      ],
+      "mode": "RGBA",
+      "bytes": 7933,
+      "sha256": "0c07355f94f6a71c00952f3c25fc7095cd4816cd08e1b98075564f09381a40f5",
+      "transparent_pixels": 1440,
+      "partial_alpha_pixels": 2512
+    },
+    {
+      "path": "exports/768/RoadwardenCasketBaseLit.png",
+      "size": [
+        768,
+        768
+      ],
+      "mode": "RGBA",
+      "bytes": 601367,
+      "sha256": "37fe4206bb7a421037fc80179191d11db3909844e244b6dd929733394ef50ca3",
+      "transparent_pixels": 254347,
+      "partial_alpha_pixels": 334827
+    },
+    {
+      "path": "exports/768/RoadwardenCasketOpenLit.png",
+      "size": [
+        768,
+        768
+      ],
+      "mode": "RGBA",
+      "bytes": 691604,
+      "sha256": "9c697f50f9868aadf0e78844b8c7d11c4030dd8a28e7d8a250d1aa0dda944229",
+      "transparent_pixels": 241691,
+      "partial_alpha_pixels": 346894
+    },
+    {
+      "path": "exports/96/RoadwardenCasketBaseLit.png",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "bytes": 14530,
+      "sha256": "7090e51cf9a015841f93b2ecb37a3b157febe6304483fa942d8241ef6f4c649c",
+      "transparent_pixels": 3788,
+      "partial_alpha_pixels": 5315
+    },
+    {
+      "path": "exports/96/RoadwardenCasketOpenLit.png",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "bytes": 16244,
+      "sha256": "5187e7408cc83fa55033c703a9bf2da58f303d6a752498d68e2c16b724423bca",
+      "transparent_pixels": 3445,
+      "partial_alpha_pixels": 5551
+    }
+  ],
+  "shared_body_verification": [
+    {
+      "size": 64,
+      "identical_shared_interior_pixels": 1810,
+      "differing_pixels": 0,
+      "boundary_exclusion": "5 px erosion to exclude resampling across the lid/glow boundary"
+    },
+    {
+      "size": 96,
+      "identical_shared_interior_pixels": 4348,
+      "differing_pixels": 0,
+      "boundary_exclusion": "5 px erosion to exclude resampling across the lid/glow boundary"
+    },
+    {
+      "size": 128,
+      "identical_shared_interior_pixels": 7978,
+      "differing_pixels": 0,
+      "boundary_exclusion": "5 px erosion to exclude resampling across the lid/glow boundary"
+    },
+    {
+      "size": 192,
+      "identical_shared_interior_pixels": 18563,
+      "differing_pixels": 0,
+      "boundary_exclusion": "5 px erosion to exclude resampling across the lid/glow boundary"
+    },
+    {
+      "size": 256,
+      "identical_shared_interior_pixels": 33527,
+      "differing_pixels": 0,
+      "boundary_exclusion": "5 px erosion to exclude resampling across the lid/glow boundary"
+    },
+    {
+      "size": 384,
+      "identical_shared_interior_pixels": 76726,
+      "differing_pixels": 0,
+      "boundary_exclusion": "5 px erosion to exclude resampling across the lid/glow boundary"
+    },
+    {
+      "size": 512,
+      "identical_shared_interior_pixels": 137557,
+      "differing_pixels": 0,
+      "boundary_exclusion": "5 px erosion to exclude resampling across the lid/glow boundary"
+    },
+    {
+      "size": 768,
+      "identical_shared_interior_pixels": 312048,
+      "differing_pixels": 0,
+      "boundary_exclusion": "5 px erosion to exclude resampling across the lid/glow boundary"
+    },
+    {
+      "size": 1024,
+      "identical_shared_interior_pixels": 557084,
+      "differing_pixels": 0,
+      "boundary_exclusion": "5 px erosion to exclude resampling across the lid/glow boundary"
+    },
+    {
+      "size": 1254,
+      "identical_shared_interior_pixels": 845864,
+      "differing_pixels": 0,
+      "boundary_exclusion": "none"
+    }
+  ],
+  "preservation": "Durable canonical artwork and provenance; do not expire as disposable scratch",
+  "next_action": "Implementation chat registers repository decision and integrates under normal roadmap/PR workflow"
+}

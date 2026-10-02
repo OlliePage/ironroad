@@ -107,6 +107,7 @@ class UpdateTests(unittest.TestCase):
         phone = self.root / "Ironroad.app"
         bundles = {
             phone: up.BUNDLES["iOS"], phone / "Watch/Ironroad.app": up.BUNDLES["watchOS"],
+            phone / "PlugIns/IronroadSkillsWidget.appex": "uk.co.ollie.ironroad.skillswidget",
             phone / "PlugIns/IronroadNotificationService.appex": "uk.co.ollie.ironroad.notification-service",
             phone / "PlugIns/IronroadNotificationContent.appex": "uk.co.ollie.ironroad.notification-content",
             phone / "Watch/Ironroad.app/PlugIns/IronroadComplications.appex": "uk.co.ollie.ironroad.watch.complications"}
@@ -163,11 +164,11 @@ class UpdateTests(unittest.TestCase):
         phone = self.products()
         products, _ = up.audit_products(phone, REVISION, "100")
         evidence = up.audit_device_profiles(products, {platform: platform + "-udid" for platform in up.BUNDLES}, self.profile)
-        self.assertEqual(len(evidence), 5)
+        self.assertEqual(len(evidence), 6)
         self.assertTrue(all(row["deviceIncluded"] for row in evidence))
         self.assertNotIn("udid", json.dumps(evidence))
         reader = Mock(side_effect=self.profile)
-        self.assertEqual(len(up.audit_device_profiles(products, {"iOS": "iOS-udid"}, reader)), 3)
+        self.assertEqual(len(up.audit_device_profiles(products, {"iOS": "iOS-udid"}, reader)), 4)
         self.assertFalse(any("/Watch/" in str(call.args[0]) for call in reader.call_args_list))
 
     def test_missing_or_expired_profile_fails_closed(self):
@@ -325,6 +326,21 @@ class UpdateTests(unittest.TestCase):
         phone = self.products()
         (phone / "Watch/Ironroad.app/PlugIns/IronroadComplications.appex/Info.plist").unlink()
         with self.assertRaisesRegex(up.UpdateError, "Missing bundled app or extension"):
+            up.audit_products(phone, REVISION, "100")
+
+    def test_audit_requires_the_skills_widget_under_its_placed_identity(self):
+        # A build without the widget, or with it renamed, leaves every widget
+        # already on the Home Screen as a blank card.
+        phone = self.products()
+        info = phone / "PlugIns/IronroadSkillsWidget.appex/Info.plist"
+        original = info.read_bytes()
+        renamed = plistlib.loads(original)
+        renamed["CFBundleIdentifier"] = "uk.co.ollie.ironroad.widgets.skills"
+        info.write_bytes(plistlib.dumps(renamed))
+        with self.assertRaisesRegex(up.UpdateError, "Wrong identity"):
+            up.audit_products(phone, REVISION, "100")
+        info.unlink()
+        with self.assertRaisesRegex(up.UpdateError, "Missing bundled app or extension: IronroadSkillsWidget"):
             up.audit_products(phone, REVISION, "100")
 
     def test_audit_rejects_test_hosts_and_bundled_credentials(self):

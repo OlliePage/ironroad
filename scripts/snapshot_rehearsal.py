@@ -43,6 +43,7 @@ import subprocess
 import sys
 import threading
 import time
+import tomllib
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1799,12 +1800,20 @@ def boot_environment(path):
     none` nothing could leave the container regardless. The Energy timeout
     sweep and decay evaluator still run at boot, as they do in production;
     the protected-table comparison would show any row they changed.
+
+    fly.toml's [env] comes first, so the image boots with the feature switches
+    it will have on Fly: on 2 Oct 2026 a v6 scoring image refused to boot here
+    (activityScoringVersionAheadOfFlag) only because ACTIVITY_SCORING_ENABLED
+    was missing. The overrides below still win.
     """
 
     def token():
         return secrets.token_urlsafe(36)
 
-    values = {
+    with open(ROOT / "fly.toml", "rb") as handle:
+        deployed = tomllib.load(handle).get("env", {})
+    values = {key: str(value) for key, value in deployed.items()}
+    values |= {
         "HEVY_API_KEY": token(),
         "HEVY_WEBHOOK_SECRET": "Bearer " + token(),
         "BODY_MASS_KG": "80",
@@ -1815,6 +1824,9 @@ def boot_environment(path):
         "DECAY_DIGEST_ENABLED": "false",
         "IRONROAD_IMPORT_INTERVAL_SECONDS": "0",
         "IRONROAD_RECONCILE_INTERVAL_SECONDS": "0",
+        # With ACTIVITY_SCORING_ENABLED on, the settlement sweep would settle
+        # any activity past its deadline at boot and write protected rows.
+        "ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": "0",
         "FAILED_INGEST_RETRY_INTERVAL_SECONDS": "86400",
         "WORKOUT_XP_FINALIZATION_POLICY": "immediateNeutral",
         "PORT": "8080",

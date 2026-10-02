@@ -1949,9 +1949,11 @@ private struct PhoneWorkoutDropButton: View {
     }
 }
 
-/// The Roadwarden reward casket, reused as the generic session-drop casket
-/// (and the clue scroll's casket in the bag) rather than drawing new art. The
-/// lid sits where the casket reveal puts it (39 of 300 points above the base).
+/// The canonical loot casket (`LootCasketArt`), reused as the generic
+/// session-drop casket and the clue scroll's casket in the bag. Closed and
+/// opened share one body registration, so the casket stays put when a drop
+/// opens and only the lid and the gold light change. The older base and lid
+/// pair is a different drawing that would jump on opening.
 struct PhoneDropCasketIcon: View {
     let isOpen: Bool
     var reduceMotion = false
@@ -1959,37 +1961,21 @@ struct PhoneDropCasketIcon: View {
     /// past drops pass false and show the lit casket as a still image.
     var animatesReveal = true
 
-    /// The art agent's lit base (`RoadwardenCasketBaseLit`, same 1254 ×
-    /// 1254 registration) replaces the drawn interior light once it lands
-    /// in the asset catalogue; the haze and motes still rise over it.
-    private static let hasLitArt = UIImage(named: "RoadwardenCasketBaseLit") != nil
-
     var body: some View {
-        GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height)
-            ZStack {
-                Image(isOpen && Self.hasLitArt ? "RoadwardenCasketBaseLit" : "RoadwardenCasketBase")
-                    .resizable()
-                    .scaledToFit()
-                // The gold-light reveal (nt-diary-celebration, 28 Sep): the
-                // same molten-gold fill, rim spill, haze and motes as the
-                // Roadwarden casket, traced to this art's own opening and
-                // clipped to the icon's square so nothing bleeds into the
-                // row's text beside it.
-                if isOpen {
-                    RewardLightView(opening: .roadwardenBase, layer: Self.hasLitArt ? .haze : .all, isOpen: true,
-                                    reduceMotion: reduceMotion || !animatesReveal, animatesContinuously: false)
-                }
-                if !isOpen {
-                    Image("RoadwardenCasketLid")
-                        .resizable()
-                        .scaledToFit()
-                        .offset(y: -side * 39 / 300)
-                }
+        // The lit base carries the molten gold itself; the haze and motes of
+        // the diary celebration's reveal rise over it, clipped to the icon's
+        // square so nothing bleeds into the row's text beside it.
+        ZStack {
+            Image(isOpen ? LootCasketArt.lidless : LootCasketArt.closed)
+                .resizable()
+                .scaledToFit()
+            if isOpen {
+                RewardLightView(opening: .roadwardenBase, layer: .haze, isOpen: true,
+                                reduceMotion: reduceMotion || !animatesReveal, animatesContinuously: false)
             }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-            .clipped()
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
         .accessibilityHidden(true)
     }
 }
