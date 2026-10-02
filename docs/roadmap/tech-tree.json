@@ -3783,10 +3783,11 @@
         "sh-watch-inventory-grid",
         "sh-complication-skill-picker",
         "sh-cardio-workout-details",
-        "sh-health-award-history"
+        "sh-health-award-history",
+        "sh-widget-identity-guard"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-10-02"
     },
     {
       "id": "go-living-world",
@@ -8376,6 +8377,7 @@
         "it-roadwarden-native-acceptance"
       ],
       "evidence": [
+        "Apps/Shared/releases.json",
         "Apps/iOS/PhoneRoadwardenArtwork.swift",
         "design/items/approved/loot-casket-v1/manifest.json",
         "design/reviews/2026-09-28-loot-casket/README.md",
@@ -8518,6 +8520,24 @@
       "depends": [],
       "evidence": [
         "docs/operations/2026-10-01-default-testflight-update.md"
+      ],
+      "updated": "2026-10-02"
+    },
+    {
+      "id": "sh-widget-identity-guard",
+      "area": "shell",
+      "title": "Keep placed widgets alive across builds",
+      "status": "merged",
+      "size": "S",
+      "summary": "Pin the skills widget's extension identity and kind, and make the direct installer verify the widget is embedded, so a placed Home Screen widget is never silently orphaned again.",
+      "depends": [
+        "sh-widget",
+        "pl-testflight-validation"
+      ],
+      "evidence": [
+        "docs/operations/2026-10-02-blank-widget-after-identity-change.md",
+        "https://github.com/OlliePage/ironroad/pull/274",
+        "teardown 2026-10-02: kept resources — Cloud session: no SSD scratch or worktree was ever created for this node; nothing to tear down"
       ],
       "updated": "2026-10-02"
     },
