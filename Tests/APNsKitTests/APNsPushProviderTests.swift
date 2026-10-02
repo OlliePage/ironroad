@@ -436,6 +436,10 @@ struct APNsPushProviderTests {
              .invalidToken(reason: "apns_invalid_token")),
             (.init(status: 403, reason: "InvalidProviderToken"),
              .permanentFailure(reason: "apns_provider_configuration")),
+            // Apple's reason for a sandbox-only key on the production host,
+            // observed from api.push.apple.com on 2 Oct 2026.
+            (.init(status: 403, reason: "BadEnvironmentKeyInToken"),
+             .permanentFailure(reason: "apns_provider_configuration")),
             (.init(status: 400, reason: "PayloadTooLarge"),
              .permanentFailure(reason: "apns_payload_or_configuration")),
             (.init(status: 418, reason: "01020304 fixture-secret"),

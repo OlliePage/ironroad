@@ -284,7 +284,7 @@ public struct APNsPushProvider: PushProvider, Sendable {
                 retryAfter: response.retryAfter
             )
         case "InvalidProviderToken", "MissingProviderToken",
-             "UnrelatedKeyIdInToken", "BadEnvironmentKeyIdInToken":
+             "UnrelatedKeyIdInToken", "BadEnvironmentKeyInToken":
             return .permanentFailure(reason: "apns_provider_configuration")
         default:
             break
