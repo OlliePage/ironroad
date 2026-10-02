@@ -3748,7 +3748,8 @@
         "nt-diary-celebration",
         "sh-lift-row-tap",
         "it-loot-casket-art",
-        "sh-lift-badges-removed"
+        "sh-lift-badges-removed",
+        "nt-diary-push-on"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -5433,6 +5434,23 @@
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "nt-diary-push-on",
+      "area": "outcomes",
+      "title": "Diary notifications switched on",
+      "status": "branch",
+      "size": "S",
+      "summary": "DIARY_PUSH_ENABLED set true in fly.toml, so finishing a diary tier sends a lock-screen notice that opens the celebration.",
+      "depends": [
+        "nt-diary-notices",
+        "nt-diary-celebration"
+      ],
+      "evidence": [
+        "fly.toml"
+      ],
+      "updated": "2026-10-02",
+      "branch": "claude/diary-push-on"
     },
     {
       "id": "sh-watch-inventory-grid",
