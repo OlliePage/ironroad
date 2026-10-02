@@ -8754,15 +8754,19 @@
       "id": "pl-testflight-ready-notice",
       "area": "platform",
       "title": "Phone notice when a TestFlight build is ready",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "make update sends Ollie's iPhone an Ironroad push when Apple makes the new TestFlight build available; update notices follow the device's current push environment",
-      "session": "claude/testflight-ready-push — Send an Ironroad push to the iPhone when a TestFlight build becomes available",
       "depends": [
         "sh-update-testflight"
       ],
-      "evidence": [],
-      "updated": "2026-10-02"
+      "evidence": [
+        "docs/operations/testflight.md",
+        "scripts/tests/test_testflight_upload.py",
+        "scripts/tests/test_update_push.py"
+      ],
+      "updated": "2026-10-02",
+      "branch": "claude/testflight-ready-push"
     }
   ],
   "branches": [
