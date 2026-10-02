@@ -3886,7 +3886,8 @@
         "pr-mindful-dedup",
         "sh-update-testflight",
         "qa-watch-scheme-generated",
-        "pl-testflight-ready-notice"
+        "pl-testflight-ready-notice",
+        "pl-apns-environment-key-reason"
       ],
       "evidence": [],
       "updated": "2026-10-02"
@@ -8808,6 +8809,22 @@
         "scripts/tests/test_rehearse_sqlite_migrations.py"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "pl-apns-environment-key-reason",
+      "area": "platform",
+      "title": "APNs wrong-environment key reason",
+      "status": "branch",
+      "size": "S",
+      "summary": "A 403 BadEnvironmentKeyInToken from APNs classifies as apns_provider_configuration, Apple's real reason string",
+      "depends": [
+        "pl-testflight-ready-notice"
+      ],
+      "evidence": [
+        "Tests/APNsKitTests/APNsPushProviderTests.swift"
+      ],
+      "updated": "2026-10-02",
+      "branch": "claude/pl-apns-environment-key-reason"
     }
   ],
   "branches": [
