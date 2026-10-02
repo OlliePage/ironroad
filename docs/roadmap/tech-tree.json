@@ -8718,6 +8718,7 @@
         "pl-rehearsal-image-tag"
       ],
       "evidence": [
+        "scripts/snapshot_rehearsal.py",
         "scripts/tests/test_snapshot_rehearsal_workdir.py"
       ],
       "updated": "2026-10-02",

@@ -551,6 +551,7 @@ class BootEnvironmentTests(unittest.TestCase):
         self.assertEqual(env["PUSH_ENABLED"], "false")
         self.assertEqual(env["IRONROAD_IMPORT_INTERVAL_SECONDS"], "0")
         self.assertEqual(env["FAILED_INGEST_RETRY_INTERVAL_SECONDS"], "86400")
+        self.assertEqual(env["ACTIVITY_SETTLEMENT_INTERVAL_SECONDS"], "0")
 
 
 if __name__ == "__main__":

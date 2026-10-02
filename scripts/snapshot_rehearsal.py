@@ -1824,6 +1824,9 @@ def boot_environment(path):
         "DECAY_DIGEST_ENABLED": "false",
         "IRONROAD_IMPORT_INTERVAL_SECONDS": "0",
         "IRONROAD_RECONCILE_INTERVAL_SECONDS": "0",
+        # With ACTIVITY_SCORING_ENABLED on, the settlement sweep would settle
+        # any activity past its deadline at boot and write protected rows.
+        "ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": "0",
         "FAILED_INGEST_RETRY_INTERVAL_SECONDS": "86400",
         "WORKOUT_XP_FINALIZATION_POLICY": "immediateNeutral",
         "PORT": "8080",
