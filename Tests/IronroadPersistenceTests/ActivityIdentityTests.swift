@@ -268,4 +268,35 @@ struct ActivityIdentityTests {
         #expect(try answer(.same) == .conflict)
         #expect(try state(database).activities == 2)
     }
+
+    /// Review finding 10 (PR #187, 28 Sep 2026), fixed before the flag goes
+    /// on: a repeated Separate answer used to return only the revision row's
+    /// own activity (`[newActivityID]`), dropping the pending activity the
+    /// record left behind that the first answer named
+    /// (`[pendingActivityID, newActivityID]`) —
+    /// `ActivityAnswerReceiptPayload`'s own doc comment promises both ids
+    /// for Separate, first answer or retry. A client reconciling by
+    /// `activityIDs` after a retried request must see the identical shape.
+    @Test func repeatedSeparateAnswerReturnsTheSameTwoActivityIDsAsTheFirst() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database)
+        try arrive(healthRow(metres: 800), database)
+        func answer() throws -> ActivityAnswerReceiptPayload {
+            let outcome = try database.writer.write { db in
+                try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000),
+                                           bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+            }
+            switch outcome {
+            case .answered(let receipt), .duplicate(let receipt): return receipt
+            default: Issue.record("\(outcome)"); throw ActivityRevisionFailpointError.injected
+            }
+        }
+        let first = try answer()
+        let repeatAnswer = try answer()
+        #expect(first.duplicate == false)
+        #expect(repeatAnswer.duplicate == true)
+        #expect(first.activityIDs.count == 2)
+        #expect(repeatAnswer.activityIDs == first.activityIDs)
+        #expect(repeatAnswer.activityIDs == ["activity-hevy-w-4", "activity-health-a"])
+    }
 }

@@ -111,7 +111,8 @@ struct QADevFixtureRouteTests {
             bodyMassKilograms: 80,
             failedIngestRetryInterval: .seconds(300),
             energyXPDeadlinePolicy: .default,
-            archiveDirectory: root.appendingPathComponent("archive", isDirectory: true)
+            archiveDirectory: root.appendingPathComponent("archive", isDirectory: true),
+            activityScoringEnabled: true
         )
         let composition = try await ServerComposition.build(
             stores: storeSet.stores,

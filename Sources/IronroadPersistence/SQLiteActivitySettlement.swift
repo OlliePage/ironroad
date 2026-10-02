@@ -137,9 +137,14 @@ func settleActivity(
     // finalised under its own id before this activity even existed. Without
     // this, a pilot win rolled here stays `won = 1, finalized_at IS NULL`
     // forever: no bag item, no push. Finalise it directly under the
-    // activity's own id.
+    // activity's own id, and — re-review, 28 Sep, the residual gap in the
+    // "mostly fixed" note — send the discovery push exactly as
+    // `SQLiteWorkoutOutcomeFinalizer` does for a workout that opens its own
+    // outcome, so a Hevy-held win is not silently discovered.
     if !opensOutcome {
-        _ = try finalizeEquipmentDiscoveries(workoutID: activityID, finalizedAt: now, in: db, for: user)
+        let newlyFinalizedDiscoveries = try finalizeEquipmentDiscoveries(workoutID: activityID, finalizedAt: now, in: db, for: user)
+        try queueEquipmentDiscoveryPush(newlyFinalizedDiscoveries,
+            deliveryCreationEnabled: finalizer.deliveryCreationEnabled, in: db, for: user)
     }
     return cause
 }

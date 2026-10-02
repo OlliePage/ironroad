@@ -346,7 +346,8 @@ struct ScoringReplayAgreementTests {
             })
         let settings = ServerSettings(webhookSecret: "test", webhookPath: "/webhook", readAPIKey: "read", appWriteAPIKey: "write",
             bodyMassKilograms: 80, failedIngestRetryInterval: .seconds(60), energyXPDeadlinePolicy: .default,
-            archiveDirectory: FileManager.default.temporaryDirectory, workoutReconciliationInterval: .seconds(60))
+            archiveDirectory: FileManager.default.temporaryDirectory, workoutReconciliationInterval: .seconds(60),
+            activityScoringEnabled: true)
         let composition = try await ServerComposition.build(stores: set.stores, settings: settings,
             fetchWorkout: { _ in try await source.fetch() }, currentUser: SingleOwnerUserResolver(),
             fetchWorkoutEvents: { _, page, _ in

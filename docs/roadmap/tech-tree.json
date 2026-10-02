@@ -6838,11 +6838,13 @@
         "in-activity-identity"
       ],
       "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/activity-stage5-merge7-logs/test-targeted.log",
+        "Fourth master merge (PR #242 diary celebration and later): releases/IronroadApp/PhoneRootScreen conflicts resolved keeping both sides; no new master migrations, v64/v65 intact; persistence+activity tests and iOS/Watch gates green",
         "Tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
         "Tests/IronroadPersistenceTests/ActivityRolloutTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-28",
+      "updated": "2026-10-02",
       "branch": "claude/activity-stage5"
     },
     {

@@ -42,7 +42,7 @@ struct QAWorkoutImportTests {
             readAPIKey: readKey, appWriteAPIKey: writeKey,
             bodyMassKilograms: fallbackMass, failedIngestRetryInterval: .seconds(300),
             energyXPDeadlinePolicy: .default, archiveDirectory: root.appendingPathComponent("archive"),
-            workoutImportIntervalSeconds: 0)
+            workoutImportIntervalSeconds: 0, activityScoringEnabled: true)
         let composition = try await ServerComposition.build(stores: stores.stores, settings: settings,
             fetchWorkout: stash.fetchWorkout, currentUser: SingleOwnerUserResolver(),
             fetchWorkouts: { try stash.workouts(page: $0, pageSize: $1) },
@@ -227,7 +227,7 @@ struct QAWorkoutImportTests {
             readAPIKey: readKey, appWriteAPIKey: "source-import-qa-write-key-32-characters",
             bodyMassKilograms: configuredMass, failedIngestRetryInterval: .seconds(300),
             energyXPDeadlinePolicy: .default, archiveDirectory: root.appendingPathComponent("archive"),
-            workoutImportIntervalSeconds: 0)
+            workoutImportIntervalSeconds: 0, activityScoringEnabled: true)
         let composition = try await ServerComposition.build(stores: stores.stores, settings: settings,
             fetchWorkout: stash.fetchWorkout, currentUser: SingleOwnerUserResolver(),
             fetchWorkouts: { try stash.workouts(page: $0, pageSize: $1) },

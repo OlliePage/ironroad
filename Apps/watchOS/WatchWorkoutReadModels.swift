@@ -161,6 +161,16 @@ final class WatchWorkoutDetailViewModel: ObservableObject {
 /// design, so it must not read as old history.
 enum WatchWorkoutDetailCopy {
     static func emptyExercisePanel(workoutID: String, detailMessage: String?) -> (title: String, message: String) {
+        // Stage 5, Task 4: an activity id (Hevy-held or Health-only) is
+        // never old history — checked ahead of the derived-award branch so
+        // it is never mistaken for one. In practice a Hevy-held activity's
+        // own detail never reaches this panel (its receipt sits inside its
+        // workout instead, owner decision 6, and its own `workout(id:)`
+        // read carries no `activity`), but the id-based check stays correct
+        // defensively either way.
+        if ActivityAwards.isActivityAwardID(workoutID) {
+            return ("RECORDED ACTIVITY", detailMessage ?? "Recorded activity. See its full receipt above.")
+        }
         if DerivedAwards.isDerivedAwardID(workoutID) {
             return ("RECORDED IN APPLE HEALTH",
                     detailMessage ?? "Recorded in Apple Health and scored on your iPhone. There is no set list for this session.")

@@ -63,7 +63,7 @@ make the server silently disagree with the source attribution.
 
 Attribution comes from the Hevy exercise template's muscle group fields. Primary muscle gets 100% of the set's XP; secondary gets 33%. A set can therefore feed two skills.
 
-**Cardio (2):** endurance (steady state) and conditioning (high intensity). Both fed from HealthKit heart rate samples rather than distance, so rowing, running, and bike all count on the same terms. Split by session: the duration-weighted median below the version's conditioning band credits endurance; at or above it credits conditioning (band 3 on percentage of maximum under v1–v3; band 2 on reserve under v4). Walks and hikes are endurance by definition regardless of what their heart rate does. A cardio session also feeds muscle groups: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core; walking and hiking endurance and calves, quads and glutes (decision 17; the walking row is an assumption).
+**Cardio (2):** endurance (steady state) and conditioning (high intensity). Fed from any recorded activity, Hevy or Health, by measured performance first (distance and time, or power) and heart rate only as a fallback when no performance measure exists; a duration-only session earns half of an activity-specific estimate (v6, stage 5 — see `docs/product/2026-09-22-activity-scoring-amendment.md`, applied 28 September 2026). Split by activity and length: 10 active minutes or less, intervals and stop-start sports credit Conditioning; longer continuous efforts credit Endurance; walks and hikes are always Endurance regardless of length or heart rate. Under the superseded heart-rate-only versions (v1–v4), the split was instead the duration-weighted median heart-rate band (band 3 on percentage of maximum under v1–v3; band 2 on reserve under v4). A cardio session also feeds muscle groups: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core; walking and hiking endurance and calves, quads and glutes (decision 17; the walking row is an assumption).
 
 **Flexibility (1):** yoga, mobility, stretching and cool-down workouts from Health. Scored on minutes.
 
@@ -155,6 +155,8 @@ Session XP for a muscle group is the sum of its attributed set XP.
 
 ## Cardio XP (MyZone bands)
 
+**v6 (stage 5, applied 28 September 2026):** the performance method scores first — a fixed reference pace per activity, an intensity-priced reference minute (rowing and swimming 140 base XP, running and outdoor cycling 210, walking and hiking 70), a speed factor of 0.4–1.5 above or below the reference pace, and power scored by its cube root for cycling. Heart rate scores only an activity with no performance measure; a session with only a duration earns half of an activity-specific estimate. The two methods are never combined. The bands table below stands unchanged, both as the heart-rate method's own scale and as the pricing scale the performance method's reference minute is set against (a reference minute pays what the heart-rate path pays at that activity's published intensity, per decision 39 below).
+
 Points per minute by heart rate on the scoring version's scale. Under versions 1 to 3 the scale is percentage of maximum heart rate and the table is MyZone's:
 
 | Band | % of max HR | Points/min |
@@ -195,7 +197,7 @@ The MET-minute path works because MET-minutes fall straight out of HealthKit: on
 
 **Daily steps** outside recorded workouts: optional, and if you want it, count only steps above a 6,000/day baseline, at half the MET-minute rate, capped at 2,000 XP/day. Passive step data is noisy and uncapped it becomes the dominant XP source, which defeats the point.
 
-**Prayer** is 136 XP per credited minute (decision 8): the first 60 minutes each day at full rate, the next 30 at half, nothing beyond 90; minutes overlapping a detected sleep interval are not credited, computed on device. Prayer takes the full level multiplier `P` (decision 29): ten minutes a day reaches 83 in year one and 99 in 3.3 years, the fastest skill in the game, balanced by its decay (below). **Flexibility** takes the same curve and `P` at a rate not yet set.
+**Prayer** is 136 XP per credited minute (decision 8): the first 60 minutes each day at full rate, the next 30 at half, nothing beyond 90; minutes overlapping a detected sleep interval are not credited, computed on device. Prayer takes the full level multiplier `P` (decision 29): ten minutes a day reaches 83 in year one and 99 in 3.3 years, the fastest skill in the game, balanced by its decay (below). **Flexibility** takes the same curve and `P` at 68 base XP a credited minute (v6, stage 5, decision 8's daily curve): yoga feeds Flexibility, Pilates splits 50/50 with Core; no duration discount.
 
 Low-intensity sessions also reset the endurance grace clock in full. That's not a concession, it's accurate: easy volume genuinely maintains an aerobic base.
 

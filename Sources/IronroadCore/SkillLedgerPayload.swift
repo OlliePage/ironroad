@@ -87,6 +87,11 @@ public struct SkillLedgerEntryPayload: Codable, Sendable, Equatable, Identifiabl
     /// Forward-compatible award vocabulary. Currently `earned` or `granted`.
     public let kind: String
     public let detailsAvailable: Bool
+    /// Stage 5: set for an `activity-` entry that holds a Hevy record, so
+    /// the skill history names and opens the workout, not a separate
+    /// activity entry (owner decision 6). `nil` for every other entry.
+    public let parentWorkoutID: String?
+    public let parentWorkoutTitle: String?
 
     public init(
         id: String,
@@ -99,7 +104,9 @@ public struct SkillLedgerEntryPayload: Codable, Sendable, Equatable, Identifiabl
         setCount: Int,
         xp: Double,
         kind: String,
-        detailsAvailable: Bool
+        detailsAvailable: Bool,
+        parentWorkoutID: String? = nil,
+        parentWorkoutTitle: String? = nil
     ) {
         self.id = id
         self.workoutID = workoutID
@@ -112,6 +119,8 @@ public struct SkillLedgerEntryPayload: Codable, Sendable, Equatable, Identifiabl
         self.xp = xp
         self.kind = kind
         self.detailsAvailable = detailsAvailable
+        self.parentWorkoutID = parentWorkoutID
+        self.parentWorkoutTitle = parentWorkoutTitle
     }
 }
 

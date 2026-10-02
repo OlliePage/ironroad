@@ -24,6 +24,12 @@ struct PhoneRootScreen: View {
     @StateObject private var lampSpends: PhoneLampSpendBook
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
+    /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
+    /// serve the Adventure Log's workout detail and "Same activity?" answer
+    /// without a server, through the same shell a player uses. `nil` in
+    /// production.
+    private let activityDetailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)?
+    private let activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)?
     @StateObject private var diaryCelebration: PhoneDiaryCelebrationQueue
     @ObservedObject private var diaryPushRouter = PhoneDiaryPushRouter.shared
     /// Set by `handlePushTap`'s `.openDiary` outcome (the tapped tier is
@@ -105,6 +111,8 @@ struct PhoneRootScreen: View {
         initialDestination: ShellDestination? = nil,
         cardioStore: CardioAwardStore? = nil,
         prayerStore: PrayerAwardStore? = nil,
+        activityDetailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil,
+        activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)? = nil,
         bodyMassHealthSync: BodyMassHealthSyncStore? = nil,
         diaries: PhoneDiaryStore? = nil,
         randomEvents: PhoneRandomEventStore? = nil,
@@ -115,6 +123,8 @@ struct PhoneRootScreen: View {
         self.energyStore = energyStore
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
+        self.activityDetailRequest = activityDetailRequest
+        self.activityAnswerRequest = activityAnswerRequest
         // An injected pause store may run independently of other live services.
         self.runsPauseRefreshes = runsLiveRefreshes || pauseStore != nil
         if let workoutCoordinator {
@@ -1000,6 +1010,8 @@ struct PhoneRootScreen: View {
                 // one bundle, so both must learn it has been opened.
                 dropOpened: { await bagStore.refresh(); await clueScrolls.refresh() },
                 outcomeInbox: outcomeInbox,
+                detailRequest: activityDetailRequest,
+                activityAnswerRequest: activityAnswerRequest,
                 diaries: diaries,
                 pets: petStore,
                 itemLog: itemLogStore

@@ -26,4 +26,45 @@ struct ServerCommandLineTests {
     func invalidCommands(arguments: [String]) {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
     }
+
+    private static let sixtyFourHex = String(repeating: "a", count: 64)
+
+    @Test("activity-correction preview and apply parse, either flag order")
+    func parsesActivityCorrectionPreviewAndApply() throws {
+        #expect(try ServerCommandLine.parse(["activity-correction", "preview", "--workout", "incident", "--exercise", "4"]) ==
+            .activityCorrectionPreview(workoutID: "incident", exerciseIndex: 4))
+        #expect(try ServerCommandLine.parse(["activity-correction", "preview", "--exercise", "4", "--workout", "incident"]) ==
+            .activityCorrectionPreview(workoutID: "incident", exerciseIndex: 4))
+        #expect(try ServerCommandLine.parse([
+            "activity-correction", "apply", "--workout", "incident", "--exercise", "4",
+            "--digest", Self.sixtyFourHex, "--operation", "activity-correction-2026-09-19-row"
+        ]) == .activityCorrectionApply(workoutID: "incident", exerciseIndex: 4, digest: Self.sixtyFourHex,
+                                       operationID: "activity-correction-2026-09-19-row"))
+        #expect(try ServerCommandLine.parse([
+            "activity-correction", "apply", "--operation", "op", "--digest", Self.sixtyFourHex,
+            "--exercise", "4", "--workout", "incident"
+        ]) == .activityCorrectionApply(workoutID: "incident", exerciseIndex: 4, digest: Self.sixtyFourHex, operationID: "op"))
+    }
+
+    @Test("No batch form, and apply always needs a digest", arguments: [
+        // A batch form: a repeated flag.
+        ["activity-correction", "preview", "--workout", "a", "--workout", "b", "--exercise", "4"],
+        ["activity-correction", "apply", "--workout", "a", "--exercise", "4", "--exercise", "5",
+         "--digest", sixtyFourHex, "--operation", "op"],
+        // apply with no digest at all.
+        ["activity-correction", "apply", "--workout", "a", "--exercise", "4", "--operation", "op"],
+        // A malformed digest (not 64 lowercase hex).
+        ["activity-correction", "apply", "--workout", "a", "--exercise", "4", "--digest", "abc", "--operation", "op"],
+        ["activity-correction", "apply", "--workout", "a", "--exercise", "4",
+         "--digest", String(repeating: "A", count: 64), "--operation", "op"],
+        // preview with no --exercise, or a negative one.
+        ["activity-correction", "preview", "--workout", "a"],
+        ["activity-correction", "preview", "--workout", "a", "--exercise", "-1"],
+        // An unknown mode, or extra flags on preview.
+        ["activity-correction", "delete", "--workout", "a", "--exercise", "4"],
+        ["activity-correction", "preview", "--workout", "a", "--exercise", "4", "--operation", "op"]
+    ])
+    func rejectsABatchOrAMissingDigest(arguments: [String]) {
+        #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
+    }
 }

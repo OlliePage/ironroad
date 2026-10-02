@@ -33,6 +33,17 @@ kill_timeout = 300
   # tasks tick from real Hevy and Apple Health activity. Publishing a new list
   # still needs CONTENT_PUBLISH_API_KEY, which stays unset.
   DIARIES_ENABLED = "true"
+  # Stage 5 switch-on (docs/superpowers/plans/2026-09-27-activity-stage5-receipts-and-switch-on.md,
+  # Task 6): recorded activities from Hevy and Health score alongside
+  # lifting, under scoring version 6. Deployed alongside ScoringVersion.current
+  # moving to v6 in the same release — ServerComposition.build refuses to
+  # boot a mismatch (review finding 15) where current carries activity rules
+  # but this flag is off. Independent review (PR #228, 28 Sep 2026) held
+  # this flip back until the correction tool's body-mass resolver, the
+  # Adventure Log's duplicate Hevy-held rows and the runbook's rollback
+  # lever were fixed; all three, and the should-fix items alongside them,
+  # are now in on this branch, ahead of this commit.
+  ACTIVITY_SCORING_ENABLED = "true"
 
 [http_service]
   internal_port = 8080

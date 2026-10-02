@@ -649,6 +649,20 @@ struct SkillsAPIClient: Sendable {
         return try await sendAPI(request, as: HealthActivityReceiptPayload.self)
     }
 
+    /// `POST /activities/questions/{recordID}/answer` (stage 4 Task 7):
+    /// answers a pending "Same activity?" question. Same headers and timeout
+    /// as `submitDerivedAward`/`submitHealthActivity`; idempotent on the
+    /// server, so a retried tap after a lost response answers the same way.
+    func answerActivityQuestion(recordID: String, answer: ActivityAnswer) async throws -> ActivityAnswerReceiptPayload {
+        try await sendAPI(
+            try writeRequest(
+                path: ["activities", "questions", recordID, "answer"], method: "POST",
+                body: ActivityAnswerRequest(answer: answer)
+            ),
+            as: ActivityAnswerReceiptPayload.self
+        )
+    }
+
     private func get<Value: Decodable & Sendable>(
         _ url: URL,
         as type: Value.Type

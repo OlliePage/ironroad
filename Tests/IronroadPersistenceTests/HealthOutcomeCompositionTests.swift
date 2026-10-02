@@ -45,7 +45,8 @@ struct HealthOutcomeCompositionTests {
             appWriteAPIKey: "write-key-6c4e82b3f7a9401ab5d3c8f4e91a67d2",
             notificationWriteAPIKey: "notify-key-2b8f47e1a6c9403ea1d5c8b3f76e42a9",
             bodyMassKilograms: 100, failedIngestRetryInterval: .seconds(300),
-            energyXPDeadlinePolicy: .default, archiveDirectory: directory.appendingPathComponent("archive"))
+            energyXPDeadlinePolicy: .default, archiveDirectory: directory.appendingPathComponent("archive"),
+            activityScoringEnabled: true)
         let composition = try await ServerComposition.build(stores: stores.stores, settings: settings,
             fetchWorkout: { _ in throw CancellationError() }, currentUser: SingleOwnerUserResolver(), now: { now },
             logger: .init(label: "test.health-outcome-composition"))
