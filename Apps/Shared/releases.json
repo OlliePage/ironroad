@@ -4,7 +4,7 @@
     {
       "date": "2026-10-02",
       "notes": [
-        "Opened loot caskets now glow with gold light instead of looking empty.",
+        "Loot caskets keep their shape as they open, with a shorter lid swing.",
         "Finishing a diary tier now sends a notification that opens its celebration."
       ]
     },

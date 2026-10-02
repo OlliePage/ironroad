@@ -9,13 +9,14 @@ them with older plates. This brief says exactly what is missing and why.
 ## How the app uses the casket today
 
 The Roadwarden reveal (`RoadwardenCasketRig` in
-`Apps/iOS/PhoneRoadwardenArtwork.swift`, shown in a 300 pt square) crossfades
-from the older closed plate `RoadwardenCasketClosed` to
-`RoadwardenCasketOpenLit` over 0.7 s. It cuts the lid out of the open master
-along a straight seam from (0, 420) to (1254, 671) in master pixels and swings
-it from 72° down to its painted open pose about a pivot at (727, 564), on the
-axis (1, 0.16, 0), with light perspective. Reduce Motion shows the open master
-at once with no swing.
+`Apps/iOS/PhoneRoadwardenArtwork.swift`, shown in a 300 pt square, and reused
+by the diary reward chest) hands over from the older closed plate
+`RoadwardenCasketClosed` to `RoadwardenCasketOpenLit` between 30% and 60% of
+the opening. It cuts the lid out of the open master along a straight seam from
+(0, 420) to (1254, 671) in master pixels and swings it only the last 24° down
+to its painted open pose about a pivot at (727, 564), on the axis
+(1, 0.16, 0), with light perspective. Reduce Motion shows the open master at
+once with no swing.
 
 The workout's sealed casket (`PhoneDropCasketIcon`, 29 pt in the log and bag,
 54 pt in the reveal) shows the older closed plate while sealed and
