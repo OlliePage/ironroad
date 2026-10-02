@@ -1,0 +1,464 @@
+"""App Store Connect read-only API and guarded TestFlight upload orchestration."""
+from dataclasses import dataclass
+from pathlib import Path
+import base64
+import hashlib
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from update_apps import UpdateError, atomic_json
+
+API = 'https://api.appstoreconnect.apple.com/v1'
+
+
+class UploadError(UpdateError):
+    pass
+
+
+@dataclass(repr=False)
+class Auth:
+    key_id: str
+    issuer_id: str
+    key_path: Path
+
+    def arguments(self):
+        return ['-authenticationKeyPath', str(self.key_path), '-authenticationKeyID', self.key_id,
+                '-authenticationKeyIssuerID', self.issuer_id]
+
+    def token(self):
+        return jwt(self.key_id, self.issuer_id, self.key_path)
+
+
+def credentials(env=None, *, repo, config=None):
+    env = os.environ if env is None else env
+    config = Path(config or Path.home() / '.config/appstoreconnect/testflight.json')
+    data = {}
+    if config.exists():
+        if stat.S_IMODE(config.stat().st_mode) & 0o077:
+            raise UploadError('App Store Connect config must be private (mode 600).')
+        data = json.loads(config.read_text())
+    key_id = env.get('ASC_KEY_ID', data.get('key_id', ''))
+    issuer = env.get('ASC_ISSUER_ID', data.get('issuer_id', ''))
+    value = env.get('ASC_KEY_PATH', data.get('private_key_path', ''))
+    if not re.fullmatch(r'[A-Z0-9]{10}', key_id) or not re.fullmatch(r'[a-fA-F0-9-]{36}', issuer) or not value:
+        raise UploadError('Configure ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH or the private config file.')
+    path = Path(value).expanduser().resolve()
+    if path.is_relative_to(Path(repo).resolve()) or not path.is_file():
+        raise UploadError('The API key must be a separate file outside the repository.')
+    inside_git = subprocess.run(['git', '-C', str(path.parent), 'rev-parse', '--show-toplevel'], capture_output=True)
+    if inside_git.returncode == 0 or stat.S_IMODE(path.stat().st_mode) & 0o077:
+        raise UploadError('The API key must be outside Git and private (mode 600).')
+    return Auth(key_id, issuer, path)
+
+
+def raw_signature(der):
+    # OpenSSL emits ASN.1 DER; JWS requires fixed-width unsigned P-256 R || S.
+    if len(der) < 8 or der[0] != 0x30 or der[1] != len(der) - 2:
+        raise UploadError('Invalid ES256 signature.')
+    offset = 2
+    result = b''
+    for _ in range(2):
+        if offset + 2 > len(der) or der[offset] != 2:
+            raise UploadError('Invalid ES256 signature integer.')
+        length = der[offset + 1]; offset += 2
+        integer = der[offset:offset + length]; offset += length
+        if not integer or len(integer) != length or integer[0] & 0x80:
+            raise UploadError('Invalid ES256 signature integer.')
+        integer = integer.lstrip(b'\x00')
+        if len(integer) > 32:
+            raise UploadError('API key must use ES256/P-256.')
+        result += integer.rjust(32, b'\x00')
+    if offset != len(der):
+        raise UploadError('Invalid ES256 signature length.')
+    return result
+
+
+def sign_with_openssl(data, path):
+    result = subprocess.run(['/usr/bin/openssl', 'dgst', '-sha256', '-sign', str(path)],
+                            input=data, capture_output=True, timeout=15)
+    if result.returncode:
+        raise UploadError('Could not sign App Store Connect request; check API key access.')
+    return result.stdout
+
+
+def jwt(key_id, issuer, key_path, *, now=None, sign=sign_with_openssl):
+    timestamp = int(time.time() if now is None else now)
+    encode = lambda value: base64.urlsafe_b64encode(value).rstrip(b'=').decode('ascii')
+    header = {'alg': 'ES256', 'kid': key_id, 'typ': 'JWT'}
+    payload = {'iss': issuer, 'iat': timestamp, 'exp': timestamp + 600, 'aud': 'appstoreconnect-v1'}
+    body = '.'.join(encode(json.dumps(item, separators=(',', ':')).encode()) for item in (header, payload))
+    return body + '.' + encode(raw_signature(sign(body.encode(), key_path)))
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+class Connect:
+    def __init__(self, token):
+        self.token = token
+        self.opener = urllib.request.build_opener(NoRedirect())
+
+    def url(self, path):
+        url = API + path if path.startswith('/') else path
+        parts = urllib.parse.urlsplit(url)
+        if parts.scheme != 'https' or parts.netloc != 'api.appstoreconnect.apple.com' or not parts.path.startswith('/v1/'):
+            raise UploadError('Refusing an App Store Connect link outside its API origin.')
+        return url
+
+    def request(self, path):
+        request = urllib.request.Request(self.url(path), headers={'Authorization': 'Bearer ' + self.token(), 'Accept': 'application/json'})
+        try:
+            with self.opener.open(request, timeout=30) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            # Never expose response bodies/headers or tokens in logs.
+            raise UploadError('App Store Connect API returned HTTP ' + str(error.code)) from None
+        except (urllib.error.URLError, OSError, ValueError):
+            raise UploadError('App Store Connect API request failed; retry this run safely.') from None
+
+    def pages(self, path):
+        seen = set()
+        while path:
+            url = self.url(path)
+            if url in seen or len(seen) >= 1000:
+                raise UploadError('App Store Connect pagination did not terminate.')
+            seen.add(url)
+            page = self.request(url)
+            if not isinstance(page.get('data'), list):
+                raise UploadError('Unexpected App Store Connect list response.')
+            yield page
+            path = page.get('links', {}).get('next')
+
+    def rows(self, path):
+        return [row for page in self.pages(path) for row in page['data']]
+
+    def app(self, bundle, expected=None):
+        rows = self.rows('/apps?' + urllib.parse.urlencode({'filter[bundleId]': bundle, 'limit': 200}))
+        if len(rows) != 1 or rows[0]['attributes'].get('bundleId') != bundle:
+            raise UploadError('Expected exactly one App Store Connect app matching the bundle ID.')
+        if expected and rows[0]['id'] != expected:
+            raise UploadError('ASC_APP_ID does not match the bundle ID.')
+        return rows[0]['id']
+
+    def builds(self, app, number=None):
+        query = {'filter[app]': app, 'include': 'app,preReleaseVersion', 'limit': 200}
+        if number is not None: query['filter[version]'] = number
+        rows, included = [], []
+        for page in self.pages('/builds?' + urllib.parse.urlencode(query)):
+            rows.extend(page['data']); included.extend(page.get('included', []))
+        return rows, included
+
+    def snapshot(self, state):
+        rows, included = self.builds(state['appID'], state['buildNumber'])
+        row = exact_build(rows, included, state['appID'], state['version'], state['buildNumber'])
+        if row is None: return None, []
+        # Apple does not support GET_RELATED for build.betaGroups (HTTP403).
+        # Read the supported inverse relation, including every page.
+        groups = [group for group in state['groupIDs']
+                  if any(build['id'] == row['id'] for build in
+                         self.rows('/betaGroups/' + group + '/builds?limit=200'))]
+        detail = self.request('/builds/' + row['id'] + '/buildBetaDetail')
+        row = dict(row, _internalBuildState=detail.get('data', {}).get('attributes', {}).get('internalBuildState'))
+        return row, groups
+
+
+def next_number(rows, local):
+    numbers = [row['attributes']['version'] for row in rows] + list(local)
+    if any(not re.fullmatch(r'[1-9][0-9]{0,3}', str(number)) for number in numbers):
+        raise UploadError('Build numbers must be integers 1–9999; cannot safely select the next number.')
+    number = max([int(n) for n in numbers] + [0]) + 1
+    if number > 9999: raise UploadError('No supported build number remains below 10000.')
+    return str(number)
+
+
+def exact_build(rows, included, app, version, number):
+    if not rows: return None
+    if len(rows) != 1: raise UploadError('Ambiguous build number in App Store Connect.')
+    row = rows[0]; attrs = row['attributes']; rel = row.get('relationships', {})
+    pre_id = rel.get('preReleaseVersion', {}).get('data', {}).get('id')
+    versions = [item for item in included if item.get('type') == 'preReleaseVersions' and item.get('id') == pre_id]
+    if (attrs.get('version') != number or rel.get('app', {}).get('data', {}).get('id') != app
+            or len(versions) != 1 or versions[0]['attributes'].get('version') != version
+            or versions[0]['attributes'].get('platform') != 'IOS'):
+        raise UploadError('App Store Connect build does not match app/version/platform/number.')
+    if attrs.get('buildAudienceType') != 'INTERNAL_ONLY':
+        raise UploadError('Uploaded build is not internal-only.')
+    return row
+
+
+def automatic_groups(rows):
+    groups = [row for row in rows if row.get('attributes', {}).get('name') == 'Internal Testing']
+    if len(groups) != 1:
+        raise UploadError('Expected one existing Internal Testing group.')
+    attributes = groups[0]['attributes']
+    if (attributes.get('isInternalGroup') is not True or attributes.get('hasAccessToAllBuilds') is not True
+            or attributes.get('publicLinkEnabled') is True):
+        raise UploadError('Internal Testing must be private, internal and distribute builds automatically.')
+    return [groups[0]['id']]
+
+
+def submit_once(run, state, send):
+    if state.get('uploadAttempted'): return
+    state.update(uploadAttempted=True, uploadStartedAt=time.time(), phase='uploading')
+    atomic_json(run / 'upload-state.json', state)
+    send()
+    state.update(phase='processing', uploadCommandSucceeded=True, uploadPerformed=True)
+    atomic_json(run / 'upload-state.json', state)
+
+
+def poll(state, snapshot, *, timeout=1800, clock=time.monotonic, sleep=time.sleep):
+    deadline = clock() + timeout
+    while clock() < deadline:
+        row, groups = snapshot()
+        if row:
+            attrs = row['attributes']; status = attrs.get('processingState')
+            if status in ('FAILED', 'INVALID'):
+                raise UploadError('Apple processing ended: ' + status)
+            if status == 'VALID':
+                if attrs.get('usesNonExemptEncryption') is not False:
+                    raise UploadError('Apple encryption compliance is not cleared.')
+                beta = row.get('_internalBuildState')
+                if beta in ('EXPIRED', 'PROCESSING_EXCEPTION', 'MISSING_EXPORT_COMPLIANCE'):
+                    raise UploadError('Internal testing ended: ' + beta)
+                if beta == 'IN_BETA_TESTING' and set(state['groupIDs']).issubset(groups): return row
+            elif status != 'PROCESSING':
+                raise UploadError('Unknown Apple processing state.')
+        sleep(15)
+    raise UploadError('Apple processing/group availability timed out; resume this run, do not upload it again.')
+
+
+def digest(path):
+    result = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''): result.update(block)
+    return result.hexdigest()
+
+
+def tree_digest(root, *, root_info_bytes=None):
+    result = hashlib.sha256()
+    if not root.is_dir(): raise UploadError('Missing archive for upload identity verification.')
+    for path in sorted(root.rglob('*')):
+        result.update(str(path.relative_to(root)).encode() + b'\x00')
+        if path.is_symlink():
+            if not path.resolve().is_relative_to(root.resolve()):
+                raise UploadError('Archive symlink points outside the archive.')
+            result.update(b'L' + os.readlink(path).encode())
+        elif path.is_file():
+            file_hash = (hashlib.sha256(root_info_bytes).hexdigest()
+                         if root_info_bytes is not None and path == root / 'Info.plist'
+                         else digest(path))
+            result.update(b'F' + file_hash.encode())
+        elif path.is_dir(): result.update(b'D')
+        else: raise UploadError('Unsupported archive entry.')
+    return result.hexdigest()
+
+
+def verify_uploaded_archive(root, state):
+    """Prove unchanged payload, allowing Xcode's post-upload history only."""
+    if tree_digest(root) == state['archiveSHA256']:
+        return
+    info_path = root / 'Info.plist'
+    if state.get('uploadAttempted') is True and info_path.is_file() and not info_path.is_symlink():
+        import plistlib
+        try:
+            info = plistlib.loads(info_path.read_bytes())
+            if isinstance(info, dict) and isinstance(info.get('Distributions'), list):
+                del info['Distributions']
+                original_info = plistlib.dumps(info, fmt=plistlib.FMT_XML, sort_keys=True)
+                if tree_digest(root, root_info_bytes=original_info) == state['archiveSHA256']:
+                    return
+        except (ValueError, TypeError, plistlib.InvalidFileException):
+            pass
+    raise UploadError('Resume archive digest differs from the audited upload receipt.')
+
+
+def clean_source(source, revision):
+    head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=source, text=True).strip()
+    dirty = subprocess.check_output(['git', 'status', '--porcelain'], cwd=source, text=True).strip()
+    if head != revision or dirty:
+        raise UploadError('Source checkout differs from its tested merged revision.')
+
+
+def validate_state(state, bundle, app):
+    if (state.get('schema') != 1 or state.get('bundleID') != bundle or state.get('appID') != app
+            or not re.fullmatch(r'[1-9][0-9]{0,3}', state.get('buildNumber', ''))
+            or not re.fullmatch(r'[a-f0-9]{40}', state.get('revision', ''))):
+        raise UploadError('Resume receipt identity/source is invalid for this app.')
+
+
+def release_tests(source, run, execute):
+    paths = {name: run / name for name in ('swift-tests', 'swift-cache', 'swift-config', 'swift-security', 'test-modules')}
+    for path in paths.values():
+        path.mkdir(exist_ok=True)
+        execute(['tmutil', 'addexclusion', path], cwd=source)
+    execute([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'scripts/tests'],
+            cwd=source, timeout=600, build=True)
+    execute([source / 'scripts/test.sh', '--scratch-path', paths['swift-tests'],
+             '--cache-path', paths['swift-cache'], '--config-path', paths['swift-config'],
+             '--security-path', paths['swift-security'], '--disable-dependency-cache', '--jobs', '4',
+             '-Xswiftc', '-module-cache-path', '-Xswiftc', paths['test-modules'],
+             '-Xcc', '-fmodules-cache-path=' + str(paths['test-modules'])],
+            cwd=source, timeout=3600, build=True)
+
+
+def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
+    """Local audit/tests precede upload. An uncertain upload is never sent twice."""
+    import plistlib
+    execute = tf.logged_command if execute is None else execute
+    app = api.app(tf.MAIN_ID, os.environ.get('ASC_APP_ID'))
+    group_ids = automatic_groups(api.rows('/apps/' + app + '/betaGroups?limit=200'))
+    path = run / 'upload-state.json'
+    if resume:
+        state = json.loads(path.read_text())
+        validate_state(state, tf.MAIN_ID, app)
+        if state.get('groupIDs') != group_ids:
+            raise UploadError('Automatic testing group changed since this upload was planned.')
+    else:
+        builds, _ = api.builds(app)
+        local = [json.loads(p.read_text())['buildNumber'] for p in tf.RUNS.glob('*/upload-state.json')]
+        state = dict(schema=1, appID=app, bundleID=tf.MAIN_ID,
+                     buildNumber=next_number(builds, local), groupIDs=group_ids,
+                     uploadAttempted=False, phase='planned')
+        atomic_json(path, state)
+
+    def signed_execute(args, **kwargs):
+        args = list(args)
+        if args[0] == 'xcodebuild': args.extend(auth.arguments())
+        return execute(args, **kwargs)
+
+    def tests(source, revision):
+        state.update(revision=revision, phase='testing')
+        atomic_json(path, state)
+        if state.get('testedRevision') != revision:
+            release_tests(source, run, execute)
+            state['testedRevision'] = revision
+            atomic_json(path, state)
+
+    try:
+        if not state.get('uploadAttempted'):
+            prior = json.loads((run / 'receipt.json').read_text()) if (run / 'receipt.json').exists() else {}
+            if prior.get('phase') == 'prepared':
+                receipt = prior
+            else:
+                receipt = tf.prepare(run, state['buildNumber'], execute=signed_execute,
+                                     before_archive=tests, resume=resume and (run / 'source').exists())
+            revision = receipt['revision']
+            if state.get('testedRevision') != revision:
+                raise UploadError('This source has not passed the release test gate.')
+            app_path = run / 'export-audit/Payload/Ironroad.app'
+            audited = tf.audit(app_path, revision, state['buildNumber'], distribution=True)
+            archive_app = run / 'Ironroad.xcarchive/Products/Applications/Ironroad.app'
+            tf.audit(archive_app, revision, state['buildNumber'])
+            ipas = list((run / 'export').glob('*.ipa'))
+            if len(ipas) != 1: raise UploadError('Expected one audited export IPA.')
+            clean_source(run / 'source', revision)
+            state.update(revision=revision, version=audited['version'], archiveSHA256=tree_digest(run / 'Ironroad.xcarchive'), ipaSHA256=digest(ipas[0]),
+                         ipa=str(ipas[0]), phase='prepared')
+            atomic_json(path, state)
+            if api.builds(app, state['buildNumber'])[0]:
+                raise UploadError('Build number appeared during preparation; refusing a duplicate upload.')
+            options = tf.export_options(); options['destination'] = 'upload'
+            options_path = run / 'UploadOptions.plist'; options_path.write_bytes(plistlib.dumps(options))
+            clean_source(run / 'source', revision)
+            tf.audit(archive_app, revision, state['buildNumber'])
+            if tree_digest(run / 'Ironroad.xcarchive') != state['archiveSHA256']:
+                raise UploadError('Archive changed after audit; refusing upload.')
+            try:
+                submit_once(run, state, lambda: signed_execute([
+                    'xcodebuild', '-exportArchive', '-archivePath', run / 'Ironroad.xcarchive',
+                    '-exportPath', run / 'upload', '-exportOptionsPlist', options_path,
+                    '-allowProvisioningUpdates'], cwd=run / 'source', timeout=1800, build=True))
+            except (UpdateError, subprocess.SubprocessError, OSError) as error:
+                # Apple may have accepted the upload before a transport failure.
+                # Poll the recorded identity; never send a second upload.
+                state.update(uploadCommandError=type(error).__name__, phase='processing')
+                atomic_json(path, state)
+        validate_state(state, tf.MAIN_ID, app)
+        clean_source(run / 'source', state['revision'])
+        verify_uploaded_archive(run / 'Ironroad.xcarchive', state)
+        ipa = Path(state['ipa']).resolve()
+        if not ipa.is_relative_to(run.resolve()) or digest(ipa) != state['ipaSHA256']:
+            raise UploadError('Resume IPA digest differs from the audited upload receipt.')
+        row = poll(state, lambda: api.snapshot(state), timeout=timeout)
+        state.pop('error', None)
+        state.update(phase='available', appleBuildID=row['id'], processingState='VALID',
+                     internalBuildState='IN_BETA_TESTING', uploadPerformed=True)
+        atomic_json(path, state)
+        return state
+    except BaseException as error:
+        state.update(error=type(error).__name__ + ': ' + str(error), phase='needs-attention')
+        atomic_json(path, state)
+        raise
+
+
+def main(tf, resume=None, *, timeout=1800):
+    import fcntl
+    import signal
+    import threading
+    from contextlib import redirect_stdout, redirect_stderr
+    from datetime import datetime, timezone
+    import uuid
+    auth = credentials(repo=tf.ROOT)
+    tf.check_storage(minimum_free=1024**3 if resume else tf.MINIMUM_FREE)
+    tf.RUNS.mkdir(parents=True, exist_ok=True)
+    with (tf.RUNS / '.upload.lock').open('a') as lock:
+        try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError: raise UploadError('Another Ironroad TestFlight upload owns the release lock.') from None
+        run = Path(resume).resolve() if resume else tf.RUNS / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8])
+        if run.parent != tf.RUNS.resolve():
+            raise UploadError('Resume must name a direct run directory under the approved TestFlight runs path.')
+        if resume and not (run / 'upload-state.json').is_file():
+            raise UploadError('Resume needs this uploader’s state file; existing/manual uploads are not re-uploaded.')
+        os.umask(0o077)
+        run.mkdir(exist_ok=bool(resume)); (run / 'tmp').mkdir(exist_ok=True)
+        os.environ['TMPDIR'] = str(run / 'tmp')
+        state = json.loads((run / 'upload-state.json').read_text()) if resume else {}
+        native = not state.get('uploadAttempted', False)
+        if native:
+            tf.check_storage()
+            if subprocess.run(['pgrep', '-x', 'xcodebuild'], capture_output=True).returncode == 0:
+                raise UploadError('Another native build is active; wait for it to finish before resuming.')
+        stop = threading.Event(); low_space = []
+        def guard():
+            while not stop.wait(1):
+                if tf.shutil.disk_usage(tf.VOLUME).free < 15 * 1024**3:
+                    low_space.append(True)
+                    os.kill(os.getpid(), signal.SIGINT)
+                    return
+        thread = threading.Thread(target=guard, daemon=True) if native else None
+        if thread: thread.start()
+        print('Upload run:', run)
+        try:
+            with (run / 'upload.log').open('a', buffering=1) as log:
+                with redirect_stdout(tf.RunOutput(sys.stdout, log)), redirect_stderr(tf.RunOutput(sys.stderr, log)):
+                    result = upload_run(run, tf, Connect(auth.token), auth, resume=bool(resume), timeout=timeout)
+            print('Available to the existing internal testing group; Apple build:', result['appleBuildID'])
+            return 0
+        finally:
+            stop.set()
+            if thread: thread.join(timeout=2)
+            if low_space:
+                print('Stopped this run because external free space fell below 15 GiB.', file=sys.stderr)
+
+
+def check_auth(tf):
+    auth = credentials(repo=tf.ROOT)
+    api = Connect(auth.token)
+    app = api.app(tf.MAIN_ID, os.environ.get('ASC_APP_ID'))
+    groups = automatic_groups(api.rows('/apps/' + app + '/betaGroups?limit=200'))
+    builds, _ = api.builds(app)
+    print('App Store Connect read access verified; app:', app)
+    print('Existing automatic internal group:', ', '.join(groups))
+    print('Next remote build number:', next_number(builds, []))
+    print('Signing and upload permissions still require an actual release run.')
+    return 0

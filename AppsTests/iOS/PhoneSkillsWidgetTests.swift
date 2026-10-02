@@ -175,7 +175,7 @@ struct PhoneSkillsWidgetTests {
             await equipment.refresh(); await skills.refresh(); publisher.synchronize()
             let saved = try #require(f.store.load())
             #expect(saved.equipment?.updatedAt == date)
-            #expect(saved.portrait(at: date.addingTimeInterval(3600)) == nil)
+            #expect(saved.portrait(at: date.addingTimeInterval(604800)) == .ironbound)
             #expect(equipment.errorMessage != nil)
         }
     }
@@ -209,6 +209,29 @@ struct PhoneSkillsWidgetTests {
         publisher.synchronize()
         #expect(f.store.load() == nil)
         #expect(equipment.acceptedRead?.identity != ReadRequestIdentity.current(f.settings))
+    }
+
+    @Test("Both saved portraits survive inactivity and a fresh store reader")
+    func persistedAppearanceDoesNotExpire() throws {
+        let f = try WidgetReadFixture()
+        let generation = UUID(), now = Date()
+        let rows = Skill.allCases.map { SkillsWidgetRow(skill: $0, level: 20, progress: 0.5) }
+        try f.store.activate(generation)
+        for portrait in [SkillsWidgetPortrait.unarmed, .ironbound] {
+            let snapshot = SkillsWidgetSnapshot(generation: generation, updatedAt: now,
+                totalLevel: 300, skills: rows,
+                equipment: .init(generation: generation, updatedAt: now, portrait: portrait))
+            try f.store.save(snapshot)
+            for age: TimeInterval in [3599, 3600, 6060, 86400, 604800] {
+                let later = now.addingTimeInterval(age)
+                let reader = SkillsWidgetStore(directory: f.store.directory)
+                let saved = try #require(reader.load(at: later))
+                #expect(saved.portrait(at: later) == portrait)
+                #expect(saved.isStale(at: later) == (age >= 3600))
+            }
+        }
+        try f.store.revoke()
+        #expect(f.store.load(at: now.addingTimeInterval(604800)) == nil)
     }
 
     @Test("Saved snapshots reject mixed portraits, wrong totals, corrupt JSON and future readings")

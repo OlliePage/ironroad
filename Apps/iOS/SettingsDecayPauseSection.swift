@@ -1,10 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// Atrophy's manual pause: a toggle plus its detail rows, built like
-/// `SettingsCardioSection` in `SettingsScreen.swift`. Not wired there yet --
-/// the integrator adds the "Atrophy" / "Pause decay" link (id "decay") once
-/// both builds land.
+/// Server-confirmed skill-decay pause. Imports and rewards continue.
 struct SettingsDecayPauseSection: View {
     @ObservedObject var store: PhoneDecayPauseStore
 
@@ -45,11 +42,14 @@ struct SettingsDecayPauseSection: View {
                         .foregroundStyle(IronroadStyle.muted)
                         .accessibilityIdentifier("phone.settings.decay.since")
 
-                    if let endsByAllowanceAt = active.endsByAllowanceAt {
-                        (Text("Ends automatically ") + Text(endsByAllowanceAt, style: .date))
-                            .font(.system(size: 11))
-                            .foregroundStyle(IronroadStyle.decayText)
-                            .accessibilityIdentifier("phone.settings.decay.ends")
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        let presentation = store.presentation(at: context.date)
+                        if let deadline = presentation.deadline {
+                            Text(pauseStatus(presentation, deadline: deadline))
+                                .font(.system(size: 11))
+                                .foregroundStyle(IronroadStyle.decayText)
+                                .accessibilityIdentifier("phone.settings.decay.ends")
+                        }
                     }
                 }
             }
@@ -58,14 +58,24 @@ struct SettingsDecayPauseSection: View {
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(
-                    "Pausing stops every skill's decay clock, for injury, illness or a planned deload. Four weeks a year."
+                    "Pausing stops every skill's decay clock, for injury, illness or a planned deload. Four weeks a year. Workouts and rewards continue."
                 )
+                if store.isLastKnown {
+                    Text("Showing the last known pause. Connect to confirm its status.")
+                        .foregroundStyle(IronroadStyle.muted)
+                }
                 if let error = store.errorMessage {
                     Text(error).foregroundStyle(.red)
                 }
             }
         }
         .listRowBackground(IronroadStyle.well)
+    }
+
+    private func pauseStatus(_ presentation: DecayPausePresentation, deadline: Date) -> String {
+        let date = deadline.formatted(.dateTime.day().month(.wide).hour().minute())
+        if !presentation.isClosed { return "Pause protection ended at \(date). Connect to check your allowance." }
+        return presentation.isConfirmed ? "Skill decay paused until \(date)." : "Last known pause until \(date)."
     }
 
     private static func remainingDescription(_ snapshot: DecayPauseStatePayload) -> String {

@@ -1,6 +1,9 @@
 import Foundation
 import IronroadCore
 import Testing
+import Combine
+import SwiftUI
+import XCTest
 @testable import Ironroad
 
 @MainActor
@@ -196,5 +199,168 @@ extension PhoneRandomEventStoreTests {
         let key = PhoneRandomEventDocument.rejectionKey(eventID: 42, awardID: oldID)
         #expect(retained.proofs["42"] == nil)
         #expect(retained.rejectedProofs?[key]?.proof.body == pending.proofs["42"]?.body)
+    }
+}
+
+
+// These tests exercise the native store's monotonic timer and the actual shell,
+// rather than recreating the ChallengesPresentation transitions in a test.
+@MainActor
+final class PhoneVisitorLifecycleTests: XCTestCase {
+    func testExpiryPublishesWithoutRefreshAndRemovesVisitorFromHostedShell() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        let settings = fixture.reads.settings
+        let cardio = CardioAwardStore(settings: settings, healthKit: NoEventHealth())
+        let instant = Date()
+        let event = visitorFixture(departsAt: instant.addingTimeInterval(10))
+        let store = PhoneRandomEventStore(settings: settings, cardioAwards: cardio,
+            persistence: .init(rootOverride: fixture.reads.directory.appendingPathComponent("visitor")),
+            fetchEvents: { _, _ in .init(enabled: true, active: event, completed: [], serverNow: instant) })
+        await store.refresh()
+        let boardSaved = await store.setPresentationStage("board")
+        XCTAssertTrue(boardSaved)
+        let notifications = PhoneNotificationCoordinator(
+            center: PhoneNotificationCenterFake(state: .denied), application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(platform: .ios, storage: CoordinatorMemoryInstallationStorage()),
+            environmentProvider: { nil }, appVersion: "visitor-test", inbox: fixture.inbox)
+        let host = try WorkoutViewHost(PhoneRootScreen(viewModel: fixture.coordinator.skills,
+            settings: settings, energyStore: RecoveryEnergyStore(settings: settings,
+                persistence: RecoveryEnergyPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("energy")),
+                permitsRefresh: { false }), notifications: notifications, runsLiveRefreshes: false,
+            workoutCoordinator: fixture.coordinator, initialDestination: .quests,
+            cardioStore: cardio, randomEvents: store).environment(\.scenePhase, .active))
+        defer { host.close(); store.setActive(false) }
+        let before = try await host.renderedText(test: self, name: "visitor-before-expiry", until: { $0.contains("visitor") })
+        XCTAssertTrue(before.contains("visitor"), before)
+        // The no-network shell disables background services on appear. Resume
+        // this injected store alone: its real timer must invalidate SwiftUI.
+        store.setActive(true)
+        let expired = expectation(description: "Store publishes its timed expiry")
+        let observation = store.$presentationStage.dropFirst().sink { stage in
+            if stage == "arrival" { expired.fulfill() }
+        }
+        defer { observation.cancel() }
+        await fulfillment(of: [expired], timeout: 15)
+        XCTAssertNil(store.currentEvent)
+        let after = try await host.renderedText(test: self, name: "visitor-after-expiry", until: { !$0.contains("visitor") && $0.contains("strength") })
+        XCTAssertTrue(after.contains("strength"), after)
+        XCTAssertFalse(after.contains("visitor"), after)
+        XCTAssertFalse(after.contains("road is quiet"), after)
+    }
+
+    func testExpiredGrantedRewardSurvivesRestartUntilFarewellFinishes() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        let settings = fixture.reads.settings
+        let cardio = CardioAwardStore(settings: settings, healthKit: NoEventHealth())
+        let instant = Date()
+        let event = visitorFixture(departsAt: instant.addingTimeInterval(-120), completed: true)
+        let persistence = PhoneRandomEventPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("visitor"))
+        let first = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+            fetchEvents: { _, _ in .init(enabled: false, active: nil, completed: [event], serverNow: instant) },
+            submitCompletion: { _, _, _, _ in XCTFail("Presentation must not award again"); throw SkillsAPIError.invalidRequest })
+        await first.refresh()
+        XCTAssertEqual(first.currentEvent?.id, event.id)
+        let saved = await first.setPresentationStage("farewell")
+        XCTAssertTrue(saved)
+        let restarted = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+            fetchEvents: { _, _ in throw SkillsAPIError.transport })
+        await restarted.refresh()
+        XCTAssertEqual(restarted.currentEvent?.id, event.id)
+        XCTAssertEqual(restarted.presentationStage, "farewell")
+        let finished = await restarted.setPresentationStage("finished")
+        XCTAssertTrue(finished)
+        XCTAssertNil(restarted.currentEvent)
+        let third = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+            fetchEvents: { _, _ in .init(enabled: false, active: nil, completed: [event], serverNow: instant) })
+        await third.refresh()
+        XCTAssertNil(third.currentEvent, "A refreshed completed grant must not reopen a finished farewell")
+    }
+}
+
+private func visitorFixture(departsAt: Date, completed: Bool = false) -> RandomEventPayload {
+    .init(id: 42, visitorID: .roadwarden, templateID: .distanceOuting,
+          params: .init(skill: .endurance, target: 5_000), conditionText: "Cover 5 km in one outing",
+          pitch: .atLevel, targetLevel: 20, lampGrade: .lesser, cosmeticAlreadyOwned: false,
+          arrivedAt: departsAt.addingTimeInterval(-3_600), departsAt: departsAt,
+          completedAt: completed ? departsAt.addingTimeInterval(-60) : nil,
+          reward: completed ? [.init(itemID: "lamp_lesser", quantity: 1)] : [],
+          rewardWorkoutID: completed ? "derived-proof" : nil)
+}
+
+
+@MainActor
+private final class VisitorNoticeVisibility: ObservableObject {
+    @Published var active = true
+    @Published var presentation = ChallengesPresentation()
+}
+
+@MainActor
+private struct VisitorNoticeHost: View {
+    let diaries: PhoneDiaryStore
+    let standards: PhoneStrengthStandardsStore
+    @ObservedObject var visibility: VisitorNoticeVisibility
+    var body: some View {
+        PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: standards,
+            presentation: $visibility.presentation, isActive: visibility.active) {
+                Text("Visitor test destination")
+            }
+    }
+}
+
+private actor VisitorNoticeReceipts {
+    var ids: [String] = []
+    func seen(_ value: [String]) -> DiaryAcknowledgementReceipt {
+        ids += value
+        return .init(acknowledged: value.count)
+    }
+    func values() -> [String] { ids }
+}
+
+extension PhoneVisitorLifecycleTests {
+    func testNoticeDelayCancelsWhenHiddenAndVisitorSelectedThenRestartsOnAchievements() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        let settings = fixture.reads.settings
+        settings.appWriteKey = "visitor-notice-test-write"
+        let receipts = VisitorNoticeReceipts()
+        let book = DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [], notices: [
+            .init(taskID: "completed-task", diary: "barbell", tier: .easy, completedAt: Date(),
+                  message: "A task is complete", tierMessage: nil)
+        ])
+        let diaries = PhoneDiaryStore(settings: settings,
+            persistence: .init(rootOverride: fixture.reads.directory.appendingPathComponent("diary")),
+            fetchDiaries: { _, _ in book },
+            seen: { _, _, _, ids in await receipts.seen(ids) })
+        await diaries.refresh()
+        let visibility = VisitorNoticeVisibility()
+        visibility.presentation.updateVisitor(42)
+        let host = try WorkoutViewHost(VisitorNoticeHost(diaries: diaries,
+            standards: PhoneStrengthStandardsStore(settings: settings), visibility: visibility))
+        defer { host.close() }
+        let shown = try await host.renderedText(test: self, name: "notice-delay-start", until: { $0.contains("task is complete") })
+        XCTAssertTrue(shown.contains("task is complete"), shown)
+        try await Task.sleep(for: .milliseconds(300))
+        visibility.active = false
+        try await Task.sleep(for: .milliseconds(4_200))
+        let hiddenIDs = await receipts.values()
+        XCTAssertEqual(hiddenIDs, [])
+        visibility.presentation.select(.visitor)
+        visibility.active = true
+        try await Task.sleep(for: .milliseconds(4_200))
+        let visitorIDs = await receipts.values()
+        XCTAssertEqual(visitorIDs, [])
+        visibility.presentation.select(.achievements)
+        try await Task.sleep(for: .seconds(1))
+        let earlyIDs = await receipts.values()
+        XCTAssertEqual(earlyIDs, [], "A return must start a full new delay")
+        let deadline = ContinuousClock.now.advanced(by: .seconds(6))
+        while diaries.book?.notices.isEmpty != true, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let finalIDs = await receipts.values()
+        XCTAssertEqual(finalIDs, ["completed-task"])
+        XCTAssertTrue(diaries.book?.notices.isEmpty == true)
     }
 }

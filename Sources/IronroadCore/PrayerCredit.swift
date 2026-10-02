@@ -25,18 +25,20 @@ public enum PrayerCredit {
         }
     }
 
-    /// Minutes of `session` not overlapping any interval in `sleep`. Sleep
-    /// intervals are unioned first so two overlapping sleep samples (Health
-    /// can carry both a phone and a Watch reading for the same stretch)
-    /// never subtract the same minute twice.
+    /// Minutes not overlapping sleep or a previously processed mindful range.
+    /// All exclusions are unioned together so overlapping sleep and duplicate
+    /// Health records never subtract the same minute twice.
     public static func creditableMinutes(
         of session: Session,
-        excludingSleep sleep: [DateInterval]
+        excludingSleep sleep: [DateInterval],
+        previouslyProcessed: [DateInterval] = []
     ) -> Double {
-        guard session.end > session.start else { return 0 }
+        guard session.start.timeIntervalSince1970.isFinite,
+              session.end.timeIntervalSince1970.isFinite,
+              session.end > session.start else { return 0 }
         let totalSeconds = session.end.timeIntervalSince(session.start)
 
-        let clippedToSession: [DateInterval] = sleep.compactMap { interval in
+        let clippedToSession: [DateInterval] = (sleep + previouslyProcessed).compactMap { interval in
             let start = max(interval.start, session.start)
             let end = min(interval.end, session.end)
             guard end > start else { return nil }
@@ -50,7 +52,7 @@ public enum PrayerCredit {
 
     /// Merges overlapping or touching intervals into disjoint ones, sorted
     /// by start. `intervals` need not already be sorted or disjoint.
-    private static func union(_ intervals: [DateInterval]) -> [DateInterval] {
+    public static func union(_ intervals: [DateInterval]) -> [DateInterval] {
         guard !intervals.isEmpty else { return [] }
         let sorted = intervals.sorted { $0.start < $1.start }
         var merged: [DateInterval] = [sorted[0]]

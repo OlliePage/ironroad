@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import json
 import os
+import plistlib
 import subprocess
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -19,27 +21,83 @@ import content  # noqa: E402
 
 
 class ScratchPathTests(unittest.TestCase):
-    def test_env_override_wins(self):
-        path, source = content.scratch_choice(
-            {"IRONROAD_CONTENT_SCRATCH": "/tmp/my-scratch"}
-        )
-        self.assertEqual(path, Path("/tmp/my-scratch"))
+    def setUp(self):
+        self.enterContext(mock.patch("content._ssd_mounted", return_value=True))
+        self.enterContext(mock.patch("content.subprocess.check_output", return_value=plistlib.dumps({
+            "VolumeUUID": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+            "MountPoint": "/Volumes/2TB_SSD_Storage", "Writable": True,
+        })))
+        self.enterContext(mock.patch("content.os.access", return_value=True))
+        self.enterContext(mock.patch("shutil.disk_usage", return_value=SimpleNamespace(free=20 * 1024**3)))
+
+    def test_env_override_is_explicit_absolute_machine_choice(self):
+        path, source = content.scratch_choice({"IRONROAD_CONTENT_SCRATCH": "/tmp/my-scratch"})
+        self.assertEqual(path, Path("/tmp/my-scratch").resolve())
         self.assertEqual(source, "IRONROAD_CONTENT_SCRATCH")
 
-    @mock.patch("content._ssd_mounted", return_value=True)
-    def test_ssd_used_when_mounted_and_no_override(self, _mounted):
+    def test_empty_or_relative_override_is_refused(self):
+        for value in ["", "relative-build"]:
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "absolute"):
+                content.scratch_choice({"IRONROAD_CONTENT_SCRATCH": value})
+
+    def test_ssd_used_when_verified_and_no_override(self):
         path, source = content.scratch_choice({})
-        self.assertEqual(
-            path,
-            content.SSD_ROOT / "Development" / "Scratch" / "ironroad" / "content-tool",
-        )
+        self.assertEqual(path, content.SSD_ROOT / "Development/Scratch/ironroad/content-tool")
         self.assertEqual(source, "the external SSD")
 
     @mock.patch("content._ssd_mounted", return_value=False)
-    def test_repo_local_when_ssd_absent_and_no_override(self, _mounted):
-        path, source = content.scratch_choice({})
-        self.assertEqual(path, content.ROOT / ".build" / "content-tool")
-        self.assertIn("external SSD is not mounted", source)
+    def test_absent_ssd_refuses_instead_of_repo_fallback(self, _mounted):
+        with self.assertRaisesRegex(ValueError, "not mounted"):
+            content.scratch_choice({})
+
+    def test_wrong_uuid_mount_or_readonly_volume_is_refused(self):
+        for update in [{"VolumeUUID": "other"}, {"MountPoint": "/Volumes/other"}, {"Writable": False}]:
+            info = {"VolumeUUID": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851", "MountPoint": "/Volumes/2TB_SSD_Storage", "Writable": True}
+            info.update(update)
+            with self.subTest(update=update), mock.patch("content.subprocess.check_output", return_value=plistlib.dumps(info)):
+                with self.assertRaisesRegex(ValueError, "identity|permission"):
+                    content.scratch_choice({})
+
+    @mock.patch("content._ssd_mounted", return_value=False)
+    def test_external_override_cannot_bypass_missing_mount(self, _mounted):
+        with self.assertRaisesRegex(ValueError, "not mounted"):
+            content.scratch_choice({"IRONROAD_CONTENT_SCRATCH": str(content.SSD_ROOT / "custom")})
+
+    def test_low_space_or_unwritable_ancestor_is_refused(self):
+        with mock.patch("shutil.disk_usage", return_value=SimpleNamespace(free=1)):
+            with self.assertRaisesRegex(ValueError, "free"):
+                content.scratch_choice({})
+        with mock.patch("content.os.access", return_value=False):
+            with self.assertRaisesRegex(ValueError, "writable"):
+                content.scratch_choice({})
+
+    def test_unreadable_or_malformed_volume_identity_is_refused(self):
+        for response in [b"not a plist", plistlib.dumps([])]:
+            with self.subTest(response=response), mock.patch("content.subprocess.check_output", return_value=response):
+                with self.assertRaises(ValueError):
+                    content.scratch_choice({})
+        with mock.patch("content.subprocess.check_output", side_effect=subprocess.TimeoutExpired("diskutil", 15)):
+            with self.assertRaisesRegex(ValueError, "verify"):
+                content.scratch_choice({})
+
+    def test_resolved_scratch_or_cache_symlink_cannot_escape(self):
+        default = content.SSD_ROOT / "Development/Scratch/ironroad/content-tool"
+        original_resolve = Path.resolve
+        for escaped in [default, default / "package-cache", default / "module-cache", default / "tmp"]:
+            def resolve(path, *args, **kwargs):
+                return Path("/private/tmp/escaped-cache") if path == escaped else original_resolve(path, *args, **kwargs)
+            with self.subTest(escaped=escaped), mock.patch("content.Path.resolve", new=resolve):
+                with self.assertRaisesRegex(ValueError, "outside"):
+                    content.scratch_choice({})
+
+
+class StorageFailureTests(unittest.TestCase):
+    @mock.patch("content.scratch_choice", side_effect=ValueError("SSD not mounted"))
+    @mock.patch("content.subprocess.run")
+    def test_check_and_export_refuse_before_starting_swift(self, run, _choice):
+        self.assertEqual(content.cmd_check(False), 1)
+        self.assertEqual(content.run_export_json(), ("", 1))
+        run.assert_not_called()
 
 
 class CleanTests(unittest.TestCase):
@@ -61,6 +119,10 @@ class CleanTests(unittest.TestCase):
 
 
 class CheckCommandTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(mock.patch("content.scratch_choice", return_value=(Path("/external/test-build"), "test scratch")))
+        self.enterContext(mock.patch("content.Path.mkdir"))
+
     @mock.patch("content.subprocess.run")
     def test_check_builds_expected_command_without_movements(self, mock_run):
         mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=0)
@@ -69,6 +131,10 @@ class CheckCommandTests(unittest.TestCase):
         command = mock_run.call_args.args[0]
         self.assertEqual(command[:2], ["swift", "run"])
         self.assertIn("--scratch-path", command)
+        self.assertEqual(command[command.index("--cache-path") + 1], "/external/test-build/package-cache")
+        environment = mock_run.call_args.kwargs["env"]
+        self.assertEqual(environment["TMPDIR"], "/external/test-build/tmp")
+        self.assertEqual(environment["CLANG_MODULE_CACHE_PATH"], "/external/test-build/module-cache")
         self.assertEqual(command[-2:], ["ironroad-content", "check"])
         self.assertNotIn("--movements", command)
         self.assertEqual(mock_run.call_args.kwargs["cwd"], str(content.ROOT))
@@ -182,6 +248,10 @@ class ExplainErrorTests(unittest.TestCase):
 
 
 class PublishFlowTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(mock.patch("content.scratch_choice", return_value=(Path("/external/test-build"), "test scratch")))
+        self.enterContext(mock.patch("content.Path.mkdir"))
+
     @mock.patch("content.urllib.request.urlopen")
     @mock.patch("builtins.input")
     @mock.patch("content.getpass.getpass")
@@ -296,6 +366,10 @@ class PublishFlowTests(unittest.TestCase):
 
 
 class InterruptedInputTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(mock.patch("content.scratch_choice", return_value=(Path("/external/test-build"), "test scratch")))
+        self.enterContext(mock.patch("content.Path.mkdir"))
+
     @mock.patch("content.subprocess.run")
     @mock.patch("builtins.input", side_effect=EOFError)
     def test_eof_at_prompt_exits_cleanly_instead_of_a_traceback(

@@ -1,0 +1,163 @@
+# Release Ironroad through TestFlight
+
+Use the CLI below to test, archive, sign and upload a new internal TestFlight
+build. It waits until Apple makes that exact build available to the existing
+**Internal Testing** group. It does not install on devices, deploy the backend,
+change tester membership or release to the App Store.
+
+The working entrypoint is in this retained external worktree; the older primary
+checkout may not contain the uploader yet. Each command is one line:
+
+```sh
+python3 /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/testflight-prepare/scripts/prepare_testflight.py check-auth
+```
+
+```sh
+python3 /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/testflight-prepare/scripts/prepare_testflight.py upload
+```
+
+`check-auth` is read-only: it checks the configured credentials, Ironroad app and
+automatic internal group, and reports the next remote build number. It does not
+prove signing permission. `upload` chooses its own unused integer build number
+from Apple's paginated history and retained local runs. Do not supply
+`--build-number` in upload mode.
+
+## Before starting
+
+- Merge the intended app changes into `origin/master` and check compatibility
+  with the live backend. A fresh run fetches and pins the latest merged master
+  into a clean detached checkout; it does **not** release the caller's current
+  branch or uncommitted edits. There is no custom source-ref option. The source
+  SHA is recorded in the run receipt; the marketing version comes from that
+  source. Another master merge before the fetch can therefore enter the release.
+- Keep the approved external SSD connected with at least **60 GiB free**. The
+  script verifies UUID `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`. Run only one native
+  build across Ironroad, Spending Stone and other projects. Upload mode refuses
+  an existing `xcodebuild` and stops its own run below 15 GiB free. Xcode can
+  reserve about 37 GiB for compilation cache even with cache flags disabled.
+- Have Xcode and project tooling installed, Apple agreements accepted, and the
+  existing Ironroad app (`uk.co.ollie.ironroad`, team `4YXXQUP56L`) configured with
+  its private automatic internal group. The uploader validates that group; it
+  does not create testers or change access.
+- Use the shared Developer API key configuration described below. For this
+  account's verified CLI route, a local **Apple Distribution** identity with its
+  private key must be accessible in Keychain, and current distribution profiles
+  for all six bundles must include that certificate. Approve a legitimate
+  Keychain signing prompt if macOS presents one. Xcode account sign-in alone did
+  not make CLI export work; this Developer API key could not use cloud signing.
+
+Credentials live outside Git. The shared file
+`~/.config/appstoreconnect/testflight.json` contains `key_id`, `issuer_id` and
+`private_key_path`; it and the separate `.p8` file must be private (mode 600).
+`ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` override those fields. Optional
+`ASC_APP_ID` must match the resolved Ironroad app. Keep the key out of source,
+command examples and logs. Existing configuration can be reused without shell
+exports; the uploader does not generate keys or broaden their permissions.
+
+The one-time signing bootstrap used Xcode to create a local distribution
+identity, then refresh matching profiles. Organizer was cancelled before any
+old build was exported or uploaded. Repeat account/profile repair only when a
+signing error requires it; ordinary releases use the CLI.
+
+## What a release proves
+
+The printed `Upload run:` directory is under:
+
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/`
+
+The exact clean source runs all script tests and the real Swift suite
+(`scripts/test.sh`) before a generic iOS Release archive. The phone archive embeds
+Watch, complications, SkillsWidget and both notification extensions. Archive and
+IPA audits require exactly six bundles, consistent versions and source stamps,
+expected team/app/Keychain groups and Health purpose strings. They reject test
+hosts and `BundledWorlds.json`, which previously risked carrying local secrets.
+The exported IPA also requires production APNs on phone/Watch and no debugger
+entitlement on any bundle.
+
+Export and upload use `app-store-connect`, internal-only testing and unchanged
+version/build numbers. The archive is re-audited before upload and its full digest
+must match the receipt. Xcode may re-sign during upload: the local IPA hash is
+not claimed to be the hash of Apple's uploaded bytes.
+
+Success prints **Available to the existing internal testing group** and exits 0.
+`upload-state.json` records `phase: available`, the exact Apple build ID,
+`processingState: VALID` and `internalBuildState: IN_BETA_TESTING`. The API check
+also requires `INTERNAL_ONLY`, cleared exempt-encryption metadata and membership
+of the recorded automatic group. A successful upload command alone is not this
+success condition. Processing failures, missing compliance or timeout stop the
+flow; the default processing wait is 1,800 seconds.
+
+## Resume a failed or interrupted run
+
+Keep its directory and use `upload --resume` with that exact path. For example,
+this resumes the already accepted 3555 run without uploading it again:
+
+```sh
+python3 /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/testflight-prepare/scripts/prepare_testflight.py upload --resume /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/20261001T070951Z-b40d6d09
+```
+
+For another release, substitute the directory printed by that run. Inspect
+`upload.log`, `receipt.json` and `upload-state.json` before choosing recovery.
+
+| Failure point | Recovery |
+| --- | --- |
+| Tests or preparation | Fix the cause. Resume preserves the original clean source and reuses a passing test gate only for its exact SHA. Source changes require a fresh release. |
+| Local export/signing | Repair signing access or profiles, then resume. An audited archive checkpoint is verified and re-audited, so export can retry without rebuilding. |
+| Upload attempted, connection failed or processing timed out | Resume verifies the retained source, archive and IPA, then polls the recorded app/version/platform/build. It never submits another upload, even when the earlier result was uncertain. |
+| Changed source or artefact | Stop and investigate the mismatch. Do not edit receipts, restamp hashes or replace the archived app. |
+
+Native recovery still needs 60 GiB free. Once upload has been attempted,
+poll-only resume needs 1 GiB and runs no native build. A fresh `upload` creates a
+new build; it is not the way to recover an uncertain previous submission.
+
+Xcode adds distribution history to the archive root `Info.plist` after upload.
+Resume first checks the full digest; only after a recorded attempt may it remove
+that one `Distributions` key in memory and require the reconstructed **whole
+archive** to match the original digest. No payload, stored hash or file on disk
+is changed. Any other metadata or executable change still fails verification.
+
+## Local preparation and device acceptance
+
+The same entrypoint with `prepare` (also the default without a mode) prompts for
+an integer build number and produces a local audited archive/IPA only. It does
+not run upload mode's additional full test gate, submit to Apple or establish
+tester availability. Its receipt says `prepared` and `uploadPerformed=false`.
+Choose a number greater than existing Apple uploads when preparing manually.
+Organizer's **TestFlight Internal Only** upload remains a separate manual
+fallback, with its own signing and Apple acceptance checks; do not mix it into
+an uncertain CLI run. Internal-only builds cannot be promoted to external
+TestFlight or the App Store.
+
+Once available, install through TestFlight on iPhone and check the Watch
+companion's version. Do not uninstall the existing app to switch channels.
+Verify saved game/configuration data, Health permissions, widget/complication
+access and WatchConnectivity. Check production push registration and actual
+notifications on both devices with the apps closed. Server token routing and
+Apple availability do not establish physical-device acceptance. The direct
+installer remains a separate route; this guide does not authorise backend work.
+
+## Verified rollout and retained evidence
+
+On 1 October 2026, build **3555**, version **0.1.0**, completed the CLI route from
+source `e8cb17f8f6259110847c76da40b3922feb5108e3`: 188 script tests, 3,362 Swift
+tests and five project-generator tests passed, followed by archive/export and
+all six bundle audits. Apple reported internal testing availability, with one
+internal tester. After the distribution-history verification fix, poll-only
+resume exited 0 without another upload. The run in the resume example retains
+its `completion-receipt.json`, source, archive, IPA and logs. Physical installation
+and notification delivery are separate checks.
+
+Earlier build 3553 was rejected for a missing Health update purpose string and a
+widget identifier suffix. Both were corrected before 3554's manual upload. The
+current widget is `uk.co.ollie.ironroad.skillswidget`; an old skills widget may
+need adding again. Phone/Watch identities, Keychain groups and shared data group
+are unchanged. The Health clients request read access with `toShare: []`.
+
+Configurable build/test outputs and caches stay in the external run. Existing
+macOS-managed CoreSimulator state and Xcode signing diagnostics may still write
+to internal storage. Rebuildable external caches are excluded from Time Machine;
+unique source/archive/export/receipts are not.
+Retain small receipts and logs for at least 90 days. After acceptance, review
+owned caches and audit copies for cleanup only after checking active callers;
+preserve source, archive and IPA needed for recovery. Never delete another
+active run or worktree because it is old.

@@ -73,6 +73,7 @@ targets:
             CFBundleURLSchemes: [ironroad]
         IronroadAPSEnvironment: $(APS_ENVIRONMENT)
         IronroadSourceRevision: $(IRONROAD_SOURCE_REVISION)
+        ITSAppUsesNonExemptEncryption: false
         # D4 follow-up (Ollie, 25 Sep): lets a content-available quiet-hours
         # wake-up reach `application(_:didReceiveRemoteNotification:)` even
         # when this app is backgrounded, not only foreground.
@@ -86,6 +87,7 @@ targets:
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_CFBundleDisplayName: Ironroad
         INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad reads your sleep duration from Apple Health to restore the optional Energy game resource, reads the workouts you record there, with their heart rate and active energy, to score Endurance and Conditioning XP, and reads your recorded body weight to keep strength scoring current, all on this iPhone. Sleep never earns XP. Raw Health data stays on this iPhone; only the finished XP, and your recorded weight, are sent to your own server.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Ironroad reads the Health data you choose to share for game progress. It does not add or change Health records.
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
@@ -138,7 +140,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.widgets.skills
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.skillswidget
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Apps/SkillsWidgets/IronroadSkillsWidget.entitlements
@@ -266,6 +268,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         IronroadAPSEnvironment: $(APS_ENVIRONMENT)
         IronroadSourceRevision: $(IRONROAD_SOURCE_REVISION)
+        ITSAppUsesNonExemptEncryption: false
         IronroadComplicationKeychainGroup: $(AppIdentifierPrefix)uk.co.ollie.ironroad.watch.complications
         CFBundleURLTypes:
           - CFBundleURLName: uk.co.ollie.ironroad.complications
