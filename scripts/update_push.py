@@ -93,6 +93,13 @@ def send(directory, platform, device_identifier, version, build_number, revision
     if not match:
         raise PushError("The selected installation did not return a valid push registration.")
     environment, token = match.groups()
+    # A direct install is development-signed (sandbox); a TestFlight build is production.
+    # Until the new app re-registers, the row still holds the previous build's environment,
+    # and Apple would accept a push the installed app can never receive.
+    expected = {"installed": "sandbox", "available": "production"}[kind]
+    if environment != expected:
+        raise PushError(f"The device is still registered for {environment} pushes, not {expected}; "
+                        "open the app once so it re-registers, then retry.")
     source = ROOT / "scripts/SendUpdatePush.swift"
     digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
     binary = directory / "push-tools" / ("send-update-" + digest)

@@ -157,6 +157,14 @@ class SendTests(unittest.TestCase):
         self.assertEqual(payload["environment"], "sandbox")
         self.assertEqual(payload["kind"], "installed")
 
+    def test_notice_refuses_a_registration_left_by_the_other_kind_of_build(self):
+        # A direct install right after a TestFlight build still finds the production row;
+        # Apple would accept that push but the development-signed app never receives it.
+        for registration, kind in (("production " + "ab" * 32, "installed"), ("sandbox " + "ab" * 32, "available")):
+            with self.subTest(kind=kind):
+                with self.assertRaisesRegex(update_push.PushError, "re-registers"):
+                    self.sent_payload(registration, kind=kind)
+
     def test_unrecognised_lookup_output_sends_nothing(self):
         for registration in ("ab" * 32, "staging " + "ab" * 32, "production not-hex"):
             with self.subTest(registration=registration):

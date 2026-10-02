@@ -474,16 +474,16 @@ def main(tf, resume=None, *, timeout=1800):
             with (run / 'upload.log').open('a', buffering=1) as log:
                 with redirect_stdout(tf.RunOutput(sys.stdout, log)), redirect_stderr(tf.RunOutput(sys.stderr, log)):
                     result = upload_run(run, tf, Connect(auth.token), auth, resume=bool(resume), timeout=timeout)
-            print('Available to the existing internal testing group; Apple build:', result['appleBuildID'])
-            # The release has succeeded; a failed notice is reported and recorded, never fatal.
-            try:
-                result['notice'] = announce_available(result, state_directory(tf.ROOT))
-                result.pop('noticeError', None)
-                for message in result['notice']: print(message)
-            except (UpdateError, update_push.PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
-                result['noticeError'] = str(error)
-                print('Notification failed:', error, file=sys.stderr)
-            atomic_json(run / 'upload-state.json', result)
+                    print('Available to the existing internal testing group; Apple build:', result['appleBuildID'])
+                    # The release has succeeded; a failed notice is reported and recorded, never fatal.
+                    try:
+                        result['notice'] = announce_available(result, state_directory(tf.ROOT))
+                        result.pop('noticeError', None)
+                        for message in result['notice']: print(message)
+                    except Exception as error:
+                        result['noticeError'] = str(error)
+                        print('Notification failed:', error, file=sys.stderr)
+                    atomic_json(run / 'upload-state.json', result)
             return 0
         finally:
             stop.set()
