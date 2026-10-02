@@ -3501,7 +3501,8 @@
         "pl-rehearsal-migration-count",
         "pl-release-0925",
         "pl-release-preapproval",
-        "pl-release-0927"
+        "pl-release-0927",
+        "pl-bootcheck-flags"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3748,7 +3749,8 @@
         "nt-diary-celebration",
         "sh-lift-row-tap",
         "it-loot-casket-art",
-        "sh-lift-badges-removed"
+        "sh-lift-badges-removed",
+        "nt-diary-push-on"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -5420,16 +5422,36 @@
       "id": "nt-diary-celebration",
       "area": "outcomes",
       "title": "Diary celebration and reward light",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Full-screen OSRS-style celebration for diary ticks, tiers and whole diaries with escalating pixel fireworks and haptics, Claim now into the inventory, and a gold-light reveal for every reward container.",
       "depends": [
         "it-diaries-polish"
       ],
       "evidence": [
+        "Fly v23 (2026-10-02 14:37 UTC) image rehearsed-9ed9644e9711, boot-checked; iPhone 0.1.0 (3688) installed and verified; .git/ironroad-rehearsals/1002a/state.json",
         "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift",
         "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift",
         "https://github.com/OlliePage/ironroad/pull/242",
+        "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-02"
+    },
+    {
+      "id": "nt-diary-push-on",
+      "area": "outcomes",
+      "title": "Diary notifications switched on",
+      "status": "live",
+      "size": "S",
+      "summary": "DIARY_PUSH_ENABLED set true in fly.toml, so finishing a diary tier sends a lock-screen notice that opens the celebration.",
+      "depends": [
+        "nt-diary-notices",
+        "nt-diary-celebration"
+      ],
+      "evidence": [
+        "Fly v23 (2026-10-02 14:37 UTC) image rehearsed-9ed9644e9711, boot-checked; iPhone 0.1.0 (3688) installed and verified; .git/ironroad-rehearsals/1002a/state.json",
+        "fly.toml",
+        "https://github.com/OlliePage/ironroad/pulls",
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-02"
@@ -6831,7 +6853,7 @@
       "id": "sh-activity-receipts",
       "area": "shell",
       "title": "Explained activity receipts and switch-on",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Stage 5: receipts on phone and Watch that name the method and both sources, v6 becomes current, server before phone, the single previewed 19 September correction, then ACTIVITY_SCORING_ENABLED on.",
       "depends": [
@@ -6839,6 +6861,7 @@
       ],
       "evidence": [
         "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/activity-stage5-merge7-logs/test-targeted.log",
+        "Fly v23 (2026-10-02 14:37 UTC) image rehearsed-9ed9644e9711, boot-checked; iPhone 0.1.0 (3688) installed and verified; .git/ironroad-rehearsals/1002a/state.json",
         "Fourth master merge (PR #242 diary celebration and later): releases/IronroadApp/PhoneRootScreen conflicts resolved keeping both sides; no new master migrations, v64/v65 intact; persistence+activity tests and iOS/Watch gates green",
         "Tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
         "Tests/IronroadPersistenceTests/ActivityRolloutTests.swift",
@@ -8360,7 +8383,7 @@
       ],
       "updated": "2026-10-02",
       "branch": "claude/loot-casket-art",
-      "session": "claude/loot-casket-art — merge master (PR #242 chest screen, #228) into loot casket art"
+      "session": "claude/loot-casket-art — merge master again (#272, #273)"
     },
     {
       "id": "sh-lift-badges-removed",
@@ -8688,6 +8711,25 @@
       ],
       "updated": "2026-10-01",
       "releaseExemption": "Documentation of the verified release workflow; no app payload change."
+    },
+    {
+      "id": "pl-bootcheck-flags",
+      "area": "platform",
+      "title": "Release boot check uses the real feature switches",
+      "status": "live",
+      "size": "S",
+      "summary": "The rehearsal's local boot check merges fly.toml's [env] switches under its safety overrides, so an image whose scoring version needs ACTIVITY_SCORING_ENABLED boots as it will on Fly.",
+      "depends": [
+        "pl-rehearsal-image-tag"
+      ],
+      "evidence": [
+        "Fly v23 (2026-10-02 14:37 UTC) image rehearsed-9ed9644e9711, boot-checked; iPhone 0.1.0 (3688) installed and verified; .git/ironroad-rehearsals/1002a/state.json",
+        "https://github.com/OlliePage/ironroad/pulls",
+        "scripts/snapshot_rehearsal.py",
+        "scripts/tests/test_snapshot_rehearsal_workdir.py",
+        "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-02"
     }
   ],
   "branches": [
