@@ -240,6 +240,13 @@ enum InterfacePixelArt {
         "...kkkkkkk..", "............", "............", "............"
     ]
 
+    /// A generic dumbbell, for a lift with no exercise picture.
+    static let lift = [
+        "............", ".kk......kk.", "kGGk....kGGk", "kgGkkkkkkGgk",
+        "kgGkggggkGgk", "kgGkkkkkkGgk", "kGGk....kGGk", ".kk......kk.",
+        "............", "............", "............", "............"
+    ]
+
     static let gear = [
         "............", "....kkkk....", "...kGGGGk...", ".kkGGkkGGkk.",
         "kGGGkGGkGGGk", "kGkkGggGkkGk", "kGkGgkkgGkGk", "kGGGkGGkGGGk",

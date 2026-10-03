@@ -928,8 +928,10 @@ private struct PhoneSkillLedgerEntryRow: View {
         if let picture = ExercisePicture.assetName(templateID: entry.exerciseTemplateID) {
             ExercisePictureImage(assetName: picture)
                 .padding(3)
-        } else if let index = entry.exerciseIndex {
-            Text("#\(index + 1)").font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
+        } else if entry.exerciseIndex != nil {
+            // No picture for this exercise: a generic lift, never a bare "#2",
+            // which reads as a rank. The row's text names the exercise.
+            PixelIcon(rows: InterfacePixelArt.lift).padding(6)
         } else if awardKind == "granted" {
             Text("XP").font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
         } else {
