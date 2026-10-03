@@ -8400,7 +8400,7 @@
       "status": "active",
       "size": "S",
       "summary": "Trim each item picture to its visible edges before drawing it in an inventory slot, so every item fills its slot by the same amount whatever empty space its source picture carries.",
-      "session": "claude/inventory-item-proportions — Planning and building even item proportions in inventory slots (TestFlight report, build 3554)",
+      "session": "claude/inventory-item-proportions — Built slot art trimming; unit, build, UI and simulator checks run on this branch",
       "depends": [],
       "evidence": [],
       "updated": "2026-10-03"
