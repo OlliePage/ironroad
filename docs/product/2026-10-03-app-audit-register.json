@@ -633,5 +633,69 @@
       "status": "open",
       "needsDecision": "Clear the licence with the author, or move the house face to a licence-clean pixel font."
     }
+  ],
+  "proposals": [
+    {
+      "id": "P1",
+      "title": "Mixing by using one item on another in the inventory, as in Old School RuneScape; recipes in the Wiki; no item ever pauses decay",
+      "source": "concept canvas, 3 Oct 2026",
+      "status": "proposed",
+      "node": "it-mixing"
+    },
+    {
+      "id": "P2",
+      "title": "A personal best plays a sheen across the lift row and leaves a rosette used only for bests",
+      "source": "concept canvas, 3 Oct 2026",
+      "status": "proposed",
+      "node": "pr-personal-record-bonus"
+    },
+    {
+      "id": "P3",
+      "title": "A fuller skill page: current over base level, progress to next level, peak, decay and a twelve-week XP line graph",
+      "source": "concept canvas, 3 Oct 2026",
+      "status": "proposed",
+      "node": null
+    },
+    {
+      "id": "P4",
+      "title": "A visitor notice board: live visitors with progress and days left",
+      "source": "concept canvas, 3 Oct 2026",
+      "status": "proposed",
+      "node": "it-random-events-ui"
+    },
+    {
+      "id": "P5",
+      "title": "Bonus weekends fall at random across the year, never on a cadence",
+      "source": "concept canvas, 3 Oct 2026",
+      "status": "proposed",
+      "node": "pr-bonus-events"
+    }
+  ],
+  "rejected": [
+    {
+      "id": "R-P1",
+      "title": "Sunday chronicle in the Log",
+      "ruling": "Rejected by Ollie, 3 Oct 2026"
+    },
+    {
+      "id": "R-P2",
+      "title": "Fragment-unlocked grid styles",
+      "ruling": "Rejected by Ollie, 3 Oct 2026"
+    },
+    {
+      "id": "R-P3",
+      "title": "A Workshop tab in the inventory",
+      "ruling": "Rejected by Ollie, 3 Oct 2026"
+    },
+    {
+      "id": "R-P4",
+      "title": "Any item or potion that pauses decay",
+      "ruling": "Rejected by Ollie, 3 Oct 2026"
+    },
+    {
+      "id": "R-P5",
+      "title": "Bonus weekends on a fixed cadence",
+      "ruling": "Rejected by Ollie, 3 Oct 2026"
+    }
   ]
 }
