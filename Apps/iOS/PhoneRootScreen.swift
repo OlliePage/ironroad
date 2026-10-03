@@ -1527,10 +1527,10 @@ struct PhoneOutcomeWaitingBanner: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(count) WORKOUT UPDATES")
+                Text(count == 1 ? "1 WORKOUT UPDATE" : "\(count) WORKOUT UPDATES")
                     .font(IronroadStyle.gameFont(size: 21))
                     .foregroundStyle(IronroadStyle.figure)
-                Text("Your workout results are ready.")
+                Text(count == 1 ? "Your workout result is ready." : "Your workout results are ready.")
                     .font(.system(size: 12))
                     .foregroundStyle(IronroadStyle.cream)
             }
