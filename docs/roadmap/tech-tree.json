@@ -8568,7 +8568,7 @@
       "status": "active",
       "size": "M",
       "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
-      "session": "claude/sh-first-run-truth — Writing the spec and plan, then building the fixes",
+      "session": "claude/sh-first-run-truth — Spec and plan written; building on this branch",
       "depends": [
         "sh-iphone",
         "sh-connection"
