@@ -363,7 +363,7 @@ private struct PhoneHomeSkillPreview: View {
                     .frame(width: 39, height: 34)
 
                 if let recentXP = item.recentXP {
-                    Text("+\(PhoneHomeXPFormat.text(recentXP)) XP")
+                    Text("+\(XPFormat.text(recentXP)) XP")
                         .foregroundStyle(IronroadStyle.progress)
                 } else {
                     Text("\(Int(item.snapshot.progress * 100))% TO NEXT")
@@ -402,7 +402,7 @@ private struct PhoneHomeSkillPreview: View {
     private var accessibilityText: String {
         var text = "\(item.snapshot.skill.displayName), level \(item.snapshot.level)"
         if let recentXP = item.recentXP {
-            text += ", gained \(PhoneHomeXPFormat.text(recentXP)) XP in the latest workout"
+            text += ", gained \(XPFormat.text(recentXP)) XP in the latest workout"
         }
         return text
     }
@@ -443,28 +443,42 @@ private struct PhoneHomeLatestWorkoutCard: View {
                         .stroke(IronroadStyle.phoneBevelLight.opacity(0.5), lineWidth: 1)
                 }
 
+                // The title takes the width the XP figure leaves before any
+                // spacer does (F17): the figure never shrinks, so the title
+                // wraps rather than truncating beside it.
                 VStack(alignment: .leading, spacing: 3) {
                     Text(workout.title)
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
-                        .lineLimit(2)
+                        .lineLimit(3)
 
                     Text(metadata)
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(IronroadStyle.muted)
                         .lineLimit(2)
                 }
+                .layoutPriority(1)
 
                 Spacer(minLength: 4)
 
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(xpAmountText)
-                        .font(IronroadStyle.gameFont(size: 25))
-                        .foregroundStyle(
-                            workout.recoveryEnergyXP?.colour
+                    if workout.recoveryEnergyXP?.status == .pending {
+                        Text("PENDING")
+                            .font(IronroadStyle.gameFont(size: XPAmount.Size.headline.points))
+                            .foregroundStyle(
+                                workout.recoveryEnergyXP?.colour
+                                    ?? IronroadStyle.progress
+                            )
+                            .shadow(color: .black, radius: 0, x: 1, y: 1)
+                            .fixedSize()
+                    } else {
+                        XPAmount(
+                            xp: workout.totalXP,
+                            size: .headline,
+                            colour: workout.recoveryEnergyXP?.colour
                                 ?? IronroadStyle.progress
                         )
-                        .shadow(color: .black, radius: 0, x: 1, y: 1)
+                    }
                     Text(xpCaption)
                         .font(.system(size: 8, weight: .bold))
                         .tracking(1)
@@ -545,11 +559,6 @@ private struct PhoneHomeLatestWorkoutCard: View {
             .flatMap { Skill(rawValue: $0.skill) }
     }
 
-    private var xpAmountText: String {
-        if workout.recoveryEnergyXP?.status == .pending { return "PENDING" }
-        return "+\(PhoneHomeXPFormat.text(workout.totalXP))"
-    }
-
     private var xpCaption: String {
         workout.recoveryEnergyXP?.status == .pending ? "XP RECORDED" : "XP"
     }
@@ -595,10 +604,9 @@ private struct PhoneHomeAttributionRow: View {
                     Text(attribution.displayName.uppercased())
                         .font(IronroadStyle.gameFont(size: 12))
                         .foregroundStyle(IronroadStyle.cream)
+                        .lineLimit(1)
                     Spacer(minLength: 2)
-                    Text("+\(PhoneHomeXPFormat.text(attribution.xp)) XP")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(IronroadStyle.progress)
+                    XPAmount(xp: attribution.xp, size: .caption, showsUnit: true)
                 }
 
                 GeometryReader { proxy in
@@ -614,7 +622,7 @@ private struct PhoneHomeAttributionRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(attribution.displayName), \(PhoneHomeXPFormat.text(attribution.xp)) XP"
+            "\(attribution.displayName), \(XPFormat.text(attribution.xp)) XP"
         )
     }
 
@@ -748,14 +756,6 @@ private struct PhoneHomeConnectionBadge: View {
         case .notConfigured:
             "Connection setup required"
         }
-    }
-}
-
-private enum PhoneHomeXPFormat {
-    static func text(_ value: Double) -> String {
-        max(0, value).formatted(
-            .number.grouping(.automatic).precision(.fractionLength(0))
-        )
     }
 }
 

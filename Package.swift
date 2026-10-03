@@ -175,6 +175,8 @@ let package = Package(
             // repo-level Tests/Fixtures/, not inside this target's own
             // directory; SwiftPM resource paths must resolve inside the
             // target, hence the symlink.
+            // The scan allowlist is read off disk by its test, not bundled.
+            exclude: ["uppercased-title-allowlist.txt"],
             resources: [.copy("Fixtures/avatar/golden-vectors.json")]
         ),
         .testTarget(

@@ -69,6 +69,38 @@ struct InventoryArrangementTests {
         for (value, expected) in quantities { #expect(InventoryQuantity.text(value) == expected) }
     }
 
+    /// App audit F27: the Kinetics count was drawn over its pouch art. The
+    /// badge box is sized from the face's widest glyph, so if it clears the
+    /// art, the drawn count does too. Phone slots are about 76 × 51pt (30pt
+    /// rows at the smallest); Watch slots are 40 to 94pt wide, 48 or 64 tall.
+    @Test("A four-digit Kinetics count never overlaps its pouch, on any slot size")
+    func kineticsCountClearsTheArt() {
+        let cells: [(Double, Double)] = [(76, 51), (70, 30), (90, 60), (40, 48), (60, 48), (94, 64), (40, 64)]
+        for (width, height) in cells {
+            for balance: Int64 in [1, 59, 249, 2_547, 9_999, 10_000, 999_999] {
+                let stage = KineticsInventoryStage(balance: balance)
+                let available = min(width, height)
+                // The phone's enlarged pouch (`artScale` 1.3), the largest art asked for.
+                let desired = min(available * 0.9 * 1.3 * stage.relativeWidth, available * 0.98)
+                let count = InventoryQuantity.text(balance)
+                let layout = KineticsInventoryLayout(cellWidth: width, cellHeight: height,
+                                                     count: count, desiredArtSide: desired)
+                #expect(!layout.badge.intersects(layout.art), "\(count) in \(width)×\(height): \(layout)")
+                #expect(layout.art.x >= 0 && layout.art.y >= 0, "\(layout)")
+                #expect(layout.art.maxX <= width + 1e-9 && layout.art.maxY <= height + 1e-9, "\(layout)")
+                #expect(layout.badge.maxX <= width && layout.badge.maxY <= height, "\(layout)")
+                #expect(layout.art.width <= desired + 1e-9)
+            }
+        }
+
+        // The phone's own slot with the audit's 2,547 Kinetics: the box holds
+        // four of the widest glyphs, and the pouch keeps most of the slot.
+        let phone = KineticsInventoryLayout(cellWidth: 76, cellHeight: 51, count: "2547", desiredArtSide: 50)
+        #expect(phone.badge.width >= 4 * KineticsInventoryLayout.glyphAdvance * KineticsInventoryLayout.countFontSize)
+        #expect(phone.badge.height >= KineticsInventoryLayout.lineHeight * KineticsInventoryLayout.countFontSize)
+        #expect(phone.art.width >= 40)
+    }
+
     @Test func concurrentCompanionLayoutsConvergeAndLegacyPayloadsDecode() throws {
         let legacy = try JSONDecoder().decode(InventoryArrangementTransfer.self,
             from: Data(("{\"revision\":4,\"arrangement\":" + String(decoding: JSONEncoder().encode(InventoryArrangement()), as: UTF8.self) + "}").utf8))

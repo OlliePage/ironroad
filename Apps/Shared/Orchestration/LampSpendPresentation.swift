@@ -51,7 +51,7 @@ public enum LampSpendPresentation {
                 let levels = outcome.levelAfter > outcome.levelBefore
                     ? "Level \(outcome.levelBefore) → \(outcome.levelAfter)" : "Level \(outcome.levelBefore)"
                 return SkillOption(skill: skill, level: level, preview: outcome,
-                                   detail: "\(levels) · +\(number(outcome.xp)) XP")
+                                   detail: "\(levels) · +\(XPFormat.text(outcome.xp)) XP")
             case .failure:
                 let usable = LampSpend.maximumUsable(grade: grade, atTotalXP: total, limit: quantity, rules: rules)
                 let detail = usable == 0
@@ -80,7 +80,7 @@ public enum LampSpendPresentation {
     }
 
     public static func confirmationMessage(skill: Skill, outcome: LampSpend.Outcome) -> String {
-        let gain = "\(skill.displayName) gains \(number(outcome.xp)) XP"
+        let gain = "\(skill.displayName) gains \(XPFormat.text(outcome.xp)) XP"
         return outcome.levelAfter > outcome.levelBefore
             ? "\(gain) and rises from level \(outcome.levelBefore) to \(outcome.levelAfter)."
             : "\(gain) and stays at level \(outcome.levelBefore)."
@@ -90,7 +90,7 @@ public enum LampSpendPresentation {
     /// the skill moved between the preview and the spend. A replayed answer
     /// says so: the retry confirmed an earlier rub rather than rubbing again.
     public static func resultMessage(_ response: LampSpendResponse) -> String {
-        let gained = "\(response.skill.displayName) gained \(number(response.xp)) XP"
+        let gained = "\(response.skill.displayName) gained \(XPFormat.text(response.xp)) XP"
         let message = response.levelAfter > response.levelBefore
             ? "\(gained) and reached level \(response.levelAfter)."
             : "\(gained). Still level \(response.levelAfter)."
@@ -103,12 +103,6 @@ public enum LampSpendPresentation {
     public static func levelsAreLive(lastReadStartedAt: Date?, neededSince: Date) -> Bool {
         guard let lastReadStartedAt else { return false }
         return lastReadStartedAt >= neededSince
-    }
-
-    /// British grouping whatever the device's region, matching the rest of
-    /// the game's copy.
-    static func number(_ value: Int) -> String {
-        value.formatted(.number.locale(Locale(identifier: "en_GB")))
     }
 }
 

@@ -135,7 +135,7 @@ struct WatchJourneyScreen: View {
                         .font(IronroadStyle.gameFont(size: 32)).foregroundStyle(WatchMasterStyle.gold)
                     Text("Stored effort").font(.system(size: 12)).foregroundStyle(WatchMasterStyle.cream)
                     ProgressView(value: wallet.progress).tint(WatchMasterStyle.gold)
-                    Text("\(Int(wallet.progressXP).formatted()) / 4,000 XP")
+                    Text("\(XPFormat.text(wallet.progressXP)) / 4,000 XP")
                         .font(.system(size: 10)).foregroundStyle(WatchMasterStyle.cream)
                 } else { Text("Kinetics balance unavailable") }
             }.frame(maxWidth: .infinity)

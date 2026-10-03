@@ -12,12 +12,8 @@ import Testing
 @MainActor
 struct WatchActivityReceiptTests {
 
-    /// This target cannot see `PhoneLogFormat` — it is an iOS-only file, not
-    /// compiled into `IronroadWatch` — so "matches the phone" is pinned
-    /// against the exact numeric contract `PhoneLogFormat.xp` and
-    /// `WatchXPFormat.text` both implement identically
-    /// (`.number.grouping(.automatic).precision(.fractionLength(0))`,
-    /// clamped at zero): whole XP, thousands-grouped, never negative.
+    /// Both devices format XP with the one shared `XPFormat` (app audit
+    /// PC2): whole XP, thousands-grouped, never negative.
     /// `AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift`'s
     /// `testRendersMethodEvidenceCreditedAndSources` pins the phone side of
     /// the same contract with the literal "701".
@@ -25,10 +21,10 @@ struct WatchActivityReceiptTests {
     func watchCreditsMatchThePhone() {
         let cases: [(Double, String)] = [(0, "0"), (1.4, "1"), (700.6427, "701"), (12_345.0, "12,345"), (-5, "0")]
         for (xp, expected) in cases {
-            #expect(WatchXPFormat.text(xp) == expected)
+            #expect(XPFormat.text(xp) == expected)
         }
         let receipt = Self.rowingReceipt(question: nil)
-        #expect(receipt.credited.map { WatchXPFormat.text($0.xp) } == ["701"])
+        #expect(receipt.credited.map { XPFormat.text($0.xp) } == ["701"])
     }
 
     @Test("A pending question shows the waiting copy, with no answer control")

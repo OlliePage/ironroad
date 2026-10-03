@@ -437,7 +437,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func outcomeTotals(_ outcome: WorkoutOutcomePayload) -> some View {
         let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
-            factTile(label: "WORKOUT XP", value: "+\(xp(outcome.totalXP))")
+            factTile(label: "WORKOUT XP", value: "+\(XPFormat.text(outcome.totalXP))")
             factTile(
                 label: "TOTAL LEVEL",
                 value: outcome.totalLevelAfter == outcome.totalLevelBefore
@@ -481,9 +481,8 @@ struct PhoneWorkoutOutcomeScreen: View {
                             }
                         }
                         Spacer()
-                        Text("+\(xp(award.xpAwarded)) XP")
-                            .font(IronroadStyle.gameFont(size: 19))
-                            .foregroundStyle(IronroadStyle.figure)
+                        XPAmount(xp: award.xpAwarded, size: .row, showsUnit: true,
+                                 colour: IronroadStyle.figure)
                     }
                     .padding(10)
                     .stoneSurface(
@@ -600,8 +599,8 @@ struct PhoneWorkoutOutcomeScreen: View {
                             .foregroundStyle(row.levelChange < 0 ? IronroadStyle.decayText : IronroadStyle.cream)
                     }
                     Text(isForecast
-                        ? "XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter))"
-                        : "Total XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter)) (\(signedXP(row.xpChange)))")
+                        ? "XP \(XPFormat.text(row.totalXPBefore)) → \(XPFormat.text(row.totalXPAfter))"
+                        : "Total XP \(XPFormat.text(row.totalXPBefore)) → \(XPFormat.text(row.totalXPAfter)) (\(signedXP(row.xpChange)))")
                         .font(.system(size: 12))
                         .foregroundStyle(IronroadStyle.muted)
                 }
@@ -614,7 +613,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func signedXP(_ value: Double) -> String {
-        (value > 0 ? "+" : value < 0 ? "−" : "") + xp(abs(value))
+        (value > 0 ? "+" : value < 0 ? "−" : "") + XPFormat.text(abs(value))
     }
 
     private func factTile(label: String, value: String) -> some View {
@@ -681,14 +680,6 @@ struct PhoneWorkoutOutcomeScreen: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func xp(_ value: Double) -> String {
-        Self.xpText(value)
-    }
-
-    private static func xpText(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0)))
-    }
-
     /// The VoiceOver label for one skill-award row: a pure function so a
     /// plain in-process unit test can check it directly (as
     /// `PhoneBagItemMenuTests` does for menu rows), independent of whether
@@ -699,8 +690,8 @@ struct PhoneWorkoutOutcomeScreen: View {
     /// read, so the two can't drift apart.
     static func skillAwardAccessibilityLabel(_ award: WorkoutOutcomeSkillAward) -> String {
         award.muscleMemoryBonusXP > 0
-            ? "\(award.skill.displayName), plus \(xpText(award.xpAwarded)) XP, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
-            : "\(award.skill.displayName), plus \(xpText(award.xpAwarded)) XP"
+            ? "\(award.skill.displayName), plus \(XPFormat.text(award.xpAwarded)) XP, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
+            : "\(award.skill.displayName), plus \(XPFormat.text(award.xpAwarded)) XP"
     }
 }
 

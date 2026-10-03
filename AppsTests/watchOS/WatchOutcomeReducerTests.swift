@@ -1417,11 +1417,11 @@ struct WatchMuscleMemoryTagTests {
         #expect(row.spokenLabel == "Chest, plus 374 XP")
     }
 
-    @Test("The spoken award keeps Watch precision and does not add the bonus again")
-    func fractionalAwardKeepsExistingWatchPrecision() {
-        let row = WatchOutcomeSkillAwardRow(award: award(.chest, xp: 374.1, bonus: 100))
-        #expect(row.xpText == "374.1")
-        #expect(row.spokenLabel == "Chest, plus 374.1 XP, boosted by muscle memory, times 2")
+    @Test("The spoken award is whole XP, as on the phone, and does not add the bonus again")
+    func fractionalAwardIsWholeXP() {
+        let row = WatchOutcomeSkillAwardRow(award: award(.chest, xp: 374.6, bonus: 100))
+        #expect(row.xpText == "375")
+        #expect(row.spokenLabel == "Chest, plus 375 XP, boosted by muscle memory, times 2")
     }
 
     @Test("Actual award rows render at small and large Watch widths for visual review")

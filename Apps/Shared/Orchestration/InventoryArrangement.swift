@@ -144,6 +144,66 @@ enum InventoryQuantity {
     }
 }
 
+/// Where the Kinetics count and its coin or pouch art sit in an inventory
+/// slot, on both devices (app audit F27). The count once lay over art that
+/// had been enlarged to fill the slot; now it has its own box in the
+/// top-leading corner, sized for the count's widest glyphs, and the art is
+/// fitted into the larger free region beside or below that box, so even a
+/// four-digit count never covers the pouch. Plain `Double`s, not
+/// `CGRect`, so this target needs no CoreGraphics.
+struct KineticsInventoryLayout: Equatable, Sendable {
+    struct Box: Equatable, Sendable {
+        var x: Double
+        var y: Double
+        var width: Double
+        var height: Double
+
+        var maxX: Double { x + width }
+        var maxY: Double { y + height }
+
+        func intersects(_ other: Box) -> Bool {
+            x < other.maxX && other.x < maxX && y < other.maxY && other.y < maxY
+        }
+    }
+
+    /// The count's point size, before Dynamic Type; the view caps the badge at
+    /// the default size so the reserved box always holds it.
+    static let countFontSize = 13.0
+    /// The widest glyph a count can use, as a fraction of the point size:
+    /// "m" is 0.5625em in `runescape_uf.ttf`, digits at most 0.5em.
+    static let glyphAdvance = 0.5625
+    /// Ascent plus descent in that face (0.75em + 0.25em).
+    static let lineHeight = 1.0
+    static let padding = 3.0
+
+    let badge: Box
+    let art: Box
+
+    /// - Parameters:
+    ///   - count: the text the badge shows (`InventoryQuantity.text`).
+    ///   - desiredArtSide: the art's side if it had the slot to itself; it
+    ///     is only ever made smaller, never larger, to clear the badge.
+    init(cellWidth: Double, cellHeight: Double, count: String, desiredArtSide: Double) {
+        let width = max(0, cellWidth)
+        let height = max(0, cellHeight)
+        let size = Self.countFontSize
+        let badgeWidth = min(width, Double(count.count) * Self.glyphAdvance * size + 2 * Self.padding)
+        let badgeHeight = min(height, Self.lineHeight * size + 2 * Self.padding)
+        badge = Box(x: 0, y: 0, width: badgeWidth, height: badgeHeight)
+
+        let beside = min(height, width - badgeWidth)
+        let below = min(width, height - badgeHeight)
+        let side = max(0, min(desiredArtSide, max(beside, below)))
+        if beside >= below {
+            art = Box(x: badgeWidth + (width - badgeWidth - side) / 2, y: (height - side) / 2,
+                      width: side, height: side)
+        } else {
+            art = Box(x: (width - side) / 2, y: badgeHeight + (height - badgeHeight - side) / 2,
+                      width: side, height: side)
+        }
+    }
+}
+
 /// Both devices advance a logical revision. Concurrent edits use a fixed
 /// writer ordering, so delivery order never changes the eventual result.
 struct InventoryArrangementTransfer: Codable, Equatable, Sendable {

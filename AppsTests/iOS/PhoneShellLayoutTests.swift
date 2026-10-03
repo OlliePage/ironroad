@@ -1,4 +1,5 @@
 @testable import Ironroad
+import IronroadCore
 import SwiftUI
 import Testing
 
@@ -32,5 +33,35 @@ struct PhoneShellLayoutTests {
     @Test("The approved parchment is bundled in the iPhone app")
     func bundledMap() {
         #expect(UIImage(named: "WorldMapParchment") != nil)
+    }
+}
+
+/// App audit F39: receipt tiles shrank and truncated skill names to fit the
+/// XP beside them. `TileLabel` puts the name above the value; these check
+/// that both then fit the narrowest tile's text column whole.
+@Suite("Receipt tile label fits")
+@MainActor
+struct TileLabelFitTests {
+    @Test("Every skill name fits the narrowest tile on one line, unshrunk")
+    func everySkillNameFits() {
+        let font = UIFont.systemFont(ofSize: TileLabelMetrics.nameFontSize, weight: .heavy)
+        for skill in Skill.allCases {
+            let name = skill.displayName.uppercased() as NSString
+            let width = name.size(withAttributes: [.font: font, .kern: TileLabelMetrics.nameTracking]).width
+            #expect(width <= TileLabelMetrics.minimumTextWidth,
+                    "\(name) needs \(width)pt of \(TileLabelMetrics.minimumTextWidth)pt")
+        }
+    }
+
+    @Test("A six-figure award fits under the name at default and large text")
+    func sixFigureAwardFits() throws {
+        for size in [DynamicTypeSize.large, .xxxLarge] {
+            let renderer = ImageRenderer(content: XPAmount(xp: 227_016.8, size: .tile)
+                .environment(\.dynamicTypeSize, size))
+            renderer.scale = 1
+            let image = try #require(renderer.uiImage)
+            #expect(image.size.width <= TileLabelMetrics.minimumTextWidth,
+                    "+227,017 needs \(image.size.width)pt at \(size)")
+        }
     }
 }

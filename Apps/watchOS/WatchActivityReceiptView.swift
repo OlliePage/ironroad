@@ -39,7 +39,7 @@ struct WatchActivityReceiptView: View {
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 4)
-                    Text("+\(WatchXPFormat.text(attribution.xp))")
+                    Text("+\(XPFormat.text(attribution.xp))")
                         .font(IronroadStyle.gameFont(size: 10))
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("watch-activity-receipt-credited-\(attribution.skill)")

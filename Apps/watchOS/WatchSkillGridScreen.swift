@@ -467,7 +467,7 @@ private struct WatchHomeSkillProgressRow: View {
 
     private var progressDetail: String {
         if let recentXP = item.recentXP {
-            return "+\(WatchXPFormat.text(recentXP)) XP LATEST"
+            return "+\(XPFormat.text(recentXP)) XP LATEST"
         }
         return "\(Int(item.snapshot.progress * 100))% TO NEXT"
     }
@@ -475,7 +475,7 @@ private struct WatchHomeSkillProgressRow: View {
     private var accessibilityText: String {
         var text = "\(item.snapshot.skill.displayName), level \(item.snapshot.level)"
         if let recentXP = item.recentXP {
-            text += ", gained \(WatchXPFormat.text(recentXP)) XP in the latest workout"
+            text += ", gained \(XPFormat.text(recentXP)) XP in the latest workout"
         }
         return text
     }
@@ -609,21 +609,6 @@ private struct WatchSkillValueRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label), \(value) XP")
-    }
-}
-
-enum WatchSkillXPFormat {
-    static func text(_ value: Double) -> String {
-        guard value.isFinite else { return "—" }
-        return max(0, value).formatted(
-            .number
-                .grouping(.automatic)
-                .precision(.fractionLength(0...2))
-        )
-    }
-
-    static func text(_ value: Int) -> String {
-        max(0, value).formatted(.number.grouping(.automatic))
     }
 }
 
@@ -802,7 +787,7 @@ private struct WatchWorkoutRow: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "\(workout.title), \(WatchXPFormat.text(workout.totalXP)) XP"
+            "\(workout.title), \(XPFormat.text(workout.totalXP)) XP"
         )
     }
 
@@ -856,7 +841,7 @@ struct WatchWorkoutDetailScreen: View {
                     WatchWorkoutDetailHeader(
                         title: title,
                         metadata: workoutMetadata,
-                        xpText: WatchXPFormat.text(displayTotalXP)
+                        xpText: XPFormat.text(displayTotalXP)
                     )
                     }
 
@@ -1187,19 +1172,19 @@ private struct WatchSetMetricPanel: View {
             if let weight = set.weightKilograms {
                 WatchMetricRow(
                     label: "WEIGHT",
-                    value: "\(WatchXPFormat.compactNumber(weight)) KG"
+                    value: "\(WatchSetNumberFormat.compactNumber(weight)) KG"
                 )
             }
             if let repetitions = set.repetitions {
                 WatchMetricRow(
                     label: "REPS",
-                    value: WatchXPFormat.compactNumber(repetitions)
+                    value: WatchSetNumberFormat.compactNumber(repetitions)
                 )
             }
             if let distance = set.distanceMetres {
                 WatchMetricRow(
                     label: "DISTANCE",
-                    value: "\(WatchXPFormat.compactNumber(distance)) M"
+                    value: "\(WatchSetNumberFormat.compactNumber(distance)) M"
                 )
             }
             if let duration = set.durationSeconds {
@@ -1211,7 +1196,7 @@ private struct WatchSetMetricPanel: View {
             if let rpe = set.rpe {
                 WatchMetricRow(
                     label: "RPE",
-                    value: WatchXPFormat.compactNumber(rpe)
+                    value: WatchSetNumberFormat.compactNumber(rpe)
                 )
             }
         }
@@ -1308,7 +1293,7 @@ private struct WatchXPBadge: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: -2) {
-            Text(isScored ? "+\(WatchXPFormat.text(xp))" : "-")
+            Text(isScored ? "+\(XPFormat.text(xp))" : "-")
                 .font(IronroadStyle.gameFont(size: prominent ? 19 : 15))
                 .foregroundStyle(isScored ? IronroadStyle.figure : IronroadStyle.subdued)
                 .lineLimit(1)
@@ -1319,7 +1304,7 @@ private struct WatchXPBadge: View {
                 .foregroundStyle(IronroadStyle.header)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(isScored ? "\(WatchXPFormat.text(xp)) XP gained" : "Not scored")
+        .accessibilityLabel(isScored ? "\(XPFormat.text(xp)) XP gained" : "Not scored")
     }
 }
 
@@ -1361,7 +1346,7 @@ private struct WatchAttributionPanel: View {
 
                         Spacer(minLength: 2)
 
-                        Text("+\(WatchXPFormat.text(attribution.xp))")
+                        Text("+\(XPFormat.text(attribution.xp))")
                             .font(IronroadStyle.gameFont(size: 13))
                             .foregroundStyle(IronroadStyle.figure)
                     }
@@ -1429,13 +1414,13 @@ private struct WatchLogMessagePanel: View {
 private enum WatchSetFormat {
     static func primaryMetric(_ set: WorkoutSetPayload) -> String {
         if let weight = set.weightKilograms, let repetitions = set.repetitions {
-            return "\(WatchXPFormat.compactNumber(weight)) KG x \(WatchXPFormat.compactNumber(repetitions))"
+            return "\(WatchSetNumberFormat.compactNumber(weight)) KG x \(WatchSetNumberFormat.compactNumber(repetitions))"
         }
         if let repetitions = set.repetitions {
-            return "\(WatchXPFormat.compactNumber(repetitions)) REPS"
+            return "\(WatchSetNumberFormat.compactNumber(repetitions)) REPS"
         }
         if let distance = set.distanceMetres {
-            return "\(WatchXPFormat.compactNumber(distance)) M"
+            return "\(WatchSetNumberFormat.compactNumber(distance)) M"
         }
         if let seconds = set.durationSeconds {
             return duration(seconds)
@@ -1452,17 +1437,9 @@ private enum WatchSetFormat {
     }
 }
 
-/// Internal, not private: `WatchActivityReceiptView` (Task 4) reuses this
-/// same whole-XP formatting for its credited rows (`watchCreditsMatchThePhone`).
-enum WatchXPFormat {
-    static func text(_ value: Double) -> String {
-        max(0, value).formatted(
-            .number
-                .grouping(.automatic)
-                .precision(.fractionLength(0))
-        )
-    }
-
+/// A set's weight, repetitions, distance or RPE: whole when whole, else to
+/// one decimal place, never grouped. XP goes through the shared `XPFormat`.
+private enum WatchSetNumberFormat {
     static func compactNumber(_ value: Double) -> String {
         if value.rounded() == value {
             return value.formatted(.number.grouping(.never).precision(.fractionLength(0)))
