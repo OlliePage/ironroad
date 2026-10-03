@@ -3755,7 +3755,8 @@
         "sh-lift-badges-removed",
         "nt-diary-push-on",
         "nt-celebrations",
-        "sh-in-frame-standards-collections"
+        "sh-in-frame-standards-collections",
+        "sh-audit-punchcards"
       ],
       "evidence": [],
       "updated": "2026-10-03"
@@ -8902,10 +8903,26 @@
       "id": "sh-in-frame-standards-collections",
       "area": "shell",
       "title": "Strength standards and Collections in the game frame",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Strength standards and the Collections tab drop out of the pixel shell into stock iOS. Concept versions in the game style, built in the app behind a development switch and compared with before captures.",
-      "session": "claude/in-frame-concepts — Concepts in the app: strength standards and Collections in the game frame, behind a development switch",
+      "depends": [
+        "pr-strength-standards",
+        "it-collection-log"
+      ],
+      "evidence": [],
+      "updated": "2026-10-03",
+      "branch": "claude/in-frame-concepts",
+      "pauseReason": "Folded into sh-audit-punchcards: the strength standards and Collections concepts become two of its punchcards. Resume through that plan."
+    },
+    {
+      "id": "sh-audit-punchcards",
+      "area": "shell",
+      "title": "Audit punchcards: every finding fixed at its root and proven",
+      "status": "active",
+      "size": "L",
+      "summary": "The 3 October audit of every reachable screen found 50 faults and polish items. Each is traced to its cause in code; findings sharing a cause become one punchcard with a root fix, a guard test that fails on recurrence, and before/after simulator captures. The register is complete when no finding is open.",
+      "session": "claude/app-audit-punchcards — Register every audit finding, trace each to its root cause in code, and plan one punchcard per cause with a guard and before/after proof",
       "depends": [
         "pr-strength-standards",
         "it-collection-log"
