@@ -143,49 +143,34 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.navigation.adventure-log").tap()
         assertVisible("phone.adventure-log.screen")
         button("phone.adventure-log.tab.collections").tap()
-        for (route, screen) in [("items", "phone.item-log.screen"), ("pets", "phone.pets.screen")] {
-            let entry = button("phone.adventure-log.collection.\(route)")
-            XCTAssertTrue(entry.isHittable)
-            entry.tap()
-            assertVisible(screen)
-            button("phone.panel.back").tap()
-            XCTAssertTrue(button("phone.adventure-log.collection.items").waitForExistence(timeout: 5))
-            XCTAssertTrue(button("phone.adventure-log.collection.pets").isHittable)
-        }
-        button("phone.adventure-log.tab.lifts").tap()
+        // Collections opens straight onto the item collection, with Pets as
+        // a second section: no menu of links (audit 3 Oct 2026, F45).
+        assertVisible("phone.item-log.section")
+        assertVisible("phone.pets.section")
         XCTAssertFalse(button("phone.adventure-log.collection.items").exists)
+        button("phone.adventure-log.tab.lifts").tap()
+        XCTAssertFalse(element("phone.item-log.section").exists)
         button("phone.adventure-log.tab.workouts").tap()
-        XCTAssertFalse(button("phone.adventure-log.collection.pets").exists)
+        XCTAssertFalse(element("phone.pets.section").exists)
         button("phone.navigation.inventory").tap()
         assertVisible("phone.inventory.screen")
         XCTAssertFalse(button("phone.inventory.tab.bag").exists)
-        XCTAssertFalse(element("phone.pets.screen").isHittable)
+        XCTAssertFalse(element("phone.pets.section").isHittable)
         button("phone.navigation.adventure-log").tap()
         XCTAssertTrue(button("phone.adventure-log.tab.collections").waitForExistence(timeout: 5))
     }
 
-    func testCollectionsRoutesAtLargestAccessibilityTextSize() {
+    func testCollectionsAtLargestAccessibilityTextSize() {
         app.terminate()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         button("phone.navigation.adventure-log").tap()
         button("phone.adventure-log.tab.collections").tap()
-        let items = button("phone.adventure-log.collection.items")
-        let pets = button("phone.adventure-log.collection.pets")
-        XCTAssertTrue(items.isHittable)
-        XCTAssertTrue(pets.isHittable)
-        XCTAssertFalse(items.frame.intersects(pets.frame))
+        assertVisible("phone.item-log.section")
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "Collections — largest accessibility text size"
         capture.lifetime = .keepAlways
         add(capture)
-        for (route, screen) in [("items", "phone.item-log.screen"), ("pets", "phone.pets.screen")] {
-            button("phone.adventure-log.collection.\(route)").tap()
-            assertVisible(screen)
-            XCTAssertTrue(button("phone.panel.back").isHittable)
-            button("phone.panel.back").tap()
-            XCTAssertTrue(items.waitForExistence(timeout: 5))
-        }
     }
 
     func testSkillsReturnsToOverviewWhenReopened() {
