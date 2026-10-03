@@ -439,14 +439,23 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         // existing UI smoke test. Only disposable local credentials are used;
         // keep the runner log private and suppress Settings attachments.
         // A build without keys leads with the setup code; the address it
-        // fills in sits under Developer settings, below it.
+        // fills in sits under Developer settings, below it. This launch is
+        // not isolated, so a build carrying keys folds the code under
+        // Developer settings too: open it first in that case, once.
         let code = app.textFields["phone.settings.setup-code"].firstMatch
+        let disclosure = button("phone.settings.keys-disclosure")
+        let leadsWithSetupCode = code.waitForExistence(timeout: 2)
+        if !leadsWithSetupCode {
+            try revealConnectionControl(disclosure, in: screen)
+            disclosure.tap()
+        }
         try revealConnectionControl(code, in: screen)
         code.tap()
         code.typeText(configuration.setupCode + "\n")
-        let disclosure = button("phone.settings.keys-disclosure")
-        try revealConnectionControl(disclosure, in: screen)
-        disclosure.tap()
+        if leadsWithSetupCode {
+            try revealConnectionControl(disclosure, in: screen)
+            disclosure.tap()
+        }
         let server = app.textFields["phone.settings.server-url"].firstMatch
         try revealConnectionControl(server, in: screen)
         let exactURL = XCTNSPredicateExpectation(
