@@ -261,7 +261,8 @@ struct Entrypoint {
             monitoringThresholds: monitoringThresholds,
             activityScoringEnabled: configuration.activityScoringEnabled,
             activitySettlementInterval: .seconds(configuration.activitySettlementIntervalSeconds),
-            liftHistoryImportEnabled: configuration.liftHistoryImportEnabled
+            liftHistoryImportEnabled: configuration.liftHistoryImportEnabled,
+            workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy
         )
 
         // Step 4: build push delivery, if enabled. This stays in the

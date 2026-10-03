@@ -198,9 +198,33 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
 
 public struct WorkoutListPayload: Codable, Sendable, Equatable {
     public let workouts: [WorkoutSummaryPayload]
+    /// The deployment's current workout XP policy and multiplier table
+    /// (audit PC7). Optional both ways: an older server omits it, an older
+    /// app ignores the key, and a table this build cannot read decodes as
+    /// nil rather than failing the whole list.
+    public let xpPolicy: WorkoutXPPolicyPayload?
 
-    public init(workouts: [WorkoutSummaryPayload]) {
+    public init(workouts: [WorkoutSummaryPayload], xpPolicy: WorkoutXPPolicyPayload? = nil) {
         self.workouts = workouts
+        self.xpPolicy = xpPolicy
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case workouts
+        case xpPolicy
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        workouts = try container.decode([WorkoutSummaryPayload].self, forKey: .workouts)
+        // A future policy or tier name must not cost the player their log.
+        xpPolicy = try? container.decodeIfPresent(WorkoutXPPolicyPayload.self, forKey: .xpPolicy)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(workouts, forKey: .workouts)
+        try container.encodeIfPresent(xpPolicy, forKey: .xpPolicy)
     }
 }
 

@@ -232,6 +232,71 @@ public enum EquipmentCatalog {
     }
 }
 
+/// One worn item's XP boost as the Equipment screen lists it, built from the
+/// catalogue's `xpBoosts` so no screen hard-codes an item's numbers (audit
+/// F36): a new boost or a new item gets its row with no screen change.
+public struct EquipmentBoostLine: Sendable, Equatable {
+    public let itemName: String
+    public let skill: Skill
+    public let exerciseTag: String
+    /// The boost in whole per cent, rounded: 105/100 is 5.
+    public let percentage: Int
+
+    public init(itemName: String, skill: Skill, exerciseTag: String, percentage: Int) {
+        self.itemName = itemName
+        self.skill = skill
+        self.exerciseTag = exerciseTag
+        self.percentage = percentage
+    }
+
+    /// "+5% CHEST XP · BARBELL EXERCISES"
+    public var badgeText: String {
+        "+\(percentage)% \(skill.displayName.uppercased()) XP · \(exerciseTag.uppercased()) EXERCISES"
+    }
+
+    /// "Ironbound Barbell adds 5 per cent Chest XP to barbell exercises."
+    public var sentence: String {
+        "\(itemName) adds \(percentage) per cent \(skill.displayName) XP to \(exerciseTag) exercises."
+    }
+}
+
+public enum EquipmentBoostSummary {
+    public static let noBoost = "—"
+
+    /// Every boost the given items carry, in catalogue order.
+    public static func lines(for items: [EquipmentItemDefinition]) -> [EquipmentBoostLine] {
+        items.flatMap { item in
+            item.xpBoosts.map { boost in
+                EquipmentBoostLine(
+                    itemName: item.name,
+                    skill: boost.skill,
+                    exerciseTag: boost.exerciseTag,
+                    percentage: Int(((boost.multiplier - 1) * 100).rounded())
+                )
+            }
+        }
+    }
+
+    /// The per cent a skill's row shows, summed over every line for it; nil
+    /// when nothing boosts the skill.
+    public static func percentage(for skill: Skill, in lines: [EquipmentBoostLine]) -> Int? {
+        let matching = lines.filter { $0.skill == skill }
+        guard !matching.isEmpty else { return nil }
+        return matching.reduce(0) { $0 + $1.percentage }
+    }
+
+    /// A skill row's value: "+5%", or a dash when nothing boosts the skill.
+    public static func rowText(for skill: Skill, in lines: [EquipmentBoostLine]) -> String {
+        percentage(for: skill, in: lines).map { "+\($0)%" } ?? noBoost
+    }
+
+    /// The spoken summary of every active boost.
+    public static func accessibilitySummary(_ lines: [EquipmentBoostLine]) -> String {
+        guard !lines.isEmpty else { return "Equipment bonuses. No modifiers are active." }
+        return "Equipment bonuses. " + lines.map(\.sentence).joined(separator: " ")
+    }
+}
+
 /// One point `(baseWorkoutXP, chance)` on an `EquipmentDropEntry`'s curve.
 public struct EquipmentDropPoint: Sendable, Equatable {
     public let baseWorkoutXP: Double

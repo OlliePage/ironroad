@@ -116,6 +116,20 @@ public struct StrengthStandardDefinition: Sendable, Equatable, Identifiable {
         }
     }
 
+    /// Templates that log the same movement on equipment the standard does
+    /// not accept ("Bench Press (Dumbbell)" beside a barbell standard), and
+    /// why they do not count. Sets on them are counted, never assessed, so
+    /// the screen can say why an empty standard is empty (audit F48).
+    public struct NearMiss: Sendable, Equatable {
+        public var matcher: TemplateMatcher
+        public var reason: StrengthStandardExclusionReason
+
+        public init(matcher: TemplateMatcher, reason: StrengthStandardExclusionReason) {
+            self.matcher = matcher
+            self.reason = reason
+        }
+    }
+
     public let id: String
     /// Spec wording, e.g. "Bodyweight bench". A strength standard is a
     /// `DisplayCopyPolicy.ContextTier.record` context (`Sources/IronroadCore
@@ -130,20 +144,32 @@ public struct StrengthStandardDefinition: Sendable, Equatable, Identifiable {
     /// The skill this lift feeds, so the grid can show the standard beside
     /// the right tile.
     public let skill: Skill
+    /// Nil when no excluded variant is worth explaining.
+    public let nearMiss: NearMiss?
 
     public init(
         id: String,
         title: String,
         requirement: Requirement,
         matcher: TemplateMatcher,
-        skill: Skill
+        skill: Skill,
+        nearMiss: NearMiss? = nil
     ) {
         self.id = id
         self.title = title
         self.requirement = requirement
         self.matcher = matcher
         self.skill = skill
+        self.nearMiss = nearMiss
     }
+}
+
+/// Why logged sets were left out of a standard. Sent as its raw value, so an
+/// older app ignores it and a newer reason never fails an older decode.
+public enum StrengthStandardExclusionReason: String, Codable, Sendable, Equatable, CaseIterable {
+    /// The movement was logged with dumbbells, a machine, a cable or a Smith
+    /// machine; the standard counts barbell sets only.
+    case barbellOnly
 }
 
 /// The spec's five strength standards, in spec order. Captured built-ins
@@ -161,7 +187,19 @@ public enum StrengthStandardsRegistry {
                 types: ["weight_reps"],
                 primaryMuscleGroups: ["chest"]
             ),
-            skill: .chest
+            skill: .chest,
+            nearMiss: .init(
+                matcher: StrengthStandardDefinition.TemplateMatcher(
+                    allOf: ["bench press"],
+                    // "barbell" here too: a barbell variant the standard
+                    // leaves out (incline, a captured other movement) is
+                    // not "the wrong equipment", so it is no near miss.
+                    noneOf: ["barbell", "incline", "decline", "close grip", "wide grip", "feet up"],
+                    types: ["weight_reps"],
+                    primaryMuscleGroups: ["chest"]
+                ),
+                reason: .barbellOnly
+            )
         ),
         StrengthStandardDefinition(
             id: "overhead-press",
@@ -174,7 +212,16 @@ public enum StrengthStandardsRegistry {
                 types: ["weight_reps"],
                 primaryMuscleGroups: ["shoulders"]
             ),
-            skill: .shoulders
+            skill: .shoulders,
+            nearMiss: .init(
+                matcher: StrengthStandardDefinition.TemplateMatcher(
+                    anyOf: ["overhead press", "military press"],
+                    noneOf: ["barbell", "seated", "push press"],
+                    types: ["weight_reps"],
+                    primaryMuscleGroups: ["shoulders"]
+                ),
+                reason: .barbellOnly
+            )
         ),
         StrengthStandardDefinition(
             id: "squat",
@@ -188,7 +235,18 @@ public enum StrengthStandardsRegistry {
                 types: ["weight_reps"],
                 primaryMuscleGroups: ["quadriceps"]
             ),
-            skill: .quads
+            skill: .quads,
+            nearMiss: .init(
+                matcher: StrengthStandardDefinition.TemplateMatcher(
+                    allOf: ["squat"],
+                    noneOf: [
+                        "barbell", "overhead", "front", "box", "pause", "hack", "split", "bulgarian", "goblet", "zercher", "sumo"
+                    ],
+                    types: ["weight_reps"],
+                    primaryMuscleGroups: ["quadriceps"]
+                ),
+                reason: .barbellOnly
+            )
         ),
         StrengthStandardDefinition(
             id: "deadlift",
@@ -205,7 +263,18 @@ public enum StrengthStandardsRegistry {
                 // standard could never be awarded.
                 primaryMuscleGroups: ["glutes", "lower_back", "hamstrings"]
             ),
-            skill: .back
+            skill: .back,
+            nearMiss: .init(
+                matcher: StrengthStandardDefinition.TemplateMatcher(
+                    allOf: ["deadlift"],
+                    noneOf: [
+                        "barbell", "romanian", "stiff", "sumo", "deficit", "trap bar", "hex", "single leg", "rdl"
+                    ],
+                    types: ["weight_reps"],
+                    primaryMuscleGroups: ["glutes", "lower_back", "hamstrings"]
+                ),
+                reason: .barbellOnly
+            )
         ),
         StrengthStandardDefinition(
             id: "pull-up",
@@ -313,9 +382,34 @@ public enum StrengthStandards {
         })
     }
 
+    /// Pure: the library templates that log a standard's movement on
+    /// equipment it does not accept (its `nearMiss` matcher), never any
+    /// template the standard itself covers. Empty when the standard has no
+    /// near-miss rule. Custom templates are left out, as they are above.
+    public static func nearMissTemplateIDs(
+        for standard: StrengthStandardDefinition,
+        templates: [(id: String, title: String, type: String?, primaryMuscleGroup: String?, isCustom: Bool)],
+        excluding matched: Set<String>
+    ) -> Set<String> {
+        guard let nearMiss = standard.nearMiss else { return [] }
+        return Set(templates.compactMap { template in
+            guard !template.isCustom, !matched.contains(template.id) else { return nil }
+            return nearMiss.matcher.matches(
+                title: template.title,
+                type: template.type,
+                primaryMuscleGroup: template.primaryMuscleGroup,
+                isCustom: template.isCustom
+            ) ? template.id : nil
+        })
+    }
+
     /// Evaluates one standard over its observations (already filtered to its
     /// matched templates), in chronological order, looking body mass up per
     /// set date through `bodyMass`.
+    ///
+    /// `nearMissObservations` are sets on the standard's near-miss templates.
+    /// They are never assessed; the working sets among them are counted into
+    /// `excludedSetCount` so the phone can say why they did not count.
     ///
     /// `matchedTemplateIDs` is reported on the payload verbatim (sorted) so
     /// the phone can explain what counts; it plays no part in the maths,
@@ -324,6 +418,7 @@ public enum StrengthStandards {
         _ standard: StrengthStandardDefinition,
         observations: [StrengthStandardObservation],
         matchedTemplateIDs: Set<String> = [],
+        nearMissObservations: [StrengthStandardObservation] = [],
         bodyMass: (Date) -> BodyMassReading?,
         constants: StrengthStandardsConstants = .default,
         liftingConstants: LiftingXP.Constants = .default
@@ -417,6 +512,15 @@ public enum StrengthStandards {
             }
         }
 
+        // Working sets of the same movement on excluded equipment. Nil (not
+        // zero) for a standard with no near-miss rule, which has nothing to
+        // explain.
+        let excludedSetCount: Int? = standard.nearMiss == nil ? nil : nearMissObservations.filter {
+            guard constants.qualifyingSetTypes.contains($0.setType),
+                  let repetitions = $0.repetitions else { return false }
+            return repetitions.isFinite && repetitions > 0
+        }.count
+
         let resolvedSource = achievedAt != nil ? achievedMassSource : bestMassSource
         let isAchieved = achievedAt != nil
         let isVerified = isAchieved ? verified : true
@@ -440,7 +544,9 @@ public enum StrengthStandards {
             bestLift: bestLift,
             progress: bestProgress,
             bodyMassSource: resolvedSource?.rawValue,
-            matchedTemplateIDs: matchedTemplateIDs.sorted()
+            matchedTemplateIDs: matchedTemplateIDs.sorted(),
+            excludedSetCount: excludedSetCount,
+            exclusionReason: excludedSetCount.flatMap { $0 > 0 ? standard.nearMiss?.reason.rawValue : nil }
         )
     }
 

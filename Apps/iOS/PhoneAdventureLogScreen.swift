@@ -320,13 +320,15 @@ struct PhoneAdventureLogScreen: View {
                             outcomeInbox: outcomeInbox,
                             detailRequest: detailRequest,
                             activityAnswerRequest: activityAnswerRequest,
-                            onActivityAnswered: { await viewModel.refresh() }
+                            onActivityAnswered: { await viewModel.refresh() },
+                            currentXPPolicy: viewModel.xpPolicy?.finalizationPolicy
                         )
                         .phoneShellNavigationDepth(
                             PhoneShellNavigationDepth.firstPush
                         )
                     } label: {
-                        PhoneWorkoutRow(workout: workout)
+                        PhoneWorkoutRow(workout: workout,
+                            currentXPPolicy: viewModel.xpPolicy?.finalizationPolicy)
                     }
                     .buttonStyle(.plain)
                     .navigationLinkIndicatorVisibility(.hidden)
@@ -437,6 +439,11 @@ private struct PhoneAdventureLogHero: View {
 
 private struct PhoneWorkoutRow: View {
     let workout: WorkoutSummaryPayload
+    let currentXPPolicy: WorkoutXPFinalizationPolicy?
+
+    private var outcomeCopy: RecoveryEnergyXPOutcomeCopy? {
+        workout.recoveryEnergyXP?.copy(currentPolicy: currentXPPolicy)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -487,11 +494,12 @@ private struct PhoneWorkoutRow: View {
             }
 
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
-                                  outcome: workout.recoveryEnergyXP)
+                                  outcome: workout.recoveryEnergyXP,
+                                  currentXPPolicy: currentXPPolicy)
 
             PhoneAttributionGrid(
                 attributions: workout.attributions,
-                emptyMessage: workout.recoveryEnergyXP?.pendingHistoryExplanation
+                emptyMessage: outcomeCopy?.pendingHistoryExplanation
                     ?? (workout.totalXP > 0
                         ? "The saved award has no per-skill split."
                         : "No skill XP was awarded.")
@@ -529,12 +537,12 @@ private struct PhoneWorkoutRow: View {
 
     private var accessibilityLabel: String {
         var value = "\(workout.title), \(PhoneLogFormat.xp(workout.totalXP)) XP, \(metadata)"
-        if let outcome = workout.recoveryEnergyXP, outcome.finalizationPolicy == .immediateNeutral {
-            value += ", \(outcome.headline), \(outcome.explanation)"
+        if let outcomeCopy, outcomeCopy.isNeutral {
+            value += ", \(outcomeCopy.headline), \(outcomeCopy.explanation)"
         } else if let debit = workout.recoveryEnergyDebit {
             value += ", Energy cost \(debit.cost)"
-            if let outcome = workout.recoveryEnergyXP {
-                value += ", \(outcome.headline), \(outcome.explanation)"
+            if let outcomeCopy {
+                value += ", \(outcomeCopy.headline), \(outcomeCopy.explanation)"
             }
         }
         if !workout.detailsAvailable { value += ", summary only" }
@@ -546,6 +554,9 @@ struct PhoneWorkoutDetailScreen: View {
     let summary: WorkoutSummaryPayload
     @ObservedObject var settings: ConnectionSettings
     let xpFinalizationRevision: Int
+    /// The deployment's policy now, passed down from the list that pushed
+    /// this screen; nil (a push from elsewhere) uses the saved policy alone.
+    private let currentXPPolicy: WorkoutXPFinalizationPolicy?
     private let outcomeInbox: PhoneOutcomeInbox?
     @StateObject private var viewModel: PhoneWorkoutDetailViewModel
 
@@ -556,11 +567,13 @@ struct PhoneWorkoutDetailScreen: View {
         outcomeInbox: PhoneOutcomeInbox? = nil,
         detailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil,
         activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)? = nil,
-        onActivityAnswered: (@MainActor () async -> Void)? = nil
+        onActivityAnswered: (@MainActor () async -> Void)? = nil,
+        currentXPPolicy: WorkoutXPFinalizationPolicy? = nil
     ) {
         self.summary = summary
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
+        self.currentXPPolicy = currentXPPolicy
         self.outcomeInbox = outcomeInbox
         _viewModel = StateObject(
             wrappedValue: PhoneWorkoutDetailViewModel(
@@ -645,13 +658,14 @@ struct PhoneWorkoutDetailScreen: View {
             }
 
             PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
-                                  outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP)
+                                  outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP,
+                                  currentXPPolicy: currentXPPolicy)
 
             PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
             PhoneAttributionPanel(
                 attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
                 emptyMessage: (detail.recoveryEnergyXP
-                    ?? summary.recoveryEnergyXP)?.pendingHistoryExplanation
+                    ?? summary.recoveryEnergyXP)?.copy(currentPolicy: currentXPPolicy).pendingHistoryExplanation
                     ?? (detail.totalXP > 0
                         ? "This saved award does not include a per-skill split."
                         : "No skill XP was awarded for this workout."),
@@ -841,20 +855,24 @@ private struct PhoneWorkoutResultButton: View {
     }
 }
 
-/// Both history rows and workout detail use the policy saved with that workout.
-/// Current Energy settings cannot turn an old evidence result into an
-/// immediate award, or add an Energy prerequisite to an immediate award.
+/// Both history rows and workout detail read the one shared outcome copy
+/// (`RecoveryEnergyXPOutcomePayload.copy(currentPolicy:)`). An applied result
+/// always shows what it paid; an outcome that applied nothing reads as an
+/// ordinary award when it was saved neutral or the deployment is neutral
+/// now, so a legacy row never says "Energy unavailable" beside a card that
+/// says bonuses are off (audit F15/F42).
 struct PhoneWorkoutXPContext: View {
     let debit: RecoveryEnergyWorkoutDebit?
     let outcome: RecoveryEnergyXPOutcomePayload?
+    var currentXPPolicy: WorkoutXPFinalizationPolicy? = nil
 
     var body: some View {
-        if let outcome, outcome.finalizationPolicy == .immediateNeutral {
+        if let outcomeCopy = outcome?.copy(currentPolicy: currentXPPolicy), outcomeCopy.isNeutral {
             VStack(alignment: .leading, spacing: 4) {
-                Text(outcome.headline)
+                Text(outcomeCopy.headline)
                     .font(.system(size: 10, weight: .heavy))
                     .foregroundStyle(IronroadStyle.cream)
-                Text(outcome.explanation)
+                Text(outcomeCopy.explanation)
                     .font(.system(size: 11))
                     .foregroundStyle(IronroadStyle.muted)
             }
@@ -864,7 +882,7 @@ struct PhoneWorkoutXPContext: View {
                              border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_399)
             .accessibilityElement(children: .combine)
         } else if let debit {
-            PhoneWorkoutEnergyCost(debit: debit, outcome: outcome)
+            PhoneWorkoutEnergyCost(debit: debit, outcome: outcome, currentXPPolicy: currentXPPolicy)
         }
     }
 }
@@ -872,13 +890,16 @@ struct PhoneWorkoutXPContext: View {
 private struct PhoneWorkoutEnergyCost: View {
     let debit: RecoveryEnergyWorkoutDebit
     var outcome: RecoveryEnergyXPOutcomePayload?
+    var currentXPPolicy: WorkoutXPFinalizationPolicy?
 
     init(
         debit: RecoveryEnergyWorkoutDebit,
-        outcome: RecoveryEnergyXPOutcomePayload? = nil
+        outcome: RecoveryEnergyXPOutcomePayload? = nil,
+        currentXPPolicy: WorkoutXPFinalizationPolicy? = nil
     ) {
         self.debit = debit
         self.outcome = outcome
+        self.currentXPPolicy = currentXPPolicy
     }
 
     var body: some View {
@@ -895,13 +916,15 @@ private struct PhoneWorkoutEnergyCost: View {
                     .foregroundStyle(IronroadStyle.levelUp)
             }
             Spacer(minLength: 4)
-            if let resolvedOutcome {
+            if let resolvedOutcome, let outcomeCopy {
+                // 10 and 11 points, matching the neutral panel above: the
+                // 8-point note was unreadable (audit F42).
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(resolvedOutcome.headline)
-                        .font(.system(size: 8, weight: .heavy))
+                    Text(outcomeCopy.headline)
+                        .font(.system(size: 10, weight: .heavy))
                         .foregroundStyle(resolvedOutcome.colour)
-                    Text(resolvedOutcome.explanation)
-                        .font(.system(size: 8, weight: .semibold))
+                    Text(outcomeCopy.explanation)
+                        .font(.system(size: 11))
                         .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.trailing)
                 }
@@ -916,12 +939,16 @@ private struct PhoneWorkoutEnergyCost: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "Workout Energy cost \(debit.cost). \(resolvedOutcome.map { "\($0.headline). \($0.explanation)" } ?? "This earlier workout has no Energy XP outcome.")"
+            "Workout Energy cost \(debit.cost). \(outcomeCopy.map { "\($0.headline). \($0.explanation)" } ?? "This earlier workout has no Energy XP outcome.")"
         )
     }
 
     private var resolvedOutcome: RecoveryEnergyXPOutcomePayload? {
         outcome
+    }
+
+    private var outcomeCopy: RecoveryEnergyXPOutcomeCopy? {
+        outcome?.copy(currentPolicy: currentXPPolicy)
     }
 }
 

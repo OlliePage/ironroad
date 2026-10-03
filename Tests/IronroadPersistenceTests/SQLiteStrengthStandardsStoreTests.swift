@@ -315,4 +315,33 @@ struct SQLiteStrengthStandardsStoreTests {
             #expect(entry.progress == 0)
         }
     }
+
+    @Test("Dumbbell bench sets are counted as excluded, never assessed (audit F48)")
+    func dumbbellBenchSetsAreReportedAsExcluded() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, [
+            ("bench", "Bench Press (Barbell)", "weight_reps", "chest", false),
+            ("db-bench", "Bench Press (Dumbbell)", "weight_reps", "chest", false)
+        ])
+        try await seedWorkout(
+            database, id: "w1", endedAt: firstDay,
+            exercises: [("db-bench", [(30, 8, "warmup"), (40, 8, "normal"), (40, 6, "failure")])]
+        )
+
+        let store = SQLiteStrengthStandardsStore(
+            database: database, bodyMass: FixedBodyMass(kilograms: 80)
+        )
+        let payload = try await store.strengthStandards(for: .owner)
+        let bench = try #require(standard(payload, "bench-press"))
+
+        #expect(bench.bestLift == nil)
+        #expect(!bench.achieved)
+        #expect(bench.matchedTemplateIDs == ["bench"])
+        #expect(bench.excludedSetCount == 2)
+        #expect(bench.exclusionReason == "barbellOnly")
+        #expect(bench.exclusionText != nil)
+        // The other standards saw nothing of their own movement.
+        #expect(standard(payload, "squat")?.excludedSetCount == 0)
+        #expect(standard(payload, "pull-up")?.excludedSetCount == nil)
+    }
 }

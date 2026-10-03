@@ -33,33 +33,56 @@ public struct SQLiteStrengthStandardsStore: StrengthStandardsStore {
     public func strengthStandards(for user: UserID) async throws -> StrengthStandardsPayload {
         // One transaction: the library and the trace it is matched against
         // must agree with each other, even though nothing here is written.
-        let (matchedIDsByStandard, observationsByTemplate, resolvedMass) = try await database.writer.read {
-            db -> ([String: Set<String>], [String: [StrengthStandardObservation]], [Date: BodyMassReading]) in
+        let (matchedIDsByStandard, nearMissIDsByStandard, observationsByTemplate, resolvedMass) =
+            try await database.writer.read { db -> (
+                [String: Set<String>], [String: Set<String>],
+                [String: [StrengthStandardObservation]], [Date: BodyMassReading]
+            ) in
             let templates = try readLibrary(from: db)
             let matchedIDsByStandard = Dictionary(
                 uniqueKeysWithValues: StrengthStandardsRegistry.standards.map { standard in
                     (standard.id, StrengthStandards.templateIDs(for: standard, templates: templates))
                 }
             )
+            // Same movement, excluded equipment (audit F48): read so their
+            // working sets can be counted, never assessed.
+            let nearMissIDsByStandard = Dictionary(
+                uniqueKeysWithValues: StrengthStandardsRegistry.standards.map { standard in
+                    (standard.id, StrengthStandards.nearMissTemplateIDs(
+                        for: standard, templates: templates,
+                        excluding: matchedIDsByStandard[standard.id] ?? []
+                    ))
+                }
+            )
             let allMatchedIDs = matchedIDsByStandard.values.reduce(into: Set<String>()) {
                 $0.formUnion($1)
             }
-            guard !allMatchedIDs.isEmpty else {
-                return (matchedIDsByStandard, [:], [:])
+            let allNearMissIDs = nearMissIDsByStandard.values.reduce(into: Set<String>()) {
+                $0.formUnion($1)
             }
-            let rows = try readObservations(templateIDs: allMatchedIDs, from: db, for: user)
+            let allIDs = allMatchedIDs.union(allNearMissIDs)
+            guard !allIDs.isEmpty else {
+                return (matchedIDsByStandard, nearMissIDsByStandard, [:], [:])
+            }
+            let rows = try readObservations(templateIDs: allIDs, from: db, for: user)
             var masses: [Date: BodyMassReading] = [:]
             if let transactionBodyMass {
-                for date in Set(rows.map(\.endedAt)) {
+                // Body mass is only ever looked up for a set that can be
+                // assessed; near-miss sets are counted, not judged.
+                for date in Set(rows.filter { allMatchedIDs.contains($0.templateID) }.map(\.endedAt)) {
                     masses[date] = try transactionBodyMass(db, date, user)
                 }
             }
-            return (matchedIDsByStandard, Dictionary(grouping: rows, by: \.templateID), masses)
+            return (matchedIDsByStandard, nearMissIDsByStandard,
+                    Dictionary(grouping: rows, by: \.templateID), masses)
         }
 
         // Production's SQLite provider resolves in the same read snapshot
         // as the history. Keep the async seam for non-SQLite providers.
-        let distinctDates = Set(observationsByTemplate.values.flatMap { $0 }.map(\.endedAt))
+        let allMatchedIDs = matchedIDsByStandard.values.reduce(into: Set<String>()) { $0.formUnion($1) }
+        let distinctDates = Set(observationsByTemplate
+            .filter { allMatchedIDs.contains($0.key) }
+            .values.flatMap { $0 }.map(\.endedAt))
         var bodyMassByDate = resolvedMass
         if transactionBodyMass == nil {
             for date in distinctDates {
@@ -70,10 +93,13 @@ public struct SQLiteStrengthStandardsStore: StrengthStandardsStore {
         let standards = StrengthStandardsRegistry.standards.map { standard -> StrengthStandardPayload in
             let matchedIDs = matchedIDsByStandard[standard.id] ?? []
             let observations = matchedIDs.flatMap { observationsByTemplate[$0] ?? [] }
+            let nearMissIDs = nearMissIDsByStandard[standard.id] ?? []
+            let nearMissObservations = nearMissIDs.flatMap { observationsByTemplate[$0] ?? [] }
             return StrengthStandards.evaluate(
                 standard,
                 observations: observations,
                 matchedTemplateIDs: matchedIDs,
+                nearMissObservations: nearMissObservations,
                 bodyMass: { bodyMassByDate[$0] ?? nil },
                 constants: constants,
                 liftingConstants: liftingConstants

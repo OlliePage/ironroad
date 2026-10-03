@@ -46,6 +46,10 @@ public enum WebhookRouter {
         contentPublishAPIKey: String? = nil,
         workoutHistory: (any WorkoutHistoryStore)? = nil,
         workoutHistoryConstants: WorkoutHistoryConstants = .default,
+        // The deployment's workout XP policy and multiplier table, sent with
+        // `GET /workouts` (audit PC7). Nil keeps the response exactly as
+        // every composition before it sent it.
+        workoutXPPolicy: WorkoutXPPolicyPayload? = nil,
         skillLedger: (any SkillLedgerStore)? = nil,
         skillLedgerConstants: SkillLedgerConstants = .default,
         equipment: (any EquipmentStore)? = nil,
@@ -347,7 +351,9 @@ public enum WebhookRouter {
                     for: try currentUser.user(origin: .apiRequest)
                 )
                 var buffer = ByteBuffer()
-                try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts))
+                try buffer.writeJSONEncodable(
+                    WorkoutListPayload(workouts: workouts, xpPolicy: workoutXPPolicy)
+                )
                 return Response(
                     status: .ok,
                     headers: [.contentType: "application/json"],

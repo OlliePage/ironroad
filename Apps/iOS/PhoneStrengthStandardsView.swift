@@ -111,6 +111,11 @@ private struct PhoneStrengthStandardRow: View {
                     : "This standard needs an eligible unweighted pull-up set.")
                     .font(.subheadline).foregroundStyle(IronroadStyle.cream)
             }
+            if let exclusion = presentation.exclusionText {
+                Text(exclusion)
+                    .font(.subheadline).foregroundStyle(IronroadStyle.cream)
+                    .accessibilityIdentifier("strength-standard.\(standard.id).exclusion")
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -5,6 +5,10 @@ import IronroadCore
 @MainActor
 final class PhoneAdventureLogViewModel: ObservableObject {
     @Published private(set) var workouts: [WorkoutSummaryPayload] = []
+    /// What every Energy surface renders from (audit PC7): the server's
+    /// published workout XP policy, or for an older server the policy saved
+    /// on the newest workout, or nil before anything is known.
+    @Published private(set) var xpPolicy: WorkoutXPPolicyPayload?
     @Published private(set) var isLoading = false
     @Published private(set) var removingIDs: Set<String> = []
     @Published var removalErrorMessage: String?
@@ -28,6 +32,9 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     private var activeIdentity: ReadRequestIdentity?
     private var refreshGeneration = 0
     private var configurationObservation: AnyCancellable?
+    /// The table exactly as the server sent it, kept so a local re-save of
+    /// the cache never records a fallback as if the server had published it.
+    private var publishedXPPolicy: WorkoutXPPolicyPayload?
 
     init(settings: ConnectionSettings,
          cache: ReadSnapshotCache<WorkoutListPayload> = .history(),
@@ -123,7 +130,10 @@ final class PhoneAdventureLogViewModel: ObservableObject {
             guard identity == .current(settings) else { return false }
             cancelRefresh()
             workouts.removeAll { $0.id == id }
-            do { try cache.save(WorkoutListPayload(workouts: workouts), at: now(), scope: identity.scope) }
+            do {
+                try cache.save(WorkoutListPayload(workouts: workouts, xpPolicy: publishedXPPolicy),
+                               at: now(), scope: identity.scope)
+            }
             catch { cacheErrorMessage = ReadSnapshotCacheError.cannotSave.localizedDescription }
             return true
         } catch {
@@ -192,6 +202,8 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         cancelRefresh()
         guard changedScope else { return }
         workouts = []
+        xpPolicy = nil
+        publishedXPPolicy = nil
         removingIDs = []
         removalErrorMessage = nil
         drops = .none
@@ -222,6 +234,12 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         workouts = payload.workouts.sorted {
             $0.endedAt == $1.endedAt ? $0.id > $1.id : $0.endedAt > $1.endedAt
         }
+        publishedXPPolicy = payload.xpPolicy
+        let newestSaved = workouts.first(where: { $0.recoveryEnergyXP?.finalizationPolicy != nil })
+        xpPolicy = WorkoutXPPolicyPayload.resolved(
+            published: payload.xpPolicy,
+            newestSavedPolicy: newestSaved?.recoveryEnergyXP?.finalizationPolicy
+        )
     }
 }
 

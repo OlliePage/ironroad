@@ -95,26 +95,10 @@ extension RecoveryEnergyLedgerEntry {
     }
 }
 
+/// Copy comes from `RecoveryEnergyXPOutcomePayload.copy(currentPolicy:)` in
+/// IronroadCore, the one outcome-copy function every surface shares (audit
+/// PC7); only the colour, which needs SwiftUI, lives here.
 extension RecoveryEnergyXPOutcomePayload {
-    var headline: String {
-        if finalizationPolicy == .immediateNeutral {
-            if status == .pending { return "WORKOUT XP PROCESSING" }
-            if status == .neutralUnavailable { return "WORKOUT XP RECORDED" }
-        }
-        return switch status {
-        case .pending: "ENERGY XP PENDING"
-        case .neutralUnavailable: "ENERGY UNAVAILABLE · BASE XP"
-        case .applied:
-            switch tier {
-            case .freshLegs: "FRESH LEGS · 1.10× XP"
-            case .normal: "NORMAL ENERGY · 1.00× XP"
-            case .lowEnergy: "LOW ENERGY · 0.75× XP"
-            case .exhausted: "EXHAUSTED · 0.25× XP"
-            case nil: "ENERGY XP"
-            }
-        }
-    }
-
     var colour: Color {
         switch tier {
         case .freshLegs: IronroadStyle.progress
@@ -124,47 +108,9 @@ extension RecoveryEnergyXPOutcomePayload {
         case nil: IronroadStyle.muted
         }
     }
-
-    var explanation: String {
-        if finalizationPolicy == .immediateNeutral {
-            if status == .pending { return "Your workout is being processed." }
-            if status == .neutralUnavailable { return "XP was added when this workout arrived." }
-        }
-        switch status {
-        case .pending:
-            return "Base XP is safe while the iPhone verifies pre-workout Energy."
-        case .neutralUnavailable:
-            return "Recovery evidence was incomplete, so no bonus or reduction was applied."
-        case .applied:
-            let balance = preWorkoutBalance ?? 0
-            return "Started at \(balance)/100 Energy · \(Self.xp(baseXP)) → \(Self.xp(awardedXP)) XP"
-        }
-    }
-
-    var pendingHistoryExplanation: String? {
-        guard status == .pending else { return nil }
-        return finalizationPolicy == .immediateNeutral
-            ? "Your workout is being processed."
-            : "Base XP is recorded while Energy finalisation is pending."
-    }
-
-    private static func xp(_ value: Double) -> String {
-        value.formatted(
-            .number.precision(.fractionLength(0...1))
-        )
-    }
 }
 
 extension RecoveryEnergyXPTier {
-    var nextWorkoutHeadline: String {
-        switch self {
-        case .freshLegs: "FRESH LEGS · 1.10× XP"
-        case .normal: "NEXT WORKOUT · FULL XP"
-        case .lowEnergy: "LOW ENERGY · 0.75× XP"
-        case .exhausted: "EXHAUSTED · 0.25× XP"
-        }
-    }
-
     var colour: Color {
         switch self {
         case .freshLegs: IronroadStyle.progress
@@ -173,6 +119,12 @@ extension RecoveryEnergyXPTier {
         case .exhausted: IronroadStyle.decay
         }
     }
+}
+
+extension RecoveryEnergyForecast {
+    /// An award at full XP reads as ordinary cream; only a tier that changes
+    /// the award takes that tier's colour.
+    var colour: Color { effectiveTier?.colour ?? IronroadStyle.cream }
 }
 
 #if DEBUG

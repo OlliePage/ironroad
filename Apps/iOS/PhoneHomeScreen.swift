@@ -52,7 +52,7 @@ struct PhoneHomeScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     headlinePanel
-                    PhoneEnergyCard(store: energyStore)
+                    PhoneEnergyCard(store: energyStore, xpPolicy: history.xpPolicy)
                     progressPanel
                     latestWorkoutPanel
 
@@ -195,10 +195,12 @@ struct PhoneHomeScreen: View {
             if let latestWorkout {
                 NavigationLink {
                     PhoneWorkoutDetailScreen(summary: latestWorkout, settings: settings,
-                        xpFinalizationRevision: xpFinalizationRevision, outcomeInbox: outcomeInbox)
+                        xpFinalizationRevision: xpFinalizationRevision, outcomeInbox: outcomeInbox,
+                        currentXPPolicy: history.xpPolicy?.finalizationPolicy)
                         .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                 } label: {
-                    PhoneHomeLatestWorkoutCard(workout: latestWorkout)
+                    PhoneHomeLatestWorkoutCard(workout: latestWorkout,
+                        currentXPPolicy: history.xpPolicy?.finalizationPolicy)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the stored workout and set history")
@@ -410,6 +412,13 @@ private struct PhoneHomeSkillPreview: View {
 
 private struct PhoneHomeLatestWorkoutCard: View {
     let workout: WorkoutSummaryPayload
+    /// The deployment's policy now, so a legacy outcome reads the same here
+    /// as on the Energy card above it (audit F15).
+    let currentXPPolicy: WorkoutXPFinalizationPolicy?
+
+    private var outcomeCopy: RecoveryEnergyXPOutcomeCopy? {
+        workout.recoveryEnergyXP?.copy(currentPolicy: currentXPPolicy)
+    }
 
     private var visibleAttributions: [WorkoutXPAttributionPayload] {
         workout.attributions
@@ -482,26 +491,28 @@ private struct PhoneHomeLatestWorkoutCard: View {
                             .tracking(0.6)
                             .foregroundStyle(IronroadStyle.levelUp)
                         Spacer(minLength: 0)
-                        if let outcome = workout.recoveryEnergyXP {
-                            Text(outcome.headline)
+                        if let outcome = workout.recoveryEnergyXP, let outcomeCopy {
+                            Text(outcomeCopy.headline)
                                 .font(.system(size: 8, weight: .heavy))
                                 .foregroundStyle(outcome.colour)
                         }
                     }
-                    if let outcome = workout.recoveryEnergyXP {
-                        Text(outcome.explanation)
+                    if let outcomeCopy {
+                        Text(outcomeCopy.explanation)
                             .font(.system(size: 9, weight: .semibold))
                             .foregroundStyle(IronroadStyle.muted)
                     }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(
-                    "Workout Energy cost \(debit.cost). \(workout.recoveryEnergyXP.map { "\($0.headline). \($0.explanation)" } ?? "This earlier workout has no Energy XP outcome.")"
+                    "Workout Energy cost \(debit.cost). \(outcomeCopy.map { "\($0.headline). \($0.explanation)" } ?? "This earlier workout has no Energy XP outcome.")"
                 )
             }
 
             if workout.recoveryEnergyXP?.status == .pending {
-                Text("Base XP is recorded and will appear after pre-workout Energy is verified.")
+                Text(outcomeCopy?.isNeutral == true
+                    ? outcomeCopy?.pendingHistoryExplanation ?? ""
+                    : "Base XP is recorded and will appear after pre-workout Energy is verified.")
                     .font(.system(size: 11))
                     .foregroundStyle(IronroadStyle.muted)
             } else if visibleAttributions.isEmpty {

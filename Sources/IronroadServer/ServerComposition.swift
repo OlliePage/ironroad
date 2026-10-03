@@ -78,6 +78,12 @@ public struct ServerSettings: Sendable, Equatable {
     /// the router's `liftHistoryEnabled`, so a disabled importer also hides
     /// any rows a previous run left behind.
     public let liftHistoryImportEnabled: Bool
+    /// `WORKOUT_XP_FINALIZATION_POLICY`, the same value the store set scores
+    /// with. Published on `GET /workouts` so every Energy surface in the app
+    /// renders the multipliers this deployment actually pays (audit PC7).
+    /// Nil publishes nothing, and the app falls back to the newest stored
+    /// workout's saved policy, exactly as it does against an older server.
+    public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy?
 
     public init(
         webhookSecret: String,
@@ -103,7 +109,8 @@ public struct ServerSettings: Sendable, Equatable {
         activitySettlementInterval: Duration = .seconds(
             ServerConfiguration.Constants.default.defaultActivitySettlementIntervalSeconds
         ),
-        liftHistoryImportEnabled: Bool = true
+        liftHistoryImportEnabled: Bool = true,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy? = nil
     ) {
         self.webhookSecret = webhookSecret
         self.webhookPath = webhookPath
@@ -125,6 +132,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.activityScoringEnabled = activityScoringEnabled
         self.activitySettlementInterval = activitySettlementInterval
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
+        self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
     }
 }
 
@@ -355,6 +363,9 @@ public struct ServerComposition {
             notificationWriteAPIKey: settings.notificationWriteAPIKey,
             contentPublishAPIKey: settings.contentPublishAPIKey,
             workoutHistory: stores.workoutHistory,
+            workoutXPPolicy: settings.workoutXPFinalizationPolicy.map {
+                WorkoutXPPolicyPayload.published(policy: $0)
+            },
             skillLedger: stores.skillLedger,
             equipment: stores.equipment,
             equipmentDiscoveries: stores.equipmentDiscoveries,

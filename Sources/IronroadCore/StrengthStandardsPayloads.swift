@@ -73,6 +73,15 @@ public struct StrengthStandardPayload: Codable, Sendable, Equatable, Identifiabl
     /// Sorted library template ids this standard matched, so the app can
     /// explain what counts.
     public let matchedTemplateIDs: [String]
+    /// Working sets of this standard's movement logged on equipment it does
+    /// not accept, such as dumbbell bench sets beside the barbell bench
+    /// standard (audit F48). Nil from an older server, or for a standard
+    /// with nothing to exclude.
+    public let excludedSetCount: Int?
+    /// A `StrengthStandardExclusionReason` raw value, set when
+    /// `excludedSetCount` is above zero. A string on the wire so a reason
+    /// this build does not know never fails the report's decode.
+    public let exclusionReason: String?
 
     public init(
         id: String,
@@ -89,7 +98,9 @@ public struct StrengthStandardPayload: Codable, Sendable, Equatable, Identifiabl
         bestLift: StrengthStandardLiftPayload?,
         progress: Double,
         bodyMassSource: String?,
-        matchedTemplateIDs: [String]
+        matchedTemplateIDs: [String],
+        excludedSetCount: Int? = nil,
+        exclusionReason: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -106,6 +117,8 @@ public struct StrengthStandardPayload: Codable, Sendable, Equatable, Identifiabl
         self.progress = progress
         self.bodyMassSource = bodyMassSource
         self.matchedTemplateIDs = matchedTemplateIDs
+        self.excludedSetCount = excludedSetCount
+        self.exclusionReason = exclusionReason
     }
 }
 
@@ -121,5 +134,38 @@ public struct StrengthStandardsPayload: Codable, Sendable, Equatable {
         self.standards = standards
         self.achieved = standards.filter(\.achieved).count
         self.awarded = standards.filter(\.awarded).count
+    }
+}
+
+public extension StrengthStandardPayload {
+    /// Why logged sets of this movement did not count, or nil when none were
+    /// left out (audit F48). Registered under `strengthStandards`, a record
+    /// context, so it may name sets and equipment but never a schedule.
+    var exclusionText: String? {
+        guard let count = excludedSetCount, count > 0,
+              let reason = exclusionReason.flatMap(StrengthStandardExclusionReason.init(rawValue:))
+        else { return nil }
+        return Self.exclusionText(count: count, reason: reason)
+    }
+
+    /// The status line for a standard with no assessed lift: it names the
+    /// missing equipment when sets on other equipment were left out, rather
+    /// than one message for both "nothing logged" and "nothing counted".
+    var noAssessedLiftText: String {
+        guard exclusionText != nil,
+              let reason = exclusionReason.flatMap(StrengthStandardExclusionReason.init(rawValue:))
+        else { return "No assessed lift yet" }
+        switch reason {
+        case .barbellOnly: return "No barbell lift yet"
+        }
+    }
+
+    static func exclusionText(count: Int, reason: StrengthStandardExclusionReason) -> String {
+        switch reason {
+        case .barbellOnly:
+            count == 1
+                ? "1 set on dumbbells, a machine or a cable doesn't count: this standard needs a barbell."
+                : "\(count) sets on dumbbells, machines or cables don't count: this standard needs a barbell."
+        }
     }
 }

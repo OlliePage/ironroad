@@ -589,9 +589,7 @@ private struct PhoneEquipmentBonusSummary: View {
                 .shadow(color: .black.opacity(0.6), radius: 0, x: 1, y: 1)
                 .lineLimit(1)
 
-            PhoneEquipmentSkillBonusGrid(
-                hasIronboundBarbell: equippedWeapon?.item.id == .ironboundBarbell
-            )
+            PhoneEquipmentSkillBonusGrid(boostLines: boostLines)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -614,15 +612,19 @@ private struct PhoneEquipmentBonusSummary: View {
             .lineLimit(1)
     }
 
+    /// Built from the catalogue's `xpBoosts`, never from an item id
+    /// (audit F36).
+    private var boostLines: [EquipmentBoostLine] {
+        EquipmentBoostSummary.lines(for: equippedWeapon.map { [$0.item] } ?? [])
+    }
+
     private var bonusAccessibilityLabel: String {
-        equippedWeapon == nil
-            ? "Equipment bonuses. No modifiers are active."
-            : "Equipment bonuses. Ironbound Barbell adds five percent Chest XP to barbell exercises."
+        EquipmentBoostSummary.accessibilitySummary(boostLines)
     }
 }
 
 private struct PhoneEquipmentSkillBonusGrid: View {
-    let hasIronboundBarbell: Bool
+    let boostLines: [EquipmentBoostLine]
     private let leftColumn: [Skill] = [
         .chest,
         .shoulders,
@@ -674,7 +676,8 @@ private struct PhoneEquipmentSkillBonusGrid: View {
             ForEach(skills, id: \.self) { skill in
                 PhoneEquipmentSkillBonusRow(
                     skill: skill,
-                    percentage: hasIronboundBarbell && skill == .chest ? 5 : nil
+                    value: EquipmentBoostSummary.rowText(for: skill, in: boostLines),
+                    lines: boostLines.filter { $0.skill == skill }
                 )
                     .frame(height: 20)
             }
@@ -685,7 +688,8 @@ private struct PhoneEquipmentSkillBonusGrid: View {
 
 private struct PhoneEquipmentSkillBonusRow: View {
     let skill: Skill
-    let percentage: Int?
+    let value: String
+    let lines: [EquipmentBoostLine]
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -698,7 +702,7 @@ private struct PhoneEquipmentSkillBonusRow: View {
 
             Spacer(minLength: 3)
 
-            Text(percentage.map { "+\($0)%" } ?? "—")
+            Text(value)
                 .font(IronroadStyle.gameFont(size: 16))
                 .foregroundStyle(EquipmentSurfacePalette.bonusValue)
                 .shadow(color: .black.opacity(0.6), radius: 0, x: 1, y: 1)
@@ -707,9 +711,9 @@ private struct PhoneEquipmentSkillBonusRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            percentage.map {
-                "\(skill.displayName) XP boost, plus \($0) percent on barbell exercises"
-            } ?? "\(skill.displayName) XP boost unavailable"
+            lines.isEmpty
+                ? "\(skill.displayName) XP, no boost"
+                : "\(skill.displayName) XP boost. " + lines.map(\.sentence).joined(separator: " ")
         )
     }
 }
@@ -754,7 +758,7 @@ private struct PhoneEquipmentItemPanel: View {
                         .foregroundStyle(IronroadStyle.header)
                 }
 
-                Text("+5% CHEST XP · BARBELL EXERCISES")
+                Text(EquipmentBoostSummary.lines(for: [item.item]).map(\.badgeText).joined(separator: "\n"))
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.45)
                     .foregroundStyle(IronroadStyle.progress)

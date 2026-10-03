@@ -33,7 +33,7 @@ struct WatchEnergyDetailScreen: View {
                 WatchMasterPanel {
                     HStack(spacing: 6) {
                         RecoveryEnergySourceIcon(kind: entry.kind).frame(width: 24, height: 24)
-                        Text(entry.title).fixedSize(horizontal: false, vertical: true)
+                        Text(entry.displayTitle).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                         Text(entry.signedAppliedChange).foregroundStyle(WatchMasterStyle.gold)
                     }
@@ -67,7 +67,7 @@ struct WatchRecoveryScreen: View {
                 }
             }.frame(maxWidth: .infinity).padding(.vertical, 5)
             WatchMasterPanel {
-                Text(latest?.title ?? "Sleep recovery").foregroundStyle(WatchMasterStyle.gold)
+                Text(latest?.displayTitle ?? "Sleep recovery").foregroundStyle(WatchMasterStyle.gold)
                 Text(snapshot.sleepState.title).accessibilityIdentifier("watch.energy.sleep")
                 if let entry = latest {
                     Text("\(entry.balanceBefore) → \(entry.balanceAfter) Energy")

@@ -297,7 +297,8 @@ struct Entrypoint {
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             archiveDirectory: configuration.archiveDirectory,
-            workoutImportIntervalSeconds: configuration.workoutImportIntervalSeconds
+            workoutImportIntervalSeconds: configuration.workoutImportIntervalSeconds,
+            workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy
         )
 
         // Step 7: compose the server, exactly as production does — same

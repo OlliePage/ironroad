@@ -3,6 +3,9 @@ import SwiftUI
 
 struct PhoneEnergyDetailScreen: View {
     @ObservedObject var store: RecoveryEnergyStore
+    /// The server's published workout XP policy (audit PC7); nil promises
+    /// nothing about the next workout.
+    var xpPolicy: WorkoutXPPolicyPayload? = nil
 
     var body: some View {
         ZStack {
@@ -75,10 +78,12 @@ struct PhoneEnergyDetailScreen: View {
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(1.1)
                 .foregroundStyle(store.band.colour)
-            Text(xpTier.nextWorkoutHeadline)
-                .font(.system(size: 10, weight: .heavy))
-                .tracking(0.65)
-                .foregroundStyle(xpTier.colour)
+            if let headline = forecast.headline {
+                Text(headline)
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(0.65)
+                    .foregroundStyle(forecast.colour)
+            }
         }
         .padding(18)
         .frame(maxWidth: .infinity)
@@ -90,9 +95,7 @@ struct PhoneEnergyDetailScreen: View {
             shadow: true
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Energy, \(store.balance) of 100, \(store.band.displayName), \(xpTier.nextWorkoutHeadline)"
-        )
+        .accessibilityLabel(balanceAccessibilityLabel)
         .accessibilityIdentifier("phone.energy.balance")
     }
 
@@ -134,7 +137,7 @@ struct PhoneEnergyDetailScreen: View {
                 .frame(width: 31, height: 31)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title.uppercased())
+                Text(entry.displayTitle.uppercased())
                     .font(IronroadStyle.gameFont(size: 13))
                     .foregroundStyle(IronroadStyle.cream)
                     .lineLimit(1)
@@ -163,7 +166,7 @@ struct PhoneEnergyDetailScreen: View {
         .background(IronroadStyle.well)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(entry.sourceDescription), \(entry.title), change \(entry.signedAppliedChange), Energy \(entry.balanceBefore) to \(entry.balanceAfter)"
+            "\(entry.sourceDescription), \(entry.displayTitle), change \(entry.signedAppliedChange), Energy \(entry.balanceBefore) to \(entry.balanceAfter)"
         )
         .accessibilityIdentifier("phone.energy.history.\(entry.id)")
     }
@@ -171,9 +174,7 @@ struct PhoneEnergyDetailScreen: View {
     private var howItWorksPanel: some View {
         VStack(alignment: .leading, spacing: 7) {
             heading("HOW ENERGY WORKS")
-            Text(
-                "Completed workouts spend Energy. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3). Start at 100 for 1.10× Fresh legs XP; 30–99 earns full XP; 10–29 earns 0.75×; and below 10 earns 0.25×. Energy never blocks a workout."
-            )
+            Text(RecoveryEnergyForecast.explainer(policy: xpPolicy))
             .font(.system(size: 12))
             .foregroundStyle(IronroadStyle.muted)
             .fixedSize(horizontal: false, vertical: true)
@@ -227,8 +228,14 @@ struct PhoneEnergyDetailScreen: View {
             .foregroundStyle(IronroadStyle.header)
     }
 
-    private var xpTier: RecoveryEnergyXPTier {
-        RecoveryEnergyXPCalculator.tier(for: store.balance)
+    private var balanceAccessibilityLabel: String {
+        let base = "Energy, \(store.balance) of 100, \(store.band.displayName)"
+        guard let headline = forecast.headline else { return base }
+        return "\(base), \(headline)"
+    }
+
+    private var forecast: RecoveryEnergyForecast {
+        RecoveryEnergyForecast(balance: store.balance, policy: xpPolicy)
     }
 }
 

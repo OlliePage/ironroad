@@ -3,10 +3,13 @@ import SwiftUI
 
 struct PhoneEnergyCard: View {
     @ObservedObject var store: RecoveryEnergyStore
+    /// The server's published workout XP policy (audit PC7). Nil before the
+    /// first read, when the card promises nothing about the next workout.
+    var xpPolicy: WorkoutXPPolicyPayload? = nil
 
     var body: some View {
         NavigationLink {
-            PhoneEnergyDetailScreen(store: store)
+            PhoneEnergyDetailScreen(store: store, xpPolicy: xpPolicy)
                 .phoneShellNavigationDepth(
                     PhoneShellNavigationDepth.firstPush
                 )
@@ -48,10 +51,12 @@ struct PhoneEnergyCard: View {
                         .tracking(0.8)
                         .foregroundStyle(store.band.colour)
 
-                    Text(xpTier.nextWorkoutHeadline)
-                        .font(.system(size: 8, weight: .heavy))
-                        .tracking(0.35)
-                        .foregroundStyle(xpTier.colour)
+                    if let headline = forecast.headline {
+                        Text(headline)
+                            .font(.system(size: 8, weight: .heavy))
+                            .tracking(0.35)
+                            .foregroundStyle(forecast.colour)
+                    }
                 }
 
                 Spacer(minLength: 4)
@@ -60,7 +65,7 @@ struct PhoneEnergyCard: View {
                     if let latest = latestMaterialEntry {
                         RecoveryEnergySourceIcon(kind: latest.kind)
                             .frame(width: 25, height: 25)
-                        Text(changeText(latest))
+                        Text(latest.changeSummary)
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(IronroadStyle.cream)
                             .multilineTextAlignment(.trailing)
@@ -100,41 +105,19 @@ struct PhoneEnergyCard: View {
             ?? store.recentEntries.first
     }
 
-    private func changeText(_ entry: RecoveryEnergyLedgerEntry) -> String {
-        switch entry.kind {
-        case .sleep:
-            entry.isDeepSleepBonus
-                ? "\(entry.signedAppliedChange) Deep sleep bonus"
-                : "\(entry.signedAppliedChange) from sleep"
-        case .workout:
-            "\(entry.signedAppliedChange) after \(entry.title)"
-        case .passiveRest:
-            "\(entry.signedAppliedChange) from rest"
-        }
-    }
-
     private var accessibilityText: String {
-        var value = "Energy, \(store.balance) of 100, \(store.band.displayName). \(xpTier.nextWorkoutHeadline)."
+        var value = "Energy, \(store.balance) of 100, \(store.band.displayName)."
+        if let headline = forecast.headline { value += " \(headline)." }
         if let latest = latestMaterialEntry {
-            let amount = abs(latest.appliedDelta)
-            switch latest.kind {
-            case .sleep:
-                if latest.isDeepSleepBonus {
-                    value += " \(amount) bonus Energy restored for Deep sleep."
-                } else {
-                    value += " \(amount) Energy restored from sleep."
-                }
-            case .workout:
-                value += " \(amount) Energy spent by \(latest.title)."
-            case .passiveRest:
-                value += " \(amount) Energy restored by rest."
-            }
+            value += " \(latest.accessibilitySummary)"
         }
         return value
     }
 
-    private var xpTier: RecoveryEnergyXPTier {
-        RecoveryEnergyXPCalculator.tier(for: store.balance)
+    /// Read from the server's published table, never from the balance
+    /// alone: under a neutral policy every balance forecasts full XP.
+    private var forecast: RecoveryEnergyForecast {
+        RecoveryEnergyForecast(balance: store.balance, policy: xpPolicy)
     }
 }
 

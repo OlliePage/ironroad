@@ -96,12 +96,14 @@ struct PhoneStrengthStandardPresentation {
     }
     var requiresBodyMass: Bool { standard.ratio != nil }
     var progressFraction: Double { min(1, max(0, standard.progress)) }
+    /// Why sets of this movement on other equipment did not count (audit F48).
+    var exclusionText: String? { standard.exclusionText }
     var statusText: String {
         switch status {
         case .confirmed: "Confirmed"
         case .needsVerification: "Needs body-mass verification"
         case .inProgress: "In progress"
-        case .noEvidence: "No assessed lift yet"
+        case .noEvidence: standard.noAssessedLiftText
         }
     }
 }

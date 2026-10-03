@@ -167,7 +167,9 @@ public enum DisplayCopyRegistry {
         registerLocked(context: "strengthStandards") {
             StrengthStandardsRegistry.standards.flatMap {
                 [$0.title, StrengthStandards.requirementText($0.requirement)]
-            }
+            } + StrengthStandardExclusionReason.allCases.flatMap { reason in
+                [1, 2].map { StrengthStandardPayload.exclusionText(count: $0, reason: reason) }
+            } + ["No assessed lift yet", "No barbell lift yet"]
         }
         registerLocked(context: "derivedAwards") {
             DerivedAwardSources.all.map(\.title)

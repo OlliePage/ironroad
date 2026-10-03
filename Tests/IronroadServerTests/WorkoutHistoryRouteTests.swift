@@ -40,7 +40,8 @@ struct WorkoutHistoryRouteTests {
     }
 
     private func makeApplication(
-        history: (any WorkoutHistoryStore)?, appWriteKey: String? = nil
+        history: (any WorkoutHistoryStore)?, appWriteKey: String? = nil,
+        xpPolicy: WorkoutXPPolicyPayload? = nil
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -55,7 +56,8 @@ struct WorkoutHistoryRouteTests {
             xpStore: InMemorySkillXPStore(),
             readAPIKey: Self.readKey,
             appWriteAPIKey: appWriteKey,
-            workoutHistory: history
+            workoutHistory: history,
+            workoutXPPolicy: xpPolicy
         ))
     }
 
@@ -164,6 +166,30 @@ struct WorkoutHistoryRouteTests {
                 )
                 #expect(payload == Self.fixture())
                 #expect(payload.exercises[0].sets[0].totalXP == payload.totalXP)
+            }
+        }
+    }
+
+    @Test("The list publishes the deployment's XP policy, and omits it when none is given (audit PC7)")
+    func listPublishesThePolicy() async throws {
+        let neutral = WorkoutXPPolicyPayload.published(policy: .immediateNeutral)
+        try await makeApplication(history: Self.store(), xpPolicy: neutral).test(.router) { client in
+            try await client.execute(
+                uri: "/workouts", method: .get, headers: [.authorization: Self.readKey]
+            ) { response in
+                let payload = try JSONDecoder().decode(
+                    WorkoutListPayload.self, from: Data(buffer: response.body)
+                )
+                #expect(payload.xpPolicy == neutral)
+                #expect(payload.xpPolicy?.isNeutral == true)
+            }
+        }
+        try await makeApplication(history: Self.store()).test(.router) { client in
+            try await client.execute(
+                uri: "/workouts", method: .get, headers: [.authorization: Self.readKey]
+            ) { response in
+                let body = String(decoding: Data(buffer: response.body), as: UTF8.self)
+                #expect(!body.contains("xpPolicy"))
             }
         }
     }
