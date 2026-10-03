@@ -434,6 +434,7 @@ private struct PhoneSkillActiveEffectRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(effect.title.uppercased())
                     .font(IronroadStyle.gameFont(size: 16))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.cream)
                 Text(effect.detail)
                     .font(.system(size: 11, weight: .medium))
@@ -507,6 +508,7 @@ private struct PhoneSkillXPLedgerScreen: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(snapshot.skill.displayName.uppercased()) XP LEDGER")
                     .font(IronroadStyle.gameFont(size: 22))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                 Text("TRAINING HISTORY")
@@ -692,6 +694,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entryTitle.uppercased())
                         .font(IronroadStyle.gameFont(size: 18))
+                        .lineLimit(1)
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.leading)
 
@@ -1126,7 +1129,7 @@ private struct PhoneSkillSetLedgerScreen: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
 
-            Text(entry.workoutTitle.uppercased())
+            Text(entry.workoutTitle)
                 .font(.system(size: 8, weight: .heavy))
                 .tracking(0.35)
                 .foregroundStyle(IronroadStyle.muted)
@@ -1221,6 +1224,7 @@ private struct PhoneSkillSetLedgerScreen: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("TOTAL \(skill.displayName.uppercased()) XP")
                     .font(IronroadStyle.gameFont(size: 16))
+                    .lineLimit(1)
                     .foregroundStyle(IronroadStyle.cream)
                 Label("VERIFIED AGAINST LEDGER", systemImage: "checkmark.seal.fill")
                     .font(.system(size: 8, weight: .heavy))
@@ -1630,6 +1634,7 @@ private struct PhoneSkillLedgerRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title.uppercased())
                     .font(IronroadStyle.gameFont(size: emphasised ? 17 : 15))
+                    .lineLimit(2)
                     .foregroundStyle(emphasised ? IronroadStyle.cream : colour)
 
                 Text(explanation)

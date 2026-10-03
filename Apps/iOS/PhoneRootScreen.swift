@@ -1207,6 +1207,7 @@ struct PhoneRootScreen: View {
         Button(action: action) {
             Text(title.uppercased())
                 .font(IronroadStyle.gameFont(size: 15))
+                .lineLimit(2)
                 .foregroundStyle(prominent ? IronroadStyle.levelUp : IronroadStyle.cream)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
@@ -1646,6 +1647,7 @@ private struct PhoneLockedDestinationScreen: View {
 
                 Text(destination.title.uppercased())
                     .font(IronroadStyle.gameFont(size: 27))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
 

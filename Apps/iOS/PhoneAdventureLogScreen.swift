@@ -445,8 +445,9 @@ private struct PhoneWorkoutRow: View {
                     .frame(width: 42, height: 42)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(workout.title.uppercased())
+                    Text(workout.title)
                         .font(IronroadStyle.gameFont(size: 20))
+                        .lineLimit(2)
                         .foregroundStyle(IronroadStyle.figure)
                         .shadow(color: .black, radius: 0, x: 1, y: 1)
                         .multilineTextAlignment(.leading)
@@ -1057,6 +1058,7 @@ private struct PhoneExerciseRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(exercise.title.uppercased())
                     .font(IronroadStyle.gameFont(size: 19))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
@@ -1412,6 +1414,7 @@ private struct PhoneLogHeroCard: View {
                     .foregroundStyle(IronroadStyle.header)
                 Text(title.uppercased())
                     .font(IronroadStyle.gameFont(size: 22))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
@@ -1562,6 +1565,7 @@ private struct PhoneAttributionTile: View {
             } else {
                 Text(String(attribution.displayName.prefix(1)).uppercased())
                     .font(IronroadStyle.gameFont(size: 18))
+                    .lineLimit(1)
                     .foregroundStyle(IronroadStyle.cream)
                     .frame(width: 32, height: 32)
                     .background(IronroadStyle.inset)
@@ -2044,8 +2048,9 @@ struct PhoneWorkoutDropResultSheet: View {
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.65)
                     .foregroundStyle(IronroadStyle.header)
-                Text(workoutTitle.uppercased())
+                Text(workoutTitle)
                     .font(IronroadStyle.gameFont(size: 22))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
@@ -2084,6 +2089,7 @@ struct PhoneDropItemRow: View {
 
             Text(name.uppercased())
                 .font(IronroadStyle.gameFont(size: 19))
+                .lineLimit(2)
                 .foregroundStyle(IronroadStyle.figure)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
                 .multilineTextAlignment(.leading)

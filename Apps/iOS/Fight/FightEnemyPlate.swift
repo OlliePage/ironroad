@@ -9,6 +9,7 @@ struct FightEnemyPlate: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(session.species.name.uppercased())
                     .font(IronroadStyle.gameFont(size: 20))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.levelUp)
                 Text("TIER \(session.species.tier)")
                     .font(IronroadStyle.gameFont(size: 11))

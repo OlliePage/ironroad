@@ -16,6 +16,7 @@ struct PhoneActivityReceiptView: View {
         VStack(alignment: .leading, spacing: 9) {
             Text(receipt.title.uppercased())
                 .font(IronroadStyle.gameFont(size: 17))
+                .lineLimit(2)
                 .foregroundStyle(IronroadStyle.figure)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
 

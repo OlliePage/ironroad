@@ -906,7 +906,7 @@ struct PhoneSettingsPage<Content: View>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.panel.back")
-                Text(title.uppercased()).font(IronroadStyle.gameFont(size: 21))
+                Text(title.uppercased()).font(IronroadStyle.gameFont(size: 21)).lineLimit(2)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(IronroadStyle.figure)

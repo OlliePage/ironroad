@@ -57,6 +57,7 @@ struct PhoneItemLogScreen: View {
             HStack {
                 Text(group.name.uppercased())
                     .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
+                    .lineLimit(2)
                 Spacer()
                 Text("\(group.obtainedCount)/\(group.totalCount)")
                     .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)

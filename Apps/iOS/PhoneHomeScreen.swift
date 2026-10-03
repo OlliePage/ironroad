@@ -601,6 +601,7 @@ private struct PhoneHomeAttributionRow: View {
                 HStack(spacing: 6) {
                     Text(attribution.displayName.uppercased())
                         .font(IronroadStyle.gameFont(size: 12))
+                        .lineLimit(1)
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 2)
                     XPAmount(value: attribution.xp, size: .small)

@@ -737,6 +737,7 @@ private struct WatchAdventureLogScreen: View {
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage.uppercased())
                     .font(IronroadStyle.gameFont(size: 10))
+                    .lineLimit(4)
                     .foregroundStyle(IronroadStyle.decayText)
                     .multilineTextAlignment(.center)
             }
@@ -753,7 +754,7 @@ private struct WatchWorkoutRow: View {
                 .frame(width: 27, height: 27)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(workout.title.uppercased())
+                Text(workout.title)
                     .font(IronroadStyle.gameFont(size: 13))
                     .fontWeight(.bold)
                     .foregroundStyle(IronroadStyle.figure)
