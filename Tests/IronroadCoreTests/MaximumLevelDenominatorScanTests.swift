@@ -7,7 +7,7 @@ import Testing
 /// page and grid show `StackedLevel` (current over base) instead.
 ///
 /// Limits: it is a line scan. It catches `maximumLevel` inside a string literal
-/// after "/ " or "of ", and a `Text(...maximumLevel...)` within three lines after a
+/// after "/" (with or without a space) or "of ", and a `Text(...maximumLevel...)` within three lines after a
 /// `Text("/")` line. A denominator built through a helper function, or split
 /// over three lines, is not seen.
 @Suite("Maximum level denominator scan")
@@ -25,7 +25,7 @@ struct MaximumLevelDenominatorScanTests {
     }
 
     private static let interpolatedDenominator = try! NSRegularExpression(
-        pattern: #""[^"\n]*(/ |\bof )\\\([^\n]*maximumLevel"#)
+        pattern: #""[^"\n]*(/ ?|\bof )\\\([^\n]*maximumLevel"#)
     private static let textUsingCap = try! NSRegularExpression(pattern: #"Text\([^\n]*maximumLevel"#)
 
     static func offendingLines(in lines: [String]) -> [Int] {
@@ -64,6 +64,7 @@ struct MaximumLevelDenominatorScanTests {
         ]
         #expect(Self.offendingLines(in: slashed) == [2])
         #expect(Self.offendingLines(in: [#"Text("/ \(Skill.allCases.count * LevelCurve.maximumLevel)")"#]) == [1])
+        #expect(Self.offendingLines(in: [#""\(level)/\(LevelCurve.maximumLevel)""#]) == [1])
         #expect(Self.offendingLines(in: [#""Level \(level) of \(LevelCurve.maximumLevel)""#]) == [1])
         #expect(Self.offendingLines(in: ["guard (1...LevelCurve.maximumLevel).contains(row.level)"]).isEmpty)
         #expect(Self.offendingLines(in: ["level >= LevelCurve.maximumLevel ? \"maximum level\""]).isEmpty)
