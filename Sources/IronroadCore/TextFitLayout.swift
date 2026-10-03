@@ -1,19 +1,31 @@
 import Foundation
 
 /// Width maths for a receipt skill tile: icon on the left, name above value on
-/// the right. The view and the fit test both call this, so they cannot drift.
+/// the right. `PhoneAttributionTile` and its grid read every number here, so a
+/// layout change moves the fit test (`SkillNameFitTests`) with it.
 public enum TileLabelMetrics {
     public static let iconWidth = 34.0
     public static let iconGap = 7.0
     public static let tileHorizontalPadding = 8.0
+    public static let gridMinimum = 135.0
     public static let gridSpacing = 6.0
-    /// Screen margin + workout card padding + attribution panel padding, per
-    /// side. Deliberately the widest of the Log's two receipt layouts.
-    public static let gridInsetPerSide = 12.0 + 14.0 + 9.0
 
-    public static func tileWidth(screenWidth: Double, columns: Int = 2) -> Double {
+    /// Screen edge to grid, per side, on the workout detail screen (the
+    /// narrower of the two places the grid appears):
+    /// the scroll content's `.padding(.horizontal, 12)`
+    /// (PhoneAdventureLogScreen.swift, PhoneWorkoutDetailScreen) plus
+    /// `PhoneAttributionPanel`'s `.padding(9)`. The Log list route is wider:
+    /// list row inset 2 plus the workout card's `.padding(12)`.
+    /// [ASSUMPTION] the navigation shell adds no horizontal margin of its own.
+    public static let screenContentPadding = 12.0
+    public static let panelPadding = 9.0
+    public static var gridInsetPerSide: Double { screenContentPadding + panelPadding }
+
+    /// SwiftUI's `.adaptive(minimum:)` column count and resulting tile width.
+    public static func tileWidth(screenWidth: Double) -> Double {
         let grid = screenWidth - 2 * gridInsetPerSide
-        return (grid - gridSpacing * Double(columns - 1)) / Double(columns)
+        let columns = max(1, ((grid + gridSpacing) / (gridMinimum + gridSpacing)).rounded(.down))
+        return (grid - gridSpacing * (columns - 1)) / columns
     }
 
     /// Width the name may use. The value sits below the name, so it takes none.

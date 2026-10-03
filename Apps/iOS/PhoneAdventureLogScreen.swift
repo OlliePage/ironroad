@@ -614,7 +614,7 @@ struct PhoneWorkoutDetailScreen: View {
                     detailContent
                 }
                 .frame(maxWidth: 700)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, CGFloat(TileLabelMetrics.screenContentPadding))
                 .padding(.top, 8)
                 .padding(.bottom, 28)
             }
@@ -1521,7 +1521,7 @@ private struct PhoneAttributionPanel: View {
             attributions: attributions,
             emptyMessage: emptyMessage
         )
-        .padding(9)
+        .padding(CGFloat(TileLabelMetrics.panelPadding))
         .phoneLogSurface(
             colour: IronroadStyle.well,
             border: IronroadStyle.phoneBronze.opacity(0.7),
@@ -1543,8 +1543,9 @@ private struct PhoneAttributionGrid: View {
                 .accessibilityLabel(emptyMessage)
         } else {
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 135), spacing: 6)],
-                spacing: 6
+                columns: [GridItem(.adaptive(minimum: CGFloat(TileLabelMetrics.gridMinimum)),
+                                  spacing: CGFloat(TileLabelMetrics.gridSpacing))],
+                spacing: CGFloat(TileLabelMetrics.gridSpacing)
             ) {
                 ForEach(attributions) { attribution in
                     PhoneAttributionTile(attribution: attribution)
@@ -1558,16 +1559,16 @@ private struct PhoneAttributionTile: View {
     let attribution: WorkoutXPAttributionPayload
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: CGFloat(TileLabelMetrics.iconGap)) {
             if let skill = Skill(rawValue: attribution.skill) {
                 SkillIcon(skill: skill)
-                    .frame(width: 34, height: 34)
+                    .frame(width: CGFloat(TileLabelMetrics.iconWidth), height: CGFloat(TileLabelMetrics.iconWidth))
             } else {
                 Text(String(attribution.displayName.prefix(1)).uppercased())
                     .font(IronroadStyle.gameFont(size: 18))
                     .lineLimit(1)
                     .foregroundStyle(IronroadStyle.cream)
-                    .frame(width: 32, height: 32)
+                    .frame(width: CGFloat(TileLabelMetrics.iconWidth), height: CGFloat(TileLabelMetrics.iconWidth))
                     .background(IronroadStyle.inset)
             }
 
@@ -1577,7 +1578,7 @@ private struct PhoneAttributionTile: View {
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, CGFloat(TileLabelMetrics.tileHorizontalPadding))
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .skillTileSurface(
