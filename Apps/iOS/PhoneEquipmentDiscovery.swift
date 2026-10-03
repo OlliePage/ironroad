@@ -55,9 +55,9 @@ struct PhoneEquipmentDiscoveryScreen: View {
         }
         .task(id: store.selected?.id) {
             guard let find = store.selected else { revealed = false; return }
-            // A find the player has already seen (reopened from the saved
-            // list) is not celebrated again.
-            let isNewFind = find.seenAt == nil
+            // A find already chosen on, or already revealed this run, is not
+            // celebrated again.
+            let isNewFind = find.seenAt == nil && store.claimFirstReveal(of: find.id)
             if stillReveal {
                 revealed = true
                 if isNewFind { feedback.celebrate(.medium) }

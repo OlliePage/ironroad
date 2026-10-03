@@ -19,9 +19,13 @@ struct PhoneOutcomeRenderTaskIdentity: Equatable {
 struct PhoneOutcomeBanner: View {
     @StateObject private var levelUps: PhoneLevelUpSequence
     @Environment(\.celebrationFeedback) private var feedback
-    /// Skills already felt by this banner, so a re-render never buzzes twice
-    /// while two skills in a row still buzz once each as each appears.
-    @State private var celebratedSubjects: Set<LevelUpSubject> = []
+    /// Level-ups already felt by this banner, keyed by outcome as well as
+    /// skill: the view is reused as queued outcomes swap in, so a second
+    /// workout raising the same skill must still buzz.
+    @State private var celebratedLevelUps: Set<String> = []
+    private var levelUpKey: String? {
+        levelUpPage.map { "\(content.id):\($0.gain.subject)" }
+    }
     let content: PhoneOutcomeBannerContent
     let renderIdentity: PhoneOutcomePresentationIdentity
     let open: () -> Void
@@ -112,8 +116,8 @@ struct PhoneOutcomeBanner: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.outcome.banner")
-        .onChange(of: levelUpPage?.gain.subject, initial: true) { _, subject in
-            guard let subject, celebratedSubjects.insert(subject).inserted else { return }
+        .onChange(of: levelUpKey, initial: true) { _, key in
+            guard let key, celebratedLevelUps.insert(key).inserted else { return }
             feedback.celebrate(.medium)
         }
         .task(id: renderTaskIdentity) {

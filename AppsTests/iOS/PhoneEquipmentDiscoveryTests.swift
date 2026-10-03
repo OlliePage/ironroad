@@ -16,6 +16,14 @@ struct PhoneEquipmentDiscoveryTests {
               equipmentStateToken: slot == nil ? "token-a" : "token-b")
     }
 
+    @Test("A find is celebrated on its first reveal only, however often it is reselected")
+    func firstRevealOnly() {
+        let store = EquipmentDiscoveryStore(settings: ConnectionSettings.preview())
+        #expect(store.claimFirstReveal(of: "evt_a"))
+        #expect(!store.claimFirstReveal(of: "evt_a"))
+        #expect(store.claimFirstReveal(of: "evt_b"))
+    }
+
     @Test("A paired Watch request is bound to the active read scope")
     func relayScope() {
         let request = EquipmentDiscoveryRelayRequest(

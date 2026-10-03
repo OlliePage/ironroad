@@ -297,6 +297,14 @@ final class EquipmentDiscoveryStore: ObservableObject {
     private var generation = 0
     private var identity: ReadRequestIdentity?
     private var pending: (id: String, request: EquipmentDiscoveryActionRequest)?
+    private var celebratedFindIDs: Set<String> = []
+
+    /// True once per find per app run. A find the player has not yet
+    /// decided on can be re-selected many times; only its first reveal gets
+    /// a celebration.
+    func claimFirstReveal(of id: String) -> Bool {
+        celebratedFindIDs.insert(id).inserted
+    }
 
     init(settings: ConnectionSettings, list: List? = nil, detail: Detail? = nil, action: Action? = nil,
          operationPersistence: EquipmentDiscoveryOperationPersistence = .standard) {

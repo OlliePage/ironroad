@@ -39,14 +39,12 @@ final class CelebrationFeedback: CelebrationFeedbackPlaying {
     }
 }
 
-/// A fresh engine per celebration: the diary player only creates one in
-/// `start()`, and a stopped engine (audio interruption) would otherwise
-/// leave every later reward on the coarse fallback.
+/// One engine, started when the player has none. The player clears its
+/// engine when the system stops it, so the next celebration starts a new one.
 @MainActor
 private final class DiaryHapticPlayerAdapter: HapticBeatPlaying {
     private let player = DiaryCelebrationHapticPlayer()
     func play(_ beats: [DiaryCelebrationHapticBeat]) {
-        player.shutdown()
         player.start()
         player.play(beats)
     }
