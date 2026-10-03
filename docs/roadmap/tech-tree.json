@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-02",
+    "asOf": "2026-10-03",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3888,10 +3888,11 @@
         "sh-update-testflight",
         "qa-watch-scheme-generated",
         "pl-testflight-ready-notice",
-        "pl-apns-environment-key-reason"
+        "pl-apns-environment-key-reason",
+        "it-slot-art-proportions"
       ],
       "evidence": [],
-      "updated": "2026-10-02"
+      "updated": "2026-10-03"
     },
     {
       "id": "qa-roadmap-pages",
@@ -8391,6 +8392,18 @@
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "it-slot-art-proportions",
+      "area": "items",
+      "title": "Items fill their inventory slots evenly",
+      "status": "active",
+      "size": "S",
+      "summary": "Trim each item picture to its visible edges before drawing it in an inventory slot, so every item fills its slot by the same amount whatever empty space its source picture carries.",
+      "session": "claude/inventory-item-proportions — Planning and building even item proportions in inventory slots (TestFlight report, build 3554)",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-10-03"
     },
     {
       "id": "sh-lift-badges-removed",
