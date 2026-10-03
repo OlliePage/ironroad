@@ -116,7 +116,7 @@ public enum LiftRecordCopy {
         case (nil, nil): return "1 set"
         }
     }
-    public static let xpLedgerRow = "XP LEDGER"
+    public static let xpLedgerRow = "XP HISTORY"
     public static let loading = "Reading your lifts…"
     public static let unavailableTitle = "LIFTS UNAVAILABLE"
     public static let unavailableMessage = "Your lifts couldn't be loaded. Try again shortly."

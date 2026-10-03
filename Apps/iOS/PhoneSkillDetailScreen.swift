@@ -505,7 +505,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                 .frame(width: 62, height: 62)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(snapshot.skill.displayName.uppercased()) XP LEDGER")
+                Text("\(snapshot.skill.displayName.uppercased()) XP HISTORY")
                     .font(IronroadStyle.gameFont(size: 22))
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
@@ -1008,7 +1008,7 @@ private struct PhoneSkillSetLedgerScreen: View {
         if viewModel.isLoading, viewModel.exercise == nil {
             PhoneSkillLedgerMessagePanel(
                 title: "READING THE SETS...",
-                message: "Loading the saved set-by-set XP evidence.",
+                message: "Loading each set and the XP it earned.",
                 isLoading: true,
                 seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 100
             )
@@ -1042,7 +1042,7 @@ private struct PhoneSkillSetLedgerScreen: View {
             }
         } else if let errorMessage = viewModel.errorMessage {
             PhoneSkillLedgerMessagePanel(
-                title: "SET LEDGER UNAVAILABLE",
+                title: "SETS UNAVAILABLE",
                 message: errorMessage,
                 colour: IronroadStyle.lagging,
                 seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 103,
@@ -1222,7 +1222,7 @@ private struct PhoneSkillSetLedgerScreen: View {
                 Text("TOTAL \(skill.displayName.uppercased()) XP")
                     .font(IronroadStyle.gameFont(size: 16))
                     .foregroundStyle(IronroadStyle.cream)
-                Label("VERIFIED AGAINST LEDGER", systemImage: "checkmark.seal.fill")
+                Label("MATCHES YOUR XP HISTORY", systemImage: "checkmark.seal.fill")
                     .font(.system(size: 8, weight: .heavy))
                     .tracking(0.45)
                     .foregroundStyle(IronroadStyle.progress)
@@ -1524,7 +1524,7 @@ private enum PhoneSkillSetLedgerError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .configurationChanged:
-            "Connection settings changed. Reopen the ledger from the refreshed account."
+            "Connection settings changed. Open this page again to reload your sets."
         }
     }
 }
@@ -1764,7 +1764,7 @@ private enum PhoneSkillXPFormat {
                         .fill(IronroadStyle.levelUp)
                         .frame(width: 8, height: 8)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("SET LEDGER · DEMO DATA")
+                        Text("SET HISTORY · DEMO DATA")
                             .font(IronroadStyle.gameFont(size: 15))
                             .foregroundStyle(IronroadStyle.figure)
                         Text("PRODUCTION XP IS UNCHANGED")

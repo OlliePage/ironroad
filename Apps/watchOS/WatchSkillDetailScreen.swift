@@ -21,7 +21,7 @@ struct WatchSkillDetailScreen: View {
                  : "To level \(snapshot.level + 1): \(WatchSkillXPFormat.text(snapshot.xpToNextLevel ?? 0)) XP")
                 .foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
             WatchMasterPanel {
-                HStack { WatchMasterIcon(name: "NavSkills"); Text("XP ledger").foregroundStyle(WatchMasterStyle.gold) }
+                HStack { WatchMasterIcon(name: "NavSkills"); Text("XP history").foregroundStyle(WatchMasterStyle.gold) }
                 HStack { Text("Earned"); Spacer(); Text(WatchSkillXPFormat.text(snapshot.earnedXP)) }
                 HStack { Text("Granted"); Spacer(); Text(WatchSkillXPFormat.text(snapshot.grantedXP)) }
                 Text("All-time components. Current XP includes the progression rules.")

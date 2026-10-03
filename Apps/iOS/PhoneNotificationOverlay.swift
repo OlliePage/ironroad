@@ -112,16 +112,30 @@ struct PhoneNotificationOverlay: View {
     }
 
     /// A raised-level row shows the same congratulations as its banners and
-    /// pushes, naming each recorded final level. The stored aggregate title
-    /// counts levels, which Ollie rejected as noise; other rows keep their
-    /// stored copy.
-    private func rowCopy(_ item: ProgressionInboxItem) -> (icon: WorkoutOutcomeIconToken, title: String, body: String) {
+    /// pushes, naming each recorded final level: the headline gain first, the
+    /// other skills on a second line and Power on its own. The stored
+    /// aggregate title counts levels, which Ollie rejected as noise; other
+    /// rows keep their stored copy.
+    private func rowCopy(_ item: ProgressionInboxItem) -> (icon: PhoneLevelUpSequence.HistoryIcon, title: String, body: String) {
         let gains = PhoneLevelUpSequence.gains(in: item)
-        if item.presentation.category == .levelUp, let first = gains.first,
+        if item.presentation.category == .levelUp,
            let copy = PhoneLevelUpSequence.historyCopy(for: gains) {
-            return (first.subject.iconToken, copy.title, copy.body)
+            return (copy.icon, copy.title, copy.body)
         }
-        return (item.presentation.iconToken, item.presentation.title, item.presentation.body)
+        return (.token(item.presentation.iconToken), item.presentation.title, item.presentation.body)
+    }
+
+    @ViewBuilder
+    private func rowIcon(_ icon: PhoneLevelUpSequence.HistoryIcon) -> some View {
+        switch icon {
+        case .token(let token):
+            PhoneOutcomeIcon(token: token)
+        case .levels:
+            Image(PhoneLevelUpSequence.HistoryIcon.levelsAssetName)
+                .resizable()
+                .interpolation(.none)
+                .scaledToFit()
+        }
     }
 
     private func notificationRow(_ item: ProgressionInboxItem) -> some View {
@@ -129,7 +143,7 @@ struct PhoneNotificationOverlay: View {
         let copy = rowCopy(item)
         return Button { inbox.openNotification(item) } label: {
             HStack(spacing: 12) {
-                PhoneOutcomeIcon(token: copy.icon).frame(width: 40, height: 40)
+                rowIcon(copy.icon).frame(width: 40, height: 40)
                     .opacity(isRead ? 0.7 : 1).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(copy.title).font(IronroadStyle.gameFont(size: 19))

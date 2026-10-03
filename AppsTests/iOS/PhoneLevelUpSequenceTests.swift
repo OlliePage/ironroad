@@ -102,8 +102,52 @@ struct PhoneLevelUpSequenceTests {
         let several = PhoneLevelUpSequence.gains(in: .outcome(try phoneLevelUpFixture(chestLevel: 60)))
         let many = try #require(PhoneLevelUpSequence.historyCopy(for: several))
         #expect(many.title == "Congratulations!")
-        #expect(many.body == "New levels: Chest 60 · Power 7.")
+        #expect(many.body == "Your Chest level is now 60.\nYour Power level is now 7.")
         #expect(!many.body.contains("levels gained"))
+    }
+
+    @Test("A notification row leads with the biggest gain, lists the other skills, and keeps Power on its own line")
+    func historyCopyLines() throws {
+        let gains: [PhoneLevelUpSequence.Gain] = [
+            .init(skill: .chest, before: 53, after: 54),
+            .init(skill: .back, before: 70, after: 73),
+            .init(skill: .biceps, before: 48, after: 49),
+            .init(subject: .fitness, before: 38, after: 39),
+        ]
+        let copy = try #require(PhoneLevelUpSequence.historyCopy(for: gains))
+        #expect(copy.headline == "Your Back level is now 73.")
+        #expect(copy.otherSkills == "Also raised: Chest 54 · Biceps 49.")
+        #expect(copy.power == "Your Power level is now 39.")
+        #expect(copy.lines == [copy.headline, "Also raised: Chest 54 · Biceps 49.", "Your Power level is now 39."])
+        // A tie goes to Stats order.
+        let tied = try #require(PhoneLevelUpSequence.historyCopy(for: [
+            .init(skill: .chest, before: 1, after: 2), .init(skill: .back, before: 5, after: 6)]))
+        #expect(tied.headline == "Your Chest level is now 2." && tied.otherSkills == "Also raised: Back 6." && tied.power == nil)
+    }
+
+    @Test("Power never joins the skill list, whatever the gains")
+    func historyCopyNeverMixesPowerIntoSkills() throws {
+        for count in 1...Skill.allCases.count {
+            var gains = Skill.allCases.prefix(count).map { PhoneLevelUpSequence.Gain(skill: $0, before: 1, after: 2) }
+            gains.append(.init(subject: .fitness, before: 1, after: 2))
+            let copy = try #require(PhoneLevelUpSequence.historyCopy(for: gains))
+            #expect(!copy.headline.contains(LevelUpSubject.fitness.displayName))
+            #expect(copy.otherSkills?.contains(LevelUpSubject.fitness.displayName) != true)
+            #expect(copy.power == "Your Power level is now 2.")
+        }
+    }
+
+    @Test("One gain keeps its own icon; several share the levels icon")
+    func historyIcon() throws {
+        let one = try #require(PhoneLevelUpSequence.historyCopy(for: [.init(skill: .back, before: 1, after: 2)]))
+        #expect(one.icon == .token(.skill(.back)))
+        let skills = try #require(PhoneLevelUpSequence.historyCopy(for: [
+            .init(skill: .chest, before: 1, after: 2), .init(skill: .back, before: 1, after: 3)]))
+        #expect(skills.icon == .levels)
+        let withPower = try #require(PhoneLevelUpSequence.historyCopy(for: [
+            .init(skill: .chest, before: 1, after: 60), .init(subject: .fitness, before: 1, after: 7)]))
+        #expect(withPower.icon == .levels)
+        #expect(PhoneLevelUpSequence.HistoryIcon.levelsAssetName == "NavSkills")
     }
 
     @Test("A correction or no-level workout never creates a celebration page")

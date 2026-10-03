@@ -1213,7 +1213,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         guard let scopedSnapshotData = try? JSONEncoder().encode(scopedSnapshot)
         else {
             persistenceErrorMessage =
-                "The Energy snapshot couldn't be encoded securely. Try again."
+                "Energy couldn't be saved securely. Try again."
             return false
         }
 

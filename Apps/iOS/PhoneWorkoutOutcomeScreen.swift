@@ -300,7 +300,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                         .font(.system(size: 13))
                         .foregroundStyle(IronroadStyle.cream)
                     progressionFacts(digest.skills, awardedSkills: [], isForecast: true, forecastAt: digest.forecastAt)
-                    Text("Snapshot " + digest.occurredAt.formatted(date: .abbreviated, time: .shortened))
+                    Text("As of " + digest.occurredAt.formatted(date: .abbreviated, time: .shortened))
                     Text("Forecast for " + digest.forecastAt.formatted(date: .abbreviated, time: .shortened))
                 }
                 .font(.system(size: 12))
