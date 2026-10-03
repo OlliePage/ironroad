@@ -5,7 +5,8 @@
       "date": "2026-10-03",
       "notes": [
         "XP now shows as whole numbers everywhere, and Home's latest workout keeps its title readable.",
-        "Items now fill their inventory slots evenly instead of some looking tiny."
+        "Items now fill their inventory slots evenly instead of some looking tiny.",
+        "Skill names and routine titles no longer cut off, and the Kinetics count clears its pouch."
       ]
     },
     {
