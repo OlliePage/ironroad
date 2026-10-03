@@ -316,6 +316,40 @@ final class IronroadUISmokeTests: XCTestCase {
         )
     }
 
+    /// The keyboard once squashed the panel to one line, because the shell
+    /// was sized from a keyboard-shortened GeometryReader. The shell now
+    /// ignores the keyboard: the rails and the panel keep their frames, and
+    /// the panel's content makes room so the focused field stays above it.
+    func testKeyboardLeavesTheShellInPlaceAndTheFieldVisible() {
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+        button("phone.settings.connection").tap()
+        assertVisible("phone.settings.connection.screen")
+        openTheManualRoute()
+        // The lowest field in the form, so the keyboard would cover it.
+        let field = app.secureTextFields["phone.settings.notification-write-key"].firstMatch
+        reveal("phone.settings.notification-write-key")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+
+        let panel = element("phone.shell.overlay")
+        let topTab = button("phone.navigation.skills")
+        let bottomTab = button("phone.navigation.settings")
+        let before = (panel: panel.frame, top: topTab.frame, bottom: bottomTab.frame)
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        // Let the keyboard finish arriving before reading frames.
+        usleep(800_000)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Settings with the keyboard open"; shot.lifetime = .keepAlways; add(shot)
+
+        XCTAssertEqual(panel.frame, before.panel, "the keyboard resized the panel")
+        XCTAssertEqual(topTab.frame, before.top, "the keyboard moved the top rail")
+        XCTAssertEqual(bottomTab.frame, before.bottom, "the keyboard moved the bottom rail")
+        XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY,
+                                 "the focused field is hidden behind the keyboard")
+    }
+
     func testOneSetupCodeFillsInEverything() {
         // The whole point of the code: paste once, and the address and the
         // keys are all there. Four separate pastes is what this replaced.

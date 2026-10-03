@@ -50,6 +50,8 @@ struct PhoneRootScreen: View {
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
     @State private var keyboardVisible = false
+    /// The keyboard's end frame in screen coordinates, `.zero` while down.
+    @State private var keyboardFrame = CGRect.zero
     // The workout release exposes the closed world. Development previews are
     // explicit and are compiled out of Release builds.
     private static var previewsWorld: Bool {
@@ -72,7 +74,10 @@ struct PhoneRootScreen: View {
     @State private var fitnessGuideSource: String?
     @State private var fitnessAnchors: [String: CGRect] = [:]
     @State private var wikiTopic: PhoneWikiTopic?
-    private var showsResourceIsland: Bool { !fight.isInFight && shell.openDestination != .skills }
+    private var shellChrome: ShellChrome {
+        ShellChrome(destination: shell.openDestination, inFight: fight.isInFight,
+                    isConnected: settings.configuration != nil)
+    }
     private var fitnessGuide: FitnessLevelGuide {
         FitnessLevelGuide(levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }))
     }
@@ -242,6 +247,7 @@ struct PhoneRootScreen: View {
 
             GeometryReader { proxy in
                 let well = PhoneShellOverlayLayout.wellFrame(in: proxy.size, inFight: fight.isInFight)
+                let chrome = shellChrome
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
                         PhoneShellPillar().frame(width: PhoneShellOverlayLayout.sideRailWidth)
@@ -309,13 +315,15 @@ struct PhoneRootScreen: View {
                         destination: shell.openDestination,
                         tabFrames: tabFrames,
                         wellFrame: CGRect(x: well.minX, y: well.minY, width: well.width,
-                            height: max(0, well.height - (showsResourceIsland ? 52 : 0))),
+                            height: max(0, well.height - chrome.reservedHeight)),
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             shellOverlayVisible = false
                             focusedTab = $0
                             if $0 == .settings { settingsPresentationID = UUID() }
-                        }
+                        },
+                        keyboardTop: keyboardFrame == .zero ? nil
+                            : keyboardFrame.minY - proxy.frame(in: .global).minY
                     ) { displayed in
                         ZStack {
                             ForEach(shell.retainedDestinations) { destination in
@@ -339,14 +347,14 @@ struct PhoneRootScreen: View {
                             )
                         }
                         Spacer(minLength: 0)
-                        if showsResourceIsland {
-                            PhoneResourceIsland(settings: settings, skills: viewModel,
+                        if chrome.capsule != .hidden {
+                            PhoneResourceIsland(capsule: chrome.capsule, settings: settings, skills: viewModel,
                                 character: workoutCoordinator.character,
-                                showsFitness: shell.openDestination != .wornEquipment,
                                 showFitnessGuide: { fitnessGuideSource = "island" },
                                 openHome: { openDestination(.home) },
-                                openInventory: { openDestination(.inventory) })
-                                .padding(.horizontal, 26).frame(height: 52)
+                                openInventory: { openDestination(.inventory) },
+                                openSettings: { openDestination(.settings) })
+                                .padding(.horizontal, 26).frame(height: ShellChrome.capsuleHeight)
                         }
                         PhoneFrameNavigationBar(
                             items: ShellDestination.bottomRow(inFight: fight.isInFight),
@@ -375,7 +383,8 @@ struct PhoneRootScreen: View {
                         }
                         .fixedSize(horizontal: false, vertical: true)
                         .position(x: proxy.size.width / 2,
-                            y: source == "island" ? well.maxY - 52 - 145 : min(well.maxY - 145, anchor.maxY + 140))
+                            y: source == "island" ? well.maxY - ShellChrome.capsuleHeight - 145
+                                : min(well.maxY - 145, anchor.maxY + 140))
                     }
                 }
                 .onPreferenceChange(PhoneFitnessAnchors.self) { fitnessAnchors = $0 }
@@ -397,6 +406,10 @@ struct PhoneRootScreen: View {
             .padding(.horizontal, 7)
             .padding(.bottom, 3)
         }
+        // The keyboard covers the shell rather than resizing it: sizing the
+        // well from a keyboard-shortened GeometryReader squashed the panel to
+        // one line. The panel's content makes its own room (`keyboardTop`).
+        .ignoresSafeArea(.keyboard)
         // Foreground notifications float over the app's top navigation, using
         // the root safe area without taking space from any destination.
         .overlay(alignment: .top) {
@@ -557,11 +570,19 @@ struct PhoneRootScreen: View {
                 PhoneRandomEventArrivalBanner()
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
             keyboardVisible = true
+            if let frame = Self.keyboardEndFrame(note) { keyboardFrame = frame }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardVisible = false
+            keyboardFrame = .zero
+        }
+        // UIKit does not promise this arrives after the show notification;
+        // a hiding keyboard's end frame lies below the panel, so it covers
+        // nothing either way.
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            if let frame = Self.keyboardEndFrame(note) { keyboardFrame = frame }
         }
         .task(id: randomEventPresentationKey) {
             guard canPresentRandomEvent, randomEvents.presentationStage == "arrival" else { return }
@@ -764,6 +785,10 @@ struct PhoneRootScreen: View {
             verified: event.completedAt != nil && event.rewardWorkoutID != nil && !event.reward.isEmpty,
             cosmeticAwarded: event.reward.contains { $0.itemID == "roadwarden_boots" },
             cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt)
+    }
+
+    private static func keyboardEndFrame(_ note: Notification) -> CGRect? {
+        (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
     }
 
     private var canPresentRandomEvent: Bool {
@@ -1679,22 +1704,45 @@ private struct PhoneLockedDestinationScreen: View {
 }
 
 private struct PhoneResourceIsland: View {
+    let capsule: ShellChrome.Capsule
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var skills: SkillGridViewModel
     let character: WatchCharacterPayload?
-    var showsFitness = true
     let showFitnessGuide: () -> Void
     let openHome: () -> Void
     let openInventory: () -> Void
+    let openSettings: () -> Void
     var body: some View {
         HStack(spacing: 0) {
-            fact("Hitpoints", icon: "WatchHitPoints", value: character?.currentHitPoints.map(String.init) ?? "—", action: openHome)
-            if showsFitness {
-                fact("Power level", icon: "EquipmentWeapon", value: String(skills.fitnessLevel), action: showFitnessGuide)
-                    .fitnessAnchor("island")
+            switch capsule {
+            case .hidden:
+                EmptyView()
+            case .notConnected:
+                Button(action: openSettings) {
+                    Text(ShellChrome.notConnectedLabel)
+                        .font(IronroadStyle.gameFont(size: 18))
+                        .lineLimit(1).minimumScaleFactor(0.65)
+                        .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).foregroundStyle(IronroadStyle.muted)
+                .accessibilityLabel("Not connected yet")
+                .accessibilityHint("Opens Settings to connect")
+                .accessibilityIdentifier("phone.resources.not-connected")
+            case .facts(let facts):
+                ForEach(facts, id: \.self) { fact in
+                    switch fact {
+                    case .hitpoints:
+                        self.fact("Hitpoints", icon: "WatchHitPoints", value: reading(.hitpoints), action: openHome)
+                    case .powerLevel:
+                        self.fact("Power level", icon: "EquipmentWeapon", value: reading(.powerLevel), action: showFitnessGuide)
+                            .fitnessAnchor("island")
+                    case .energy:
+                        self.fact("Energy", icon: "RecoveryEnergyBoot", value: reading(.energy), action: openHome)
+                    case .kinetics:
+                        self.fact("Kinetics", icon: "KineticCoin", value: reading(.kinetics), action: openInventory)
+                    }
+                }
             }
-            fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : String(settings.recoveryEnergySnapshot.balance), action: openHome)
-            fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { InventoryQuantity.text($0.balance) } ?? "—", action: openInventory)
         }
         .padding(.horizontal, 8)
         .background {
@@ -1704,6 +1752,14 @@ private struct PhoneResourceIsland: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.resources.island")
+    }
+
+    private func reading(_ fact: ShellChrome.Fact) -> String {
+        let energy = settings.recoveryEnergySnapshot
+        return ShellChrome.reading(fact, hitPoints: character?.currentHitPoints,
+            powerLevel: skills.fitnessLevel,
+            energyBalance: energy.storeInstanceID == "uninitialised" ? nil : energy.balance,
+            kinetics: skills.kinetics?.balance)
     }
 
     private func fact(_ title: String, icon: String, value: String, action: @escaping () -> Void) -> some View {
