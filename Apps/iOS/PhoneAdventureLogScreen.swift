@@ -528,7 +528,7 @@ private struct PhoneWorkoutRow: View {
     }
 
     private var accessibilityLabel: String {
-        var value = "\(workout.title), \(PhoneLogFormat.xp(workout.totalXP)) XP, \(metadata)"
+        var value = "\(workout.title), \(XPFormat.whole(workout.totalXP)) XP, \(metadata)"
         if let outcome = workout.recoveryEnergyXP, outcome.finalizationPolicy == .immediateNeutral {
             value += ", \(outcome.headline), \(outcome.explanation)"
         } else if let debit = workout.recoveryEnergyDebit {
@@ -1084,7 +1084,7 @@ private struct PhoneExerciseRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "\(exercise.title), \(exercise.sets.count) sets, \(PhoneLogFormat.xp(displayXP)) XP"
+            "\(exercise.title), \(exercise.sets.count) sets, \(XPFormat.whole(displayXP)) XP"
         )
         .accessibilityHint("Opens set-by-set XP")
     }
@@ -1227,7 +1227,7 @@ private struct PhoneSetRow: View {
 
     private var accessibilityLabel: String {
         let result = set.isScored
-            ? "\(PhoneLogFormat.xp(set.totalXP)) XP"
+            ? "\(XPFormat.whole(set.totalXP)) XP"
             : "not scored"
         return "Set \(set.index + 1), \(PhoneLogFormat.primaryMetric(set)), \(result)"
     }
@@ -1473,7 +1473,7 @@ private struct PhoneXPBadge: View {
 
     private var primaryText: String {
         switch state {
-        case .awarded: "+\(PhoneLogFormat.xp(xp))"
+        case .awarded: "+\(XPFormat.whole(xp))"
         case .noAward: "NO XP"
         case .notScored: "NOT"
         case .pending: "XP"
@@ -1500,7 +1500,7 @@ private struct PhoneXPBadge: View {
 
     private var accessibilityLabel: String {
         switch state {
-        case .awarded: "\(PhoneLogFormat.xp(xp)) XP gained"
+        case .awarded: "\(XPFormat.whole(xp)) XP gained"
         case .noAward: "No XP awarded"
         case .notScored: "Not scored"
         case .pending: "XP pending"
@@ -1576,7 +1576,7 @@ private struct PhoneAttributionTile: View {
 
             Spacer(minLength: 3)
 
-            Text("+\(PhoneLogFormat.xp(attribution.xp))")
+            Text("+\(XPFormat.whole(attribution.xp))")
                 .font(IronroadStyle.gameFont(size: 17))
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
@@ -1592,7 +1592,7 @@ private struct PhoneAttributionTile: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(attribution.displayName), \(PhoneLogFormat.xp(attribution.xp)) XP"
+            "\(attribution.displayName), \(XPFormat.whole(attribution.xp)) XP"
         )
     }
 }
@@ -1772,17 +1772,8 @@ private extension View {
     }
 }
 
-/// Internal, not private: `PhoneActivityReceiptView` (Task 3) reuses this
-/// same whole-XP formatting for its credited rows (`receiptSurfacesAgree`).
+/// Number and date text for the log. XP itself is `XPFormat.whole`.
 enum PhoneLogFormat {
-    static func xp(_ value: Double) -> String {
-        value.formatted(
-            .number
-                .grouping(.automatic)
-                .precision(.fractionLength(0...2))
-        )
-    }
-
     static func number(_ value: Double) -> String {
         value.formatted(
             .number

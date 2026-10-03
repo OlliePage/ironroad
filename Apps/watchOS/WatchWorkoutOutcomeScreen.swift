@@ -10,8 +10,7 @@ struct WatchOutcomeSkillAwardRow: View {
     @ScaledMetric(relativeTo: .caption2) private var tagFontSize: CGFloat = 10
 
     var xpText: String {
-        if award.xpAwarded.rounded() == award.xpAwarded { return String(Int(award.xpAwarded)) }
-        return award.xpAwarded.formatted(.number.precision(.fractionLength(0...1)))
+        XPFormat.whole(award.xpAwarded)
     }
 
     var bonusLabel: String? {

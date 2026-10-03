@@ -363,7 +363,7 @@ private struct PhoneHomeSkillPreview: View {
                     .frame(width: 39, height: 34)
 
                 if let recentXP = item.recentXP {
-                    Text("+\(PhoneHomeXPFormat.text(recentXP)) XP")
+                    Text("+\(XPFormat.whole(recentXP)) XP")
                         .foregroundStyle(IronroadStyle.progress)
                 } else {
                     Text("\(Int(item.snapshot.progress * 100))% TO NEXT")
@@ -402,7 +402,7 @@ private struct PhoneHomeSkillPreview: View {
     private var accessibilityText: String {
         var text = "\(item.snapshot.skill.displayName), level \(item.snapshot.level)"
         if let recentXP = item.recentXP {
-            text += ", gained \(PhoneHomeXPFormat.text(recentXP)) XP in the latest workout"
+            text += ", gained \(XPFormat.whole(recentXP)) XP in the latest workout"
         }
         return text
     }
@@ -547,7 +547,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
 
     private var xpAmountText: String {
         if workout.recoveryEnergyXP?.status == .pending { return "PENDING" }
-        return "+\(PhoneHomeXPFormat.text(workout.totalXP))"
+        return "+\(XPFormat.whole(workout.totalXP))"
     }
 
     private var xpCaption: String {
@@ -596,7 +596,7 @@ private struct PhoneHomeAttributionRow: View {
                         .font(IronroadStyle.gameFont(size: 12))
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 2)
-                    Text("+\(PhoneHomeXPFormat.text(attribution.xp)) XP")
+                    Text("+\(XPFormat.whole(attribution.xp)) XP")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .foregroundStyle(IronroadStyle.progress)
                 }
@@ -614,7 +614,7 @@ private struct PhoneHomeAttributionRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(attribution.displayName), \(PhoneHomeXPFormat.text(attribution.xp)) XP"
+            "\(attribution.displayName), \(XPFormat.whole(attribution.xp)) XP"
         )
     }
 
@@ -748,14 +748,6 @@ private struct PhoneHomeConnectionBadge: View {
         case .notConfigured:
             "Connection setup required"
         }
-    }
-}
-
-private enum PhoneHomeXPFormat {
-    static func text(_ value: Double) -> String {
-        max(0, value).formatted(
-            .number.grouping(.automatic).precision(.fractionLength(0))
-        )
     }
 }
 

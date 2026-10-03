@@ -682,11 +682,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func xp(_ value: Double) -> String {
-        Self.xpText(value)
-    }
-
-    private static func xpText(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0)))
+        XPFormat.whole(value)
     }
 
     /// The VoiceOver label for one skill-award row: a pure function so a
@@ -699,8 +695,8 @@ struct PhoneWorkoutOutcomeScreen: View {
     /// read, so the two can't drift apart.
     static func skillAwardAccessibilityLabel(_ award: WorkoutOutcomeSkillAward) -> String {
         award.muscleMemoryBonusXP > 0
-            ? "\(award.skill.displayName), plus \(xpText(award.xpAwarded)) XP, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
-            : "\(award.skill.displayName), plus \(xpText(award.xpAwarded)) XP"
+            ? "\(award.skill.displayName), plus \(XPFormat.whole(award.xpAwarded)) XP, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
+            : "\(award.skill.displayName), plus \(XPFormat.whole(award.xpAwarded)) XP"
     }
 }
 
