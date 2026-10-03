@@ -16,9 +16,7 @@ struct MaximumLevelDenominatorScanTests {
     /// rendered denominator. Currently empty: range checks, the grid's
     /// "maximum level" branch and the widget's accessibility value never put the
     /// cap after a "/" or "of".
-    private static let allowlist: [String: String] = [
-        "WatchCharacterHomeScreen.swift": "temporary: the Watch hero's total-over-cap is replaced in the headline commit",
-    ]
+    private static let allowlist: [String: String] = [:]
 
     private static var appsURL: URL {
         URL(fileURLWithPath: #filePath)

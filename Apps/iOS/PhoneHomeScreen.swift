@@ -87,17 +87,17 @@ struct PhoneHomeScreen: View {
 
             HStack(spacing: 14) {
                 VStack(spacing: 5) {
-                    Text("POWER LEVEL").font(IronroadStyle.gameFont(size: 15))
+                    Text(HomeHeadline.primaryTitle.uppercased()).font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
                     HStack(spacing: 6) {
                         Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
                             .frame(width: 26, height: 34).accessibilityHidden(true)
-                        Text("\(viewModel.fitnessLevel)").font(IronroadStyle.gameFont(size: 40))
+                        Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 40))
                     }
                 }
                 .foregroundStyle(IronroadStyle.figure)
                 .frame(width: 106)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Power level \(viewModel.fitnessLevel)")
+                .accessibilityLabel("\(HomeHeadline.primaryTitle) \(viewModel.headline.primaryValue)")
                 .accessibilityIdentifier("phone.home.fitness")
 
                 Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.45)).frame(width: 1)
