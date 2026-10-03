@@ -347,7 +347,7 @@ struct WatchInventoryCell: View {
                 KineticsInventoryIcon(balance: balance)
             } else if let item {
                 VStack(spacing: 2) {
-                    ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
+                    ItemSlotArtwork(assetName: item.item.artworkAssetName, interpolation: .none)
                     if large { Text(item.item.name).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
                 }
             } else if let unownedArt {
@@ -419,7 +419,7 @@ struct WatchEquipmentScreen: View {
                 } label: {
                     WatchMasterPanel {
                         HStack(spacing: 6) {
-                            WatchMasterIcon(name: item.item.assetName, size: 29)
+                            WatchMasterIcon(name: item.item.artworkAssetName, size: 29)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(item.item.name).font(IronroadStyle.gameFont(size: 16))
                                     .foregroundStyle(WatchMasterStyle.gold)
@@ -458,7 +458,7 @@ struct WatchEquipmentScreen: View {
             ForEach(positions) { position in
                 let item = position == .weapon ? model.state?.equippedItem(in: .weapon) : nil
                 Button { selected = position } label: {
-                    WatchMasterIcon(name: item?.item.assetName ?? position.asset, size: 25)
+                    WatchMasterIcon(name: item?.item.artworkAssetName ?? position.asset, size: 25)
                         .opacity(item == nil ? 0.72 : 1)
                         .frame(width: 34, height: 34)
                         .background(RoundedRectangle(cornerRadius: 4).fill(WatchMasterStyle.panel))
@@ -499,7 +499,7 @@ struct WatchEquipmentCollectionContent: View {
                     NavigationLink {
                         WatchEquipmentItemScreen(model: model, itemID: item.id, refresh: refresh)
                     } label: {
-                        WatchWorkoutNavigationLabel(assetName: item.item.assetName,
+                        WatchWorkoutNavigationLabel(assetName: item.item.artworkAssetName,
                                                      title: item.item.name) {
                             Text(item.isEquipped ? "Equipped · Weapon" : "Owned · Not equipped")
                             Text(item.item.rarity.rawValue.capitalized)
@@ -582,7 +582,7 @@ struct WatchEquipmentItemFacts: View {
     var body: some View {
         VStack(spacing: 7) {
             WatchWorkoutPanel(title: item.item.name.uppercased(), seed: 3_818) {
-                Image(item.item.assetName)
+                Image(item.item.artworkAssetName)
                     .resizable().renderingMode(.original).interpolation(.none).antialiased(false)
                     .scaledToFit().frame(maxWidth: .infinity).frame(height: 76)
                     .accessibilityHidden(true)
