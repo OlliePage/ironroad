@@ -901,14 +901,51 @@ git commit -m "Add the lamp ritual flow reducer" -m "Co-Authored-By: Claude Opus
 
 **Interfaces:**
 - Consumes:
-  - `LampRitualBar.preview`, `LampRitualCopy`, `LampRitualQuantity`, `LampHoldGate`, `LampRitualFlow`, `LampRitualPhase` and `LampRitualEvent`.
-  - `PhoneLampSpendBook.spend(grade:skill:quantity:)`, `lastOutcome` and `lastFailure`.
+  - `LampRitualBar.preview`, `LampRitualCopy`, `LampRitualQuantity`, `LampHoldGate` (including `confirm()`, added in Step 0 below), `LampRitualFlow`, `LampRitualPhase` and `LampRitualEvent`.
+  - `PhoneLampSpendBook.spend(grade:skill:quantity:) async -> Bool` (true only when the spend was attempted; read `lastOutcome` / `lastFailure` only then), `lastOutcome` and `lastFailure`. `LampRitualFailure` also has `.checkNeedsWriteKey` (needs Check result; added after the first review).
   - `LampSpendPresentation.options` and `levelsAreLive`; `ItemArtwork(itemID:fit:)` from PR #280; `SkillIcon(skill:)`; `PhoneDestinationBackground`; `DiaryCelebrationHapticPlayer`.
 - Produces: `PhoneLampRitualScreen(grade:held:skills:settings:book:onSpent:)`, the same parameters as the old sheet, so Inventory's call site changes by one modifier.
   - Accessibility identifiers:
     - `phone.lamp.ritual` (screen) and `phone.lamp.ritual.quantity.<n>` / `.more`
     - `phone.lamp.ritual.skill.<raw>` (tile) and `phone.lamp.ritual.drawer`
     - `phone.lamp.ritual.hold`, `phone.lamp.ritual.done` and `phone.lamp.loading` (kept)
+
+- [ ] **Step 0: Add `LampHoldGate.confirm()` (amendment from the review of Tasks 1-5)**
+
+The accessible Rub and the long-press gesture's own completion both need a latch that does not depend on the gate's clock. The gesture can report completion a few milliseconds before `systemUptime` reaches 1.0, and the accessible path has no hold at all. Add this to `Apps/Shared/Orchestration/LampHoldGate.swift`, with tests in `LampHoldGateTests`:
+
+```swift
+    /// Submission without a timed hold: the accessible Rub after its
+    /// confirmation dialog, or the gesture system reporting a completed long
+    /// press. Latches like `shouldSubmit`, so whichever path comes first wins.
+    public mutating func confirm() -> Bool {
+        guard !hasSubmitted else { return false }
+        hasSubmitted = true
+        return true
+    }
+```
+
+```swift
+    @Test("Confirming latches once and shares the latch with the timed hold")
+    func confirm() {
+        var gate = LampHoldGate()
+        let first = gate.confirm()
+        let second = gate.confirm()
+        #expect(first)
+        #expect(!second)
+        gate.begin(at: 0)
+        let timed = gate.shouldSubmit(at: 2)
+        #expect(!timed)
+        gate.reset()
+        gate.begin(at: 0)
+        let held = gate.shouldSubmit(at: 1)
+        let late = gate.confirm()
+        #expect(held)
+        #expect(!late)
+    }
+```
+
+Run `./scripts/test.sh --scratch-path $S/swift-scratch --filter LampHoldGateTests` (RED, then GREEN after adding `confirm()`), and commit it on its own before Step 1.
 
 - [ ] **Step 1: Add the DEBUG review mode**
 
@@ -1158,7 +1195,7 @@ struct PhoneLampHoldButton: View {
         }
         .contentShape(Capsule())
         .onLongPressGesture(minimumDuration: LampHoldGate.duration, maximumDistance: 24, perform: {
-            if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) { finish() }
+            if gate.confirm() { finish() }
         }, onPressingChanged: { isPressing in
             pressing = isPressing
             if isPressing {
@@ -1184,7 +1221,7 @@ struct PhoneLampHoldButton: View {
         .accessibilityAction(named: LampRitualCopy.accessibleRub) { confirmsAccessibly = true }
         .confirmationDialog("\(LampRitualCopy.accessibleRub) \(quantity == 1 ? "one lamp" : "\(quantity) lamps") on \(skillName)?",
                             isPresented: $confirmsAccessibly, titleVisibility: .visible) {
-            Button(LampRitualCopy.accessibleRub) { if !gate.hasSubmitted { gate.begin(at: 0); _ = gate.shouldSubmit(at: 1); finish() } }
+            Button(LampRitualCopy.accessibleRub) { if gate.confirm() { finish() } }
             Button("Cancel", role: .cancel) {}
         }
         .accessibilityIdentifier("phone.lamp.ritual.hold")
@@ -1396,7 +1433,11 @@ struct PhoneLampRitualScreen: View {
         guard next != phase else { return }
         phase = next
         Task {
-            await book.spend(grade: grade, skill: skill, quantity: quantity)
+            guard await book.spend(grade: grade, skill: skill, quantity: quantity) else {
+                phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
+                                                    isStorageBlocked: book.isStorageBlocked)
+                return
+            }
             if let outcome = book.lastOutcome {
                 phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
             } else {
@@ -1760,7 +1801,7 @@ struct PhoneLampRitualFailureView: View {
                 .padding(16)
                 .background(RoundedRectangle(cornerRadius: 14).stroke(IronroadStyle.phoneBronze, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
             switch failure {
-            case .unconfirmed:
+            case .unconfirmed, .checkNeedsWriteKey:
                 Button(LampRitualCopy.checkResult, action: checkResult)
                     .buttonStyle(PhoneLampRitualPrimaryButtonStyle()).disabled(isWorking)
                     .accessibilityIdentifier("phone.lamp.ritual.check-result")
@@ -1792,7 +1833,7 @@ Replace the `.failed` case:
                 failure: failure, isWorking: book.isSpending,
                 checkResult: {
                     Task {
-                        await book.retry()
+                        guard await book.retry() else { return }
                         if let outcome = book.lastOutcome {
                             phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
                         } else if let next = book.lastFailure {

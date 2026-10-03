@@ -218,7 +218,7 @@ git commit -m "Add the Watch-to-iPhone lamp relay envelope" -m "Co-Authored-By: 
 
 **Interfaces:**
 - Consumes: `LampRelayRequest` and `LampRelayReply` (Task 1), plus `LampRecoveryFixture` and `lampResponse(_:duplicate:)`, made internal in iPhone plan Task 4.
-- Produces: `PhoneLampSpendBook.spend(grade:skill:quantity:requestID:) async`, where `requestID` defaults to `LampSpendPendingRequests.newRequestID()`, and `PhoneLampSpendBook.relay(_ request: LampRelayRequest) async -> LampRelayReply`.
+- Produces: `PhoneLampSpendBook.spend(grade:skill:quantity:requestID:) async -> Bool` (`@discardableResult`; true only when the spend was attempted), where `requestID` defaults to `LampSpendPendingRequests.newRequestID()`, and `PhoneLampSpendBook.relay(_ request: LampRelayRequest) async -> LampRelayReply`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -360,8 +360,9 @@ Expected: the build fails with "value of type 'PhoneLampSpendBook' has no member
 Change the `spend` signature and its request construction:
 
 ```swift
+    @discardableResult
     func spend(grade: LampGrade, skill: Skill, quantity: Int,
-               requestID: String = LampSpendPendingRequests.newRequestID()) async {
+               requestID: String = LampSpendPendingRequests.newRequestID()) async -> Bool {
         ...
         let request = LampSpendRequest(requestID: requestID, itemID: grade.itemID.rawValue, skill: skill, quantity: quantity)
 ```
@@ -382,12 +383,13 @@ Add the relay:
         let requestID = request.serverRequestID
         if let pending = storedRequest {
             guard pending.requestID == requestID else { return .notAccepted("busy") }
-            if isSpending { return .pending }
-            await retry()
+            guard await retry() else { return .pending }
         } else {
             if storageBlocked { return .notAccepted("recoveryBlocked") }
             if isSpending { return .notAccepted("busy") }
-            await spend(grade: grade, skill: request.skill, quantity: 1, requestID: requestID)
+            guard await spend(grade: grade, skill: request.skill, quantity: 1, requestID: requestID) else {
+                return .notAccepted("busy")
+            }
         }
         if let response = storedResponse, response.requestID == requestID { return .confirmed(response) }
         switch storedFailure {
@@ -887,7 +889,7 @@ struct WatchLampRitualScreen: View {
         }
         .disabled(!option.isAvailable || store.status == .sending)
         .onLongPressGesture(minimumDuration: LampHoldGate.duration, maximumDistance: 20, perform: {
-            if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) { submit(option) }
+            if gate.confirm() { submit(option) }
         }, onPressingChanged: { pressing in
             holding = pressing
             if pressing { gate.begin(at: ProcessInfo.processInfo.systemUptime); WKInterfaceDevice.current().play(.start) }
@@ -896,7 +898,7 @@ struct WatchLampRitualScreen: View {
         .accessibilityElement()
         .accessibilityLabel(LampRitualCopy.holdToRub)
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: LampRitualCopy.accessibleRub) { submit(option) }
+        .accessibilityAction(named: LampRitualCopy.accessibleRub) { if gate.confirm() { submit(option) } }
         .accessibilityIdentifier("watch.lamp.hold")
     }
 
