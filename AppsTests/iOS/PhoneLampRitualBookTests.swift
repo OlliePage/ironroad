@@ -66,4 +66,16 @@ struct PhoneLampRitualBookTests {
         #expect(book.lastOutcome == nil)
         #expect(book.lastFailure == .unconfirmed)
     }
+
+    @Test("A spend that fails before sending clears the previous outcome")
+    func staleOutcome() async throws {
+        let fixture = try LampRecoveryFixture()
+        let book = fixture.book { request in lampResponse(request) }
+        await book.spend(grade: .lesser, skill: .chest, quantity: 1)
+        #expect(book.lastOutcome != nil)
+        fixture.settings.appWriteKey = ""
+        await book.spend(grade: .lesser, skill: .back, quantity: 1)
+        #expect(book.lastOutcome == nil)
+        #expect(book.lastFailure == .writeKeyMissing)
+    }
 }

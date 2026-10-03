@@ -139,6 +139,10 @@ final class PhoneLampSpendBook: ObservableObject {
     func spend(grade: LampGrade, skill: Skill, quantity: Int) async {
         synchronize()
         guard canStartNewSpend, !Task.isCancelled, let identity else { return }
+        storedError = nil
+        storedResult = nil
+        storedOutcome = nil
+        storedFailure = nil
         guard validWriteConnection != nil else {
             storedError = LampSpendPresentation.failureWriteKey
             storedFailure = .writeKeyMissing
