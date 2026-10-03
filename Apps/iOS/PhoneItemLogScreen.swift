@@ -137,8 +137,10 @@ struct PhoneCollectionNote: View {
     }
 }
 
-/// One catalogue slot's art: its own asset for an item, the skill's icon for
-/// a pet slot, darkened to a silhouette for anything not yet obtained.
+/// One catalogue slot's art: the item's picture through the one lookup,
+/// `ItemArtwork(itemID:)` (never the payload's `assetName`, audit F46), the
+/// skill's icon for a pet slot, darkened to a silhouette for anything not yet
+/// obtained.
 /// Reuses `PhonePetArt`'s exact darkening treatment
 /// (`.colorMultiply(.black).opacity(0.55)`) rather than drawing new art for
 /// a locked slot.
@@ -150,7 +152,7 @@ struct PhoneItemLogArt: View {
             if let petSkill = ItemLogCatalogue.slot(withID: entry.id)?.petSkill {
                 SkillIcon(skill: petSkill)
             } else {
-                Image(entry.assetName).resizable().scaledToFit().padding(6)
+                ItemArtwork(itemID: ItemID(rawValue: entry.id)).padding(6)
             }
         }
         .colorMultiply(entry.obtained ? .white : .black)

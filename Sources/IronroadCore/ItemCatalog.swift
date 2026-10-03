@@ -24,7 +24,7 @@ public enum ItemCatalog {
                 WeaponMove(name: second.0, power: second.1, type: type,
                            staminaCost: secondMoveStaminaCost, staggerPercent: staggerPercent)
             ],
-            sellPrice: sell, ledgerSide: ledgerSide, assetName: "Item_\(id.rawValue)", twoHanded: twoHanded
+            sellPrice: sell, ledgerSide: ledgerSide, assetName: ItemArt.catalogueAssetName(for: id), twoHanded: twoHanded
         )
     }
 
@@ -35,20 +35,20 @@ public enum ItemCatalog {
         ItemDefinition(
             id: id, name: name, kind: .armour, slot: slot,
             requirement: EquipRequirement(skill: skill, level: level), setID: set,
-            defence: defence, sellPrice: sell, assetName: "Item_\(id.rawValue)"
+            defence: defence, sellPrice: sell, assetName: ItemArt.catalogueAssetName(for: id)
         )
     }
 
     private static func food(_ id: ItemID, _ name: String, heals: Int, sell: Int) -> ItemDefinition {
         ItemDefinition(id: id, name: name, kind: .food, heals: heals, sellPrice: sell,
-                       assetName: "Item_\(id.rawValue)")
+                       assetName: ItemArt.catalogueAssetName(for: id))
     }
 
     private static func potion(
         _ id: ItemID, _ name: String, _ effect: PotionEffect, percent: Int, sell: Int
     ) -> ItemDefinition {
         ItemDefinition(id: id, name: name, kind: .potion, potion: effect,
-                       potionPercent: percent, sellPrice: sell, assetName: "Item_\(id.rawValue)")
+                       potionPercent: percent, sellPrice: sell, assetName: ItemArt.catalogueAssetName(for: id))
     }
 
     /// A ledger-side potion the session drop table awards: no fight-side
@@ -56,14 +56,14 @@ public enum ItemCatalog {
     /// into a card. Spending one is `it-lamps`.
     private static func ledgerSidePotion(_ id: ItemID, _ name: String) -> ItemDefinition {
         ItemDefinition(id: id, name: name, kind: .potion, sellPrice: 0, ledgerSide: true,
-                       assetName: "Item_\(id.rawValue)")
+                       assetName: ItemArt.catalogueAssetName(for: id))
     }
 
     /// A lamp is XP, not coins: `sellPrice` is 0 so it never inflates the
     /// bag's sell-price ordering on death.
     private static func lamp(_ id: ItemID, _ name: String) -> ItemDefinition {
         ItemDefinition(id: id, name: name, kind: .lamp, sellPrice: 0, ledgerSide: true,
-                       assetName: "Item_\(id.rawValue)")
+                       assetName: ItemArt.catalogueAssetName(for: id))
     }
 
     /// The fragment→set mapping lives once, in `FragmentSets`; the item
@@ -71,7 +71,7 @@ public enum ItemCatalog {
     /// grouping, a different mechanism).
     private static func fragment(_ id: ItemID, _ name: String) -> ItemDefinition {
         ItemDefinition(id: id, name: name, kind: .fragment, sellPrice: 1,
-                       ledgerSide: true, assetName: "Item_\(id.rawValue)")
+                       ledgerSide: true, assetName: ItemArt.catalogueAssetName(for: id))
     }
 
     /// A visitor's or a diary's signature cosmetic (`it-random-events`,
@@ -83,7 +83,7 @@ public enum ItemCatalog {
     /// layer over it (F10 correction, it-diaries, 2026-09-23).
     private static func cosmetic(_ id: ItemID, _ name: String, _ slot: WornSlot) -> ItemDefinition {
         ItemDefinition(id: id, name: name, kind: .cosmetic, slot: slot, sellPrice: 3,
-                       assetName: "Item_\(id.rawValue)")
+                       assetName: ItemArt.catalogueAssetName(for: id))
     }
 
     public static let all: [ItemDefinition] = [
@@ -122,11 +122,11 @@ public enum ItemCatalog {
         // artwork id and game item id coincide except for the amulet's
         // compact icon revision, which remains the same gameplay item.
         ItemDefinition(id: "wayfarer_boots", name: "Wayfarer's Boots", kind: .armour,
-                       slot: .feet, defence: 2, sellPrice: 8, assetName: "Item_wayfarer_boots"),
+                       slot: .feet, defence: 2, sellPrice: 8, assetName: ItemArt.catalogueAssetName(for: "wayfarer_boots")),
         ItemDefinition(id: "wayfarer_shield", name: "Wayfarer's Shield", kind: .armour,
-                       slot: .shield, defence: 5, sellPrice: 16, assetName: "Item_wayfarer_shield"),
+                       slot: .shield, defence: 5, sellPrice: 16, assetName: ItemArt.catalogueAssetName(for: "wayfarer_shield")),
         ItemDefinition(id: "road_amulet", name: "Road Amulet", kind: .armour,
-                       slot: .neck, defence: 2, sellPrice: 12, assetName: "Item_road_amulet_compact"),
+                       slot: .neck, defence: 2, sellPrice: 12, assetName: ItemArt.catalogueAssetName(for: "road_amulet")),
         // Food.
         food("bread", "Bread", heals: 12, sell: 2),
         food("stew", "Stew", heals: 30, sell: 6),
@@ -136,9 +136,9 @@ public enum ItemCatalog {
         potion("hawkeye_tonic", "Hawkeye Tonic", .accuracy, percent: 15, sell: 8),
         potion("stoneskin_draught", "Stoneskin Draught", .defence, percent: 20, sell: 8),
         // Coins and one cosmetic.
-        ItemDefinition(id: coins, name: "Coins", kind: .coin, sellPrice: 1, assetName: "Item_coins"),
+        ItemDefinition(id: coins, name: "Coins", kind: .coin, sellPrice: 1, assetName: ItemArt.catalogueAssetName(for: coins)),
         ItemDefinition(id: "tattered_cape", name: "Tattered Cape", kind: .cosmetic, slot: .cape,
-                       sellPrice: 3, assetName: "Item_tattered_cape"),
+                       sellPrice: 3, assetName: ItemArt.catalogueAssetName(for: "tattered_cape")),
         // The session drop table's content (`it-drop-table`), all ledger-side:
         // never a fight drop, never a hand card. Lamps are rubbed into
         // granted XP (`LampSpend`); the Bonus XP and Preservation potions

@@ -184,7 +184,7 @@ struct PhoneInventoryScreen: View {
                             PhoneInventoryItemDetail(viewModel: viewModel, copyID: item.id)
                         } label: {
                             HStack {
-                                ItemSlotArtwork(assetName: item.item.assetName).frame(width: 48, height: 48)
+                                ItemArtwork(itemID: item.item.id.itemID, fit: .slot).frame(width: 48, height: 48)
                                 Text(item.item.name)
                             }.frame(minHeight: 44)
                         }
@@ -280,7 +280,7 @@ struct PhoneInventoryScreen: View {
             PhoneClueScrollArt(entry: entry, fit: .slot)
                 .opacity(clueScrolls.openingIDs.contains(id) ? 0.45 : 1)
         } else if let item = items.first(where: { $0.id == id }) {
-            ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
+            ItemArtwork(itemID: item.item.id.itemID, fit: .slot, interpolation: .none)
         }
     }
 

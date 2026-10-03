@@ -1,0 +1,59 @@
+# Approved armoury-v1 artworks not yet registered as game items
+# (ApprovedArmouryRegisterTests). One line per catalogue.csv row:
+# '<asset_id> <roadmap node that registers it>'; '#' starts a comment.
+# AD-032 approves the pictures only. Registration waits on the unapproved
+# balance draft, native exports and new rules (it-equipment-ladder says
+# 'The Armoury stats draft is not yet approved'; mixing comes first).
+# When a row is registered, give it a game_item_id and delete its line.
+
+# Worn gear, weapons, capes and the book: the equipment ladder.
+abbey_cowl it-equipment-ladder
+abbey_handwraps it-equipment-ladder
+abbey_robe it-equipment-ladder
+abbey_robe_skirt it-equipment-ladder
+blackiron_cuirass it-equipment-ladder
+blackiron_gauntlets it-equipment-ladder
+blackiron_greaves it-equipment-ladder
+blackiron_helm it-equipment-ladder
+blackiron_sabatons it-equipment-ladder
+blued_steel_barbell it-equipment-ladder
+book_of_the_dead it-equipment-ladder
+braemar_hammer it-equipment-ladder
+cape_of_the_iron_bar it-equipment-ladder
+cape_of_the_long_road it-equipment-ladder
+cape_of_the_still_hour it-equipment-ladder
+fellrunners_breeches it-equipment-ladder
+fellrunners_cap it-equipment-ladder
+fellrunners_gloves it-equipment-ladder
+fellrunners_spear it-equipment-ladder
+fellrunners_studs it-equipment-ladder
+fellrunners_vest it-equipment-ladder
+ironbound_headguard it-equipment-ladder
+knurled_gauntlets it-equipment-ladder
+leather_palm_guards it-equipment-ladder
+night_divers_goggles it-equipment-ladder
+plate_flail it-equipment-ladder
+quilted_knee_wraps it-equipment-ladder
+rope_sandals it-equipment-ladder
+stack_pin_dirk it-equipment-ladder
+still_hour_cowl it-equipment-ladder
+still_hour_handwraps it-equipment-ladder
+still_hour_robe it-equipment-ladder
+still_hour_skirt it-equipment-ladder
+still_hour_slippers it-equipment-ladder
+strongmans_harness it-equipment-ladder
+tidewalker_boots it-equipment-ladder
+tidewalker_breeches it-equipment-ladder
+tidewalker_coat it-equipment-ladder
+tidewalker_gloves it-equipment-ladder
+tidewalker_hood it-equipment-ladder
+tidewrack_greatsword it-equipment-ladder
+wooden_heeled_boots it-equipment-ladder
+
+# Ingredients, shakes, chalk and the compound draught: mixing.
+chalk_block it-mixing
+creatine_salts it-mixing
+creatine_shake it-mixing
+red_mist_draught it-mixing
+whey_lump it-mixing
+whey_shake it-mixing
