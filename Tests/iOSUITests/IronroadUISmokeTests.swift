@@ -313,9 +313,9 @@ final class IronroadUISmokeTests: XCTestCase {
         assertVisible("phone.settings.screen")
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
-        openTheManualRoute()
+        openDeveloperSettings()
         // The lowest field in the form, so the keyboard would cover it.
-        let field = app.secureTextFields["phone.settings.notification-write-key"].firstMatch
+        let field = app.textFields["phone.settings.notification-write-key"].firstMatch
         reveal("phone.settings.notification-write-key")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
 
