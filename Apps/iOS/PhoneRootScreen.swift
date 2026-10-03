@@ -147,7 +147,13 @@ struct PhoneRootScreen: View {
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
         _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook(settings: settings))
-        _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
+        let clueStore = PhoneClueScrollStore(settings: settings)
+        #if DEBUG
+        if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-review-art-slots") {
+            clueStore.seedForReview(Self.artSlotReviewClueBag)
+        }
+        #endif
+        _clueScrolls = StateObject(wrappedValue: clueStore)
         _strengthStandards = StateObject(wrappedValue: PhoneStrengthStandardsStore(settings: settings))
         let sharedDiaries = diaries ?? PhoneDiaryStore(
             settings: settings, healthEnabled: { sharedCardioStore.enabled }
@@ -160,7 +166,8 @@ struct PhoneRootScreen: View {
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
             sharedEquipment = PhoneEquipmentViewModel.preview(
                 equipped: CommandLine.arguments.contains("--ironroad-review-equipped"))
-            _bagStore = StateObject(wrappedValue: PhoneBagStore.preview())
+            _bagStore = StateObject(wrappedValue: PhoneBagStore.preview(
+                items: CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : []))
         } else {
             sharedEquipment = PhoneEquipmentViewModel(settings: settings)
             _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
@@ -213,6 +220,21 @@ struct PhoneRootScreen: View {
         _shell = State(initialValue: initialShell)
         _shellOverlayVisible = State(initialValue: initialShell.openDestination != nil)
     }
+
+    #if DEBUG
+    /// One of each art family, so a screenshot shows every item's slot proportion.
+    private static let artSlotReviewStacks: [ItemStack] = ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant",
+        "wood_axe", "leather_hood", "plate_cuirass", "wayfarer_shield", "roadwarden_boots"]
+        .map { ItemStack(itemID: ItemID(rawValue: $0), quantity: 1) }
+
+    private static var artSlotReviewClueBag: ClueScrollBag {
+        let scroll = ClueScrollPayload(id: "review-scroll", template: "workouts", conditionText: "Complete 3 workouts",
+            skill: nil, target: 3, progress: 1, issuedAt: Date(timeIntervalSince1970: 1_788_000_000),
+            completedAt: nil, completedWorkoutID: nil, reward: [])
+        return try! ClueScrollBag(quests: QuestsPayload(active: [scroll], completed: []),
+                                  drops: SessionDropsPayload(bundles: [], fragmentSets: []))
+    }
+    #endif
 
     private var shellPresentation: some View {
         ZStack {

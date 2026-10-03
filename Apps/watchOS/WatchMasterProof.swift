@@ -50,7 +50,7 @@ enum WatchMasterProof {
                 .init(configured: true, connectedAt: date.addingTimeInterval(-86_400), bootstrapCompletedAt: date,
                     lastSourceContactAt: date, lastCompletedSourceCheckAt: date, lastSuccessfulImportAt: date)
             })
-        let equipped = screen != "unarmed"
+        let equipped = screen != "unarmed" && screen != "inventory"
         let equipment = WatchEquipmentReadModel(settings: settings, rootURL: root, now: { date }, request: { _, _ in
             .init(items: [.init(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "proof-push",
                 acquiredAt: date, isEquipped: equipped)])
@@ -59,14 +59,16 @@ enum WatchMasterProof {
         // (real Roadwarden art and a count, not the empty reserved box) on a
         // real review capture rather than only in unit tests.
         let bag = WatchBagReadModel(settings: settings, rootURL: root, now: { date }, request: { _, _ in
-            .init(stacks: [.init(itemID: "lamp_lesser", quantity: 3)], worn: [], coins: 0)
+            .init(stacks: ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"].map { .init(itemID: $0, quantity: 3) },
+                  worn: [], coins: 0)
         })
         // Real accounts get a `bag:lamp_lesser` slot from the phone's own
         // arrangement sync (`PhoneInventoryScreen.availableIDs`); this fixture
         // has no phone, so it seeds the same slot directly or the fixture bag
         // above never actually reaches a screen.
         var arrangement = InventoryArrangement()
-        arrangement.reconcile(availableIDs: [BagInventoryProjection.Row.id(for: "lamp_lesser")])
+        arrangement.reconcile(availableIDs: ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"]
+            .map { BagInventoryProjection.Row.id(for: ItemID(rawValue: $0)) } + ["ironbound_barbell@proof-push", "clue:proof-clue"])
         settings.saveInventoryArrangement(arrangement)
         let character = WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<WatchCharacterPayload>.init(kind: "character", rootURL: root, validate: WatchResourceValidation.character),
