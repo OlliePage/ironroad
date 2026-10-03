@@ -115,6 +115,7 @@ struct PhoneSkillDetailScreen: View {
             )
         }
         .buttonStyle(.plain)
+        .phoneLinkIndicatorHidden()
         .accessibilityIdentifier("phone.skill.\(snapshot.skill.rawValue).xp-ledger")
     }
 
@@ -149,20 +150,28 @@ struct PhoneSkillDetailScreen: View {
                     .tracking(1)
                     .foregroundStyle(IronroadStyle.header)
 
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(snapshot.level, format: .number.grouping(.never))
-                        .foregroundStyle(IronroadStyle.figure)
-                    Text("/")
-                        .foregroundStyle(IronroadStyle.muted)
-                    Text(LevelCurve.maximumLevel, format: .number.grouping(.never))
-                        .foregroundStyle(IronroadStyle.figure)
+                // The grid's own number: current over base, never over the
+                // cap, which reads 99 on every skill and says nothing.
+                StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 30)
+                    .frame(width: 60, height: 57)
+
+                if let label = SkillProgressCopy.label(level: snapshot.level) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(label)
+                            .foregroundStyle(IronroadStyle.header)
+                        Spacer(minLength: 8)
+                        if let xpToNextLevel = snapshot.xpToNextLevel {
+                            Text("\(PhoneSkillXPFormat.text(xpToNextLevel)) XP to go")
+                                .foregroundStyle(IronroadStyle.cream)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                    }
+                    .font(IronroadStyle.gameFont(size: 15))
+                    .padding(.top, 4)
+                    SkillProgressBar(snapshot: snapshot, height: 6, track: IronroadStyle.inset)
+                        .padding(.top, 3)
                 }
-                .font(IronroadStyle.gameFont(size: 38))
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(
-                    "Level \(snapshot.level) of \(LevelCurve.maximumLevel)"
-                )
             }
 
             Spacer(minLength: 0)
@@ -177,12 +186,19 @@ struct PhoneSkillDetailScreen: View {
             shadow: true
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(snapshot.skill.displayName), level \(snapshot.level) of \(LevelCurve.maximumLevel)"
-        )
+        .accessibilityLabel(snapshot.displayedCurrentLevel == snapshot.level
+            ? "\(snapshot.skill.displayName), level \(snapshot.level)"
+            : "\(snapshot.skill.displayName), level \(snapshot.displayedCurrentLevel) of a base \(snapshot.level)")
+        .accessibilityValue(heroAccessibilityValue)
         .accessibilityIdentifier(
             "phone.skill.\(snapshot.skill.rawValue).hero"
         )
+    }
+
+    private var heroAccessibilityValue: String {
+        let progress = SkillProgressCopy.accessibilityValue(level: snapshot.level, progress: snapshot.progress)
+        guard let xpToNextLevel = snapshot.xpToNextLevel, !snapshot.isAtMaximumLevel else { return progress }
+        return "\(progress), \(PhoneSkillXPFormat.text(xpToNextLevel)) XP to go"
     }
 
     private var activeEffects: some View {
@@ -604,6 +620,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .phoneLinkIndicatorHidden()
                     } else if let parentWorkoutID = entry.parentWorkoutID {
                         // Stage 5, Task 3, owner decision 6: a Hevy-held
                         // activity's ledger entry names and opens the
@@ -631,6 +648,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .phoneLinkIndicatorHidden()
                     } else if entry.kind.lowercased() == "earned",
                               entry.exerciseIndex == nil,
                               DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [snapshot.skill]) == .mindfulSession,
@@ -903,8 +921,11 @@ private struct PhoneSkillLedgerEntryRow: View {
         if let picture = ExercisePicture.assetName(templateID: entry.exerciseTemplateID) {
             ExercisePictureImage(assetName: picture)
                 .padding(3)
-        } else if let index = entry.exerciseIndex {
-            Text("#\(index + 1)").font(IronroadStyle.gameFont(size: 15))
+        } else if entry.exerciseIndex != nil {
+            // A lift with no picture of its own gets the generic pixel lift,
+            // never its position in the workout, which read as a rank.
+            PixelIcon(rows: InterfacePixelArt.lift)
+                .padding(5)
         } else if awardKind == "granted" {
             Text("XP").font(IronroadStyle.gameFont(size: 15))
         } else {
@@ -1948,6 +1969,7 @@ private struct PhoneMindfulLedgerLink: View {
             PhoneSkillLedgerEntryRow(entry: entry, skill: .prayer, showsHealthDisclosure: true)
         }
         .buttonStyle(.plain)
+        .phoneLinkIndicatorHidden()
         .accessibilityIdentifier("phone.mindful.award.open")
     }
 }

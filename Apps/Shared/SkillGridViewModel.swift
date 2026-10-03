@@ -26,6 +26,12 @@ final class SkillGridViewModel: ObservableObject {
     /// snapshots this never contains the level-one seed or preview fixtures.
     @Published private(set) var acceptedRead: SkillGridAcceptedRead?
 
+    /// What the phone's and the Watch's Home lead with. Both read this one
+    /// value so the two can never disagree on the headline again.
+    var homeHeadline: HomeHeadline {
+        HomeHeadline(powerLevel: fitnessLevel, totalLevel: totalLevel)
+    }
+
     private let settings: ConnectionSettings?
     private var activeIdentity: ReadRequestIdentity?
     /// Pets come from their own read and are tagged with the account they

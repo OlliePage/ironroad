@@ -280,6 +280,7 @@ struct SettingsScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .phoneLinkIndicatorHidden()
         .accessibilityIdentifier("phone.settings.\(id)")
     }
 

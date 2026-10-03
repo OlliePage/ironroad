@@ -186,8 +186,11 @@ struct PhoneInventoryScreen: View {
                             HStack {
                                 ItemArtwork(itemID: item.item.id.itemID, fit: .slot).frame(width: 48, height: 48)
                                 Text(item.item.name)
+                                Spacer(minLength: 8)
+                                PhoneLinkChevron().foregroundStyle(.secondary)
                             }.frame(minHeight: 44)
                         }
+                        .phoneLinkIndicatorHidden()
                     }
                     ForEach(bagItems, id: \.itemID) { stack in
                         NavigationLink {
@@ -196,8 +199,11 @@ struct PhoneInventoryScreen: View {
                             HStack {
                                 PhoneBagItemArt(stack: stack, fit: .slot).frame(width: 48, height: 48)
                                 Text("\(ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue) × \(stack.quantity)")
+                                Spacer(minLength: 8)
+                                PhoneLinkChevron().foregroundStyle(.secondary)
                             }.frame(minHeight: 44)
                         }
+                        .phoneLinkIndicatorHidden()
                     }
                     // Listed so it is never invisible; it is read or opened from its slot.
                     ForEach(clueScrolls.bag.entries) { entry in

@@ -51,8 +51,7 @@ final class WatchComplicationPublisher {
             var readings: [WatchComplicationMetric: WatchComplicationReading] = [:]
             var skillLevels: WatchSkillLevels?
             if skills.hasLoadedOnce, let date = skills.lastSuccessfulUpdate {
-                readings[.fitness] = .init(value: Int64(skills.fitnessLevel),
-                    progress: Double(skills.fitnessLevel) / 99, updatedAt: date)
+                readings[.fitness] = WatchComplicationReading.headline(skills.homeHeadline, at: date)
                 if let wallet = skills.kinetics {
                     readings[.kinetics] = .init(value: wallet.balance, progress: wallet.progress, updatedAt: date)
                 }
