@@ -136,9 +136,13 @@ final class PhoneLampSpendBook: ObservableObject {
         storedFailure = .recoveryBlocked
     }
 
-    func spend(grade: LampGrade, skill: Skill, quantity: Int) async {
+    /// True only when the call passed its guards and attempted the spend. Read
+    /// `lastOutcome` and `lastFailure` only after a true return; a refused call
+    /// leaves whatever the screen is already showing.
+    @discardableResult
+    func spend(grade: LampGrade, skill: Skill, quantity: Int) async -> Bool {
         synchronize()
-        guard canStartNewSpend, !Task.isCancelled, let identity else { return }
+        guard canStartNewSpend, !Task.isCancelled, let identity else { return false }
         storedError = nil
         storedResult = nil
         storedOutcome = nil
@@ -146,21 +150,25 @@ final class PhoneLampSpendBook: ObservableObject {
         guard validWriteConnection != nil else {
             storedError = LampSpendPresentation.failureWriteKey
             storedFailure = .writeKeyMissing
-            return
+            return true
         }
         let request = LampSpendRequest(requestID: LampSpendPendingRequests.newRequestID(),
             itemID: grade.itemID.rawValue, skill: skill, quantity: quantity)
         do {
             try storage.save(request, identity.scope)
             storedRequest = request
-        } catch { blockStorage(); return }
+        } catch { blockStorage(); return true }
         await perform(request, identity: identity)
+        return true
     }
 
-    func retry() async {
+    /// True only when the call passed its guards and re-sent the pending request.
+    @discardableResult
+    func retry() async -> Bool {
         synchronize()
-        guard !isSpending, !storageBlocked, let request = pendingRequest, let identity else { return }
+        guard !isSpending, !storageBlocked, let request = pendingRequest, let identity else { return false }
         await perform(request, identity: identity)
+        return true
     }
 
     private var validWriteConnection: (url: URL, read: String, write: String)? {
@@ -171,8 +179,10 @@ final class PhoneLampSpendBook: ObservableObject {
 
     private func perform(_ request: LampSpendRequest, identity: ReadRequestIdentity) async {
         guard let connection = validWriteConnection else {
-            storedError = LampSpendPresentation.failureWriteKey
-            storedFailure = .writeKeyMissing
+            storedError = LampRitualCopy.checkNeedsWriteKey
+            storedResult = nil
+            storedOutcome = nil
+            storedFailure = .checkNeedsWriteKey
             return
         }
         let token = UUID()

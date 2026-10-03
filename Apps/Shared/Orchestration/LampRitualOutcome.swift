@@ -28,9 +28,10 @@ public struct LampRitualOutcome: Sendable, Equatable, Identifiable {
 }
 
 /// Why a spend did not produce an outcome, by what the app knows. Only the
-/// first three prove nothing was spent.
+/// `writeKeyMissing`, `notSent` and `refused` prove nothing was spent; the rest
+/// leave an earlier rub unconfirmed.
 public enum LampRitualFailure: Sendable, Equatable {
-    case writeKeyMissing, notSent, refused, unconfirmed, recoveryBlocked
+    case writeKeyMissing, notSent, refused, unconfirmed, recoveryBlocked, checkNeedsWriteKey
 
     public var message: String {
         switch self {
@@ -39,8 +40,9 @@ public enum LampRitualFailure: Sendable, Equatable {
         case .refused: LampSpendPresentation.failureNotApplied
         case .unconfirmed: LampRitualCopy.unconfirmed
         case .recoveryBlocked: LampRitualCopy.recoveryBlocked
+        case .checkNeedsWriteKey: LampRitualCopy.checkNeedsWriteKey
         }
     }
 
-    public var needsCheckResult: Bool { self == .unconfirmed || self == .recoveryBlocked }
+    public var needsCheckResult: Bool { self == .unconfirmed || self == .recoveryBlocked || self == .checkNeedsWriteKey }
 }

@@ -15,12 +15,13 @@ public enum LampRitualCopy {
     public static let notSent = "The light didn't reach the road. Your lamp is safe; try again."
     public static let unconfirmed = "The earlier rub is not confirmed. Check its result before rubbing more lamps."
     public static let recoveryBlocked = "Lamp recovery could not be saved or read. No new lamps will be rubbed. Try loading recovery again."
+    public static let checkNeedsWriteKey = "The earlier rub is not confirmed. Add the app write key in Settings to check its result."
     public static let earlierRubConfirmed = "Your earlier rub had landed."
     public static let accessibleRub = "Rub"
     public static let watchPhoneAway = "Bring your iPhone closer."
     public static let watchPhoneAwayDetail = "Your lamp is safe and hasn't been rubbed."
     public static let staticCopy = [prompt, holdToRub, rubbing, levelUpBadge, more, backToInventory, checkResult,
-                                    tryAgain, pending, notSent, unconfirmed, recoveryBlocked, earlierRubConfirmed,
+                                    tryAgain, pending, notSent, unconfirmed, recoveryBlocked, checkNeedsWriteKey, earlierRubConfirmed,
                                     accessibleRub, watchPhoneAway, watchPhoneAwayDetail]
 
     public static func promptDetail(quantity: Int) -> String {

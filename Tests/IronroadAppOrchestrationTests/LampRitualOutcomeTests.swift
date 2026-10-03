@@ -21,6 +21,8 @@ struct LampRitualOutcomeTests {
     func failures() {
         #expect(LampRitualFailure.unconfirmed.needsCheckResult)
         #expect(LampRitualFailure.recoveryBlocked.needsCheckResult)
+        #expect(LampRitualFailure.checkNeedsWriteKey.needsCheckResult)
+        #expect(!LampRitualFailure.writeKeyMissing.needsCheckResult)
         #expect(!LampRitualFailure.notSent.needsCheckResult)
         #expect(!LampRitualFailure.refused.needsCheckResult)
         #expect(LampRitualFailure.refused.message == LampSpendPresentation.failureNotApplied)

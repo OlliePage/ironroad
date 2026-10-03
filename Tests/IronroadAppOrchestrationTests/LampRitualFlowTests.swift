@@ -37,6 +37,12 @@ struct LampRitualFlowTests {
         #expect(LampRitualFlow.reduce(.failed(.unconfirmed), .confirmed(outcome)) == .revealing(outcome))
     }
 
+    @Test("A missing key while checking stays on Check result")
+    func checkNeedsKey() {
+        #expect(LampRitualFlow.reduce(.failed(.unconfirmed), .failed(.checkNeedsWriteKey)) == .failed(.checkNeedsWriteKey))
+        #expect(LampRitualFlow.reduce(.failed(.checkNeedsWriteKey), .dismissFailure) == .failed(.checkNeedsWriteKey))
+    }
+
     @Test("Reopening after a lost reply starts at Check result")
     func initial() {
         #expect(LampRitualFlow.initialPhase(hasPendingRequest: true, isStorageBlocked: false) == .failed(.unconfirmed))

@@ -78,4 +78,70 @@ struct PhoneLampRitualBookTests {
         #expect(book.lastOutcome == nil)
         #expect(book.lastFailure == .writeKeyMissing)
     }
+
+    @Test("Retrying a lost reply without the write key demands Check result")
+    func retryNeedsKey() async throws {
+        let fixture = try LampRecoveryFixture()
+        let book = fixture.book { _ in throw SkillsAPIError.transport }
+        await book.spend(grade: .lesser, skill: .chest, quantity: 1)
+        fixture.settings.appWriteKey = ""
+        let attempted = await book.retry()
+        #expect(attempted)
+        #expect(book.pendingRequest != nil)
+        #expect(book.lastFailure == .checkNeedsWriteKey)
+        #expect(book.lastFailure?.needsCheckResult == true)
+    }
+
+    @Test("spend returns whether it attempted, and a refused call leaves the failure alone")
+    func attempted() async throws {
+        let fixture = try LampRecoveryFixture()
+        let book = fixture.book { _ in throw SkillsAPIError.transport }
+        let first = await book.spend(grade: .lesser, skill: .chest, quantity: 1)
+        #expect(first)
+        #expect(book.lastFailure == .unconfirmed)
+        let second = await book.spend(grade: .lesser, skill: .back, quantity: 1)
+        #expect(!second)
+        #expect(book.lastFailure == .unconfirmed)
+        let ok = try LampRecoveryFixture()
+        let good = ok.book { request in lampResponse(request) }
+        let done = await good.spend(grade: .lesser, skill: .chest, quantity: 1)
+        #expect(done)
+    }
+
+    @Test("A storage failure after a success clears the old outcome")
+    func storageBlocked() async throws {
+        let fixture = try LampRecoveryFixture()
+        let flag = FailFlag()
+        let storage = LampSpendIntentStorage(directory: fixture.directory, write: { data, url in
+            if MainActor.assumeIsolated({ flag.fail }) { throw SkillsAPIError.transport }
+            try data.write(to: url)
+        })
+        let book = fixture.book(storage: storage) { request in lampResponse(request) }
+        await book.spend(grade: .lesser, skill: .chest, quantity: 1)
+        #expect(book.lastOutcome != nil)
+        flag.fail = true
+        await book.spend(grade: .lesser, skill: .back, quantity: 1)
+        #expect(book.lastOutcome == nil)
+        #expect(book.lastFailure == .recoveryBlocked)
+    }
+
+    @Test("A scope change clears the stored outcome, not just hides it")
+    func scopeChange() async throws {
+        let fixture = try LampRecoveryFixture()
+        let book = fixture.book { request in lampResponse(request) }
+        await book.spend(grade: .lesser, skill: .chest, quantity: 1)
+        #expect(book.lastOutcome != nil)
+        let original = fixture.settings.readKey
+        fixture.settings.readKey = "another-read-key"
+        book.reload()
+        #expect(book.lastOutcome == nil)
+        #expect(book.lastFailure == nil)
+        fixture.settings.readKey = original
+        book.reload()
+        #expect(book.lastOutcome == nil)
+        #expect(book.lastFailure == nil)
+    }
 }
+
+@MainActor
+private final class FailFlag { var fail = false }
