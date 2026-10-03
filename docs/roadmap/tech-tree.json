@@ -8920,7 +8920,7 @@
       "status": "active",
       "size": "L",
       "summary": "Every reward shares one celebration in three sizes: small for XP arriving, common drops and equipping; medium for level-ups, caskets, diary tiers and fight wins; large for level 99, pets, Radiant lamps and the return after a layoff. Each size has its own haptic pattern. The welcome back plays when the first workout arrives after seven or more idle days: the fire is rekindled, the pack shouldered, the pet rises first.",
-      "session": "claude/sh-celebrations — Concept art for the celebration tiers and the welcome back, then haptics and the small fixes",
+      "session": "claude/sh-celebrations — Concepts, design and phase 1 plan written; building haptics",
       "depends": [
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
