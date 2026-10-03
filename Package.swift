@@ -170,19 +170,19 @@ let package = Package(
         .testTarget(
             name: "IronroadCoreTests",
             dependencies: ["IronroadCore"],
-            // Read off disk by `PresentationScanTests` and
-            // `DisplayCopyRegistryTests` via `#filePath`, not bundled.
+            // Read off disk by `PresentationScanTests`,
+            // `DisplayCopyRegistryTests` and `UppercasedTitleScanTests` via
+            // `#filePath`, not bundled.
             exclude: [
                 "presentation-allowlist.txt",
-                "app-copy-developer-words-allowlist.txt"
+                "app-copy-developer-words-allowlist.txt",
+                "uppercased-title-allowlist.txt"
             ],
             // Fixtures/ is a symlink to ../Fixtures: the fixture is shared
             // with the app's Xcode-based tests (Task 3), so it lives at the
             // repo-level Tests/Fixtures/, not inside this target's own
             // directory; SwiftPM resource paths must resolve inside the
             // target, hence the symlink.
-            // The scan allowlist is read off disk by its test, not bundled.
-            exclude: ["uppercased-title-allowlist.txt"],
             resources: [.copy("Fixtures/avatar/golden-vectors.json")]
         ),
         .testTarget(
