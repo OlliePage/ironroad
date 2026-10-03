@@ -70,6 +70,8 @@ final class PhoneLampSpendBook: ObservableObject {
     @Published private var storedRequest: LampSpendRequest?
     @Published private var storedError: String?
     @Published private var storedResult: String?
+    @Published private var storedOutcome: LampRitualOutcome?
+    @Published private var storedFailure: LampRitualFailure?
     @Published private var storageBlocked = false
     @Published private(set) var isSpending = false
     private let settings: ConnectionSettings
@@ -83,6 +85,8 @@ final class PhoneLampSpendBook: ObservableObject {
     var pendingRequest: LampSpendRequest? { isCurrent ? storedRequest : nil }
     var errorMessage: String? { isCurrent ? storedError : nil }
     var resultMessage: String? { isCurrent ? storedResult : nil }
+    var lastOutcome: LampRitualOutcome? { isCurrent ? storedOutcome : nil }
+    var lastFailure: LampRitualFailure? { isCurrent ? storedFailure : nil }
     var isStorageBlocked: Bool { isCurrent && storageBlocked }
     var needsRecovery: Bool { pendingRequest != nil || isStorageBlocked }
     var canStartNewSpend: Bool { isCurrent && !storageBlocked && storedRequest == nil && !isSpending }
@@ -118,6 +122,8 @@ final class PhoneLampSpendBook: ObservableObject {
         storedRequest = nil
         storedError = nil
         storedResult = nil
+        storedOutcome = nil
+        storedFailure = nil
         storageBlocked = false
         guard settings.configuration != nil else { return }
         do { storedRequest = try storage.load(current.scope) }
@@ -126,13 +132,18 @@ final class PhoneLampSpendBook: ObservableObject {
 
     private func blockStorage() {
         storageBlocked = true
-        storedError = "Lamp recovery could not be saved or read. No new lamps will be rubbed. Try loading recovery again."
+        storedError = LampRitualCopy.recoveryBlocked
+        storedFailure = .recoveryBlocked
     }
 
     func spend(grade: LampGrade, skill: Skill, quantity: Int) async {
         synchronize()
         guard canStartNewSpend, !Task.isCancelled, let identity else { return }
-        guard validWriteConnection != nil else { storedError = LampSpendPresentation.failureWriteKey; return }
+        guard validWriteConnection != nil else {
+            storedError = LampSpendPresentation.failureWriteKey
+            storedFailure = .writeKeyMissing
+            return
+        }
         let request = LampSpendRequest(requestID: LampSpendPendingRequests.newRequestID(),
             itemID: grade.itemID.rawValue, skill: skill, quantity: quantity)
         do {
@@ -155,12 +166,18 @@ final class PhoneLampSpendBook: ObservableObject {
     }
 
     private func perform(_ request: LampSpendRequest, identity: ReadRequestIdentity) async {
-        guard let connection = validWriteConnection else { storedError = LampSpendPresentation.failureWriteKey; return }
+        guard let connection = validWriteConnection else {
+            storedError = LampSpendPresentation.failureWriteKey
+            storedFailure = .writeKeyMissing
+            return
+        }
         let token = UUID()
         activeToken = token
         isSpending = true
         storedError = nil
         storedResult = nil
+        storedOutcome = nil
+        storedFailure = nil
         defer { if activeToken == token { isSpending = false } }
         do {
             let response = try await send(connection.url, connection.read, connection.write, request)
@@ -168,12 +185,15 @@ final class PhoneLampSpendBook: ObservableObject {
             try Self.validate(response, request: request)
             guard settle(identity.scope) else { return }
             storedResult = LampSpendPresentation.resultMessage(response)
+            storedOutcome = LampRitualOutcome(response: response)
         } catch is LampSpendRefusal {
             guard accepts(token, identity: identity), settle(identity.scope) else { return }
             storedError = LampSpendPresentation.failureNotApplied
+            storedFailure = .refused
         } catch {
             guard accepts(token, identity: identity) else { return }
-            storedError = "The earlier rub is not confirmed. Check its result before rubbing more lamps."
+            storedError = LampRitualCopy.unconfirmed
+            storedFailure = .unconfirmed
         }
     }
 
