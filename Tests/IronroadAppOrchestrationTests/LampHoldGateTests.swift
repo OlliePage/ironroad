@@ -47,4 +47,22 @@ struct LampHoldGateTests {
         let submit8 = gate.shouldSubmit(at: 21)
         #expect(submit8)
     }
+
+    @Test("Confirming latches once and shares the latch with the timed hold")
+    func confirm() {
+        var gate = LampHoldGate()
+        let first = gate.confirm()
+        let second = gate.confirm()
+        #expect(first)
+        #expect(!second)
+        gate.begin(at: 0)
+        let timed = gate.shouldSubmit(at: 2)
+        #expect(!timed)
+        gate.reset()
+        gate.begin(at: 0)
+        let held = gate.shouldSubmit(at: 1)
+        let late = gate.confirm()
+        #expect(held)
+        #expect(!late)
+    }
 }

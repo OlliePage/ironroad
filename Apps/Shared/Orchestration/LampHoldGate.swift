@@ -33,6 +33,15 @@ public struct LampHoldGate: Sendable, Equatable {
         return true
     }
 
+    /// Submission without a timed hold: the accessible Rub after its
+    /// confirmation dialog, or the gesture system reporting a completed long
+    /// press. Latches like `shouldSubmit`, so whichever path comes first wins.
+    public mutating func confirm() -> Bool {
+        guard !hasSubmitted else { return false }
+        hasSubmitted = true
+        return true
+    }
+
     public mutating func reset() {
         startedAt = nil
         hasSubmitted = false
