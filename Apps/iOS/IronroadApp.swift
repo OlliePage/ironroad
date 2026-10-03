@@ -88,7 +88,9 @@ struct IronroadApp: App {
 
         _settings = StateObject(wrappedValue: settings)
         #if DEBUG
-        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-inventory-review") {
+        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-lamp-ritual-review") {
+            _viewModel = StateObject(wrappedValue: SkillGridViewModel.lampRitualReview())
+        } else if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-inventory-review") {
             let balance = Int64(ProcessInfo.processInfo.environment["IRONROAD_REVIEW_BALANCE"] ?? "8") ?? 8
             _viewModel = StateObject(wrappedValue: SkillGridViewModel.preview(kineticsBalance: balance))
         } else {

@@ -235,4 +235,21 @@ final class PhoneLampSpendBook: ObservableObject {
         }
         _ = try BagInventoryProjection.rows(response.bag)
     }
+
+    #if DEBUG
+    static func review(settings: ConnectionSettings) -> PhoneLampSpendBook {
+        settings.serverURLString = "https://lamp-review.invalid"
+        settings.readKey = "review-read"
+        settings.appWriteKey = "review-write"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lamp-review-\(UUID().uuidString)")
+        return PhoneLampSpendBook(settings: settings, storage: .init(directory: directory)) { _, _, _, request in
+            try await Task.sleep(for: .milliseconds(400))
+            let crosses = request.skill == .quads
+            return LampSpendResponse(requestID: request.requestID, itemID: request.itemID, skill: request.skill,
+                quantity: request.quantity, xpByLamp: Array(repeating: 412, count: request.quantity),
+                levelBefore: crosses ? 27 : 5, levelAfter: crosses ? 28 : 5,
+                bag: .init(stacks: [], worn: [], coins: 0), duplicate: false)
+        }
+    }
+    #endif
 }

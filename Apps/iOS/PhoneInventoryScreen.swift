@@ -169,11 +169,11 @@ struct PhoneInventoryScreen: View {
         .sheet(isPresented: $showsFinds) {
             PhoneEquipmentDiscoveryDestination(settings: settings)
         }
-        .sheet(item: $rubbingLamp) { selection in
+        .fullScreenCover(item: $rubbingLamp) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
-                PhoneLampSpendSheet(grade: grade,
-                                    held: bagItems.first { $0.itemID == grade.itemID }?.quantity ?? 0,
-                                    skills: skills, settings: settings, book: lampSpends, onSpent: onBagChanged)
+                PhoneLampRitualScreen(grade: grade,
+                                      held: bagItems.first { $0.itemID == grade.itemID }?.quantity ?? 0,
+                                      skills: skills, settings: settings, book: lampSpends, onSpent: onBagChanged)
             }
         }
         .sheet(isPresented: $showsOverflow) {

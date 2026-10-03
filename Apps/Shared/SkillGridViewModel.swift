@@ -83,6 +83,16 @@ final class SkillGridViewModel: ObservableObject {
         return model
     }
 
+    #if DEBUG
+    /// The lamp ritual review: preview levels marked as freshly read, so the
+    /// ritual's "levels are live" gate opens without a server.
+    static func lampRitualReview() -> SkillGridViewModel {
+        let model = preview(kineticsBalance: 8)
+        model.lastSuccessfulReadStartedAt = .distantFuture
+        return model
+    }
+    #endif
+
     /// Fetches without clearing the current grid. A cache or the level-1 seed
     /// remains visible beneath every error.
     func refresh() async {

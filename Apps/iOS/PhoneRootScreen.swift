@@ -146,7 +146,15 @@ struct PhoneRootScreen: View {
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
+        #if DEBUG
+        if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-lamp-ritual-review") {
+            _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook.review(settings: settings))
+        } else {
+            _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook(settings: settings))
+        }
+        #else
         _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook(settings: settings))
+        #endif
         let clueStore = PhoneClueScrollStore(settings: settings)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-review-art-slots") {
@@ -167,7 +175,10 @@ struct PhoneRootScreen: View {
             sharedEquipment = PhoneEquipmentViewModel.preview(
                 equipped: CommandLine.arguments.contains("--ironroad-review-equipped"))
             _bagStore = StateObject(wrappedValue: PhoneBagStore.preview(
-                items: CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : []))
+                items: CommandLine.arguments.contains("--ironroad-lamp-ritual-review")
+                    ? [ItemStack(itemID: LampGrade.lesser.itemID, quantity: 3),
+                       ItemStack(itemID: LampGrade.greater.itemID, quantity: 5)]
+                    : (CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : [])))
         } else {
             sharedEquipment = PhoneEquipmentViewModel(settings: settings)
             _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))

@@ -1,0 +1,177 @@
+import IronroadCore
+import SwiftUI
+
+struct PhoneLampRitualScreen: View {
+    let grade: LampGrade
+    let held: Int
+    @ObservedObject var skills: SkillGridViewModel
+    @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var book: PhoneLampSpendBook
+    let onSpent: @MainActor () async -> Void
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var phase: LampRitualPhase = .choosing
+    @State private var quantity = 1
+    @State private var showsMore = false
+    @State private var levelsNeededSince = Date()
+
+    private var totals: [Skill: Double] {
+        Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
+    }
+    private var levelsAreLive: Bool {
+        LampSpendPresentation.levelsAreLive(lastReadStartedAt: skills.lastSuccessfulReadStartedAt, neededSince: levelsNeededSince)
+    }
+    private var options: [LampSpendPresentation.SkillOption] {
+        guard levelsAreLive else { return [] }
+        return LampSpendPresentation.options(grade: grade, quantity: quantity, totalXPBySkill: totals)
+    }
+    private func bar(_ option: LampSpendPresentation.SkillOption) -> LampRitualBar {
+        LampRitualBar.preview(totalXP: totals[option.skill] ?? 0, outcome: option.preview)
+    }
+    private var selectedSkill: Skill? {
+        if case .selected(let skill) = phase { return skill }
+        return nil
+    }
+
+    var body: some View {
+        ZStack {
+            PhoneDestinationBackground()
+            content
+        }
+        .overlay(alignment: .topTrailing) {
+            Button("Done") { dismiss() }
+                .font(.headline).padding(.horizontal, 14).frame(minWidth: 44, minHeight: 44)
+                .background(Capsule().fill(Color(white: 0.17)))
+                .padding(.trailing, 16).padding(.top, 8)
+                .accessibilityIdentifier("phone.lamp.ritual.done")
+        }
+        .foregroundStyle(IronroadStyle.cream)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("phone.lamp.ritual")
+        .task {
+            book.reload()
+            phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
+                                                isStorageBlocked: book.isStorageBlocked)
+            levelsNeededSince = Date()
+            await skills.refresh()
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch phase {
+        case .choosing, .selected, .submitting:
+            chooser
+        case .revealing(let outcome), .result(let outcome):
+            Text(LampRitualCopy.gain(outcome.xp)).accessibilityIdentifier("phone.lamp.ritual.result") // Task 7 replaces this
+        case .failed(let failure):
+            Text(failure.message).padding() // Task 8 replaces this
+        }
+    }
+
+    private var chooser: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                Text(LampSpendPresentation.lampName(grade)).font(IronroadStyle.gameFont(size: 20))
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
+                ZStack {
+                    Circle().fill(RadialGradient(colors: [Color(red: 1, green: 0.91, blue: 0.63).opacity(0.45), .clear],
+                                                 center: .center, startRadius: 0, endRadius: 150))
+                        .frame(width: 300, height: 300)
+                    ItemArtwork(itemID: grade.itemID, fit: .slot)
+                        .frame(width: 260, height: 260)
+                        .rotationEffect(.degrees(selectedSkill == nil ? 0 : -6))
+                }
+                .frame(height: 260)
+                quantityChips
+                Text(LampRitualCopy.prompt).font(IronroadStyle.gameFont(size: 22))
+                Text(LampRitualCopy.promptDetail(quantity: quantity)).font(.footnote).foregroundStyle(IronroadStyle.muted)
+                grid
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, selectedSkill == nil ? 24 : 300)
+        }
+        .overlay(alignment: .bottom) {
+            if let skill = selectedSkill, let option = options.first(where: { $0.skill == skill }) {
+                PhoneLampRitualDrawer(option: option, bar: bar(option), grade: grade, quantity: quantity) {
+                    submit(skill)
+                }
+                .padding(12)
+                .transition(.move(edge: .bottom))
+            }
+        }
+    }
+
+    private var quantityChips: some View {
+        HStack(spacing: 8) {
+            ForEach(LampRitualQuantity.chips(held: held), id: \.self) { count in
+                chip("×\(count)", selected: quantity == count && !showsMore) { quantity = count; showsMore = false }
+                    .accessibilityIdentifier("phone.lamp.ritual.quantity.\(count)")
+            }
+            if LampRitualQuantity.offersMore(held: held), let range = LampSpendPresentation.quantityRange(held: held) {
+                if showsMore {
+                    Stepper(value: $quantity, in: 4...range.upperBound) { Text("×\(quantity)").monospacedDigit() }
+                        .frame(maxWidth: 170)
+                } else {
+                    chip(LampRitualCopy.more, selected: false) { quantity = 4; showsMore = true }
+                        .accessibilityIdentifier("phone.lamp.ritual.quantity.more")
+                }
+            }
+        }
+        .disabled(phase.isSubmitting)
+    }
+
+    private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(IronroadStyle.gameFont(size: 17)).padding(.horizontal, 14).frame(minHeight: 44)
+                .background(Capsule().fill(selected ? IronroadStyle.figure : Color(white: 0.1)))
+                .foregroundStyle(selected ? IronroadStyle.background : IronroadStyle.muted)
+                .overlay(Capsule().stroke(IronroadStyle.phoneBronze))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder private var grid: some View {
+        if levelsAreLive {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                ForEach(options) { option in
+                    PhoneLampRitualTile(option: option, bar: bar(option), isSelected: selectedSkill == option.skill,
+                                        isDimmed: selectedSkill != nil && selectedSkill != option.skill) {
+                        phase = LampRitualFlow.reduce(phase, .select(option.skill))
+                    }
+                }
+            }
+        } else if skills.isLoading || skills.errorMessage == nil {
+            ProgressView(LampSpendPresentation.levelsLoading).accessibilityIdentifier("phone.lamp.loading")
+        } else {
+            VStack {
+                Text(LampSpendPresentation.levelsUnavailable)
+                Button(LampSpendPresentation.retryLevels) { Task { await skills.refresh() } }.frame(minHeight: 44)
+            }
+        }
+    }
+
+    private func submit(_ skill: Skill) {
+        let next = LampRitualFlow.reduce(phase, .holdCompleted)
+        guard next != phase else { return }
+        phase = next
+        Task {
+            guard await book.spend(grade: grade, skill: skill, quantity: quantity) else {
+                phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
+                                                    isStorageBlocked: book.isStorageBlocked)
+                return
+            }
+            if let outcome = book.lastOutcome {
+                phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
+            } else {
+                phase = LampRitualFlow.reduce(phase, .failed(book.lastFailure ?? .unconfirmed))
+            }
+            levelsNeededSince = Date()
+            await onSpent()
+        }
+    }
+}
+
+private extension LampRitualPhase {
+    var isSubmitting: Bool { if case .submitting = self { return true }; return false }
+}

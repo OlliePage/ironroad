@@ -1,0 +1,44 @@
+import XCTest
+
+final class IronroadLampRitualTests: XCTestCase {
+    private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-lamp-ritual-review",
+                               "--ironroad-demo-inventory"]
+        app.launch()
+        return app
+    }
+
+    private func openRitual(_ app: XCUIApplication) {
+        let slot = app.descendants(matching: .any).matching(identifier: "phone.inventory.slot.2").firstMatch
+        XCTAssertTrue(slot.waitForExistence(timeout: 10))
+        slot.tap()
+        app.buttons["phone.inventory.menu.rub"].tap()
+        XCTAssertTrue(app.otherElements["phone.lamp.ritual"].waitForExistence(timeout: 5))
+    }
+
+    func testEarlyReleaseSpendsNothingAndAFullHoldShowsTheResult() {
+        let app = launch()
+        openRitual(app)
+        let tile = app.buttons["phone.lamp.ritual.skill.quads"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        tile.tap()
+        let hold = app.buttons["phone.lamp.ritual.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        hold.press(forDuration: 0.3)
+        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 2))
+        hold.press(forDuration: 1.4)
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+    }
+
+    func testMenuKeepsRubExamineCancel() {
+        let app = launch()
+        let slot = app.descendants(matching: .any).matching(identifier: "phone.inventory.slot.2").firstMatch
+        XCTAssertTrue(slot.waitForExistence(timeout: 10))
+        slot.tap()
+        XCTAssertTrue(app.buttons["phone.inventory.menu.rub"].exists)
+        XCTAssertTrue(app.buttons["phone.inventory.menu.examine"].exists)
+        XCTAssertTrue(app.buttons["phone.inventory.menu.cancel"].exists)
+        XCTAssertFalse(app.buttons["phone.inventory.menu.drop"].exists)
+    }
+}
