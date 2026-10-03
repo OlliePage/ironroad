@@ -1,0 +1,4 @@
+origin: capture
+date: 2026-10-03
+prompt: Not image generated. Review contact sheet assembled with Pillow from the generated concepts in this folder, each of which has its own sidecar.
+source: design/concepts/celebrations/2026-10-03/README.md
