@@ -3829,10 +3829,11 @@
         "wd-region-tiers",
         "wd-scene-motion",
         "qa-live-render-budget",
-        "qa-content-complete"
+        "qa-content-complete",
+        "fi-former-self"
       ],
       "evidence": [],
-      "updated": "2026-09-08"
+      "updated": "2026-10-03"
     },
     {
       "id": "go-friends",
@@ -5640,6 +5641,22 @@
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes."
+    },
+    {
+      "id": "fi-former-self",
+      "area": "fights",
+      "title": "Your former self: a boss built from your own record",
+      "status": "open",
+      "size": "M",
+      "summary": "Saved idea, approved in principle by Ollie on 3 October 2026. A boss on the road that is your own traveller as you were 90 days ago, built from your levels, gear and hit points on that date. Beating it is proof of progress drawn from your own record. It reads only the smoothed record of months, never a session, so it keeps the rest-day rule. Design still to do: what happens when you are weaker than 90 days ago (after a layoff), how often it appears, and its reward.",
+      "depends": [
+        "fi-e2e",
+        "fi-bosses"
+      ],
+      "evidence": [
+        "docs/product/2026-10-03-former-self-boss.md"
+      ],
+      "updated": "2026-10-03"
     },
     {
       "id": "pl-equipment-progression-release",
