@@ -3754,7 +3754,8 @@
         "it-loot-casket-art",
         "sh-lift-badges-removed",
         "nt-diary-push-on",
-        "nt-celebrations"
+        "nt-celebrations",
+        "sh-in-frame-standards-collections"
       ],
       "evidence": [],
       "updated": "2026-10-03"
@@ -8893,6 +8894,21 @@
       "depends": [
         "sh-iphone",
         "sh-connection"
+      ],
+      "evidence": [],
+      "updated": "2026-10-03"
+    },
+    {
+      "id": "sh-in-frame-standards-collections",
+      "area": "shell",
+      "title": "Strength standards and Collections in the game frame",
+      "status": "active",
+      "size": "M",
+      "summary": "Strength standards and the Collections tab drop out of the pixel shell into stock iOS. Concept versions in the game style, built in the app behind a development switch and compared with before captures.",
+      "session": "claude/in-frame-concepts — Concepts in the app: strength standards and Collections in the game frame, behind a development switch",
+      "depends": [
+        "pr-strength-standards",
+        "it-collection-log"
       ],
       "evidence": [],
       "updated": "2026-10-03"
