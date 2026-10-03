@@ -63,7 +63,7 @@ Each iPhone Skill Detail also reads `GET /skills/{skill}/ledger`. Its Active
 Boosts & Buffs panel renders only server-provided effects. It reports the
 equipped Ironbound Barbell's +5% effect on qualifying Chest/barbell exercise XP
 and otherwise reports base XP; no lamp, event or pet bonus is inferred
-on-device. Tapping the XP Ledger card opens newest-first entries.
+on-device. Tapping the XP History card opens newest-first entries.
 Post-migration earned XP is itemised by exercise occurrence with its
 contributing-set count. Tapping one of those exercises lazily reads the saved
 workout trace and shows every original set in source order: recorded weight,

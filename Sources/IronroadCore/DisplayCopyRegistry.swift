@@ -80,7 +80,7 @@ public enum DisplayCopyRegistry {
     /// clue-scroll template's condition text, a sample of every random-event
     /// template's condition text plus the visitors' names and arrival lines,
     /// the gather tables, the
-    /// fragment sets, every strength standard's title and requirement text,
+    /// fragment sets and their examine text, every strength standard's title and requirement text,
     /// every derived-award source's title, `IngestCopy`'s messages, the
     /// equipment catalogue's item names, lore and a sample of its
     /// active-effect detail text, and `skillRecords`
@@ -162,7 +162,7 @@ public enum DisplayCopyRegistry {
             GatherTables.all.values.map(\.name).sorted()
         }
         registerLocked(context: "fragmentSets") {
-            FragmentSets.all.map(\.name)
+            FragmentSets.all.flatMap { [$0.name, ItemExamine.text(for: $0.itemID)] }
         }
         registerLocked(context: "strengthStandards") {
             StrengthStandardsRegistry.standards.flatMap {

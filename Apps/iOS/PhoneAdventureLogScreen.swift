@@ -2084,6 +2084,12 @@ struct PhoneDropItemRow: View {
         ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue
     }
 
+    /// A fragment's name alone does not say what it is for, so its examine
+    /// line (which carries the five-to-unlock rule) sits under the name.
+    private var detail: String? {
+        ItemCatalog.item(stack.itemID)?.kind == .fragment ? ItemExamine.text(for: stack.itemID) : nil
+    }
+
     var body: some View {
         HStack(spacing: 11) {
             // Quantity is written beside the name, so the art's own stack
@@ -2091,11 +2097,20 @@ struct PhoneDropItemRow: View {
             PhoneBagItemArt(stack: ItemStack(itemID: stack.itemID, quantity: 1))
                 .frame(width: 42, height: 42)
 
-            Text(name.uppercased())
-                .font(IronroadStyle.gameFont(size: 19))
-                .foregroundStyle(IronroadStyle.figure)
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-                .multilineTextAlignment(.leading)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name.uppercased())
+                    .font(IronroadStyle.gameFont(size: 19))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
+                    .multilineTextAlignment(.leading)
+                if let detail {
+                    Text(detail)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(IronroadStyle.muted)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
 
             Spacer(minLength: 6)
 
@@ -2111,7 +2126,7 @@ struct PhoneDropItemRow: View {
             seed: PhoneLogSeed.value(for: stack.itemID.rawValue, base: 3_390)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(stack.quantity)")
+        .accessibilityLabel(detail.map { "\(name), \(stack.quantity). \($0)" } ?? "\(name), \(stack.quantity)")
     }
 }
 

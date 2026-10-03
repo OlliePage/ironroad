@@ -68,15 +68,54 @@ final class PhoneLevelUpSequence: ObservableObject {
         return ordered
     }
 
+    /// The art beside a retained notification row.
+    enum HistoryIcon: Equatable {
+        case token(WorkoutOutcomeIconToken)
+        /// Several subjects rose at once: the shared levels art (the Skills
+        /// tab's, which the Watch complication also uses for total level),
+        /// never whichever skill happens to come first in Stats order.
+        case levels
+
+        static let levelsAssetName = "NavSkills"
+    }
+
+    /// A retained notification row, line by line: the headline gain, then
+    /// the other raised skills, then Power on its own line. Power is a
+    /// derived level, not a skill, so it is never listed among them.
+    struct HistoryCopy: Equatable {
+        let title: String
+        let headline: String
+        let otherSkills: String?
+        let power: String?
+        let icon: HistoryIcon
+
+        var lines: [String] { [headline] + [otherSkills, power].compactMap { $0 } }
+        var body: String { lines.joined(separator: "\n") }
+    }
+
     /// Copy for a retained notification row: the same congratulations as the
     /// banners and pushes, naming every raised subject's recorded final level.
     /// It never counts levels; the stored aggregate title did, and Ollie
-    /// rejected that as noise.
-    static func historyCopy(for gains: [Gain]) -> (title: String, body: String)? {
-        guard let first = gains.first else { return nil }
-        if gains.count == 1 { return ("Congratulations!", first.newLevel) }
-        let levels = gains.map { "\($0.subject.displayName) \($0.after)" }.joined(separator: " · ")
-        return ("Congratulations!", "New levels: " + levels + ".")
+    /// rejected that as noise. The headline is the skill that rose furthest
+    /// (Stats order breaks a tie).
+    static func historyCopy(for gains: [Gain]) -> HistoryCopy? {
+        let skills = gains.filter { $0.subject.skill != nil }
+        let fitness = gains.first { $0.subject == .fitness }
+        var headline = skills.first
+        for gain in skills.dropFirst() {
+            if let current = headline, gain.after - gain.before > current.after - current.before {
+                headline = gain
+            }
+        }
+        guard let lead = headline ?? fitness else { return nil }
+        let others = skills.filter { $0.subject != lead.subject }
+        let otherSkills: String? = others.isEmpty
+            ? nil
+            : "Also raised: " + others.map { "\($0.subject.displayName) \($0.after)" }.joined(separator: " · ") + "."
+        let power: String? = lead.subject == .fitness ? nil : fitness?.newLevel
+        let icon: HistoryIcon = gains.count > 1 ? .levels : .token(lead.subject.iconToken)
+        return HistoryCopy(title: "Congratulations!", headline: lead.newLevel,
+                           otherSkills: otherSkills, power: power, icon: icon)
     }
 
     /// Called when this canonical content is mounted, before the render task
