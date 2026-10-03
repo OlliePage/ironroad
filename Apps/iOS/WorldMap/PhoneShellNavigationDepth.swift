@@ -54,19 +54,7 @@ private struct PhonePanelNavigation: ViewModifier {
     func body(content: Content) -> some View {
         if isOverlay && depth > PhoneShellNavigationDepth.root {
             VStack(spacing: 0) {
-                HStack {
-                    Button { dismiss() } label: {
-                        Label("Back", systemImage: "chevron.left")
-                            .font(IronroadStyle.gameFont(size: 18))
-                            .frame(minWidth: 64, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(IronroadStyle.figure)
-                    .accessibilityIdentifier("phone.panel.back")
-                    Spacer()
-                }
-                .padding(.horizontal, 12)
+                PhonePanelBackRow { dismiss() }
                 // A page that does not fill the height stays centred below
                 // Back, as it was inside the inset, rather than pulling Back
                 // down to the middle of the panel.
@@ -76,5 +64,129 @@ private struct PhonePanelNavigation: ViewModifier {
             .containerBackground(.clear, for: .navigation)
             .toolbar(.hidden, for: .navigationBar)
         } else { content }
+    }
+}
+
+/// The panel's one Back control, shared by pushed pages and `InFrameDetail`
+/// so every level inside the frame leaves the same way.
+struct PhonePanelBackRow: View {
+    let action: () -> Void
+
+    var body: some View {
+        HStack {
+            Button(action: action) {
+                Label("Back", systemImage: "chevron.left")
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .frame(minWidth: 64, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(IronroadStyle.figure)
+            .accessibilityIdentifier("phone.panel.back")
+            Spacer()
+        }
+        .padding(.horizontal, 12)
+    }
+}
+
+/// A detail opened from inside a panel stays inside it (audit 3 Oct 2026,
+/// R6): the shell keeps its own header above, the panel's Back row and the
+/// detail's title lead, and the page scrolls in the panel's own material
+/// rather than in a system sheet. It follows the clue scroll's precedent
+/// (`PhoneClueScrollParchment`): an overlay of the screen that opened it, so
+/// the screen beneath keeps its scroll position and state.
+///
+/// Present it with `.inFrameDetail(item:…)` or `.inFrameDetail(isPresented:…)`
+/// on the view whose area it should cover. A new `.sheet(` or
+/// `.fullScreenCover(` in player code fails `PresentationScanTests`.
+struct InFrameDetail<Content: View>: View {
+    let title: String
+    let identifier: String
+    let close: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            PhonePanelBackRow(action: close)
+            Text(title.uppercased())
+                .font(IronroadStyle.gameFont(size: 18))
+                .foregroundStyle(IronroadStyle.figure)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
+            ScrollView {
+                content()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 6)
+                    .padding(.bottom, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background { PhoneDestinationBackground() }
+        .preference(key: PhoneShellNavigationDepthPreferenceKey.self, value: PhoneShellNavigationDepth.firstPush)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape, close)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+extension View {
+    /// Covers this view with an `InFrameDetail` while `item` is set; Back
+    /// (or the escape gesture) clears it.
+    func inFrameDetail<Item, Detail: View>(
+        item: Binding<Item?>,
+        identifier: String,
+        title: @escaping (Item) -> String,
+        @ViewBuilder detail: @escaping (Item) -> Detail
+    ) -> some View {
+        modifier(InFrameDetailPresenter(item: item, identifier: identifier, title: title, detail: detail))
+    }
+
+    func inFrameDetail<Detail: View>(
+        isPresented: Binding<Bool>,
+        identifier: String,
+        title: String,
+        @ViewBuilder detail: @escaping () -> Detail
+    ) -> some View {
+        inFrameDetail(
+            item: Binding<Bool?>(
+                get: { isPresented.wrappedValue ? true : nil },
+                set: { isPresented.wrappedValue = $0 ?? false }
+            ),
+            identifier: identifier,
+            title: { _ in title },
+            detail: { _ in detail() }
+        )
+    }
+}
+
+/// The screen beneath stays mounted (its scroll position, loads and
+/// navigation survive) but is hidden, untouchable and silent to VoiceOver
+/// while the detail is up, so the panel's translucent material never shows
+/// two pages at once.
+private struct InFrameDetailPresenter<Item, Detail: View>: ViewModifier {
+    @Binding var item: Item?
+    let identifier: String
+    let title: (Item) -> String
+    let detail: (Item) -> Detail
+
+    func body(content: Content) -> some View {
+        let presented = item != nil
+        ZStack {
+            content
+                .opacity(presented ? 0 : 1)
+                .allowsHitTesting(!presented)
+                .accessibilityHidden(presented)
+            if let shown = item {
+                InFrameDetail(title: title(shown), identifier: identifier, close: { item = nil }) {
+                    detail(shown)
+                }
+            }
+        }
     }
 }

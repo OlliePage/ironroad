@@ -1,53 +1,47 @@
 import IronroadCore
 import SwiftUI
 
-struct PhonePetsScreen: View {
+/// The second section of Log > Collections (audit 3 Oct 2026, F45), below
+/// the item collection, inside the Log's own scrolling list and
+/// pull-to-refresh. A found pet opens in the panel (`InFrameDetail`)
+/// through `open`.
+struct PhonePetsSection: View {
     @ObservedObject var store: PhonePetStore
-    @State private var detail: PetCollection.Card?
+    let open: (PetCollection.Card) -> Void
 
     var body: some View {
-        Group {
+        VStack(spacing: 10) {
+            PhoneCollectionHeading(title: "Pets")
             if let collection = store.collection {
-                ScrollView {
-                    VStack(spacing: 10) {
-                        summary(collection)
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                            ForEach(collection.cards) { card in
-                                Button { if card.owned { detail = card } } label: { PhonePetCard(card: card) }
-                                    .buttonStyle(.plain)
-                                    .disabled(!card.owned)
-                                    .accessibilityElement(children: .ignore)
-                                    .accessibilityLabel(card.accessibilityLabel(foundOn: card.acquiredAt.map(PhonePetDate.text)))
-                                    .accessibilityHint(card.owned ? "Opens this pet" : "")
-                                    .accessibilityIdentifier("phone.pets.\(card.skill.rawValue)")
-                            }
-                        }
-                        .accessibilityIdentifier("phone.pets.grid")
-                        if let message = store.errorMessage {
-                            Text(message).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
-                        }
-                        // Pets are meant to be their own creatures (spec
-                        // §Screens); until each is drawn, say so on screen.
-                        Text("Placeholder art: each pet shows its skill's icon until it is drawn.")
-                            .font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
-                            .multilineTextAlignment(.center)
-                            .accessibilityIdentifier("phone.pets.placeholder-note")
+                summary(collection)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    ForEach(collection.cards) { card in
+                        Button { if card.owned { open(card) } } label: { PhonePetCard(card: card) }
+                            .buttonStyle(.plain)
+                            .disabled(!card.owned)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(card.accessibilityLabel(foundOn: card.acquiredAt.map(PhonePetDate.text)))
+                            .accessibilityHint(card.owned ? "Opens this pet" : "")
+                            .accessibilityIdentifier("phone.pets.\(card.skill.rawValue)")
                     }
-                    .padding(.bottom, 12)
                 }
-                .scrollIndicators(.hidden)
-                .refreshable { await store.refresh() }
+                .accessibilityIdentifier("phone.pets.grid")
+                if let message = store.errorMessage {
+                    PhoneCollectionNote(text: message)
+                }
+                // Pets are meant to be their own creatures (spec
+                // §Screens); until each is drawn, say so on screen.
+                Text("Placeholder art: each pet shows its skill's icon until it is drawn.")
+                    .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.muted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("phone.pets.placeholder-note")
             } else {
                 emptyState
             }
         }
-        .task { await store.refresh() }
-        .sheet(item: $detail) { card in
-            PhonePetDetail(card: card, isActive: store.collection?.active == card.skill,
-                           makeActive: { store.makeActive(card.skill) }, stopShowing: { store.makeActive(nil) })
-                .presentationDetents([.medium])
-        }
-        .accessibilityIdentifier("phone.pets.screen")
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("phone.pets.section")
     }
 
     private func summary(_ collection: PetCollection) -> some View {
@@ -58,30 +52,25 @@ struct PhonePetsScreen: View {
                 .accessibilityHidden(true)
             Text(collection.active.map { "Showing \($0.displayName) pet on the Skills screen" }
                  ?? "Tap a pet you have found to show it on the Skills screen.")
-                .font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
+                .font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.cream)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("phone.pets.summary")
     }
 
     @ViewBuilder private var emptyState: some View {
-        VStack(spacing: 10) {
-            if !store.isConfigured {
-                Text("Connect to your server to see your pets.")
-            } else if store.isLoading {
-                ProgressView().tint(IronroadStyle.cream)
-                Text("Reading your pets…")
-            } else {
-                Text(store.errorMessage ?? "Your pets couldn't be loaded. Check the connection and try again.")
-                Button("Try again") { Task { await store.refresh() } }
-                    .font(.headline).frame(minHeight: 44)
-            }
+        if !store.isConfigured {
+            PhoneCollectionNote(text: "Connect to your server to see your pets.")
+        } else if store.isLoading {
+            PhoneCollectionNote(text: "Reading your pets…")
+        } else {
+            PhoneCollectionNote(
+                text: store.errorMessage ?? "Your pets couldn't be loaded. Check the connection and try again.",
+                actionTitle: "Try again"
+            ) { Task { await store.refresh() } }
         }
-        .font(.system(size: 13)).foregroundStyle(IronroadStyle.cream)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityIdentifier("phone.pets.empty")
     }
 }
 
@@ -143,33 +132,40 @@ struct PhonePetCard: View {
     }
 }
 
-private struct PhonePetDetail: View {
+/// A found pet, opened inside the panel; `InFrameDetail` carries its name
+/// as the title and the panel's Back control. Choosing to show or stop
+/// showing it returns to the collection.
+struct PhonePetDetail: View {
     let card: PetCollection.Card
     let isActive: Bool
     let makeActive: () -> Void
     let stopShowing: () -> Void
-    @Environment(\.dismiss) private var dismiss
+    let close: () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
             PhonePetArt(skill: card.skill, owned: true).frame(width: 110, height: 110)
-            Text(card.name).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.figure)
             if let date = card.acquiredAt {
-                Text("Found \(PhonePetDate.text(date))").font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
+                Text("Found \(PhonePetDate.text(date))")
+                    .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.cream)
             }
-            Button(isActive ? "Stop showing on the Skills screen" : "Show on the Skills screen") {
+            Button {
                 if isActive { stopShowing() } else { makeActive() }
-                dismiss()
+                close()
+            } label: {
+                Text(isActive ? "Stop showing on the Skills screen" : "Show on the Skills screen")
+                    .font(IronroadStyle.gameFont(size: 16))
+                    .foregroundStyle(IronroadStyle.darkLabel)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(IronroadStyle.levelUp, in: RoundedRectangle(cornerRadius: 8))
+                    .contentShape(Rectangle())
             }
-            .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-            .foregroundStyle(IronroadStyle.darkLabel)
-            .background(IronroadStyle.levelUp, in: RoundedRectangle(cornerRadius: 8))
+            .buttonStyle(.plain)
             .accessibilityIdentifier("phone.pets.detail.toggle")
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(IronroadStyle.background)
-        .preferredColorScheme(.dark)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
     }
 }
 

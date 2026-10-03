@@ -123,3 +123,40 @@ public enum LogLiftsPresentation {
         value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_GB"))
     }
 }
+
+// MARK: - Collections
+
+/// What the Log's Collections tab shows (audit 3 Oct 2026, F45). It opens
+/// straight onto the item collection with Pets as a second section, never a
+/// menu of links. Each part stands on its own: a missing store costs only
+/// its own section, which becomes a plain message, so the tab is never an
+/// empty panel. The tab is offered while either part can be shown.
+public enum LogCollectionsPresentation {
+    public enum Part: Hashable, Sendable {
+        case items
+        case pets
+    }
+
+    public enum Section: Hashable, Sendable {
+        case items
+        case pets
+        case unavailable(Part)
+    }
+
+    public static func showsTab(hasItemLog: Bool, hasPets: Bool) -> Bool {
+        hasItemLog || hasPets
+    }
+
+    /// Always one section per part, item collection first.
+    public static func sections(hasItemLog: Bool, hasPets: Bool) -> [Section] {
+        [hasItemLog ? .items : .unavailable(.items),
+         hasPets ? .pets : .unavailable(.pets)]
+    }
+
+    public static func unavailableMessage(_ part: Part) -> String {
+        switch part {
+        case .items: "Your item collection can't be shown here yet."
+        case .pets: "Your pets can't be shown here yet."
+        }
+    }
+}
