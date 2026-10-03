@@ -199,6 +199,7 @@ struct PhoneRandomEventEncounter: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.celebrationFeedback) private var feedback
     @State private var moved = false
     @State private var animatedStage: RandomEventPresentationStage?
     @AccessibilityFocusState private var headingFocused: Bool
@@ -275,6 +276,7 @@ struct PhoneRandomEventEncounter: View {
         .task(id: "\(stage.rawValue):\(scenePhase)") {
             guard scenePhase == .active, animatedStage != stage else { return }
             animatedStage = stage
+            celebrateRewardStage()
             if reduceMotion {
                 moved = true
             } else {
@@ -289,6 +291,23 @@ struct PhoneRandomEventEncounter: View {
             // Finish decorative motion in place. No timers or state advances
             // survive backgrounding and returning never replays the entrance.
             if phase != .active { moved = true }
+        }
+    }
+
+    /// Once per stage per encounter (`animatedStage` guards the caller), and
+    /// only for a verified notice: an unverified one shows the board, not
+    /// the reward.
+    private func celebrateRewardStage() {
+        guard notice.verified else { return }
+        switch stage {
+        case .opening:
+            feedback.celebrate(.medium)
+        case .lamp:
+            if let grade = LampGrade(itemID: notice.lampGrade.itemID) {
+                feedback.celebrate(CelebrationSize.forLamp(grade))
+            }
+        default:
+            break
         }
     }
 
