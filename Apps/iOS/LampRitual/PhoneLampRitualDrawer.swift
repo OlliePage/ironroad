@@ -7,11 +7,12 @@ struct PhoneLampHoldButton: View {
     let skillName: String
     let quantity: Int
     let onSubmit: () -> Void
+    let onProgress: (Double) -> Void
     @State private var gate = LampHoldGate()
     @State private var pressing = false
     @State private var haptics: Task<Void, Never>?
     @State private var confirmsAccessibly = false
-    private let player = DiaryCelebrationHapticPlayer()
+    @State private var player = DiaryCelebrationHapticPlayer()
 
     var body: some View {
         TimelineView(.animation(paused: !pressing)) { context in
@@ -30,7 +31,9 @@ struct PhoneLampHoldButton: View {
             .frame(height: 56)
             .clipShape(Capsule())
             .onChange(of: context.date) { _, _ in
-                if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) { finish() }
+                let now = ProcessInfo.processInfo.systemUptime
+                onProgress(gate.progress(at: now))
+                if gate.shouldSubmit(at: now) { finish() }
             }
         }
         .contentShape(Capsule())
@@ -51,21 +54,22 @@ struct PhoneLampHoldButton: View {
             } else {
                 haptics?.cancel()
                 gate.cancel()
+                onProgress(0)
             }
         })
         .accessibilityElement()
         .accessibilityLabel(LampRitualCopy.holdToRub)
-        .accessibilityHint("Rubs \(quantity == 1 ? "one lamp" : "\(quantity) lamps") on \(skillName)")
+        .accessibilityHint(LampRitualCopy.holdHint(quantity: quantity, skillName: skillName))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { confirmsAccessibly = true }
         .accessibilityAction(named: LampRitualCopy.accessibleRub) { confirmsAccessibly = true }
-        .confirmationDialog("\(LampRitualCopy.accessibleRub) \(quantity == 1 ? "one lamp" : "\(quantity) lamps") on \(skillName)?",
+        .confirmationDialog(LampRitualCopy.accessibleConfirmTitle(quantity: quantity, skillName: skillName),
                             isPresented: $confirmsAccessibly, titleVisibility: .visible) {
             Button(LampRitualCopy.accessibleRub) { if gate.confirm() { finish() } }
             Button("Cancel", role: .cancel) {}
         }
         .accessibilityIdentifier("phone.lamp.ritual.hold")
-        .onDisappear { haptics?.cancel(); gate.cancel(); player.shutdown() }
+        .onDisappear { haptics?.cancel(); gate.cancel(); onProgress(0); player.shutdown() }
     }
 
     private func finish() {
@@ -81,6 +85,7 @@ struct PhoneLampRitualDrawer: View {
     let grade: LampGrade
     let quantity: Int
     let onSubmit: () -> Void
+    let onProgress: (Double) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -93,13 +98,14 @@ struct PhoneLampRitualDrawer: View {
             }
             PhoneLampRitualBarView(bar: bar, height: 12)
             HStack {
-                Text("Level \(option.level ?? 0)")
+                Text(LampRitualCopy.levelCaption(option.level ?? 0))
                 Spacer()
-                Text("Level \((option.level ?? 0) + 1)\(bar.crossesLevel ? " ✦" : "")")
+                Text(LampRitualCopy.levelCaption((option.level ?? 0) + 1) + (bar.crossesLevel ? " ✦" : ""))
                     .foregroundStyle(bar.crossesLevel ? IronroadStyle.figure : IronroadStyle.muted)
             }
             .font(.caption).foregroundStyle(IronroadStyle.muted)
-            PhoneLampHoldButton(skillName: option.skill.displayName, quantity: quantity, onSubmit: onSubmit)
+            PhoneLampHoldButton(skillName: option.skill.displayName, quantity: quantity, onSubmit: onSubmit,
+                                onProgress: onProgress)
                 .id("\(option.skill.rawValue)-\(quantity)")
         }
         .padding(16)

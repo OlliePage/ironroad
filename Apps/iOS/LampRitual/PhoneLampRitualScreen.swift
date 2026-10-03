@@ -14,6 +14,7 @@ struct PhoneLampRitualScreen: View {
     @State private var quantity = 1
     @State private var showsMore = false
     @State private var levelsNeededSince = Date()
+    @State private var holdProgress = 0.0
 
     private var totals: [Skill: Double] {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
@@ -35,7 +36,7 @@ struct PhoneLampRitualScreen: View {
 
     var body: some View {
         ZStack {
-            PhoneDestinationBackground()
+            IronroadStyle.background.ignoresSafeArea()
             content
         }
         .overlay(alignment: .topTrailing) {
@@ -48,6 +49,12 @@ struct PhoneLampRitualScreen: View {
         .foregroundStyle(IronroadStyle.cream)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.lamp.ritual")
+        .onChange(of: held) { _, value in
+            quantity = min(quantity, max(1, value))
+            if value <= 3 { showsMore = false }
+        }
+        .onChange(of: phase) { _, _ in holdProgress = 0 }
+        .onChange(of: quantity) { _, _ in holdProgress = 0 }
         .task {
             book.reload()
             phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
@@ -74,12 +81,14 @@ struct PhoneLampRitualScreen: View {
                 Text(LampSpendPresentation.lampName(grade)).font(IronroadStyle.gameFont(size: 20))
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
                 ZStack {
-                    Circle().fill(RadialGradient(colors: [Color(red: 1, green: 0.91, blue: 0.63).opacity(0.45), .clear],
+                    Circle().fill(RadialGradient(colors: [Color(red: 1, green: 0.91, blue: 0.63).opacity(0.3 + 0.5 * holdProgress), .clear],
                                                  center: .center, startRadius: 0, endRadius: 150))
                         .frame(width: 300, height: 300)
                     ItemArtwork(itemID: grade.itemID, fit: .slot)
                         .frame(width: 260, height: 260)
-                        .rotationEffect(.degrees(selectedSkill == nil ? 0 : -6))
+                        .brightness(0.15 * holdProgress)
+                        .shadow(color: IronroadStyle.figure.opacity(0.6 * holdProgress), radius: 18)
+                        .rotationEffect(.degrees(reduceMotion ? 0 : -6 * holdProgress))
                 }
                 .frame(height: 260)
                 quantityChips
@@ -92,11 +101,11 @@ struct PhoneLampRitualScreen: View {
         }
         .overlay(alignment: .bottom) {
             if let skill = selectedSkill, let option = options.first(where: { $0.skill == skill }) {
-                PhoneLampRitualDrawer(option: option, bar: bar(option), grade: grade, quantity: quantity) {
+                PhoneLampRitualDrawer(option: option, bar: bar(option), grade: grade, quantity: quantity, onSubmit: {
                     submit(skill)
-                }
+                }, onProgress: { holdProgress = $0 })
                 .padding(12)
-                .transition(.move(edge: .bottom))
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom))
             }
         }
     }

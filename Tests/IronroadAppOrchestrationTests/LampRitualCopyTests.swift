@@ -59,6 +59,15 @@ struct LampRitualCopyTests {
         #expect(ordered.dropFirst(2).map(\.skill) == Skill.allCases.filter { $0 != .chest && $0 != .quads })
     }
 
+    @Test("The hold hint, confirmation title and level caption keep their wording")
+    func holdCopy() {
+        #expect(LampRitualCopy.holdHint(quantity: 1, skillName: "Quads") == "Rubs one lamp on Quads")
+        #expect(LampRitualCopy.holdHint(quantity: 3, skillName: "Quads") == "Rubs 3 lamps on Quads")
+        #expect(LampRitualCopy.accessibleConfirmTitle(quantity: 1, skillName: "Core") == "Rub one lamp on Core?")
+        #expect(LampRitualCopy.accessibleConfirmTitle(quantity: 2, skillName: "Core") == "Rub 2 lamps on Core?")
+        #expect(LampRitualCopy.levelCaption(61) == "Level 61")
+    }
+
     @Test("Every fixed line passes the display copy policy")
     func policy() {
         for text in LampRitualCopy.staticCopy {

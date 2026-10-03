@@ -22,7 +22,19 @@ public enum LampRitualCopy {
     public static let watchPhoneAwayDetail = "Your lamp is safe and hasn't been rubbed."
     public static let staticCopy = [prompt, holdToRub, rubbing, levelUpBadge, more, backToInventory, checkResult,
                                     tryAgain, pending, notSent, unconfirmed, recoveryBlocked, checkNeedsWriteKey, earlierRubConfirmed,
-                                    accessibleRub, watchPhoneAway, watchPhoneAwayDetail]
+                                    accessibleRub, watchPhoneAway, watchPhoneAwayDetail,
+                                    holdHint(quantity: 1, skillName: "Quads"), holdHint(quantity: 3, skillName: "Quads"),
+                                    accessibleConfirmTitle(quantity: 2, skillName: "Quads"), levelCaption(7)]
+
+    public static func holdHint(quantity: Int, skillName: String) -> String {
+        "Rubs \(quantity == 1 ? "one lamp" : "\(quantity) lamps") on \(skillName)"
+    }
+
+    public static func accessibleConfirmTitle(quantity: Int, skillName: String) -> String {
+        "\(accessibleRub) \(quantity == 1 ? "one lamp" : "\(quantity) lamps") on \(skillName)?"
+    }
+
+    public static func levelCaption(_ level: Int) -> String { "Level \(level)" }
 
     public static func promptDetail(quantity: Int) -> String {
         quantity == 1 ? "Gold shows how far one lamp carries each skill"
