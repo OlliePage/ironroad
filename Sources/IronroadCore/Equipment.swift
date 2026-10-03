@@ -2,6 +2,11 @@ import Foundation
 
 public enum EquipmentItemID: String, Codable, CaseIterable, Sendable {
     case ironboundBarbell = "ironbound_barbell"
+
+    /// The same item as an `ItemCatalog` id: the raw strings coincide by
+    /// design (`ItemCatalogTests.barbellBridge`), so art and the generic
+    /// catalogue are looked up through this, never through a second table.
+    public var itemID: ItemID { ItemID(rawValue: rawValue) }
 }
 
 public enum EquipmentSlot: String, Codable, CaseIterable, Sendable {

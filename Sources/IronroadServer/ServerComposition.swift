@@ -155,6 +155,23 @@ public enum ServerCompositionError: Error, Equatable {
     case activityScoringVersionAheadOfFlag
 }
 
+extension ServerSettings {
+    /// The boot gate `ServerComposition.build` applies (review finding 15):
+    /// refuses settings whose `activityScoringEnabled` is false while
+    /// `scoringVersion` carries activity rules. A named function rather than
+    /// an inline guard so each entrypoint's settings can be checked by a
+    /// test against the very rule boot applies, without composing a server
+    /// (`QAServerConfigurationTests.activityScoringGate`: the QA server once
+    /// dropped this flag and could not start on master).
+    public func validateActivityScoringGate(
+        scoringVersion: ScoringVersion = .current
+    ) throws {
+        guard scoringVersion.activity == nil || activityScoringEnabled else {
+            throw ServerCompositionError.activityScoringVersionAheadOfFlag
+        }
+    }
+}
+
 /// Not `Sendable`: it holds `router`, a class, and is meant to be consumed
 /// once on the entrypoint's own task.
 public struct ServerComposition {
@@ -219,9 +236,7 @@ public struct ServerComposition {
         // pins it against the authored map.
         try Journey.Constants.default.validate()
         // See `ServerCompositionError`'s own doc comment (review finding 15).
-        guard ScoringVersion.current.activity == nil || settings.activityScoringEnabled else {
-            throw ServerCompositionError.activityScoringVersionAheadOfFlag
-        }
+        try settings.validateActivityScoringGate()
 
         let runner = DetachedBackgroundRunner()
 

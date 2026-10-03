@@ -81,8 +81,8 @@ struct PhoneOutcomeInboxTests {
             inbox.connectionDidChange(identity)
             await inbox.refresh()
             #expect(inbox.canonicalWorkout(for: workoutID, connection: identity) == outcome)
-            // Reconfiguration re-arms launch presentation for the current
-            // receipt. Close that legitimate presentation before the probe.
+            // Reconfiguration re-arms launch evaluation, which now only
+            // waits; clear any presentation anyway before the probe.
             inbox.presentedDetail = nil
             inbox.open(selected, identity: captured)
             #expect(inbox.presentedDetail == nil, "Equal payload bytes cannot revive a retired action.")
@@ -381,7 +381,7 @@ struct PhoneOutcomeInboxTests {
         }
     }
 
-    @Test("A read-scope reset re-arms launch evaluation on ordinary refresh")
+    @Test("A read-scope reset re-arms launch evaluation on ordinary refresh, as a waiting banner")
     func scopeResetRearmsLaunchWithoutRootFlag() async throws {
         let outcome = try phoneOutcomeFixture()
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
@@ -392,7 +392,46 @@ struct PhoneOutcomeInboxTests {
         identity = .init(readScope: "after", configurationVersion: 1)
         inbox.connectionDidChange(identity)
         await inbox.refresh()
-        #expect(inbox.presentedDetail == .canonical(outcome))
+        // Re-armed, but a saved connection never presents by itself: the
+        // sole result waits behind the banner.
+        #expect(inbox.launchRule == .waiting(count: 1))
+        #expect(inbox.presentedDetail == nil)
+        #expect(inbox.banner == nil)
+        #expect(inbox.items.compactMap(\.workoutOutcome) == [outcome])
+    }
+
+    @Test("Saving a connection to a world with twenty unseen results never opens the inbox")
+    func connectionChangeWithBacklogShowsWaitingBanner() async throws {
+        let entries = try (1...20).map {
+            try phoneOutcomeFixture(id: phoneEventID($0),
+                finalizedAt: Date(timeIntervalSince1970: 100 + Double($0)))
+        }
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        var identity = PhoneOutcomeConnectionIdentity(readScope: "unconnected", configurationVersion: 0)
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity })
+        await inbox.refresh(evaluateLaunchRule: true)
+        #expect(inbox.launchRule == .none)
+
+        await api.setUnseen(try phoneOutcomeList(entries, unseenCount: 20))
+        identity = .init(readScope: "joined-world", configurationVersion: 1)
+        inbox.connectionDidChange(identity)
+        await inbox.refresh()
+        #expect(inbox.launchRule == .waiting(count: 20))
+        #expect(!inbox.isShowingInbox, "a connection change must not open the inbox (audit F12)")
+        #expect(inbox.presentedDetail == nil)
+        #expect(inbox.banner == nil)
+
+        // The backlog stays quiet on later refreshes too: no banner per card.
+        await inbox.refresh()
+        #expect(!inbox.isShowingInbox)
+        #expect(inbox.banner == nil)
+        #expect(inbox.launchRule == .waiting(count: 20))
+
+        // A later cold launch keeps its own rule.
+        let relaunched = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity })
+        await relaunched.refresh(evaluateLaunchRule: true)
+        #expect(relaunched.launchRule == .openInbox(count: 20))
+        #expect(relaunched.isShowingInbox)
     }
 
     @Test("Push and poll share a canonical identity in either completion order")
@@ -900,6 +939,17 @@ struct PhoneOutcomeInboxTests {
         #expect(PhoneOutcomeInbox.launchRule(for: 3) == .waiting(count: 3))
         #expect(PhoneOutcomeInbox.launchRule(for: 4) == .openInbox(count: 4))
         #expect(PhoneOutcomeInbox.launchRule(for: 101) == .openInbox(count: 101))
+    }
+
+    @Test("A connection change only ever waits, whatever the count")
+    func connectionChangeRules() {
+        #expect(PhoneOutcomeInbox.launchRule(for: 0, after: .connectionChange) == .none)
+        for count in [1, 2, 3, 4, 20, 101] {
+            #expect(PhoneOutcomeInbox.launchRule(for: count, after: .connectionChange)
+                == .waiting(count: count))
+            #expect(PhoneOutcomeInbox.launchRule(for: count, after: .launch)
+                == PhoneOutcomeInbox.launchRule(for: count))
+        }
     }
 
     @Test("Server order remains oldest-first and a sole outcome opens")

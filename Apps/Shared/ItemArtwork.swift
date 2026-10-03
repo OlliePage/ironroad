@@ -32,24 +32,26 @@ enum EquipmentArtAsset: String, CaseIterable, Identifiable {
     }
 }
 
+/// The phone's and Watch's one item-art lookup. The item-to-picture table is
+/// `ItemArt` in IronroadCore, where `CatalogueArtTests` checks every name
+/// against the imagesets on disk; this adds only the DEBUG art proof's review
+/// candidates (`EquipmentArtAsset`) and the per-device "is it in this app's
+/// catalogue" check (the lamps' and Roadwarden boots' renders are iOS-only).
 enum ItemArtworkAsset {
     static func name(for itemID: ItemID, imageExists: (String) -> Bool) -> String? {
-        let name: String?
-        switch itemID.rawValue {
-        case "ironbound_barbell": name = "EquipmentIronboundBarbell"
-        case "roadwarden_boots": name = "RoadwardenBoots"
-        case "road_amulet": name = EquipmentArtAsset.roadAmulet.assetName
-        case "lamp_lesser": name = "RoadwardenLampLesser"
-        case "lamp_standard": name = "RoadwardenLampStandard"
-        case "lamp_greater": name = "RoadwardenLampGreater"
-        case "lamp_radiant": name = "RoadwardenLampRadiant"
-        default:
-            name = ItemCatalog.item(itemID)?.assetName
-                ?? EquipmentArtAsset(rawValue: itemID.rawValue)?.assetName
-        }
-        guard let name, imageExists(name) else { return nil }
+        guard let name = ItemArt.assetName(for: itemID)
+                ?? EquipmentArtAsset(rawValue: itemID.rawValue)?.assetName,
+              imageExists(name)
+        else { return nil }
         return name
     }
+}
+
+extension EquipmentItemDefinition {
+    /// The same table's name for an owned equipment item, for the Watch's
+    /// views that take an asset name rather than an item id. Empty when the
+    /// item has no picture yet, never a name derived from its id.
+    var artworkAssetName: String { ItemArt.assetName(for: id.itemID) ?? "" }
 }
 
 /// The same contained artwork serves real bag rows, item details and art proofs.
@@ -64,13 +66,15 @@ struct ItemArtwork: View {
 
     let itemID: ItemID
     var fit: Fit = .contained
+    /// Slot fit only: pixel-art grids pass `.none`, as `ItemSlotArtwork` takes.
+    var interpolation: Image.Interpolation = .high
 
     var body: some View {
         Group {
             if let name = ItemArtworkAsset.name(for: itemID, imageExists: { UIImage(named: $0) != nil }) {
                 switch fit {
                 case .contained: Image(name).resizable().renderingMode(.original).scaledToFit()
-                case .slot: ItemSlotArtwork(assetName: name)
+                case .slot: ItemSlotArtwork(assetName: name, interpolation: interpolation)
                 }
             } else {
                 Image(systemName: "shippingbox.fill").resizable().scaledToFit()

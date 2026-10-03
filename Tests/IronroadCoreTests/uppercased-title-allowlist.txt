@@ -1,0 +1,13 @@
+# UppercasedTitleScanTests: uppercased gameFont Text with no line limit, outside the
+# screens the 3 October 2026 app audit checked (PC3). This list may only shrink:
+# fix a site (add a lineLimit, or keep a name in its own case) and strike it off.
+# Format: <path from repo root>: <first line of the Text, trimmed>, once per site.
+Apps/iOS/Fight/FightEncounterCard.swift: Text(species.name.uppercased())
+Apps/iOS/Fight/FightEncounterCard.swift: Text("\(species.kind.uppercased()) • TIER \(species.tier)")
+Apps/iOS/Fight/FightEnemyPlate.swift: Text(session.species.name.uppercased())
+Apps/iOS/Fight/FightIntentPanel.swift: Text(kind.uppercased())
+Apps/iOS/PhoneItemLogScreen.swift: Text(group.name.uppercased())
+Apps/iOS/PhoneRootScreen.swift: Text(title.uppercased())
+Apps/iOS/PhoneRootScreen.swift: Text(destination.title.uppercased())
+Apps/iOS/SettingsScreen.swift: Text(title.uppercased()).font(IronroadStyle.gameFont(size: 21))
+Apps/watchOS/WatchSkillGridScreen.swift: Text(errorMessage.uppercased())

@@ -94,6 +94,7 @@ struct PhoneEnergyCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .phoneLinkIndicatorHidden()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
         .accessibilityHint("Opens Energy history and explanation")

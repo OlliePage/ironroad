@@ -7,7 +7,7 @@ enum WatchComplicationMetric: String, CaseIterable, Codable, Sendable {
     var kind: String { "uk.co.ollie.ironroad.complication.\(rawValue)" }
     var title: String {
         switch self {
-        case .fitness: "Power"
+        case .fitness: HomeHeadline.leadMetric.shortTitle
         case .energy: "Energy"
         case .kinetics: "Kinetics"
         }
@@ -63,13 +63,19 @@ struct WatchComplicationReading: Codable, Equatable, Sendable {
         date.timeIntervalSince(updatedAt) >= metric.staleInterval
     }
 
+    /// The headline complication shows what both Home screens lead with
+    /// (`HomeHeadline`), from the app's publish and the widget's own read alike.
+    static func headline(_ headline: HomeHeadline, at date: Date) -> Self {
+        let lead = headline.lead.value
+        return .init(value: Int64(lead), progress: Double(lead) / Double(LevelCurve.maximumLevel), updatedAt: date)
+    }
+
     static func stats(_ payload: SkillsPayload, at date: Date) throws -> [WatchComplicationMetric: Self] {
         try ReadPayloadValidation.skills(payload)
         let levels = Dictionary(uniqueKeysWithValues:
             HeadlineNumbers.displayStates(from: payload).map { ($0.skill, $0.level) })
-        let fitness = HeadlineNumbers.powerLevel(levelsBySkill: levels)
         var readings: [WatchComplicationMetric: Self] = [
-            .fitness: .init(value: Int64(fitness), progress: Double(fitness) / 99, updatedAt: date)
+            .fitness: Self.headline(HomeHeadline(levelsBySkill: levels), at: date)
         ]
         if let wallet = payload.kinetics {
             readings[.kinetics] = .init(value: wallet.balance, progress: wallet.progress, updatedAt: date)

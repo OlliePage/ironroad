@@ -152,3 +152,29 @@ public enum SkillLiftsPresentation {
         return formatter
     }()
 }
+
+/// The game's one XP formatter, on the iPhone and the Watch alike (app audit
+/// R2): whole XP, British thousands grouping whatever the device's region,
+/// rounding half to even, never negative. XP is stored to fractions of a
+/// point, but the player only ever sees whole XP, so a total, a ledger row
+/// and a receipt tile always agree. A signed figure (a decay loss, a change)
+/// formats its magnitude here and adds its own sign.
+///
+/// It lives in this SwiftPM-tested target so `XPFormatTests` pins it under
+/// `swift test`; `XPFormatScanTests` fails on a second XP formatter in `Apps/`.
+public enum XPFormat {
+    /// "16,435" for 16,434.61; "0" for a negative amount; "—" when there is no
+    /// finite figure to show.
+    public static func text(_ value: Double) -> String {
+        guard value.isFinite else { return "—" }
+        let whole = max(0, value).rounded(.toNearestOrEven)
+        // Far beyond any reachable XP total; only keeps `Int(_:)` from trapping.
+        return text(Int(min(whole, 1e15)))
+    }
+
+    public static func text(_ value: Int) -> String {
+        max(0, value).formatted(.number.locale(locale))
+    }
+
+    private static let locale = Locale(identifier: "en_GB")
+}

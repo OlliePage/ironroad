@@ -27,7 +27,7 @@ struct KineticsWalletView: View {
                 Text("\(wallet.balance.formatted()) Kinetics")
                     .font(IronroadStyle.gameFont(size: walletFontSize)).foregroundStyle(IronroadStyle.figure)
                 ProgressView(value: wallet.progress).tint(IronroadStyle.figure)
-                Text("\(wallet.progressXP.formatted(.number.precision(.fractionLength(0)))) / 4,000 XP")
+                Text("\(XPFormat.text(wallet.progressXP)) / 4,000 XP")
                     .font(.system(size: 11)).foregroundStyle(IronroadStyle.cream)
             }
         }
@@ -36,7 +36,7 @@ struct KineticsWalletView: View {
         .clipShape(RoundedRectangle(cornerRadius: 5))
         .overlay { RoundedRectangle(cornerRadius: 5).stroke(IronroadStyle.phoneBronze.opacity(0.7)) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(wallet.balance) Kinetics. \(Int(wallet.progressXP)) of 4,000 XP toward the next Kinetic.")
+        .accessibilityLabel("\(wallet.balance) Kinetics. \(XPFormat.text(wallet.progressXP)) of 4,000 XP toward the next Kinetic.")
         .accessibilityIdentifier("kinetics.wallet")
     }
 }

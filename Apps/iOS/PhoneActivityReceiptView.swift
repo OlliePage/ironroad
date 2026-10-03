@@ -18,6 +18,7 @@ struct PhoneActivityReceiptView: View {
                 .font(IronroadStyle.gameFont(size: 17))
                 .foregroundStyle(IronroadStyle.figure)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
+                .lineLimit(2)
 
             Text(receipt.explanation)
                 .font(.system(size: 12, weight: .medium))
@@ -70,9 +71,8 @@ struct PhoneActivityReceiptView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 6)
-                    Text("+\(PhoneLogFormat.xp(attribution.xp)) XP")
-                        .font(IronroadStyle.gameFont(size: 14))
-                        .foregroundStyle(IronroadStyle.figure)
+                    XPAmount(xp: attribution.xp, size: .caption, showsUnit: true,
+                             colour: IronroadStyle.figure)
                         .accessibilityIdentifier("activity-receipt-credited-\(attribution.skill)")
                 }
             }

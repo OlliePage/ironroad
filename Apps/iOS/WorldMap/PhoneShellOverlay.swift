@@ -7,6 +7,7 @@ enum PhoneShellOverlayLayout {
     static let bottomRailHeight: CGFloat = 85
     static let panelInset: CGFloat = 4
     static let verticalInset: CGFloat = 8
+    static let contentPadding: CGFloat = 12
     static let cornerRadius: CGFloat = 14
     static let neckWidth: CGFloat = 36
     static let surfaceOpacity = 0.68
@@ -19,6 +20,98 @@ enum PhoneShellOverlayLayout {
             x: sideRailWidth, y: top, width: max(0, size.width - 2 * sideRailWidth),
             height: max(0, size.height - top - bottomRailHeight)
         )
+    }
+}
+
+/// The shell's one chrome contract (audit root R5). Every destination reads
+/// what the resource capsule shows, and the room it takes, from this value;
+/// no destination decides its own capsule.
+struct ShellChrome: Equatable {
+    /// The capsule's facts, in display order.
+    enum Fact: String, CaseIterable, Sendable {
+        case hitpoints, powerLevel, energy, kinetics
+    }
+
+    enum Capsule: Equatable {
+        case hidden
+        /// Nothing is connected, so no fact can be true yet: one plain label
+        /// in place of a row of dashes.
+        case notConnected
+        case facts([Fact])
+    }
+
+    static let capsuleHeight: CGFloat = 52
+    static let notConnectedLabel = "NOT CONNECTED YET"
+    /// A connected fact the server has not answered yet (13 Sep design).
+    static let unreadValue = "—"
+
+    /// Ollie's standing rulings of 13 September 2026, the only places the
+    /// capsule differs (`docs/product/2026-09-13-fitness-wiki.md`): Skills has
+    /// no capsule, so its grid takes that room, and Equipment never shows
+    /// Power level. Any further exception needs his ruling, not a local rule.
+    static let omittedFacts: [ShellDestination: Set<Fact>] = [
+        .skills: Set(Fact.allCases),
+        .wornEquipment: [.powerLevel],
+    ]
+
+    let capsule: Capsule
+
+    init(destination: ShellDestination?, inFight: Bool, isConnected: Bool) {
+        let facts = Self.facts(for: destination)
+        if inFight || facts.isEmpty {
+            capsule = .hidden
+        } else if !isConnected {
+            capsule = .notConnected
+        } else {
+            capsule = .facts(facts)
+        }
+    }
+
+    /// Height the panel gives up so the capsule never overlaps its content.
+    var reservedHeight: CGFloat { capsule == .hidden ? 0 : Self.capsuleHeight }
+
+    /// The panel's viewport fades out over its last few points instead of
+    /// cutting a heading in half: stepped bands, not a smooth ramp, to match
+    /// the pixel frame.
+    static let fadeBandHeight: CGFloat = 4
+    static let fadeBandOpacities: [Double] = [0.8, 0.55, 0.3, 0.1]
+    static var fadeHeight: CGFloat { fadeBandHeight * CGFloat(fadeBandOpacities.count) }
+
+    /// How far the panel's viewport fades at its bottom edge. The fight's Bag
+    /// is a single horizontal strip with nothing below to fade into.
+    static func viewportFade(for destination: ShellDestination?) -> CGFloat {
+        destination == .bag ? 0 : fadeHeight
+    }
+
+    static func facts(for destination: ShellDestination?) -> [Fact] {
+        let omitted = destination.flatMap { omittedFacts[$0] } ?? []
+        return Fact.allCases.filter { !omitted.contains($0) }
+    }
+
+    /// The text one connected fact shows. `nil` inputs are facts the server
+    /// has not answered yet.
+    static func reading(_ fact: Fact, hitPoints: Int?, powerLevel: Int,
+                        energyBalance: Int?, kinetics: Int64?) -> String {
+        switch fact {
+        case .hitpoints: hitPoints.map(String.init) ?? unreadValue
+        case .powerLevel: String(powerLevel)
+        case .energy: energyBalance.map(String.init) ?? unreadValue
+        case .kinetics: kinetics.map(InventoryQuantity.text) ?? unreadValue
+        }
+    }
+}
+
+/// The mask for `ShellChrome`'s viewport fade. Scroll content gets the same
+/// bottom margin, so a screen's final row can always scroll clear of it.
+struct PhonePanelViewportFade: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.black
+            ForEach(ShellChrome.fadeBandOpacities.indices, id: \.self) { index in
+                Color.black.opacity(ShellChrome.fadeBandOpacities[index])
+                    .frame(height: ShellChrome.fadeBandHeight)
+            }
+        }
     }
 }
 
@@ -148,6 +241,10 @@ struct PhoneShellOverlay<Content: View>: View {
     let wellFrame: CGRect
     let onDismiss: () -> Void
     let didDismiss: (ShellDestination) -> Void
+    /// The keyboard's top edge in the shell's coordinates, or `nil` while it
+    /// is down. The shell ignores the keyboard so the rails and the panel
+    /// keep their frames; only the panel's content makes room for it.
+    let keyboardTop: CGFloat?
     @ViewBuilder let content: (ShellDestination?) -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -160,6 +257,14 @@ struct PhoneShellOverlay<Content: View>: View {
         wellFrame.insetBy(dx: PhoneShellOverlayLayout.panelInset, dy: PhoneShellOverlayLayout.verticalInset)
     }
     private var source: CGRect { displayed.flatMap { tabFrames[$0] } ?? .zero }
+    /// How much of the content area the keyboard covers. The content's
+    /// scroll views take it as a bottom inset, so the focused field can sit
+    /// above the keyboard instead of the whole panel being squashed.
+    private var keyboardOverlap: CGFloat {
+        guard let keyboardTop else { return 0 }
+        return max(0, panelFrame.maxY - PhoneShellOverlayLayout.contentPadding - keyboardTop)
+    }
+    private var viewportFade: CGFloat { ShellChrome.viewportFade(for: displayed) }
     private var animation: Animation {
         reduceMotion
             ? .easeInOut(duration: PhoneShellOverlayLayout.reducedMotionDuration)
@@ -201,10 +306,15 @@ struct PhoneShellOverlay<Content: View>: View {
                     }
                     .frame(height: 44)
                     content(displayed)
+                        .safeAreaPadding(.bottom, keyboardOverlap)
+                        .contentMargins(.bottom, viewportFade, for: .scrollContent)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .mask {
+                            if viewportFade > 0 { PhonePanelViewportFade() } else { Color.black }
+                        }
                         .environment(\.isPhoneShellOverlay, true)
                 }
-                .padding(12)
+                .padding(PhoneShellOverlayLayout.contentPadding)
                 .frame(width: max(0, panelFrame.width), height: max(0, panelFrame.height))
                 .clipped()
                 .contentShape(Rectangle())

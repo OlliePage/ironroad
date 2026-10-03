@@ -438,15 +438,17 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         // Use the same initially empty setup field and Return action as the
         // existing UI smoke test. Only disposable local credentials are used;
         // keep the runner log private and suppress Settings attachments.
-        let disclosure = button("phone.settings.keys-disclosure")
-        try revealConnectionControl(disclosure, in: screen)
-        disclosure.tap()
+        // A build without keys leads with the setup code; the address it
+        // fills in sits under Developer settings, below it.
         let code = app.textFields["phone.settings.setup-code"].firstMatch
         try revealConnectionControl(code, in: screen)
         code.tap()
         code.typeText(configuration.setupCode + "\n")
+        let disclosure = button("phone.settings.keys-disclosure")
+        try revealConnectionControl(disclosure, in: screen)
+        disclosure.tap()
         let server = app.textFields["phone.settings.server-url"].firstMatch
-        try revealConnectionControl(server, in: screen, scrollUp: false)
+        try revealConnectionControl(server, in: screen)
         let exactURL = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value == %@", configuration.baseURL.absoluteString), object: server)
         guard XCTWaiter.wait(for: [exactURL], timeout: 5) == .completed else {

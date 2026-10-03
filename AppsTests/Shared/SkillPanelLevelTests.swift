@@ -63,6 +63,31 @@ struct SkillPanelLevelTests {
         #expect(s.level == 74)
     }
 
+    @Test("The progress bar reads as per cent to the next level, by number")
+    @MainActor
+    func progressBarNamesItsLevel() {
+        // Audit F18: a fresh level 88 drew an empty bar with no label, so it
+        // read as no progress at all rather than "0 per cent to level 89".
+        #expect(PhoneSkillTile(snapshot: snapshot(level: 74), height: 64).accessibilityValue
+            == "50 per cent to level 75")
+        #expect(SkillProgressCopy.accessibilityValue(level: 88, progress: 0) == "0 per cent to level 89")
+        #expect(SkillProgressCopy.accessibilityValue(level: LevelCurve.maximumLevel, progress: 1) == "maximum level")
+    }
+
+    @Test("Phone and Watch Home read one headline, led by the shared metric")
+    @MainActor
+    func homeHeadlineIsShared() {
+        // Both Home screens and the Watch's complication publisher read
+        // `SkillGridViewModel.homeHeadline`; it must be the shared model of
+        // the grid's own numbers, not a second calculation.
+        let model = SkillGridViewModel.preview()
+        let levels = Dictionary(uniqueKeysWithValues: model.snapshots.map { ($0.skill, $0.level) })
+        #expect(model.homeHeadline == HomeHeadline(levelsBySkill: levels))
+        #expect(model.homeHeadline.lead.metric == HomeHeadline.leadMetric)
+        #expect(model.homeHeadline.lead.value == model.fitnessLevel)
+        #expect(model.homeHeadline.secondary.value == model.totalLevel)
+    }
+
     @Test("The panel never denominates in the level cap")
     func noCapInTheDenominator() {
         // The bug this replaces: every tile read `level / 99`, whatever the

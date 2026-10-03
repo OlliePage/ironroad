@@ -286,19 +286,12 @@ struct Entrypoint {
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
 
-        let settings = ServerSettings(
-            webhookSecret: configuration.webhookSecret,
-            webhookPath: configuration.webhookPath,
-            readAPIKey: configuration.readAPIKey,
-            appWriteAPIKey: configuration.appWriteAPIKey,
-            notificationWriteAPIKey: configuration.notificationWriteAPIKey,
-            contentPublishAPIKey: configuration.contentPublishAPIKey,
-            bodyMassKilograms: configuration.bodyMassKilograms(for: user),
-            failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
-            energyXPDeadlinePolicy: energyXPDeadlinePolicy,
-            archiveDirectory: configuration.archiveDirectory,
-            workoutImportIntervalSeconds: configuration.workoutImportIntervalSeconds,
-            workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy
+        // Built by `QAServerConfiguration` rather than inline, so the value
+        // this server boots with is the one `QAServerConfigurationTests`
+        // checks against `ServerComposition.build`'s activity-scoring gate.
+        let settings = configuration.serverSettings(
+            for: user,
+            energyXPDeadlinePolicy: energyXPDeadlinePolicy
         )
 
         // Step 7: compose the server, exactly as production does — same
@@ -315,6 +308,11 @@ struct Entrypoint {
                 now: now,
                 logger: logger
             )
+        } catch ServerCompositionError.activityScoringVersionAheadOfFlag {
+            logger.critical(
+                "Cannot start: the current scoring version carries activity rules but ACTIVITY_SCORING_ENABLED is false"
+            )
+            exit(78) // EX_CONFIG
         } catch {
             logger.critical("Cannot recover interrupted workout ingests: \(error)")
             exit(74) // EX_IOERR

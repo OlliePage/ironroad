@@ -1,0 +1,24 @@
+# System sheets and full-screen covers still presented by player iOS code
+# (audit 3 Oct 2026, R6). This list may only shrink: move a detail into the
+# panel with `.inFrameDetail(...)` and delete its line. A new entry needs an
+# owner decision, not a quiet addition. Checked by PresentationScanTests.
+#
+# Removed by PC6: Log > Collections item and pet details (now in-frame).
+#
+# The casket opening (F30/F33): owned by nt-celebrations.
+Apps/iOS/PhoneAdventureLogScreen.swift: .sheet(item: $viewModel.openedDrop) { opened in
+Apps/iOS/PhoneInventoryScreen.swift: .sheet(item: $clueScrolls.openedCasket) { opened in
+# Inventory.
+Apps/iOS/PhoneInventoryScreen.swift: .sheet(isPresented: $showsLampRecovery) {
+Apps/iOS/PhoneInventoryScreen.swift: .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack) }
+Apps/iOS/PhoneInventoryScreen.swift: .sheet(isPresented: $showsFinds) {
+Apps/iOS/PhoneInventoryScreen.swift: .sheet(item: $rubbingLamp) { selection in
+Apps/iOS/PhoneInventoryScreen.swift: .sheet(isPresented: $showsOverflow) {
+Apps/iOS/PhoneEquipmentDiscovery.swift: .sheet(isPresented: $presents) {
+# Shell-level full-screen moments: outcome detail, random event and the
+# diary celebration.
+Apps/iOS/PhoneRootScreen.swift: .fullScreenCover(item: $outcomeInbox.presentedDetail, onDismiss: {
+Apps/iOS/PhoneRootScreen.swift: .fullScreenCover(isPresented: $presentsRandomEvent, onDismiss: {
+Apps/iOS/PhoneRootScreen.swift: .fullScreenCover(isPresented: Binding(
+# Debug review harness only.
+Apps/iOS/PhoneDiaryCelebrationReviewScreen.swift: .fullScreenCover(isPresented: .constant(true)) {

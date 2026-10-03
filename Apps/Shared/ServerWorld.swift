@@ -98,3 +98,42 @@ public struct ServerWorldCredentials: Equatable, Sendable, Codable {
             && appWriteKey.isEmpty && notificationWriteKey.isEmpty
     }
 }
+
+/// What the Connection page offers before its developer section is opened
+/// (app audit F08, F09, 3 October 2026).
+///
+/// A player never needs the raw address, the three keys or a world they
+/// hold no keys for. A build that carries keys offers only the worlds it
+/// carries keys for, by name; a build without keys -- every TestFlight
+/// build, since the release scripts refuse to bundle them -- leads with the
+/// setup code, which already names its own world. Everything else is
+/// folded under Developer settings.
+public struct ConnectionPageLayout: Equatable, Sendable {
+    /// The worlds offered by name above the fold: those whose keys shipped
+    /// inside this build, in catalogue order.
+    public let worldChoices: [ServerWorld]
+
+    public init(bundledWorlds: [ServerWorld]) {
+        worldChoices = ServerWorld.all.filter { world in
+            bundledWorlds.contains { $0.id == world.id }
+        }
+    }
+
+    /// A picker is only worth showing when there is a choice to make.
+    public var showsWorldPicker: Bool { worldChoices.count > 1 }
+
+    /// Without keys in the build, the setup code is the one way in, so it
+    /// comes first and is never folded away.
+    public var leadsWithSetupCode: Bool { worldChoices.isEmpty }
+
+    /// The one line saying what this phone is connected to, in the same
+    /// words the first-run welcome uses. `connectedURLString` is nil when
+    /// nothing complete is saved.
+    public static func statusLine(connectedURLString: String?) -> String {
+        guard let connectedURLString else { return "Not connected yet." }
+        let world = ServerWorld.world(matching: connectedURLString)
+        if world == ServerWorld.production { return "Connected to Ironroad." }
+        if world == ServerWorld.dev { return "Connected to the test world." }
+        return "Connected to your server."
+    }
+}

@@ -59,9 +59,23 @@ import Foundation
 /// table registers with `DisplayCopyRegistry`, and the required-contexts
 /// list in `DisplayCopyRegistryTests` is the only thing holding that —
 /// every new table needs its context added there or it ships unchecked.
-/// Scanning `Apps/`'s SwiftUI string literals directly is out of this
-/// plan's scope and is being recorded elsewhere.
+/// `Apps/`'s own string literals are not registered tables; since the
+/// 3 October app audit `DisplayCopyRegistryTests` reads them straight off
+/// disk and judges the player-facing ones against `developerWords` (and the
+/// registered tables against the same list).
 public enum DisplayCopyPolicy {
+
+    /// Words for how the app is built, not what the player sees: "XP LEDGER"
+    /// read as an accounting screen. Player copy says "history", "saved" or
+    /// nothing at all. Matched as whole tokens, like the banned groups.
+    public static let developerWords: Set<String> = [
+        "ledger", "ledgers", "payload", "payloads", "snapshot", "snapshots", "evidence",
+    ]
+
+    /// The `developerWords` found in `text`, in alphabetical order.
+    public static func developerWordViolations(in text: String) -> [String] {
+        CopyTokeniser.violations(in: text, bannedWords: developerWords)
+    }
 
     /// The four named, disjoint groups of banned training-action
     /// vocabulary. Multi-word entries (containing a space) are matched as
