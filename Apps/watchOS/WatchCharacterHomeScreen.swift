@@ -22,7 +22,7 @@ struct WatchCharacterHomeScreen: View {
                     Text(skills.hasLoadedOnce ? String(skills.headline.primaryValue) : "—")
                         .font(IronroadStyle.gameFont(size: 37)).foregroundStyle(WatchMasterStyle.gold)
                         .fixedSize(horizontal: true, vertical: false)
-                    Text("Total \(skills.hasLoadedOnce ? String(skills.headline.secondaryValue) : "—")")
+                    Text("\(HomeHeadline.secondaryTitle) \(skills.hasLoadedOnce ? String(skills.headline.secondaryValue) : "—")")
                         .font(.footnote).foregroundStyle(WatchMasterStyle.cream)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 NavigationLink(value: WatchOutcomeDestination.tab(.wornEquipment)) {

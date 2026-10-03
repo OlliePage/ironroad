@@ -94,8 +94,7 @@ struct WatchProgressHomeScreen: View {
     private var progressContent: some View {
         if viewModel.hasLoadedOnce {
             WatchHomeHeadlinePanel(
-                totalLevel: viewModel.totalLevel,
-                fitnessLevel: viewModel.fitnessLevel,
+                headline: viewModel.headline,
                 connectionLabel: connectionStatus.label,
                 connectionColour: connectionStatus.colour
             )
@@ -284,8 +283,7 @@ private struct WatchHomeSkillHighlight: Identifiable {
 }
 
 private struct WatchHomeHeadlinePanel: View {
-    let totalLevel: Int
-    let fitnessLevel: Int
+    let headline: HomeHeadline
     let connectionLabel: String
     let connectionColour: Color
 
@@ -310,13 +308,13 @@ private struct WatchHomeHeadlinePanel: View {
             }
 
             HStack(spacing: 0) {
-                WatchHomeHeadlineValue(label: "TOTAL LEVEL", value: totalLevel)
+                WatchHomeHeadlineValue(label: HomeHeadline.primaryTitle.uppercased(), value: headline.primaryValue)
 
                 Rectangle()
                     .fill(WatchOSRSStyle.darkBronze)
                     .frame(width: 1, height: 34)
 
-                WatchHomeHeadlineValue(label: "POWER", value: fitnessLevel)
+                WatchHomeHeadlineValue(label: HomeHeadline.secondaryTitle.uppercased(), value: headline.secondaryValue)
             }
         }
         .padding(7)
@@ -329,7 +327,7 @@ private struct WatchHomeHeadlinePanel: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "Total level \(totalLevel), power level \(fitnessLevel), "
+            "\(HomeHeadline.primaryTitle) \(headline.primaryValue), \(HomeHeadline.secondaryTitle.lowercased()) \(headline.secondaryValue), "
                 + "connection \(connectionLabel.lowercased())"
         )
     }
@@ -555,10 +553,10 @@ struct WatchSkillGridScreen: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 4))
         return layout {
-            Text("TOTAL LEVEL").font(IronroadStyle.gameFont(size: 18))
+            Text(HomeHeadline.primaryTitle.uppercased()).font(IronroadStyle.gameFont(size: 18))
                 .lineLimit(1).minimumScaleFactor(0.5)
             if typeSize <= .xLarge { Spacer(minLength: 4) }
-            Text(viewModel.hasLoadedOnce ? String(viewModel.totalLevel) : "—")
+            Text(viewModel.hasLoadedOnce ? String(viewModel.headline.primaryValue) : "—")
                 .font(IronroadStyle.gameFont(size: 29))
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .layoutPriority(1)
@@ -655,7 +653,7 @@ struct WatchSkillTile: View {
     }
 
     var accessibilityValue: String {
-        ([snapshot.isAtMaximumLevel ? "Mastered" : "\(Int(snapshot.progress * 100)) percent to next level"]
+        ([snapshot.isAtMaximumLevel ? "Mastered" : SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)]
             + [snapshot.decayWarning?.accessibilityText].compactMap { $0 }).joined(separator: ", ")
     }
 }

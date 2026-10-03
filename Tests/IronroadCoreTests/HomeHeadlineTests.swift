@@ -18,12 +18,13 @@ struct HomeHeadlineTests {
         #expect(HomeHeadline.primaryTitle == "Power level")
     }
 
-    @Test("two surfaces built from the same inputs agree")
-    func surfacesAgree() {
-        let phone = HomeHeadline(power: 42, total: 480)
-        let watch = HomeHeadline(levelsBySkill: Self.levels)
-        #expect(HomeHeadline(power: watch.power, total: watch.total) == watch)
-        #expect(phone.primaryValue == 42 && phone.secondaryValue == 480)
+    @Test("an untrained account reads Power 1 and Total 15, and the pair is kept as given")
+    func untrainedAndExplicitValues() {
+        let untrained = HomeHeadline(levelsBySkill: [:])
+        #expect(untrained.primaryValue == 1)
+        #expect(untrained.secondaryValue == Skill.allCases.count)
+        let given = HomeHeadline(power: 42, total: 480)
+        #expect(given.primaryValue == 42 && given.secondaryValue == 480)
     }
 
     private static func appSource(_ relative: String) throws -> String {
@@ -34,11 +35,17 @@ struct HomeHeadlineTests {
 
     /// Limits: a source check that both Home screens read the shared model and
     /// neither names Total level as its hero; it cannot see rendered output.
-    @Test("phone and Watch Home both render from the shared headline")
+    @Test("phone, Watch Home and Watch Skills panel render from the shared headline")
     func homeScreensUseTheSharedModel() throws {
         let phone = try Self.appSource("Apps/iOS/PhoneHomeScreen.swift")
         let watch = try Self.appSource("Apps/watchOS/WatchCharacterHomeScreen.swift")
-        for (name, source) in [("phone", phone), ("watch", watch)] {
+        // The Watch Skills tab's headline panel (IronroadWatchApp, .tab(.skills)).
+        let watchSkills = try Self.appSource("Apps/watchOS/WatchSkillGridScreen.swift")
+        for source in [watch, watchSkills] {
+            #expect(source.contains("HomeHeadline.secondaryTitle"), "Watch headline must use the shared secondary title")
+        }
+        #expect(!watchSkills.contains("totalLevel: viewModel.totalLevel"), "Watch Skills panel must build from viewModel.headline")
+        for (name, source) in [("phone", phone), ("watch", watch), ("watch skills", watchSkills)] {
             #expect(source.contains("headline.primaryValue"), "\(name) Home must render headline.primaryValue")
             #expect(source.contains("HomeHeadline.primaryTitle"), "\(name) Home must use the shared title")
             #expect(!source.contains("\"TOTAL LEVEL\""), "\(name) Home must not lead with Total level")
