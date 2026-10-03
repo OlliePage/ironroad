@@ -8397,13 +8397,15 @@
       "id": "it-slot-art-proportions",
       "area": "items",
       "title": "Items fill their inventory slots evenly",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Trim each item picture to its visible edges before drawing it in an inventory slot, so every item fills its slot by the same amount whatever empty space its source picture carries.",
-      "session": "claude/inventory-item-proportions — Built slot art trimming; unit, build, UI and simulator checks run on this branch",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-10-03"
+      "evidence": [
+        "docs/superpowers/plans/2026-10-03-inventory-slot-proportions.md"
+      ],
+      "updated": "2026-10-03",
+      "branch": "claude/inventory-item-proportions"
     },
     {
       "id": "sh-lift-badges-removed",
