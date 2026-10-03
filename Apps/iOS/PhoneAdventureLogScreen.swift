@@ -244,6 +244,7 @@ struct PhoneAdventureLogScreen: View {
                 collectionRow("ITEM COLLECTION", detail: "Items and pet drops you have found.", icon: "book.closed")
             }
             .buttonStyle(.plain)
+            .navigationLinkIndicatorVisibility(.hidden)
             .accessibilityIdentifier("phone.adventure-log.collection.items")
 
             NavigationLink {
@@ -254,6 +255,7 @@ struct PhoneAdventureLogScreen: View {
                 collectionRow("PETS", detail: "Your pet collection and the pet you show on Skills.", icon: "pawprint")
             }
             .buttonStyle(.plain)
+            .navigationLinkIndicatorVisibility(.hidden)
             .accessibilityIdentifier("phone.adventure-log.collection.pets")
         }
     }
