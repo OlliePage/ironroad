@@ -61,4 +61,44 @@ extension BagInventoryProjectionTests {
             #expect(throws: BagInventoryProjection.InvalidPayload.self) { try BagInventoryProjection.rows(payload) }
         }
     }
+
+    /// Audit F34: owned boots and shields sat in the bag with no way to wear
+    /// them. Every catalogue item with a worn slot must offer Wear for that
+    /// slot, and Remove once the bag reports it worn there, so a new item
+    /// with a slot can never again be left without an Equip path.
+    @Test func everyCatalogueItemWithASlotCanBeWornAndRemoved() throws {
+        let wearable = ItemCatalog.all.filter { $0.slot != nil }
+        #expect(wearable.count >= 10, "the scan must actually cover the armour, weapons and cosmetics")
+        for item in wearable {
+            let slot = try #require(item.slot)
+            #expect(BagWearAction.action(for: item.id, worn: [:]) == .wear(slot), "\(item.id.rawValue)")
+            let payload = BagPayload(stacks: [.init(itemID: item.id, quantity: 1)],
+                                     worn: [.init(slot: slot.rawValue, itemID: item.id.rawValue)], coins: 0)
+            let worn = BagInventoryProjection.worn(payload)
+            #expect(worn == [slot: item.id], "\(item.id.rawValue)")
+            #expect(BagWearAction.action(for: item.id, worn: worn) == .remove(slot), "\(item.id.rawValue)")
+        }
+    }
+
+    @Test func itemsWithoutASlotOfferNothingToWear() {
+        for item in ItemCatalog.all where item.slot == nil {
+            #expect(BagWearAction.action(for: item.id, worn: [:]) == nil, "\(item.id.rawValue)")
+        }
+        #expect(BagWearAction.action(for: "not_a_catalogue_item", worn: [:]) == nil)
+    }
+
+    @Test func anotherItemInTheSlotStillOffersWear() {
+        let worn: [WornSlot: ItemID] = [.feet: "roadwarden_boots"]
+        #expect(BagWearAction.action(for: "wayfarer_boots", worn: worn) == .wear(.feet))
+        #expect(BagWearAction.action(for: "roadwarden_boots", worn: worn) == .remove(.feet))
+    }
+
+    @Test func levelRefusalNamesTheSkillAndLevel() throws {
+        let helm = try #require(ItemCatalog.item("plate_helm"))
+        let requirement = try #require(helm.requirement)
+        #expect(BagWearAction.refusal(for: helm.id, levelsBySkill: [requirement.skill: requirement.level - 1])
+            == "You need \(requirement.skill.displayName) level \(requirement.level) to wear the Plate Helm.")
+        #expect(BagWearAction.refusal(for: helm.id, levelsBySkill: [requirement.skill: requirement.level]) == nil)
+        #expect(BagWearAction.refusal(for: "wayfarer_boots", levelsBySkill: [:]) == nil)
+    }
 }

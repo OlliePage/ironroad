@@ -124,7 +124,7 @@ struct IronroadWatchApp: App {
                         WatchInventoryScreen(model: workouts.equipment, skills: viewModel, settings: settings,
                             bag: workouts.bag, refresh: { await workouts.refreshEquipment() })
                     case .tab(.wornEquipment):
-                        WatchEquipmentScreen(model: workouts.equipment,
+                        WatchEquipmentScreen(model: workouts.equipment, bag: workouts.bag,
                             refresh: { await workouts.refreshEquipment() })
                     case .tab(.quests):
                         WatchQuestsScreen(model: workouts.quests, refresh: { await workouts.refresh() })

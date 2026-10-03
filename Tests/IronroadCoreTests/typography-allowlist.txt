@@ -53,7 +53,7 @@ Apps/watchOS/WatchActivityReceiptView.swift 5
 Apps/watchOS/WatchCharacterHomeScreen.swift 1
 Apps/watchOS/WatchEnergyDetailScreen.swift 2
 Apps/watchOS/WatchEquipmentDiscovery.swift 10
-Apps/watchOS/WatchEquipmentScreens.swift 14
+Apps/watchOS/WatchEquipmentScreens.swift 15
 Apps/watchOS/WatchHoneycombLauncher.swift 2
 Apps/watchOS/WatchLevelUpNotification.swift 2
 Apps/watchOS/WatchMasterStyle.swift 3
