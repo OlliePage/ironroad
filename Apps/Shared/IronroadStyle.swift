@@ -432,3 +432,26 @@ struct XPAmount: View {
             .fixedSize()
     }
 }
+
+/// A tile's name above its value. Neither text scales down: the name keeps its
+/// one line at a width the layout reserves (`TileLabelMetrics`), and the value
+/// sits below it instead of competing with it for width.
+struct TileLabel<Value: View>: View {
+    static var nameSize: CGFloat { 9 }
+    static var nameTracking: CGFloat { 0.3 }
+
+    let name: String
+    @ViewBuilder var value: () -> Value
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(name)
+                .font(.system(size: Self.nameSize, weight: .heavy))
+                .tracking(Self.nameTracking)
+                .foregroundStyle(IronroadStyle.cream)
+                .lineLimit(1)
+                .layoutPriority(1)
+            value()
+        }
+    }
+}

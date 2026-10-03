@@ -1571,20 +1571,11 @@ private struct PhoneAttributionTile: View {
                     .background(IronroadStyle.inset)
             }
 
-            Text(attribution.displayName.uppercased())
-                .font(.system(size: 9, weight: .heavy))
-                .tracking(0.3)
-                .foregroundStyle(IronroadStyle.cream)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            TileLabel(name: attribution.displayName.uppercased()) {
+                XPAmount(value: attribution.xp, size: .medium, showsUnit: false, colour: IronroadStyle.figure)
+            }
 
-            Spacer(minLength: 3)
-
-            Text("+\(XPFormat.whole(attribution.xp))")
-                .font(IronroadStyle.gameFont(size: 17))
-                .foregroundStyle(IronroadStyle.figure)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
