@@ -448,6 +448,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
                         .lineLimit(2)
+                        .truncationMode(.tail)
 
                     Text(metadata)
                         .font(.system(size: 10, weight: .medium))
@@ -458,18 +459,15 @@ private struct PhoneHomeLatestWorkoutCard: View {
                 Spacer(minLength: 4)
 
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(xpAmountText)
-                        .font(IronroadStyle.gameFont(size: 25))
-                        .foregroundStyle(
-                            workout.recoveryEnergyXP?.colour
-                                ?? IronroadStyle.progress
-                        )
+                    xpAmountView
                         .shadow(color: .black, radius: 0, x: 1, y: 1)
                     Text(xpCaption)
                         .font(.system(size: 8, weight: .bold))
                         .tracking(1)
                         .foregroundStyle(IronroadStyle.header)
                 }
+                .fixedSize()
+                .layoutPriority(1)
             }
 
             if let debit = workout.recoveryEnergyDebit {
@@ -545,9 +543,18 @@ private struct PhoneHomeLatestWorkoutCard: View {
             .flatMap { Skill(rawValue: $0.skill) }
     }
 
-    private var xpAmountText: String {
-        if workout.recoveryEnergyXP?.status == .pending { return "PENDING" }
-        return "+\(XPFormat.whole(workout.totalXP))"
+    @ViewBuilder
+    private var xpAmountView: some View {
+        if workout.recoveryEnergyXP?.status == .pending {
+            Text("PENDING")
+                .font(XPAmount.Size.large.font)
+                .foregroundStyle(workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress)
+        } else {
+            XPAmount(
+                value: workout.totalXP, size: .large, showsUnit: false,
+                colour: workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress
+            )
+        }
     }
 
     private var xpCaption: String {
@@ -596,9 +603,7 @@ private struct PhoneHomeAttributionRow: View {
                         .font(IronroadStyle.gameFont(size: 12))
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 2)
-                    Text("+\(XPFormat.whole(attribution.xp)) XP")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(IronroadStyle.progress)
+                    XPAmount(value: attribution.xp, size: .small)
                 }
 
                 GeometryReader { proxy in

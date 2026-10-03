@@ -1,4 +1,5 @@
 import CoreText
+import IronroadCore
 import SwiftUI
 
 enum IronroadStyle {
@@ -392,5 +393,42 @@ private struct StoneRandom {
             state = state &* 6364136223846793005 &+ 1442695040888963407
             return Double(state >> 11) / Double(1 << 53)
         }
+    }
+}
+
+/// XP as the player reads it: "+1,234 XP", whole and grouped, in the game font
+/// at one of three sizes so XP never appears in a fourth type style.
+struct XPAmount: View {
+    enum Size {
+        case small, medium, large
+
+        var points: CGFloat {
+            switch self {
+            case .small: 13
+            case .medium: 17
+            case .large: 25
+            }
+        }
+
+        var font: Font { IronroadStyle.gameFont(size: points) }
+    }
+
+    let value: Double
+    var size: Size = .medium
+    var showsSign = true
+    /// Off where a separate "XP" caption already sits under the figure.
+    var showsUnit = true
+    var colour: Color = IronroadStyle.progress
+
+    var text: String {
+        (showsSign ? "+" : "") + XPFormat.whole(value) + (showsUnit ? " XP" : "")
+    }
+
+    var body: some View {
+        Text(text)
+            .font(size.font)
+            .foregroundStyle(colour)
+            .lineLimit(1)
+            .fixedSize()
     }
 }
