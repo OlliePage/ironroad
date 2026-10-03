@@ -30,7 +30,11 @@ public enum LampRitualFlow {
         case (.selected, .deselect): .choosing
         case (.selected(let skill), .holdCompleted): .submitting(skill)
         case (.submitting, .confirmed(let outcome)), (.failed, .confirmed(let outcome)): .revealing(outcome)
-        case (.submitting, .failed(let failure)), (.failed, .failed(let failure)): .failed(failure)
+        case (.submitting, .failed(let failure)): .failed(failure)
+        // Only a server-proven outcome may leave Check result: a refusal settles the request, whereas
+        // "not sent" or a missing key would make the screen dismissable while the spend is still unknown.
+        case (.failed(let current), .failed(let failure)):
+            !current.needsCheckResult || failure.needsCheckResult || failure == .refused ? .failed(failure) : phase
         case (.revealing(let outcome), .revealFinished): .result(outcome)
         case (.result, .rubAnother): .choosing
         case (.failed(let failure), .dismissFailure): failure.needsCheckResult ? phase : .choosing

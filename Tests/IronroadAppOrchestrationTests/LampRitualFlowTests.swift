@@ -1,4 +1,3 @@
-import Foundation
 import IronroadCore
 import Testing
 @testable import IronroadAppOrchestration
@@ -51,5 +50,29 @@ struct LampRitualFlowTests {
         #expect(!LampRitualFlow.offersRubAnother(left: 0))
         #expect(!LampRitualFlow.offersRubAnother(left: nil))
         #expect(LampRitualFlow.reduce(.result(outcome), .rubAnother) == .choosing)
+    }
+
+    @Test("A later failure cannot downgrade an unresolved request to a dismissable one")
+    func noDowngrade() {
+        #expect(LampRitualFlow.reduce(.failed(.unconfirmed), .failed(.notSent)) == .failed(.unconfirmed))
+        #expect(LampRitualFlow.reduce(.failed(.unconfirmed), .failed(.writeKeyMissing)) == .failed(.unconfirmed))
+        #expect(LampRitualFlow.reduce(.failed(.unconfirmed), .failed(.refused)) == .failed(.refused))
+        #expect(LampRitualFlow.reduce(.failed(.recoveryBlocked), .failed(.unconfirmed)) == .failed(.unconfirmed))
+    }
+
+    @Test("No stray event from an in-flight or unresolved phase invites a fresh spend")
+    func neverBackToChoosing() {
+        let phases: [LampRitualPhase] = [.submitting(.quads), .revealing(outcome), .failed(.unconfirmed), .failed(.recoveryBlocked)]
+        let events: [LampRitualEvent] = [
+            .select(.chest), .deselect, .holdCompleted, .failed(.notSent), .failed(.writeKeyMissing),
+            .revealFinished, .rubAnother, .dismissFailure,
+        ]
+        for phase in phases {
+            for event in events {
+                let next = LampRitualFlow.reduce(phase, event)
+                #expect(next != .choosing, "\(phase) + \(event)")
+                if case .selected = next { Issue.record("\(phase) + \(event) reached selected") }
+            }
+        }
     }
 }
