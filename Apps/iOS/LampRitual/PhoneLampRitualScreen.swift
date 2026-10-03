@@ -155,6 +155,8 @@ struct PhoneLampRitualScreen: View {
                 ZStack {
                     Color.black.opacity(0.35).ignoresSafeArea()
                     ProgressView(LampRitualCopy.pending).tint(IronroadStyle.figure)
+                        .padding(20)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Color(white: 0.08).opacity(0.96)))
                 }
                 .accessibilityIdentifier("phone.lamp.ritual.pending")
             }
