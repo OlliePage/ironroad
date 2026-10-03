@@ -102,6 +102,7 @@ public enum DisplayCopyRegistry {
         // than re-walking every species/prayer/item/card combination once
         // per context.
         let fightDisplayStrings = FightSurfaceStyle.allDisplayStrings()
+        registerLocked(context: "firstRun") { FirstRunCopy.all }
         registerLocked(context: "species") {
             fightDisplayStrings.filter { $0.context.hasPrefix("species ") }.map(\.text)
         }

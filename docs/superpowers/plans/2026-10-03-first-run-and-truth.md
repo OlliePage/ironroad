@@ -115,7 +115,7 @@ public enum FirstRunCopy {
     public static let healthWeighIns = "Your recorded weight keeps strength fair to your size."
     public static let healthNeedsFullCode = "Needs a full setup code."
 
-    public static let readyTitle = "YOU'RE SET"
+    public static let readyTitle = "YOU'RE READY"
     public static let readyBody = "Your levels arrive with your next recorded lift, run or mindful minute. Everything here can be changed in Settings."
     public static let readyAction = "ENTER"
 

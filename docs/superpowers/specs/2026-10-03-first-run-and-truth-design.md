@@ -98,7 +98,7 @@ and leaving early never blocks the game.
 | Connect | always | CONNECT YOUR WORLD | Paste the setup code you were given. It starts with IRONROAD1. | PASTE CODE (system paste button) | I don't have a code |
 | Alerts | connected | LEVEL-UP ALERTS | May Ironroad tell you when a skill levels up? Never reminders, and never between 10pm and 6am. | ALLOW ALERTS | Not now |
 | Apple Health | connected | APPLE HEALTH | Choose what Ironroad may read. Raw Health data stays on this iPhone. | ASK APPLE HEALTH | Not now |
-| Ready | always | YOU'RE SET | Your levels arrive with your next recorded lift, run or mindful minute. Everything here can be changed in Settings. | ENTER | — |
+| Ready | always | YOU'RE READY | Your levels arrive with your next recorded lift, run or mindful minute. Everything here can be changed in Settings. | ENTER | — |
 
 **Connect.** The paste uses SwiftUI's `PasteButton`, which reads the clipboard without iOS's paste
 prompt. A text field beside it accepts a typed or dragged code. A valid code is decoded with
