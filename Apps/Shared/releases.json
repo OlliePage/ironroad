@@ -4,7 +4,8 @@
     {
       "date": "2026-10-04",
       "notes": [
-        "Skill and Log pages now say XP history instead of XP ledger."
+        "Skill and Log pages now say XP history instead of XP ledger.",
+        "Level-up notices now lead with your biggest gain and show Power level on its own line."
       ]
     },
     {
