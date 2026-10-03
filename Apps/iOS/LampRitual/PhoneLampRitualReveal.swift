@@ -51,7 +51,14 @@ struct PhoneLampRitualReveal: View {
     let finish: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shownXP = 0
+    @State private var finished = false
     @State private var player = DiaryCelebrationHapticPlayer()
+
+    private func complete() {
+        guard !finished else { return }
+        finished = true
+        finish()
+    }
 
     var body: some View {
         ZStack {
@@ -59,15 +66,15 @@ struct PhoneLampRitualReveal: View {
             VStack(spacing: 24) {
                 ItemArtwork(itemID: grade.itemID, fit: .slot).frame(width: 220, height: 150).padding(.top, 120)
                 Text(LampRitualCopy.gain(reduceMotion ? outcome.xp : shownXP))
-                    .font(IronroadStyle.gameFont(size: 48)).foregroundStyle(Color(red: 1, green: 0.97, blue: 0.86))
-                    .shadow(color: IronroadStyle.figure, radius: 12)
+                    .font(IronroadStyle.gameFont(size: 48)).foregroundStyle(IronroadStyle.background)
+                    .shadow(color: Color(red: 1, green: 0.96, blue: 0.84), radius: 10)
                     .contentTransition(.numericText(value: Double(shownXP)))
                 Spacer()
                 SkillIcon(skill: outcome.skill).frame(width: 56, height: 56).padding(.bottom, 90)
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture(perform: finish)
+        .onTapGesture(perform: complete)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(outcome.skill.displayName) \(LampRitualCopy.gain(outcome.xp))")
         .accessibilityAddTraits(.isButton)
@@ -77,7 +84,8 @@ struct PhoneLampRitualReveal: View {
             player.playSingleTap(intensity: 1)
             if !reduceMotion { withAnimation(.easeOut(duration: 1.6)) { shownXP = outcome.xp } }
             try? await Task.sleep(for: .seconds(reduceMotion ? 1 : 2))
-            finish()
+            guard !Task.isCancelled else { return }
+            complete()
         }
         .onDisappear { player.shutdown() }
     }

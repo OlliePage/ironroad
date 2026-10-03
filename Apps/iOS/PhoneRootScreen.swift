@@ -1073,7 +1073,8 @@ struct PhoneRootScreen: View {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
                     lampSpends: lampSpends, clueScrolls: clueScrolls,
                     isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                    bagReady: bagStore.ready, bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt,
+                    bagIsLoading: bagStore.isLoading,
                     // Rubbing a lamp or opening a clue casket changes the bag
                     // on the server.
                     onBagChanged: {

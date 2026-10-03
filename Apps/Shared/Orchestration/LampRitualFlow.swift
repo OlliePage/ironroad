@@ -29,7 +29,9 @@ public enum LampRitualFlow {
         case (.choosing, .select(let skill)), (.selected, .select(let skill)): .selected(skill)
         case (.selected, .deselect): .choosing
         case (.selected(let skill), .holdCompleted): .submitting(skill)
-        case (.submitting, .confirmed(let outcome)), (.failed, .confirmed(let outcome)): .revealing(outcome)
+        // A replay of an earlier rub is a confirmation, not a new reward, so it skips the celebration.
+        case (.submitting, .confirmed(let outcome)), (.failed, .confirmed(let outcome)):
+            outcome.duplicate ? .result(outcome) : .revealing(outcome)
         case (.submitting, .failed(let failure)): .failed(failure)
         // Only a server-proven outcome may leave Check result: a refusal settles the request, whereas
         // "not sent" or a missing key would make the screen dismissable while the spend is still unknown.
@@ -47,5 +49,7 @@ public enum LampRitualFlow {
         return hasPendingRequest ? .failed(.unconfirmed) : .choosing
     }
 
-    public static func offersRubAnother(left: Int?) -> Bool { (left ?? 0) > 0 }
+    public static func offersRubAnother(left: Int?, stockFresh: Bool, levelsLive: Bool) -> Bool {
+        stockFresh && levelsLive && (left ?? 0) > 0
+    }
 }

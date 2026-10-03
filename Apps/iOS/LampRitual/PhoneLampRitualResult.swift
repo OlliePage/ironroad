@@ -5,6 +5,7 @@ struct PhoneLampRitualResult: View {
     let outcome: LampRitualOutcome
     let freshBar: LampRitualBar?
     let left: Int?
+    let offersRubAnother: Bool
     let rubAnother: () -> Void
     let back: () -> Void
 
@@ -15,7 +16,7 @@ struct PhoneLampRitualResult: View {
             if outcome.duplicate {
                 Text(LampRitualCopy.earlierRubConfirmed).font(.subheadline).foregroundStyle(IronroadStyle.muted)
             }
-            Text(LampRitualCopy.resultHeadline(skill: outcome.skill, levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter))
+            Text(LampRitualCopy.resultHeadline(skill: outcome.skill, levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter, duplicate: outcome.duplicate))
                 .font(IronroadStyle.gameFont(size: 28)).foregroundStyle(IronroadStyle.figure)
             Text(LampRitualCopy.gain(outcome.xp)).font(IronroadStyle.gameFont(size: 44))
             if outcome.crossedLevel, !outcome.duplicate {
@@ -28,7 +29,7 @@ struct PhoneLampRitualResult: View {
                     .font(.caption).foregroundStyle(IronroadStyle.muted).padding(.horizontal, 24)
             }
             Spacer()
-            if LampRitualFlow.offersRubAnother(left: left), let left {
+            if offersRubAnother, let left {
                 Button(LampRitualCopy.rubAnother(left: left), action: rubAnother)
                     .buttonStyle(PhoneLampRitualPrimaryButtonStyle())
                     .accessibilityIdentifier("phone.lamp.ritual.rub-another")

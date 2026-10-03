@@ -17,6 +17,7 @@ final class PhoneBagStore: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var isLastKnown = false
     @Published private(set) var errorMessage: String?
+    @Published private(set) var lastSuccessfulReadStartedAt: Date?
 
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<BagPayload>
@@ -64,11 +65,13 @@ final class PhoneBagStore: ObservableObject {
     }
 
     func refresh() async {
+        if isPreview { lastSuccessfulReadStartedAt = Date(); return }
         guard active, !Task.isCancelled else { return }
         loadScopeIfNeeded()
         guard let connection = settings.configuration, let scope, scope != "unconfigured" else { return }
         generation &+= 1
         let owner = generation
+        let requestStartedAt = Date()
         let configurationVersion = settings.configurationVersion
         isLoading = true
         defer { if generation == owner { isLoading = false } }
@@ -79,6 +82,7 @@ final class PhoneBagStore: ObservableObject {
             storedSnapshot = payload
             storedItems = rows.map(\.stack)
             loadedReady = true
+            lastSuccessfulReadStartedAt = requestStartedAt
             isLastKnown = false
             errorMessage = nil
             do { try cache.save(payload, at: Date(), scope: scope) }
@@ -98,6 +102,7 @@ final class PhoneBagStore: ObservableObject {
         storedSnapshot = nil
         storedItems = []
         loadedReady = false
+        lastSuccessfulReadStartedAt = nil
         isLoading = false
         isLastKnown = false
         errorMessage = nil

@@ -26,8 +26,12 @@ struct LampRitualCopyTests {
 
     @Test("Result headline celebrates only a real level gain")
     func headline() {
-        #expect(LampRitualCopy.resultHeadline(skill: .quads, levelBefore: 27, levelAfter: 28) == "Quads level 28!")
-        #expect(LampRitualCopy.resultHeadline(skill: .flexibility, levelBefore: 1, levelAfter: 1) == "Flexibility")
+        #expect(LampRitualCopy.resultHeadline(skill: .quads, levelBefore: 27, levelAfter: 28, duplicate: false) == "Quads level 28!")
+        #expect(LampRitualCopy.resultHeadline(skill: .flexibility, levelBefore: 1, levelAfter: 1, duplicate: false) == "Flexibility")
+        let replay = LampRitualCopy.resultHeadline(skill: .quads, levelBefore: 27, levelAfter: 28, duplicate: true)
+        #expect(replay == "Quads, now level 28")
+        #expect(!replay.contains("!"))
+        #expect(LampRitualCopy.resultHeadline(skill: .flexibility, levelBefore: 1, levelAfter: 1, duplicate: true) == "Flexibility")
         #expect(LampRitualCopy.gain(1_234) == "+1,234 XP")
         #expect(LampRitualCopy.rubAnother(left: 2) == "Rub another (2 left)")
     }

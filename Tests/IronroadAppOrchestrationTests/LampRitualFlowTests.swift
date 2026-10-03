@@ -52,9 +52,11 @@ struct LampRitualFlowTests {
 
     @Test("Rub another needs a known, positive remaining count")
     func rubAnother() {
-        #expect(LampRitualFlow.offersRubAnother(left: 2))
-        #expect(!LampRitualFlow.offersRubAnother(left: 0))
-        #expect(!LampRitualFlow.offersRubAnother(left: nil))
+        #expect(LampRitualFlow.offersRubAnother(left: 2, stockFresh: true, levelsLive: true))
+        #expect(!LampRitualFlow.offersRubAnother(left: 0, stockFresh: true, levelsLive: true))
+        #expect(!LampRitualFlow.offersRubAnother(left: nil, stockFresh: true, levelsLive: true))
+        #expect(!LampRitualFlow.offersRubAnother(left: 2, stockFresh: false, levelsLive: true))
+        #expect(!LampRitualFlow.offersRubAnother(left: 2, stockFresh: true, levelsLive: false))
         #expect(LampRitualFlow.reduce(.result(outcome), .rubAnother) == .choosing)
     }
 
@@ -80,5 +82,15 @@ struct LampRitualFlowTests {
                 if case .selected = next { Issue.record("\(phase) + \(event) reached selected") }
             }
         }
+    }
+
+    @Test("A replayed spend goes straight to the result, never the reveal")
+    func duplicateSkipsReveal() {
+        let replay = LampRitualOutcome(response: LampSpendResponse(
+            requestID: "lamp-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", itemID: "lamp_lesser", skill: .quads, quantity: 1,
+            xpByLamp: [412], levelBefore: 27, levelAfter: 28, bag: .empty, duplicate: true))
+        #expect(LampRitualFlow.reduce(.submitting(.quads), .confirmed(replay)) == .result(replay))
+        #expect(LampRitualFlow.reduce(.failed(.unconfirmed), .confirmed(replay)) == .result(replay))
+        #expect(LampRitualFlow.reduce(.submitting(.quads), .confirmed(outcome)) == .revealing(outcome))
     }
 }

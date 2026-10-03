@@ -7,6 +7,7 @@ struct PhoneLampRitualScreen: View {
     @ObservedObject var skills: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var book: PhoneLampSpendBook
+    let bagReadStartedAt: Date?
     let onSpent: @MainActor () async -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -14,6 +15,7 @@ struct PhoneLampRitualScreen: View {
     @State private var quantity = 1
     @State private var showsMore = false
     @State private var levelsNeededSince = Date()
+    @State private var spendSettledAt = Date()
     @State private var holdProgress = 0.0
 
     private var totals: [Skill: Double] {
@@ -22,6 +24,7 @@ struct PhoneLampRitualScreen: View {
     private var levelsAreLive: Bool {
         LampSpendPresentation.levelsAreLive(lastReadStartedAt: skills.lastSuccessfulReadStartedAt, neededSince: levelsNeededSince)
     }
+    private var stockFresh: Bool { (bagReadStartedAt ?? .distantPast) >= spendSettledAt }
     private var options: [LampSpendPresentation.SkillOption] {
         guard levelsAreLive else { return [] }
         return LampSpendPresentation.options(grade: grade, quantity: quantity, totalXPBySkill: totals)
@@ -40,11 +43,11 @@ struct PhoneLampRitualScreen: View {
             content
         }
         .overlay(alignment: .topTrailing) {
-            Button("Done") { dismiss() }
+            if !phase.isRevealing { Button("Done") { dismiss() }
                 .font(.headline).padding(.horizontal, 14).frame(minWidth: 44, minHeight: 44)
                 .background(Capsule().fill(Color(white: 0.17)))
                 .padding(.trailing, 16).padding(.top, 8)
-                .accessibilityIdentifier("phone.lamp.ritual.done")
+                .accessibilityIdentifier("phone.lamp.ritual.done") }
         }
         .foregroundStyle(IronroadStyle.cream)
         .accessibilityElement(children: .contain)
@@ -77,6 +80,7 @@ struct PhoneLampRitualScreen: View {
                 outcome: outcome,
                 freshBar: levelsAreLive ? totals[outcome.skill].map { LampRitualBar.preview(totalXP: $0, outcome: nil) } : nil,
                 left: held > 0 ? held : nil,
+                offersRubAnother: LampRitualFlow.offersRubAnother(left: held, stockFresh: stockFresh, levelsLive: levelsAreLive),
                 rubAnother: {
                     quantity = 1
                     showsMore = false
@@ -192,11 +196,13 @@ struct PhoneLampRitualScreen: View {
                 phase = LampRitualFlow.reduce(phase, .failed(book.lastFailure ?? .unconfirmed))
             }
             levelsNeededSince = Date()
+            spendSettledAt = levelsNeededSince
             await onSpent()
         }
     }
 }
 
 private extension LampRitualPhase {
+    var isRevealing: Bool { if case .revealing = self { return true }; return false }
     var isSubmitting: Bool { if case .submitting = self { return true }; return false }
 }

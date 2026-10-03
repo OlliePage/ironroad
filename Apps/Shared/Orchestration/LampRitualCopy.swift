@@ -50,8 +50,9 @@ public enum LampRitualCopy {
 
     public static func gain(_ xp: Int) -> String { "+\(LampSpendPresentation.number(xp)) XP" }
 
-    public static func resultHeadline(skill: Skill, levelBefore: Int, levelAfter: Int) -> String {
-        levelAfter > levelBefore ? "\(skill.displayName) level \(levelAfter)!" : skill.displayName
+    public static func resultHeadline(skill: Skill, levelBefore: Int, levelAfter: Int, duplicate: Bool) -> String {
+        guard levelAfter > levelBefore else { return skill.displayName }
+        return duplicate ? "\(skill.displayName), now level \(levelAfter)" : "\(skill.displayName) level \(levelAfter)!"
     }
 
     public static func rubAnother(left: Int) -> String { "Rub another (\(left) left)" }
