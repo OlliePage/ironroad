@@ -72,6 +72,11 @@ final class WatchBagReadModel: ObservableObject {
         guard let payload = read.value, let rows = try? BagInventoryProjection.rows(payload) else { return [] }
         return rows.map(\.stack)
     }
+    /// What the bag reports worn, slot by slot, once the read is valid.
+    var worn: [WornSlot: ItemID] {
+        guard let payload = read.value, (try? BagInventoryProjection.rows(payload)) != nil else { return [:] }
+        return BagInventoryProjection.worn(payload)
+    }
     var isLoading: Bool { read.isLoading }
     var hasLoadedOnce: Bool { read.value != nil }
     var requestIdentity: ReadRequestIdentity { .current(settings) }

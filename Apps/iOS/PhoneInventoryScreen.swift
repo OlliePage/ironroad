@@ -11,9 +11,16 @@ struct PhoneInventoryScreen: View {
     var bagItems: [ItemStack] = []
     var bagReady = true
     var bagIsLoading = false
+    /// What the bag reports worn, slot by slot (`PhoneBagStore.worn`).
+    var bagWorn: [WornSlot: ItemID] = [:]
+    var bagIsUpdating = false
+    var wearErrorMessage: String?
     /// Re-reads the bag (and the skills) after lamps are rubbed or a clue
     /// casket is opened.
     var onBagChanged: @MainActor () async -> Void = {}
+    /// Wears a bag item in its slot, or takes the slot's item off when the
+    /// item is nil (audit F34: owned armour had no way to be worn).
+    var onWear: @MainActor (ItemID?, WornSlot) async -> Void = { _, _ in }
     @State private var selectedBagItem: EventBagSelection?
     @State private var rubbingLamp: EventBagSelection?
     @State private var showsOverflow = false
@@ -49,15 +56,20 @@ struct PhoneInventoryScreen: View {
         return bagItems.first { "bag:\($0.itemID.rawValue)" == id && LampGrade(itemID: $0.itemID) != nil }
     }
 
+    private func bagStack(at index: Int) -> ItemStack? {
+        guard let id = arrangement.slots[index] else { return nil }
+        return bagItems.first { "bag:\($0.itemID.rawValue)" == id }
+    }
+
     /// The menu a tapped slot opens: equipment gets Equip/Drop/Examine, a
-    /// lamp gets Rub/Examine. Other bag stacks open their detail directly.
+    /// lamp gets Rub/Examine, an item with a worn slot gets Wear (or Remove)
+    /// and Examine. Other bag stacks open their detail directly.
     private func menuContent(at index: Int) -> (title: String, rows: [PhoneBagItemMenu.Row])? {
         if let item = equipmentItem(at: index) {
             return (item.item.name, PhoneBagItemMenu.rows(itemName: item.item.name, isUpdating: viewModel.isUpdating))
         }
-        if let stack = lampStack(at: index), let grade = LampGrade(itemID: stack.itemID) {
-            let name = LampSpendPresentation.lampName(grade)
-            return (name, PhoneBagItemMenu.lampRows(lampName: name))
+        if let stack = bagStack(at: index) {
+            return PhoneBagItemMenu.stackMenu(for: stack, worn: bagWorn, isUpdating: bagIsUpdating)
         }
         return nil
     }
@@ -85,7 +97,7 @@ struct PhoneInventoryScreen: View {
                             .padding(.trailing, 5)
                             .accessibilityIdentifier("phone.inventory.finds")
                     }
-                if let error = viewModel.errorMessage {
+                if let error = viewModel.errorMessage ?? wearErrorMessage {
                     Text(error).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
                 }
             }
@@ -320,8 +332,9 @@ struct PhoneInventoryScreen: View {
             if let moving = accessibleMoveID { move(moving, to: index); accessibleMoveID = nil }
             else if let clue { use(clue) }
             else if let bagItem {
-                if LampGrade(itemID: bagItem.itemID) != nil { menuIndex = index }
-                else { selectedBagItem = .init(stack: bagItem) }
+                if PhoneBagItemMenu.stackMenu(for: bagItem, worn: bagWorn, isUpdating: bagIsUpdating) != nil {
+                    menuIndex = index
+                } else { selectedBagItem = .init(stack: bagItem) }
             }
             else if item != nil { menuIndex = index }
         }
@@ -368,6 +381,12 @@ struct PhoneInventoryScreen: View {
                 draggable
                     .accessibilityAction(named: "Rub") { rubFromMenu(index: index) }
                     .accessibilityAction(named: "Examine") { examineFromMenu(index: index) }
+            } else if let wear = bagItem.flatMap({ BagWearAction.action(for: $0.itemID, worn: bagWorn) }) {
+                draggable
+                    .accessibilityAction(named: wear == .remove(wear.slot) ? "Remove" : "Wear") {
+                        wearFromMenu(index: index)
+                    }
+                    .accessibilityAction(named: "Examine") { examineFromMenu(index: index) }
             } else {
                 draggable
             }
@@ -377,7 +396,21 @@ struct PhoneInventoryScreen: View {
     private func equipFromMenu(index: Int) {
         guard let item = equipmentItem(at: index), !viewModel.isUpdating else { return }
         menuIndex = nil
-        Task { await viewModel.equip(copyID: item.copyID) }
+        Task {
+            await viewModel.equip(copyID: item.copyID)
+            // Equipping the Barbell takes any bag weapon and shield off.
+            await onBagChanged()
+        }
+    }
+
+    private func wearFromMenu(index: Int) {
+        guard let stack = bagStack(at: index), !bagIsUpdating,
+              let action = BagWearAction.action(for: stack.itemID, worn: bagWorn) else { return }
+        menuIndex = nil
+        switch action {
+        case .wear(let slot): Task { await onWear(stack.itemID, slot) }
+        case .remove(let slot): Task { await onWear(nil, slot) }
+        }
     }
 
     private func dropFromMenu(index: Int) {
@@ -398,7 +431,7 @@ struct PhoneInventoryScreen: View {
     private func examineFromMenu(index: Int) {
         menuIndex = nil
         if let item = equipmentItem(at: index) { examinedCopyID = item.id }
-        else if let stack = lampStack(at: index) { selectedBagItem = .init(stack: stack) }
+        else if let stack = bagStack(at: index) { selectedBagItem = .init(stack: stack) }
     }
 
     private func rubFromMenu(index: Int) {
@@ -413,6 +446,7 @@ struct PhoneInventoryScreen: View {
         case .drop: dropFromMenu(index: index)
         case .examine: examineFromMenu(index: index)
         case .rub: rubFromMenu(index: index)
+        case .wear, .remove: wearFromMenu(index: index)
         case .cancel: menuIndex = nil
         }
     }
@@ -490,6 +524,8 @@ enum PhoneBagItemMenu {
         case equip
         case drop
         case rub
+        case wear
+        case remove
         case examine
         case cancel
     }
@@ -514,6 +550,42 @@ enum PhoneBagItemMenu {
             Row(action: .rub, verb: LampSpendPresentation.menuVerb, itemName: lampName, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.rub"),
             Row(action: .examine, verb: "Examine", itemName: lampName, isEnabled: true,
+                accessibilityIdentifier: "phone.inventory.menu.examine"),
+            Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,
+                accessibilityIdentifier: "phone.inventory.menu.cancel")
+        ]
+    }
+
+    /// A bag stack's menu: a lamp's rows, or, for any catalogue item with a
+    /// worn slot, Wear (Remove when it is the item already worn there) and
+    /// Examine (audit F34). Nil for a stack whose tap opens its detail
+    /// straight away. The inventory screen opens a menu exactly when this
+    /// is non-nil, so an owned item with a slot always has a Wear path.
+    static func stackMenu(
+        for stack: ItemStack, worn: [WornSlot: ItemID], isUpdating: Bool
+    ) -> (title: String, rows: [Row])? {
+        if let grade = LampGrade(itemID: stack.itemID) {
+            let name = LampSpendPresentation.lampName(grade)
+            return (name, lampRows(lampName: name))
+        }
+        guard let action = BagWearAction.action(for: stack.itemID, worn: worn),
+              let name = ItemCatalog.item(stack.itemID)?.name
+        else { return nil }
+        return (name, wearRows(itemName: name, action: action, isUpdating: isUpdating))
+    }
+
+    static func wearRows(itemName: String, action: BagWearAction, isUpdating: Bool) -> [Row] {
+        let first = switch action {
+        case .wear:
+            Row(action: .wear, verb: "Wear", itemName: itemName, isEnabled: !isUpdating,
+                accessibilityIdentifier: "phone.inventory.menu.wear")
+        case .remove:
+            Row(action: .remove, verb: "Remove", itemName: itemName, isEnabled: !isUpdating,
+                accessibilityIdentifier: "phone.inventory.menu.remove")
+        }
+        return [
+            first,
+            Row(action: .examine, verb: "Examine", itemName: itemName, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.examine"),
             Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.cancel")

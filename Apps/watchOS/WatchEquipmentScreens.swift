@@ -403,8 +403,20 @@ enum WatchEquipmentPosition: String, CaseIterable, Identifiable {
 
 struct WatchEquipmentScreen: View {
     @ObservedObject var model: WatchEquipmentReadModel
+    /// The bag's worn slots (audit F34): armour, shields and bag weapons worn
+    /// on iPhone, beside the legacy Barbell `model` reports.
+    @ObservedObject var bag: WatchBagReadModel
     let refresh: () async -> Void
     @State private var selected: WatchEquipmentPosition = .weapon
+
+    /// The catalogue item worn at `position`, unless the legacy Barbell
+    /// holds the weapon slot.
+    private func wornItem(at position: WatchEquipmentPosition) -> ItemDefinition? {
+        if position == .weapon, model.state?.equippedItem(in: .weapon) != nil { return nil }
+        guard let slot = WornSlot(rawValue: position.rawValue), let itemID = bag.worn[slot],
+              let item = ItemCatalog.item(itemID), item.slot == slot else { return nil }
+        return item
+    }
 
     var body: some View {
         WatchMasterScreen(title: "Equipment") {
@@ -431,6 +443,20 @@ struct WatchEquipmentScreen: View {
                     }
                 }.buttonStyle(.plain)
                 .accessibilityIdentifier("watch.equipment.item.\(item.id)")
+            } else if let worn = wornItem(at: selected) {
+                WatchMasterPanel {
+                    HStack(spacing: 6) {
+                        ItemArtwork(itemID: worn.id).frame(width: 29, height: 29)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(worn.name).font(IronroadStyle.gameFont(size: 16))
+                                .foregroundStyle(WatchMasterStyle.gold)
+                            Text("\(selected.title) · worn").font(.caption2)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("watch.equipment.worn.\(worn.id.rawValue)")
             } else {
                 WatchMasterPanel {
                     Text(selected.title).font(IronroadStyle.gameFont(size: 17))
@@ -457,19 +483,27 @@ struct WatchEquipmentScreen: View {
         VStack(spacing: 0) {
             ForEach(positions) { position in
                 let item = position == .weapon ? model.state?.equippedItem(in: .weapon) : nil
+                let worn = wornItem(at: position)
+                let filled = item != nil || worn != nil
                 Button { selected = position } label: {
-                    WatchMasterIcon(name: item?.item.artworkAssetName ?? position.asset, size: 25)
-                        .opacity(item == nil ? 0.72 : 1)
+                    Group {
+                        if let worn {
+                            ItemArtwork(itemID: worn.id).frame(width: 25, height: 25)
+                        } else {
+                            WatchMasterIcon(name: item?.item.artworkAssetName ?? position.asset, size: 25)
+                        }
+                    }
+                        .opacity(filled ? 1 : 0.72)
                         .frame(width: 34, height: 34)
                         .background(RoundedRectangle(cornerRadius: 4).fill(WatchMasterStyle.panel))
                         .overlay(RoundedRectangle(cornerRadius: 4).stroke(
-                            selected == position || item != nil ? WatchMasterStyle.gold.opacity(0.7)
+                            selected == position || filled ? WatchMasterStyle.gold.opacity(0.7)
                                 : WatchMasterStyle.bronze.opacity(0.7), lineWidth: 0.8))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(position.title), \(item?.item.name ?? "empty")")
+                .accessibilityLabel("\(position.title), \(item?.item.name ?? worn?.name ?? "empty")")
                 .accessibilityIdentifier("watch.equipment.slot.\(position.rawValue)")
             }
         }.frame(width: 36)

@@ -106,6 +106,61 @@ struct PhoneBagItemMenuTests {
     }
 }
 
+/// Audit F34: owned boots and a shield sat in the bag with no way to wear
+/// them; only the Barbell's legacy copy had Equip. These run over the whole
+/// catalogue, so a new item with a slot fails here until it can be worn.
+@Suite("Every owned item with a slot has an Equip path")
+struct PhoneBagWearPathTests {
+    private var wearable: [ItemDefinition] { ItemCatalog.all.filter { $0.slot != nil } }
+
+    @Test("Every catalogue item with a slot opens a menu offering Wear, enabled")
+    func everyItemWithASlotCanBeWorn() throws {
+        #expect(wearable.count >= 10)
+        for item in wearable {
+            let menu = try #require(
+                PhoneBagItemMenu.stackMenu(for: .init(itemID: item.id, quantity: 1), worn: [:], isUpdating: false),
+                "\(item.id.rawValue) has no bag menu")
+            #expect(menu.title == item.name)
+            #expect(menu.rows.map(\.action) == [.wear, .examine, .cancel], "\(item.id.rawValue)")
+            #expect(menu.rows.first?.isEnabled == true)
+            #expect(menu.rows.first?.accessibilityLabel == "Wear \(item.name)")
+        }
+    }
+
+    @Test("A worn item's spare copy offers Remove, and both disable while a wear is in flight")
+    func wornItemOffersRemove() throws {
+        for item in wearable {
+            let slot = try #require(item.slot)
+            let menu = try #require(PhoneBagItemMenu.stackMenu(
+                for: .init(itemID: item.id, quantity: 2), worn: [slot: item.id], isUpdating: true))
+            #expect(menu.rows.map(\.action) == [.remove, .examine, .cancel], "\(item.id.rawValue)")
+            #expect(menu.rows.first?.isEnabled == false)
+        }
+    }
+
+    @Test("Lamps keep their Rub menu; food, potions and fragments open their detail")
+    func otherStacks() {
+        let lamp = PhoneBagItemMenu.stackMenu(for: .init(itemID: "lamp_greater", quantity: 1), worn: [:], isUpdating: false)
+        #expect(lamp?.rows.map(\.action) == [.rub, .examine, .cancel])
+        for item in ItemCatalog.all where item.slot == nil && LampGrade(itemID: item.id) == nil {
+            #expect(PhoneBagItemMenu.stackMenu(for: .init(itemID: item.id, quantity: 1), worn: [:], isUpdating: false) == nil,
+                    "\(item.id.rawValue)")
+        }
+    }
+
+    @Test("Every item the bag reports worn fills its slot on the worn equipment screen")
+    func everyWornItemFillsItsSlot() throws {
+        for item in wearable {
+            let slot = try #require(item.slot)
+            let contents = PhoneWornSlotContent.resolve(legacyWeapon: nil, worn: [slot: item.id])
+            #expect(contents == [slot: .catalogue(item)], "\(item.id.rawValue)")
+        }
+        // An entry naming the wrong slot or an unknown item draws nothing.
+        #expect(PhoneWornSlotContent.resolve(legacyWeapon: nil, worn: [.head: "wayfarer_boots"]).isEmpty)
+        #expect(PhoneWornSlotContent.resolve(legacyWeapon: nil, worn: [.head: "not_an_item"]).isEmpty)
+    }
+}
+
 @Suite("Shield slot two-handed block")
 struct PhoneShieldSlotBlockTests {
     private func weapon(_ id: ItemID, name: String, acquiredAt: Date = Date(timeIntervalSince1970: 0)) -> OwnedEquipmentItemPayload {
@@ -129,6 +184,12 @@ struct PhoneShieldSlotBlockTests {
     func blockedByTwoHandedWeapon() {
         let barbell = weapon("ironbound_barbell", name: "Ironbound Barbell")
         #expect(PhoneShieldSlotBlock.blockingWeaponName(equippedWeapon: barbell) == "Ironbound Barbell")
+    }
+
+    @Test("A one-handed bag weapon leaves the shield slot open")
+    func unblockedByOneHandedWornWeapon() throws {
+        let axe = try #require(ItemCatalog.item("wood_axe"))
+        #expect(PhoneShieldSlotBlock.blockingWeaponName(equippedWeapon: nil, wornWeapon: .catalogue(axe)) == nil)
     }
 
     @Test("No equipped weapon leaves the shield slot unblocked")

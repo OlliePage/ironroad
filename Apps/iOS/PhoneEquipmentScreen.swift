@@ -1,10 +1,14 @@
 import IronroadCore
 import SwiftUI
 
-/// Server-backed worn equipment. Empty sockets remain honest; the weapon slot
-/// becomes live only after the unique drop is terminal and explicitly equipped.
+/// Server-backed worn equipment. Empty sockets remain honest. Each slot shows
+/// what the bag reports worn there (`PUT /bag/worn/:slot`, audit F34), and the
+/// weapon slot also the legacy Ironbound Barbell once it is equipped.
 struct PhoneEquipmentScreen: View {
     @ObservedObject var viewModel: PhoneEquipmentViewModel
+    @ObservedObject var bagStore: PhoneBagStore
+
+    private var isUpdating: Bool { viewModel.isUpdating || bagStore.isUpdating }
 
     var body: some View {
         equipmentCanvas
@@ -16,6 +20,9 @@ struct PhoneEquipmentScreen: View {
             let width = proxy.size.width
             let gridHeight = min(358, width * 1.105)
             let slotSide = min(66, max(60, width * 0.198))
+            let contents = PhoneWornSlotContent.resolve(
+                legacyWeapon: viewModel.equippedWeapon, worn: bagStore.worn
+            )
 
             ScrollView(.vertical) {
                 VStack(spacing: 0) {
@@ -25,18 +32,15 @@ struct PhoneEquipmentScreen: View {
                         ForEach(PhoneWornSlot.allCases) { slot in
                             PhoneWornSlotCard(
                                 slot: slot,
-                                item: slot == .weapon
-                                    ? viewModel.equippedWeapon
-                                    : nil,
+                                content: contents[slot.wornSlot],
                                 blockedByWeaponName: slot == .shield
                                     ? PhoneShieldSlotBlock.blockingWeaponName(
-                                        equippedWeapon: viewModel.equippedWeapon
+                                        equippedWeapon: viewModel.equippedWeapon,
+                                        wornWeapon: contents[.weapon]
                                       )
                                     : nil,
-                                isUpdating: viewModel.isUpdating,
-                                onUnequip: slot == .weapon
-                                    ? { Task { await viewModel.unequip(slot: .weapon) } }
-                                    : nil
+                                isUpdating: isUpdating,
+                                onUnequip: removeAction(contents[slot.wornSlot], from: slot.wornSlot)
                             )
                                 .frame(width: slotSide, height: slotSide)
                                 .position(
@@ -54,7 +58,7 @@ struct PhoneEquipmentScreen: View {
                         .padding(.horizontal, 18)
                         .padding(.top, 18)
 
-                    if let errorMessage = viewModel.errorMessage {
+                    if let errorMessage = viewModel.errorMessage ?? bagStore.wearErrorMessage {
                         Text(errorMessage)
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(IronroadStyle.decayText)
@@ -76,7 +80,10 @@ struct PhoneEquipmentScreen: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .defaultScrollAnchor(.top)
-            .refreshable { await viewModel.refresh() }
+            .refreshable {
+                await viewModel.refresh()
+                await bagStore.refresh()
+            }
         }
         .background { PhoneDestinationBackground() }
         .accessibilityElement(children: .contain)
@@ -84,11 +91,70 @@ struct PhoneEquipmentScreen: View {
         .accessibilityIdentifier("phone.equipment.screen")
     }
 
+    /// Counts every filled slot, not only the weapon.
     private var equipmentAccessibilityLabel: String {
-        guard let item = viewModel.equippedWeapon else {
-            return "Worn equipment. Zero of eleven slots equipped."
+        let contents = PhoneWornSlotContent.resolve(legacyWeapon: viewModel.equippedWeapon, worn: bagStore.worn)
+        let filled = PhoneWornSlot.allCases.compactMap { slot in
+            contents[slot.wornSlot].map { "\($0.name), \(slot.fullName.lowercased())." }
         }
-        return "Worn equipment. One of eleven slots equipped. \(item.item.name), weapon."
+        let summary = "Worn equipment. \(filled.count) of \(PhoneWornSlot.allCases.count) slots equipped."
+        return ([summary] + filled).joined(separator: " ")
+    }
+
+    private func removeAction(_ content: PhoneWornSlotContent?, from slot: WornSlot) -> (() -> Void)? {
+        guard let content else { return nil }
+        return { Task { await remove(content, from: slot) } }
+    }
+
+    /// Takes a slot's item off through the route that put it on. Either write
+    /// can change the other's slots (the Barbell shares the weapon and shield
+    /// slots with bag weapons and shields), so both are read again after.
+    private func remove(_ content: PhoneWornSlotContent, from slot: WornSlot) async {
+        switch content {
+        case .legacy: await viewModel.unequip(slot: .weapon)
+        case .catalogue: await bagStore.wear(itemID: nil, slot: slot)
+        }
+        await viewModel.refresh()
+        await bagStore.refresh()
+    }
+}
+
+/// What one worn slot shows (audit F34): the catalogue item the bag reports
+/// worn there, or, in the weapon slot, the legacy Ironbound Barbell. The
+/// server keeps the two apart (wearing a bag weapon or shield unequips the
+/// Barbell, and equipping the Barbell clears them); the Barbell wins a stale
+/// overlap until both reads catch up.
+enum PhoneWornSlotContent: Equatable {
+    case legacy(OwnedEquipmentItemPayload)
+    case catalogue(ItemDefinition)
+
+    var itemID: ItemID {
+        switch self {
+        case .legacy(let owned): owned.item.id.itemID
+        case .catalogue(let item): item.id
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .legacy(let owned): owned.item.name
+        case .catalogue(let item): item.name
+        }
+    }
+
+    var isTwoHanded: Bool { ItemCatalog.isTwoHanded(itemID) }
+
+    static func resolve(
+        legacyWeapon: OwnedEquipmentItemPayload?,
+        worn: [WornSlot: ItemID]
+    ) -> [WornSlot: PhoneWornSlotContent] {
+        var contents: [WornSlot: PhoneWornSlotContent] = [:]
+        for (slot, itemID) in worn {
+            guard let item = ItemCatalog.item(itemID), item.slot == slot else { continue }
+            contents[slot] = .catalogue(item)
+        }
+        if let legacyWeapon { contents[.weapon] = .legacy(legacyWeapon) }
+        return contents
     }
 }
 
@@ -463,7 +529,7 @@ private struct PhoneCompactAvatarStage: View {
 
 private struct PhoneWornSlotCard: View {
     let slot: PhoneWornSlot
-    let item: OwnedEquipmentItemPayload?
+    let content: PhoneWornSlotContent?
     var blockedByWeaponName: String? = nil
     var isUpdating: Bool = false
     var onUnequip: (() -> Void)? = nil
@@ -472,8 +538,8 @@ private struct PhoneWornSlotCard: View {
 
     var body: some View {
         Group {
-            if let item {
-                ItemArtwork(itemID: item.item.id.itemID)
+            if let content {
+                ItemArtwork(itemID: content.itemID)
                     .padding(4)
             } else {
                 Image(slot.assetName)
@@ -520,22 +586,22 @@ private struct PhoneWornSlotCard: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            guard item != nil, !isUpdating, let onUnequip else { return }
+            guard content != nil, !isUpdating, let onUnequip else { return }
             onUnequip()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
-        .accessibilityAddTraits(item != nil ? .isButton : [])
-        .accessibilityHint(item != nil ? "Unequips it and returns it to your inventory" : "")
+        .accessibilityAddTraits(content != nil ? .isButton : [])
+        .accessibilityHint(content != nil ? "Unequips it and returns it to your inventory" : "")
         .accessibilityAction {
-            guard item != nil, !isUpdating, let onUnequip else { return }
+            guard content != nil, !isUpdating, let onUnequip else { return }
             onUnequip()
         }
         .accessibilityIdentifier("phone.equipment.slot.\(slot.rawValue)")
     }
 
     private var accessibilityLabel: String {
-        if let item { return "\(slot.fullName) slot, \(item.item.name) equipped" }
+        if let content { return "\(slot.fullName) slot, \(content.name) equipped" }
         if let blockedByWeaponName { return "Shield slot, blocked by two-handed \(blockedByWeaponName)" }
         return "\(slot.fullName) slot, empty"
     }
@@ -545,11 +611,16 @@ private struct PhoneWornSlotCard: View {
 /// accessibility label. Kept as a pure function so this is unit-testable
 /// without constructing `PhoneWornSlotCard` or a view hierarchy.
 enum PhoneShieldSlotBlock {
-    static func blockingWeaponName(equippedWeapon: OwnedEquipmentItemPayload?) -> String? {
-        guard let equippedWeapon,
-              ItemCatalog.isTwoHanded(ItemID(rawValue: equippedWeapon.item.id.rawValue))
-        else { return nil }
-        return equippedWeapon.item.name
+    static func blockingWeaponName(
+        equippedWeapon: OwnedEquipmentItemPayload?,
+        wornWeapon: PhoneWornSlotContent? = nil
+    ) -> String? {
+        if let equippedWeapon,
+           ItemCatalog.isTwoHanded(ItemID(rawValue: equippedWeapon.item.id.rawValue)) {
+            return equippedWeapon.item.name
+        }
+        guard let wornWeapon, wornWeapon.isTwoHanded else { return nil }
+        return wornWeapon.name
     }
 }
 
@@ -792,6 +863,22 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
     var id: Self { self }
     var seed: UInt64 { UInt64(Self.allCases.firstIndex(of: self) ?? 0) + 5_400 }
 
+    var wornSlot: WornSlot {
+        switch self {
+        case .head: .head
+        case .cape: .cape
+        case .neck: .neck
+        case .ammunition: .ammunition
+        case .weapon: .weapon
+        case .body: .body
+        case .shield: .shield
+        case .legs: .legs
+        case .hands: .hands
+        case .feet: .feet
+        case .ring: .ring
+        }
+    }
+
     var fullName: String {
         switch self {
         case .ammunition: "Ammunition"
@@ -869,7 +956,7 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
 
     #Preview("Worn equipment") {
         NavigationStack {
-            PhoneEquipmentScreen(viewModel: .preview())
+            PhoneEquipmentScreen(viewModel: .preview(), bagStore: .preview())
         }
     }
 

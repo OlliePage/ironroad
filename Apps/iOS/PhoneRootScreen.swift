@@ -1088,19 +1088,30 @@ struct PhoneRootScreen: View {
                     lampSpends: lampSpends, clueScrolls: clueScrolls,
                     isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
                     bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                    bagWorn: bagStore.worn, bagIsUpdating: bagStore.isUpdating,
+                    wearErrorMessage: bagStore.wearErrorMessage,
                     // Rubbing a lamp or opening a clue casket changes the bag
                     // on the server.
                     onBagChanged: {
                         async let bag: Void = bagStore.refresh()
                         async let skills: Void = viewModel.refresh()
                         _ = await (bag, skills)
+                    },
+                    // The answer is the whole bag; the equipment read follows
+                    // because a bag weapon or shield takes the Barbell off.
+                    onWear: { itemID, slot in
+                        let levels: [Skill: Int]? = viewModel.hasLoadedOnce
+                            ? Dictionary(viewModel.snapshots.map { ($0.skill, $0.level) }, uniquingKeysWith: { first, _ in first })
+                            : nil
+                        await bagStore.wear(itemID: itemID, slot: slot, levelsBySkill: levels)
+                        await equipmentModel.refresh()
                     })
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
             PhoneWikiScreen(skills: viewModel, topic: $wikiTopic)
         case .wornEquipment:
-            PhoneEquipmentScreen(viewModel: equipmentModel)
+            PhoneEquipmentScreen(viewModel: equipmentModel, bagStore: bagStore)
         case .bag:
             // The fight's Bag tab: food and potions as cards. Empty outside
             // a fight, when the tile is not shown.
