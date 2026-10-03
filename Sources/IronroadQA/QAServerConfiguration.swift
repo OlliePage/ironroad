@@ -190,6 +190,10 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// Defaults on here as well: `ScoringVersion.current` carries activity
+    /// rules, and `ServerComposition.build` refuses to boot when they are
+    /// ahead of this flag.
+    public let activityScoringEnabled: Bool
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -216,6 +220,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         diariesEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
+        activityScoringEnabled: Bool = false,
         host: String,
         port: Int,
         webhookPath: String,
@@ -238,6 +243,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.diariesEnabled = diariesEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.activityScoringEnabled = activityScoringEnabled
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -347,6 +353,10 @@ public struct QAServerConfiguration: Sendable, Equatable {
         // still reaches production's own parser unmodified, so an operator
         // typo is rejected exactly as it would be in production.
         derived["DIARIES_ENABLED"] = environment["DIARIES_ENABLED"] ?? "true"
+        // Activity scoring defaults ON for a different reason: the current
+        // scoring version carries activity rules, so with the flag off the
+        // server refuses to boot at all.
+        derived["ACTIVITY_SCORING_ENABLED"] = environment["ACTIVITY_SCORING_ENABLED"] ?? "true"
 
         // Every credential, range and format rule below is production's own
         // code, reached unmodified. A rejection is production's own
@@ -392,6 +402,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             diariesEnabled: base.diariesEnabled,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
+            activityScoringEnabled: base.activityScoringEnabled,
             host: base.host,
             port: base.port,
             webhookPath: base.webhookPath,

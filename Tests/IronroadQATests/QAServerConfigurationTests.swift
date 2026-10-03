@@ -110,6 +110,17 @@ struct QAServerConfigurationTests {
         }
     }
 
+    @Test("QA defaults satisfy the current scoring version's activity rules, and honour an explicit override")
+    func activityScoringGate() throws {
+        let defaults = try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists)
+        #expect(ScoringVersion.current.activity == nil || defaults.activityScoringEnabled)
+        for (raw, expected) in [("true", true), ("false", false)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["ACTIVITY_SCORING_ENABLED": raw]), fileExists: alwaysExists)
+            #expect(configuration.activityScoringEnabled == expected)
+        }
+    }
+
     @Test("QA rejects ambiguous diaries opt-in through production validation")
     func invalidDiariesGate() {
         expectSameErrorAsProduction(["DIARIES_ENABLED": "yes"])
