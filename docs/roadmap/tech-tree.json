@@ -8923,7 +8923,7 @@
       "status": "active",
       "size": "L",
       "summary": "The 3 October audit of every reachable screen found 50 faults and polish items. Each is traced to its cause in code; findings sharing a cause become one punchcard with a root fix, a guard test that fails on recurrence, and before/after simulator captures. The register is complete when no finding is open.",
-      "session": "claude/eloquent-mccarthy-pzms2x — Fixing the audit register's findings card by card (PC0 to PC10), stacked on the plan in PR 285",
+      "session": "claude/eloquent-mccarthy-pzms2x — 37 of 50 findings fixed with guard tests on this branch (PR 286); awaiting a Mac build, the test suite and after-captures",
       "depends": [
         "pr-strength-standards",
         "it-collection-log"
