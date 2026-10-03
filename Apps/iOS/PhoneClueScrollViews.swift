@@ -5,15 +5,20 @@ import SwiftUI
 /// scroll art and the casket reuses the workout log's, so no new art is drawn.
 struct PhoneClueScrollArt: View {
     let entry: ClueScrollBag.Entry
+    var fit: ItemArtwork.Fit = .contained
 
     var body: some View {
         switch entry.kind {
         case .scroll:
-            Image("NavQuests")
-                .resizable()
-                .interpolation(.none)
-                .scaledToFit()
-                .accessibilityHidden(true)
+            if fit == .slot {
+                ItemSlotArtwork(assetName: "NavQuests", interpolation: .none)
+            } else {
+                Image("NavQuests")
+                    .resizable()
+                    .interpolation(.none)
+                    .scaledToFit()
+                    .accessibilityHidden(true)
+            }
         case .casket:
             PhoneDropCasketIcon(isOpen: false)
         }

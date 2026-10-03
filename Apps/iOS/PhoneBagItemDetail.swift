@@ -8,9 +8,10 @@ struct EventBagSelection: Identifiable {
 
 struct PhoneBagItemArt: View {
     let stack: ItemStack
+    var fit: ItemArtwork.Fit = .contained
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            ItemArtwork(itemID: stack.itemID)
+            ItemArtwork(itemID: stack.itemID, fit: fit)
             if stack.quantity > 1 {
                 Text(stack.quantity.formatted()).font(.caption.bold().monospacedDigit())
                     .padding(3).foregroundStyle(IronroadStyle.cream).background(IronroadStyle.background)

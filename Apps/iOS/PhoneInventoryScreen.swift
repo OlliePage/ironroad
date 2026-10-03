@@ -184,7 +184,7 @@ struct PhoneInventoryScreen: View {
                             PhoneInventoryItemDetail(viewModel: viewModel, copyID: item.id)
                         } label: {
                             HStack {
-                                Image(item.item.assetName).resizable().scaledToFit().frame(width: 48, height: 48)
+                                ItemSlotArtwork(assetName: item.item.assetName).frame(width: 48, height: 48)
                                 Text(item.item.name)
                             }.frame(minHeight: 44)
                         }
@@ -194,7 +194,7 @@ struct PhoneInventoryScreen: View {
                             PhoneBagItemDetail(stack: stack, embedded: true)
                         } label: {
                             HStack {
-                                PhoneBagItemArt(stack: stack).frame(width: 48, height: 48)
+                                PhoneBagItemArt(stack: stack, fit: .slot).frame(width: 48, height: 48)
                                 Text("\(ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue) × \(stack.quantity)")
                             }.frame(minHeight: 44)
                         }
@@ -202,7 +202,7 @@ struct PhoneInventoryScreen: View {
                     // Listed so it is never invisible; it is read or opened from its slot.
                     ForEach(clueScrolls.bag.entries) { entry in
                         HStack {
-                            PhoneClueScrollArt(entry: entry).frame(width: 48, height: 48)
+                            PhoneClueScrollArt(entry: entry, fit: .slot).frame(width: 48, height: 48)
                             Text(PhoneClueScrollArt.label(for: entry))
                         }.frame(minHeight: 44)
                     }
@@ -275,12 +275,12 @@ struct PhoneInventoryScreen: View {
         if id == InventoryArrangement.currencyID {
             KineticsInventoryIcon(balance: balance, artScale: 1.3)
         } else if let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }) {
-            PhoneBagItemArt(stack: stack).padding(7)
+            PhoneBagItemArt(stack: stack, fit: .slot)
         } else if let id, let entry = clueScrolls.bag.entry(for: id) {
-            PhoneClueScrollArt(entry: entry).padding(7)
+            PhoneClueScrollArt(entry: entry, fit: .slot)
                 .opacity(clueScrolls.openingIDs.contains(id) ? 0.45 : 1)
         } else if let item = items.first(where: { $0.id == id }) {
-            Image(item.item.assetName).resizable().interpolation(.none).scaledToFit().padding(7)
+            ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
         }
     }
 
