@@ -415,7 +415,7 @@ private struct PhoneAdventureLogHero: View {
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
 
                 Text(subtitle)
-                    .font(.system(size: 10, weight: .heavy))
+                    .font(IronroadStyle.font(.label))
                     .tracking(0.7)
                     .foregroundStyle(IronroadStyle.header)
             }
@@ -427,7 +427,7 @@ private struct PhoneAdventureLogHero: View {
                     .font(IronroadStyle.gameFont(size: 25))
                     .foregroundStyle(IronroadStyle.cream)
                 Text(workoutCount == 1 ? "ENTRY" : "ENTRIES")
-                    .font(.system(size: 8, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.5)
                     .foregroundStyle(IronroadStyle.header)
             }
@@ -474,14 +474,14 @@ private struct PhoneWorkoutRow: View {
                         .lineLimit(2)
 
                     Text(PhoneLogFormat.workoutDate(workout.endedAt))
-                        .font(.system(size: 10, weight: .bold))
+                        .font(IronroadStyle.font(.label))
                         .tracking(0.3)
                         .foregroundStyle(IronroadStyle.header)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
 
                     Text(metadata)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(IronroadStyle.font(.body))
                         .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
@@ -494,8 +494,7 @@ private struct PhoneWorkoutRow: View {
                     state: workout.totalXP > 0 ? .awarded : .noAward
                 )
 
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .black))
+                PhoneLinkChevron()
                     .foregroundStyle(IronroadStyle.header)
                     .padding(.top, 15)
             }
@@ -629,8 +628,7 @@ struct PhoneWorkoutDetailScreen: View {
                             Text("Equipment found in this workout")
                                 .font(IronroadStyle.gameFont(size: 14))
                             Spacer(minLength: 8)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .bold))
+                            PhoneLinkChevron()
                                 .accessibilityHidden(true)
                         }
                         .foregroundStyle(IronroadStyle.figure)
@@ -856,10 +854,9 @@ private struct PhoneWorkoutResultButton: View {
             } label: {
                 HStack {
                     Text("View result")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(IronroadStyle.font(.link, size: 14))
                     Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .bold))
+                    PhoneLinkChevron()
                         .accessibilityHidden(true)
                 }
                 .foregroundStyle(IronroadStyle.figure)
@@ -890,10 +887,10 @@ struct PhoneWorkoutXPContext: View {
         if let outcomeCopy = outcome?.copy(currentPolicy: currentXPPolicy), outcomeCopy.isNeutral {
             VStack(alignment: .leading, spacing: 4) {
                 Text(outcomeCopy.headline)
-                    .font(.system(size: 10, weight: .heavy))
+                    .font(IronroadStyle.font(.body, size: 14))
                     .foregroundStyle(IronroadStyle.cream)
                 Text(outcomeCopy.explanation)
-                    .font(.system(size: 11))
+                    .font(IronroadStyle.font(.body))
                     .foregroundStyle(IronroadStyle.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -928,7 +925,7 @@ private struct PhoneWorkoutEnergyCost: View {
                 .frame(width: 29, height: 29)
             VStack(alignment: .leading, spacing: 2) {
                 Text("ENERGY COST")
-                    .font(.system(size: 8, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.8)
                     .foregroundStyle(IronroadStyle.header)
                 Text("-\(debit.cost) Energy")
@@ -941,10 +938,10 @@ private struct PhoneWorkoutEnergyCost: View {
                 // 8-point note was unreadable (audit F42).
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(outcomeCopy.headline)
-                        .font(.system(size: 10, weight: .heavy))
+                        .font(IronroadStyle.font(.body, size: 14))
                         .foregroundStyle(resolvedOutcome.colour)
                     Text(outcomeCopy.explanation)
-                        .font(.system(size: 11))
+                        .font(IronroadStyle.font(.body))
                         .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.trailing)
                 }
@@ -1113,15 +1110,14 @@ private struct PhoneExerciseRow: View {
                 let setCount = exercise.sets.count
                 let scoredCount = exercise.sets.filter(\.isScored).count
                 Text("\(setCount) \(setCount == 1 ? "set" : "sets")  ·  \(scoredCount) scored")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(IronroadStyle.font(.body))
                     .foregroundStyle(IronroadStyle.muted)
             }
             .layoutPriority(1)
 
             Spacer(minLength: 6)
             PhoneXPBadge(xp: displayXP, state: badgeState)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .black))
+            PhoneLinkChevron()
                 .foregroundStyle(IronroadStyle.header)
         }
         .padding(12)
@@ -1245,7 +1241,8 @@ private struct PhoneSetRow: View {
                     .multilineTextAlignment(.leading)
 
                 Text(set.type.replacingOccurrences(of: "_", with: " ").uppercased())
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
+                    .lineLimit(1)
                     .tracking(0.45)
                     .foregroundStyle(IronroadStyle.header)
             }
@@ -1257,8 +1254,7 @@ private struct PhoneSetRow: View {
                     ? (set.totalXP > 0 ? .awarded : .noAward)
                     : .notScored
             )
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .black))
+            PhoneLinkChevron()
                 .foregroundStyle(IronroadStyle.header)
         }
         .padding(12)
@@ -1377,7 +1373,7 @@ private struct PhoneSetMetricPanel: View {
             ForEach(metrics) { metric in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(metric.label)
-                        .font(.system(size: 9, weight: .heavy))
+                        .font(IronroadStyle.font(.label, size: 12))
                         .tracking(0.5)
                         .foregroundStyle(IronroadStyle.header)
                     Text(metric.value)
@@ -1458,7 +1454,8 @@ private struct PhoneLogHeroCard: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(eyebrow.uppercased())
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
+                    .lineLimit(1)
                     .tracking(0.65)
                     .foregroundStyle(IronroadStyle.header)
                 // A workout's or an exercise's own name, in its own case
@@ -1470,7 +1467,7 @@ private struct PhoneLogHeroCard: View {
                     .multilineTextAlignment(.leading)
                     .lineLimit(3)
                 Text(metadata)
-                    .font(.system(size: 10, weight: .bold))
+                    .font(IronroadStyle.font(.body, size: 14))
                     .foregroundStyle(IronroadStyle.muted)
                     .multilineTextAlignment(.leading)
             }
@@ -1522,7 +1519,7 @@ private struct PhoneXPBadge: View {
                     .fixedSize()
             }
             Text(secondaryText)
-                .font(.system(size: 8, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.55)
                 .foregroundStyle(IronroadStyle.header)
         }
@@ -1595,7 +1592,7 @@ private struct PhoneAttributionGrid: View {
     var body: some View {
         if attributions.isEmpty {
             Text(emptyMessage)
-                .font(.system(size: 12, weight: .semibold))
+                .font(IronroadStyle.font(.body, size: 16))
                 .foregroundStyle(IronroadStyle.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(emptyMessage)
@@ -1660,7 +1657,7 @@ private struct PhoneLogSectionTitle: View {
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
             Spacer(minLength: 8)
             Text(detail)
-                .font(.system(size: 9, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.55)
                 .foregroundStyle(IronroadStyle.header)
         }
@@ -1676,7 +1673,7 @@ private struct PhoneLogRecordFlag: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 8, weight: .heavy))
+            .font(IronroadStyle.font(.label, size: 12))
             .tracking(0.6)
             .foregroundStyle(colour)
             .padding(.horizontal, 7)
@@ -1722,11 +1719,11 @@ private struct PhoneLogStatusBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(.system(size: 9, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.55)
                 .foregroundStyle(colour)
             Text(message)
-                .font(.system(size: 11, weight: .semibold))
+                .font(IronroadStyle.font(.body))
                 .foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1774,7 +1771,7 @@ private struct PhoneLogMessagePanel: View {
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
                 .multilineTextAlignment(.center)
             Text(message)
-                .font(.system(size: 13, weight: .medium))
+                .font(IronroadStyle.font(.body, size: 18))
                 .foregroundStyle(IronroadStyle.muted)
                 .multilineTextAlignment(.center)
 
@@ -1887,9 +1884,10 @@ struct XPAmount: View {
 /// A receipt tile's words (app audit F39): the name on its own line with
 /// the value beneath it, so each has the tile's full text width and neither
 /// has to shrink or truncate to make room for the other, as they did side
-/// by side. The name is one line of small capitals; the longest skill name,
-/// "CONDITIONING", needs about 76pt at `nameFontSize`, and the narrowest
-/// tile's text column is `minimumTextWidth` (`TileLabelFitTests`).
+/// by side. The name is one line of capitals in the house label style; the
+/// longest skill name, "CONDITIONING", needs about 66pt at `nameFontSize`,
+/// and the narrowest tile's text column is `minimumTextWidth`
+/// (`TileLabelFitTests`).
 struct TileLabel<Value: View>: View {
     let name: String
     @ViewBuilder let value: () -> Value
@@ -1897,7 +1895,7 @@ struct TileLabel<Value: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(name.uppercased())
-                .font(.system(size: TileLabelMetrics.nameFontSize, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: TileLabelMetrics.nameFontSize))
                 .tracking(TileLabelMetrics.nameTracking)
                 .foregroundStyle(IronroadStyle.cream)
                 .lineLimit(1)
@@ -1910,7 +1908,7 @@ struct TileLabel<Value: View>: View {
 /// `TileLabel`'s fixed measurements, outside the generic view so a test can
 /// check every skill name against them (`TileLabelFitTests`).
 enum TileLabelMetrics {
-    static let nameFontSize: CGFloat = 9
+    static let nameFontSize: CGFloat = 12
     static let nameTracking: CGFloat = 0.3
     /// `PhoneAttributionGrid`'s narrowest tile; two still sit side by side in
     /// the Log receipt's grid (about 290pt) on a 375pt-wide iPhone.
@@ -2038,7 +2036,7 @@ private struct PhoneWorkoutDropButton: View {
                     .frame(width: 29, height: 29)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("SESSION DROP")
-                        .font(.system(size: 8, weight: .heavy))
+                        .font(IronroadStyle.font(.label, size: 12))
                         .tracking(0.8)
                         .foregroundStyle(IronroadStyle.header)
                     Text("Unopened")
@@ -2146,7 +2144,7 @@ struct PhoneWorkoutDropResultSheet: View {
                         Text(opened.alreadyOpened
                              ? "Already opened. These items are in your inventory."
                              : "Added to your inventory.")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(IronroadStyle.font(.body, size: 18))
                             .foregroundStyle(IronroadStyle.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 3)
@@ -2182,7 +2180,7 @@ struct PhoneWorkoutDropResultSheet: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(eyebrow)
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.65)
                     .foregroundStyle(IronroadStyle.header)
                 Text(workoutTitle)
@@ -2192,7 +2190,7 @@ struct PhoneWorkoutDropResultSheet: View {
                     .multilineTextAlignment(.leading)
                     .lineLimit(3)
                 Text(opened.alreadyOpened ? "ALREADY OPENED" : "OPENED")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(IronroadStyle.font(.body, size: 14))
                     .foregroundStyle(IronroadStyle.muted)
             }
 
@@ -2239,7 +2237,7 @@ struct PhoneDropItemRow: View {
                     .lineLimit(2)
                 if let detail {
                     Text(detail)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(IronroadStyle.font(.body, size: 16))
                         .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2316,7 +2314,7 @@ struct PhoneWorkoutDropDemoScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             Text("WORKOUT LOG · DEMO DATA · DEBUG")
-                .font(.system(size: 9, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.6)
                 .foregroundStyle(IronroadStyle.levelUp)
                 .frame(maxWidth: .infinity, minHeight: 24)

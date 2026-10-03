@@ -400,9 +400,9 @@ struct CelebrationButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let height: CGFloat = kind == .quiet ? 44 : (big ? 54 : 48)
-        let size: CGFloat = kind == .quiet ? 16 : (big ? 21 : 18)
+        let size: CGFloat = kind == .quiet ? 20 : (big ? 26 : 22)
         configuration.label
-            .font(IronroadStyle.celebrationFont(size: size))
+            .font(IronroadStyle.font(.link, size: size))
             .foregroundStyle(kind == .primary ? CelebrationPalette.gold : kind == .quiet ? CelebrationPalette.muted : CelebrationPalette.cream)
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, minHeight: height)

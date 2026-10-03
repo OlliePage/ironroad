@@ -67,7 +67,7 @@ public struct DiaryCelebrationTierPage: Sendable, Equatable {
     public let diaryID: DiaryID
     public let diaryName: String
     /// The diary's icon name (`ContentChecker.diaryIcons`), so the hero's
-    /// coin can show the same glyph `DiarySymbol`/the Achievements list use.
+    /// coin can show the same crest glyph the Achievements list uses.
     public let icon: String
     public let tier: DiaryTier
     public let intensity: DiaryCelebrationIntensity

@@ -171,12 +171,13 @@ let package = Package(
             name: "IronroadCoreTests",
             dependencies: ["IronroadCore"],
             // Read off disk by `PresentationScanTests`,
-            // `DisplayCopyRegistryTests` and `UppercasedTitleScanTests` via
-            // `#filePath`, not bundled.
+            // `DisplayCopyRegistryTests`, `UppercasedTitleScanTests` and
+            // `PlayerTypographyScanTests` via `#filePath`, not bundled.
             exclude: [
                 "presentation-allowlist.txt",
                 "app-copy-developer-words-allowlist.txt",
-                "uppercased-title-allowlist.txt"
+                "uppercased-title-allowlist.txt",
+                "typography-allowlist.txt"
             ],
             // Fixtures/ is a symlink to ../Fixtures: the fixture is shared
             // with the app's Xcode-based tests (Task 3), so it lives at the

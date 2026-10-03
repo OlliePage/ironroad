@@ -231,8 +231,8 @@ struct SettingsScreen: View {
 
                     VStack(alignment: .leading, spacing: 5) {
                         Text("IRONROAD").font(IronroadStyle.gameFont(size: 17))
-                        Text(AppBuildInfo.current.versionLabel).font(.system(size: 12))
-                        Text("Build \(AppBuildInfo.current.sourceLabel)").font(.system(size: 10, design: .monospaced))
+                        Text(AppBuildInfo.current.versionLabel).font(IronroadStyle.font(.body, size: 16))
+                        Text("Build \(AppBuildInfo.current.sourceLabel)").font(IronroadStyle.font(.body, size: 14))
                     }
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.horizontal, 4)
@@ -272,7 +272,7 @@ struct SettingsScreen: View {
                     .foregroundStyle(IronroadStyle.header).frame(width: 29).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                    Text(detail).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                    Text(detail).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.muted)
                 }
                 Spacer(minLength: 0)
             }
@@ -309,7 +309,7 @@ struct SettingsScreen: View {
                         }
 
                         Text(selectedWorld.summary)
-                            .font(.footnote)
+                            .font(IronroadStyle.font(.body))
                             .foregroundStyle(IronroadStyle.muted)
 
                         // Picking a world is the whole of setup on a build
@@ -322,7 +322,7 @@ struct SettingsScreen: View {
                             "Access is included in this build.",
                             systemImage: "checkmark.circle.fill"
                         )
-                        .font(.footnote)
+                        .font(IronroadStyle.font(.body))
                         .foregroundStyle(IronroadStyle.progress)
                         .accessibilityIdentifier("phone.settings.stored-keys")
                     }
@@ -330,7 +330,7 @@ struct SettingsScreen: View {
                     if let error = settings.persistenceErrorMessage {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
-                            .font(.footnote)
+                            .font(IronroadStyle.font(.body))
                             .accessibilityIdentifier("phone.settings.error")
                     }
                 } header: {
@@ -358,11 +358,9 @@ struct SettingsScreen: View {
                         HStack {
                             Text(showsDeveloperSettings ? "Hide developer settings" : "Developer settings")
                             Spacer()
-                            Image(
-                                systemName: showsDeveloperSettings
-                                    ? "chevron.up" : "chevron.down"
-                            )
-                            .foregroundStyle(IronroadStyle.muted)
+                            Image(systemName: "chevron.down")
+                                .rotationEffect(.degrees(showsDeveloperSettings ? 180 : 0))
+                                .foregroundStyle(IronroadStyle.muted)
                         }
                     }
                     .accessibilityIdentifier("phone.settings.keys-disclosure")
@@ -372,7 +370,7 @@ struct SettingsScreen: View {
                             worldPicker(ServerWorld.all)
 
                             Text(selectedWorld.summary)
-                                .font(.footnote)
+                                .font(IronroadStyle.font(.body))
                                 .foregroundStyle(IronroadStyle.muted)
                         } else {
                             setupCodeRows
@@ -440,7 +438,7 @@ struct SettingsScreen: View {
             .foregroundStyle(connected ? IronroadStyle.progress : IronroadStyle.muted)
             if connected, settings.writeConfiguration == nil {
                 Text("This connection can show your progress but cannot change anything. A full setup code unlocks lamps, drops and Health XP.")
-                    .font(.footnote)
+                    .font(IronroadStyle.font(.body))
                     .foregroundStyle(IronroadStyle.muted)
             }
         }
@@ -494,7 +492,7 @@ struct SettingsScreen: View {
                     ? "exclamationmark.triangle.fill"
                     : "checkmark.circle.fill"
             )
-            .font(.footnote)
+            .font(IronroadStyle.font(.body))
             .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
             .accessibilityIdentifier("phone.settings.setup-code.message")
         }
@@ -578,7 +576,7 @@ struct SettingsScreen: View {
                             Text(
                                 "Get an alert when your workout rewards are ready."
                             )
-                            .font(.system(size: 12))
+                            .font(IronroadStyle.font(.body))
                             .foregroundStyle(IronroadStyle.muted)
 
                             Button("Enable workout notifications") {
@@ -719,7 +717,7 @@ private struct SettingsEnergySection: View {
                                 Text("Sleep recovery")
                                     .foregroundStyle(IronroadStyle.cream)
                                 Text(energyStore.sleepState.title)
-                                    .font(.system(size: 11))
+                                    .font(IronroadStyle.font(.body, size: 14))
                                     .lineLimit(2, reservesSpace: true)
                                     .foregroundStyle(IronroadStyle.muted)
                             }
@@ -766,7 +764,7 @@ struct CelebrationSoundsRow: View {
                     .foregroundStyle(IronroadStyle.header).frame(width: 29).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(DiaryCopy.celebrationSoundsSetting).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                    Text(DiaryCopy.celebrationSoundsSettingSubtitle).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                    Text(DiaryCopy.celebrationSoundsSettingSubtitle).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.muted)
                 }
             }
         }
@@ -796,16 +794,18 @@ struct SettingsCardioSection: View {
                 )
             ) {
                 HStack(spacing: 10) {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 22))
-                        .foregroundStyle(IronroadStyle.decayText)
+                    Image("WatchHitPoints")
+                        .resizable()
+                        .interpolation(.none)
+                        .scaledToFit()
+                        .blendMode(.screen)
                         .frame(width: 30, height: 30)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Recorded workouts")
                             .foregroundStyle(IronroadStyle.cream)
                         Text(store.state.title)
-                            .font(.system(size: 11))
+                            .font(IronroadStyle.font(.body, size: 14))
                             .lineLimit(2, reservesSpace: true)
                             .foregroundStyle(IronroadStyle.muted)
                     }
@@ -873,7 +873,7 @@ struct SettingsCardioSection: View {
                     .accessibilityIdentifier("phone.settings.cardio.last")
                     if let detail = Self.detail(for: last) {
                         Text(detail)
-                            .font(.system(size: 11))
+                            .font(IronroadStyle.font(.body, size: 14))
                             .foregroundStyle(IronroadStyle.muted)
                             .accessibilityIdentifier("phone.settings.cardio.last-detail")
                     }
@@ -994,7 +994,7 @@ struct PhoneSettingsPage<Content: View>: View {
             .foregroundStyle(IronroadStyle.figure)
             .padding(.horizontal, 14)
             Form { content() }
-                .font(.system(size: 14))
+                .font(IronroadStyle.font(.body, size: 17))
                 .foregroundStyle(IronroadStyle.cream)
                 .listSectionSpacing(14)
                 .scrollContentBackground(.hidden)

@@ -76,10 +76,7 @@ struct PhoneHomeScreen: View {
     private var headlinePanel: some View {
         VStack(spacing: 8) {
             HStack(alignment: .center, spacing: 8) {
-                Text("YOUR PROGRESS")
-                    .font(.system(size: 9, weight: .bold))
-                    .tracking(1.3)
-                    .foregroundStyle(IronroadStyle.header)
+                SectionLabel("Your progress")
                 Spacer(minLength: 4)
                 PhoneHomeConnectionBadge(state: connectionState)
             }
@@ -150,10 +147,10 @@ struct PhoneHomeScreen: View {
                     .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.header)
                 if fitnessGuide.routes.isEmpty {
                     Text("Build several skills together.")
-                        .font(.system(size: 11)).foregroundStyle(IronroadStyle.cream)
+                        .ironroadText(.body).foregroundStyle(IronroadStyle.cream)
                 } else {
                     Text("Suggested routes · any one")
-                        .font(.system(size: 10)).foregroundStyle(IronroadStyle.muted)
+                        .ironroadText(.body, size: 13).foregroundStyle(IronroadStyle.muted)
                     ForEach(fitnessGuide.routes.prefix(3)) { route in
                         HStack(spacing: 5) {
                             SkillIcon(skill: route.skill).frame(width: 19, height: 19).accessibilityHidden(true)
@@ -169,7 +166,7 @@ struct PhoneHomeScreen: View {
             } else {
                 Text("LEVEL 99").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
                 Text("Your Power is at its highest level.")
-                    .font(.system(size: 11)).foregroundStyle(IronroadStyle.cream)
+                    .ironroadText(.body).foregroundStyle(IronroadStyle.cream)
             }
             Button(action: openFitnessWiki) {
                 Text("All routes & how it works")
@@ -316,10 +313,7 @@ private struct PhoneHomeHeadlineNumber: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            Text(label)
-                .font(.system(size: 9, weight: .bold))
-                .tracking(1.1)
-                .foregroundStyle(IronroadStyle.header)
+            SectionLabel(label)
             Text(value, format: .number.grouping(.never))
                 .font(IronroadStyle.gameFont(size: 35))
                 .foregroundStyle(IronroadStyle.figure)
@@ -342,10 +336,7 @@ private struct PhoneHomeSectionHeading: View {
                 .font(IronroadStyle.gameFont(size: 18))
                 .foregroundStyle(IronroadStyle.cream)
             Spacer(minLength: 2)
-            Text(detail)
-                .font(.system(size: 8, weight: .bold))
-                .tracking(0.9)
-                .foregroundStyle(IronroadStyle.subdued)
+            SectionLabel(detail, colour: IronroadStyle.subdued, size: 12)
         }
     }
 }
@@ -391,7 +382,7 @@ private struct PhoneHomeSkillPreview: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         }
-        .font(.system(size: 8, weight: .bold, design: .rounded))
+        .font(IronroadStyle.font(.label, size: 12))
         .padding(.top, 7)
         .padding(.horizontal, 7)
         .padding(.bottom, 8)
@@ -458,9 +449,8 @@ private struct PhoneHomeLatestWorkoutCard: View {
                         SkillIcon(skill: dominant)
                             .padding(6)
                     } else {
-                        Image(systemName: "dumbbell.fill")
-                            .font(.system(size: 22))
-                            .foregroundStyle(IronroadStyle.muted)
+                        PixelIcon(rows: InterfacePixelArt.lift)
+                            .padding(8)
                     }
                 }
                 .frame(width: 50, height: 50)
@@ -474,12 +464,12 @@ private struct PhoneHomeLatestWorkoutCard: View {
                 // wraps rather than truncating beside it.
                 VStack(alignment: .leading, spacing: 3) {
                     Text(workout.title)
-                        .font(.system(size: 17, weight: .semibold))
+                        .ironroadText(.title, size: 20)
                         .foregroundStyle(IronroadStyle.cream)
                         .lineLimit(3)
 
                     Text(metadata)
-                        .font(.system(size: 10, weight: .medium))
+                        .ironroadText(.body, size: 13)
                         .foregroundStyle(IronroadStyle.muted)
                         .lineLimit(2)
                 }
@@ -505,10 +495,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                                 ?? IronroadStyle.progress
                         )
                     }
-                    Text(xpCaption)
-                        .font(.system(size: 8, weight: .bold))
-                        .tracking(1)
-                        .foregroundStyle(IronroadStyle.header)
+                    SectionLabel(xpCaption, size: 12)
                 }
             }
 
@@ -517,20 +504,17 @@ private struct PhoneHomeLatestWorkoutCard: View {
                     HStack(spacing: 6) {
                         RecoveryEnergyBootIcon()
                             .frame(width: 23, height: 23)
-                        Text("\(debit.cost) ENERGY COST")
-                            .font(.system(size: 9, weight: .heavy))
-                            .tracking(0.6)
-                            .foregroundStyle(IronroadStyle.levelUp)
+                        SectionLabel("\(debit.cost) Energy cost", colour: IronroadStyle.levelUp)
                         Spacer(minLength: 0)
                         if let outcome = workout.recoveryEnergyXP, let outcomeCopy {
                             Text(outcomeCopy.headline)
-                                .font(.system(size: 8, weight: .heavy))
+                                .ironroadText(.label, size: 12)
                                 .foregroundStyle(outcome.colour)
                         }
                     }
                     if let outcomeCopy {
                         Text(outcomeCopy.explanation)
-                            .font(.system(size: 9, weight: .semibold))
+                            .ironroadText(.body, size: 13)
                             .foregroundStyle(IronroadStyle.muted)
                     }
                 }
@@ -544,11 +528,11 @@ private struct PhoneHomeLatestWorkoutCard: View {
                 Text(outcomeCopy?.isNeutral == true
                     ? outcomeCopy?.pendingHistoryExplanation ?? ""
                     : "Base XP is recorded and will appear after pre-workout Energy is verified.")
-                    .font(.system(size: 11))
+                    .ironroadText(.body)
                     .foregroundStyle(IronroadStyle.muted)
             } else if visibleAttributions.isEmpty {
                 Text("This saved workout does not include a skill breakdown.")
-                    .font(.system(size: 11))
+                    .ironroadText(.body)
                     .foregroundStyle(IronroadStyle.muted)
             } else {
                 VStack(spacing: 7) {
@@ -563,10 +547,8 @@ private struct PhoneHomeLatestWorkoutCard: View {
                 let remaining = workout.attributions.filter { $0.xp > 0 }.count
                     - visibleAttributions.count
                 if remaining > 0 {
-                    Text("+ \(remaining) MORE SKILL\(remaining == 1 ? "" : "S")")
-                        .font(.system(size: 8, weight: .bold))
-                        .tracking(0.8)
-                        .foregroundStyle(IronroadStyle.subdued)
+                    SectionLabel("+ \(remaining) more skill\(remaining == 1 ? "" : "s")",
+                                 colour: IronroadStyle.subdued, size: 12)
                 }
             }
         }
@@ -621,9 +603,7 @@ private struct PhoneHomeAttributionRow: View {
                 SkillIcon(skill: skill)
                     .frame(width: 27, height: 27)
             } else {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(IronroadStyle.figure)
+                PixelIcon(rows: InterfacePixelArt.fist)
                     .frame(width: 27, height: 27)
             }
 
@@ -671,9 +651,12 @@ private struct PhoneHomeStatePanel: View {
                 ProgressView()
                     .tint(IronroadStyle.progress)
             } else {
-                Image(systemName: "book.closed.fill")
-                    .font(.system(size: 21))
-                    .foregroundStyle(IronroadStyle.muted)
+                Image("NavLog")
+                    .resizable()
+                    .interpolation(.none)
+                    .scaledToFit()
+                    .frame(width: 30, height: 30)
+                    .accessibilityHidden(true)
             }
 
             VStack(alignment: .leading, spacing: 3) {
@@ -681,7 +664,7 @@ private struct PhoneHomeStatePanel: View {
                     .font(IronroadStyle.gameFont(size: 14))
                     .foregroundStyle(IronroadStyle.cream)
                 Text(message)
-                    .font(.system(size: 11))
+                    .ironroadText(.body)
                     .foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -703,10 +686,12 @@ private struct PhoneHomeNotice: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "wifi.exclamationmark")
+            Text(verbatim: "!")
+                .ironroadText(.number)
                 .foregroundStyle(IronroadStyle.lagging)
+                .accessibilityHidden(true)
             Text(message)
-                .font(.system(size: 11))
+                .ironroadText(.body)
                 .foregroundStyle(IronroadStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -737,10 +722,7 @@ private struct PhoneHomeConnectionBadge: View {
             Circle()
                 .fill(colour)
                 .frame(width: 6, height: 6)
-            Text(label)
-                .font(.system(size: 8, weight: .heavy))
-                .tracking(0.8)
-                .foregroundStyle(IronroadStyle.cream)
+            SectionLabel(label, colour: IronroadStyle.cream, size: 12)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)

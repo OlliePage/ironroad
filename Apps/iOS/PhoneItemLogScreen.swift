@@ -178,7 +178,7 @@ struct PhoneItemLogCard: View {
                 .lineLimit(1).minimumScaleFactor(0.7)
             if entry.obtained {
                 Text("×\(entry.timesFound)")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(IronroadStyle.font(.number, size: 12))
                     .foregroundStyle(IronroadStyle.darkLabel)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(IronroadStyle.levelUp, in: Capsule())

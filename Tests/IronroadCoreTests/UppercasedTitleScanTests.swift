@@ -6,13 +6,15 @@ import Testing
 /// the Log receipt) or stretched ledger rows to about 130pt. The rule is now:
 /// a player's or Hevy's own names (routines, exercises) keep their own case,
 /// and any `Text` that is both uppercased and in `IronroadStyle.gameFont` says
-/// how many lines it may take.
+/// how many lines it may take. The game face includes the named house
+/// styles (`IronroadStyle.font(.label)`, `.ironroadText(.title)`, app audit
+/// PC1), which are `gameFont` underneath.
 ///
 /// This scan reads the app sources straight off disk, as `ReleaseLogFileTests`
 /// reads `releases.json`. For each `Text(` it takes the whole view expression,
 /// the balanced argument list and the chain of `.modifier(…)` lines that
 /// follow, and fails when `.uppercased()` appears before the first `.font(`
-/// (that is, in the text itself), `gameFont` is the font, and there is no
+/// (that is, in the text itself), the house face is the font, and there is no
 /// `.lineLimit(` anywhere in the expression. A font or limit set on a parent
 /// container is out of its sight.
 ///
@@ -90,6 +92,14 @@ struct UppercasedTitleScanTests {
             """
         #expect(Self.unlimitedTitles(in: multiLine).count == 1)
 
+        // The named house styles are the game face too (PC1).
+        let named = """
+            Text(eyebrow.uppercased())
+                .font(IronroadStyle.font(.label, size: 12))
+            Text(kind.uppercased()).ironroadText(.label)
+            """
+        #expect(Self.unlimitedTitles(in: named).count == 2)
+
         let fixed = [
             routine + "\n    .lineLimit(2)",
             // Mixed case: not uppercased.
@@ -106,8 +116,12 @@ struct UppercasedTitleScanTests {
 
     // MARK: - The scan
 
+    /// How a `Text` is put in the house face: `gameFont` itself or a named
+    /// style built on it.
+    private static let houseFaceMarkers = ["gameFont", "IronroadStyle.font(", ".ironroadText("]
+
     /// The first line (trimmed) of each `Text` view expression in `source`
-    /// that is uppercased, set in `gameFont` and has no `.lineLimit(`.
+    /// that is uppercased, set in the house face and has no `.lineLimit(`.
     private static func unlimitedTitles(in source: String) -> [String] {
         let lines = source.components(separatedBy: "\n")
         var found: [String] = []
@@ -120,9 +134,11 @@ struct UppercasedTitleScanTests {
                 if before.isLetter || before.isNumber || before == "_" { continue }
             }
             let expression = viewExpression(startingAt: index, from: textStart.lowerBound, in: lines)
-            let beforeFont = expression.components(separatedBy: ".font(").first ?? expression
+            let beforeFont = [".font(", ".ironroadText("].reduce(expression) {
+                $0.components(separatedBy: $1).first ?? $0
+            }
             if beforeFont.contains(".uppercased()"),
-               expression.contains("gameFont"),
+               houseFaceMarkers.contains(where: { expression.contains($0) }),
                !expression.contains(".lineLimit(") {
                 found.append(trimmed)
             }

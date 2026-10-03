@@ -6,7 +6,9 @@ import SwiftUI
 /// DESIGN.md), drawn to match the approved pixel-art prototype
 /// (`diary-celebration-design-0928/prototype.html`) element for element:
 /// the pixel crest, the seamed tier bar, the parchment chat box, stone
-/// tile buttons, Pixelify Sans throughout, and the prototype's fireworks.
+/// tile buttons and the prototype's fireworks. The words are in the house
+/// face (`IronroadStyle.font`), not the prototype's Pixelify Sans, whose 5
+/// read as S and 0 as 8 (audit F37, F38).
 /// One view handles all three page kinds — task checklist card,
 /// tier/Elite/diary hero, and the more-than-three-tiers catch-up page —
 /// since they share the dim, coin, fireworks and action-row layers
@@ -273,7 +275,7 @@ struct PhoneDiaryCelebrationView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         if let current {
                             Text("\(current.diaryName.uppercased()) DIARY · \(DiaryCopy.tierName(current.tier).uppercased())")
-                                .font(IronroadStyle.celebrationFont(size: 13)).tracking(1.5)
+                                .font(IronroadStyle.font(.label, size: 16)).tracking(1.5)
                                 .foregroundStyle(CelebrationPalette.cream)
                                 .lineLimit(1).minimumScaleFactor(0.7)
                                 .opacity(later ? 1 : reveal(elapsed, at: times.coin, group: 0).opacity)
@@ -310,7 +312,7 @@ struct PhoneDiaryCelebrationView: View {
                 chatBox(lines: [(page.chatLine, times.chat)], minHeight: 0, elapsed: elapsed, revealAt: times.chat)
                 if let summary = page.summaryLine {
                     let r = reveal(elapsed, at: times.summary)
-                    Text(summary).font(IronroadStyle.celebrationFont(size: 14)).tracking(0.5)
+                    Text(summary).font(IronroadStyle.font(.body, size: 17)).tracking(0.5)
                         .foregroundStyle(CelebrationPalette.greenHi)
                         .opacity(r.opacity).offset(y: r.offset)
                         .accessibilityIdentifier("phone.diary.celebration.summary")
@@ -323,7 +325,8 @@ struct PhoneDiaryCelebrationView: View {
                 if !page.isSession {
                     let r = reveal(elapsed, at: times.actions)
                     Text(DiaryCopy.taskCardHint.uppercased())
-                        .font(IronroadStyle.celebrationFont(size: 12)).tracking(1)
+                        .font(IronroadStyle.font(.label, size: 15)).tracking(1)
+                        .lineLimit(1)
                         .foregroundStyle(CelebrationPalette.hint)
                         .opacity(r.opacity).offset(y: r.offset)
                 }
@@ -366,7 +369,7 @@ struct PhoneDiaryCelebrationView: View {
     private func workoutHeader(_ page: DiaryCelebrationTaskPage) -> some View {
         HStack {
             Text(DiaryCopy.workoutHeader(page.workoutName))
-                .font(IronroadStyle.celebrationFont(size: 12)).tracking(1.5)
+                .font(IronroadStyle.font(.label, size: 15)).tracking(1.5)
                 .foregroundStyle(CelebrationPalette.header)
                 .lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 6)
@@ -380,7 +383,7 @@ struct PhoneDiaryCelebrationView: View {
                             .overlay(Rectangle().strokeBorder(CelebrationPalette.seam, lineWidth: 1))
                     }
                     Text("\(page.pageNumber) of \(page.pageCount)")
-                        .font(IronroadStyle.celebrationFont(size: 12)).tracking(0.5)
+                        .font(IronroadStyle.font(.number, size: 15)).tracking(0.5)
                         .foregroundStyle(CelebrationPalette.cream)
                 }
                 .accessibilityElement(children: .combine)
@@ -406,7 +409,7 @@ struct PhoneDiaryCelebrationView: View {
                     .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(row.taskText)
-                        .font(IronroadStyle.celebrationFont(size: 14))
+                        .font(IronroadStyle.font(.body, size: 17))
                         .foregroundStyle(isDone ? CelebrationPalette.muted : CelebrationPalette.cream)
                         .strikethrough(isDone, color: CelebrationPalette.strike)
                         // CSS lines here are 18.5 pt apart (the row's
@@ -415,7 +418,7 @@ struct PhoneDiaryCelebrationView: View {
                         .padding(.vertical, 1)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(row.rowLabel)
-                        .font(IronroadStyle.celebrationFont(size: 11)).tracking(0.5)
+                        .font(IronroadStyle.font(.label, size: 14)).tracking(0.5)
                         .foregroundStyle(CelebrationPalette.header)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -459,7 +462,7 @@ struct PhoneDiaryCelebrationView: View {
         } else {
             text = Text(line).foregroundColor(CelebrationPalette.gold)
         }
-        return text.font(IronroadStyle.celebrationFont(size: 12))
+        return text.font(IronroadStyle.font(.body, size: 15))
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -624,7 +627,7 @@ struct PhoneDiaryCelebrationView: View {
                     if let lastTask = page.lastTaskText {
                         let r = reveal(elapsed, at: times.detail)
                         Text(lastTask)
-                            .font(IronroadStyle.celebrationFont(size: 14))
+                            .font(IronroadStyle.font(.body, size: 17))
                             .foregroundStyle(CelebrationPalette.muted)
                             .lineSpacing(1.6)
                             .multilineTextAlignment(.center)
@@ -669,7 +672,8 @@ struct PhoneDiaryCelebrationView: View {
     private func heroKicker(_ page: DiaryCelebrationTierPage, elapsed: Double, at start: Double) -> some View {
         let r = reveal(elapsed, at: start, group: 0)
         return Text("\(page.diaryName.uppercased()) DIARY")
-            .font(IronroadStyle.celebrationFont(size: 14)).tracking(2.5)
+            .font(IronroadStyle.font(.label, size: 17)).tracking(2.5)
+            .lineLimit(1)
             .foregroundStyle(CelebrationPalette.heroKicker)
             .opacity(r.opacity).offset(y: r.offset)
             .accessibilityIdentifier("phone.diary.celebration.kicker")
@@ -824,7 +828,7 @@ struct PhoneDiaryCelebrationView: View {
         }
         let diary = page.isDiaryComplete
         return Text(page.headline)
-            .font(IronroadStyle.celebrationFont(size: diary ? 38 : 36)).tracking(1)
+            .font(IronroadStyle.font(.title, size: diary ? 48 : 45)).tracking(1)
             .foregroundStyle(diary ? CelebrationPalette.diaryHeadline : CelebrationPalette.gold)
             .lineLimit(1).minimumScaleFactor(0.6)
             // CSS `line-height: 1`: the line box is exactly the font size,
@@ -858,7 +862,7 @@ struct PhoneDiaryCelebrationView: View {
                 typedLine(line.0, startAt: line.1, elapsed: elapsed)
             }
         }
-        .font(IronroadStyle.celebrationFont(size: 16))
+        .font(IronroadStyle.font(.body, size: 20))
         .lineSpacing(1.3)
         .frame(maxWidth: .infinity, minHeight: max(0, minHeight - 22), alignment: .topLeading)
         // CSS padding 8 × 10 inside a 3 pt border.
@@ -932,7 +936,8 @@ struct PhoneDiaryCelebrationView: View {
         let bob = reduceMotion ? 0 : 2 * sin(max(0, elapsed - start - 450) / 1_000 * 2 * .pi / 2.4)
         return VStack(spacing: 4) {
             Text(DiaryCopy.rewardChestLabel.uppercased())
-                .font(IronroadStyle.celebrationFont(size: 12)).tracking(2)
+                .font(IronroadStyle.font(.label, size: 15)).tracking(2)
+                .lineLimit(1)
                 .foregroundStyle(CelebrationPalette.header)
             ZStack {
                 Image(RoadwardenCasketRig.closedImageName).resizable().scaledToFit()
@@ -993,10 +998,10 @@ struct PhoneDiaryCelebrationView: View {
         switch claimState {
         case .claimed:
             Text(DiaryCopy.claimedIntoInventory).foregroundStyle(CelebrationPalette.greenHi)
-                .font(IronroadStyle.celebrationFont(size: 13))
+                .font(IronroadStyle.font(.body, size: 16))
         case .failed:
             Text(DiaryCopy.claimOfflineMessage).foregroundStyle(CelebrationPalette.error)
-                .font(IronroadStyle.celebrationFont(size: 13))
+                .font(IronroadStyle.font(.body, size: 16))
                 .multilineTextAlignment(.center)
         default:
             EmptyView()
@@ -1063,7 +1068,7 @@ struct PhoneDiaryCelebrationView: View {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 10) {
                     Text(DiaryCopy.severalDiariesAdvanced)
-                        .font(IronroadStyle.celebrationFont(size: 30)).tracking(1)
+                        .font(IronroadStyle.font(.title, size: 38)).tracking(1)
                         .foregroundStyle(CelebrationPalette.gold)
                         .shadow(color: CelebrationPalette.headlineShadow, radius: 0, x: 3, y: 3)
                         .multilineTextAlignment(.center)
@@ -1072,10 +1077,10 @@ struct PhoneDiaryCelebrationView: View {
                     ForEach(page.items) { item in
                         HStack {
                             Text("\(item.diaryName) · \(DiaryCopy.tierName(item.tier))")
-                                .font(IronroadStyle.celebrationFont(size: 16)).foregroundStyle(CelebrationPalette.cream)
+                                .font(IronroadStyle.font(.body, size: 20)).foregroundStyle(CelebrationPalette.cream)
                             Spacer()
                             if item.alreadyClaimed || claimState == .claimed {
-                                Text(DiaryCopy.claimed).font(IronroadStyle.celebrationFont(size: 13))
+                                Text(DiaryCopy.claimed).font(IronroadStyle.font(.body, size: 16))
                                     .foregroundStyle(CelebrationPalette.greenHi)
                             }
                         }
@@ -1229,7 +1234,7 @@ struct CelebrationTierBar: View {
             HStack(spacing: 4) {
                 ForEach(Array(labels.enumerated()), id: \.offset) { _, label in
                     Text(label.text)
-                        .font(IronroadStyle.celebrationFont(size: 12))
+                        .font(IronroadStyle.font(.body, size: 15))
                         .foregroundStyle(label.state == .current ? CelebrationPalette.cream
                                          : label.state == .done ? CelebrationPalette.greenHi : CelebrationPalette.hint)
                         .lineLimit(1)

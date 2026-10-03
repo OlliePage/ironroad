@@ -73,20 +73,31 @@ struct PhoneInventoryScreen: View {
                     }
                 }
                 .accessibilityIdentifier("phone.inventory.grid")
-                Text("\(arrangement.slots.compactMap { $0 }.count) OF 28 SLOTS USED")
-                    .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
-                    .accessibilityIdentifier("phone.inventory.summary")
-                    .overlay(alignment: .trailing) {
-                        Button("Finds") { showsFinds = true }
-                            .font(.caption.bold())
-                            .foregroundStyle(IronroadStyle.figure)
-                            .padding(.trailing, 5)
-                            .accessibilityIdentifier("phone.inventory.finds")
+                // The summary and the link to what workouts have found share
+                // the line under the grid; the link names what it opens (F28).
+                HStack(spacing: 8) {
+                    Text("\(arrangement.slots.compactMap { $0 }.count) OF 28 SLOTS USED")
+                        .ironroadText(.number).foregroundStyle(IronroadStyle.figure)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityIdentifier("phone.inventory.summary")
+                    Spacer(minLength: 4)
+                    Button { showsFinds = true } label: {
+                        HStack(spacing: 4) {
+                            Text("Found equipment").ironroadText(.link).lineLimit(1).minimumScaleFactor(0.8)
+                            PhoneLinkChevron()
+                        }
+                        .frame(minHeight: 32)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(IronroadStyle.cream)
+                    .accessibilityIdentifier("phone.inventory.finds")
+                }
+                .padding(.horizontal, 5)
+                .frame(maxWidth: .infinity, minHeight: 32)
+                .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
                 if let error = viewModel.errorMessage {
-                    Text(error).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
+                    Text(error).ironroadText(.body, size: 14).foregroundStyle(IronroadStyle.cream)
                 }
             }
             // The whole bag, summary line included, is one coordinate space so
@@ -147,13 +158,13 @@ struct PhoneInventoryScreen: View {
             VStack(spacing: 0) {
                 if lampSpends.needsRecovery {
                     Button("Check unfinished lamp spend") { showsLampRecovery = true }
-                        .font(.headline).frame(minHeight: 44).padding(.horizontal, 12)
+                        .ironroadText(.link, size: 17).frame(minHeight: 44).padding(.horizontal, 12)
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("phone.inventory.lamp-recovery")
                 }
                 if availableIDs.count > InventoryArrangement.capacity {
                     Button("More items (\(availableIDs.count - InventoryArrangement.capacity))") { menuIndex = nil; showsOverflow = true }
-                        .font(.headline).frame(minHeight: 44).padding(.horizontal, 12)
+                        .ironroadText(.link, size: 17).frame(minHeight: 44).padding(.horizontal, 12)
                         .foregroundStyle(IronroadStyle.cream)
                 }
             }

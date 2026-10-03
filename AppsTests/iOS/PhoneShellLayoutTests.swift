@@ -43,8 +43,10 @@ struct PhoneShellLayoutTests {
 @MainActor
 struct TileLabelFitTests {
     @Test("Every skill name fits the narrowest tile on one line, unshrunk")
-    func everySkillNameFits() {
-        let font = UIFont.systemFont(ofSize: TileLabelMetrics.nameFontSize, weight: .heavy)
+    func everySkillNameFits() throws {
+        // The name is in the house face (audit R1), so it is measured in it.
+        let face = try #require(IronroadStyle.runeScapeFontName)
+        let font = try #require(UIFont(name: face, size: TileLabelMetrics.nameFontSize))
         for skill in Skill.allCases {
             let name = skill.displayName.uppercased() as NSString
             let width = name.size(withAttributes: [.font: font, .kern: TileLabelMetrics.nameTracking]).width

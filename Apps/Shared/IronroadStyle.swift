@@ -79,25 +79,55 @@ enum IronroadStyle {
         return .system(size: size, weight: .regular, design: .monospaced)
     }
 
-    /// The diary celebration's type (nt-diary-celebration): Pixelify Sans,
-    /// the face the approved prototype is drawn in, bundled under
-    /// `Apps/Shared/Fonts` (SIL Open Font License, `PixelifySans-OFL.txt`).
-    /// Scales with Dynamic Type like `gameFont`; falls back to it if the
-    /// resource is missing.
-    static func celebrationFont(size: CGFloat) -> Font {
-        if let pixelifyFontName {
-            return .custom(pixelifyFontName, size: size, relativeTo: .body)
+    /// The house's named text styles (audit 3 Oct 2026, R1). Every player
+    /// screen sets its words in the one house face, `gameFont`; a style names
+    /// what the words are for, and its size is the one the audited screens
+    /// settled on. A container too tight for the usual size may pass its own
+    /// (`font(.body, size: 13)`), but the face is never anything else. Guarded
+    /// by `PlayerTypographyScanTests`.
+    enum TypeStyle: CaseIterable, Sendable {
+        /// A screen, panel or card title.
+        case title
+        /// A small section label or caption, letter-spaced; `SectionLabel`
+        /// sets it in capitals.
+        case label
+        /// Running text and row text.
+        case body
+        /// A figure the player reads at a glance: a level, a count, XP.
+        case number
+        /// A tappable line of text that opens something.
+        case link
+
+        var size: CGFloat {
+            switch self {
+            case .title: 22
+            case .label: 13
+            case .body: 15
+            case .number: 18
+            case .link: 15
+            }
         }
-        return gameFont(size: size)
+
+        var tracking: CGFloat {
+            switch self {
+            case .label: 1
+            case .title, .body, .number, .link: 0
+            }
+        }
     }
 
-    static let pixelifyFontName: String? = registerBundledFont("PixelifySans")
+    static func font(_ style: TypeStyle, size: CGFloat? = nil) -> Font {
+        gameFont(size: size ?? style.size)
+    }
+
+    /// The house face's PostScript name once registered, or nil when the
+    /// bundled file is missing (then `gameFont` falls back to monospace).
+    /// Not private so the app tests can prove the face ships and registers.
+    static let runeScapeFontName: String? = registerBundledFont("runescape_uf")
 
     /// Registers the bundled bitmap typeface in each app process. Runtime
     /// registration keeps the shared iOS/watchOS setup in one place instead
     /// of maintaining separate generated Info.plist font arrays.
-    private static let runeScapeFontName: String? = registerBundledFont("runescape_uf")
-
     private static func registerBundledFont(_ resource: String) -> String? {
         guard let url = Bundle.main.url(
             forResource: resource,
@@ -145,6 +175,12 @@ extension Color {
 }
 
 extension View {
+    /// Sets a named house text style: the face, its size and its spacing.
+    func ironroadText(_ style: IronroadStyle.TypeStyle, size: CGFloat? = nil) -> some View {
+        font(IronroadStyle.font(style, size: size))
+            .tracking(style.tracking)
+    }
+
     func stoneSurface(
         _ colour: Color,
         border: Color = IronroadStyle.tileEdge,
@@ -178,6 +214,30 @@ extension View {
                 cornerCut: cornerCut
             )
         )
+    }
+}
+
+/// A small letter-spaced section label in the house face, in capitals
+/// (audit F07). It replaces the hand-written `.font(.system(...)).tracking()`
+/// labels that sat beside pixel labels on the same card.
+struct SectionLabel: View {
+    let text: String
+    let colour: Color
+    let size: CGFloat?
+
+    init(_ text: String, colour: Color = IronroadStyle.header, size: CGFloat? = nil) {
+        self.text = text
+        self.colour = colour
+        self.size = size
+    }
+
+    var body: some View {
+        Text(verbatim: text.uppercased())
+            .font(IronroadStyle.font(.label, size: size))
+            .tracking(IronroadStyle.TypeStyle.label.tracking)
+            .foregroundStyle(colour)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 }
 

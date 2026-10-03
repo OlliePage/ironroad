@@ -1,0 +1,67 @@
+# PlayerTypographyScanTests: player files in Apps/iOS and Apps/watchOS that still
+# set a system font (.font(.system(...)) or a semantic text style), use the retired
+# celebrationFont, or draw a non-chevron SF Symbol (app audit 3 Oct 2026, R1).
+# Format: <path from repo root> <count>, optionally followed by " # <reason>".
+# This list may only shrink: a file whose count rises fails, and a file whose count
+# falls must have its entry lowered (or removed at zero). The audited screens are at
+# zero; the few left on them say why. Move a site to IronroadStyle.font(...),
+# .ironroadText(...), SectionLabel or the app's pixel art and lower its count.
+Apps/iOS/Fight/FightActionRow.swift 2
+Apps/iOS/Fight/FightBagScreen.swift 2
+Apps/iOS/Fight/FightCardView.swift 3
+Apps/iOS/Fight/FightEncounterCard.swift 3
+Apps/iOS/Fight/FightEndingView.swift 6
+Apps/iOS/Fight/FightEnemyPlate.swift 1
+Apps/iOS/Fight/FightIntentPanel.swift 4
+Apps/iOS/Fight/FightLoadoutStrip.swift 4
+Apps/iOS/Fight/FightTellLine.swift 1
+Apps/iOS/Fight/FightYourPlate.swift 4
+Apps/iOS/PhoneActivityReceiptView.swift 9
+Apps/iOS/PhoneAdventureLogScreen.swift 1 # the swipe-to-delete action's system trash glyph
+Apps/iOS/PhoneBagItemDetail.swift 5
+Apps/iOS/PhoneBodyMassScreen.swift 13
+Apps/iOS/PhoneDiaryRewardChestScreen.swift 8
+Apps/iOS/PhoneDiaryViews.swift 19
+Apps/iOS/PhoneEnergyDetailScreen.swift 10
+Apps/iOS/PhoneEquipmentDiscovery.swift 9
+Apps/iOS/PhoneKineticsForgeView.swift 1
+Apps/iOS/PhoneLampSpendSheet.swift 6
+Apps/iOS/PhoneLiftCountsPanel.swift 5
+Apps/iOS/PhoneLiftRecordScreen.swift 21
+Apps/iOS/PhoneLogLiftsSection.swift 4 # the search field's magnifying glass and clear button, system control glyphs
+Apps/iOS/PhoneMindfulAwardDetailScreen.swift 5
+Apps/iOS/PhoneNotificationOverlay.swift 10
+Apps/iOS/PhoneOutcomeBanner.swift 5
+Apps/iOS/PhoneRandomEventViews.swift 30
+Apps/iOS/PhoneReadStatusView.swift 1
+Apps/iOS/PhoneRootScreen.swift 7
+Apps/iOS/PhoneSealedRewardView.swift 4
+Apps/iOS/PhoneSkillDetailScreen.swift 2 # the Atrophy arrow on a decay row; no pixel arrow exists yet (needs art)
+Apps/iOS/PhoneSkillGridScreen.swift 2 # the Atrophy warning arrow on a tile; no pixel arrow exists yet (needs art)
+Apps/iOS/PhoneSkillLiftsSection.swift 10
+Apps/iOS/PhoneWikiScreen.swift 4
+Apps/iOS/PhoneWorkoutOutcomeScreen.swift 15
+Apps/iOS/PhoneWorkoutSyncStatusView.swift 1
+Apps/iOS/SettingsBodyMassHealthSyncSection.swift 4
+Apps/iOS/SettingsDecayPauseSection.swift 4
+Apps/iOS/SettingsPrayerSection.swift 3
+Apps/iOS/SettingsScreen.swift 8 # the Settings menu glyphs, which have no pixel set yet (needs art), and the Connection form's status ticks and warnings
+Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift 7
+Apps/iOS/WorldMap/PhoneShellNavigationDepth.swift 1 # PhoneLinkChevron, the one place the card chevron is sized
+Apps/iOS/WorldMap/WorldMapNodeMarker.swift 1
+Apps/watchOS/WatchActivityReceiptView.swift 5
+Apps/watchOS/WatchCharacterHomeScreen.swift 1
+Apps/watchOS/WatchEnergyDetailScreen.swift 2
+Apps/watchOS/WatchEquipmentDiscovery.swift 10
+Apps/watchOS/WatchEquipmentScreens.swift 14
+Apps/watchOS/WatchHoneycombLauncher.swift 2
+Apps/watchOS/WatchLevelUpNotification.swift 2
+Apps/watchOS/WatchMasterStyle.swift 3
+Apps/watchOS/WatchQuestsScreen.swift 1
+Apps/watchOS/WatchResourceIsland.swift 5
+Apps/watchOS/WatchSkillDetailScreen.swift 1
+Apps/watchOS/WatchSkillGridScreen.swift 27
+Apps/watchOS/WatchWorkoutDashboard.swift 1
+Apps/watchOS/WatchWorkoutOutcomeScreen.swift 17
+Apps/watchOS/WatchWorkoutStyle.swift 8
+Apps/watchOS/WatchWorkoutsRootScreen.swift 3
