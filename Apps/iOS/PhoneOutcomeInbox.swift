@@ -52,6 +52,16 @@ enum PhoneOutcomeLaunchRule: Sendable, Equatable {
     case openInbox(count: Int)
 }
 
+/// What asked for the launch rule to be evaluated. A cold launch may open
+/// the inbox for a large backlog; a connection the player has just saved
+/// may not. Joining a world with history used to open the inbox over
+/// Settings with twenty unread cards (audit F12), so a connection change
+/// only ever announces what is waiting.
+enum PhoneOutcomeLaunchTrigger: Sendable, Equatable {
+    case launch
+    case connectionChange
+}
+
 enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
     case canonical(WorkoutOutcomePayload)
     case correction(CorrectionOutcomePayload)
@@ -249,6 +259,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     private var activeRefresh: Refresh?
     private var refreshQueued = false
     private var launchEvaluationRequested = false
+    private var launchTrigger: PhoneOutcomeLaunchTrigger = .launch
     private var launchBacklog = false
     private var isResetting = false
     private let envelopeStore: CachedNotificationEnvelopeStore
@@ -286,15 +297,18 @@ final class PhoneOutcomeInbox: ObservableObject {
     ) {
         self.clientProvider = clientProvider
         self.identityProvider = identityProvider
-        invalidate(connection: identityProvider())
+        invalidate(connection: identityProvider(), trigger: .launch)
     }
 
     func connectionDidChange(_ identity: PhoneOutcomeConnectionIdentity) {
         guard identity != activeIdentity else { return }
-        invalidate(connection: identity)
+        invalidate(connection: identity, trigger: .connectionChange)
     }
 
-    private func invalidate(connection: PhoneOutcomeConnectionIdentity) {
+    private func invalidate(
+        connection: PhoneOutcomeConnectionIdentity,
+        trigger: PhoneOutcomeLaunchTrigger
+    ) {
         isResetting = true
         defer { isResetting = false }
         pendingByScope[activeIdentity.readScope] = pendingReceiptIDs
@@ -319,6 +333,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         errorMessage = nil
         launchRule = .none
         launchEvaluationRequested = true
+        launchTrigger = trigger
         launchBacklog = false
         presentedDetail = nil
         banner = nil
@@ -348,12 +363,27 @@ final class PhoneOutcomeInbox: ObservableObject {
         return nextRequestID
     }
 
+    /// The most unseen results a cold launch announces with the waiting
+    /// banner before it opens the inbox instead.
+    static let shortQueueLimit = 3
+
     static func launchRule(for unseenCount: Int) -> PhoneOutcomeLaunchRule {
-        switch unseenCount {
-        case ...0: .none
-        case 1: .presentOnlyOutcome
-        case 2...3: .waiting(count: unseenCount)
-        default: .openInbox(count: unseenCount)
+        launchRule(for: unseenCount, after: .launch)
+    }
+
+    /// A connection change never presents anything by itself: whatever the
+    /// new world already holds waits behind the banner until it is asked
+    /// for.
+    static func launchRule(
+        for unseenCount: Int,
+        after trigger: PhoneOutcomeLaunchTrigger
+    ) -> PhoneOutcomeLaunchRule {
+        switch (trigger, unseenCount) {
+        case (_, ...0): .none
+        case (.connectionChange, _): .waiting(count: unseenCount)
+        case (.launch, 1): .presentOnlyOutcome
+        case (.launch, 2...shortQueueLimit): .waiting(count: unseenCount)
+        case (.launch, _): .openInbox(count: unseenCount)
         }
     }
 
@@ -442,14 +472,20 @@ final class PhoneOutcomeInbox: ObservableObject {
     private func evaluateLaunch() {
         guard banner == nil, presentedDetail == nil, !isShowingInbox else { return }
         launchEvaluationRequested = false
-        launchRule = Self.launchRule(for: unseenCount)
+        let trigger = launchTrigger
+        launchTrigger = .launch
+        launchRule = Self.launchRule(for: unseenCount, after: trigger)
         switch launchRule {
         case .presentOnlyOutcome:
             if let only = items.first { open(only) }
         case .openInbox:
             launchBacklog = true
             isShowingInbox = true
-        case .none, .waiting: break
+        case .waiting(let count):
+            // A backlog too long for one banner each stays quiet while it
+            // refills, exactly as it does behind an opened inbox.
+            if count > Self.shortQueueLimit { launchBacklog = true }
+        case .none: break
         }
     }
 

@@ -155,15 +155,17 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
         // Only disposable local credentials are typed; Settings is never captured.
-        let disclosure = button("phone.settings.keys-disclosure")
-        try reveal(disclosure, in: screen)
-        disclosure.tap()
+        // A build without keys leads with the setup code; the address it
+        // fills in sits under Developer settings, below it.
         let code = app.textFields["phone.settings.setup-code"].firstMatch
         try reveal(code, in: screen)
         code.tap()
         code.typeText(configuration.setupCode + "\n")
+        let disclosure = button("phone.settings.keys-disclosure")
+        try reveal(disclosure, in: screen)
+        disclosure.tap()
         let server = app.textFields["phone.settings.server-url"].firstMatch
-        try reveal(server, in: screen, scrollUp: false)
+        try reveal(server, in: screen)
         let exactURL = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value == %@", configuration.baseURL.absoluteString), object: server)
         guard XCTWaiter.wait(for: [exactURL], timeout: 5) == .completed else {
