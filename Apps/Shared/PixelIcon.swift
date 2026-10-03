@@ -334,3 +334,33 @@ struct StackedLevel: View {
         .accessibilityHidden(true)
     }
 }
+
+/// The within-level progress bar shared by the skill grid tile and the skill
+/// page, so the two cannot drift. It is a bare fill; the tile and the page each
+/// give it words (the tile as VoiceOver text only, the page as a visible label).
+struct SkillProgressBar: View {
+    let progress: Double
+    let isDecaying: Bool
+    var height: CGFloat = 2
+
+    /// What a screen reader says for the bar. At the cap there is no next level.
+    static func accessibilityValue(progress: Double, level: Int) -> String {
+        guard level < LevelCurve.maximumLevel else { return "maximum level" }
+        let percent = Int((min(max(progress, 0), 1) * 100).rounded(.down))
+        return "\(percent) per cent to level \(level + 1)"
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                if height > 2 {
+                    Rectangle().fill(IronroadStyle.inset)
+                }
+                Rectangle().fill(isDecaying ? IronroadStyle.decay : IronroadStyle.phoneProgress)
+                    .frame(width: proxy.size.width * min(max(progress, 0), 1))
+            }
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
+    }
+}

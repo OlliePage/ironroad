@@ -340,3 +340,16 @@ final class SkillNameFitTests: XCTestCase {
         }
     }
 }
+
+/// Audit finding F18: the within-level bar has no words on the grid tile, so
+/// its spoken value names the level it is heading for.
+final class SkillProgressBarAccessibilityTests: XCTestCase {
+    func testValueNamesThePercentageAndTheNextLevel() {
+        XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0.42, level: 61), "42 per cent to level 62")
+        XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0, level: 1), "0 per cent to level 2")
+    }
+
+    func testValueAtTheCapSaysMaximumLevel() {
+        XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0.7, level: 99), "maximum level")
+    }
+}

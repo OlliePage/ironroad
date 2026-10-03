@@ -98,11 +98,8 @@ struct PhoneSkillTile: View {
         .frame(height: height)
         .modifier(PhonePanelCell())
         .overlay(alignment: .bottom) {
-            GeometryReader { proxy in
-                Rectangle().fill(snapshot.isDecaying ? IronroadStyle.decay : IronroadStyle.phoneProgress)
-                    .frame(width: proxy.size.width * snapshot.progress)
-            }
-            .frame(height: 2).padding(.horizontal, 5).padding(.bottom, 3)
+            SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying)
+                .padding(.horizontal, 5).padding(.bottom, 3)
         }
         .overlay(alignment: .bottomTrailing) {
             if snapshot.hasPet {
@@ -126,8 +123,7 @@ struct PhoneSkillTile: View {
     }
 
     var accessibilityValue: String {
-        var parts = [snapshot.level >= LevelCurve.maximumLevel
-            ? "maximum level" : "\(Int(snapshot.progress * 100)) per cent to next level"]
+        var parts = [SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)]
         if let days = snapshot.decayDaysRemaining { parts.append("decaying in \(days) days") }
         if snapshot.hasPet { parts.append("pet obtained") }
         if let warning = snapshot.decayWarning { parts.append(warning.accessibilityText) }

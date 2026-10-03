@@ -149,20 +149,10 @@ struct PhoneSkillDetailScreen: View {
                     .tracking(1)
                     .foregroundStyle(IronroadStyle.header)
 
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(snapshot.level, format: .number.grouping(.never))
-                        .foregroundStyle(IronroadStyle.figure)
-                    Text("/")
-                        .foregroundStyle(IronroadStyle.muted)
-                    Text(LevelCurve.maximumLevel, format: .number.grouping(.never))
-                        .foregroundStyle(IronroadStyle.figure)
-                }
-                .font(IronroadStyle.gameFont(size: 38))
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(
-                    "Level \(snapshot.level) of \(LevelCurve.maximumLevel)"
-                )
+                StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 28)
+                    .frame(width: 76, height: 56, alignment: .leading)
+
+                progressBlock
             }
 
             Spacer(minLength: 0)
@@ -178,11 +168,37 @@ struct PhoneSkillDetailScreen: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(snapshot.skill.displayName), level \(snapshot.level) of \(LevelCurve.maximumLevel)"
+            "\(snapshot.skill.displayName), \(levelDescription.lowercased())"
+                + (snapshot.xpToNextLevel.map { ", \(XPFormat.whole($0)) XP to level \(snapshot.level + 1)" } ?? "")
+        )
+        .accessibilityValue(
+            SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)
         )
         .accessibilityIdentifier(
             "phone.skill.\(snapshot.skill.rawValue).hero"
         )
+    }
+
+    /// "Level 61", or "Level 58 of a base 61" while a fight has the skill
+    /// drained or boosted; the grid tile says it the same way.
+    private var levelDescription: String {
+        snapshot.displayedCurrentLevel == snapshot.level
+            ? "Level \(snapshot.level)"
+            : "Level \(snapshot.displayedCurrentLevel) of a base \(snapshot.level)"
+    }
+
+    @ViewBuilder
+    private var progressBlock: some View {
+        if let remaining = snapshot.xpToNextLevel, !snapshot.isAtMaximumLevel {
+            VStack(alignment: .leading, spacing: 4) {
+                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, height: 6)
+                Text("\(XPFormat.whole(remaining)) XP to level \(snapshot.level + 1)")
+                    .font(.system(size: 11, weight: .heavy))
+                    .foregroundStyle(IronroadStyle.header)
+                    .lineLimit(1)
+            }
+            .accessibilityHidden(true)
+        }
     }
 
     private var activeEffects: some View {
