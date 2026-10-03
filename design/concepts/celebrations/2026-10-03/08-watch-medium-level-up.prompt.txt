@@ -1,0 +1,8 @@
+origin: generated
+tool: Codex CLI built-in image_gen (codex exec --image)
+date: 2026-10-03
+subject: nt-celebrations concept
+status: proposed; owner selection pending
+reference 1: design/reviews/2026-09-09-watch-native-master/46mm/equipment.png
+reference 2: design/style/character.png
+prompt: Concept art for the MEDIUM celebration tier (a level-up) on the Ironroad Apple Watch app. Use image 1 for the Watch app's pixel-art style, palette and font. Apple Watch 46 mm screen, 416 x 496, true black background. A compact stone-and-bronze framed plate fills most of the screen with a warm parchment interior; short stepped gold pixel rays behind it; a pixel chest-muscle skill icon above the words "CHEST" and "Level 61" in big yellow pixel lettering; a thin gold ring around the icon that has just filled. A small bronze pill button at the bottom reads "OK". Spell every word exactly as given and add no other words. Use your image generation tool to create exactly one image. Then copy the generated PNG to ./out/08-watch-medium-level-up.png in the current directory. Do not create, edit or delete any other file. Reply with the output path only.

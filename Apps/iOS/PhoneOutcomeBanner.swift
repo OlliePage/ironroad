@@ -18,6 +18,14 @@ struct PhoneOutcomeRenderTaskIdentity: Equatable {
 
 struct PhoneOutcomeBanner: View {
     @StateObject private var levelUps: PhoneLevelUpSequence
+    @Environment(\.celebrationFeedback) private var feedback
+    /// Level-ups already felt by this banner, keyed by outcome as well as
+    /// skill: the view is reused as queued outcomes swap in, so a second
+    /// workout raising the same skill must still buzz.
+    @State private var celebratedLevelUps: Set<String> = []
+    private var levelUpKey: String? {
+        levelUpPage.map { "\(content.id):\($0.gain.subject)" }
+    }
     let content: PhoneOutcomeBannerContent
     let renderIdentity: PhoneOutcomePresentationIdentity
     let open: () -> Void
@@ -108,6 +116,10 @@ struct PhoneOutcomeBanner: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.outcome.banner")
+        .onChange(of: levelUpKey, initial: true) { _, key in
+            guard let key, celebratedLevelUps.insert(key).inserted else { return }
+            feedback.celebrate(.medium)
+        }
         .task(id: renderTaskIdentity) {
             if let item = content.item {
                 if case .outcome(let outcome) = item { levelUps.activate(outcome, identity: renderIdentity) }
