@@ -59,7 +59,7 @@ final class IronroadLampRitualTests: XCTestCase {
         XCTAssertTrue(app.buttons["phone.lamp.ritual.quantity.1"].isSelected)
     }
 
-    func testALostReplyShowsCheckResultAndCheckingConfirmsTheSameRub() {
+    func testALostReplyKeepsCheckResultAcrossReopenAndCheckingShowsTheQuietDuplicateResult() {
         let app = XCUIApplication()
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-lamp-ritual-review",
                                "--ironroad-demo-inventory"]
@@ -75,6 +75,9 @@ final class IronroadLampRitualTests: XCTestCase {
         openRitual(app)
         XCTAssertTrue(check.waitForExistence(timeout: 5))
         check.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Quads, now level 28"].exists)
+        XCTAssertTrue(app.staticTexts["Your earlier rub had landed."].exists)
+        XCTAssertFalse(app.staticTexts["Quads level 28!"].exists)
     }
 }

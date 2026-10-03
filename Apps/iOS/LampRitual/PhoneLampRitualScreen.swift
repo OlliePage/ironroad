@@ -95,7 +95,11 @@ struct PhoneLampRitualScreen: View {
                 failure: failure, isWorking: book.isSpending,
                 checkResult: {
                     Task {
-                        guard await book.retry() else { return }
+                        guard await book.retry() else {
+                            phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
+                                                                isStorageBlocked: book.isStorageBlocked)
+                            return
+                        }
                         if let outcome = book.lastOutcome {
                             phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
                         } else if let next = book.lastFailure {

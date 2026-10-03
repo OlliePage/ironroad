@@ -11,6 +11,7 @@ public enum LampRitualCopy {
     public static let backToInventory = "Back to inventory"
     public static let checkResult = "Check result"
     public static let tryAgain = "Try again"
+    public static let reloadRecovery = "Load recovery again"
     public static let pending = "Waiting for the road to answer…"
     public static let notSent = "The light didn't reach the road. Your lamp is safe; try again."
     public static let unconfirmed = "The earlier rub is not confirmed. Check its result before rubbing more lamps."
@@ -21,7 +22,7 @@ public enum LampRitualCopy {
     public static let watchPhoneAway = "Bring your iPhone closer."
     public static let watchPhoneAwayDetail = "Your lamp is safe and hasn't been rubbed."
     public static let staticCopy = [prompt, holdToRub, rubbing, levelUpBadge, more, backToInventory, checkResult,
-                                    tryAgain, pending, notSent, unconfirmed, recoveryBlocked, checkNeedsWriteKey, earlierRubConfirmed,
+                                    tryAgain, reloadRecovery, pending, notSent, unconfirmed, recoveryBlocked, checkNeedsWriteKey, earlierRubConfirmed,
                                     accessibleRub, watchPhoneAway, watchPhoneAwayDetail,
                                     holdHint(quantity: 1, skillName: "Quads"), holdHint(quantity: 3, skillName: "Quads"),
                                     accessibleConfirmTitle(quantity: 2, skillName: "Quads"), levelCaption(7)]

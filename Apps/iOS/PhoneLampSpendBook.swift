@@ -237,7 +237,7 @@ final class PhoneLampSpendBook: ObservableObject {
     }
 
     #if DEBUG
-    private final class LostReplyFlag { var value = false }
+    private final class LostReplyFlag { var value = false; var requestID: String? }
 
     static func review(settings: ConnectionSettings) -> PhoneLampSpendBook {
         settings.serverURLString = "https://lamp-review.invalid"
@@ -248,12 +248,14 @@ final class PhoneLampSpendBook: ObservableObject {
         let lost = LostReplyFlag()
         return PhoneLampSpendBook(settings: settings, storage: .init(directory: directory)) { _, _, _, request in
             try await Task.sleep(for: .milliseconds(400))
-            if losesFirstReply, !lost.value { lost.value = true; throw SkillsAPIError.transport }
+            if losesFirstReply, !lost.value { lost.value = true; lost.requestID = request.requestID; throw SkillsAPIError.transport }
+            // The real server answers a repeated request ID with the stored reply flagged duplicate.
+            let duplicate = lost.requestID == request.requestID
             let crosses = request.skill == .quads
             return LampSpendResponse(requestID: request.requestID, itemID: request.itemID, skill: request.skill,
                 quantity: request.quantity, xpByLamp: Array(repeating: 412, count: request.quantity),
                 levelBefore: crosses ? 27 : 5, levelAfter: crosses ? 28 : 5,
-                bag: .init(stacks: [], worn: [], coins: 0), duplicate: false)
+                bag: .init(stacks: [], worn: [], coins: 0), duplicate: duplicate)
         }
     }
     #endif

@@ -19,9 +19,9 @@ struct PhoneLampRitualFailureView: View {
                     .buttonStyle(PhoneLampRitualPrimaryButtonStyle()).disabled(isWorking)
                     .accessibilityIdentifier("phone.lamp.ritual.check-result")
             case .recoveryBlocked:
-                Button(LampSpendPresentation.retryLevels, action: reloadRecovery)
+                Button(LampRitualCopy.reloadRecovery, action: reloadRecovery)
                     .buttonStyle(PhoneLampRitualPrimaryButtonStyle())
-                    .accessibilityIdentifier("phone.lamp.ritual.check-result")
+                    .accessibilityIdentifier("phone.lamp.ritual.reload-recovery")
             case .notSent, .refused, .writeKeyMissing:
                 Button(LampRitualCopy.tryAgain, action: tryAgain)
                     .buttonStyle(PhoneLampRitualPrimaryButtonStyle())
