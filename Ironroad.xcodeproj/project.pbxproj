@@ -27,6 +27,7 @@
 		04A7E08D24298ADF6FCA7E3A /* DiaryCelebrationTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAC3E0EEFB58F83512701DD /* DiaryCelebrationTimeline.swift */; };
 		05CB82081E8D06D3FC9F388B /* WatchComplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74A27DC95521109E832214FE /* WatchComplicationView.swift */; };
 		061DCD8DA5B900814F1A544F /* SkillAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EE7E2B54C1EA2A217EB3EF41 /* SkillAssets.xcassets */; };
+		06205DB78F8A96DC774E17C9 /* LampRitualFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E85F6ECC7231901976684C8 /* LampRitualFlow.swift */; };
 		06388726C3199A352127635E /* PhoneRoadwardenArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6D4FB5B8B851E1D289A5D23 /* PhoneRoadwardenArtwork.swift */; };
 		0676DDABB85E849E40C17992 /* CorrectionOutcomeClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B39BAD970AECC41DA149C843 /* CorrectionOutcomeClientTests.swift */; };
 		07024C54DCAACA1AC2C10A23 /* SettingsDecayPauseSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D42371E5A49571D6B7B67C60 /* SettingsDecayPauseSection.swift */; };
@@ -150,6 +151,7 @@
 		444C60027B359F7A72210349 /* RemoteNotificationRoutingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A29A4FD5EBD8BA31AC610F71 /* RemoteNotificationRoutingTests.swift */; };
 		44802DB873A18F56BDF4F710 /* SkillLiftsPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12ABDDFB6AF268AB8FF0CABB /* SkillLiftsPresentation.swift */; };
 		44A76C8631CDAC1DCC17957F /* PhoneDiaryCelebrationReviewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92349E4444D1055EE6931A8D /* PhoneDiaryCelebrationReviewScreen.swift */; };
+		4518413C4A0E719AE9B92BFD /* LampRitualFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E85F6ECC7231901976684C8 /* LampRitualFlow.swift */; };
 		457D8B2CADDDB6E1F85303F3 /* IronroadComplications.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BBBB6EAA0B4A654730A42F /* IronroadComplications.swift */; };
 		45E6B8D8C6A7F090EA7DBE5A /* IronroadNotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8DD002C85300208CFA6E079A /* IronroadNotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		460F622793EE00BA7FAC18D0 /* PhoneAdventureLogViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B12C8A3065A254BAB713F0E /* PhoneAdventureLogViewModel.swift */; };
@@ -247,6 +249,7 @@
 		693B851C65E15C6A105D65A0 /* PhoneBodyMassScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5175BD74C2A9AB88F0D26F /* PhoneBodyMassScreen.swift */; };
 		693D737D6FD7F4D8B2C67C86 /* RandomEventPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC72453454FD3DF54EDC7910 /* RandomEventPresentation.swift */; };
 		69D60139A0199687D4FE8551 /* WatchLevelUpSequence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FF2CA05E169ADB716150E82 /* WatchLevelUpSequence.swift */; };
+		6A1DFF1758E6E97555338008 /* LampRitualFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E85F6ECC7231901976684C8 /* LampRitualFlow.swift */; };
 		6AE39321016D918F3FD61AB7 /* EquipmentArtProof.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43A2461DD1FD2DB1FE90BE4D /* EquipmentArtProof.swift */; };
 		6B0BDF1CB92E999199D113C4 /* WatchWorkoutHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928C00C46791164A1BD1CD45 /* WatchWorkoutHub.swift */; };
 		6BC6139ADE9BB927BACA7D8C /* PhoneBodyMassIntentPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17BC52C04374963BBEE65642 /* PhoneBodyMassIntentPersistence.swift */; };
@@ -746,6 +749,7 @@
 		3D531401D4F67C00659D8403 /* PhoneLogLiftsReviewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLogLiftsReviewScreen.swift; sourceTree = "<group>"; };
 		3D9896CD8139D93E9B9F8111 /* PrayerAwardStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerAwardStore.swift; sourceTree = "<group>"; };
 		3DB1DD8F84AE026E95C74692 /* CachedNotificationEnvelope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CachedNotificationEnvelope.swift; sourceTree = "<group>"; };
+		3E85F6ECC7231901976684C8 /* LampRitualFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LampRitualFlow.swift; sourceTree = "<group>"; };
 		3EB363450EEB7F64E1A144F5 /* BodyMassClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyMassClient.swift; sourceTree = "<group>"; };
 		3F6AEBF3155D3037BB04FDB8 /* ServerWorld.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerWorld.swift; sourceTree = "<group>"; };
 		3F9885E5F5F7AC5B91F2AF9F /* HealthKitMindfulClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitMindfulClient.swift; sourceTree = "<group>"; };
@@ -1218,6 +1222,7 @@
 				513369D9F37C378490DF4C87 /* LampHoldGate.swift */,
 				BD0ECF0028E0B0CB3861984D /* LampRitualBar.swift */,
 				9873DC6F5754AED0BDED832B /* LampRitualCopy.swift */,
+				3E85F6ECC7231901976684C8 /* LampRitualFlow.swift */,
 				84732036D75C57D89616B69C /* LampRitualOutcome.swift */,
 				372E8CC90552C3ECA8374A25 /* LampSpendPresentation.swift */,
 				4AF20D1A25116616A33EBF61 /* LogLiftsPresentation.swift */,
@@ -2184,6 +2189,7 @@
 				46B1EC6B3FD2E9508D5CA60E /* LampHoldGate.swift in Sources */,
 				62CB8CFB24C43F3C2230DE19 /* LampRitualBar.swift in Sources */,
 				E7CDE8A33B6BBA6C5DB49E10 /* LampRitualCopy.swift in Sources */,
+				06205DB78F8A96DC774E17C9 /* LampRitualFlow.swift in Sources */,
 				22E00AB5563323A27AEB93B5 /* LampRitualOutcome.swift in Sources */,
 				C823EE3DDCEBEA1B79A931B1 /* LampSpendPresentation.swift in Sources */,
 				EB160C768162EEAD6A6DF8FF /* LogLiftsPresentation.swift in Sources */,
@@ -2353,6 +2359,7 @@
 				9191AE6B6102BA4D94373B7E /* LampHoldGate.swift in Sources */,
 				400DE1E69B20A5DA42261F38 /* LampRitualBar.swift in Sources */,
 				61A8B1B5259D04483C756080 /* LampRitualCopy.swift in Sources */,
+				4518413C4A0E719AE9B92BFD /* LampRitualFlow.swift in Sources */,
 				EAB37424D6CBAFF785CAC271 /* LampRitualOutcome.swift in Sources */,
 				D4E86808C9A9B75ACAF5DDD0 /* LampSpendPresentation.swift in Sources */,
 				CDDC68E9AD197C7D85312AE4 /* LevelUpParchment.swift in Sources */,
@@ -2517,6 +2524,7 @@
 				336369F4776B9856FF420C0E /* LampHoldGate.swift in Sources */,
 				02930F6BFC7DF8D939D036E8 /* LampRitualBar.swift in Sources */,
 				1F75FFCCB3B700932470FFEC /* LampRitualCopy.swift in Sources */,
+				6A1DFF1758E6E97555338008 /* LampRitualFlow.swift in Sources */,
 				BB7E953D7BE42AEE2254723A /* LampRitualOutcome.swift in Sources */,
 				E48340CB707EE10930756862 /* LampSpendPresentation.swift in Sources */,
 				F5A631C225F1E3BB12DE84CB /* LevelUpNotice.swift in Sources */,
