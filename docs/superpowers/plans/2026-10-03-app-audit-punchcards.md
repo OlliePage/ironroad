@@ -35,7 +35,6 @@ When either lands, PC0's register test is updated, and the finding is closed aga
 
 ## Already settled
 
-- **F03** (phone headline Power level, Watch headline Total level) is `decided`. Ollie ruled on 3 October that Power level plays the part of combat level and Total level is the sum, as in Old School RuneScape.
 - **F29** (Drop between Equip and Examine) is `not-a-fault`. Drop asks for confirmation, and the order is the approved design of 23 September.
 - **F49** (a swipe closed Settings) is `unproven`. PC5 must reproduce it before fixing or dismissing it.
 
@@ -102,21 +101,23 @@ PC0 comes first. Then the small, isolated cards (PC2, PC3, PC4), then the shell 
 
 ### PC4 · Finish the half-migrated components (R4)
 
-**Closes:** F18, F20, F21, F24, F43.
+**Closes:** F03, F18, F20, F21, F24, F43.
 **Causes:**
 - The grid moved to `StackedLevel`, whose comment says the "/99" denominator "says nothing", but the skill page still shows `level / maximumLevel` (`PhoneSkillDetailScreen.swift:152-158`).
 - Workouts rows hide the system link chevron, but Collections rows don't (`:238-260` against `:331`).
 - The within-level progress bar is unlabelled (`PhoneSkillGridScreen.swift:100-104`).
 - The skill page shows no progress at all.
 - Lifts without art fall back to a bare "#n" (`:902-913`).
+- The phone and Watch Home heroes were written separately, so the phone leads with Power level and the Watch with Total level (`PhoneHomeScreen.swift:93-100`, `WatchCharacterHomeScreen.swift:20-29`). Ollie confirmed on 3 October that this disagreement is a bug.
 
 **Root fix:**
 - The skill page uses `StackedLevel` and the grid's progress component, with a "to level N" label and XP remaining.
 - All `NavigationLink`s in `List` rows hide the system chevron and draw the card's own.
 - Lifts with no art fall back to a generic pixel lift icon.
+- One shared headline model feeds the phone Home, the Watch Home and the complication, so all three lead with the same number.
 
-**Guard:** `MaximumLevelDenominatorScanTests` fails on `maximumLevel` rendered as a denominator. `ListLinkIndicatorScanTests` fails on a `NavigationLink` in a `List` without `navigationLinkIndicatorVisibility(.hidden)`. An accessibility-value test checks the bar reads "N percent to level M".
-**Proof:** recapture Skills, the Chest page, the Chest XP history and Collections.
+**Guard:** `MaximumLevelDenominatorScanTests` fails on `maximumLevel` rendered as a denominator. `ListLinkIndicatorScanTests` fails on a `NavigationLink` in a `List` without `navigationLinkIndicatorVisibility(.hidden)`. An accessibility-value test checks the bar reads "N percent to level M". A test asserts the phone and Watch Home models expose the same headline metric.
+**Proof:** recapture Skills, the Chest page, the Chest XP history, Collections, and phone and Watch Home.
 
 - [ ] Skill page header and progress; link indicator; bar label; fallback icon.
 - [ ] Guards green; captures saved; findings closed.
