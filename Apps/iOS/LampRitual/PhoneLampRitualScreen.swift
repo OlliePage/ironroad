@@ -91,7 +91,25 @@ struct PhoneLampRitualScreen: View {
                 },
                 back: { dismiss() })
         case .failed(let failure):
-            Text(failure.message).padding() // Task 8 replaces this
+            PhoneLampRitualFailureView(
+                failure: failure, isWorking: book.isSpending,
+                checkResult: {
+                    Task {
+                        guard await book.retry() else { return }
+                        if let outcome = book.lastOutcome {
+                            phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
+                        } else if let next = book.lastFailure {
+                            phase = LampRitualFlow.reduce(phase, .failed(next))
+                        }
+                        await markSettledAndRefresh()
+                    }
+                },
+                reloadRecovery: {
+                    book.reload()
+                    phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
+                                                        isStorageBlocked: book.isStorageBlocked)
+                },
+                tryAgain: { phase = LampRitualFlow.reduce(phase, .dismissFailure) })
         }
     }
 
@@ -126,6 +144,15 @@ struct PhoneLampRitualScreen: View {
                 }, onProgress: { holdProgress = $0 })
                 .padding(12)
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+            }
+        }
+        .overlay {
+            if phase.isSubmitting {
+                ZStack {
+                    Color.black.opacity(0.35).ignoresSafeArea()
+                    ProgressView(LampRitualCopy.pending).tint(IronroadStyle.figure)
+                }
+                .accessibilityIdentifier("phone.lamp.ritual.pending")
             }
         }
     }
@@ -195,10 +222,16 @@ struct PhoneLampRitualScreen: View {
             } else {
                 phase = LampRitualFlow.reduce(phase, .failed(book.lastFailure ?? .unconfirmed))
             }
-            levelsNeededSince = Date()
-            spendSettledAt = levelsNeededSince
-            await onSpent()
+            await markSettledAndRefresh()
         }
+    }
+
+    // Both stamps move together with the phase change so "Rub another" is never offered on stock read before the spend.
+    private func markSettledAndRefresh() async {
+        let now = Date()
+        levelsNeededSince = now
+        spendSettledAt = now
+        await onSpent()
     }
 }
 

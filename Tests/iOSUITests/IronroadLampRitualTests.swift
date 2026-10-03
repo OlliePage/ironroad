@@ -58,4 +58,23 @@ final class IronroadLampRitualTests: XCTestCase {
         again.tap()
         XCTAssertTrue(app.buttons["phone.lamp.ritual.quantity.1"].isSelected)
     }
+
+    func testALostReplyShowsCheckResultAndCheckingConfirmsTheSameRub() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-lamp-ritual-review",
+                               "--ironroad-demo-inventory"]
+        app.launchEnvironment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] = "1"
+        app.launch()
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.quads"].tap()
+        app.buttons["phone.lamp.ritual.hold"].press(forDuration: 1.4)
+        let check = app.buttons["phone.lamp.ritual.check-result"]
+        XCTAssertTrue(check.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["phone.lamp.ritual.skill.quads"].exists)
+        app.buttons["phone.lamp.ritual.done"].tap()
+        openRitual(app)
+        XCTAssertTrue(check.waitForExistence(timeout: 5))
+        check.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 8))
+    }
 }

@@ -237,13 +237,18 @@ final class PhoneLampSpendBook: ObservableObject {
     }
 
     #if DEBUG
+    private final class LostReplyFlag { var value = false }
+
     static func review(settings: ConnectionSettings) -> PhoneLampSpendBook {
         settings.serverURLString = "https://lamp-review.invalid"
         settings.readKey = "review-read"
         settings.appWriteKey = "review-write"
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lamp-review-\(UUID().uuidString)")
+        let losesFirstReply = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "1"
+        let lost = LostReplyFlag()
         return PhoneLampSpendBook(settings: settings, storage: .init(directory: directory)) { _, _, _, request in
             try await Task.sleep(for: .milliseconds(400))
+            if losesFirstReply, !lost.value { lost.value = true; throw SkillsAPIError.transport }
             let crosses = request.skill == .quads
             return LampSpendResponse(requestID: request.requestID, itemID: request.itemID, skill: request.skill,
                 quantity: request.quantity, xpByLamp: Array(repeating: 412, count: request.quantity),
