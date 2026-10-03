@@ -700,12 +700,14 @@ private struct PhoneSkillLedgerEntryRow: View {
 
                     Text(entrySubtitle.uppercased())
                         .font(.system(size: 9, weight: .heavy))
+                        .lineLimit(1)
                         .tracking(0.35)
                         .foregroundStyle(IronroadStyle.header)
                         .multilineTextAlignment(.leading)
 
                     Text(PhoneSkillDetailFormat.ledgerDate(entry.occurredAt))
                         .font(.system(size: 10, weight: .semibold))
+                        .lineLimit(1)
                         .foregroundStyle(IronroadStyle.muted)
                 }
 
@@ -719,6 +721,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                         .minimumScaleFactor(0.65)
                     Text("\(skill.displayName.uppercased()) XP")
                         .font(.system(size: 8, weight: .heavy))
+                        .lineLimit(1)
                         .tracking(0.45)
                         .foregroundStyle(IronroadStyle.header)
                 }
@@ -727,6 +730,7 @@ private struct PhoneSkillLedgerEntryRow: View {
             HStack(spacing: 6) {
                 Text(kindLabel)
                     .font(.system(size: 8, weight: .heavy))
+                    .lineLimit(1)
                     .tracking(0.55)
                     .foregroundStyle(entryColour)
 
@@ -736,6 +740,7 @@ private struct PhoneSkillLedgerEntryRow: View {
 
                 Text(entryDetail)
                     .font(.system(size: 9, weight: .bold))
+                    .lineLimit(1)
                     .foregroundStyle(IronroadStyle.muted)
 
                 Spacer(minLength: 0)
@@ -743,6 +748,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                 if let statusLabel {
                     Text(statusLabel)
                         .font(.system(size: 8, weight: .heavy))
+                        .lineLimit(1)
                         .tracking(0.45)
                         .foregroundStyle(
                             (showsSetDisclosure || showsHealthDisclosure)
@@ -907,9 +913,9 @@ private struct PhoneSkillLedgerEntryRow: View {
             ExercisePictureImage(assetName: picture)
                 .padding(3)
         } else if let index = entry.exerciseIndex {
-            Text("#\(index + 1)").font(IronroadStyle.gameFont(size: 15))
+            Text("#\(index + 1)").font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
         } else if awardKind == "granted" {
-            Text("XP").font(IronroadStyle.gameFont(size: 15))
+            Text("XP").font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
         } else {
             Image(systemName: entryGlyph).font(.system(size: 18, weight: .bold))
         }
