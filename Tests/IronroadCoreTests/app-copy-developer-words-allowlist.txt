@@ -1,0 +1,8 @@
+# Player-facing literals in Apps/ that still use a developer word
+# (DisplayCopyPolicy.developerWords). One per line: <path> | <literal>, with
+# interpolations written \(…). This list may only shrink: the test fails on a
+# new hit that is not here, and on an entry here that no longer occurs.
+#
+# Energy's neutral outcome copy; being rewritten by the Energy outcome card
+# (PC7, 3 October app audit). Remove this line when that lands.
+Apps/Shared/RecoveryEnergyPresentation.swift | Recovery evidence was incomplete, so no bonus or reduction was applied.

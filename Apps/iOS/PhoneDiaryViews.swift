@@ -130,6 +130,9 @@ struct PhoneAchievementsScreen: View {
     @ObservedObject var diaries: PhoneDiaryStore
     @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @Binding var path: [DiaryID]
+    /// The strength standards open inside the panel, over this list
+    /// (audit 3 Oct 2026, F47), never inline under the diaries in stock style.
+    @State private var showsStrengthStandards = false
     // DEBUG-only: a full-shell review screenshot can push straight to a
     // diary page (and scroll it to a task or reward) with no simulator
     // interaction — `IRONROAD_DIARY_REVIEW_PUSH_ID` names the diary,
@@ -168,6 +171,7 @@ struct PhoneAchievementsScreen: View {
                                 DiaryListRowView(row: row)
                             }
                             .buttonStyle(.plain)
+                            .phoneLinkIndicatorHidden()
                         }
                     } else if diaries.isLoading {
                         ProgressView().tint(IronroadStyle.cream).padding(.top, 40)
@@ -177,8 +181,8 @@ struct PhoneAchievementsScreen: View {
                             .foregroundStyle(IronroadStyle.muted)
                             .padding(.top, 40)
                     }
-                    PhoneStrengthStandardsView(store: strengthStandards)
-                        .padding(.top, 16)
+                    PhoneStrengthStandardsEntryRow(store: strengthStandards) { showsStrengthStandards = true }
+                        .padding(.top, 8)
                     if let message = diaries.actionMessage {
                         Text(message).font(.caption).foregroundStyle(IronroadStyle.decayText)
                     }
@@ -199,10 +203,19 @@ struct PhoneAchievementsScreen: View {
                 }
             }
         }
+        .inFrameDetail(isPresented: $showsStrengthStandards, identifier: "strength-standards.detail",
+                       title: "Strength standards") {
+            PhoneStrengthStandardsView(store: strengthStandards)
+        }
         .accessibilityIdentifier("notice-board.achievements")
         .onAppear {
             guard path.isEmpty, let reviewPushDiaryID else { return }
             path = [reviewPushDiaryID]
+        }
+        // A diary page opened from a notice or a push replaces the
+        // standards rather than opening hidden beneath them.
+        .onChange(of: path) { _, newPath in
+            if !newPath.isEmpty { showsStrengthStandards = false }
         }
     }
 

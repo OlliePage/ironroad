@@ -81,6 +81,7 @@ struct PhoneSkillLiftsSection: View {
             liftRowContent(row)
         }
         .buttonStyle(.plain)
+        .phoneLinkIndicatorHidden()
         .accessibilityIdentifier(rowIdentifier(row))
     }
 

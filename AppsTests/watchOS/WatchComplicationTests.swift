@@ -42,6 +42,20 @@ struct WatchComplicationTests {
         #expect(try WatchComplicationReading.stats(payload(wallet: nil), at: date)[.kinetics] == nil)
     }
 
+    @Test("The headline complication shows what both Home screens lead with")
+    func headlineMatchesHome() throws {
+        var levels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 30) })
+        levels[.chest] = 60
+        let payload = SkillsPayload(skills: Skill.allCases.map { skill in
+            .init(skill: skill.rawValue, displayName: skill.displayName, level: levels[skill] ?? 1,
+                earnedXP: 500, grantedXP: 0, totalXP: 500, xpToNextLevel: 100, progress: 0.5)
+        }, totalLevel: levels.values.reduce(0, +))
+        let headline = HomeHeadline(levelsBySkill: levels)
+        #expect(try WatchComplicationReading.stats(payload, at: date)[.fitness]?.value == Int64(headline.lead.value))
+        #expect(WatchComplicationReading.headline(headline, at: date).value == Int64(headline.lead.value))
+        #expect(WatchComplicationMetric.fitness.title == HomeHeadline.leadMetric.shortTitle)
+    }
+
     @Test("Old Fitness and equal-mean Power snapshots stay absent when offline", arguments: [nil, 1] as [Int?])
     func legacyFitnessCache(_ version: Int?) async throws {
         var legacy = context(readings: [.fitness: .init(value: 8, progress: 8.0 / 99, updatedAt: date)])

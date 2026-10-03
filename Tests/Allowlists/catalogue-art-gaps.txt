@@ -1,0 +1,56 @@
+# Catalogue items with no exported picture yet (CatalogueArtTests).
+# One ItemCatalog id per line; '#' starts a comment. This list may only
+# shrink: when an item's imageset lands, add it to ItemArt.assetNames and
+# delete its line here, or the test fails. No approved artwork exists for
+# any of these in design/items/approved/ (audit F31/F46, 3 October 2026):
+# each needs commissioned art, approval and a native export first.
+#
+# Weapons, armour, food and potions from the fight drop table.
+moor_cudgel
+rusted_dirk
+pitch_torch
+iron_maul
+ash_spear
+quarry_blade
+ember_brand
+reeve_hammer
+hart_spear
+abbot_blade
+ash_king_brand
+leather_jerkin
+leather_leggings
+chain_hauberk
+chain_coif
+chain_leggings
+plate_helm
+plate_greaves
+bread
+stew
+pie
+strength_draught
+hawkeye_tonic
+stoneskin_draught
+
+# Session-drop ledger potions.
+preservation_potion
+bonus_xp_potion
+
+# Clue fragments (F31): they draw the shared missing-art placeholder.
+fragment_iron_frame
+fragment_ash_icons
+fragment_moor_palette
+
+# Visitor and diary cosmetics, and the boss cape.
+llama_wool_scarf
+stoker_gauntlets
+quarryman_ring
+ironbelly_sash
+willow_wreath
+knurled_tabard
+twinbell_bracers
+chalked_cape
+mile_eaters_leggings
+summit_hood
+tidewater_amulet
+lotus_band
+tattered_cape

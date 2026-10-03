@@ -519,7 +519,7 @@ struct WatchSkillGridScreen: View {
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityHint(
-                                        "Opens \(snapshot.skill.displayName) progress and XP ledger"
+                                        "Opens \(snapshot.skill.displayName) progress and XP history"
                                     )
                                     .accessibilityIdentifier(
                                         "watch.skills.\(snapshot.skill.rawValue)"
@@ -650,12 +650,15 @@ struct WatchSkillTile: View {
         }
         .modifier(WatchPixelSnap())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName), current level \(snapshot.displayedCurrentLevel), base level \(snapshot.level) of 99")
+        .accessibilityLabel(snapshot.displayedCurrentLevel == snapshot.level
+            ? "\(snapshot.skill.displayName), level \(snapshot.level)"
+            : "\(snapshot.skill.displayName), level \(snapshot.displayedCurrentLevel) of a base \(snapshot.level)")
         .accessibilityValue(accessibilityValue)
     }
 
     var accessibilityValue: String {
-        ([snapshot.isAtMaximumLevel ? "Mastered" : "\(Int(snapshot.progress * 100)) percent to next level"]
+        ([snapshot.isAtMaximumLevel ? "Mastered"
+            : SkillProgressCopy.accessibilityValue(level: snapshot.level, progress: snapshot.progress)]
             + [snapshot.decayWarning?.accessibilityText].compactMap { $0 }).joined(separator: ", ")
     }
 }

@@ -143,49 +143,34 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.navigation.adventure-log").tap()
         assertVisible("phone.adventure-log.screen")
         button("phone.adventure-log.tab.collections").tap()
-        for (route, screen) in [("items", "phone.item-log.screen"), ("pets", "phone.pets.screen")] {
-            let entry = button("phone.adventure-log.collection.\(route)")
-            XCTAssertTrue(entry.isHittable)
-            entry.tap()
-            assertVisible(screen)
-            button("phone.panel.back").tap()
-            XCTAssertTrue(button("phone.adventure-log.collection.items").waitForExistence(timeout: 5))
-            XCTAssertTrue(button("phone.adventure-log.collection.pets").isHittable)
-        }
-        button("phone.adventure-log.tab.lifts").tap()
+        // Collections opens straight onto the item collection, with Pets as
+        // a second section: no menu of links (audit 3 Oct 2026, F45).
+        assertVisible("phone.item-log.section")
+        assertVisible("phone.pets.section")
         XCTAssertFalse(button("phone.adventure-log.collection.items").exists)
+        button("phone.adventure-log.tab.lifts").tap()
+        XCTAssertFalse(element("phone.item-log.section").exists)
         button("phone.adventure-log.tab.workouts").tap()
-        XCTAssertFalse(button("phone.adventure-log.collection.pets").exists)
+        XCTAssertFalse(element("phone.pets.section").exists)
         button("phone.navigation.inventory").tap()
         assertVisible("phone.inventory.screen")
         XCTAssertFalse(button("phone.inventory.tab.bag").exists)
-        XCTAssertFalse(element("phone.pets.screen").isHittable)
+        XCTAssertFalse(element("phone.pets.section").isHittable)
         button("phone.navigation.adventure-log").tap()
         XCTAssertTrue(button("phone.adventure-log.tab.collections").waitForExistence(timeout: 5))
     }
 
-    func testCollectionsRoutesAtLargestAccessibilityTextSize() {
+    func testCollectionsAtLargestAccessibilityTextSize() {
         app.terminate()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         button("phone.navigation.adventure-log").tap()
         button("phone.adventure-log.tab.collections").tap()
-        let items = button("phone.adventure-log.collection.items")
-        let pets = button("phone.adventure-log.collection.pets")
-        XCTAssertTrue(items.isHittable)
-        XCTAssertTrue(pets.isHittable)
-        XCTAssertFalse(items.frame.intersects(pets.frame))
+        assertVisible("phone.item-log.section")
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "Collections — largest accessibility text size"
         capture.lifetime = .keepAlways
         add(capture)
-        for (route, screen) in [("items", "phone.item-log.screen"), ("pets", "phone.pets.screen")] {
-            button("phone.adventure-log.collection.\(route)").tap()
-            assertVisible(screen)
-            XCTAssertTrue(button("phone.panel.back").isHittable)
-            button("phone.panel.back").tap()
-            XCTAssertTrue(items.waitForExistence(timeout: 5))
-        }
     }
 
     func testSkillsReturnsToOverviewWhenReopened() {
@@ -275,10 +260,13 @@ final class IronroadUISmokeTests: XCTestCase {
     func testSettingsPicksAServerByNameInsteadOfTyping() {
         // Typing the address by hand is what went wrong before. The picker
         // is the fix, so it has to be present and it has to fill the box.
+        // The smoke profile carries no keys, so like every TestFlight build
+        // it keeps the picker and the address under Developer settings.
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
+        openDeveloperSettings()
 
         let picker = app.segmentedControls
             .matching(identifier: "phone.settings.world")
@@ -316,6 +304,40 @@ final class IronroadUISmokeTests: XCTestCase {
         )
     }
 
+    /// The keyboard once squashed the panel to one line, because the shell
+    /// was sized from a keyboard-shortened GeometryReader. The shell now
+    /// ignores the keyboard: the rails and the panel keep their frames, and
+    /// the panel's content makes room so the focused field stays above it.
+    func testKeyboardLeavesTheShellInPlaceAndTheFieldVisible() {
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+        button("phone.settings.connection").tap()
+        assertVisible("phone.settings.connection.screen")
+        openTheManualRoute()
+        // The lowest field in the form, so the keyboard would cover it.
+        let field = app.secureTextFields["phone.settings.notification-write-key"].firstMatch
+        reveal("phone.settings.notification-write-key")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+
+        let panel = element("phone.shell.overlay")
+        let topTab = button("phone.navigation.skills")
+        let bottomTab = button("phone.navigation.settings")
+        let before = (panel: panel.frame, top: topTab.frame, bottom: bottomTab.frame)
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        // Let the keyboard finish arriving before reading frames.
+        usleep(800_000)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Settings with the keyboard open"; shot.lifetime = .keepAlways; add(shot)
+
+        XCTAssertEqual(panel.frame, before.panel, "the keyboard resized the panel")
+        XCTAssertEqual(topTab.frame, before.top, "the keyboard moved the top rail")
+        XCTAssertEqual(bottomTab.frame, before.bottom, "the keyboard moved the bottom rail")
+        XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY,
+                                 "the focused field is hidden behind the keyboard")
+    }
+
     func testOneSetupCodeFillsInEverything() {
         // The whole point of the code: paste once, and the address and the
         // keys are all there. Four separate pastes is what this replaced.
@@ -324,19 +346,27 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
 
-        // Nothing to type is the point: the keys and the paste field are
-        // folded away until someone asks for them.
-        XCTAssertFalse(
-            app.secureTextFields["phone.settings.read-key"].firstMatch.exists,
-            "the three keys should start folded away, not in the owner's face"
-        )
-
-        openTheManualRoute()
+        // A build without keys asks for one thing, first, unfolded: the
+        // setup code. The address and the three keys stay out of a player's
+        // way until Developer settings is opened (audit F08, F09).
         let field = app.textFields["phone.settings.setup-code"].firstMatch
         XCTAssertTrue(
             field.waitForExistence(timeout: 5),
-            "the fold should hold one place to paste a setup code"
+            "a build without keys should show the setup code without opening anything"
         )
+        XCTAssertFalse(
+            app.textFields["phone.settings.server-url"].firstMatch.exists,
+            "the raw server address belongs under Developer settings"
+        )
+        XCTAssertFalse(
+            app.segmentedControls["phone.settings.world"].firstMatch.exists,
+            "a build without keys offers no Prod/Dev switch to a player"
+        )
+        for key in ["phone.settings.read-key", "phone.settings.app-write-key",
+                    "phone.settings.notification-write-key"] {
+            XCTAssertFalse(app.textFields[key].firstMatch.exists, "\(key) should start folded away")
+            XCTAssertFalse(app.secureTextFields[key].firstMatch.exists, "\(key) should never be a password field")
+        }
         field.tap()
         // Built by tools/connection/setup_code.py; the same vector
         // SetupCodeTests pins.
@@ -345,8 +375,11 @@ final class IronroadUISmokeTests: XCTestCase {
             + "\n"
         )
 
-        // Back to the top: the address and the picker are above the fold the
-        // code was typed into, and a Form does not keep off-screen rows.
+        // The applied code reports itself beside the field.
+        XCTAssertTrue(reveal("phone.settings.setup-code.message").waitForExistence(timeout: 5))
+
+        // The address and the picker live under Developer settings.
+        openDeveloperSettings()
         scrollSettingsToTop()
 
         let serverField = app.textFields["phone.settings.server-url"].firstMatch
@@ -382,7 +415,6 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
 
-        openTheManualRoute()
         let field = app.textFields["phone.settings.setup-code"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
@@ -418,6 +450,7 @@ final class IronroadUISmokeTests: XCTestCase {
         assertVisible("phone.settings.screen")
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
+        openDeveloperSettings()
 
         let field = app.textFields["phone.settings.server-url"].firstMatch
         reveal("phone.settings.server-url")
@@ -557,7 +590,8 @@ final class IronroadUISmokeTests: XCTestCase {
         return target
     }
 
-    /// Scrolls the Settings form back to its first row.
+    /// Scrolls the Settings form back to the developer section's first
+    /// row, the world picker, which sits under the connected line.
     private func scrollSettingsToTop() {
         for _ in 0..<5 where !app.segmentedControls["phone.settings.world"].firstMatch.exists {
             scrollSettingsStep(up: false)
@@ -573,10 +607,10 @@ final class IronroadUISmokeTests: XCTestCase {
         start.press(forDuration: 0.1, thenDragTo: end)
     }
 
-    /// Opens the fold that holds the setup code and the three key fields.
-    /// They are behind it because the ordinary way to connect is to pick a
-    /// server, not to type anything.
-    private func openTheManualRoute() {
+    /// Opens Developer settings, the fold that holds the world picker (on a
+    /// build without keys), the server address and the three key fields.
+    /// They are behind it because the ordinary way to connect is one paste.
+    private func openDeveloperSettings() {
         let disclosure = button("phone.settings.keys-disclosure")
         // Body weight and connection status precede this control. Scroll
         // through the form to materialize its rows below the first viewport.
@@ -592,7 +626,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // A Form renders only the rows on screen, so what the fold reveals
         // does not exist until it is scrolled to. Nothing to do with whether
         // the fold opened.
-        let field = app.textFields["phone.settings.setup-code"].firstMatch
+        let field = app.textFields["phone.settings.server-url"].firstMatch
         for _ in 0..<5 where !field.exists {
             scrollSettingsStep(up: true)
         }

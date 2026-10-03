@@ -9,10 +9,8 @@ struct WatchSkillDetailScreen: View {
                 SkillIcon(skill: snapshot.skill).frame(width: 62, height: 62)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(snapshot.skill.displayName).font(IronroadStyle.gameFont(size: 19))
-                    HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(String(snapshot.level)).font(IronroadStyle.gameFont(size: 34))
-                        Text("/ 99").foregroundStyle(WatchMasterStyle.muted)
-                    }
+                    // The level alone: a "/ 99" cap reads the same on every skill.
+                    Text(String(snapshot.level)).font(IronroadStyle.gameFont(size: 34))
                 }.foregroundStyle(WatchMasterStyle.gold)
             }.accessibilityIdentifier("watch.skill.\(snapshot.skill.rawValue).hero")
             WatchMasterProgress(fraction: snapshot.isAtMaximumLevel ? 1 : snapshot.progress)
@@ -21,7 +19,7 @@ struct WatchSkillDetailScreen: View {
                  : "To level \(snapshot.level + 1): \(XPFormat.text(snapshot.xpToNextLevel ?? 0)) XP")
                 .foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
             WatchMasterPanel {
-                HStack { WatchMasterIcon(name: "NavSkills"); Text("XP ledger").foregroundStyle(WatchMasterStyle.gold) }
+                HStack { WatchMasterIcon(name: "NavSkills"); Text("XP history").foregroundStyle(WatchMasterStyle.gold) }
                 HStack { Text("Earned"); Spacer(); Text(XPFormat.text(snapshot.earnedXP)) }
                 HStack { Text("Granted"); Spacer(); Text(XPFormat.text(snapshot.grantedXP)) }
                 Text("All-time components. Current XP includes the progression rules.")

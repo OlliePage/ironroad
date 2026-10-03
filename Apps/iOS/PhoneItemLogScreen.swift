@@ -5,39 +5,32 @@ import SwiftUI
 /// obtained?" — every catalogue item and skill pet, grouped by where it came
 /// from, missing entries shown as dark silhouettes of their own art.
 ///
-/// Reached from Log > Collections. Inventory is only the inventory grid;
+/// The first section of Log > Collections (audit 3 Oct 2026, F45): the tab
+/// opens straight onto it, with Pets below, inside the Log's own scrolling
+/// list and pull-to-refresh. An obtained entry opens in the panel
+/// (`InFrameDetail`) through `open`. Inventory is only the inventory grid;
 /// discovery records and pets belong to the main Log (owner, 30 Sep 2026).
-struct PhoneItemLogScreen: View {
+struct PhoneItemLogSection: View {
     @ObservedObject var store: PhoneItemLogStore
-    @State private var detail: ItemLogEntryPayload?
+    let open: (ItemLogEntryPayload) -> Void
 
     var body: some View {
-        Group {
+        VStack(spacing: 14) {
+            PhoneCollectionHeading(title: "Item collection")
             if let payload = store.payload {
-                ScrollView {
-                    VStack(spacing: 14) {
-                        summary(payload)
-                        ForEach(payload.groups, id: \.group) { group in
-                            groupSection(group)
-                        }
-                        if let message = store.errorMessage {
-                            Text(message).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
-                        }
-                    }
-                    .padding(.bottom, 12)
+                summary(payload)
+                ForEach(payload.groups, id: \.group) { group in
+                    groupSection(group)
                 }
-                .scrollIndicators(.hidden)
-                .refreshable { await store.refresh() }
+                if let message = store.errorMessage {
+                    PhoneCollectionNote(text: message)
+                }
             } else {
                 emptyState
             }
         }
-        .task { await store.refresh() }
-        .sheet(item: $detail) { entry in
-            PhoneItemLogDetail(entry: entry)
-                .presentationDetents([.medium])
-        }
-        .accessibilityIdentifier("phone.item-log.screen")
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("phone.item-log.section")
     }
 
     private func summary(_ payload: ItemLogPayload) -> some View {
@@ -59,12 +52,12 @@ struct PhoneItemLogScreen: View {
                     .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
                 Spacer()
                 Text("\(group.obtainedCount)/\(group.totalCount)")
-                    .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
+                    .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.muted)
             }
             .padding(.horizontal, 4)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(group.entries) { entry in
-                    Button { if entry.obtained { detail = entry } } label: { PhoneItemLogCard(entry: entry) }
+                    Button { if entry.obtained { open(entry) } } label: { PhoneItemLogCard(entry: entry) }
                         .buttonStyle(.plain)
                         .disabled(!entry.obtained)
                         .accessibilityElement(children: .ignore)
@@ -79,33 +72,76 @@ struct PhoneItemLogScreen: View {
     }
 
     @ViewBuilder private var emptyState: some View {
-        VStack(spacing: 10) {
-            if !store.isConfigured {
-                Text("Connect to your server to see your item log.")
-            } else if !store.isAvailable {
-                // The server hasn't been updated to serve `GET /item-log`
-                // yet: a definite answer, not a connectivity failure, so
-                // this shows quietly with no "Try again" loop back into the
-                // same 404.
-                Text("Your item log isn't available on this server yet.")
-            } else if store.isLoading {
-                ProgressView().tint(IronroadStyle.cream)
-                Text("Reading your item log…")
-            } else {
-                Text(store.errorMessage ?? "Your item log couldn't be loaded. Check the connection and try again.")
-                Button("Try again") { Task { await store.refresh() } }
-                    .font(.headline).frame(minHeight: 44)
-            }
+        if !store.isConfigured {
+            PhoneCollectionNote(text: "Connect to your server to see your item log.")
+        } else if !store.isAvailable {
+            // The server hasn't been updated to serve `GET /item-log`
+            // yet: a definite answer, not a connectivity failure, so
+            // this shows quietly with no "Try again" loop back into the
+            // same 404.
+            PhoneCollectionNote(text: "Your item log isn't available on this server yet.")
+        } else if store.isLoading {
+            PhoneCollectionNote(text: "Reading your item log…")
+        } else {
+            PhoneCollectionNote(
+                text: store.errorMessage ?? "Your item log couldn't be loaded. Check the connection and try again.",
+                actionTitle: "Try again"
+            ) { Task { await store.refresh() } }
         }
-        .font(.system(size: 13)).foregroundStyle(IronroadStyle.cream)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityIdentifier("phone.item-log.empty")
     }
 }
 
-/// One catalogue slot's art: its own asset for an item, the skill's icon for
-/// a pet slot, darkened to a silhouette for anything not yet obtained.
+/// A Collections section's own title, in the game face.
+struct PhoneCollectionHeading: View {
+    let title: String
+
+    var body: some View {
+        Text(title.uppercased())
+            .font(IronroadStyle.gameFont(size: 17))
+            .foregroundStyle(IronroadStyle.figure)
+            .lineLimit(2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A plain line in a panel cell: a section's loading, empty or error state,
+/// or a Collections part this build cannot show. Never a blank space.
+struct PhoneCollectionNote: View {
+    let text: String
+    var actionTitle: String?
+    var action: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(text)
+                .font(IronroadStyle.gameFont(size: 14))
+                .foregroundStyle(IronroadStyle.cream)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if let actionTitle, let action {
+                Button(action: action) {
+                    Text(actionTitle)
+                        .font(IronroadStyle.gameFont(size: 16))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, 16)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(12)
+        .modifier(PhonePanelCell())
+    }
+}
+
+/// One catalogue slot's art: the item's picture through the one lookup,
+/// `ItemArtwork(itemID:)` (never the payload's `assetName`, audit F46), the
+/// skill's icon for a pet slot, darkened to a silhouette for anything not yet
+/// obtained.
 /// Reuses `PhonePetArt`'s exact darkening treatment
 /// (`.colorMultiply(.black).opacity(0.55)`) rather than drawing new art for
 /// a locked slot.
@@ -117,7 +153,7 @@ struct PhoneItemLogArt: View {
             if let petSkill = ItemLogCatalogue.slot(withID: entry.id)?.petSkill {
                 SkillIcon(skill: petSkill)
             } else {
-                Image(entry.assetName).resizable().scaledToFit().padding(6)
+                ItemArtwork(itemID: ItemID(rawValue: entry.id)).padding(6)
             }
         }
         .colorMultiply(entry.obtained ? .white : .black)
@@ -158,25 +194,20 @@ struct PhoneItemLogCard: View {
     }
 }
 
-private struct PhoneItemLogDetail: View {
+/// An obtained entry, opened inside the panel; `InFrameDetail` carries its
+/// name as the title and the panel's Back control.
+struct PhoneItemLogDetail: View {
     let entry: ItemLogEntryPayload
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 12) {
             PhoneItemLogArt(entry: entry).frame(width: 110, height: 110)
-            Text(entry.name).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.figure)
             Text("Found \(entry.timesFound) time\(entry.timesFound == 1 ? "" : "s")")
-                .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
-            Button("Close") { dismiss() }
-                .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundStyle(IronroadStyle.darkLabel)
-                .background(IronroadStyle.levelUp, in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityIdentifier("phone.item-log.detail.close")
+                .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.cream)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(IronroadStyle.background)
-        .preferredColorScheme(.dark)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("phone.item-log.detail.body")
     }
 }

@@ -33,9 +33,10 @@ struct SettingsScreen: View {
     /// dismissing.
     @State private var setupCodeMessage: String?
     @State private var setupCodeFailed = false
-    /// The three keys, hidden by default. They are still three keys and
-    /// still separately scoped; nobody should have to look at them.
-    @State private var showsIndividualKeys = false
+    /// The address and the three keys, hidden by default under Developer
+    /// settings. They are still three keys and still separately scoped;
+    /// no player should have to look at them.
+    @State private var showsDeveloperSettings = false
     /// Set for exactly one picker change: the one a setup code makes itself.
     /// Without it the picker's own handler refills the fields from what was
     /// remembered for that world -- which, for a world never saved before,
@@ -69,7 +70,10 @@ struct SettingsScreen: View {
         self.refreshWorkoutProgress = refreshWorkoutProgress
         self.notifications = notifications
         self.onClose = onClose
+        // An unsaved phone opens on the real world, or on the first world
+        // this build carries keys for when that is not the real one.
         let world = ServerWorld.world(matching: settings.serverURLString)
+            ?? (settings.bundledWorlds.contains(.production) ? nil : settings.bundledWorlds.first)
             ?? ServerWorld.production
         _selectedWorldID = State(initialValue: world.id)
 
@@ -276,38 +280,44 @@ struct SettingsScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .phoneLinkIndicatorHidden()
         .accessibilityIdentifier("phone.settings.\(id)")
     }
 
+    /// What this build offers above the fold. Asked of the profile, so the
+    /// preview profile a UI test meets never reports the owner's keys.
+    private var connectionLayout: ConnectionPageLayout {
+        ConnectionPageLayout(bundledWorlds: settings.bundledWorlds)
+    }
+
+    /// The page a player meets says what the phone is connected to and asks
+    /// for one thing: a world by name on a build that carries keys, the
+    /// setup code on one that does not (app audit F08, F09). The address,
+    /// the three keys and every world without keys are folded under
+    /// Developer settings.
     private var connectionPage: some View {
-        PhoneSettingsPage(title: "Connection", identifier: "phone.settings.connection.screen") {
+        let layout = connectionLayout
+        return PhoneSettingsPage(title: "Connection", identifier: "phone.settings.connection.screen") {
                 Section {
-                    Picker("World", selection: $selectedWorldID) {
-                        ForEach(ServerWorld.all) { world in
-                            Text(world.name).tag(world.id)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("phone.settings.world")
-                    .onChange(of: selectedWorldID) { _, newValue in
-                        guard !isApplyingSetupCode else {
-                            isApplyingSetupCode = false
-                            return
-                        }
-                        guard let world = ServerWorld.world(withID: newValue) else { return }
-                        selectWorld(world)
-                    }
+                    connectionStatus
 
-                    Text(selectedWorld.summary)
-                        .font(.footnote)
-                        .foregroundStyle(IronroadStyle.muted)
+                    if layout.leadsWithSetupCode {
+                        setupCodeRows
+                    } else {
+                        if layout.showsWorldPicker {
+                            worldPicker(layout.worldChoices)
+                        }
 
-                    // Picking a world is the whole of setup on a build that
-                    // carries its owner's keys: the address and all three
-                    // keys arrive with the choice, and Done connects
-                    // (Ollie, 2026-09-07). Said out loud, because fields
-                    // that fill themselves are otherwise unnerving.
-                    if BundledWorlds.isAvailable {
+                        Text(selectedWorld.summary)
+                            .font(.footnote)
+                            .foregroundStyle(IronroadStyle.muted)
+
+                        // Picking a world is the whole of setup on a build
+                        // that carries its owner's keys: the address and all
+                        // three keys arrive with the choice, and Save
+                        // connects (Ollie, 2026-09-07). Said out loud,
+                        // because fields that fill themselves are otherwise
+                        // unnerving.
                         Label(
                             "Access is included in this build.",
                             systemImage: "checkmark.circle.fill"
@@ -317,42 +327,39 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("phone.settings.stored-keys")
                     }
 
-                    // The placeholder must never be the address the owner is
-                    // meant to type. It was, and on a real phone it rendered
-                    // in link blue, so an empty field was indistinguishable
-                    // from a filled one and Done refused a form that looked
-                    // complete (2026-09-06).
-                    TextField("https://example.com", text: $serverURLString)
-                        .textContentType(.URL)
-                        .keyboardType(.URL)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .foregroundStyle(IronroadStyle.cream)
-                        .accessibilityIdentifier("phone.settings.server-url")
-
                     if let error = settings.persistenceErrorMessage {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
                             .font(.footnote)
                             .accessibilityIdentifier("phone.settings.error")
                     }
+                } header: {
+                    Text("Your world").font(IronroadStyle.gameFont(size: 17))
+                } footer: {
+                    Text(layout.leadsWithSetupCode
+                         ? "Paste the setup code you were given. It starts with IRONROAD1. Save to connect; it is stored securely on this iPhone."
+                         : "Choose a world, then save to connect.")
+                }
+                .listRowBackground(IronroadStyle.inset)
 
-                    // Folded away, not removed. A setup code fills these
-                    // in, and the only reasons to open this are rotating one
-                    // key on its own and reading an error about a specific
-                    // one.
+                Section {
+                    // Folded away, not removed. The only reasons to open this
+                    // are pointing at another server, rotating one key on its
+                    // own and reading an error about a specific one.
                     // An explicit button rather than a DisclosureGroup: the
                     // group's header did not reliably toggle under UI test,
-                    // and a control whose only job is to show four fields
-                    // should not be the subtle part of the screen.
+                    // and a control whose only job is to show these fields
+                    // should not be the subtle part of the screen. The
+                    // identifier predates the developer section and is kept
+                    // for the UI tests that open it.
                     Button {
-                        showsIndividualKeys.toggle()
+                        showsDeveloperSettings.toggle()
                     } label: {
                         HStack {
-                            Text(showsIndividualKeys ? "Hide access details" : "Access details")
+                            Text(showsDeveloperSettings ? "Hide developer settings" : "Developer settings")
                             Spacer()
                             Image(
-                                systemName: showsIndividualKeys
+                                systemName: showsDeveloperSettings
                                     ? "chevron.up" : "chevron.down"
                             )
                             .foregroundStyle(IronroadStyle.muted)
@@ -360,70 +367,41 @@ struct SettingsScreen: View {
                     }
                     .accessibilityIdentifier("phone.settings.keys-disclosure")
 
-                    if showsIndividualKeys {
-                        HStack {
-                            TextField("Paste a setup code", text: $setupCode)
-                                .textContentType(.none)
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
-                                .foregroundStyle(IronroadStyle.cream)
-                                .accessibilityIdentifier("phone.settings.setup-code")
-                                .submitLabel(.done)
-                                // Return applies it. One less control to
-                                // find, and the button below can sit under
-                                // the keyboard where it is hard to reach.
-                                .onSubmit { applySetupCode(setupCode) }
+                    if showsDeveloperSettings {
+                        if layout.leadsWithSetupCode {
+                            worldPicker(ServerWorld.all)
 
-                            Button("Paste") {
-                                guard let pasted = UIPasteboard.general.string else {
-                                    setupCodeFailed = true
-                                    setupCodeMessage = "There is nothing on the clipboard."
-                                    return
-                                }
-                                applySetupCode(pasted)
-                            }
-                            .buttonStyle(.borderless)
-                            .accessibilityIdentifier("phone.settings.setup-code.paste")
+                            Text(selectedWorld.summary)
+                                .font(.footnote)
+                                .foregroundStyle(IronroadStyle.muted)
+                        } else {
+                            setupCodeRows
                         }
 
-                        if let message = setupCodeMessage {
-                            Label(
-                                message,
-                                systemImage: setupCodeFailed
-                                    ? "exclamationmark.triangle.fill"
-                                    : "checkmark.circle.fill"
-                            )
-                            .font(.footnote)
-                            .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
-                            .accessibilityIdentifier("phone.settings.setup-code.message")
-                        }
-
-                        if !setupCode.isEmpty {
-                            Button("Use this code") {
-                                applySetupCode(setupCode)
-                            }
-                            .accessibilityIdentifier("phone.settings.setup-code.apply")
-                        }
-
-                        SecureField("Access key", text: $readKey)
-                            .textContentType(.password)
+                        // The placeholder must never be the address the owner
+                        // is meant to type. It was, and on a real phone it
+                        // rendered in link blue, so an empty field was
+                        // indistinguishable from a filled one and Done refused
+                        // a form that looked complete (2026-09-06).
+                        TextField("https://example.com", text: $serverURLString)
+                            .textContentType(.URL)
+                            .keyboardType(.URL)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
                             .foregroundStyle(IronroadStyle.cream)
-                            .accessibilityIdentifier("phone.settings.read-key")
+                            .accessibilityIdentifier("phone.settings.server-url")
 
-                        SecureField("App write key", text: $appWriteKey)
-                            .textContentType(.password)
-                            .foregroundStyle(IronroadStyle.cream)
-                            .accessibilityIdentifier("phone.settings.app-write-key")
-
-                        SecureField("Notification write key", text: $notificationWriteKey)
-                            .textContentType(.password)
-                            .foregroundStyle(IronroadStyle.cream)
-                            .accessibilityIdentifier("phone.settings.notification-write-key")
+                        accessKeyField("Access key", text: $readKey,
+                                       identifier: "phone.settings.read-key")
+                        accessKeyField("App write key", text: $appWriteKey,
+                                       identifier: "phone.settings.app-write-key")
+                        accessKeyField("Notification write key", text: $notificationWriteKey,
+                                       identifier: "phone.settings.notification-write-key")
                     }
-                } header: {
-                    Text("World & access").font(IronroadStyle.gameFont(size: 17))
                 } footer: {
-                    Text("Choose a world, then save to connect. Keys are stored securely on this device.")
+                    if showsDeveloperSettings {
+                        Text("For testing: the server address and its three keys, each stored securely on this iPhone.")
+                    }
                 }
                 .listRowBackground(IronroadStyle.inset)
             Section {
@@ -434,6 +412,117 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("phone.settings.save")
             }.listRowBackground(IronroadStyle.inset)
         }
+        // On the page, not on the picker: the picker is often folded away
+        // or absent, and a setup code still moves the selection. Were this
+        // on the picker, the flag a code sets would outlive the change it
+        // covers and swallow the next real choice.
+        .onChange(of: selectedWorldID) { _, newValue in
+            guard !isApplyingSetupCode else {
+                isApplyingSetupCode = false
+                return
+            }
+            guard let world = ServerWorld.world(withID: newValue) else { return }
+            selectWorld(world)
+        }
+    }
+
+    /// What is saved, not what the fields say: the fields are only a draft
+    /// until Save.
+    private var connectionStatus: some View {
+        let connected = settings.configuration != nil
+        return VStack(alignment: .leading, spacing: 4) {
+            Label(
+                ConnectionPageLayout.statusLine(
+                    connectedURLString: connected ? settings.serverURLString : nil
+                ),
+                systemImage: connected ? "checkmark.circle.fill" : "circle.dashed"
+            )
+            .foregroundStyle(connected ? IronroadStyle.progress : IronroadStyle.muted)
+            if connected, settings.writeConfiguration == nil {
+                Text("This connection can show your progress but cannot change anything. A full setup code unlocks lamps, drops and Health XP.")
+                    .font(.footnote)
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("phone.settings.connection-status")
+    }
+
+    private func worldPicker(_ worlds: [ServerWorld]) -> some View {
+        Picker("World", selection: $selectedWorldID) {
+            ForEach(worlds) { world in
+                Text(world.name).tag(world.id)
+            }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("phone.settings.world")
+    }
+
+    /// The one paste that fills in everything. First on a build without
+    /// keys, never inside a fold (audit F09).
+    @ViewBuilder
+    private var setupCodeRows: some View {
+        HStack {
+            TextField("Paste a setup code", text: $setupCode)
+                .textContentType(.none)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .foregroundStyle(IronroadStyle.cream)
+                .accessibilityIdentifier("phone.settings.setup-code")
+                .submitLabel(.done)
+                // Return applies it. One less control to find, and the
+                // button below can sit under the keyboard where it is hard
+                // to reach.
+                .onSubmit { applySetupCode(setupCode) }
+
+            Button("Paste") {
+                guard let pasted = UIPasteboard.general.string else {
+                    setupCodeFailed = true
+                    setupCodeMessage = "There is nothing on the clipboard."
+                    return
+                }
+                applySetupCode(pasted)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("phone.settings.setup-code.paste")
+        }
+
+        if let message = setupCodeMessage {
+            Label(
+                message,
+                systemImage: setupCodeFailed
+                    ? "exclamationmark.triangle.fill"
+                    : "checkmark.circle.fill"
+            )
+            .font(.footnote)
+            .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
+            .accessibilityIdentifier("phone.settings.setup-code.message")
+        }
+
+        if !setupCode.isEmpty {
+            Button("Use this code") {
+                applySetupCode(setupCode)
+            }
+            .accessibilityIdentifier("phone.settings.setup-code.apply")
+        }
+    }
+
+    /// An API key, not a password. A field marked as a password -- three of
+    /// them in a row read to iOS as a sign-up form -- drew "Use Strong
+    /// Password?" over the field and offered to replace the key with a
+    /// generated one (audit F11). A plain field with no content type gets no
+    /// AutoFill, no correction and no capitals. `AccessKeyFieldScanTests`
+    /// fails if a password content type comes back to any Apps/ source.
+    private func accessKeyField(_ title: String, text: Binding<String>,
+                                identifier: String) -> some View {
+        TextField(title, text: text)
+            .textContentType(.none)
+            .keyboardType(.asciiCapable)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .privacySensitive()
+            .foregroundStyle(IronroadStyle.cream)
+            .accessibilityIdentifier(identifier)
     }
 
     /// The latest release's display date, or a plain fallback for the

@@ -429,10 +429,7 @@ private struct PhoneCompactAvatarStage: View {
             // frame by frame" step 2), so this separate weapon overlay is
             // only correct for the pixel-art fallback.
             if let equippedWeapon, bake == nil {
-                Image(equippedWeapon.item.assetName)
-                    .resizable()
-                    .renderingMode(.original)
-                    .scaledToFit()
+                ItemArtwork(itemID: equippedWeapon.item.id.itemID)
                     .rotationEffect(.degrees(-18))
                     .frame(width: 90, height: 90)
                     .offset(x: 10, y: -20)
@@ -476,10 +473,7 @@ private struct PhoneWornSlotCard: View {
     var body: some View {
         Group {
             if let item {
-                Image(item.item.assetName)
-                    .resizable()
-                    .renderingMode(.original)
-                    .scaledToFit()
+                ItemArtwork(itemID: item.item.id.itemID)
                     .padding(4)
             } else {
                 Image(slot.assetName)
@@ -734,10 +728,7 @@ private struct PhoneEquipmentItemPanel: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(item.item.assetName)
-                .resizable()
-                .renderingMode(.original)
-                .scaledToFit()
+            ItemArtwork(itemID: item.item.id.itemID)
                 .frame(width: 82, height: 82)
                 .accessibilityHidden(true)
 

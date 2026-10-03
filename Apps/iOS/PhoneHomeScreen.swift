@@ -86,18 +86,27 @@ struct PhoneHomeScreen: View {
             .padding(.horizontal, 12)
 
             HStack(spacing: 14) {
+                // The Watch's Home leads with the same `homeHeadline`.
+                let headline = viewModel.homeHeadline
                 VStack(spacing: 5) {
-                    Text("POWER LEVEL").font(IronroadStyle.gameFont(size: 15))
+                    Text(headline.lead.metric.title.uppercased()).font(IronroadStyle.gameFont(size: 15))
+                        .lineLimit(1)
                     HStack(spacing: 6) {
-                        Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                        Image(headlineArt(headline.lead.metric)).resizable().interpolation(.none).scaledToFit()
                             .frame(width: 26, height: 34).accessibilityHidden(true)
-                        Text("\(viewModel.fitnessLevel)").font(IronroadStyle.gameFont(size: 40))
+                        Text("\(headline.lead.value)").font(IronroadStyle.gameFont(size: 40))
                     }
+                    Text("\(headline.secondary.metric.title) \(headline.secondary.value)")
+                        .font(IronroadStyle.gameFont(size: 13))
+                        .foregroundStyle(IronroadStyle.cream)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
                 .foregroundStyle(IronroadStyle.figure)
                 .frame(width: 106)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Power level \(viewModel.fitnessLevel)")
+                .accessibilityLabel("\(headline.lead.metric.title) \(headline.lead.value)")
+                .accessibilityValue("\(headline.secondary.metric.title) \(headline.secondary.value)")
                 .accessibilityIdentifier("phone.home.fitness")
 
                 Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.45)).frame(width: 1)
@@ -120,6 +129,13 @@ struct PhoneHomeScreen: View {
             seed: 4_100,
             shadow: true
         )
+    }
+
+    private func headlineArt(_ metric: HomeHeadline.Metric) -> String {
+        switch metric {
+        case .power: "EquipmentWeapon"
+        case .total: "NavSkills"
+        }
     }
 
     private var fitnessGuide: FitnessLevelGuide {
@@ -201,6 +217,7 @@ struct PhoneHomeScreen: View {
                     PhoneHomeLatestWorkoutCard(workout: latestWorkout)
                 }
                 .buttonStyle(.plain)
+                .phoneLinkIndicatorHidden()
                 .accessibilityHint("Opens the stored workout and set history")
                 .accessibilityIdentifier("phone.home.latest-workout")
             } else if history.isLoading || (history.lastSuccessfulUpdate == nil && history.errorMessage == nil) {

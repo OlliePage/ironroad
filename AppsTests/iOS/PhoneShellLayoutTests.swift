@@ -65,3 +65,82 @@ struct TileLabelFitTests {
         }
     }
 }
+
+/// The shell's one chrome contract (audit root R5): every destination reads
+/// its capsule from `ShellChrome`, so these iterate all of them.
+@Suite("Shell chrome")
+@MainActor
+struct ShellChromeTests {
+    private static let everyPlace: [ShellDestination?] = [nil] + ShellDestination.allCases.map(Optional.some)
+
+    @Test("Connected, every destination shows the four facts, less only Ollie's recorded rulings")
+    func connectedFacts() {
+        for destination in Self.everyPlace {
+            let chrome = ShellChrome(destination: destination, inFight: false, isConnected: true)
+            switch destination {
+            case .skills:
+                #expect(chrome.capsule == .hidden)
+                #expect(chrome.reservedHeight == 0)
+            case .wornEquipment:
+                #expect(chrome.capsule == .facts([.hitpoints, .energy, .kinetics]))
+            default:
+                #expect(chrome.capsule == .facts(ShellChrome.Fact.allCases),
+                        "\(String(describing: destination)) decides its own capsule")
+                #expect(chrome.reservedHeight == ShellChrome.capsuleHeight)
+            }
+        }
+        // A new exception needs Ollie's ruling, recorded beside the others.
+        #expect(Set(ShellChrome.omittedFacts.keys) == [.skills, .wornEquipment])
+    }
+
+    @Test("Unconnected, every capsule shows one not-connected label and never a dash")
+    func notConnected() {
+        for destination in Self.everyPlace {
+            let chrome = ShellChrome(destination: destination, inFight: false, isConnected: false)
+            if ShellChrome.facts(for: destination).isEmpty {
+                #expect(chrome.capsule == .hidden)
+            } else {
+                #expect(chrome.capsule == .notConnected, "\(String(describing: destination))")
+                #expect(chrome.reservedHeight == ShellChrome.capsuleHeight)
+            }
+            if case .facts = chrome.capsule {
+                Issue.record("\(String(describing: destination)) shows readings while unconnected")
+            }
+        }
+        #expect(!ShellChrome.notConnectedLabel.contains(ShellChrome.unreadValue))
+        #expect(!ShellChrome.notConnectedLabel.contains("-"))
+    }
+
+    @Test("A fight hides the capsule everywhere and gives its room back to the well")
+    func fightHidesCapsule() {
+        for destination in Self.everyPlace {
+            for connected in [true, false] {
+                let chrome = ShellChrome(destination: destination, inFight: true, isConnected: connected)
+                #expect(chrome.capsule == .hidden)
+                #expect(chrome.reservedHeight == 0)
+            }
+        }
+    }
+
+    @Test("Readings show the server's numbers, and the placeholder only for an unanswered fact")
+    func readings() {
+        #expect(ShellChrome.reading(.hitpoints, hitPoints: 84, powerLevel: 49, energyBalance: 0, kinetics: 2_547) == "84")
+        #expect(ShellChrome.reading(.powerLevel, hitPoints: nil, powerLevel: 49, energyBalance: nil, kinetics: nil) == "49")
+        #expect(ShellChrome.reading(.energy, hitPoints: nil, powerLevel: 1, energyBalance: 0, kinetics: nil) == "0")
+        #expect(ShellChrome.reading(.kinetics, hitPoints: nil, powerLevel: 1, energyBalance: nil, kinetics: 2_547) == "2547")
+        for fact in ShellChrome.Fact.allCases where fact != .powerLevel {
+            #expect(ShellChrome.reading(fact, hitPoints: nil, powerLevel: 1, energyBalance: nil, kinetics: nil)
+                    == ShellChrome.unreadValue)
+        }
+    }
+
+    @Test("The panel fades its bottom edge everywhere but the fight's one-row Bag")
+    func viewportFade() {
+        for destination in Self.everyPlace {
+            let fade = ShellChrome.viewportFade(for: destination)
+            #expect(fade == (destination == .bag ? 0 : ShellChrome.fadeHeight))
+        }
+        #expect(ShellChrome.fadeHeight >= 12)
+        #expect(ShellChrome.fadeBandOpacities == ShellChrome.fadeBandOpacities.sorted(by: >))
+    }
+}

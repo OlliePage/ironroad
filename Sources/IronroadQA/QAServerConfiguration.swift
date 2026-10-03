@@ -190,6 +190,11 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// `ACTIVITY_SCORING_ENABLED`. Defaults on here, as `fly.toml` sets it in
+    /// production, because `ServerComposition.build` refuses to boot while
+    /// `ScoringVersion.current` carries activity rules and this is off — see
+    /// `fromEnvironment`'s comment at that assignment.
+    public let activityScoringEnabled: Bool
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -216,6 +221,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         diariesEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
+        activityScoringEnabled: Bool = false,
         host: String,
         port: Int,
         webhookPath: String,
@@ -238,6 +244,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.diariesEnabled = diariesEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.activityScoringEnabled = activityScoringEnabled
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -283,6 +290,32 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// can replace this lookup later without changing callers.
     public func bodyMassKilograms(for user: UserID) -> Double {
         bodyMassKilograms
+    }
+
+    /// The `ServerSettings` `ironroad-qa-server` composes with. Built here,
+    /// not in the entrypoint, so `QAServerConfigurationTests.activityScoringGate`
+    /// can check the exact value the server boots with against
+    /// `ServerSettings.validateActivityScoringGate` — the rule
+    /// `ServerComposition.build` applies. The entrypoint once built this by
+    /// hand, dropped `activityScoringEnabled`, and could not start on master.
+    public func serverSettings(
+        for user: UserID,
+        energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
+    ) -> ServerSettings {
+        ServerSettings(
+            webhookSecret: webhookSecret,
+            webhookPath: webhookPath,
+            readAPIKey: readAPIKey,
+            appWriteAPIKey: appWriteAPIKey,
+            notificationWriteAPIKey: notificationWriteAPIKey,
+            contentPublishAPIKey: contentPublishAPIKey,
+            bodyMassKilograms: bodyMassKilograms(for: user),
+            failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
+            energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            archiveDirectory: archiveDirectory,
+            workoutImportIntervalSeconds: workoutImportIntervalSeconds,
+            activityScoringEnabled: activityScoringEnabled
+        )
     }
 
     /// Reads and validates the QA server's environment by delegating every
@@ -347,6 +380,14 @@ public struct QAServerConfiguration: Sendable, Equatable {
         // still reaches production's own parser unmodified, so an operator
         // typo is rejected exactly as it would be in production.
         derived["DIARIES_ENABLED"] = environment["DIARIES_ENABLED"] ?? "true"
+        // Activity scoring defaults ON here too, matching the deployed
+        // production server (`fly.toml` sets it; the code default is off).
+        // Without it the rig cannot boot at all: `ServerComposition.build`
+        // refuses while `ScoringVersion.current.activity` is non-nil and the
+        // flag is off (review finding 15). An explicit value still reaches
+        // production's own parser unmodified, so `false` reproduces that
+        // refusal deliberately and a typo is rejected.
+        derived["ACTIVITY_SCORING_ENABLED"] = environment["ACTIVITY_SCORING_ENABLED"] ?? "true"
 
         // Every credential, range and format rule below is production's own
         // code, reached unmodified. A rejection is production's own
@@ -392,6 +433,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             diariesEnabled: base.diariesEnabled,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
+            activityScoringEnabled: base.activityScoringEnabled,
             host: base.host,
             port: base.port,
             webhookPath: base.webhookPath,

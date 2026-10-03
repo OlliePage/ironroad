@@ -35,6 +35,8 @@ struct PhoneAdventureLogScreen: View {
     @State private var managedRefreshTask: Task<Void, Never>?
     @State private var logTab: PhoneLogTab = .workouts
     @State private var selectedLift: LiftRecordPayload?
+    /// An item or pet opened from Collections, shown inside the panel.
+    @State private var collectionDetail: PhoneCollectionDetail?
 
     init(
         settings: ConnectionSettings,
@@ -113,7 +115,7 @@ struct PhoneAdventureLogScreen: View {
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
                     case .collections:
-                        collectionLinks
+                        collections
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
@@ -134,6 +136,15 @@ struct PhoneAdventureLogScreen: View {
                         async let itemRefresh: Void? = itemLog?.refresh()
                         _ = await (petRefresh, itemRefresh)
                     }
+                }
+                // Collections reads both stores when it is opened, once, rather
+                // than from each section's row: a List row's task restarts
+                // every time it scrolls back into view.
+                .task(id: logTab) {
+                    guard logTab == .collections else { return }
+                    async let petRefresh: Void? = pets?.refresh()
+                    async let itemRefresh: Void? = itemLog?.refresh()
+                    _ = await (petRefresh, itemRefresh)
                 }
                 // Kept off the outer view: a second `.alert` beside the
                 // removal alert on the same view would silence one of them.
@@ -161,6 +172,18 @@ struct PhoneAdventureLogScreen: View {
         }
         .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
+        .inFrameDetail(item: $collectionDetail, identifier: "phone.adventure-log.collection.detail",
+                       title: \.title) { detail in
+            switch detail {
+            case .item(let entry):
+                PhoneItemLogDetail(entry: entry)
+            case .pet(let card):
+                PhonePetDetail(card: card, isActive: pets?.collection?.active == card.skill,
+                               makeActive: { pets?.makeActive(card.skill) },
+                               stopShowing: { pets?.makeActive(nil) },
+                               close: { collectionDetail = nil })
+            }
+        }
         .sheet(item: $viewModel.openedDrop) { opened in
             PhoneWorkoutDropResultSheet(
                 opened: opened,
@@ -180,6 +203,7 @@ struct PhoneAdventureLogScreen: View {
         }
         .onChange(of: settings.configurationVersion) { _, _ in
             selectedLift = nil
+            collectionDetail = nil
             guard managesLifecycle else { return }
             _ = beginRefresh()
             if logLiftsViewModel.hasLoadedOnce {
@@ -212,7 +236,9 @@ struct PhoneAdventureLogScreen: View {
     /// changes for a player who never opens Lifts.
     private var logTabSwitch: some View {
         StoneTwoWaySwitch(
-            tabs: pets != nil && itemLog != nil ? PhoneLogTab.allCases : [.workouts, .lifts], selection: $logTab,
+            tabs: LogCollectionsPresentation.showsTab(hasItemLog: itemLog != nil, hasPets: pets != nil)
+                ? PhoneLogTab.allCases : [.workouts, .lifts],
+            selection: $logTab,
             label: logTabLabel, identifier: { "phone.adventure-log.tab.\(logTabIdentifier($0))" }
         )
     }
@@ -233,43 +259,28 @@ struct PhoneAdventureLogScreen: View {
         }
     }
 
+    /// Collections opens straight onto the item collection, with Pets as a
+    /// second section (audit 3 Oct 2026, F45). A missing store costs only
+    /// its own section, which says so; `LogCollectionsPresentation` makes
+    /// that decision and is tested on its own.
     @ViewBuilder
-    private var collectionLinks: some View {
-        if let itemLog, let pets {
-            NavigationLink {
-                PhoneItemLogScreen(store: itemLog)
-                    .navigationTitle("Item collection")
-                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
-            } label: {
-                collectionRow("ITEM COLLECTION", detail: "Items and pet drops you have found.", icon: "book.closed")
+    private var collections: some View {
+        ForEach(LogCollectionsPresentation.sections(hasItemLog: itemLog != nil, hasPets: pets != nil),
+                id: \.self) { section in
+            switch section {
+            case .items:
+                if let itemLog {
+                    PhoneItemLogSection(store: itemLog) { collectionDetail = .item($0) }
+                }
+            case .pets:
+                if let pets {
+                    PhonePetsSection(store: pets) { collectionDetail = .pet($0) }
+                        .padding(.top, 10)
+                }
+            case .unavailable(let part):
+                PhoneCollectionNote(text: LogCollectionsPresentation.unavailableMessage(part))
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("phone.adventure-log.collection.items")
-
-            NavigationLink {
-                PhonePetsScreen(store: pets)
-                    .navigationTitle("Pets")
-                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
-            } label: {
-                collectionRow("PETS", detail: "Your pet collection and the pet you show on Skills.", icon: "pawprint")
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("phone.adventure-log.collection.pets")
         }
-    }
-
-    private func collectionRow(_ title: String, detail: String, icon: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon).font(.title2).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(IronroadStyle.gameFont(size: 17))
-                Text(detail).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .foregroundStyle(IronroadStyle.figure)
-        .padding(12)
-        .modifier(PhonePanelCell())
     }
 
     @ViewBuilder
@@ -329,7 +340,7 @@ struct PhoneAdventureLogScreen: View {
                         PhoneWorkoutRow(workout: workout)
                     }
                     .buttonStyle(.plain)
-                    .navigationLinkIndicatorVisibility(.hidden)
+                    .phoneLinkIndicatorHidden()
 
                     if viewModel.drops.unopened(for: workout.id) != nil {
                         PhoneWorkoutDropButton(
@@ -616,6 +627,7 @@ struct PhoneWorkoutDetailScreen: View {
                             border: IronroadStyle.phoneBronze, seed: 3_410)
                     }
                     .buttonStyle(.plain)
+                    .phoneLinkIndicatorHidden()
                     .accessibilityIdentifier("phone.workout.equipment-finds")
                     detailContent
                 }
@@ -729,6 +741,7 @@ struct PhoneWorkoutDetailScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .phoneLinkIndicatorHidden()
 
                         if let receipt = activitiesByExercise[exercise.index] {
                             PhoneActivityReceiptView(receipt: receipt) { answer in
@@ -1166,6 +1179,7 @@ private struct PhoneExerciseDetailScreen: View {
                                 PhoneSetRow(set: set)
                             }
                             .buttonStyle(.plain)
+                            .phoneLinkIndicatorHidden()
                         }
                     }
                 }
@@ -1377,7 +1391,7 @@ private enum PhoneLogIcon: View {
 
     static func exercise(templateID: String?) -> PhoneLogIcon {
         ExercisePicture.assetName(templateID: templateID).map(PhoneLogIcon.asset)
-            ?? .pixels(PhoneLogPixelArt.weight)
+            ?? .pixels(InterfacePixelArt.lift)
     }
 
     @ViewBuilder
@@ -1973,14 +1987,6 @@ private enum PhoneLogPixelArt {
         ".kkkkkkkkkkkkk...", "................", "................", "................"
     ]
 
-    static let weight = [
-        "................", "................", "...kk......kk...",
-        "..kGGk....kGGk..", ".kGGGkkkkkkGGGk.", "kGGGGkGGGGkGGGGk",
-        "kGGGGkGGGGkGGGGk", ".kGGGkkkkkkGGGk.", "..kGGk....kGGk..",
-        "...kk......kk...", "................", "................",
-        "................", "................", "................", "................"
-    ]
-
     static let lock = [
         "................", ".....kkkkkk.....", "....kssssssk....",
         "...ksttttttsk...", "...kstkkkktsk...", "...kstk..ktsk...",
@@ -2184,6 +2190,12 @@ struct PhoneDropItemRow: View {
         ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue
     }
 
+    /// A fragment's name alone does not say what it is for, so its examine
+    /// line (which carries the five-to-unlock rule) sits under the name.
+    private var detail: String? {
+        ItemCatalog.item(stack.itemID)?.kind == .fragment ? ItemExamine.text(for: stack.itemID) : nil
+    }
+
     var body: some View {
         HStack(spacing: 11) {
             // Quantity is written beside the name, so the art's own stack
@@ -2191,13 +2203,22 @@ struct PhoneDropItemRow: View {
             PhoneBagItemArt(stack: ItemStack(itemID: stack.itemID, quantity: 1))
                 .frame(width: 42, height: 42)
 
-            Text(name.uppercased())
-                .font(IronroadStyle.gameFont(size: 19))
-                .foregroundStyle(IronroadStyle.figure)
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-                .multilineTextAlignment(.leading)
-                .lineLimit(2)
-                .layoutPriority(1)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name.uppercased())
+                    .font(IronroadStyle.gameFont(size: 19))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2)
+                if let detail {
+                    Text(detail)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(IronroadStyle.muted)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .layoutPriority(1)
 
             Spacer(minLength: 6)
 
@@ -2213,7 +2234,7 @@ struct PhoneDropItemRow: View {
             seed: PhoneLogSeed.value(for: stack.itemID.rawValue, base: 3_390)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(stack.quantity)")
+        .accessibilityLabel(detail.map { "\(name), \(stack.quantity). \($0)" } ?? "\(name), \(stack.quantity)")
     }
 }
 
@@ -2280,3 +2301,16 @@ struct PhoneWorkoutDropDemoScreen: View {
     }
 }
 #endif
+
+/// What Log > Collections has open inside the panel.
+private enum PhoneCollectionDetail {
+    case item(ItemLogEntryPayload)
+    case pet(PetCollection.Card)
+
+    var title: String {
+        switch self {
+        case .item(let entry): entry.name
+        case .pet(let card): card.name
+        }
+    }
+}

@@ -192,6 +192,16 @@ extension Skill {
 }
 
 enum InterfacePixelArt {
+    /// The generic lift: a 16 x 16 pixel dumbbell drawn for any exercise
+    /// that has no picture of its own, in the Log and in a skill's XP history.
+    static let lift = [
+        "................", "................", "...kk......kk...",
+        "..kGGk....kGGk..", ".kGGGkkkkkkGGGk.", "kGGGGkGGGGkGGGGk",
+        "kGGGGkGGGGkGGGGk", ".kGGGkkkkkkGGGk.", "..kGGk....kGGk..",
+        "...kk......kk...", "................", "................",
+        "................", "................", "................", "................"
+    ]
+
     /// Neutral 20 x 24 adventurer shared by the phone equipment stage and the
     /// Watch dashboard. Future equipment and pet artwork can be composited as
     /// transparent layers without changing this permanent base.

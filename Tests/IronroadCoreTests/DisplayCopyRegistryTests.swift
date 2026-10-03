@@ -61,6 +61,90 @@ struct DisplayCopyRegistryTests {
         }
     }
 
+    @Test("No registered display string uses a developer word")
+    func registeredStringsAvoidDeveloperWords() {
+        for entry in DisplayCopyRegistry.allDisplayStrings() {
+            let words = DisplayCopyPolicy.developerWordViolations(in: entry.text)
+            #expect(words.isEmpty, "\(entry.context): \"\(entry.text)\" uses \(words)")
+        }
+    }
+
+    /// The registry only sees tables that register; most of what the app
+    /// says is a literal in `Apps/`. This reads every Swift file there,
+    /// keeps the player-facing literals (`AppCopyLiteralScanner`) and
+    /// fails on a developer word that is not in the shrinking allowlist,
+    /// or on an allowlist entry that no longer occurs.
+    @Test("No player-facing literal in Apps/ uses a developer word, beyond a shrinking allowlist")
+    func appLiteralsAvoidDeveloperWords() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let appsURL = root.appendingPathComponent("Apps")
+        let allowlistURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("app-copy-developer-words-allowlist.txt")
+        let allowlist = Set(
+            try String(contentsOf: allowlistURL, encoding: .utf8)
+                .split(separator: "\n")
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+        )
+
+        let enumerator = try #require(FileManager.default.enumerator(at: appsURL, includingPropertiesForKeys: nil))
+        var scannedFiles = 0
+        var playerFacing = 0
+        var hits: Set<String> = []
+        for case let url as URL in enumerator where url.pathExtension == "swift" {
+            let source = try String(contentsOf: url, encoding: .utf8)
+            let components = url.pathComponents
+            let appsIndex = try #require(components.lastIndex(of: "Apps"))
+            let relative = components[appsIndex...].joined(separator: "/")
+            scannedFiles += 1
+            for literal in AppCopyLiteralScanner.literals(in: source) where AppCopyLiteralScanner.isPlayerFacing(literal) {
+                playerFacing += 1
+                let words = DisplayCopyPolicy.developerWordViolations(in: literal.text)
+                guard !words.isEmpty else { continue }
+                let key = "\(relative) | \(literal.text)"
+                hits.insert(key)
+                #expect(
+                    allowlist.contains(key),
+                    "\(relative):\(literal.line) \"\(literal.text)\" uses \(words); say it in player words"
+                )
+            }
+        }
+        // The scan is only a guard while it actually reads the app.
+        #expect(scannedFiles > 100 && playerFacing > 1_000, "scanned \(scannedFiles) files, \(playerFacing) literals")
+        for stale in allowlist.subtracting(hits) {
+            Issue.record("Allowlist entry no longer occurs; remove it: \(stale)")
+        }
+    }
+
+    @Test("The literal scanner skips comments, debug branches and identifiers, and keeps nested copy")
+    func appLiteralScannerShape() {
+        let source = """
+        // Text("a ledger in a comment")
+        /* Text("a /* nested */ ledger") */
+        Text("XP LEDGER").accessibilityIdentifier("phone.skill.xp-ledger")
+        Text("Opens \\(name.uppercased()) and \\(flag ? "a ledger" : "none")")
+        #if DEBUG
+        Text("DEMO LEDGER")
+        #else
+        Text("Release copy")
+        #endif
+        let header = #"Raw "ledger" copy"#
+        """
+        let literals = AppCopyLiteralScanner.literals(in: source)
+        let shown = literals.filter(AppCopyLiteralScanner.isPlayerFacing).map(\.text)
+        #expect(shown == [
+            "XP LEDGER", "a ledger", "Opens \\(…) and \\(…)", "Release copy", #"Raw "ledger" copy"#,
+        ])
+        #expect(literals.first { $0.text == "phone.skill.xp-ledger" }?.callee == "accessibilityIdentifier")
+        #expect(literals.first { $0.text == "XP LEDGER" }?.line == 3)
+        #expect(literals.first { $0.text == "Release copy" }?.line == 8)
+        #expect(!literals.contains { $0.text.contains("DEMO") || $0.text.contains("comment") || $0.text.contains("nested") })
+    }
+
     @Test("Registering the same context twice replaces rather than duplicates")
     func registryIsIdempotent() {
         let context = "displayCopyRegistryTests.idempotency"

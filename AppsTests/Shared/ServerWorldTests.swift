@@ -211,4 +211,59 @@ struct ServerWorldTests {
         let after = isolatedSettings(loadsStoredValues: true)
         #expect(after.remembered(world: .dev) == probe)
     }
+
+    // MARK: What the Connection page offers a player (app audit F08, F09)
+
+    @Test("A build without keys leads with the setup code and offers no world by name")
+    func keylessBuildLeadsWithSetupCode() {
+        let layout = ConnectionPageLayout(bundledWorlds: [])
+        #expect(layout.leadsWithSetupCode)
+        #expect(!layout.showsWorldPicker)
+        #expect(layout.worldChoices.isEmpty)
+    }
+
+    @Test("A build with keys offers only the worlds it carries keys for")
+    func keyedBuildOffersOnlyItsOwnWorlds() {
+        let both = ConnectionPageLayout(bundledWorlds: [.dev, .production])
+        #expect(!both.leadsWithSetupCode)
+        #expect(both.showsWorldPicker)
+        #expect(both.worldChoices == [.production, .dev], "catalogue order, whatever order they arrive in")
+
+        // One world is no choice at all: no picker, just the connected line.
+        let one = ConnectionPageLayout(bundledWorlds: [.production])
+        #expect(!one.leadsWithSetupCode)
+        #expect(!one.showsWorldPicker)
+        #expect(one.worldChoices == [.production])
+    }
+
+    @Test("The profile reports the worlds whose keys shipped, and the preview profile none")
+    @MainActor
+    func profileReportsBundledWorlds() {
+        let keyed = ConnectionSettings(
+            defaults: UserDefaults(suiteName: "ironroad.tests.\(UUID().uuidString)")!,
+            activatesConnectivity: false,
+            loadsStoredValues: false,
+            // Fixture values only; never the real keys.
+            bundledCredentials: { world in
+                world == .dev
+                    ? ServerWorldCredentials(urlString: world.defaultURLString, readKey: "fixture-read",
+                                             appWriteKey: "", notificationWriteKey: "")
+                    : nil
+            }
+        )
+        #expect(keyed.bundledWorlds == [.dev])
+        #expect(isolatedSettings().bundledWorlds.isEmpty)
+        #expect(ConnectionPageLayout(bundledWorlds: isolatedSettings().bundledWorlds).leadsWithSetupCode)
+    }
+
+    @Test("The connected line names the world in a player's words")
+    func connectedLine() {
+        #expect(ConnectionPageLayout.statusLine(connectedURLString: nil) == "Not connected yet.")
+        #expect(ConnectionPageLayout.statusLine(connectedURLString: "https://ironroad.fly.dev")
+            == "Connected to Ironroad.")
+        #expect(ConnectionPageLayout.statusLine(connectedURLString: "https://ironroad-dev.fly.dev")
+            == "Connected to the test world.")
+        #expect(ConnectionPageLayout.statusLine(connectedURLString: "https://somewhere.else")
+            == "Connected to your server.")
+    }
 }

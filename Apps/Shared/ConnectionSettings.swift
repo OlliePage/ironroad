@@ -1213,7 +1213,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         guard let scopedSnapshotData = try? JSONEncoder().encode(scopedSnapshot)
         else {
             persistenceErrorMessage =
-                "The Energy snapshot couldn't be encoded securely. Try again."
+                "Energy couldn't be saved securely. Try again."
             return false
         }
 
@@ -2026,6 +2026,13 @@ extension ConnectionSettings {
             appWriteKey: "",
             notificationWriteKey: ""
         )
+    }
+
+    /// The worlds whose keys shipped inside this build. Asked of this
+    /// profile rather than of `BundledWorlds`, so the preview profile a UI
+    /// test meets reports none even on a machine that holds real keys.
+    public var bundledWorlds: [ServerWorld] {
+        ServerWorld.all.filter { bundledCredentials($0) != nil }
     }
 
     /// Connects a phone that has never been configured to the real server,
