@@ -41,12 +41,16 @@ struct HomeHeadlineTests {
         let watch = try Self.appSource("Apps/watchOS/WatchCharacterHomeScreen.swift")
         // The Watch Skills tab's headline panel (IronroadWatchApp, .tab(.skills)).
         let watchSkills = try Self.appSource("Apps/watchOS/WatchSkillGridScreen.swift")
+        // The Watch launcher's Home tile (WatchWorkoutsRootScreen passes it the headline).
+        let launcher = try Self.appSource("Apps/watchOS/WatchWorkoutDashboard.swift")
+        #expect(!launcher.contains("\"Total level"), "Watch launcher Home tile must lead with Power level")
+        #expect(!launcher.contains("totalLevel"), "Watch launcher Home tile must take the headline, not a bare total")
         for source in [watch, watchSkills] {
             #expect(source.contains("HomeHeadline.secondaryTitle"), "Watch headline must use the shared secondary title")
         }
         #expect(!watchSkills.contains("totalLevel: viewModel.totalLevel"), "Watch Skills panel must build from viewModel.headline")
-        for (name, source) in [("phone", phone), ("watch", watch), ("watch skills", watchSkills)] {
-            #expect(source.contains("headline.primaryValue"), "\(name) Home must render headline.primaryValue")
+        for (name, source) in [("phone", phone), ("watch", watch), ("watch skills", watchSkills), ("watch launcher", launcher)] {
+            #expect(source.contains("headline.primaryValue") || source.contains("headline?.primaryValue"), "\(name) Home must render headline.primaryValue")
             #expect(source.contains("HomeHeadline.primaryTitle"), "\(name) Home must use the shared title")
             #expect(!source.contains("\"TOTAL LEVEL\""), "\(name) Home must not lead with Total level")
         }

@@ -99,7 +99,7 @@ private struct WatchDashboardOverview: View {
         WatchWorkoutDashboard(size: CGSize(width: size.width,
             height: size.height + (status == nil && dynamicTypeSize <= .xLarge
                 ? WatchLauncherGeometry(size: size).statusHeight : 0)),
-            totalLevel: skills.hasLoadedOnce ? skills.totalLevel : nil, unseenCount: results.unseenCount)
+            headline: skills.hasLoadedOnce ? skills.headline : nil, unseenCount: results.unseenCount)
             .frame(width: size.width, height: dynamicTypeSize <= .xLarge ? size.height : nil, alignment: .top)
             .clipped()
     }
