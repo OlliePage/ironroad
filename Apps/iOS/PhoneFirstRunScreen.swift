@@ -51,6 +51,10 @@ extension EnvironmentValues {
 struct PhoneFirstRunScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var notifications: PhoneNotificationCoordinator
+    private let cardioStore: CardioAwardStore
+    private let prayerStore: PrayerAwardStore
+    private let energyStore: RecoveryEnergyStore
+    private let bodyMassSync: BodyMassHealthSyncStore
     private let onFinish: () -> Void
 
     @State private var flow: FirstRunFlow
@@ -58,13 +62,21 @@ struct PhoneFirstRunScreen: View {
     @State private var outcome: SetupCodeConnectOutcome?
     @State private var hevyConfigured: Bool?
     @State private var showsNoCode = false
+    @State private var healthChoice = FirstRunHealthChoice(canWrite: false)
+    @State private var isAskingHealth = false
     @FocusState private var codeFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(startingAt step: FirstRunStep, settings: ConnectionSettings,
-         notifications: PhoneNotificationCoordinator, onFinish: @escaping () -> Void) {
+         notifications: PhoneNotificationCoordinator, cardioStore: CardioAwardStore,
+         prayerStore: PrayerAwardStore, energyStore: RecoveryEnergyStore,
+         bodyMassSync: BodyMassHealthSyncStore, onFinish: @escaping () -> Void) {
         self.settings = settings
         self.notifications = notifications
+        self.cardioStore = cardioStore
+        self.prayerStore = prayerStore
+        self.energyStore = energyStore
+        self.bodyMassSync = bodyMassSync
         self.onFinish = onFinish
         _flow = State(initialValue: FirstRunFlow(startingAt: step))
     }
@@ -78,12 +90,6 @@ struct PhoneFirstRunScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
-            Image("WorldClosedGate")
-                .resizable().interpolation(.none).scaledToFill()
-                .ignoresSafeArea()
-                .overlay(Color.black.opacity(0.55).ignoresSafeArea())
-                .accessibilityHidden(true)
             GeometryReader { proxy in
                 ScrollView {
                     VStack(spacing: 16) {
@@ -96,6 +102,20 @@ struct PhoneFirstRunScreen: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
+        }
+        .background {
+            // A background never takes part in layout, so the filled image
+            // cannot widen the plate beyond the screen.
+            GeometryReader { proxy in
+                Image("WorldClosedGate")
+                    .resizable().interpolation(.none).scaledToFill()
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .clipped()
+                    .overlay(Color.black.opacity(0.55))
+            }
+            .background(IronroadStyle.background)
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
         }
         .accessibilityAddTraits(.isModal)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: flow.step)
@@ -210,7 +230,35 @@ struct PhoneFirstRunScreen: View {
         Group {
             title(FirstRunCopy.healthTitle)
             body(FirstRunCopy.healthBody)
+            healthRow(.activity, FirstRunCopy.healthActivity, id: "activity")
+            healthRow(.mindful, FirstRunCopy.healthMindful, id: "mindful")
+            healthRow(.sleep, FirstRunCopy.healthSleep, id: "sleep")
+            healthRow(.weighIns, FirstRunCopy.healthWeighIns, id: "weigh-ins")
+            primary(FirstRunCopy.healthAsk) { askHealth() }
+                .disabled(isAskingHealth)
             secondary(FirstRunCopy.notNow) { advance() }
+        }
+        .onAppear { healthChoice = FirstRunHealthChoice(canWrite: canWrite) }
+    }
+
+    private var canWrite: Bool { connectedSummary?.canWrite ?? (settings.writeConfiguration != nil) }
+
+    private func healthRow(_ source: FirstRunHealthSource, _ label: String, id: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(isOn: Binding(
+                get: { healthChoice.chosen.contains(source) },
+                set: { healthChoice.set(source, on: $0) }
+            )) {
+                Text(label).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .tint(IronroadStyle.progress)
+            .disabled(!healthChoice.isAvailable(source))
+            .accessibilityIdentifier("phone.firstRun.health.\(id)")
+            if !healthChoice.isAvailable(source) {
+                Text(FirstRunCopy.healthNeedsFullCode)
+                    .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.muted)
+            }
         }
     }
 
@@ -270,6 +318,26 @@ struct PhoneFirstRunScreen: View {
         flow.advance(connected: connected ?? isConnected,
                      alertsUndecided: notifications.authorizationState == .notDetermined)
         if flow.step != .connect { codeFocused = false }
+    }
+
+    /// One Apple sheet for everything chosen, then each store is switched on
+    /// in the order Settings would, so none asks again.
+    private func askHealth() {
+        isAskingHealth = true
+        let chosen = healthChoice.orderedChosen
+        Task {
+            try? await HealthKitFirstRunAuthorizer.requestRead(for: chosen)
+            for source in chosen {
+                switch source {
+                case .activity: await cardioStore.setEnabled(true)
+                case .mindful: await prayerStore.enable()
+                case .sleep: await energyStore.setSleepRecoveryEnabled(true)
+                case .weighIns: await bodyMassSync.setEnabled(true)
+                }
+            }
+            isAskingHealth = false
+            advance()
+        }
     }
 
     private func connect() {

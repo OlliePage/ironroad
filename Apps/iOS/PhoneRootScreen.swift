@@ -505,7 +505,8 @@ struct PhoneRootScreen: View {
         }
         .fullScreenCover(isPresented: $firstRun.isPresented) {
             PhoneFirstRunScreen(startingAt: firstRun.startingStep, settings: settings, notifications: notifications,
-                                onFinish: {
+                                cardioStore: cardioStore, prayerStore: prayerStore, energyStore: energyStore,
+                                bodyMassSync: bodyMassHealthSync, onFinish: {
                 PhoneFirstRunPresentation.finish(defaults: .standard)
                 firstRun.isPresented = false
                 if shell.openDestination != .home { shell.select(.home) }
