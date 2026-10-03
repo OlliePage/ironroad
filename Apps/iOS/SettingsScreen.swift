@@ -17,6 +17,7 @@ struct SettingsScreen: View {
     private let onClose: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWelcome) private var openWelcome
     @State private var serverURLString: String
     @State private var readKey: String
     @State private var appWriteKey: String
@@ -211,6 +212,20 @@ struct SettingsScreen: View {
                                 .accessibilityIdentifier("phone.settings.diagnostics.screen")
                             }
                         }
+                        settingsDivider
+                        Button { openWelcome() } label: {
+                            HStack(spacing: 13) {
+                                Image(systemName: "sparkles").font(.system(size: 21, weight: .regular))
+                                    .foregroundStyle(IronroadStyle.header).frame(width: 29).accessibilityHidden(true)
+                                Text(FirstRunCopy.showAgain).font(IronroadStyle.gameFont(size: 21))
+                                    .foregroundStyle(IronroadStyle.cream)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 14).padding(.vertical, 15)
+                            .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("phone.settings.show-welcome")
                         settingsDivider
                         settingsLink("What's new", detail: whatsNewDetail, icon: "newspaper", id: "whats-new") {
                             whatsNewPage

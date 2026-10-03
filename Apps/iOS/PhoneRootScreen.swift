@@ -66,6 +66,7 @@ struct PhoneRootScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var shell: ShellOverlayPresentation
+    @State private var firstRun: PhoneFirstRunPresentation
     // Remains true throughout the panel's closing animation, not just while
     // its logical destination is selected.
     @State private var shellOverlayVisible: Bool
@@ -202,7 +203,14 @@ struct PhoneRootScreen: View {
         _journey = StateObject(wrappedValue: journeyStore)
 
         var initialShell = ShellOverlayPresentation()
-        if let initialDestination, initialDestination != .map || Self.previewsWorld { initialShell.select(initialDestination) }
+        if let initialDestination, initialDestination != .map || Self.previewsWorld {
+            initialShell.select(initialDestination)
+        } else if initialDestination == nil {
+            // Open on Home rather than the bare gate, so the first thing a
+            // player sees says something (spec §2). The DEBUG demo arguments
+            // below still override it.
+            initialShell.select(.home)
+        }
         #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
             if arguments.contains("--ironroad-demo-equipment") {
@@ -218,6 +226,8 @@ struct PhoneRootScreen: View {
             }
         #endif
         _shell = State(initialValue: initialShell)
+        _firstRun = State(initialValue: .launch(defaults: .standard, isConnected: settings.configuration != nil,
+                                                arguments: ProcessInfo.processInfo.arguments))
         _shellOverlayVisible = State(initialValue: initialShell.openDestination != nil)
     }
 
@@ -493,6 +503,16 @@ struct PhoneRootScreen: View {
                 _ = await (equipment, bag)
             }
         }
+        .fullScreenCover(isPresented: $firstRun.isPresented) {
+            PhoneFirstRunScreen(startingAt: firstRun.startingStep, settings: settings, notifications: notifications,
+                                onFinish: {
+                PhoneFirstRunPresentation.finish(defaults: .standard)
+                firstRun.isPresented = false
+                if shell.openDestination != .home { shell.select(.home) }
+            })
+        }
+        .environment(\.openConnectWelcome, { firstRun = .init(isPresented: true, startingStep: .connect) })
+        .environment(\.openWelcome, { firstRun = .init(isPresented: true, startingStep: .welcome) })
         .fullScreenCover(isPresented: $presentsRandomEvent, onDismiss: {
             focusedTab = shell.openDestination
         }) {
@@ -767,7 +787,7 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentRandomEvent: Bool {
-        guard runsLiveRefreshes, randomEvents.currentEvent != nil, !presentsRandomEvent,
+        guard runsLiveRefreshes, randomEvents.currentEvent != nil, !presentsRandomEvent, !firstRun.isPresented,
               !widgetDefersRandomEvent else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
@@ -811,7 +831,7 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentDiaryCelebration: Bool {
-        guard runsLiveRefreshes, !diaryCelebration.isPresenting, !presentsRandomEvent else { return false }
+        guard runsLiveRefreshes, !diaryCelebration.isPresenting, !presentsRandomEvent, !firstRun.isPresented else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
