@@ -1,0 +1,16 @@
+origin: generated
+tool: deterministic Node canvas composite (package.cjs) of the frames in this folder
+date: 2026-10-03
+status: concept overview board for owner review; not implementation evidence
+reference 1: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-1-inventory.png
+reference 2: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-2-choose.png
+reference 3: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-3-hold.png
+reference 4: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-4-light.png
+reference 5: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-4-reduce-motion.png
+reference 6: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-5-result.png
+reference 7: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-6-edge.png
+reference 8: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-watch-W1-choose.png
+reference 9: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-watch-W2-hold.png
+reference 10: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-watch-W3-light.png
+reference 11: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-watch-W4-unreachable.png
+prompt: Overview board laying out the iPhone and Watch lamp ritual concept frames with captions; no new artwork.

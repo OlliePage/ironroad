@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-02",
+    "asOf": "2026-10-03",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3888,10 +3888,11 @@
         "sh-update-testflight",
         "qa-watch-scheme-generated",
         "pl-testflight-ready-notice",
-        "pl-apns-environment-key-reason"
+        "pl-apns-environment-key-reason",
+        "it-lamp-ritual"
       ],
       "evidence": [],
-      "updated": "2026-10-02"
+      "updated": "2026-10-03"
     },
     {
       "id": "qa-roadmap-pages",
@@ -8391,6 +8392,18 @@
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "it-lamp-ritual",
+      "area": "items",
+      "title": "Lamp ritual on iPhone and Watch",
+      "status": "active",
+      "size": "L",
+      "summary": "Replace the form-like lamp sheet with a skill-first ritual: lamp scene over the skill grid with level-up hints, hold to rub, confirmed light reveal and result card; the Watch rubs lamps by relaying to the iPhone, which keeps the write key.",
+      "session": "claude/lamp-ritual-design — Designing the lamp ritual: choose a skill, hold to rub, light reveal; Watch rubs through the iPhone (TestFlight build 3557 report)",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-10-03"
     },
     {
       "id": "sh-lift-badges-removed",
