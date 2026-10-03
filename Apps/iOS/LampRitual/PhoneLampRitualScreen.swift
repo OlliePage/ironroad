@@ -68,8 +68,24 @@ struct PhoneLampRitualScreen: View {
         switch phase {
         case .choosing, .selected, .submitting:
             chooser
-        case .revealing(let outcome), .result(let outcome):
-            Text(LampRitualCopy.gain(outcome.xp)).accessibilityIdentifier("phone.lamp.ritual.result") // Task 7 replaces this
+        case .revealing(let outcome):
+            PhoneLampRitualReveal(outcome: outcome, grade: grade) {
+                phase = LampRitualFlow.reduce(phase, .revealFinished)
+            }
+        case .result(let outcome):
+            PhoneLampRitualResult(
+                outcome: outcome,
+                freshBar: levelsAreLive ? totals[outcome.skill].map { LampRitualBar.preview(totalXP: $0, outcome: nil) } : nil,
+                left: held > 0 ? held : nil,
+                rubAnother: {
+                    quantity = 1
+                    showsMore = false
+                    phase = LampRitualFlow.reduce(phase, .rubAnother)
+                    if options.first(where: { $0.skill == outcome.skill })?.isAvailable == true {
+                        phase = LampRitualFlow.reduce(phase, .select(outcome.skill))
+                    }
+                },
+                back: { dismiss() })
         case .failed(let failure):
             Text(failure.message).padding() // Task 8 replaces this
         }
