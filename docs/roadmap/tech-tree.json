@@ -8398,15 +8398,15 @@
       "id": "it-slot-art-proportions",
       "area": "items",
       "title": "Items fill their inventory slots evenly",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Trim each item picture to its visible edges before drawing it in an inventory slot, so every item fills its slot by the same amount whatever empty space its source picture carries.",
       "depends": [],
       "evidence": [
-        "docs/superpowers/plans/2026-10-03-inventory-slot-proportions.md"
+        "docs/superpowers/plans/2026-10-03-inventory-slot-proportions.md",
+        "teardown 2026-10-03: freed 1.8 GB; worktree removed"
       ],
-      "updated": "2026-10-03",
-      "branch": "claude/inventory-item-proportions"
+      "updated": "2026-10-03"
     },
     {
       "id": "it-lamp-ritual",
