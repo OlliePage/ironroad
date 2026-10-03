@@ -6,8 +6,17 @@ import Testing
 /// limit so it cannot run to three lines (audit finding F41).
 @Suite("Routine title case scan")
 struct RoutineTitleCaseScanTests {
-    /// File -> allowed count of uppercased routine titles. May only shrink.
-    private static let allowedUppercasedRoutineTitles: [String: Int] = [:]
+    /// File -> (allowed count of `.title.uppercased()`, why). May only shrink.
+    /// Anything that can carry the player's routine title is not allowed here.
+    private static let allowedUppercasedTitles: [String: (count: Int, reason: String)] = [
+        "PhoneActivityReceiptView.swift": (1, "receipt.title is a fixed activity name (ActivityDisplayCopy.title), never a routine title"),
+        "WatchActivityReceiptView.swift": (1, "receipt.title is a fixed activity name (ActivityDisplayCopy.title), never a routine title"),
+        "PhoneAdventureLogScreen.swift": (1, "exercise.title is an exercise name from the Hevy template, not a routine"),
+        "PhoneSkillDetailScreen.swift": (2, "effect.title is fixed effect copy; exercise.title is an exercise name, not a routine"),
+        "WatchSkillGridScreen.swift": (1, "exercise.title is an exercise name, not a routine"),
+        "PhoneRootScreen.swift": (1, "destination.title is a fixed screen name"),
+        "PhoneShellOverlay.swift": (1, "world destination title is fixed copy"),
+    ]
 
     /// File -> allowed count of uppercased, game-font `Text` with no `lineLimit`
     /// in the next lines. May only shrink; every entry needs a reason.
@@ -40,18 +49,41 @@ struct RoutineTitleCaseScanTests {
         return out
     }
 
-    @Test("routine titles are not uppercased")
+    @Test("no title is uppercased unless allowlisted with a reason")
     func routineTitlesKeepTheirCase() throws {
-        let pattern = try NSRegularExpression(pattern: #"\b(workout\.title|workoutTitle)\.uppercased\(\)"#)
+        let pattern = try NSRegularExpression(pattern: #"\.title\??\.uppercased\(\)|\b(workoutTitle|routineTitle)\.uppercased\(\)"#)
         var offenders: [String] = []
         for file in Self.swiftFiles() {
             let text = try String(contentsOf: file, encoding: .utf8)
             let found = pattern.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text))
-            if found > (Self.allowedUppercasedRoutineTitles[file.lastPathComponent] ?? 0) {
+            if found > (Self.allowedUppercasedTitles[file.lastPathComponent]?.count ?? 0) {
                 offenders.append("\(file.lastPathComponent) x\(found)")
             }
         }
-        #expect(offenders.isEmpty, "show routine titles in their own case: \(offenders)")
+        #expect(offenders.isEmpty, "show routine titles in their own case, or allowlist with a reason: \(offenders)")
+    }
+
+    /// A `Text` whose argument names a routine title, set in the game font, must
+    /// carry `lineLimit` whether or not it is uppercased. Limits: it reads the
+    /// modifier chain (consecutive `.modifier` lines, max 12), so a limit applied
+    /// further out on a container is not seen and needs a line on the Text itself.
+    @Test("a game-font routine title Text has a line limit")
+    func routineTitleTextsHaveLineLimit() throws {
+        let argument = try NSRegularExpression(pattern: #"Text\([^\n]*\b(workout\.title|workoutTitle|routine\.title)\b"#)
+        var offenders: [String] = []
+        var seen = 0
+        for file in Self.swiftFiles() {
+            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            for (index, line) in lines.enumerated()
+            where argument.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil {
+                let chain = Self.chain(startingAt: index, in: lines).joined(separator: "\n")
+                guard chain.contains("gameFont") else { continue }
+                seen += 1
+                if !chain.contains("lineLimit") { offenders.append("\(file.lastPathComponent):\(index + 1)") }
+            }
+        }
+        #expect(seen >= 3, "scan found too few routine title Texts; did they move?")
+        #expect(offenders.isEmpty, "add .lineLimit(2) to the routine title: \(offenders)")
     }
 
     @Test("an uppercased game-font Text has a line limit in its modifier chain")
