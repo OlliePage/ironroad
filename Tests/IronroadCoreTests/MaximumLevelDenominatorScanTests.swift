@@ -26,12 +26,16 @@ struct MaximumLevelDenominatorScanTests {
 
     private static let interpolatedDenominator = try! NSRegularExpression(
         pattern: #""[^"\n]*(/ ?|\bof )\\\([^\n]*maximumLevel"#)
+    /// A literal cap in a string: "base level 61 of 99".
+    private static let literalCap = try! NSRegularExpression(pattern: #""[^"\n]*\bof 99\b"#)
     private static let textUsingCap = try! NSRegularExpression(pattern: #"Text\([^\n]*maximumLevel"#)
 
     static func offendingLines(in lines: [String]) -> [Int] {
         var found: [Int] = []
-        for (index, line) in lines.enumerated() where line.contains("maximumLevel") {
+        for (index, line) in lines.enumerated() {
             let range = NSRange(line.startIndex..., in: line)
+            if literalCap.firstMatch(in: line, range: range) != nil { found.append(index + 1); continue }
+            guard line.contains("maximumLevel") else { continue }
             if interpolatedDenominator.firstMatch(in: line, range: range) != nil {
                 found.append(index + 1)
             } else if textUsingCap.firstMatch(in: line, range: range) != nil, index > 0,
@@ -66,6 +70,8 @@ struct MaximumLevelDenominatorScanTests {
         #expect(Self.offendingLines(in: [#"Text("/ \(Skill.allCases.count * LevelCurve.maximumLevel)")"#]) == [1])
         #expect(Self.offendingLines(in: [#""\(level)/\(LevelCurve.maximumLevel)""#]) == [1])
         #expect(Self.offendingLines(in: [#""Level \(level) of \(LevelCurve.maximumLevel)""#]) == [1])
+        #expect(Self.offendingLines(in: [#".accessibilityLabel("base level \(level) of 99")"#]) == [1])
+        #expect(Self.offendingLines(in: [#"Text("Top 99 of the best")"#]).isEmpty)
         #expect(Self.offendingLines(in: ["guard (1...LevelCurve.maximumLevel).contains(row.level)"]).isEmpty)
         #expect(Self.offendingLines(in: ["level >= LevelCurve.maximumLevel ? \"maximum level\""]).isEmpty)
     }

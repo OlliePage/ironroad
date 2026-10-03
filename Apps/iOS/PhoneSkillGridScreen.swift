@@ -116,9 +116,8 @@ struct PhoneSkillTile: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(snapshot.displayedCurrentLevel == snapshot.level
-            ? "\(snapshot.skill.displayName), level \(snapshot.level)"
-            : "\(snapshot.skill.displayName), level \(snapshot.displayedCurrentLevel) of a base \(snapshot.level)")
+        .accessibilityLabel("\(snapshot.skill.displayName), "
+            + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level))
         .accessibilityValue(accessibilityValue)
     }
 

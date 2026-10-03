@@ -350,6 +350,12 @@ struct SkillProgressBar: View {
     let isDecaying: Bool
     var height: CGFloat = 2
 
+    /// How a screen reader names a level: "level 61", or "level 58 of a base 61"
+    /// while a fight has the skill drained or boosted. Shared by phone and Watch.
+    static func levelDescription(current: Int, base: Int) -> String {
+        current == base ? "level \(base)" : "level \(current) of a base \(base)"
+    }
+
     /// What a screen reader says for the bar. At the cap there is no next level.
     static func accessibilityValue(progress: Double, level: Int) -> String {
         guard level < LevelCurve.maximumLevel else { return "maximum level" }

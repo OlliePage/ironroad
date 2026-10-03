@@ -648,7 +648,8 @@ struct WatchSkillTile: View {
         }
         .modifier(WatchPixelSnap())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName), current level \(snapshot.displayedCurrentLevel), base level \(snapshot.level) of 99")
+        .accessibilityLabel("\(snapshot.skill.displayName), "
+            + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level))
         .accessibilityValue(accessibilityValue)
     }
 

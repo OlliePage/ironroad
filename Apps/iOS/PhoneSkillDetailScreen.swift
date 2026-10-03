@@ -168,7 +168,8 @@ struct PhoneSkillDetailScreen: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(snapshot.skill.displayName), \(levelDescription.lowercased())"
+            "\(snapshot.skill.displayName), "
+                + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level)
                 + (snapshot.xpToNextLevel.map { ", \(XPFormat.whole($0)) XP to level \(snapshot.level + 1)" } ?? "")
         )
         .accessibilityValue(
@@ -177,14 +178,6 @@ struct PhoneSkillDetailScreen: View {
         .accessibilityIdentifier(
             "phone.skill.\(snapshot.skill.rawValue).hero"
         )
-    }
-
-    /// "Level 61", or "Level 58 of a base 61" while a fight has the skill
-    /// drained or boosted; the grid tile says it the same way.
-    private var levelDescription: String {
-        snapshot.displayedCurrentLevel == snapshot.level
-            ? "Level \(snapshot.level)"
-            : "Level \(snapshot.displayedCurrentLevel) of a base \(snapshot.level)"
     }
 
     @ViewBuilder
