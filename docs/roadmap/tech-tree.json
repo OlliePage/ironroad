@@ -3787,10 +3787,11 @@
         "sh-complication-skill-picker",
         "sh-cardio-workout-details",
         "sh-health-award-history",
-        "sh-widget-identity-guard"
+        "sh-widget-identity-guard",
+        "sh-first-run-truth"
       ],
       "evidence": [],
-      "updated": "2026-10-02"
+      "updated": "2026-10-03"
     },
     {
       "id": "go-living-world",
@@ -8879,6 +8880,21 @@
         "teardown 2026-10-02: freed 3.2 GB; worktree removed"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "sh-first-run-truth",
+      "area": "shell",
+      "title": "A first run without a dead end, and screens that tell the truth",
+      "status": "active",
+      "size": "M",
+      "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
+      "session": "claude/sh-first-run-truth — Writing the spec and plan, then building the fixes",
+      "depends": [
+        "sh-iphone",
+        "sh-connection"
+      ],
+      "evidence": [],
+      "updated": "2026-10-03"
     }
   ],
   "branches": [
