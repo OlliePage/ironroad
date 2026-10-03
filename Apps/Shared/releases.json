@@ -4,6 +4,28 @@
     {
       "date": "2026-10-03",
       "notes": [
+        "Connecting starts with your setup code, and the password prompt no longer covers the key fields.",
+        "New results wait behind a banner after you connect instead of opening a pile of cards.",
+        "Before you connect, the resource bar says Not connected yet instead of showing dashes.",
+        "Typing in Settings no longer squashes the panel; the keyboard sits over it instead.",
+        "Panels fade at their bottom edge instead of cutting headings in half.",
+        "XP shows as whole numbers everywhere, on iPhone and Watch.",
+        "Skill names on workout receipts no longer shrink or get cut off.",
+        "Workout names keep their own capitals and no longer wrap across three lines.",
+        "XP history rows are more compact, and skill pages say XP history instead of XP ledger.",
+        "Your Kinetics count no longer covers the pouch in the inventory.",
+        "A skill's page shows how much XP you need for the next level.",
+        "Phone and Watch Home both lead with your Power level, with Total level beneath.",
+        "Lifts without a picture show a dumbbell in XP history instead of a number.",
+        "Level-up notifications lead with your biggest gain and show Power on its own line.",
+        "Fragments tell you how many to collect and what they unlock.",
+        "Collections opens straight onto your items, with your pets below.",
+        "Strength standards open in the game frame and say when dumbbell or machine sets don't count.",
+        "The Energy card shows the XP your next workout will really earn.",
+        "Workouts no longer say Energy was unavailable when Energy bonuses are off.",
+        "Equipment bonuses list every XP boost your worn gear gives.",
+        "The item collection shows the Ironbound Barbell's picture.",
+        "You can wear boots, shields, armour and cosmetics from your bag, and take them off again.",
         "Items now fill their inventory slots evenly instead of some looking tiny."
       ]
     },

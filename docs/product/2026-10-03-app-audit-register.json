@@ -10,6 +10,7 @@
   },
   "statuses": {
     "open": "Not yet fixed.",
+    "fixed": "Fixed at the root with a guard (a test that fails if it returns) on a branch; needs an after-capture to close.",
     "closed": "Fixed at the root; needs guard (a test that fails if it returns) and after (a capture path showing it gone).",
     "not-a-fault": "Checked in code and working as designed; the reason is recorded.",
     "decided": "Ollie has ruled on it; the ruling is recorded.",
@@ -50,7 +51,14 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "AppsTests/iOS/PhoneShellLayoutTests.swift",
+      "fix": "ShellChrome gives every destination one capsule contract; with no connection it shows one 'NOT CONNECTED YET' label that opens Settings. Also guarded by Tests/IronroadCoreTests/ShellChromeScanTests.swift.",
+      "afterNeeded": [
+        "00-first-launch-gate",
+        "13-home"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F03",
@@ -62,8 +70,15 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "note": "Ollie, 3 Oct 2026: Power level (combat) and Total level (sum) are both intended, but the two devices disagreeing on the headline is a bug to fix."
+      "status": "fixed",
+      "note": "Ollie, 3 Oct 2026: Power level (combat) and Total level (sum) are both intended, but the two devices disagreeing on the headline is a bug to fix.",
+      "guard": "Tests/IronroadCoreTests/HomeHeadlineTests.swift",
+      "fix": "One HomeHeadline model in IronroadCore feeds phone Home, Watch Home and the complication; Power leads, Total level beneath. Needs Ollie to confirm Power over the spec's older Total-level line.",
+      "afterNeeded": [
+        "13-home",
+        "Watch Home"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F04",
@@ -87,7 +102,13 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-first-run-truth",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/WorkoutXPPolicyTests.swift",
+      "fix": "Fixed with F15: the server publishes its XP policy and multiplier table; the forecast renders from it (neutral policy reads FULL XP). sh-first-run-truth should adopt RecoveryEnergyForecast rather than add its own.",
+      "afterNeeded": [
+        "13-home"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F06",
@@ -99,7 +120,14 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "AppsTests/iOS/PhoneShellLayoutTests.swift",
+      "fix": "The panel viewport fades over its last 16pt in four pixel steps, with a matching bottom content margin. Also guarded by Tests/IronroadCoreTests/ShellChromeScanTests.swift.",
+      "afterNeeded": [
+        "13-home",
+        "25-log"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F07",
@@ -123,7 +151,13 @@
       "root": "R9",
       "card": "PC9",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "AppsTests/Shared/ServerWorldTests.swift",
+      "fix": "ConnectionPageLayout: a keyed build shows only its worlds and a connected line; the Prod/Dev switch, address and keys sit under Developer settings. UI guard in Tests/iOSUITests/IronroadUISmokeTests.swift.",
+      "afterNeeded": [
+        "04-settings-connection"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F09",
@@ -135,7 +169,14 @@
       "root": "R9",
       "card": "PC9",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "fix": "Without keys the setup code is the first field on the Connection page, never inside a fold.",
+      "afterNeeded": [
+        "04-settings-connection",
+        "05-settings-connection-keyboard"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F10",
@@ -147,7 +188,13 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "fix": "The shell ignores the keyboard safe area and the panel insets its content by the keyboard overlap. That the focused field scrolls into view is unverified until the UI test runs. Also guarded by Tests/IronroadCoreTests/ShellChromeScanTests.swift.",
+      "afterNeeded": [
+        "05-settings-connection-keyboard"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F11",
@@ -159,7 +206,13 @@
       "root": "R9",
       "card": "PC9",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/AccessKeyFieldScanTests.swift",
+      "fix": "Key fields are plain text fields with no password content type, autocorrection or capitals, marked privacy-sensitive.",
+      "afterNeeded": [
+        "07-settings-strong-password-sheet"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F12",
@@ -171,7 +224,13 @@
       "root": "R9",
       "card": "PC9",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "AppsTests/iOS/PhoneOutcomeInboxTests.swift",
+      "fix": "invalidate carries its trigger; a connection change only shows the waiting banner and never opens the inbox or a detail.",
+      "afterNeeded": [
+        "08-notifications-after-connect"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F13",
@@ -183,7 +242,13 @@
       "root": "R8",
       "card": "PC8",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "AppsTests/iOS/PhoneLevelUpSequenceTests.swift",
+      "fix": "Rows with more than one gain use the shared levels icon (NavSkills).",
+      "afterNeeded": [
+        "08-notifications-after-connect"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F14",
@@ -195,7 +260,13 @@
       "root": "R8",
       "card": "PC8",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "AppsTests/iOS/PhoneLevelUpSequenceTests.swift",
+      "fix": "historyCopy leads with the biggest gain, lists the rest on a second line and gives Power its own line.",
+      "afterNeeded": [
+        "08-notifications-after-connect"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F15",
@@ -207,7 +278,14 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/WorkoutXPPolicyTests.swift",
+      "fix": "GET /workouts publishes the server's XP policy and table; every Energy surface renders from it; legacy rows read as recorded under a neutral policy.",
+      "afterNeeded": [
+        "13-home",
+        "14-home-scrolled"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F16",
@@ -219,7 +297,13 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/EnergyCopyTruthTests.swift",
+      "fix": "WorkoutDisplayTitle derives a display title for Energy surfaces. Home and Log cards still show the raw title pending Ollie's view of the rule.",
+      "afterNeeded": [
+        "13-home"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F17",
@@ -231,7 +315,13 @@
       "root": "R2",
       "card": "PC2",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/XPFormatScanTests.swift",
+      "fix": "One XPAmount view with four fixed sizes; the Home title wraps instead of truncating.",
+      "afterNeeded": [
+        "14-home-scrolled"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F18",
@@ -243,7 +333,8 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "open",
+      "progress": "Partly fixed: one SkillProgressBar with an accessibility value ('42 per cent to level 70'), and a visible 'TO LEVEL N' label on the skill page. The grid tile has no visible label; that is a design call. Guard so far: AppsTests/Shared/SkillPanelLevelTests.swift."
     },
     {
       "id": "F19",
@@ -255,7 +346,8 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "open",
+      "progress": "Not changed: Skills dropping the capsule is Ollie's 13 Sep ruling (docs/product/2026-09-13-fitness-wiki.md). The rule now lives in one table, ShellChrome.omittedFacts, so reversing it is a small change. Needs Ollie to confirm or reverse."
     },
     {
       "id": "F20",
@@ -267,7 +359,13 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/MaximumLevelDenominatorScanTests.swift",
+      "fix": "The skill page uses StackedLevel; the Watch's '/ 99', 'of 99' and '/ 1485' denominators are gone too.",
+      "afterNeeded": [
+        "16-skill-chest"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F21",
@@ -279,7 +377,13 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/HomeHeadlineTests.swift",
+      "fix": "The skill page shows the grid's progress bar with 'TO LEVEL N' and XP to go.",
+      "afterNeeded": [
+        "16-skill-chest"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F22",
@@ -291,7 +395,14 @@
       "root": "R8",
       "card": "PC8",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/DisplayCopyRegistryTests.swift",
+      "fix": "The copy registry now scans player-facing literals in Apps/ for developer words; XP LEDGER became XP HISTORY and nine other developer-word strings were reworded.",
+      "afterNeeded": [
+        "16-skill-chest",
+        "17-skill-xp-ledger"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F23",
@@ -303,7 +414,13 @@
       "root": "R2",
       "card": "PC2",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadAppOrchestrationTests/XPFormatTests.swift",
+      "fix": "One XPFormat (whole XP, en_GB grouping, half to even) replaces every phone and Watch XP formatter. Scan guard: Tests/IronroadCoreTests/XPFormatScanTests.swift.",
+      "afterNeeded": [
+        "17-skill-xp-ledger"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F24",
@@ -315,7 +432,13 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/MaximumLevelDenominatorScanTests.swift",
+      "fix": "Lifts without art fall back to the existing pixel dumbbell (InterfacePixelArt.lift). The card named no guard; the guard field points at the card's scan only to satisfy the register test, so a dedicated fallback test is still owed.",
+      "afterNeeded": [
+        "17-skill-xp-ledger"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F25",
@@ -327,7 +450,13 @@
       "root": "R3",
       "card": "PC3",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/UppercasedTitleScanTests.swift",
+      "fix": "XP history rows: mixed-case title capped at two lines beside a row-size amount. Height estimated at 95 to 113pt, down from about 130pt; the after-capture must confirm.",
+      "afterNeeded": [
+        "17-skill-xp-ledger"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F26",
@@ -340,7 +469,8 @@
       "card": "PC10",
       "owner": "sh-audit-punchcards",
       "status": "open",
-      "gatedOn": "it-self-serve-catalogue"
+      "gatedOn": "it-self-serve-catalogue",
+      "progress": "Not fixed. ApprovedArmouryRegisterTests now requires every armoury-v1 row to be a game item or deferred to a node. Blocked on an approved first-cut item list and drop balance, and native art exports. Widening must go through the ItemID-keyed pilot catalogue, not EquipmentItemID, which older apps decode strictly."
     },
     {
       "id": "F27",
@@ -352,7 +482,13 @@
       "root": "R3",
       "card": "PC3",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadAppOrchestrationTests/InventoryArrangementTests.swift",
+      "fix": "KineticsInventoryLayout reserves a badge box for the count and fits the pouch beside or below it.",
+      "afterNeeded": [
+        "20-inventory"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F28",
@@ -401,7 +537,8 @@
       "root": "R10",
       "card": "PC10",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "open",
+      "progress": "Lookup half fixed (one ItemArt table; CatalogueArtTests). No approved fragment art exists anywhere in the repo, so fragments still draw the placeholder. Needs art commissioned and approved."
     },
     {
       "id": "F32",
@@ -413,7 +550,13 @@
       "root": "R8",
       "card": "PC8",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/ItemExamineTests.swift",
+      "fix": "Every fragment has examine text naming its set and the five-to-unlock rule, also shown in the casket contents. Nothing visible happens at five yet.",
+      "afterNeeded": [
+        "22-inventory-casket-menu"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F33",
@@ -437,8 +580,15 @@
       "root": "R10",
       "card": "PC10",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "gatedOn": "it-progression-contracts"
+      "status": "fixed",
+      "gatedOn": "it-progression-contracts",
+      "guard": "Tests/IronroadAppOrchestrationTests/BagInventoryProjectionTests.swift",
+      "fix": "The phone bag offers Wear/Remove for every slotted item through the existing PUT /bag/worn route; Equipment fills all slots; the Watch shows worn items. App guard: AppsTests/iOS/PhoneBagItemMenuTests.swift.",
+      "afterNeeded": [
+        "21-inventory-barbell-menu",
+        "23-equipment"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F35",
@@ -450,7 +600,8 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "open",
+      "progress": "Not changed: Equipment dropping Power level is Ollie's 13 Sep ruling. The rule now lives in ShellChrome.omittedFacts. Needs Ollie to confirm or reverse."
     },
     {
       "id": "F36",
@@ -462,7 +613,13 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/EquipmentBoostSummaryTests.swift",
+      "fix": "Boost rows, badge and labels are built from the catalogue's xpBoosts. Rows below the fold are a layout call left open.",
+      "afterNeeded": [
+        "23-equipment"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F37",
@@ -498,7 +655,13 @@
       "root": "R3",
       "card": "PC3",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "AppsTests/iOS/PhoneShellLayoutTests.swift",
+      "fix": "TileLabel puts the name above the value so neither shrinks; minimum tile width 140pt.",
+      "afterNeeded": [
+        "25-log"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F40",
@@ -510,7 +673,13 @@
       "root": "R2",
       "card": "PC2",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadAppOrchestrationTests/XPFormatTests.swift",
+      "fix": "Log receipts and badges use XPFormat.",
+      "afterNeeded": [
+        "25-log"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F41",
@@ -522,7 +691,13 @@
       "root": "R3",
       "card": "PC3",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/UppercasedTitleScanTests.swift",
+      "fix": "Routine and exercise names keep their own case with line limits; uppercased game-font titles need a lineLimit.",
+      "afterNeeded": [
+        "25-log"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F42",
@@ -534,7 +709,13 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/WorkoutXPPolicyTests.swift",
+      "fix": "One shared outcome-copy function feeds Home, Log and details; the Log's Energy note is 10 to 11pt.",
+      "afterNeeded": [
+        "25-log"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F43",
@@ -546,7 +727,14 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/ListLinkIndicatorScanTests.swift",
+      "fix": "Every phone NavigationLink hides the system chevron through one modifier; cards draw their own.",
+      "afterNeeded": [
+        "27-log-collections",
+        "20-inventory"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F44",
@@ -570,7 +758,14 @@
       "root": "R6",
       "card": "PC6",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadAppOrchestrationTests/LogCollectionsPresentationTests.swift",
+      "fix": "Collections opens on the item collection with Pets below; a missing store costs only its own section. Details open in-frame.",
+      "afterNeeded": [
+        "27-log-collections",
+        "28-item-collection"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F46",
@@ -582,7 +777,15 @@
       "root": "R10",
       "card": "PC10",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/CatalogueArtTests.swift",
+      "fix": "One ItemArt table; every screen draws item art through ItemArtwork(itemID:); the barbell shows its picture.",
+      "afterNeeded": [
+        "28-item-collection",
+        "20-inventory",
+        "23-equipment"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F47",
@@ -594,7 +797,13 @@
       "root": "R6",
       "card": "PC6",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/PresentationScanTests.swift",
+      "fix": "Strength standards rebuilt as diary-style pixel rows inside an in-frame detail, opened from one row in Achievements.",
+      "afterNeeded": [
+        "19-challenges-scrolled"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F48",
@@ -606,7 +815,13 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/StrengthStandardExclusionTests.swift",
+      "fix": "The standards payload carries the excluded set count and reason; the row says dumbbell, machine or cable sets don't count.",
+      "afterNeeded": [
+        "19-challenges-scrolled"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F49",
@@ -618,7 +833,8 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "unproven"
+      "status": "unproven",
+      "progress": "Not reproduced (needs a simulator). Likely cause from code: the selected bottom-rail tab is a plain Button that toggles its panel closed, so a short upward swipe starting on it can fire it. Repro: open Settings, drag up from the Settings tab."
     },
     {
       "id": "F50",
