@@ -517,7 +517,7 @@ struct WatchSkillGridScreen: View {
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityHint(
-                                        "Opens \(snapshot.skill.displayName) progress and XP ledger"
+                                        "Opens \(snapshot.skill.displayName) progress and XP history"
                                     )
                                     .accessibilityIdentifier(
                                         "watch.skills.\(snapshot.skill.rawValue)"

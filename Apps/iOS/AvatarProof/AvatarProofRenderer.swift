@@ -207,7 +207,7 @@ final class AvatarProofRenderer: ObservableObject {
             }
         }
         let passed = motionOK && weightsOK && kitDelta < 0.0001
-        verification = passed ? "PASS · \(expectedMotion ? "moving" : "still") rig + growth + kit" : "FAIL · inspect runtime evidence"
+        verification = passed ? "PASS · \(expectedMotion ? "moving" : "still") rig + growth + kit" : "FAIL · inspect runtime output"
         let evidence: [String: Any] = [
             "kind": "technical-runtime-proof", "passed": passed,
             "capturedAt": ISO8601DateFormatter().string(from: Date()),
@@ -226,7 +226,7 @@ final class AvatarProofRenderer: ObservableObject {
                 "avatar-proof-\(configuration.treatment.rawValue.lowercased())-\(expectedMotion ? "moving" : "still").json"
             )
             try data.write(to: named, options: .atomic)
-        } catch { verification += " · could not save evidence" }
+        } catch { verification += " · could not save output" }
     }
 
     private func jointValues(_ model: ModelEntity) -> [Float] {

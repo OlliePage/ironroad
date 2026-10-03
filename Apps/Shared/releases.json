@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-04",
+      "notes": [
+        "Skill and Log pages now say XP history instead of XP ledger."
+      ]
+    },
+    {
       "date": "2026-10-03",
       "notes": [
         "Skill pages show XP to the next level, and the Watch Home now leads with Power level like the phone.",
