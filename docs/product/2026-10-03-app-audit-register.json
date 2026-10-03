@@ -139,7 +139,19 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
+      "fix": "Five named styles on the house face (title, label, body, number, link) and a SectionLabel view; the audited screens migrated. About 370 system-font sites on unaudited screens remain, counted per file in a shrinking allowlist.",
+      "afterNeeded": [
+        "13-home",
+        "15-skills",
+        "16-skill-chest",
+        "20-inventory",
+        "23-equipment",
+        "25-log",
+        "27-log-collections"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F08",
@@ -500,7 +512,13 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
+      "fix": "'Finds' became 'Found equipment' in the house link style, sharing a row with the slot count.",
+      "afterNeeded": [
+        "20-inventory"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F29",
@@ -631,7 +649,13 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "AppsTests/iOS/CelebrationFontTests.swift",
+      "fix": "celebrationFont is deleted; the celebration uses the house face, whose 5 and 0 read correctly. The scan in Tests/IronroadCoreTests/PlayerTypographyScanTests.swift bans celebrationFont.",
+      "afterNeeded": [
+        "10-diary-visit-2of3"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F38",
@@ -643,7 +667,13 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "fixed",
+      "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
+      "fix": "Pixelify Sans is no longer registered or used; the file stays bundled until the project is regenerated.",
+      "afterNeeded": [
+        "10-diary-visit-2of3"
+      ],
+      "fixedOn": "claude/eloquent-mccarthy-pzms2x"
     },
     {
       "id": "F39",
@@ -746,7 +776,8 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "open",
+      "progress": "Partly fixed: diary crests, skill-page award markers, Home and Settings cardio now use existing pixel art; the Collections rows were removed by PC6. Still SF Symbols, each with a reason in the typography allowlist: the decay arrow, Settings menu glyphs, connection status ticks, and system controls. Needs pixel art for those."
     },
     {
       "id": "F45",
@@ -846,8 +877,9 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "needsDecision": "Clear the licence with the author, or move the house face to a licence-clean pixel font."
+      "status": "decided",
+      "needsDecision": "Clear the licence with the author, or move the house face to a licence-clean pixel font.",
+      "reason": "Ollie cleared runescape_uf.ttf for use in distributed builds on 3 October 2026 (PR comment on the punchcards plan). Recorded in Apps/Shared/Fonts/README.md and checked by Tests/IronroadCoreTests/BundledFontLicenceTests.swift."
     }
   ]
 }

@@ -12,7 +12,7 @@
         "XP shows as whole numbers everywhere, on iPhone and Watch.",
         "Skill names on workout receipts no longer shrink or get cut off.",
         "Workout names keep their own capitals and no longer wrap across three lines.",
-        "XP history rows are more compact, and skill pages say XP history instead of XP ledger.",
+        "XP history rows are more compact, so more of them fit on screen.",
         "Your Kinetics count no longer covers the pouch in the inventory.",
         "A skill's page shows how much XP you need for the next level.",
         "Phone and Watch Home both lead with your Power level, with Total level beneath.",
@@ -26,6 +26,9 @@
         "Equipment bonuses list every XP boost your worn gear gives.",
         "The item collection shows the Ironbound Barbell's picture.",
         "You can wear boots, shields, armour and cosmetics from your bag, and take them off again.",
+        "The diary celebration uses the game's own font, so 5 and 0 no longer read as S and 8.",
+        "Inventory's link to what your workouts found now says Found equipment.",
+        "Labels and small text across Home, Log, Skills, Equipment and Settings use the pixel font.",
         "Items now fill their inventory slots evenly instead of some looking tiny."
       ]
     },
