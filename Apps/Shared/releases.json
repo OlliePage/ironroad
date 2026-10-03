@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-03",
+      "notes": [
+        "Items now fill their inventory slots evenly instead of some looking tiny."
+      ]
+    },
+    {
       "date": "2026-10-02",
       "notes": [
         "Loot caskets keep their shape as they open, with a shorter lid swing.",

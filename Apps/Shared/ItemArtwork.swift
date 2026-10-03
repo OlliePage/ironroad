@@ -55,12 +55,23 @@ enum ItemArtworkAsset {
 /// The same contained artwork serves real bag rows, item details and art proofs.
 /// Its caller supplies ownership, quantities and accessible item descriptions.
 struct ItemArtwork: View {
+    enum Fit {
+        /// The whole picture, margins included: reveals, details and proofs.
+        case contained
+        /// Trimmed to the visible item and inset evenly: inventory slots.
+        case slot
+    }
+
     let itemID: ItemID
+    var fit: Fit = .contained
 
     var body: some View {
         Group {
             if let name = ItemArtworkAsset.name(for: itemID, imageExists: { UIImage(named: $0) != nil }) {
-                Image(name).resizable().renderingMode(.original).scaledToFit()
+                switch fit {
+                case .contained: Image(name).resizable().renderingMode(.original).scaledToFit()
+                case .slot: ItemSlotArtwork(assetName: name)
+                }
             } else {
                 Image(systemName: "shippingbox.fill").resizable().scaledToFit()
                     .foregroundStyle(IronroadStyle.phoneBronze).padding(8)

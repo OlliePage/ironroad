@@ -3889,6 +3889,7 @@
         "qa-watch-scheme-generated",
         "pl-testflight-ready-notice",
         "pl-apns-environment-key-reason",
+        "it-slot-art-proportions",
         "it-lamp-ritual"
       ],
       "evidence": [],
@@ -8392,6 +8393,20 @@
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "it-slot-art-proportions",
+      "area": "items",
+      "title": "Items fill their inventory slots evenly",
+      "status": "branch",
+      "size": "S",
+      "summary": "Trim each item picture to its visible edges before drawing it in an inventory slot, so every item fills its slot by the same amount whatever empty space its source picture carries.",
+      "depends": [],
+      "evidence": [
+        "docs/superpowers/plans/2026-10-03-inventory-slot-proportions.md"
+      ],
+      "updated": "2026-10-03",
+      "branch": "claude/inventory-item-proportions"
     },
     {
       "id": "it-lamp-ritual",

@@ -44,6 +44,11 @@ final class PhoneClueScrollStore: ObservableObject {
         }
     }
 
+    #if DEBUG
+    /// A review bag that never reaches a server, for `--ironroad-review-art-slots`.
+    func seedForReview(_ bag: ClueScrollBag) { storedBag = bag }
+    #endif
+
     func setActive(_ value: Bool) {
         active = value
         if !value { generation &+= 1; isLoading = false }

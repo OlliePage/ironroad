@@ -347,7 +347,7 @@ struct WatchInventoryCell: View {
                 KineticsInventoryIcon(balance: balance)
             } else if let item {
                 VStack(spacing: 2) {
-                    WatchMasterIcon(name: item.item.assetName, size: large ? 36 : 31)
+                    ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
                     if large { Text(item.item.name).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
                 }
             } else if let unownedArt {
@@ -357,7 +357,7 @@ struct WatchInventoryCell: View {
                             Image(systemName: unownedArt.assetName).resizable().scaledToFit()
                                 .frame(width: large ? 30 : 25, height: large ? 30 : 25)
                         } else {
-                            WatchMasterIcon(name: unownedArt.assetName, size: large ? 36 : 31)
+                            ItemSlotArtwork(assetName: unownedArt.assetName, interpolation: .none)
                         }
                         if large { Text(unownedArt.label).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
                     }
