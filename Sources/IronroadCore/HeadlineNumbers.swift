@@ -163,3 +163,105 @@ extension WorkoutOutcomeProgressionSnapshot {
         return change.after > change.before ? change : nil
     }
 }
+
+/// The number every Home surface leads with, and the one it shows second.
+///
+/// The phone's Home, the Watch's Home and the Watch's headline complication
+/// all read this one value, so they can never again lead with different
+/// numbers (audit F03: the phone led with Power and the Watch with Total).
+/// Power leads: it replaced the Fitness headline on phone, Watch and
+/// complications (2026-09-19 amendment), it is the hero the approved native
+/// Home was reviewed with, and it is the only one the complication can show.
+/// Total level is the second line. The September 6 grill decision (and the
+/// spec's "Headline placement" paragraph) still say Total leads Home; that
+/// conflict is Ollie's to settle, and changing `leadMetric` is the one edit
+/// that moves every surface together.
+public struct HomeHeadline: Sendable, Equatable {
+    public enum Metric: String, CaseIterable, Sendable {
+        case power
+        case total
+
+        /// Player copy, sentence case. Callers upper-case it where their
+        /// label style needs it.
+        public var title: String {
+            switch self {
+            case .power: "Power level"
+            case .total: "Total level"
+            }
+        }
+
+        /// The word a cramped surface (the Watch, a complication) uses.
+        public var shortTitle: String {
+            switch self {
+            case .power: "Power"
+            case .total: "Total"
+            }
+        }
+    }
+
+    /// One metric and its current value.
+    public struct Reading: Sendable, Equatable {
+        public let metric: Metric
+        public let value: Int
+
+        public init(metric: Metric, value: Int) {
+            self.metric = metric
+            self.value = value
+        }
+    }
+
+    public static let leadMetric: Metric = .power
+    public static let secondaryMetric: Metric = .total
+
+    public let powerLevel: Int
+    public let totalLevel: Int
+
+    public init(powerLevel: Int, totalLevel: Int) {
+        self.powerLevel = powerLevel
+        self.totalLevel = totalLevel
+    }
+
+    public init(levelsBySkill: [Skill: Int]) {
+        self.init(
+            powerLevel: HeadlineNumbers.powerLevel(levelsBySkill: levelsBySkill),
+            totalLevel: HeadlineNumbers.totalLevel(levelsBySkill: levelsBySkill)
+        )
+    }
+
+    public func value(of metric: Metric) -> Int {
+        switch metric {
+        case .power: powerLevel
+        case .total: totalLevel
+        }
+    }
+
+    public var lead: Reading { Reading(metric: Self.leadMetric, value: value(of: Self.leadMetric)) }
+    public var secondary: Reading { Reading(metric: Self.secondaryMetric, value: value(of: Self.secondaryMetric)) }
+}
+
+/// What a skill's within-level progress bar says, on the Skills grid and on
+/// the skill's own page. The bar is progress through the current level, not
+/// towards 99, so it always names the level it is filling towards.
+public enum SkillProgressCopy {
+    /// Whole per cent through the level, rounded down so the bar never
+    /// claims 100 before the level lands.
+    public static func percent(_ progress: Double) -> Int {
+        guard progress.isFinite else { return 0 }
+        return Int((min(max(progress, 0), 1) * 100).rounded(.down))
+    }
+
+    /// "42 per cent to level 70", or "maximum level" at 99.
+    public static func accessibilityValue(level: Int, progress: Double) -> String {
+        guard let next = nextLevel(after: level) else { return "maximum level" }
+        return "\(percent(progress)) per cent to level \(next)"
+    }
+
+    /// The visible label over a bar: "TO LEVEL 70". Nil at 99.
+    public static func label(level: Int) -> String? {
+        nextLevel(after: level).map { "TO LEVEL \($0)" }
+    }
+
+    private static func nextLevel(after level: Int) -> Int? {
+        level >= LevelCurve.maximumLevel ? nil : max(level, LevelCurve.minimumLevel) + 1
+    }
+}

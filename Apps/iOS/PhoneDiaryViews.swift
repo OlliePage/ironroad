@@ -168,6 +168,7 @@ struct PhoneAchievementsScreen: View {
                                 DiaryListRowView(row: row)
                             }
                             .buttonStyle(.plain)
+                            .phoneLinkIndicatorHidden()
                         }
                     } else if diaries.isLoading {
                         ProgressView().tint(IronroadStyle.cream).padding(.top, 40)

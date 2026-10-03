@@ -40,6 +40,7 @@ struct PhoneSkillGridScreen: View {
                                 PhoneSkillTile(snapshot: snapshot, height: rowHeight)
                             }
                             .buttonStyle(.plain)
+                            .phoneLinkIndicatorHidden()
                             .accessibilityHint("Opens \(snapshot.skill.displayName) training history")
                             .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
                         }
@@ -98,11 +99,7 @@ struct PhoneSkillTile: View {
         .frame(height: height)
         .modifier(PhonePanelCell())
         .overlay(alignment: .bottom) {
-            GeometryReader { proxy in
-                Rectangle().fill(snapshot.isDecaying ? IronroadStyle.decay : IronroadStyle.phoneProgress)
-                    .frame(width: proxy.size.width * snapshot.progress)
-            }
-            .frame(height: 2).padding(.horizontal, 5).padding(.bottom, 3)
+            SkillProgressBar(snapshot: snapshot).padding(.horizontal, 5).padding(.bottom, 3)
         }
         .overlay(alignment: .bottomTrailing) {
             if snapshot.hasPet {
@@ -126,12 +123,34 @@ struct PhoneSkillTile: View {
     }
 
     var accessibilityValue: String {
-        var parts = [snapshot.level >= LevelCurve.maximumLevel
-            ? "maximum level" : "\(Int(snapshot.progress * 100)) per cent to next level"]
+        var parts = [SkillProgressCopy.accessibilityValue(level: snapshot.level, progress: snapshot.progress)]
         if let days = snapshot.decayDaysRemaining { parts.append("decaying in \(days) days") }
         if snapshot.hasPet { parts.append("pet obtained") }
         if let warning = snapshot.decayWarning { parts.append(warning.accessibilityText) }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// Progress through the current level, not towards 99: the Skills grid
+/// draws it under each tile and the skill's page under its level, so both
+/// read the same fraction the same way. Where it stands alone it says which
+/// level it is filling towards ("42 per cent to level 70"); inside a tile the
+/// tile's own accessibility value says the same.
+struct SkillProgressBar: View {
+    let snapshot: SkillSnapshot
+    var height: CGFloat = 2
+    var track: Color = .clear
+
+    var body: some View {
+        GeometryReader { proxy in
+            Rectangle().fill(snapshot.isDecaying ? IronroadStyle.decay : IronroadStyle.phoneProgress)
+                .frame(width: proxy.size.width * min(max(snapshot.progress, 0), 1))
+        }
+        .frame(height: height)
+        .background(track)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Level progress")
+        .accessibilityValue(SkillProgressCopy.accessibilityValue(level: snapshot.level, progress: snapshot.progress))
     }
 }
 

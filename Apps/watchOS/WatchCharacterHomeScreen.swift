@@ -15,18 +15,16 @@ struct WatchCharacterHomeScreen: View {
             let heroLayout = typeSize > .xLarge
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                 : AnyLayout(HStackLayout(alignment: .center, spacing: 0))
+            // The phone's Home leads with the same `homeHeadline`.
+            let headline = skills.homeHeadline
             heroLayout {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("TOTAL LEVEL").font(IronroadStyle.gameFont(size: 15))
+                    Text(headline.lead.metric.title.uppercased()).font(IronroadStyle.gameFont(size: 15))
                         .foregroundStyle(WatchMasterStyle.muted)
-                    HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(skills.hasLoadedOnce ? String(skills.totalLevel) : "—")
-                            .font(IronroadStyle.gameFont(size: 37)).foregroundStyle(WatchMasterStyle.gold)
-                            .fixedSize(horizontal: true, vertical: false)
-                        Text("/ \(Skill.allCases.count * LevelCurve.maximumLevel)")
-                            .font(.system(size: 9)).foregroundStyle(WatchMasterStyle.muted)
-                    }
-                    Text("Power \(skills.hasLoadedOnce ? String(skills.fitnessLevel) : "—")")
+                    Text(skills.hasLoadedOnce ? String(headline.lead.value) : "—")
+                        .font(IronroadStyle.gameFont(size: 37)).foregroundStyle(WatchMasterStyle.gold)
+                        .fixedSize(horizontal: true, vertical: false)
+                    Text("\(headline.secondary.metric.shortTitle) \(skills.hasLoadedOnce ? String(headline.secondary.value) : "—")")
                         .font(.footnote).foregroundStyle(WatchMasterStyle.cream)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 NavigationLink(value: WatchOutcomeDestination.tab(.wornEquipment)) {

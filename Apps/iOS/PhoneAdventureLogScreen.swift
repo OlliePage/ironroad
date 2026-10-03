@@ -244,6 +244,7 @@ struct PhoneAdventureLogScreen: View {
                 collectionRow("ITEM COLLECTION", detail: "Items and pet drops you have found.", icon: "book.closed")
             }
             .buttonStyle(.plain)
+            .phoneLinkIndicatorHidden()
             .accessibilityIdentifier("phone.adventure-log.collection.items")
 
             NavigationLink {
@@ -254,6 +255,7 @@ struct PhoneAdventureLogScreen: View {
                 collectionRow("PETS", detail: "Your pet collection and the pet you show on Skills.", icon: "pawprint")
             }
             .buttonStyle(.plain)
+            .phoneLinkIndicatorHidden()
             .accessibilityIdentifier("phone.adventure-log.collection.pets")
         }
     }
@@ -266,6 +268,8 @@ struct PhoneAdventureLogScreen: View {
                 Text(detail).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Inside the card: the system's chevron is hidden (F43).
+            PhoneLinkChevron()
         }
         .foregroundStyle(IronroadStyle.figure)
         .padding(12)
@@ -329,7 +333,7 @@ struct PhoneAdventureLogScreen: View {
                         PhoneWorkoutRow(workout: workout)
                     }
                     .buttonStyle(.plain)
-                    .navigationLinkIndicatorVisibility(.hidden)
+                    .phoneLinkIndicatorHidden()
 
                     if viewModel.drops.unopened(for: workout.id) != nil {
                         PhoneWorkoutDropButton(
@@ -609,6 +613,7 @@ struct PhoneWorkoutDetailScreen: View {
                             border: IronroadStyle.phoneBronze, seed: 3_410)
                     }
                     .buttonStyle(.plain)
+                    .phoneLinkIndicatorHidden()
                     .accessibilityIdentifier("phone.workout.equipment-finds")
                     detailContent
                 }
@@ -722,6 +727,7 @@ struct PhoneWorkoutDetailScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .phoneLinkIndicatorHidden()
 
                         if let receipt = activitiesByExercise[exercise.index] {
                             PhoneActivityReceiptView(receipt: receipt) { answer in
@@ -1156,6 +1162,7 @@ private struct PhoneExerciseDetailScreen: View {
                                 PhoneSetRow(set: set)
                             }
                             .buttonStyle(.plain)
+                            .phoneLinkIndicatorHidden()
                         }
                     }
                 }
@@ -1367,7 +1374,7 @@ private enum PhoneLogIcon: View {
 
     static func exercise(templateID: String?) -> PhoneLogIcon {
         ExercisePicture.assetName(templateID: templateID).map(PhoneLogIcon.asset)
-            ?? .pixels(PhoneLogPixelArt.weight)
+            ?? .pixels(InterfacePixelArt.lift)
     }
 
     @ViewBuilder
@@ -1872,14 +1879,6 @@ private enum PhoneLogPixelArt {
         "..kstkkkkkkktsk.", "..kstttttttttsk.", "..kstkkkkkkktsk.",
         "..kstttttttttsk.", ".kkstttttttttsk..", "ksttttttttttsk..",
         ".kkkkkkkkkkkkk...", "................", "................", "................"
-    ]
-
-    static let weight = [
-        "................", "................", "...kk......kk...",
-        "..kGGk....kGGk..", ".kGGGkkkkkkGGGk.", "kGGGGkGGGGkGGGGk",
-        "kGGGGkGGGGkGGGGk", ".kGGGkkkkkkGGGk.", "..kGGk....kGGk..",
-        "...kk......kk...", "................", "................",
-        "................", "................", "................", "................"
     ]
 
     static let lock = [
