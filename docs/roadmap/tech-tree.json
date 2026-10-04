@@ -474,7 +474,7 @@
       "id": "pr-bonus-events",
       "area": "progression",
       "title": "Bonus XP events",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Bonus weekends at 1.5× (never above 2×), roughly monthly, announced Friday. Every session multiplier (Fresh legs, comeback, muscle memory, weekend, gear) multiplies, uncapped. Decisions 1 and 2.",
       "depends": [
@@ -484,7 +484,8 @@
         "ironroad-app-spec.md#bonus-xp-events",
         "HANDOVER.md#still-open"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-10-05",
+      "session": "claude/pr-random-bonus-weekends — Backlog PR: brief written so this is built in due course (Bonus weekends that arrive at random, a few times a year)"
     },
     {
       "id": "pr-derived-awards",
