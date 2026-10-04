@@ -9290,7 +9290,7 @@
       "id": "ch-traveller-model-polish",
       "area": "character",
       "title": "Traveller: editable Blender model and paired 3D/pixel polish",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
       "depends": [
@@ -9306,7 +9306,8 @@
         "docs/art/2026-10-04-agentic-character-workflow-research.md"
       ],
       "updated": "2026-10-04",
-      "branch": "codex/ch-traveller-model-polish"
+      "branch": "codex/ch-traveller-model-polish",
+      "session": "codex/ch-traveller-model-polish — Evaluate reusable anatomy and apply local sculpt corrections while preserving independent muscle growth"
     },
     {
       "id": "ch-traveller-reference-pack",
