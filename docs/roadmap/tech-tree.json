@@ -9098,14 +9098,15 @@
       "id": "pr-xp-forecast-screens",
       "area": "progression",
       "title": "XP forecast screens on iPhone",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "The Power forecast flow from the design canvas, behind a flag: Home's folding XP Forecast block and the changed Your progress, the week strip with the house button, planning a day with the routine picker and running tally, routine detail, the first-save reveal, plan against rest, the XP breakdown and set-by-set screens, the Month view with its end-of-month card, done days showing actuals and missed days moving the forecast. Needs Xcode and a simulator.",
       "depends": [
         "pr-xp-forecast-api"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-04",
+      "session": "claude/xp-forecast-screens — iPhone XP Forecast screens behind a flag; compile and captures need a Mac"
     },
     {
       "id": "pr-xp-forecast-nudges",
