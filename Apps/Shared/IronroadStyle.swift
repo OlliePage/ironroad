@@ -307,7 +307,6 @@ private struct SkillTileGrain: View {
             }
         }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

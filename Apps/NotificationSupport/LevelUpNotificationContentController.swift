@@ -25,10 +25,6 @@ final class LevelUpNotificationContentController: UIViewController, UNNotificati
         ])
         host.didMove(toParent: self)
         self.host = host
-        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
-            (controller: LevelUpNotificationContentController, _: UITraitCollection) in
-            controller.updatePreferredSize()
-        }
     }
 
     func didReceive(_ notification: UNNotification) { display(notification.request.content) }

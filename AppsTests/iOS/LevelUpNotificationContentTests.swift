@@ -51,27 +51,6 @@ final class LevelUpNotificationContentTests: XCTestCase {
         XCTAssertFalse(text.contains("your chest level"), text)
     }
 
-    func testLargerTextReflowsOneFinalSkillLevelAndUpdatesPreferredHeight() async throws {
-        let content = notificationPreviewContent(iconToken: "skill.flexibility", finalLevel: 99)
-        let controller = LevelUpNotificationContentController()
-        controller.display(content)
-        let host = try WorkoutViewHost(NotificationControllerHost(controller: controller)
-            .frame(width: 340, height: 690).frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(IronroadStyle.background))
-        defer { host.close() }
-        try await Task.sleep(for: .milliseconds(200))
-        let normalHeight = controller.preferredContentSize.height
-        controller.traitOverrides.preferredContentSizeCategory = .accessibilityExtraLarge
-        try await Task.sleep(for: .milliseconds(200))
-        XCTAssertGreaterThan(controller.preferredContentSize.height, normalHeight)
-        XCTAssertEqual(controller.preferredContentSize.width, 340, accuracy: 1)
-        let text = try host.renderedText(test: self, name: "expanded-notification-larger-text-flexibility-99")
-        XCTAssertTrue(text.contains("congratulations"), "The headline must not split inside its word: \(text)")
-        XCTAssertTrue(text.contains("flexibility") && text.contains("99"), text)
-        XCTAssertFalse(text.contains("chest") || text.contains("triceps") || text.contains("xp"), text)
-        XCTAssertEqual(controller.preview?.body, content.body)
-    }
-
     func testFitnessNoticeRendersTheWeaponArtInTheExpandedView() async throws {
         let content = notificationPreviewContent(iconToken: "fitness", finalLevel: 14)
         let controller = LevelUpNotificationContentController()

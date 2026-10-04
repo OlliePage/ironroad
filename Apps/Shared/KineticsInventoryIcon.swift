@@ -19,9 +19,6 @@ struct KineticsInventoryIcon: View {
                     .frame(width: frames.art.width, height: frames.art.height)
                     .offset(x: frames.art.x, y: frames.art.y)
                 Text(text).font(IronroadStyle.gameFont(size: CGFloat(countFontSize)))
-                    // The box is measured at the default text size; the slot
-                    // does not grow with Dynamic Type, so neither does this.
-                    .dynamicTypeSize(...DynamicTypeSize.large)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .lineLimit(1).fixedSize()
@@ -29,7 +26,5 @@ struct KineticsInventoryIcon: View {
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(balance) Kinetics")
     }
 }

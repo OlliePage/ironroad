@@ -25,7 +25,6 @@ struct EquipmentArtProof: View {
                 Text("Artwork preview")
                     .font(IronroadStyle.gameFont(size: 24))
                     .foregroundStyle(IronroadStyle.figure)
-                    .accessibilityAddTraits(.isHeader)
                 if assets.isEmpty {
                     Text("Unknown artwork").accessibilityIdentifier("equipment.art-proof.unknown")
                 }
@@ -50,7 +49,6 @@ struct EquipmentArtProof: View {
                 .font(.headline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
             #if os(watchOS)
             sample(asset, size: 76)
             HStack(alignment: .bottom, spacing: 20) {
@@ -70,7 +68,6 @@ struct EquipmentArtProof: View {
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 8).fill(IronroadStyle.inset))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(IronroadStyle.phoneBronze, lineWidth: 1))
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("equipment.art-proof.\(asset.id)")
     }
 
