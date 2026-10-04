@@ -93,17 +93,21 @@ struct PhoneWikiScreen: View {
             }
             paragraph("Average the levels within each group. Multiply the primary average by 70% and the ancillary average by 30%, add them, then round once to the nearest whole number. Each primary skill has about 2.67 times the influence of an ancillary skill. If every skill is level 40, Power is 40.")
             paragraph("Power ranges from 1 to 99. It describes your skill progression; it does not change the XP you earn or your combat stats.")
-            let guide = FitnessLevelGuide(levelsBySkill: levels)
+            let guide = FitnessLevelGuide(
+                levelsBySkill: levels,
+                totalXPBySkill: Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) }))
             if let next = guide.nextLevel {
                 heading("Reach Power level \(next)")
                 paragraph(guide.routes.isEmpty
                     ? "No single skill can reach the next Power level alone. Keep building several skills together."
-                    : "These are all the single-skill routes to your next level. Home and the compact guide suggest the three needing the fewest levels. Smaller gains across several skills also combine; a skill already at 99 still contributes, but cannot gain more levels.")
+                    : "These are all the single-skill routes to your next level. Home and the compact guide suggest the three needing the least experience. Smaller gains across several skills also combine; a skill already at 99 still contributes, but cannot gain more levels.")
                 ForEach(guide.routes) { route in
                     HStack {
                         SkillIcon(skill: route.skill).frame(width: 25, height: 25)
                         Text(route.skill.displayName)
                         Spacer()
+                        Text("\(XPFormat.whole(route.xpNeeded)) XP")
+                            .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.muted)
                         Text("\(route.currentLevel) → \(route.targetLevel)").foregroundStyle(IronroadStyle.figure)
                     }.font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream)
                 }

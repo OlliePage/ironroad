@@ -57,6 +57,8 @@ struct PhoneFitnessGuide: View {
                         SkillIcon(skill: route.skill).frame(width: 25, height: 25).accessibilityHidden(true)
                         Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
                         Spacer(minLength: 3)
+                        Text("\(XPFormat.whole(route.xpNeeded)) XP")
+                            .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.muted)
                         Text("+\(route.gain)").foregroundStyle(IronroadStyle.figure)
                         Text(route.gain == 1 ? "level" : "levels")
                             .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.muted)

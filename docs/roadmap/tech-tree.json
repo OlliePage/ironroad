@@ -3803,7 +3803,8 @@
         "sh-first-run-truth",
         "ch-pixel-traveller-proof",
         "sh-headline-everywhere",
-        "sh-power-routes-by-xp"
+        "sh-power-routes-by-xp",
+        "sh-remove-accessibility"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9031,10 +9032,24 @@
       "id": "sh-power-routes-by-xp",
       "area": "shell",
       "title": "Power level suggestions ranked by least training",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Ollie, 4 Oct 2026: Home's suggested routes to the next Power level rank by the experience each needs, not by fewest levels, and show that experience. In the sample history Endurance needs 388 XP while today's top pick, Chest, needs about 266,000.",
-      "session": "claude/sh-power-routes-by-xp — Rank Power level suggestions by least training",
+      "depends": [],
+      "evidence": [
+        "Tests/IronroadCoreTests/FitnessLevelGuideTests.swift",
+        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-remove-accessibility",
+      "area": "shell",
+      "title": "Accessibility moved out to the VoiceOver app",
+      "status": "active",
+      "size": "L",
+      "summary": "Ollie, 4 Oct 2026: a separate VoiceOver-native app serves players who need accessibility. Remove VoiceOver labels, values, hints, grouping, actions, traits and focus, Dynamic Type layout branches and Reduce Motion/Transparency variants from Ironroad; keep accessibilityIdentifier; cap text size at the root; show VoiceOver users a one-time pointer; extract the material to migrate_accessibility/ for the other app; a scan test keeps it out.",
+      "session": "claude/sh-remove-accessibility — Remove accessibility from Ironroad into migrate_accessibility/",
       "depends": [],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9147,14 +9162,17 @@
       "id": "pr-xp-forecast-nudges",
       "area": "progression",
       "title": "XP forecast notifications and Watch",
-      "status": "designed",
+      "status": "branch",
       "size": "S",
       "summary": "Board 8 of the design canvas: planner nudges and their Watch presentation, each landing on the screen it names. Follows the screens.",
       "depends": [
         "pr-xp-forecast-screens"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "Tests/IronroadPersistenceTests/XPForecastNudgeServiceTests.swift"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/xp-forecast-nudges"
     }
   ],
   "branches": [

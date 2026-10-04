@@ -123,8 +123,9 @@ struct PhoneHomeScreen: View {
     }
 
     private var fitnessGuide: FitnessLevelGuide {
-        FitnessLevelGuide(levelsBySkill: Dictionary(uniqueKeysWithValues:
-            viewModel.snapshots.map { ($0.skill, $0.level) }))
+        FitnessLevelGuide(
+            levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }),
+            totalXPBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.totalXP) }))
     }
 
     private var homeFitnessRoutes: some View {
@@ -142,8 +143,13 @@ struct PhoneHomeScreen: View {
                         HStack(spacing: 5) {
                             SkillIcon(skill: route.skill).frame(width: 19, height: 19).accessibilityHidden(true)
                             Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
+                                .lineLimit(1).layoutPriority(2)
                             Spacer(minLength: 2)
+                            Text("\(XPFormat.whole(route.xpNeeded)) XP")
+                                .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.muted)
+                                .lineLimit(1).layoutPriority(1)
                             Text("+\(route.gain)").foregroundStyle(IronroadStyle.figure)
+                                .lineLimit(1).layoutPriority(3)
                         }
                         .font(IronroadStyle.gameFont(size: 15))
                         .accessibilityElement(children: .ignore)
