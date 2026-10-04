@@ -224,7 +224,7 @@ struct LiftingXPPreSessionBestTests {
         // 81 days since the last observation: 60 days past the 21-day hold,
         // two months of 4% decay.
         let stale = LiftingXP.RollingBest(peak: 120, referenceValue: 120, lastObservation: daysBefore(81))
-        let yardstick = 120 * pow(0.96, 2)
+        let yardstick = 120 * pow(0.96, 2.0)
         let xp = try chestXP([working(80, 8)], history: stale)
         #expect(abs(xp - 8 * 250 * pow(80 / yardstick, 2.5) * (2.0 / 3)) < 1e-9)
     }
