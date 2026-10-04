@@ -8641,7 +8641,7 @@
       "status": "active",
       "size": "L",
       "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; builds on it-progression-contracts.",
-      "session": "claude/it-wear-armour — Backlog PR: brief written so this is built in due course (Boots, shields and other owned kit can be worn)",
+      "session": "claude/it-wear-armour — Brief written 5 Oct 2026 (docs/superpowers/specs/2026-10-05-it-wear-armour.md); ready to build on this branch",
       "depends": [
         "it-catalogue-drops-and-art"
       ],
