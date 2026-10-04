@@ -7551,7 +7551,7 @@
       "status": "active",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
-      "session": "claude/qa-audit-closeout — Backlog PR: brief written so this is built in due course (Close the 3 October audit: re-capture every screen and prove every finding fixed)",
+      "session": "claude/qa-audit-closeout — Brief written 5 Oct 2026 (docs/superpowers/specs/2026-10-05-qa-audit-closeout.md); ready to build on this branch",
       "depends": [
         "sh-shell-floating-bar",
         "sh-detail-screens",
