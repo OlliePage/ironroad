@@ -9083,7 +9083,7 @@
       "id": "pr-presession-best",
       "area": "progression",
       "title": "Score sets against the pre-session best",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Each working set is scored against the best estimated one-rep max from before the session, so more reps or weight never lowers XP; a new best becomes the yardstick from the next session. Exercises with no history keep using the session best. Decide whether stored sessions are re-scored on replay.",
       "depends": [
@@ -9091,10 +9091,11 @@
       ],
       "evidence": [
         "Tests/IronroadCoreTests/LiftingXPPreSessionBestTests.swift",
-        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
+        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md",
+        "https://github.com/OlliePage/ironroad/pull/291",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/pr-presession-best"
+      "updated": "2026-10-04"
     },
     {
       "id": "pr-xp-forecast-api",
