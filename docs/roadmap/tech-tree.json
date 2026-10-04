@@ -8533,7 +8533,7 @@
       "status": "active",
       "size": "L",
       "summary": "Replace the form-like lamp sheet with a skill-first ritual: lamp scene over the skill grid with level-up hints, hold to rub, confirmed light reveal and result card; the Watch rubs lamps by relaying to the iPhone, which keeps the write key.",
-      "session": "claude/lamp-ritual-design — owner ruling 4 Oct: instant reveal built; header and buttons inside frame; Use another lamp wording",
+      "session": "claude/lamp-ritual-design — merged with master; all gates green; shipping to TestFlight",
       "depends": [],
       "evidence": [],
       "updated": "2026-10-04"
