@@ -31,6 +31,11 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                                         arguments: [user.rawValue]) {
                 titles[row["workout_id"]] = row["title"]
             }
+            var forged: [String: Int64] = [:]
+            for row in try Row.fetchAll(db, sql: "SELECT workout_id, forged FROM kinetics_forge WHERE user_id = ?",
+                                        arguments: [user.rawValue]) {
+                forged[row["workout_id"]] = row["forged"]
+            }
             return XPForecastInputs(
                 stream: stream,
                 rawDecayPauses: try rawPauseIntervals(in: db, for: user),
@@ -38,7 +43,8 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                                                remainderUnits: units % Kinetics.unitsPerCoin),
                 bodyMassKilograms: try resolver(db, date, user),
                 equippedItemIDs: Array(try readEquipmentState(from: db, includePending: true, for: user).equippedItemIDs),
-                titlesByEntryID: titles)
+                titlesByEntryID: titles,
+                kineticsForgedByEntryID: forged)
         }
     }
 

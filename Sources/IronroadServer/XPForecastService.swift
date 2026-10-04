@@ -15,9 +15,13 @@ public struct XPForecastInputs: Sendable {
     public let equippedItemIDs: [EquipmentItemID]
     /// Titles of real workouts and activities by id, for days already done.
     public let titlesByEntryID: [String: String]
+    /// Kinetics each real award forged, by id, read from its receipt.
+    public let kineticsForgedByEntryID: [String: Int64]
 
     public init(stream: [ProjectionEntry], rawDecayPauses: [SkillDecay.PauseInterval], kineticsWallet: KineticsWallet,
-                bodyMassKilograms: Double?, equippedItemIDs: [EquipmentItemID], titlesByEntryID: [String: String]) {
+                bodyMassKilograms: Double?, equippedItemIDs: [EquipmentItemID], titlesByEntryID: [String: String],
+                kineticsForgedByEntryID: [String: Int64] = [:]) {
+        self.kineticsForgedByEntryID = kineticsForgedByEntryID
         self.stream = stream
         self.rawDecayPauses = rawDecayPauses
         self.kineticsWallet = kineticsWallet
@@ -389,7 +393,8 @@ public struct XPForecastService: Sendable {
                 titles: credits.compactMap { context.titles[$0.entryID] },
                 xp: xp.values.reduce(0, +), skills: XPForecastSkillAmountPayload.rows(xp),
                 levelUps: XPForecastLevelUpPayload.rows(before: dayStart.levelsBySkill, after: dayEnd.levelsBySkill),
-                powerBefore: dayStart.power, powerAfter: dayEnd.power, topSkill: top?.rawValue))
+                powerBefore: dayStart.power, powerAfter: dayEnd.power, topSkill: top?.rawValue,
+                kineticsForged: credits.reduce(0) { $0 + (context.kineticsForged[$1.entryID] ?? 0) }))
         }
 
         let nextPower = ahead.nextPowerLevel.map {
@@ -422,6 +427,7 @@ public struct XPForecastService: Sendable {
         let standings: [Date: XPForecast.Standing]
         let credits: [XPForecast.Credit]
         let titles: [String: String]
+        let kineticsForged: [String: Int64]
         let bodyMass: Double
         let energyMultiplier: Double
         let energyAssumption: XPForecast.Assumption
@@ -465,6 +471,7 @@ public struct XPForecastService: Sendable {
         }
         return PlanningContext(
             state: folded.state, standings: folded.standings, credits: folded.credits, titles: inputs.titlesByEntryID,
+            kineticsForged: inputs.kineticsForgedByEntryID,
             bodyMass: inputs.bodyMassKilograms ?? configuredBodyMassKilograms,
             energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
             boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts },

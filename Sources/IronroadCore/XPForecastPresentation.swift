@@ -1,0 +1,282 @@
+import Foundation
+
+// What the XP Forecast screens show, worked out from the API payloads with
+// no SwiftUI, so the phone's views stay thin and these rules are tested on
+// any platform. Copy is UK English and never names the provider.
+
+public enum XPForecastText {
+    /// "9,738".
+    public static func whole(_ xp: Double) -> String { XPFormat.whole(xp) }
+
+    /// "≈ 9,738": every estimate carries the sign; earned XP never does.
+    public static func estimate(_ xp: Double) -> String { "≈ " + XPFormat.whole(xp) }
+
+    /// "+9,214" for XP already earned.
+    public static func earned(_ xp: Double) -> String { "+" + XPFormat.whole(xp) }
+
+    /// "7 › 11": so far, then by the end of the period.
+    public static func soFarBy(_ soFar: Int, _ byEnd: Int) -> String { "\(soFar) › \(byEnd)" }
+
+    /// "43 in 2 workouts", counted in repeats of the same workout.
+    public static func nextLevel(_ next: XPForecastNextLevelPayload) -> String? {
+        guard let repeats = next.repeats else { return nil }
+        return "\(next.level) in \(repeats) workout\(repeats == 1 ? "" : "s")"
+    }
+
+    /// "+4 levels", "+1 level".
+    public static func levels(_ count: Int) -> String { "+\(count) level\(count == 1 ? "" : "s")" }
+
+    /// When something lands, relative to today: "today", "tomorrow", "on
+    /// Thursday" this week, "next Monday" next week, else "on 3 Nov".
+    public static func when(_ date: Date, today: Date, calendar: XPForecastCalendar) -> String {
+        let day = calendar.day(containing: date)
+        let todayDay = calendar.day(containing: today)
+        if day == todayDay { return "today" }
+        if calendar.end(of: todayDay) == day.start { return "tomorrow" }
+        let name = calendar.dayTitle(day).split(separator: " ").first.map(String.init) ?? ""
+        switch calendar.weekOffset(of: date, from: today) {
+        case 0: return "on \(name)"
+        case 1: return "next \(name)"
+        default:
+            let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+            return "on \(day.day) \(months[day.month - 1])"
+        }
+    }
+
+    /// A short day name: "Today", "Tomorrow", a weekday within the next
+    /// six days, else "Mon 19 Oct".
+    public static func dayName(_ date: Date, today: Date, calendar: XPForecastCalendar) -> String {
+        let day = calendar.day(containing: date)
+        let todayDay = calendar.day(containing: today)
+        if day == todayDay { return "Today" }
+        if calendar.end(of: todayDay) == day.start { return "Tomorrow" }
+        let full = calendar.dayTitle(day).split(separator: " ").first.map(String.init) ?? ""
+        if day.start.timeIntervalSince(todayDay.start) < 6.5 * 86_400 { return full }
+        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        return "\(full.prefix(3)) \(day.day) \(months[day.month - 1])"
+    }
+
+    /// "≈ Power 40 · Dec", the next round milestone if the plan holds.
+    public static func milestone(_ milestone: XPForecastPowerDatePayload, calendar: XPForecastCalendar) -> String {
+        guard let date = milestone.reachedAt else { return "Power \(milestone.power)" }
+        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        return "≈ Power \(milestone.power) · \(months[calendar.day(containing: date).month - 1])"
+    }
+
+    /// "Rest 2:30".
+    public static func rest(_ seconds: Double) -> String {
+        let whole = Int(seconds.rounded())
+        return String(format: "Rest %d:%02d", whole / 60, whole % 60)
+    }
+
+    /// One set as the routine screens show it: "W 60×8", "100×6",
+    /// "90×8–10" for a range, "×12" with no weight, "60 s" for a hold.
+    public static func set(_ set: XPForecastRoutineSetPayload) -> String {
+        let prefix = set.kind == "warmup" ? "W " : (set.kind == "failure" ? "F " : (set.kind == "dropset" ? "D " : ""))
+        let reps: String
+        if let start = set.repRangeStart, let end = set.repRangeEnd, end > start {
+            reps = "\(number(start))–\(number(end))"
+        } else if let count = set.repetitions {
+            reps = number(count)
+        } else if let seconds = set.durationSeconds {
+            return prefix + "\(number(seconds)) s"
+        } else if let metres = set.distanceMetres {
+            return prefix + (metres >= 1000 ? "\(number(metres / 1000)) km" : "\(number(metres)) m")
+        } else {
+            reps = "?"
+        }
+        guard let weight = set.weightKilograms, weight > 0 else { return prefix + "×" + reps }
+        return prefix + number(weight) + "×" + reps
+    }
+
+    /// "4 × 8 · 80 kg" when every working set matches, otherwise the count.
+    public static func summary(_ sets: [XPForecastPlannedSetPayload]) -> String {
+        let working = sets.filter { $0.kind != "warmup" }
+        guard let first = working.first else { return "\(sets.count) sets" }
+        let same = working.allSatisfy { $0.weightKilograms == first.weightKilograms && $0.repetitions == first.repetitions }
+        guard same else { return "\(working.count) sets" }
+        let weight = first.weightKilograms > 0 ? " · \(number(first.weightKilograms)) kg" : ""
+        return "\(working.count) × \(number(first.repetitions))\(weight)"
+    }
+
+    /// A weight or count without a trailing ".0": "82.5", "100".
+    public static func number(_ value: Double) -> String {
+        value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)
+    }
+
+    public static func problem(_ problem: XPForecastLibraryProblem) -> String {
+        switch problem {
+        case .unauthorised: "Your routines could not be read. Check the connection in Settings."
+        case .throttled: "Too many requests just now. Try again in a minute."
+        case .unavailable: "Your routines could not be reached. Showing the last saved copy."
+        }
+    }
+}
+
+/// One week of the strip: seven tiles and the totals under them.
+public struct XPForecastWeekModel: Sendable, Equatable {
+    public struct Tile: Sendable, Equatable, Identifiable {
+        public let day: XPForecastCalendar.Day
+        public let weekday: String
+        public let state: XPForecastCalendar.DayState
+        public let isToday: Bool
+        public let canPlan: Bool
+        public let sessions: [XPForecastSessionPayload]
+        public let actual: XPForecastActualDayPayload?
+
+        public var id: Date { day.start }
+
+        /// The one icon: the skill that gains the most XP that day.
+        public var topSkill: Skill? {
+            if let actual { return actual.topSkill.flatMap(Skill.init(rawValue:)) }
+            var totals: [Skill: Double] = [:]
+            for session in sessions {
+                for row in session.skills { if let skill = Skill(rawValue: row.skill) { totals[skill, default: 0] += row.xp } }
+            }
+            return Skill.allCases.filter { (totals[$0] ?? 0) > 0 }.max { (totals[$0] ?? 0) < (totals[$1] ?? 0) }
+        }
+
+        public var levels: Int {
+            actual?.levelsGained ?? sessions.reduce(0) { $0 + $1.levelsGained }
+        }
+
+        public var raisesPower: Bool {
+            if let actual { return actual.powerAfter > actual.powerBefore }
+            return sessions.contains { $0.raisesPower }
+        }
+
+        public var xp: Double { actual?.xp ?? sessions.reduce(0) { $0 + $1.xp } }
+        public var kinetics: Int64 { actual?.kineticsForged ?? sessions.reduce(0) { $0 + $1.kineticsForged } }
+    }
+
+    public let tiles: [Tile]
+    public let label: String
+    public let weekOffset: Int
+    public let totalLevel: String
+    public let levels: String
+    public let kinetics: String
+    /// "+11 levels" against no training over the same period.
+    public let againstRest: String
+    public let hasPlan: Bool
+
+    public init(payload: XPForecastPayload, weekOffset: Int, today: Date, calendar: XPForecastCalendar) {
+        let days = calendar.week(containing: today, offset: weekOffset)
+        let sessionsByDay = Dictionary(grouping: payload.sessions, by: \.day)
+        let actualByDay = Dictionary(uniqueKeysWithValues: payload.actualDays.map { ($0.day, $0) })
+        tiles = days.map { day in
+            let key = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
+            let actual = actualByDay[key]
+            let sessions = sessionsByDay[key] ?? []
+            return Tile(day: day, weekday: calendar.shortWeekday(day).uppercased(),
+                        state: calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: sessions.count),
+                        isToday: calendar.isToday(day, today: today), canPlan: calendar.canPlan(day, today: today),
+                        sessions: sessions, actual: actual)
+        }
+        label = calendar.weekLabel(days, today: today)
+        self.weekOffset = weekOffset
+        totalLevel = "\(payload.periodStart.totalLevel) › \(payload.plan.end.totalLevel)"
+        let soFar = payload.levelsSoFar
+        let byEnd = payload.levelsByEnd
+        levels = soFar > 0 && weekOffset == 0 ? XPForecastText.soFarBy(soFar, byEnd) : "+\(byEnd)"
+        let kineticsSoFar = payload.kineticsSoFar
+        let kineticsByEnd = kineticsSoFar + payload.plan.kineticsForged
+        kinetics = kineticsSoFar > 0 && weekOffset == 0 ? "\(kineticsSoFar) › \(kineticsByEnd)" : "+\(kineticsByEnd)"
+        againstRest = XPForecastText.levels(max(0, payload.plan.end.totalLevel - payload.rest.end.totalLevel))
+        hasPlan = !payload.sessions.isEmpty
+    }
+}
+
+/// Home's Your progress, once a plan exists, and the folded summary row.
+public struct XPForecastHomeModel: Sendable, Equatable {
+    /// "36 on Thursday" and the bar's progress through the current Power.
+    public let nextPower: String?
+    /// "Next · Monday", "Push A", "+4 levels".
+    public let nextSessionWhen: String?
+    public let nextSessionTitle: String?
+    public let nextSessionLevels: String?
+    public let nextSessionPlanID: String?
+    /// The folded row: "+11 levels", "+7" Kinetics, "495 › 506".
+    public let summaryLevels: String
+    public let summaryKinetics: String
+    public let summaryTotal: String
+    public let hasPlan: Bool
+
+    public init(payload: XPForecastPayload, today: Date, calendar: XPForecastCalendar) {
+        if let power = payload.nextPower, let date = power.reachedAt {
+            nextPower = "\(power.power) \(XPForecastText.when(date, today: today, calendar: calendar))"
+        } else {
+            nextPower = nil
+        }
+        if let id = payload.nextLevellingPlanID, let session = payload.sessions.first(where: { $0.planID == id }) {
+            nextSessionWhen = "Next · " + XPForecastText.dayName(session.plannedAt, today: today, calendar: calendar)
+            nextSessionTitle = session.title
+            nextSessionLevels = XPForecastText.levels(session.levelsGained)
+            nextSessionPlanID = session.planID
+        } else {
+            nextSessionWhen = nil
+            nextSessionTitle = nil
+            nextSessionLevels = nil
+            nextSessionPlanID = nil
+        }
+        summaryLevels = XPForecastText.levels(payload.levelsByEnd)
+        summaryKinetics = "+\(payload.kineticsSoFar + payload.plan.kineticsForged)"
+        summaryTotal = "\(payload.periodStart.totalLevel) › \(payload.plan.end.totalLevel)"
+        hasPlan = !payload.sessions.isEmpty || payload.nextPower != nil
+    }
+}
+
+/// The Month view: a Monday-first grid with neighbouring days greyed, and
+/// the end-of-month card.
+public struct XPForecastMonthModel: Sendable, Equatable {
+    public struct Cell: Sendable, Equatable, Identifiable {
+        public let day: XPForecastCalendar.Day
+        public let inMonth: Bool
+        public let state: XPForecastCalendar.DayState
+        public let isToday: Bool
+        public let sessions: [XPForecastSessionPayload]
+        public let actual: XPForecastActualDayPayload?
+
+        public var id: Date { day.start }
+        public var levels: Int { actual?.levelsGained ?? sessions.reduce(0) { $0 + $1.levelsGained } }
+        public var raisesPower: Bool { actual.map { $0.powerAfter > $0.powerBefore } ?? sessions.contains { $0.raisesPower } }
+        /// A future day with nothing on it: dashed, "Free".
+        public var isFree: Bool { inMonth && state == .free }
+    }
+
+    public let cells: [Cell]
+    public let label: String
+    public let monthOffset: Int
+    public let endPower: Int
+    public let endTotalLevel: Int
+    /// More than about three months ahead the end figures are too far out
+    /// to show; only the milestone date is given.
+    public let showsEndFigures: Bool
+    public let milestone: String?
+
+    public init(payload: XPForecastPayload, monthOffset: Int, today: Date, calendar: XPForecastCalendar) {
+        let days = calendar.month(containing: today, offset: monthOffset)
+        let first = days.first!
+        let leading = calendar.week(containing: first.start)
+        let last = days.last!
+        let trailing = calendar.week(containing: last.start)
+        var grid: [XPForecastCalendar.Day] = leading.filter { $0.start < first.start } + days
+        grid += trailing.filter { $0.start > last.start }
+        let sessionsByDay = Dictionary(grouping: payload.sessions, by: \.day)
+        let actualByDay = Dictionary(uniqueKeysWithValues: payload.actualDays.map { ($0.day, $0) })
+        cells = grid.map { day in
+            let key = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
+            let inMonth = day.month == first.month
+            let actual = inMonth ? actualByDay[key] : nil
+            let sessions = inMonth ? (sessionsByDay[key] ?? []) : []
+            return Cell(day: day, inMonth: inMonth,
+                        state: calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: sessions.count),
+                        isToday: calendar.isToday(day, today: today), sessions: sessions, actual: actual)
+        }
+        label = calendar.monthLabel(days, today: today)
+        self.monthOffset = monthOffset
+        endPower = payload.plan.end.power
+        endTotalLevel = payload.plan.end.totalLevel
+        showsEndFigures = monthOffset <= 3
+        milestone = payload.milestone.map { XPForecastText.milestone($0, calendar: calendar) }
+    }
+}

@@ -493,9 +493,12 @@ public struct XPForecastActualDayPayload: Codable, Sendable, Equatable {
     public let powerBefore: Int
     public let powerAfter: Int
     public let topSkill: String?
+    public let kineticsForged: Int64
 
     public init(day: String, titles: [String], xp: Double, skills: [XPForecastSkillAmountPayload],
-                levelUps: [XPForecastLevelUpPayload], powerBefore: Int, powerAfter: Int, topSkill: String?) {
+                levelUps: [XPForecastLevelUpPayload], powerBefore: Int, powerAfter: Int, topSkill: String?,
+                kineticsForged: Int64 = 0) {
+        self.kineticsForged = kineticsForged
         self.day = day
         self.titles = titles
         self.xp = xp
@@ -569,6 +572,9 @@ public struct XPForecastPayload: Codable, Sendable, Equatable {
         self.kineticsBalance = kineticsBalance
         self.kineticsRemainderXP = kineticsRemainderXP
     }
+
+    /// Kinetics forged so far this period, from actual days only.
+    public var kineticsSoFar: Int64 { actualDays.reduce(0) { $0 + $1.kineticsForged } }
 
     /// Levels gained so far this period, from actual days only.
     public var levelsSoFar: Int { max(0, now.totalLevel - periodStart.totalLevel) }
