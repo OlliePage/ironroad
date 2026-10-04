@@ -326,6 +326,13 @@ struct Entrypoint {
                 fetchWorkouts: { page, size in try await hevy.workouts(page: page, pageSize: size) },
                 diariesEnabled: configuration.diariesEnabled,
                 diaryPushEnabled: configuration.diaryPushEnabled,
+                xpForecast: XPForecastService(
+                    store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver),
+                    templates: storeSet.stores.exerciseTemplates,
+                    fetchLibrary: { try await hevy.routineLibrary(fetchedAt: $0) },
+                    connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
+                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user)),
+                xpForecastEnabled: configuration.xpForecastEnabled,
                 logger: logger
             )
         } catch {

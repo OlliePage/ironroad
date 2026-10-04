@@ -1,5 +1,25 @@
 # Ironroad — handover
 
+**XP FORECAST, SERVER API, 2026-10-04 (`pr-xp-forecast-api`, branch
+`claude/xp-forecast-api`, stacked on `claude/xp-forecast-engine`).** Off by
+default: every `/forecast` route answers 503 until `IRONROAD_XP_FORECAST=true`.
+`XPForecastService` (`Sources/IronroadServer/XPForecastService.swift`) serves
+`GET /forecast` (a period's plan beside no training, its sessions with set
+rows and an on-phone scoring context, done days as actuals, the next Power
+level and the next round Power milestone), `GET /forecast/routines` (the
+cached library with per-routine estimates for a day), `POST
+/forecast/routines/refresh` (write key; a failed read keeps the last complete
+library and names the problem), `GET /forecast/routines/{id}`, `GET
+/forecast/plans/{id}/routine`, and plan create, update (reschedule,
+overrides, deliberate source refresh) and delete. `SQLiteXPForecastStore`
+writes only `xp_forecast_plan` and `xp_forecast_library` (migration
+`v66-xp-forecast`); `XPForecastServiceTests` proves every other table is
+unchanged after browsing, refreshing, forecasting and planning, and that a
+planned session credits what ingest credits for the same workout. The cached
+library is tied to the Hevy key by a non-reversible tag, so a new
+connection never sees the old library. The phone sends today's Energy tier
+as a labelled assumption; nothing is written for it.
+
 **XP FORECAST, ENGINE AND ROUTINE READS, 2026-10-04 (`pr-xp-forecast`,
 branch `claude/xp-forecast-engine`, stacked on PR #290).** The planner's
 maths and its Hevy input exist; nothing a player sees has changed yet.

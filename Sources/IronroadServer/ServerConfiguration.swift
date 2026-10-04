@@ -209,6 +209,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// the counting-only importer runs by default rather than needing to be
     /// opted into like the other flags on this type.
     public let liftHistoryImportEnabled: Bool
+    /// `IRONROAD_XP_FORECAST` (`pr-xp-forecast-api`). Off by default: the
+    /// forecast routes answer 503 until the phone's screens ship.
+    public let xpForecastEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
@@ -283,6 +286,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         diaryPushEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         liftHistoryImportEnabled: Bool = true,
+        xpForecastEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
         apnsTeamID: String?,
@@ -321,6 +325,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.diaryPushEnabled = diaryPushEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
+        self.xpForecastEnabled = xpForecastEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.activityScoringEnabled = activityScoringEnabled
         self.apnsTeamID = apnsTeamID
@@ -543,6 +548,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": liftHistoryImportEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "IRONROAD_LIFT_HISTORY_IMPORT", reason: "Use true, false, 1 or 0.")
+        }
+        let xpForecastEnabled: Bool
+        switch environment["IRONROAD_XP_FORECAST"]?.lowercased() ?? "false" {
+        case "true", "1": xpForecastEnabled = true
+        case "false", "0": xpForecastEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "IRONROAD_XP_FORECAST", reason: "Use true, false, 1 or 0.")
         }
         let pushEnabled: Bool
         switch environment["PUSH_ENABLED"]?.lowercased() ?? "false" {
@@ -804,6 +816,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             diaryPushEnabled: diaryPushEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
             liftHistoryImportEnabled: liftHistoryImportEnabled,
+            xpForecastEnabled: xpForecastEnabled,
             roadwardenEnabled: roadwardenEnabled,
             activityScoringEnabled: activityScoringEnabled,
             apnsTeamID: apnsTeamID,

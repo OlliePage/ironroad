@@ -151,6 +151,10 @@ public enum WebhookRouter {
         reconciliationConfigured: Bool = true,
         workoutImport: (any WorkoutImportStore)? = nil,
         workoutImportConfigured: Bool = false,
+        // The XP Forecast (`pr-xp-forecast-api`). Nil, or `xpForecastEnabled`
+        // false, serves every `/forecast` route as 503.
+        xpForecast: XPForecastService? = nil,
+        xpForecastEnabled: Bool = false,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -207,6 +211,9 @@ public enum WebhookRouter {
             notificationWriteAPIKey: notificationWriteAPIKey,
             contentPublishAPIKey: contentPublishAPIKey
         )
+        registerXPForecastRoutes(
+            on: router, service: xpForecast, enabled: xpForecastEnabled, authenticator: appAuthenticator,
+            writeConfigured: appWriteAPIKey != nil, currentUser: currentUser, logger: logger)
         router.get("/sync") { request, _ -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return Response(status: .unauthorized)
@@ -2915,7 +2922,7 @@ private struct APIErrorEnvelope: Encodable {
     let error: Detail
 }
 
-private enum StrictJSONError: Error {
+enum StrictJSONError: Error {
     case invalid
     case tooLarge
 }
@@ -3195,7 +3202,7 @@ private func decodeFightJSON<Value: Decodable>(
     return try APIJSONCoding.decode(type, from: data)
 }
 
-private func decodeExactJSON<Value: Decodable>(
+func decodeExactJSON<Value: Decodable>(
     _ type: Value.Type,
     from data: Data,
     keys: Set<String>
@@ -3278,7 +3285,7 @@ private func isCanonicalInstallationID(_ value: String) -> Bool {
     return uuid.uuidString.lowercased() == value
 }
 
-private func apiJSONResponse<Value: Encodable>(
+func apiJSONResponse<Value: Encodable>(
     _ status: HTTPResponse.Status,
     _ value: Value,
     kinetics: Bool = true
@@ -3292,7 +3299,7 @@ private func apiJSONResponse<Value: Encodable>(
     )
 }
 
-private func apiError(
+func apiError(
     _ status: HTTPResponse.Status,
     code: String,
     message: String,

@@ -2,18 +2,24 @@ import Foundation
 import IronroadCore
 
 /// A change to one planned set, kept on the plan and never written back to
-/// the routine in Hevy. Nil fields keep the routine's own value.
+/// the routine in Hevy. Nil fields keep the routine's own value. A `setIndex`
+/// past the routine's last set adds a set (in index order), and needs its
+/// repetitions; `kind` is a Hevy set type ("normal", "warmup", "dropset",
+/// "failure").
 public struct RoutinePlanOverride: Codable, Sendable, Equatable, Hashable {
     public let exerciseIndex: Int
     public let setIndex: Int
     public let weightKilograms: Double?
     public let repetitions: Double?
+    public let kind: String?
 
-    public init(exerciseIndex: Int, setIndex: Int, weightKilograms: Double? = nil, repetitions: Double? = nil) {
+    public init(exerciseIndex: Int, setIndex: Int, weightKilograms: Double? = nil, repetitions: Double? = nil,
+                kind: String? = nil) {
         self.exerciseIndex = exerciseIndex
         self.setIndex = setIndex
         self.weightKilograms = weightKilograms
         self.repetitions = repetitions
+        self.kind = kind
     }
 }
 
@@ -61,21 +67,32 @@ public enum RoutinePlanAdapter {
         let routineExercises = routine.exercises ?? []
 
         let exercises = routineExercises.enumerated().map { exerciseIndex, exercise in
-            HevyExercise(
+            let planned = exercise.sets ?? []
+            var sets = planned.enumerated().map { setIndex, set in
+                let override = byPosition[Position(exerciseIndex, setIndex)]
+                let type = override?.kind.map(HevySetType.init(rawValue:)) ?? set.type
+                if override?.repetitions == nil, set.repetitionsFromRange { usedRange = true }
+                if type == .failure { hasFailureSet = true }
+                return HevySet(
+                    index: set.index, type: type,
+                    weightKg: override?.weightKilograms ?? set.weightKg,
+                    reps: override?.repetitions ?? set.plannedRepetitions,
+                    distanceMeters: set.distanceMeters, durationSeconds: set.durationSeconds,
+                    rpe: set.rpe, customMetric: set.customMetric
+                )
+            }
+            // Sets added for this plan only, after the routine's own.
+            for added in overrides.filter({ $0.exerciseIndex == exerciseIndex && $0.setIndex >= planned.count })
+                .sorted(by: { $0.setIndex < $1.setIndex }) {
+                let type = HevySetType(rawValue: added.kind ?? "normal")
+                if type == .failure { hasFailureSet = true }
+                sets.append(HevySet(index: Double(sets.count), type: type, weightKg: added.weightKilograms,
+                                    reps: added.repetitions))
+            }
+            return HevyExercise(
                 index: exercise.index, title: exercise.title, notes: exercise.notes,
                 exerciseTemplateID: exercise.exerciseTemplateID, supersetsID: exercise.supersetID,
-                sets: (exercise.sets ?? []).enumerated().map { setIndex, set in
-                    let override = byPosition[Position(exerciseIndex, setIndex)]
-                    if override?.repetitions == nil, set.repetitionsFromRange { usedRange = true }
-                    if set.type == .failure { hasFailureSet = true }
-                    return HevySet(
-                        index: set.index, type: set.type,
-                        weightKg: override?.weightKilograms ?? set.weightKg,
-                        reps: override?.repetitions ?? set.plannedRepetitions,
-                        distanceMeters: set.distanceMeters, durationSeconds: set.durationSeconds,
-                        rpe: set.rpe, customMetric: set.customMetric
-                    )
-                }
+                sets: sets
             )
         }
         let iso = ISO8601DateFormatter()
@@ -186,7 +203,10 @@ public enum RoutinePlanAdapter {
             coverage: .init(exerciseCount: routineExercises.count, estimatedExerciseCount: estimatedIndices.count,
                             notEstimated: notEstimated),
             assumptions: assumptions,
-            exerciseTitles: titles
+            exerciseTitles: titles,
+            sourceCoordinatesByExerciseID: adapted.setSourcesByExerciseID.mapValues { sources in
+                sources.map { WorkoutSetCoordinate(exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex) }
+            }
         )
     }
 

@@ -173,13 +173,18 @@ public enum XPForecast {
         public let assumptions: [Assumption]
         /// Exercise titles by adapted id, for the breakdown.
         public let exerciseTitles: [String: String]
+        /// Each adapted set's position in the source routine, in the same
+        /// order as the exercise's sets, so a row maps back to the set a
+        /// player would change.
+        public let sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]]
 
         public init(
             id: String, title: String, plannedAt: Date, scoringVersion: Int,
             exercises: [LiftingXP.Exercise], bodyMassKilograms: Double,
             modifiersByExerciseID: [String: [Skill: Double]] = [:],
             activities: [PlannedActivity] = [], energyMultiplier: Double,
-            coverage: Coverage, assumptions: [Assumption] = [], exerciseTitles: [String: String] = [:]
+            coverage: Coverage, assumptions: [Assumption] = [], exerciseTitles: [String: String] = [:],
+            sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:]
         ) {
             self.id = id
             self.title = title
@@ -193,6 +198,7 @@ public enum XPForecast {
             self.coverage = coverage
             self.assumptions = assumptions
             self.exerciseTitles = exerciseTitles
+            self.sourceCoordinatesByExerciseID = sourceCoordinatesByExerciseID
         }
 
         /// The same session on another day, for reschedules and repeats.
@@ -202,7 +208,7 @@ public enum XPForecast {
                 exercises: exercises, bodyMassKilograms: bodyMassKilograms,
                 modifiersByExerciseID: modifiersByExerciseID, activities: activities,
                 energyMultiplier: energyMultiplier, coverage: coverage, assumptions: assumptions,
-                exerciseTitles: exerciseTitles
+                exerciseTitles: exerciseTitles, sourceCoordinatesByExerciseID: sourceCoordinatesByExerciseID
             )
         }
     }
@@ -293,6 +299,10 @@ public enum XPForecast {
         public let coverage: Coverage
         public let assumptions: [Assumption]
         public let nextLevels: [Skill: NextLevel]
+        /// The projected totals and rolling bests just before the session,
+        /// so a client can re-score it with `WorkoutScoring.calculate`.
+        public let totalsBefore: [Skill: SkillTotals]
+        public let rollingBestsBefore: [String: LiftingXP.RollingBest]
 
         public var xp: Double { xpBySkill.values.reduce(0, +) }
         public var levelsGained: Int { max(0, after.totalLevel - before.totalLevel) }
@@ -377,6 +387,7 @@ public enum XPForecast {
 
         for session in ordered {
             let before = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
+            let bestsBefore = accumulator.rollingBests
             var lifting: WorkoutScoring.Result?
             var xp: [Skill: Double] = [:]
             var memory: [Skill: Double] = [:]
@@ -421,7 +432,8 @@ public enum XPForecast {
                 activities: session.activities,
                 kineticsForged: receipt?.forged ?? 0, kineticsWalletAfter: wallet,
                 coverage: session.coverage, assumptions: session.assumptions,
-                nextLevels: nextLevels(after: afterStanding, xp: xp)
+                nextLevels: nextLevels(after: afterStanding, xp: xp),
+                totalsBefore: before, rollingBestsBefore: bestsBefore
             ))
         }
 
@@ -496,6 +508,14 @@ public enum XPForecast {
     /// low. `pendingEnergyMultiplier` counts such sessions at an assumed
     /// tier instead and marks the state (`.pendingEnergyAtTodaysTier`); nil
     /// keeps the projection's own pending rule.
+    /// What one real entry credited, read from the fold (progression and
+    /// muscle memory after Energy), for days already done.
+    public struct Credit: Sendable, Equatable {
+        public let entryID: String
+        public let occurredAt: Date
+        public let xpBySkill: [Skill: Double]
+    }
+
     public static func fold(
         stream: [ProjectionEntry],
         versions: [Int: ScoringVersion],
@@ -505,6 +525,26 @@ public enum XPForecast {
         pendingEnergyMultiplier: Double? = nil,
         checkpoints: [Date] = []
     ) throws -> (state: State, standings: [Date: Standing]) {
+        let result = try foldRecordingCredits(
+            stream: stream, versions: versions, decayPauses: decayPauses, asOf: asOf,
+            kineticsWallet: kineticsWallet, pendingEnergyMultiplier: pendingEnergyMultiplier,
+            checkpoints: checkpoints, creditsFrom: nil)
+        return (result.state, result.standings)
+    }
+
+    /// `fold`, also returning what each workout or derived award at or
+    /// after `creditsFrom` credited.
+    public static func foldRecordingCredits(
+        stream: [ProjectionEntry],
+        versions: [Int: ScoringVersion],
+        decayPauses: [SkillDecay.PauseInterval] = [],
+        asOf: Date,
+        kineticsWallet: KineticsWallet,
+        pendingEnergyMultiplier: Double? = nil,
+        checkpoints: [Date] = [],
+        creditsFrom: Date?
+    ) throws -> (state: State, standings: [Date: Standing], credits: [Credit]) {
+        var credits: [Credit] = []
         var accumulator = Projection.Accumulator(versions: versions)
         accumulator.decayPauses = decayPauses
         var pending = checkpoints.sorted()
@@ -534,13 +574,29 @@ public enum XPForecast {
                 standings[next] = Standing(totals: try accumulator.totals(evaluateDecayThrough: next))
                 pending.removeFirst()
             }
+            let recording: Bool
+            switch entry {
+            case .grant: recording = false
+            default: recording = creditsFrom.map { entry.occurredAt >= $0 } ?? false
+            }
+            let before: (earned: [Skill: Double], memory: [Skill: Double]) = recording ? credited(accumulator.currentTotals) : ([:], [:])
             try accumulator.append(entry)
+            if recording {
+                let after = credited(accumulator.currentTotals)
+                var xp: [Skill: Double] = [:]
+                for skill in Skill.allCases {
+                    let earned: Double = (after.earned[skill] ?? 0) - (before.earned[skill] ?? 0)
+                    let memory: Double = (after.memory[skill] ?? 0) - (before.memory[skill] ?? 0)
+                    if earned + memory > 0 { xp[skill] = earned + memory }
+                }
+                if !xp.isEmpty { credits.append(Credit(entryID: entry.id, occurredAt: entry.occurredAt, xpBySkill: xp)) }
+            }
         }
         for next in pending {
             standings[next] = Standing(totals: try accumulator.totals(evaluateDecayThrough: min(next, asOf)))
         }
         return (State(accumulator: accumulator, asOf: asOf, kineticsWallet: kineticsWallet,
-                      assumedPendingEnergy: assumed), standings)
+                      assumedPendingEnergy: assumed), standings, credits)
     }
 
     // MARK: - Private

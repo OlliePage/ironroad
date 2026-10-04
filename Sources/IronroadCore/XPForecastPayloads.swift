@@ -1,0 +1,829 @@
+import Foundation
+
+// The XP Forecast API's wire shapes, shared by the server and the phone.
+// Encoded with `APIJSONCoding` (RFC 3339 dates). Skills travel by raw value
+// in rows, never as dictionary keys, like `SkillPayload`. Every figure is an
+// estimate except `XPForecastActualDayPayload`, which is what was earned.
+
+// MARK: - Common rows
+
+public struct XPForecastSkillAmountPayload: Codable, Sendable, Equatable {
+    public let skill: String
+    public let xp: Double
+
+    public init(skill: String, xp: Double) {
+        self.skill = skill
+        self.xp = xp
+    }
+
+    public static func rows(_ amounts: [Skill: Double]) -> [XPForecastSkillAmountPayload] {
+        Skill.allCases.compactMap { skill in
+            guard let xp = amounts[skill], xp != 0 else { return nil }
+            return .init(skill: skill.rawValue, xp: xp)
+        }
+    }
+}
+
+public struct XPForecastSkillStandingPayload: Codable, Sendable, Equatable {
+    public let skill: String
+    public let level: Int
+    public let xp: Double
+    /// Nil at level 99.
+    public let xpToNextLevel: Double?
+    /// Progress through the current level, 0 to 1.
+    public let progress: Double
+
+    public init(skill: String, level: Int, xp: Double, xpToNextLevel: Double?, progress: Double) {
+        self.skill = skill
+        self.level = level
+        self.xp = xp
+        self.xpToNextLevel = xpToNextLevel
+        self.progress = progress
+    }
+}
+
+public struct XPForecastStandingPayload: Codable, Sendable, Equatable {
+    public let power: Int
+    public let totalLevel: Int
+    public let skills: [XPForecastSkillStandingPayload]
+
+    public init(power: Int, totalLevel: Int, skills: [XPForecastSkillStandingPayload]) {
+        self.power = power
+        self.totalLevel = totalLevel
+        self.skills = skills
+    }
+
+    public init(_ standing: XPForecast.Standing) {
+        power = standing.power
+        totalLevel = standing.totalLevel
+        skills = Skill.allCases.map { skill in
+            let xp = standing.xpBySkill[skill] ?? 0
+            let level = standing.levelsBySkill[skill] ?? LevelCurve.minimumLevel
+            return XPForecastSkillStandingPayload(
+                skill: skill.rawValue, level: level, xp: xp,
+                xpToNextLevel: standing.xpToNextLevel(skill),
+                progress: LevelCurve.progressThroughLevel(fromXP: Int(max(0, xp).rounded(.down))))
+        }
+    }
+
+    public func level(_ skill: Skill) -> Int {
+        skills.first { $0.skill == skill.rawValue }?.level ?? LevelCurve.minimumLevel
+    }
+
+    public func row(_ skill: Skill) -> XPForecastSkillStandingPayload? {
+        skills.first { $0.skill == skill.rawValue }
+    }
+}
+
+public struct XPForecastScenarioPayload: Codable, Sendable, Equatable {
+    public let end: XPForecastStandingPayload
+    public let xpEarned: Double
+    public let xpEarnedBySkill: [XPForecastSkillAmountPayload]
+    public let atrophy: Double
+    public let atrophyBySkill: [XPForecastSkillAmountPayload]
+    public let kineticsForged: Int64
+
+    public init(end: XPForecastStandingPayload, xpEarned: Double, xpEarnedBySkill: [XPForecastSkillAmountPayload],
+                atrophy: Double, atrophyBySkill: [XPForecastSkillAmountPayload], kineticsForged: Int64) {
+        self.end = end
+        self.xpEarned = xpEarned
+        self.xpEarnedBySkill = xpEarnedBySkill
+        self.atrophy = atrophy
+        self.atrophyBySkill = atrophyBySkill
+        self.kineticsForged = kineticsForged
+    }
+
+    public init(_ scenario: XPForecast.Scenario) {
+        self.init(end: .init(scenario.end), xpEarned: scenario.xpEarned,
+                  xpEarnedBySkill: XPForecastSkillAmountPayload.rows(scenario.xpEarnedBySkill),
+                  atrophy: scenario.atrophy, atrophyBySkill: XPForecastSkillAmountPayload.rows(scenario.atrophyBySkill),
+                  kineticsForged: scenario.kineticsForged)
+    }
+}
+
+public struct XPForecastLevelUpPayload: Codable, Sendable, Equatable {
+    public let skill: String
+    public let from: Int
+    public let to: Int
+
+    public init(skill: String, from: Int, to: Int) {
+        self.skill = skill
+        self.from = from
+        self.to = to
+    }
+
+    public static func rows(before: [Skill: Int], after: [Skill: Int]) -> [XPForecastLevelUpPayload] {
+        Skill.allCases.compactMap { skill in
+            let from = before[skill] ?? 1
+            let to = after[skill] ?? 1
+            return to > from ? .init(skill: skill.rawValue, from: from, to: to) : nil
+        }
+    }
+}
+
+public struct XPForecastNotEstimatedPayload: Codable, Sendable, Equatable {
+    public let exerciseTitle: String
+    public let reason: String
+    public let exerciseIndex: Int?
+    public let setIndex: Int?
+
+    public init(exerciseTitle: String, reason: String, exerciseIndex: Int?, setIndex: Int?) {
+        self.exerciseTitle = exerciseTitle
+        self.reason = reason
+        self.exerciseIndex = exerciseIndex
+        self.setIndex = setIndex
+    }
+}
+
+public struct XPForecastCoveragePayload: Codable, Sendable, Equatable {
+    public let exerciseCount: Int
+    public let estimatedExerciseCount: Int
+    public let isComplete: Bool
+    public let notEstimated: [XPForecastNotEstimatedPayload]
+
+    public init(exerciseCount: Int, estimatedExerciseCount: Int, isComplete: Bool, notEstimated: [XPForecastNotEstimatedPayload]) {
+        self.exerciseCount = exerciseCount
+        self.estimatedExerciseCount = estimatedExerciseCount
+        self.isComplete = isComplete
+        self.notEstimated = notEstimated
+    }
+
+    public init(_ coverage: XPForecast.Coverage) {
+        self.init(exerciseCount: coverage.exerciseCount, estimatedExerciseCount: coverage.estimatedExerciseCount,
+                  isComplete: coverage.isComplete,
+                  notEstimated: coverage.notEstimated.map {
+                      .init(exerciseTitle: $0.exerciseTitle, reason: $0.reason,
+                            exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex)
+                  })
+    }
+
+    /// Exercises with nothing estimated, for "1 not estimated".
+    public var notEstimatedExerciseCount: Int { max(0, exerciseCount - estimatedExerciseCount) }
+}
+
+// MARK: - The on-phone scoring context
+
+/// What the set-by-set screen needs to re-score one planned session on the
+/// phone with `WorkoutScoring.calculate`, the same function ingest calls:
+/// the projected totals and rolling bests just before the session, the
+/// session's own inputs, and the multipliers the forecast assumed. The phone
+/// never stores it; the next forecast replaces it.
+public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
+    public struct Totals: Codable, Sendable, Equatable {
+        public let skill: String
+        public let earned: Double
+        public let granted: Double
+        public let decayed: Double
+        public let muscleMemory: Double
+    }
+
+    public struct Best: Codable, Sendable, Equatable {
+        public let exerciseID: String
+        public let peak: Double
+        public let referenceValue: Double
+        public let lastObservation: Date
+    }
+
+    public struct Modifier: Codable, Sendable, Equatable {
+        public let exerciseID: String
+        public let skill: String
+        public let multiplier: Double
+    }
+
+    public struct Share: Codable, Sendable, Equatable {
+        public let skill: String
+        public let share: Double
+    }
+
+    public struct SetInput: Codable, Sendable, Equatable {
+        public let weightKilograms: Double
+        public let repetitions: Double
+        /// "normal", "warmup", "dropset" or "failure".
+        public let kind: String
+
+        public init(weightKilograms: Double, repetitions: Double, kind: String) {
+            self.weightKilograms = weightKilograms
+            self.repetitions = repetitions
+            self.kind = kind
+        }
+    }
+
+    public struct Exercise: Codable, Sendable, Equatable {
+        public let id: String
+        public let attribution: [Share]
+        public let sets: [SetInput]
+    }
+
+    public let scoringVersion: Int
+    public let occurredAt: Date
+    public let bodyMassKilograms: Double
+    public let energyMultiplier: Double
+    public let totalsBefore: [Totals]
+    public let rollingBests: [Best]
+    public let modifiers: [Modifier]
+    public let exercises: [Exercise]
+
+    public init(session: XPForecast.PlannedSession, totalsBefore: [Skill: SkillTotals],
+                rollingBests: [String: LiftingXP.RollingBest]) {
+        scoringVersion = session.scoringVersion
+        occurredAt = session.plannedAt
+        bodyMassKilograms = session.bodyMassKilograms
+        energyMultiplier = session.energyMultiplier
+        self.totalsBefore = Skill.allCases.map { skill in
+            let row = totalsBefore[skill] ?? SkillTotals(skill: skill, earned: 0, granted: 0)
+            return Totals(skill: skill.rawValue, earned: row.earned, granted: row.granted,
+                          decayed: row.decayed, muscleMemory: row.muscleMemory)
+        }
+        let ids = Set(session.exercises.map(\.id))
+        self.rollingBests = rollingBests.keys.sorted().filter(ids.contains).map { id in
+            let best = rollingBests[id]!
+            return Best(exerciseID: id, peak: best.peak, referenceValue: best.referenceValue,
+                        lastObservation: best.lastObservation)
+        }
+        modifiers = session.modifiersByExerciseID.keys.sorted().flatMap { id in
+            Skill.allCases.compactMap { skill in
+                session.modifiersByExerciseID[id]?[skill].map { Modifier(exerciseID: id, skill: skill.rawValue, multiplier: $0) }
+            }
+        }
+        exercises = session.exercises.map { exercise in
+            Exercise(id: exercise.id,
+                     attribution: exercise.attribution.map { Share(skill: $0.skill.rawValue, share: $0.share) },
+                     sets: exercise.sets.map { SetInput(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions,
+                                                        kind: Self.kindName($0.kind)) })
+        }
+    }
+
+    public static func kindName(_ kind: LiftingXP.SetKind) -> String {
+        switch kind {
+        case .normal: "normal"
+        case .warmup: "warmup"
+        case .dropSet: "dropset"
+        case .failure: "failure"
+        case .unrecognised(let raw): raw
+        }
+    }
+
+    public static func kind(named name: String) -> LiftingXP.SetKind {
+        switch name {
+        case "normal": .normal
+        case "warmup": .warmup
+        case "dropset": .dropSet
+        case "failure": .failure
+        default: .unrecognised(name)
+        }
+    }
+
+    /// Credited XP for the whole session with `exercises` substituted, by
+    /// the production scorer: progression before Energy, times the assumed
+    /// Energy, plus muscle memory times Energy. The same figure the
+    /// forecast credits, so a what-if and the forecast agree.
+    public func creditedXP(exercises replacement: [Exercise]? = nil) throws -> (total: Double, bySet: [String: [Double]]) {
+        guard let version = ScoringVersion.supported(id: scoringVersion) else {
+            throw Projection.Error.unsupportedScoringVersion(scoringVersion)
+        }
+        var totals: [Skill: SkillTotals] = [:]
+        for row in totalsBefore {
+            guard let skill = Skill(rawValue: row.skill) else { continue }
+            totals[skill] = SkillTotals(skill: skill, earned: row.earned, granted: row.granted,
+                                        decayed: row.decayed, muscleMemory: row.muscleMemory)
+        }
+        let bests = Dictionary(uniqueKeysWithValues: rollingBests.map {
+            ($0.exerciseID, LiftingXP.RollingBest(peak: $0.peak, referenceValue: $0.referenceValue, lastObservation: $0.lastObservation))
+        })
+        var modifiersByExerciseID: [String: [Skill: Double]] = [:]
+        for row in modifiers {
+            guard let skill = Skill(rawValue: row.skill) else { continue }
+            modifiersByExerciseID[row.exerciseID, default: [:]][skill] = row.multiplier
+        }
+        let lifting = (replacement ?? exercises).filter { !$0.sets.isEmpty }.map { exercise in
+            LiftingXP.Exercise(
+                id: exercise.id,
+                sets: exercise.sets.map { .init(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions,
+                                                kind: Self.kind(named: $0.kind)) },
+                attribution: exercise.attribution.compactMap { share in
+                    Skill(rawValue: share.skill).map { LiftingXP.Attribution(skill: $0, share: share.share) }
+                },
+                rollingBest: bests[exercise.id])
+        }
+        let result = try WorkoutScoring.calculate(
+            exercises: lifting, at: occurredAt, version: version, totalsBefore: totals,
+            bodyMassKilograms: bodyMassKilograms, modifiersByExerciseID: modifiersByExerciseID)
+        var bySet: [String: [Double]] = [:]
+        for row in result.progressionBeforeEnergy.setResults {
+            bySet[row.exerciseID, default: []].append(row.xpBySkill.values.reduce(0, +) * energyMultiplier)
+        }
+        let progression = result.progressionBeforeEnergy.xpBySkill.values.reduce(0, +)
+        let memory = result.rawMuscleMemoryBonus.values.reduce(0, +)
+        return ((progression + memory) * energyMultiplier, bySet)
+    }
+
+    /// The live rolling best for an exercise at the session, in kilograms,
+    /// for "best estimate 101 kg".
+    public func bestEstimate(exerciseID: String) -> Double? {
+        guard let best = rollingBests.first(where: { $0.exerciseID == exerciseID }),
+              let version = ScoringVersion.supported(id: scoringVersion) else { return nil }
+        return try? LiftingXP.RollingBest(peak: best.peak, referenceValue: best.referenceValue,
+                                          lastObservation: best.lastObservation)
+            .value(at: occurredAt, constants: version.lifting)
+    }
+}
+
+// MARK: - Sessions
+
+public struct XPForecastPlannedSetPayload: Codable, Sendable, Equatable {
+    /// The set's position in the routine (for overrides); nil for a set
+    /// that cannot be traced back.
+    public let exerciseIndex: Int?
+    public let setIndex: Int
+    public let weightKilograms: Double
+    public let repetitions: Double
+    public let kind: String
+    public let xp: Double
+    public let isScored: Bool
+    public let message: String?
+
+    public init(exerciseIndex: Int?, setIndex: Int, weightKilograms: Double, repetitions: Double, kind: String,
+                xp: Double, isScored: Bool, message: String?) {
+        self.exerciseIndex = exerciseIndex
+        self.setIndex = setIndex
+        self.weightKilograms = weightKilograms
+        self.repetitions = repetitions
+        self.kind = kind
+        self.xp = xp
+        self.isScored = isScored
+        self.message = message
+    }
+}
+
+/// The player's last real performance of an exercise, offered beside a
+/// planned set and labelled with its date.
+public struct XPForecastPreviousPayload: Codable, Sendable, Equatable {
+    public struct Set: Codable, Sendable, Equatable {
+        public let weightKilograms: Double
+        public let repetitions: Double
+        public let kind: String
+
+        public init(weightKilograms: Double, repetitions: Double, kind: String) {
+            self.weightKilograms = weightKilograms
+            self.repetitions = repetitions
+            self.kind = kind
+        }
+    }
+
+    public let occurredAt: Date
+    public let sets: [Set]
+
+    public init(occurredAt: Date, sets: [Set]) {
+        self.occurredAt = occurredAt
+        self.sets = sets
+    }
+}
+
+public struct XPForecastExercisePayload: Codable, Sendable, Equatable {
+    public let exerciseID: String
+    public let title: String
+    public let xp: Double
+    public let skills: [XPForecastSkillAmountPayload]
+    public let sets: [XPForecastPlannedSetPayload]
+    public let previous: XPForecastPreviousPayload?
+
+    public init(exerciseID: String, title: String, xp: Double, skills: [XPForecastSkillAmountPayload],
+                sets: [XPForecastPlannedSetPayload], previous: XPForecastPreviousPayload?) {
+        self.exerciseID = exerciseID
+        self.title = title
+        self.xp = xp
+        self.skills = skills
+        self.sets = sets
+        self.previous = previous
+    }
+}
+
+public struct XPForecastActivityPayload: Codable, Sendable, Equatable {
+    public let title: String
+    public let xp: Double
+    public let skills: [XPForecastSkillAmountPayload]
+
+    public init(title: String, xp: Double, skills: [XPForecastSkillAmountPayload]) {
+        self.title = title
+        self.xp = xp
+        self.skills = skills
+    }
+}
+
+public struct XPForecastNextLevelPayload: Codable, Sendable, Equatable {
+    public let skill: String
+    public let level: Int
+    public let xpRemaining: Double
+    public let repeats: Int?
+
+    public init(skill: String, level: Int, xpRemaining: Double, repeats: Int?) {
+        self.skill = skill
+        self.level = level
+        self.xpRemaining = xpRemaining
+        self.repeats = repeats
+    }
+}
+
+public struct XPForecastSessionPayload: Codable, Sendable, Equatable {
+    public let planID: String
+    public let routineID: String?
+    public let title: String
+    public let plannedAt: Date
+    /// The local day, "2026-10-07", in the plan's display zone.
+    public let day: String
+    public let xp: Double
+    public let skills: [XPForecastSkillAmountPayload]
+    public let muscleMemoryXP: Double
+    public let powerBefore: Int
+    public let powerAfter: Int
+    public let totalLevelBefore: Int
+    public let totalLevelAfter: Int
+    public let levelUps: [XPForecastLevelUpPayload]
+    public let nextLevels: [XPForecastNextLevelPayload]
+    public let kineticsForged: Int64
+    public let topSkill: String?
+    public let coverage: XPForecastCoveragePayload
+    /// Player-facing copy for each labelled assumption.
+    public let assumptions: [String]
+    public let exercises: [XPForecastExercisePayload]
+    public let activities: [XPForecastActivityPayload]
+    public let scoringContext: XPForecastScoringContextPayload?
+
+    public init(planID: String, routineID: String?, title: String, plannedAt: Date, day: String, xp: Double,
+                skills: [XPForecastSkillAmountPayload], muscleMemoryXP: Double, powerBefore: Int, powerAfter: Int,
+                totalLevelBefore: Int, totalLevelAfter: Int, levelUps: [XPForecastLevelUpPayload],
+                nextLevels: [XPForecastNextLevelPayload], kineticsForged: Int64, topSkill: String?,
+                coverage: XPForecastCoveragePayload, assumptions: [String], exercises: [XPForecastExercisePayload],
+                activities: [XPForecastActivityPayload], scoringContext: XPForecastScoringContextPayload?) {
+        self.planID = planID
+        self.routineID = routineID
+        self.title = title
+        self.plannedAt = plannedAt
+        self.day = day
+        self.xp = xp
+        self.skills = skills
+        self.muscleMemoryXP = muscleMemoryXP
+        self.powerBefore = powerBefore
+        self.powerAfter = powerAfter
+        self.totalLevelBefore = totalLevelBefore
+        self.totalLevelAfter = totalLevelAfter
+        self.levelUps = levelUps
+        self.nextLevels = nextLevels
+        self.kineticsForged = kineticsForged
+        self.topSkill = topSkill
+        self.coverage = coverage
+        self.assumptions = assumptions
+        self.exercises = exercises
+        self.activities = activities
+        self.scoringContext = scoringContext
+    }
+
+    public var levelsGained: Int { max(0, totalLevelAfter - totalLevelBefore) }
+    public var raisesPower: Bool { powerAfter > powerBefore }
+}
+
+/// One past local day as it happened: credited XP and level-ups from the
+/// real history, never a plan.
+public struct XPForecastActualDayPayload: Codable, Sendable, Equatable {
+    public let day: String
+    public let titles: [String]
+    public let xp: Double
+    public let skills: [XPForecastSkillAmountPayload]
+    public let levelUps: [XPForecastLevelUpPayload]
+    public let powerBefore: Int
+    public let powerAfter: Int
+    public let topSkill: String?
+
+    public init(day: String, titles: [String], xp: Double, skills: [XPForecastSkillAmountPayload],
+                levelUps: [XPForecastLevelUpPayload], powerBefore: Int, powerAfter: Int, topSkill: String?) {
+        self.day = day
+        self.titles = titles
+        self.xp = xp
+        self.skills = skills
+        self.levelUps = levelUps
+        self.powerBefore = powerBefore
+        self.powerAfter = powerAfter
+        self.topSkill = topSkill
+    }
+
+    public var levelsGained: Int { levelUps.reduce(0) { $0 + ($1.to - $1.from) } }
+}
+
+public struct XPForecastPowerDatePayload: Codable, Sendable, Equatable {
+    public let power: Int
+    /// Nil when the plan, repeated, does not reach it within the bound.
+    public let reachedAt: Date?
+    public let planID: String?
+
+    public init(power: Int, reachedAt: Date?, planID: String?) {
+        self.power = power
+        self.reachedAt = reachedAt
+        self.planID = planID
+    }
+}
+
+/// `GET /forecast`: the period from `from` to `to`, its plan beside no
+/// training, the sessions in it, and the days already done.
+public struct XPForecastPayload: Codable, Sendable, Equatable {
+    public let asOf: Date
+    public let from: Date
+    public let to: Date
+    public let timeZone: String
+    /// The standing at `from`, for "so far" (levels 7 › 11).
+    public let periodStart: XPForecastStandingPayload
+    public let now: XPForecastStandingPayload
+    public let rest: XPForecastScenarioPayload
+    public let plan: XPForecastScenarioPayload
+    public let sessions: [XPForecastSessionPayload]
+    public let actualDays: [XPForecastActualDayPayload]
+    /// The first planned session that raises Power, from any later plan
+    /// too, not only this period's.
+    public let nextPower: XPForecastPowerDatePayload?
+    public let nextLevellingPlanID: String?
+    /// The next round Power milestone if the plan repeats week after week.
+    public let milestone: XPForecastPowerDatePayload?
+    public let assumptions: [String]
+    public let kineticsBalance: Int64
+    public let kineticsRemainderXP: Double
+
+    public init(asOf: Date, from: Date, to: Date, timeZone: String, periodStart: XPForecastStandingPayload,
+                now: XPForecastStandingPayload, rest: XPForecastScenarioPayload, plan: XPForecastScenarioPayload,
+                sessions: [XPForecastSessionPayload], actualDays: [XPForecastActualDayPayload],
+                nextPower: XPForecastPowerDatePayload?, nextLevellingPlanID: String?,
+                milestone: XPForecastPowerDatePayload?, assumptions: [String],
+                kineticsBalance: Int64, kineticsRemainderXP: Double) {
+        self.asOf = asOf
+        self.from = from
+        self.to = to
+        self.timeZone = timeZone
+        self.periodStart = periodStart
+        self.now = now
+        self.rest = rest
+        self.plan = plan
+        self.sessions = sessions
+        self.actualDays = actualDays
+        self.nextPower = nextPower
+        self.nextLevellingPlanID = nextLevellingPlanID
+        self.milestone = milestone
+        self.assumptions = assumptions
+        self.kineticsBalance = kineticsBalance
+        self.kineticsRemainderXP = kineticsRemainderXP
+    }
+
+    /// Levels gained so far this period, from actual days only.
+    public var levelsSoFar: Int { max(0, now.totalLevel - periodStart.totalLevel) }
+    /// Levels by the end of the period if the plan holds.
+    public var levelsByEnd: Int { max(0, plan.end.totalLevel - periodStart.totalLevel) }
+}
+
+// MARK: - Plans
+
+/// A change to one set for this plan only (see `RoutinePlanOverride`). A
+/// `setIndex` past the routine's last set adds a set.
+public struct XPForecastOverridePayload: Codable, Sendable, Equatable, Hashable {
+    public let exerciseIndex: Int
+    public let setIndex: Int
+    public let weightKilograms: Double?
+    public let repetitions: Double?
+    /// "normal", "warmup", "dropset" or "failure"; nil keeps the routine's.
+    public let kind: String?
+
+    public init(exerciseIndex: Int, setIndex: Int, weightKilograms: Double?, repetitions: Double?, kind: String? = nil) {
+        self.exerciseIndex = exerciseIndex
+        self.setIndex = setIndex
+        self.weightKilograms = weightKilograms
+        self.repetitions = repetitions
+        self.kind = kind
+    }
+}
+
+public enum XPForecastPlanSource: String, Codable, Sendable, Equatable {
+    /// The saved copy matches the routine in the library.
+    case current
+    /// The routine has changed since the plan was saved; "Update" refreshes.
+    case newerAvailable
+    /// The routine is no longer in the library; the saved copy still plans.
+    case deleted
+}
+
+public struct XPForecastPlanPayload: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let routineID: String
+    public let routineTitle: String
+    public let folderTitle: String?
+    public let sourceRevision: String?
+    public let plannedAt: Date
+    public let timeZone: String
+    public let day: String
+    public let overrides: [XPForecastOverridePayload]
+    public let source: XPForecastPlanSource
+    public let createdAt: Date
+    public let updatedAt: Date
+
+    public init(id: String, routineID: String, routineTitle: String, folderTitle: String?, sourceRevision: String?,
+                plannedAt: Date, timeZone: String, day: String, overrides: [XPForecastOverridePayload],
+                source: XPForecastPlanSource, createdAt: Date, updatedAt: Date) {
+        self.id = id
+        self.routineID = routineID
+        self.routineTitle = routineTitle
+        self.folderTitle = folderTitle
+        self.sourceRevision = sourceRevision
+        self.plannedAt = plannedAt
+        self.timeZone = timeZone
+        self.day = day
+        self.overrides = overrides
+        self.source = source
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+}
+
+public struct XPForecastPlanListPayload: Codable, Sendable, Equatable {
+    public let plans: [XPForecastPlanPayload]
+
+    public init(plans: [XPForecastPlanPayload]) {
+        self.plans = plans
+    }
+}
+
+public struct XPForecastPlanCreateRequest: Codable, Sendable, Equatable {
+    public let routineID: String
+    public let plannedAt: Date
+    public let timeZone: String
+
+    public init(routineID: String, plannedAt: Date, timeZone: String) {
+        self.routineID = routineID
+        self.plannedAt = plannedAt
+        self.timeZone = timeZone
+    }
+}
+
+/// Every field is required so a partial body cannot be misread; send the
+/// current value to keep it. `refreshSource` replaces the saved routine copy
+/// with the library's current version (the "Update" button).
+public struct XPForecastPlanUpdateRequest: Codable, Sendable, Equatable {
+    public let plannedAt: Date
+    public let timeZone: String
+    public let overrides: [XPForecastOverridePayload]
+    public let refreshSource: Bool
+
+    public init(plannedAt: Date, timeZone: String, overrides: [XPForecastOverridePayload], refreshSource: Bool) {
+        self.plannedAt = plannedAt
+        self.timeZone = timeZone
+        self.overrides = overrides
+        self.refreshSource = refreshSource
+    }
+}
+
+// MARK: - The routine library
+
+public enum XPForecastLibraryProblem: String, Codable, Sendable, Equatable {
+    /// The connection's key was refused (expired, or Pro access ended).
+    case unauthorised
+    /// Too many requests; try again shortly.
+    case throttled
+    /// The routine service could not be reached.
+    case unavailable
+}
+
+public struct XPForecastRoutineEstimatePayload: Codable, Sendable, Equatable {
+    public let xp: Double
+    public let coverage: XPForecastCoveragePayload
+    public let topSkill: String?
+
+    public init(xp: Double, coverage: XPForecastCoveragePayload, topSkill: String?) {
+        self.xp = xp
+        self.coverage = coverage
+        self.topSkill = topSkill
+    }
+}
+
+public struct XPForecastRoutineSummaryPayload: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let title: String
+    public let revision: String?
+    public let exerciseCount: Int
+    /// What the routine would add on the requested day, beside the saved
+    /// plan; nil when no day was asked for.
+    public let estimate: XPForecastRoutineEstimatePayload?
+
+    public init(id: String, title: String, revision: String?, exerciseCount: Int, estimate: XPForecastRoutineEstimatePayload?) {
+        self.id = id
+        self.title = title
+        self.revision = revision
+        self.exerciseCount = exerciseCount
+        self.estimate = estimate
+    }
+}
+
+public struct XPForecastRoutineFolderPayload: Codable, Sendable, Equatable {
+    public let folderID: Int?
+    public let title: String
+    public let routines: [XPForecastRoutineSummaryPayload]
+
+    public init(folderID: Int?, title: String, routines: [XPForecastRoutineSummaryPayload]) {
+        self.folderID = folderID
+        self.title = title
+        self.routines = routines
+    }
+}
+
+public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
+    /// Nil until the library has been read once.
+    public let fetchedAt: Date?
+    /// Set when the latest refresh failed; `folders` are then the last
+    /// complete library, never a partial one.
+    public let problem: XPForecastLibraryProblem?
+    public let folders: [XPForecastRoutineFolderPayload]
+    /// "THIS WEEK" in the picker: what the saved plan earns by `weekEnd`.
+    public let weekXP: Double?
+    public let weekKinetics: Int64?
+
+    public init(fetchedAt: Date?, problem: XPForecastLibraryProblem?, folders: [XPForecastRoutineFolderPayload],
+                weekXP: Double?, weekKinetics: Int64?) {
+        self.fetchedAt = fetchedAt
+        self.problem = problem
+        self.folders = folders
+        self.weekXP = weekXP
+        self.weekKinetics = weekKinetics
+    }
+
+    public var isEmpty: Bool { folders.allSatisfy { $0.routines.isEmpty } }
+}
+
+public struct XPForecastRoutineSetPayload: Codable, Sendable, Equatable {
+    public let index: Int
+    public let kind: String?
+    public let weightKilograms: Double?
+    /// The one rep count shown and scored: the planned reps, or the bottom
+    /// of the range.
+    public let repetitions: Double?
+    public let repRangeStart: Double?
+    public let repRangeEnd: Double?
+    public let distanceMetres: Double?
+    public let durationSeconds: Double?
+
+    public init(index: Int, kind: String?, weightKilograms: Double?, repetitions: Double?, repRangeStart: Double?,
+                repRangeEnd: Double?, distanceMetres: Double?, durationSeconds: Double?) {
+        self.index = index
+        self.kind = kind
+        self.weightKilograms = weightKilograms
+        self.repetitions = repetitions
+        self.repRangeStart = repRangeStart
+        self.repRangeEnd = repRangeEnd
+        self.distanceMetres = distanceMetres
+        self.durationSeconds = durationSeconds
+    }
+}
+
+public struct XPForecastRoutineExercisePayload: Codable, Sendable, Equatable {
+    public let index: Int
+    public let title: String
+    public let templateID: String?
+    public let notes: String?
+    public let restSeconds: Double?
+    public let supersetID: Int?
+    public let sets: [XPForecastRoutineSetPayload]
+    /// Estimated XP for this exercise on the planned day; nil when it is
+    /// not estimated (see `notEstimatedReason`).
+    public let xp: Double?
+    public let notEstimatedReason: String?
+
+    public init(index: Int, title: String, templateID: String?, notes: String?, restSeconds: Double?, supersetID: Int?,
+                sets: [XPForecastRoutineSetPayload], xp: Double?, notEstimatedReason: String?) {
+        self.index = index
+        self.title = title
+        self.templateID = templateID
+        self.notes = notes
+        self.restSeconds = restSeconds
+        self.supersetID = supersetID
+        self.sets = sets
+        self.xp = xp
+        self.notEstimatedReason = notEstimatedReason
+    }
+}
+
+/// `GET /forecast/routines/{id}`: one routine in full, from the library or a
+/// saved plan's copy, with its estimate on the requested day.
+public struct XPForecastRoutineDetailPayload: Codable, Sendable, Equatable {
+    public let id: String
+    public let title: String
+    public let folderTitle: String?
+    public let revision: String?
+    public let exercises: [XPForecastRoutineExercisePayload]
+    public let session: XPForecastSessionPayload?
+    /// Set when shown for a saved plan whose routine has changed or gone.
+    public let source: XPForecastPlanSource?
+
+    public init(id: String, title: String, folderTitle: String?, revision: String?,
+                exercises: [XPForecastRoutineExercisePayload], session: XPForecastSessionPayload?,
+                source: XPForecastPlanSource?) {
+        self.id = id
+        self.title = title
+        self.folderTitle = folderTitle
+        self.revision = revision
+        self.exercises = exercises
+        self.session = session
+        self.source = source
+    }
+}
