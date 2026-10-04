@@ -27,7 +27,7 @@ public enum FightCopy {
         }
     }
 
-    /// Everything the intent panel shows, and what VoiceOver says for it.
+    /// Everything the intent panel shows.
     /// Intent only (docs/product/2026-09-08-intent-only-combat.md): the kind
     /// is always there, the move's name and gloss once learned, and never a
     /// predicted number.
@@ -41,7 +41,6 @@ public enum FightCopy {
         public let name: String
         public let gloss: String?
         public let tell: String?
-        public let accessibilityLabel: String
 
         public var visibleText: [String] { [header, kind, name, gloss, tell].compactMap { $0 } }
     }
@@ -55,31 +54,25 @@ public enum FightCopy {
 
     public static func intentText(for panel: FightSession.IntentPanel) -> IntentText {
         let header = "INTENT"
-        func spoken(_ parts: [String?]) -> String {
-            parts.compactMap { $0 }.joined(separator: " ")
-        }
         switch panel {
         case .staggered:
             return IntentText(
-                header: header, symbol: "sparkles", kind: nil, name: "Staggered", gloss: nil, tell: nil,
-                accessibilityLabel: "Intent: staggered, it makes no move."
+                header: header, symbol: "sparkles", kind: nil, name: "Staggered", gloss: nil, tell: nil
             )
         case .unknown(let kind, let tell):
             let label = attackKindLabel(kind)
             return IntentText(
-                header: header, symbol: intentSymbol(kind), kind: label, name: "?", gloss: nil, tell: tell,
-                accessibilityLabel: spoken(["Intent: \(label.lowercased()).", "Move unknown.", tell])
+                header: header, symbol: intentSymbol(kind), kind: label, name: "?", gloss: nil, tell: tell
             )
         case .revealed(let kind, let move, let gloss, let tell):
             let label = attackKindLabel(kind)
             return IntentText(
-                header: header, symbol: intentSymbol(kind), kind: label, name: move, gloss: gloss, tell: tell,
-                accessibilityLabel: spoken(["Intent: \(label.lowercased()).", "\(move).", gloss, tell])
+                header: header, symbol: intentSymbol(kind), kind: label, name: move, gloss: gloss, tell: tell
             )
         }
     }
 
-    /// A bestiary ceiling as one line, for sight and VoiceOver alike. The
+    /// A bestiary ceiling as one line. The
     /// critical figure leads, because the ordinary top is not the ceiling
     /// (docs/product/2026-09-08-intent-only-combat.md), and the baseline is
     /// stated so the figure is not read as what reaches the player.
@@ -221,7 +214,7 @@ public enum FightCopy {
             }
             for panel in panels + [.staggered] {
                 let text = intentText(for: panel)
-                samples += text.visibleText.filter { $0 != text.tell } + [text.accessibilityLabel]
+                samples += text.visibleText.filter { $0 != text.tell }
             }
         }
         samples += FightSession.AttackKind.allCases.map { gloss(for: $0) }

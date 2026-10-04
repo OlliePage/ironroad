@@ -144,7 +144,6 @@ struct DiaryMarkIcon: View {
             .antialiased(false)
             .scaledToFit()
             .frame(width: size, height: size)
-            .accessibilityLabel(DiaryCopy.diaryMarkAccessibilityLabel)
             .accessibilityIdentifier(identifier)
     }
 }

@@ -117,17 +117,6 @@ struct PhoneSkillTile: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName), "
-            + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level))
-        .accessibilityValue(accessibilityValue)
-    }
-
-    var accessibilityValue: String {
-        var parts = [SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)]
-        if let days = snapshot.decayDaysRemaining { parts.append("decaying in \(days) days") }
-        if snapshot.hasPet { parts.append("pet obtained") }
-        if let warning = snapshot.decayWarning { parts.append(warning.accessibilityText) }
-        return parts.joined(separator: ", ")
     }
 }
 

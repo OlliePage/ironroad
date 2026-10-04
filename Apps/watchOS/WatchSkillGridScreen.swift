@@ -223,14 +223,6 @@ struct WatchSkillTile: View {
         }
         .modifier(WatchPixelSnap())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName), "
-            + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level))
-        .accessibilityValue(accessibilityValue)
-    }
-
-    var accessibilityValue: String {
-        ([snapshot.isAtMaximumLevel ? "Mastered" : SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)]
-            + [snapshot.decayWarning?.accessibilityText].compactMap { $0 }).joined(separator: ", ")
     }
 }
 

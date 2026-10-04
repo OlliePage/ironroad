@@ -114,8 +114,6 @@ struct PhoneSealedRewardView: View {
             }
             .buttonStyle(.plain)
             .disabled(!isTappable)
-            .accessibilityLabel(SealedRewardRevealCopy.accessibilityLabel(reveal))
-            .accessibilityHint(isTappable ? SealedRewardRevealCopy.accessibilityHint : "")
             .accessibilityIdentifier("phone.outcome.sealed-reward")
 
             if case .failed(let message) = reveal.state {

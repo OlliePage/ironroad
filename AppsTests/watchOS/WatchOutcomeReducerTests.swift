@@ -189,8 +189,6 @@ struct WatchIndependentReadTests {
             api: WatchOutcomeAPIFake(outcomes: [outcome.id: outcome]))
         await skills.refresh()
         #expect(skills.snapshots.filter { $0.decayWarning != nil }.map(\.skill) == [.chest])
-        #expect(skills.snapshots.first { $0.skill == .chest }?.decayWarning?.accessibilityText
-            == SkillDecayForecastContent.warning)
 
         // The hub is inactive, so only the arrival hook itself can retire the marker.
         await coordinator.openResult(eventID: outcome.id)

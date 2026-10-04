@@ -168,14 +168,6 @@ struct PhoneSkillDetailScreen: View {
             shadow: true
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(snapshot.skill.displayName), "
-                + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level)
-                + (snapshot.xpToNextLevel.map { ", \(XPFormat.whole($0)) XP to level \(snapshot.level + 1)" } ?? "")
-        )
-        .accessibilityValue(
-            SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)
-        )
         .accessibilityIdentifier(
             "phone.skill.\(snapshot.skill.rawValue).hero"
         )

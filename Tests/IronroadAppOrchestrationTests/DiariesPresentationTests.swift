@@ -63,7 +63,6 @@ struct DiariesPresentationTests {
             Self.tier(.easy, tasks: [Self.task(id: "e1", completedAt: Date(), evidence: "done")]),
         ]))
         #expect(row.markers.map(\.id) == [.easy])
-        #expect(row.accessibilityLabel == "Barbell, 1 of 1 tasks; Easy complete")
     }
 
     // MARK: - OSRS-style bar segments (it-diaries-polish)
@@ -97,22 +96,6 @@ struct DiariesPresentationTests {
         ]))
         #expect(complete.fractionText == "1/1")
         #expect(complete.isComplete)
-    }
-
-    @Test("The row's VoiceOver sentence names the diary, its overall count, then each tier's own standing")
-    func rowAccessibilityLabel() {
-        let payload = Self.diary(tiers: [
-            Self.tier(.easy, tasks: [Self.task(id: "e1", completedAt: Date(), evidence: "done")]),
-            Self.tier(.medium, tasks: [
-                Self.task(id: "m1", completedAt: Date(), evidence: "done"),
-                Self.task(id: "m2"), Self.task(id: "m3"),
-            ]),
-            Self.tier(.hard, tasks: [Self.task(id: "h1")]),
-            Self.tier(.elite, tasks: [Self.task(id: "x1")]),
-        ])
-        let row = DiariesPresentation.listRow(payload)
-        #expect(row.accessibilityLabel ==
-            "Barbell, 2 of 6 tasks; Easy complete, Medium 1 of 3, Hard not started, Elite not started")
     }
 
     // MARK: - Counted items (it-diaries-polish task 2)

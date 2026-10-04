@@ -65,10 +65,3 @@ public struct SkillDecayForecastPayload: Codable, Equatable, Sendable {
         try container.encode(skills, forKey: .skills)
     }
 }
-
-/// `nt-decay-warning-ux` decision D1: no user-facing decay string may hedge
-/// with "may", "might" or "could" — the forecast holds new XP at zero, so
-/// the drop is a fact, not a possibility.
-public enum SkillDecayForecastContent {
-    public static let warning = "Drops a level within 48 hours unless you practise"
-}

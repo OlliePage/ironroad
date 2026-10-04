@@ -239,9 +239,7 @@ struct PhoneAchievementsScreen: View {
 /// with thin dark gaps (`DiaryProgressBarView`). Once every tier is
 /// complete the name and count both turn the same green a finished
 /// segment uses. Compact height, so more diaries fit on screen than the
-/// old "✓ Easy / ◐ Medium 4/5 / ○ Hard" word markers did. The whole row is
-/// one VoiceOver element reading `row.accessibilityLabel`
-/// ("Barbell, 12 of 21 tasks; Easy complete, Medium 3 of 5, …").
+/// old "✓ Easy / ◐ Medium 4/5 / ○ Hard" word markers did.
 struct DiaryListRowView: View {
     let row: DiaryListRow
 
@@ -268,7 +266,6 @@ struct DiaryListRowView: View {
         .background(IronroadStyle.phoneTile)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(row.accessibilityLabel)
         .accessibilityIdentifier("notice-board.diary-row.\(row.id.rawValue)")
     }
 }

@@ -471,9 +471,9 @@ private struct InventorySlotFrames: PreferenceKey {
 }
 
 /// The bag equipment item menu: the item's name once as a heading, then one
-/// row per verb (Ollie, 2026-09-23). Each row's VoiceOver label still names
-/// the item. Kept pure and separate from the view so the row order, wording,
-/// identifiers and placement are unit-testable without SwiftUI.
+/// row per verb (Ollie, 2026-09-23). Kept pure and separate from the view so
+/// the row order, wording, identifiers and placement are unit-testable
+/// without SwiftUI.
 enum PhoneBagItemMenu {
     struct Row: Identifiable {
         let action: Action
@@ -483,7 +483,6 @@ enum PhoneBagItemMenu {
         let accessibilityIdentifier: String
 
         var id: Action { action }
-        var accessibilityLabel: String { [verb, itemName].compactMap { $0 }.joined(separator: " ") }
     }
 
     enum Action: Hashable, CaseIterable {
@@ -633,7 +632,6 @@ private struct BagItemContextMenuView: View {
         .buttonStyle(.plain)
         .disabled(!row.isEnabled)
         .opacity(row.isEnabled ? 1 : 0.45)
-        .accessibilityLabel(row.accessibilityLabel)
         .accessibilityIdentifier(row.accessibilityIdentifier)
     }
 }

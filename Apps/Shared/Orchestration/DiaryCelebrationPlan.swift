@@ -35,11 +35,6 @@ public struct DiaryCelebrationChecklistRow: Identifiable, Sendable, Equatable {
     }
 
     public var rowLabel: String { DiaryCopy.checklistRowLabel(diaryName: diaryName, tier: tier) }
-
-    public func accessibilityLabel(justTicked: Bool) -> String {
-        let stateWord = state == .upcoming ? "Next." : justTicked ? "Ticked just now." : "Ticked."
-        return DiaryCopy.checklistRowAccessibilityLabel(taskText: taskText, diaryName: diaryName, tier: tier, state: stateWord)
-    }
 }
 
 /// A single or multi-task checklist page (DESIGN.md §1 and §3, "Task card").

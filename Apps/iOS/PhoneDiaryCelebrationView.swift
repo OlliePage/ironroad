@@ -158,20 +158,16 @@ struct PhoneDiaryCelebrationView: View {
         showingChest = previewShowsChest
         chatFocused = true
         let beats: [DiaryCelebrationHapticBeat]
-        if reduceMotion {
-            beats = DiaryCelebrationHaptics.reduceMotionBeats()
-        } else {
-            switch page {
-            case .task(let taskPage):
-                beats = DiaryCelebrationHaptics.taskBeats(
-                    rowIndex: taskPage.pageNumber - 1, pageCount: taskPage.pageCount,
-                    isLastOfSession: taskPage.isSession && taskPage.isLastPage,
-                    startMS: Int(TaskTimes(later: taskPage.pageNumber > 1).pop))
-            case .tier(let tierPage):
-                beats = DiaryCelebrationHaptics.beats(for: tierPage.intensity, timeline: HeroTimes(tierPage).timeline)
-            case .catchUp:
-                beats = DiaryCelebrationHaptics.beats(for: .catchUp)
-            }
+        switch page {
+        case .task(let taskPage):
+            beats = DiaryCelebrationHaptics.taskBeats(
+                rowIndex: taskPage.pageNumber - 1, pageCount: taskPage.pageCount,
+                isLastOfSession: taskPage.isSession && taskPage.isLastPage,
+                startMS: Int(TaskTimes(later: taskPage.pageNumber > 1).pop))
+        case .tier(let tierPage):
+            beats = DiaryCelebrationHaptics.beats(for: tierPage.intensity, timeline: HeroTimes(tierPage).timeline)
+        case .catchUp:
+            beats = DiaryCelebrationHaptics.beats(for: .catchUp)
         }
         hapticPlayer.start()
         hapticPlayer.play(beats)
@@ -444,7 +440,6 @@ struct PhoneDiaryCelebrationView: View {
         }
         .opacity(row.state == .upcoming ? 0.4 : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(row.accessibilityLabel(justTicked: isTarget))
         .accessibilityIdentifier("phone.diary.celebration.row.\(row.id)")
     }
 
@@ -520,9 +515,6 @@ struct PhoneDiaryCelebrationView: View {
         return CelebrationTierBar(segments: segments, labels: labels, height: 14, gold: false, centredLabels: false)
             .frame(maxWidth: 320)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(row.diaryName) Diary progress: " + markers.map {
-                DiaryCopy.tierPhrase($0.id, isComplete: $0.kind == .done, completed: $0.completedCount, total: $0.taskCount)
-            }.joined(separator: ", "))
             .accessibilityIdentifier("phone.diary.celebration.bar")
     }
 
@@ -801,14 +793,10 @@ struct PhoneDiaryCelebrationView: View {
             labels.append(.init(text: DiaryCopy.tierName(tier), state: labelState))
         }
         let goldRim = page.isDiaryComplete && shown(elapsed, at: times.goldRim)
-        let spoken = page.tierMarkers.map {
-            DiaryCopy.tierPhrase($0.id, isComplete: $0.kind == .done, completed: $0.completedCount, total: $0.taskCount)
-        }
         return CelebrationTierBar(segments: segments, labels: labels, height: 18, gold: goldRim, centredLabels: true)
             .frame(maxWidth: 300)
             .opacity(r.opacity).offset(y: r.offset)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(page.diaryName) Diary progress: " + spoken.joined(separator: ", "))
             .accessibilityIdentifier("phone.diary.celebration.bar")
     }
 

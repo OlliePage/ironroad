@@ -8,17 +8,6 @@ import Testing
 @Suite("Watch workout style exports")
 @MainActor
 struct WatchWorkoutStyleTests {
-    @Test("Watch risk markers speak the registered warning without active decay")
-    func forecastMarkerAccessibility() {
-        var snapshot = PreviewSkillState.skills[0]
-        let at = Date(timeIntervalSince1970: 1_800_000_000)
-        snapshot.decayWarning = .init(generatedAt: at, validUntil: at.addingTimeInterval(300), forecastAt: at.addingTimeInterval(172_800))
-        #expect(WatchSkillTile(snapshot: snapshot).accessibilityValue.contains(SkillDecayForecastContent.warning))
-        #expect(!snapshot.isDecaying)
-        snapshot.decayWarning = nil
-        #expect(!WatchSkillTile(snapshot: snapshot).accessibilityValue.contains(SkillDecayForecastContent.warning))
-    }
-
     @Test("Empty exercise panel copy names Apple Health for a derived award and keeps the Hevy summary copy otherwise")
     func healthDetailCopy() {
         let healthCopy = WatchWorkoutDetailCopy.emptyExercisePanel(

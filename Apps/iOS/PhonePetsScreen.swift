@@ -17,7 +17,6 @@ struct PhonePetsScreen: View {
                                     .buttonStyle(.plain)
                                     .disabled(!card.owned)
                                     .accessibilityElement(children: .ignore)
-                                    .accessibilityLabel(card.accessibilityLabel(foundOn: card.acquiredAt.map(PhonePetDate.text)))
                                     .accessibilityHint(card.owned ? "Opens this pet" : "")
                                     .accessibilityIdentifier("phone.pets.\(card.skill.rawValue)")
                             }

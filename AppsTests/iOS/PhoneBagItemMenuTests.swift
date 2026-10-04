@@ -17,7 +17,6 @@ struct PhoneBagItemMenuTests {
     func lampRows() {
         let rows = PhoneBagItemMenu.lampRows(lampName: "Greater Lamp")
         #expect(rows.map(\.action) == [.rub, .examine, .cancel])
-        #expect(rows.map(\.accessibilityLabel) == ["Rub Greater Lamp", "Examine Greater Lamp", "Cancel"])
         let allEnabled = rows.allSatisfy { $0.isEnabled }
         #expect(allEnabled)
     }

@@ -67,12 +67,9 @@ public struct DiaryListRow: Identifiable, Equatable, Sendable {
     /// True once every tier's tasks are complete: the row's name and count
     /// turn green.
     public let isComplete: Bool
-    /// "Barbell, 12 of 21 tasks; Easy complete, Medium 3 of 5, Hard 3 of 6,
-    /// Elite not started" — the row's whole VoiceOver sentence.
-    public let accessibilityLabel: String
 
     public init(id: DiaryID, name: String, icon: String, countText: String, fractionText: String,
-                markers: [DiaryTierMarker], isComplete: Bool, accessibilityLabel: String) {
+                markers: [DiaryTierMarker], isComplete: Bool) {
         self.id = id
         self.name = name
         self.icon = icon
@@ -80,7 +77,6 @@ public struct DiaryListRow: Identifiable, Equatable, Sendable {
         self.fractionText = fractionText
         self.markers = markers
         self.isComplete = isComplete
-        self.accessibilityLabel = accessibilityLabel
     }
 }
 
@@ -203,22 +199,16 @@ public enum DiariesPresentation {
     public static func listRow(_ diary: DiaryPayload) -> DiaryListRow {
         // Only the tiers this diary actually defines: a tier the catalogue
         // gives no tasks at all (`DiaryBook.payload` never emits one) would
-        // otherwise draw a segment that can never fill and a "not started"
-        // VoiceOver clause for a tier that does not exist (review finding
-        // 8). Every one of the 8 live diaries defines all four today; this
+        // otherwise draw a segment that can never fill for a tier that does
+        // not exist (review finding 8). Every one of the 8 live diaries defines all four today; this
         // only guards the content checker's allowance for fewer.
         let markers = DiaryTier.allCases.compactMap { tier in marker(diary, tier) }
         let isComplete = diary.taskCount > 0 && diary.completedCount == diary.taskCount
-        let tierPhrases = markers.map {
-            DiaryCopy.tierPhrase($0.id, isComplete: $0.kind == .done, completed: $0.completedCount, total: $0.taskCount)
-        }
         return DiaryListRow(
             id: diary.id, name: diary.name, icon: icon(diary.icon),
             countText: DiaryCopy.taskCount(completed: diary.completedCount, of: diary.taskCount),
             fractionText: "\(diary.completedCount)/\(diary.taskCount)",
-            markers: markers, isComplete: isComplete,
-            accessibilityLabel: DiaryCopy.diaryRowAccessibilityLabel(
-                name: diary.name, completed: diary.completedCount, total: diary.taskCount, tierPhrases: tierPhrases)
+            markers: markers, isComplete: isComplete
         )
     }
 

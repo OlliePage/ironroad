@@ -6,7 +6,6 @@ struct SkillDecayWarning: Sendable, Equatable {
     let generatedAt: Date
     let validUntil: Date
     let forecastAt: Date
-    var accessibilityText: String { SkillDecayForecastContent.warning }
     func isFresh(at date: Date) -> Bool { date >= generatedAt && date < validUntil }
 }
 

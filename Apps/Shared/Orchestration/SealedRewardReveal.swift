@@ -75,27 +75,11 @@ public enum SealedRewardRevealCopy {
     public static let unreadable = "Couldn't show what was inside. Check your inventory."
     /// The Watch never holds the app write key, so it cannot open a drop.
     public static let openOnPhone = "Sealed. Open it on your iPhone."
-    public static let accessibilityHint = "Opens this drop and adds it to your inventory"
 
     public static func heading(_ casket: SealedRewardReveal.Casket) -> String {
         switch casket {
         case .loot: "LOOT BOX"
         case .clue: "CLUE CASKET"
-        }
-    }
-
-    public static func name(_ casket: SealedRewardReveal.Casket) -> String {
-        switch casket {
-        case .loot: "loot box"
-        case .clue: "clue casket"
-        }
-    }
-
-    public static func accessibilityLabel(_ reveal: SealedRewardReveal) -> String {
-        switch reveal.state {
-        case .sealed, .failed: "Sealed \(name(reveal.casket))"
-        case .opening: "Opening \(name(reveal.casket))"
-        case .opened: "Opened \(name(reveal.casket))"
         }
     }
 
@@ -106,17 +90,9 @@ public enum SealedRewardRevealCopy {
 
     static var all: [String] {
         let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, alreadyOpened,
-                     empty, unreadable, openOnPhone, accessibilityHint]
-        return fixed + [false, true].flatMap { clueCasket -> [String] in
-            guard var reveal = SealedRewardReveal(reward: .sealed(dropID: "sample", clueCasket: clueCasket)) else {
-                return []
-            }
-            var labels = [heading(reveal.casket), accessibilityLabel(reveal)]
-            _ = reveal.beginOpening()
-            labels.append(accessibilityLabel(reveal))
-            reveal.finish(OpenDropsResponse(workoutID: "sample", items: [], opened: true, duplicate: false))
-            labels.append(accessibilityLabel(reveal))
-            return labels
+                     empty, unreadable, openOnPhone]
+        return fixed + [false, true].compactMap { clueCasket -> String? in
+            SealedRewardReveal(reward: .sealed(dropID: "sample", clueCasket: clueCasket)).map { heading($0.casket) }
         }
     }
 
