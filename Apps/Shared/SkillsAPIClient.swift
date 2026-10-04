@@ -32,7 +32,7 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
         case .notConfigured:
             "Ironroad isn't connected yet. Add your setup code in Settings → Connection."
         case .writeNotConfigured:
-            "Add the separate app write key in Settings to use Energy and equipment actions."
+            ConnectionCopy.needsFullAccess(to: "use Energy and equipment actions")
         case .unauthorised:
             "The server rejected the access key. Check it in Settings."
         case .conflict:
@@ -54,7 +54,7 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
             // copy is true of both.
             "This fight can no longer be finished, so nothing was recorded. Start a new one."
         case .diariesDisabled:
-            "The diaries are not switched on for this server yet."
+            "The diaries are not switched on yet."
         }
     }
 }

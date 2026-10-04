@@ -1094,7 +1094,7 @@ struct PhoneRootScreen: View {
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
-            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic)
+            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld)
         case .wornEquipment:
             PhoneEquipmentScreen(viewModel: equipmentModel)
         case .bag:
@@ -1488,7 +1488,6 @@ private struct PhoneFrameNavigationBar: View {
                 .disabled(mapLocked && item == .map)
                 .saturation(mapLocked && item == .map ? 0 : 1)
                 .opacity(mapLocked && item == .map ? 0.4 : 1)
-                .accessibilityHint(mapLocked && item == .map ? "Locked" : "Tap to open; tap again to close")
                 .frame(maxWidth: .infinity)
                 .background {
                     GeometryReader { proxy in
@@ -1500,7 +1499,7 @@ private struct PhoneFrameNavigationBar: View {
                 .accessibilityValue([selected == item ? "Selected" : nil,
                     item == .quests && hasActiveVisitor ? "Visitor waiting" : nil].compactMap { $0 }.joined(separator: ", "))
                 .accessibilityAddTraits(selected == item ? .isSelected : [])
-                .accessibilityHint(selected == item ? "Closes this panel" : "Opens \(item.title)")
+                .accessibilityHint(mapLocked && item == .map ? "Locked. The road is not open yet." : (selected == item ? "Closes this panel" : "Opens \(item.title)"))
                 .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")
                 .accessibilityFocused(focusedTab, equals: item)
             }
@@ -1638,64 +1637,6 @@ private struct PhoneNavigationIcon: View {
         }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
-    }
-}
-
-private struct PhoneLockedDestinationScreen: View {
-    let destination: ShellDestination
-
-    private var message: String {
-        switch destination {
-        case .quests:
-            "Challenges are not live yet. When they arrive, progress will be calculated from stored workouts rather than invented activity."
-        case .inventory:
-            "Rewards are locked until server-backed drops and collections ship. Nothing is missing from your account."
-        default:
-            "This destination is not available yet."
-        }
-    }
-
-    var body: some View {
-        ZStack {
-            PhoneDestinationBackground()
-
-            VStack(spacing: 14) {
-                PhoneNavigationIcon(
-                    assetName: destination.navigationAssetName,
-                    size: 86
-                )
-
-                Text(destination.title.uppercased())
-                    .font(IronroadStyle.gameFont(size: 27))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-
-                Text("LOCKED FOR NOW")
-                    .font(.system(size: 10, weight: .heavy))
-                    .tracking(1.2)
-                    .foregroundStyle(IronroadStyle.header)
-
-                Text(message)
-                    .font(.system(size: 15))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(3)
-                    .frame(maxWidth: 290)
-            }
-            .padding(24)
-            .stoneSurface(
-                IronroadStyle.frame,
-                border: IronroadStyle.skillBevel,
-                cornerRadius: 7,
-                seed: destination.seed + 100,
-                shadow: true
-            )
-            .padding(24)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(
-            "phone.\(destination.accessibilityIDComponent).screen"
-        )
     }
 }
 

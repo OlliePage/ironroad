@@ -1005,7 +1005,7 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         // check `PhoneAdventureLogViewModel.openDrop` already makes before
         // its own write, with the same wording.
         guard !settings.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            errorMessage = "Connect an app write key in Settings before answering."
+            errorMessage = ConnectionCopy.needsFullAccess(to: "answer this question")
             return
         }
         isAnsweringQuestion = true

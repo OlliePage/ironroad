@@ -187,7 +187,7 @@ public enum DiaryCopy {
     public static let claim = "Claim"
     public static let claimed = "Claimed"
     public static let rewardLabel = "Reward"
-    public static let switchedOff = "The diaries are not switched on for this server yet."
+    public static let switchedOff = "The diaries are not switched on yet."
     public static let notConnected = "Connect Ironroad to see your diaries."
     public static let refreshFailed = "The diaries couldn't refresh. Check the connection and try again."
     public static let healthLine = "Also ticks the Road, Hills, Water and Mobility diaries."

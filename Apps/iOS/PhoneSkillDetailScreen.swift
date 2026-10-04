@@ -376,7 +376,7 @@ private struct PhoneSkillActiveEffectsPanel: View {
                         Text("NO ACTIVE EFFECTS")
                             .font(IronroadStyle.gameFont(size: 16))
                             .foregroundStyle(IronroadStyle.cream)
-                        Text("Base XP rates apply. Server-approved boosts will appear here when active.")
+                        Text("Base XP rates apply. Active boosts appear here.")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(IronroadStyle.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -505,7 +505,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                 .frame(width: 62, height: 62)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(snapshot.skill.displayName.uppercased()) XP LEDGER")
+                Text("\(snapshot.skill.displayName.uppercased()) XP HISTORY")
                     .font(IronroadStyle.gameFont(size: 22))
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
@@ -779,7 +779,7 @@ private struct PhoneSkillLedgerEntryRow: View {
 
     private var entryTitle: String {
         if let exerciseTitle = entry.exerciseTitle { return exerciseTitle }
-        if isDecayEntry { return "Atrophy" }
+        if isDecayEntry { return "Decay" }
         if awardKind == "granted" { return "Granted XP" }
         // Stage 5, Task 3: a Hevy-held activity's headline is its own name
         // (already `entry.workoutTitle` — the subtitle line instead shows
@@ -874,7 +874,7 @@ private struct PhoneSkillLedgerEntryRow: View {
         switch awardKind {
         case "earned": "EARNED"
         case "granted": "GRANTED"
-        case SkillLedgerEntryKind.decay: "ATROPHY"
+        case SkillLedgerEntryKind.decay: "DECAY"
         default:
             entry.kind
                 .replacingOccurrences(of: "_", with: " ")

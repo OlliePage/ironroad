@@ -148,7 +148,7 @@ struct PhoneInventoryScreen: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 if lampSpends.needsRecovery {
-                    Button("Check unfinished lamp spend") { showsLampRecovery = true }
+                    Button("Finish an interrupted lamp rub") { showsLampRecovery = true }
                         .font(.headline).frame(minHeight: 44).padding(.horizontal, 12)
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("phone.inventory.lamp-recovery")
@@ -163,7 +163,7 @@ struct PhoneInventoryScreen: View {
         .sheet(isPresented: $showsLampRecovery) {
             NavigationStack {
                 ScrollView { PhoneLampRecoveryPanel(book: lampSpends, onRecovered: onBagChanged).padding() }
-                    .background(IronroadStyle.background).navigationTitle("Lamp recovery")
+                    .background(IronroadStyle.background).navigationTitle("Interrupted lamp")
                     .toolbar { Button("Done") { showsLampRecovery = false }.frame(minWidth: 44, minHeight: 44) }
             }
         }
@@ -208,7 +208,7 @@ struct PhoneInventoryScreen: View {
                             Text(PhoneClueScrollArt.label(for: entry))
                         }.frame(minHeight: 44)
                     }
-                }.navigationTitle("Bag")
+                }.navigationTitle("Inventory")
                     .toolbar { Button("Done") { showsOverflow = false }.frame(minWidth: 44, minHeight: 44) }
             }
         }

@@ -95,10 +95,10 @@ enum EquipmentDiscoveryClientError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notConfigured: "Set up the server and read key in Settings."
-        case .writeNotConfigured: "Add the app write key on iPhone to equip or keep this find."
+        case .writeNotConfigured: ConnectionCopy.needsFullAccess(to: "equip or keep this find")
         case .invalidRequest: "The server refused this item action. Refresh and try again."
         case .unauthorized: "The server rejected this connection. Check Settings."
-        case .notFound: "This saved find is no longer available on this server."
+        case .notFound: "This saved find is no longer available."
         case .itemNotOwned: "This item is no longer in your inventory. The find remains in your history."
         case .requirementNotMet: "You do not yet meet this item's wear requirement. It remains in your inventory."
         case .staleSlot: "That worn slot changed. Its current item has been refreshed. Choose again."

@@ -51,7 +51,7 @@ struct PhoneBodyMassScreen: View {
                         .accessibilityIdentifier("phone.body-mass.average")
                     Text(sourceDescription(state))
                         .font(.subheadline)
-                    Text("Server state \(date(state.asOf))")
+                    Text("Last saved \(date(state.asOf))")
                         .font(.caption)
                         .foregroundStyle(IronroadStyle.muted)
                 } else {

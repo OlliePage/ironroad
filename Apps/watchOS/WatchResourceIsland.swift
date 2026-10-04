@@ -113,7 +113,7 @@ struct WatchResourcesScreen: View {
                     Text("\(value.currentHitPoints.map(String.init) ?? "—") / \(value.maximumHitPoints) HP")
                     Text(value.sampledAt.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(WatchMasterStyle.muted)
                     if value.currentHitPoints == nil { Text("Current HP is unavailable while a fight is unresolved on iPhone.") }
-                } else { Text("Character stats are unavailable on this server.") }
+                } else { Text("Character stats are unavailable.") }
                 if let failure = character.failure { Text(failure.message) }
             }
             if let wallet = skills.kinetics { KineticsWalletView(wallet: wallet) }

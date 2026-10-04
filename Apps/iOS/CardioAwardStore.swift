@@ -765,7 +765,7 @@ final class CardioAwardStore: ObservableObject {
               let write = settings.writeConfiguration,
               read.url == write.url
         else {
-            setError("Cardio XP needs the app write key in Settings before it can be recorded.")
+            setError(ConnectionCopy.needsFullAccess(to: "record cardio XP"))
             return
         }
 
