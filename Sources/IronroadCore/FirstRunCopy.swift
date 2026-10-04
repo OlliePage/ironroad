@@ -39,7 +39,7 @@ public enum FirstRunCopy {
     public static let notNow = "Not now"
     public static let continueAction = "CONTINUE"
 
-    public static let promptTitle = "NOT CONNECTED YET"
+    public static let promptTitle = "NOT CONNECTED"
     public static let promptBody = "Ironroad needs your setup code before it can show your progress."
     public static let promptAction = "CONNECT"
     public static let showAgain = "Show the welcome again"

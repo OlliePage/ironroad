@@ -17,6 +17,9 @@ struct PhoneSkillGridScreen: View {
                 (proxy.size.height - 72 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
+                    if SkillsAPIError.isNotConfiguredMessage(viewModel.errorMessage) {
+                        PhoneConnectPrompt()
+                    }
                     HStack(spacing: 6) {
                         if let pet = viewModel.activePet { PhoneActivePetBadge(skill: pet) }
                         Button(action: showFitnessGuide) {

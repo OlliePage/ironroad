@@ -213,12 +213,15 @@ struct PhoneHomeScreen: View {
                     showsProgress: true
                 )
             } else if let errorMessage = history.errorMessage {
-                PhoneHomeStatePanel(
-                    title: settings.configuration == nil
-                        ? "CONNECT IRONROAD" : "LOG UNAVAILABLE",
-                    message: errorMessage,
-                    showsProgress: false
-                )
+                if settings.configuration == nil {
+                    PhoneConnectPrompt()
+                } else {
+                    PhoneHomeStatePanel(
+                        title: "LOG UNAVAILABLE",
+                        message: errorMessage,
+                        showsProgress: false
+                    )
+                }
             } else {
                 PhoneHomeStatePanel(
                     title: "NO WORKOUTS YET",

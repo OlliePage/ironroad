@@ -54,7 +54,11 @@ struct PhoneEquipmentScreen: View {
                         .padding(.horizontal, 18)
                         .padding(.top, 18)
 
-                    if let errorMessage = viewModel.errorMessage {
+                    if SkillsAPIError.isNotConfiguredMessage(viewModel.errorMessage) {
+                        PhoneConnectPrompt()
+                            .padding(.horizontal, 18)
+                            .padding(.top, 10)
+                    } else if let errorMessage = viewModel.errorMessage {
                         Text(errorMessage)
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(IronroadStyle.decayText)
@@ -104,7 +108,9 @@ struct PhoneInventoryItemDetail: View {
                 PhoneEquipmentItemPanel(item: item)
                     .padding(8)
             }
-            if let error = viewModel.errorMessage {
+            if SkillsAPIError.isNotConfiguredMessage(viewModel.errorMessage) {
+                PhoneConnectPrompt().padding(8)
+            } else if let error = viewModel.errorMessage {
                 Text(error).foregroundStyle(IronroadStyle.decayText).padding(8)
             }
         }
