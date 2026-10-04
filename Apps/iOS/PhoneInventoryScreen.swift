@@ -10,6 +10,7 @@ struct PhoneInventoryScreen: View {
     var isActive = true
     var bagItems: [ItemStack] = []
     var bagReady = true
+    var bagReadStartedAt: Date?
     var bagIsLoading = false
     /// Re-reads the bag (and the skills) after lamps are rubbed or a clue
     /// casket is opened.
@@ -165,11 +166,12 @@ struct PhoneInventoryScreen: View {
         .sheet(isPresented: $showsFinds) {
             PhoneEquipmentDiscoveryDestination(settings: settings)
         }
-        .sheet(item: $rubbingLamp) { selection in
+        .fullScreenCover(item: $rubbingLamp) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
-                PhoneLampSpendSheet(grade: grade,
-                                    held: bagItems.first { $0.itemID == grade.itemID }?.quantity ?? 0,
-                                    skills: skills, settings: settings, book: lampSpends, onSpent: onBagChanged)
+                PhoneLampRitualScreen(grade: grade,
+                                      held: bagItems.first { $0.itemID == grade.itemID }?.quantity ?? 0,
+                                      skills: skills, settings: settings, book: lampSpends, bagReadStartedAt: bagReadStartedAt,
+                                      onSpent: onBagChanged)
             }
         }
         .sheet(isPresented: $showsOverflow) {

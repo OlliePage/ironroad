@@ -115,3 +115,6 @@
                             : "\(entry.name), not yet obtained")
 // --- Apps/iOS/PhoneItemLogScreen.swift:126-126
         .accessibilityHidden(true)
+// ===== Apps/iOS/PhoneAdventureLogScreen.swift (master b90e7797, removed again in the final-review merge) =====
+// --- Apps/iOS/PhoneAdventureLogScreen.swift, PhoneWorkoutXPContext.processingNotice (after the surface)
+        .accessibilityElement(children: .combine)

@@ -1,0 +1,14 @@
+// Removed from Apps/Shared/Orchestration/LampRitualCopy.swift (as at commit b065b44f)
+    public static let accessibleRub = "Rub"
+// ...and these entries in `staticCopy`:
+//    accessibleRub,
+//    holdHint(quantity: 1, skillName: "Quads"), holdHint(quantity: 3, skillName: "Quads"),
+//    accessibleConfirmTitle(quantity: 2, skillName: "Quads"),
+
+    public static func holdHint(quantity: Int, skillName: String) -> String {
+        "Rubs \(quantity == 1 ? "one lamp" : "\(quantity) lamps") on \(skillName)"
+    }
+
+    public static func accessibleConfirmTitle(quantity: Int, skillName: String) -> String {
+        "\(accessibleRub) \(quantity == 1 ? "one lamp" : "\(quantity) lamps") on \(skillName)?"
+    }

@@ -1,0 +1,29 @@
+// Removed from Apps/iOS/LampRitual/PhoneLampRitualDrawer.swift (lines as at commit b065b44f)
+// Hold button: confirmsAccessibly state, accessibilityHidden on the duplicate two-colour label, the accessible Rub alternative (default action, named Rub action, confirmation dialog), element/label/hint/button trait, and .contain on the drawer container.
+
+// --- original lines 14-14 ---
+    @State private var confirmsAccessibly = false
+
+// --- original lines 17-22 ---
+    private func holdLabel(_ colour: Color) -> some View {
+        Text(LampRitualCopy.holdToRub).font(IronroadStyle.gameFont(size: 20))
+            .foregroundStyle(colour)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(true)
+    }
+
+// --- original lines 69-79 ---
+        .accessibilityElement()
+        .accessibilityLabel(LampRitualCopy.holdToRub)
+        .accessibilityHint(LampRitualCopy.holdHint(quantity: quantity, skillName: skillName))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { confirmsAccessibly = true }
+        .accessibilityAction(named: LampRitualCopy.accessibleRub) { confirmsAccessibly = true }
+        .confirmationDialog(LampRitualCopy.accessibleConfirmTitle(quantity: quantity, skillName: skillName),
+                            isPresented: $confirmsAccessibly, titleVisibility: .visible) {
+            Button(LampRitualCopy.accessibleRub) { if gate.confirm() { finish() } }
+            Button("Cancel", role: .cancel) {}
+        }
+
+// --- original lines 123-123 ---
+        .accessibilityElement(children: .contain)

@@ -44,3 +44,9 @@ Stored in `CelebrationScreensAccessibility.swift.txt`. Line numbers are those be
 Tests changed: `PhoneRoadwardenPresentationTests` lost the reduce-motion and largest-text flag assertions and
 the accessibility-size environment on two render tests (renamed, they now check the pinned action at 320 pt and
 the challenge page).
+
+Master's loot-screen work (PRs #307 and #310) listed `accessibilityHint` and three `accessibilityLabel(reveal)`
+strings again in `SealedRewardRevealCopy.all`, and passed `reduceMotion: false` to `RoadwardenCasketRig` in
+`PhoneSealedRewardView`. Both were dropped when this branch merged master after the final review; the spoken
+strings they referred to are the ones already stored in `SealedRewardSpokenText.swift.txt`, and the Reduce Motion
+parameter is the one in `CelebrationScreensAccessibility.swift.txt`.

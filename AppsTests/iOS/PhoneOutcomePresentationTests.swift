@@ -419,7 +419,8 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                 energyStore: RecoveryEnergyStore(settings: settings,
                     persistence: RecoveryEnergyPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("energy")),
                     permitsRefresh: { false }),
-                notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
+                notifications: notifications, lampSpends: PhoneLampSpendBook(settings: settings),
+                runsLiveRefreshes: runsLiveRefreshes,
                 workoutCoordinator: fixture.coordinator, initialDestination: .skills)
                 .environment(\.scenePhase, .active))
             defer { host.close() }

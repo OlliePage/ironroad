@@ -832,21 +832,26 @@ struct PhoneWorkoutXPContext: View {
 
     var body: some View {
         if let outcome, outcome.finalizationPolicy == .immediateNeutral {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(outcome.headline)
-                    .font(.system(size: 10, weight: .heavy))
-                    .foregroundStyle(IronroadStyle.cream)
-                Text(outcome.explanation)
-                    .font(.system(size: 11))
-                    .foregroundStyle(IronroadStyle.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
-            .phoneLogSurface(colour: IronroadStyle.well,
-                             border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_399)
+            // Once settled the notice only restates the +XP figure above it.
+            if outcome.status == .pending { processingNotice(outcome) }
         } else if let debit {
             PhoneWorkoutEnergyCost(debit: debit, outcome: outcome)
         }
+    }
+
+    private func processingNotice(_ outcome: RecoveryEnergyXPOutcomePayload) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(outcome.headline)
+                .font(.system(size: 10, weight: .heavy))
+                .foregroundStyle(IronroadStyle.cream)
+            Text(outcome.explanation)
+                .font(.system(size: 11))
+                .foregroundStyle(IronroadStyle.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .phoneLogSurface(colour: IronroadStyle.well,
+                         border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_399)
     }
 }
 

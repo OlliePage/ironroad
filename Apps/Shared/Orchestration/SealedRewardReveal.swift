@@ -60,6 +60,30 @@ public struct SealedRewardReveal: Sendable, Equatable {
     }
 }
 
+/// Where a workout's sealed drop is shown: on its own screen after the result,
+/// never as a row among the skill rows (TestFlight, 4 Oct 2026: a tester could
+/// not find the loot box at the bottom of a long result). The result's main
+/// button leads there until the drop is open; once it is open the result
+/// returns to its stored action.
+public enum RewardScreenFlow {
+    public enum ResultAction: Sendable, Equatable {
+        case continueToReward
+        case storedAction
+    }
+
+    public static func resultAction(for reveal: SealedRewardReveal?) -> ResultAction {
+        guard let reveal else { return .storedAction }
+        if case .opened = reveal.state { return .storedAction }
+        return .continueToReward
+    }
+
+    /// The reward screen's single exit appears once the drop is open.
+    public static func offersDone(_ reveal: SealedRewardReveal) -> Bool {
+        if case .opened = reveal.state { return true }
+        return false
+    }
+}
+
 /// Every string the sealed beat shows, on the phone and the Watch, in one
 /// table so `DisplayCopyRegistry` can judge it.
 public enum SealedRewardRevealCopy {
@@ -69,6 +93,9 @@ public enum SealedRewardRevealCopy {
     public static let opened = "Opened"
     public static let stillSealed = "Still sealed"
     public static let openAction = "OPEN"
+    public static let continueToReward = "Continue"
+    public static let done = "Done"
+    public static let takeAll = "TAKE ALL"
     public static let addedToBag = "Added to your inventory."
     public static let alreadyOpened = "Already opened. These items are in your inventory."
     public static let empty = "Nothing inside."
@@ -90,7 +117,7 @@ public enum SealedRewardRevealCopy {
 
     static var all: [String] {
         let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, alreadyOpened,
-                     empty, unreadable, openOnPhone]
+                     empty, unreadable, openOnPhone, continueToReward, done, takeAll]
         return fixed + [false, true].compactMap { clueCasket -> String? in
             SealedRewardReveal(reward: .sealed(dropID: "sample", clueCasket: clueCasket)).map { heading($0.casket) }
         }

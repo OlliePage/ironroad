@@ -185,7 +185,7 @@ struct PhoneLampSpendRecoveryTests {
 }
 
 @MainActor
-private struct LampRecoveryFixture {
+struct LampRecoveryFixture {
     let settings = ConnectionSettings.preview()
     let root: URL
     var directory: URL { root.appendingPathComponent("intent") }
@@ -209,7 +209,7 @@ private struct LampRecoveryFixture {
     }
 }
 
-private func lampResponse(_ request: LampSpendRequest, duplicate: Bool = false) -> LampSpendResponse {
+func lampResponse(_ request: LampSpendRequest, duplicate: Bool = false) -> LampSpendResponse {
     .init(requestID: request.requestID, itemID: request.itemID, skill: request.skill, quantity: request.quantity,
         xpByLamp: Array(repeating: 12, count: request.quantity), levelBefore: 1, levelAfter: 1,
         bag: .init(stacks: [], worn: [], coins: 0), duplicate: duplicate)
