@@ -49,6 +49,15 @@ class ReferenceGrowthContract(unittest.TestCase):
         actual = model.coordinates({'chest': model.stage_levels[8], 'quads': model.stage_levels[15]})
         np.testing.assert_allclose(actual, expected, atol=1e-10)
 
+    def test_maximum_leg_growth_does_not_cross_the_body_midline(self):
+        model = self.model()
+        x, _, z = model.base.T
+        thigh = model.visible & (z > .59) & (z < .95) & (abs(x) > .005)
+        for values in ({'quads': 99}, {'hamstrings': 99}, {'quads': 99, 'hamstrings': 99},
+                       {s: 99 for s in model.skills}):
+            current = model.coordinates(values)
+            self.assertTrue(np.all(current[thigh, 0]*np.sign(x[thigh]) > 0), values)
+
     def test_hand_shape_does_not_inflate_with_forearms(self):
         model=self.model()
         columns=[i for i,b in enumerate(model.data['bone_names'])

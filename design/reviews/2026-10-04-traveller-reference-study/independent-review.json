@@ -1,0 +1,29 @@
+{
+  "authoring_files_sha256": {
+    "reference_growth.py": "70a911782c79c906eb0dab2ae922a575047e448cade5bcc096eb6aa0b01d5ff6",
+    "reference_leg_growth.py": "90af2937125d82ef71f6453ca52238bb52e9a3ea89a02edf6b0eda201b961f5b",
+    "reference_growth_verify.py": "2271d0d14ef368b4de3e7fd8f92a3b668fa0e2fdde91735a38eb53aad39c338a",
+    "tests/test_reference_growth.py": "0d0cc81911ec676eab81b944b017a1cd54a896f92dc4061b83e430d8d74e74ce"
+  },
+  "code_review": {
+    "reviewer": "anatomy_reference_review",
+    "blocking_defects": [],
+    "checks": [
+      "200 finite skill/stage combinations with identity and support preserved",
+      "400 quadriceps/hamstring stage combinations with no sampled thigh midline crossing",
+      "Level-one bypass and additive mixed growth retained"
+    ],
+    "minimum_sampled_quad_hamstring_half_gap_m": 0.00618
+  },
+  "visual_review": {
+    "reviewer": "review_model",
+    "reviewed_candidate": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v4/body04/clay",
+    "result": "Suitable intermediate checkpoint, no new visible regression in the reviewed front and three-quarter renders",
+    "remaining": [
+      "Soft joint landmarks",
+      "Unresolved shoulder/upper-arm attachments and chest shaping",
+      "Shallow abdominal detail and unapproved exaggerated level99 endpoint"
+    ]
+  },
+  "qualification": "Independent checks of authoring logic and candidate views. Saved Blender and final output checks are recorded separately."
+}

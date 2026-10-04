@@ -32,6 +32,7 @@ def main():
     parser.add_argument('--references', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--previous-renders', type=Path)
+    parser.add_argument('--previous-growth-clay', type=Path)
     args = parser.parse_args(); args.out.mkdir(parents=True, exist_ok=True)
     load = lambda name: Image.open(args.renders/name).convert('RGBA')
     before = Image.open(ROOT/'design/reviews/2026-10-04-traveller-studio/renders/level-01-standing-front.png').convert('RGBA')
@@ -85,12 +86,29 @@ def main():
               [Image.open(pixel_dir/f'{n}-190px.png').convert('RGBA') for n in ('level01','level50','level99')],
               args.out/'pixel-growth.png', subtitle='All three are derived from the same editable Blender model at 190 pixels.', nearest=[True]*3)
         files += [('growth.png','Muscle progression'),('mixed-growth.png','Independent skills'),('pixel-growth.png','Pixel progression')]
+    growth_clay=args.renders/'growth-clay'
+    if growth_clay.exists():
+        sheet('Developed anatomy without the skin projection',
+              ['LEVEL 50 / CLAY', 'LEVEL 99 / CLAY', 'LEVEL 99 / THREE QUARTER'],
+              [Image.open(growth_clay/name).convert('RGBA') for name in
+               ('level50-front.png','level99-front.png','level99-three-quarter.png')],
+              args.out/'growth-clay.png',subtitle='Muscle shape must hold up in the actual geometry. These are candidate progression endpoints.')
+        files.append(('growth-clay.png','Growth geometry'))
+        if args.previous_growth_clay:
+            sheet('Refining the grown body itself',
+                  ['PREVIOUS / LEVEL 99 CLAY', 'R09 / ANATOMY REFERENCE', 'CURRENT / LEVEL 99 CLAY'],
+                  [Image.open(args.previous_growth_clay/'level99-front.png').convert('RGBA'),
+                   Image.open(args.references/'R09.png').convert('RGBA'),
+                   Image.open(growth_clay/'level99-front.png').convert('RGBA')],
+                  args.out/'growth-form-progress.png',subtitle='R09 guides muscle form; it does not define an approved numerical level99 endpoint.')
+            files.insert(1,('growth-form-progress.png','Body refinement'))
     html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Traveller reference study</title><style>body{background:#202122;color:#ebe2d1;font:18px system-ui;margin:32px}main{max-width:1700px;margin:auto}p{line-height:1.5;color:#bdc0be}img{width:100%;height:auto}a{color:#d3b980}nav{display:flex;gap:20px;flex-wrap:wrap}section{margin-top:48px}</style><main><h1>Traveller: reference-led Blender checkpoint</h1><p>A real 1.8 m body with ten independent muscle controls, twenty stages each, eyes, beard fibres and fitted linen that follows growth. The face and hand size stay fixed. Production textures, detailed sculpting, animation rig and runtime checks remain. Earlier sources are preserved separately.</p><nav>'
     html+=''.join(f'<a href="#{file}">{title}</a>' for file,title in files)+'</nav>'
     html+=''.join(f'<section id="{file}"><h2>{title}</h2><img src="{file}" alt="{title}"></section>' for file,title in files)
     html+='</main>'
     (args.out/'index.html').write_text(html)
-    (args.out/'render-hashes.json').write_text(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in args.renders.glob('*.png')},indent=2)+'\n')
+    render_files=list(args.renders.glob('*.png'))+list(growth_clay.glob('*.png'))
+    (args.out/'render-hashes.json').write_text(json.dumps({str(p.relative_to(args.renders)):hashlib.sha256(p.read_bytes()).hexdigest() for p in render_files},indent=2)+'\n')
 
 
 if __name__ == '__main__':

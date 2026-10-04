@@ -1,0 +1,31 @@
+{
+  "editable_blend": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-growth-v3.blend",
+  "sha256": "b9fbff9c54b758074b0ab9c5b2c2c096b8205e0837a68c70e8906871043b48cf",
+  "bytes": 23809790,
+  "saved_with": "Blender 5.2.0 LTS",
+  "source_base": "reference-base.npz",
+  "source_base_sha256": "390ef016a11d563efd49ef269c3e366f208d914aa56c4ee234200df550aec1e0",
+  "references": "design-contract.json",
+  "packed_reference_images": [
+    "R01.png",
+    "R02.png",
+    "R03.png",
+    "R04.png"
+  ],
+  "controller": "TRAVELLER | muscle levels",
+  "growth_controls": 10,
+  "stages_per_skill": 20,
+  "body_shape_keys": 191,
+  "standing_arm_clearance_rig": true,
+  "full_animation_rig": false,
+  "runtime_export": false,
+  "production_ready": false,
+  "previous_static_source": "source-location-v1.json",
+  "preservation": "Byte-verified durable SSD copy. Earlier sources and run iterations retained; backup coverage not requalified.",
+  "previous_growth_source": "source-location-v2.json",
+  "sculpted_face_surface": true,
+  "curved_beard_strands": 28000,
+  "corneal_interfaces": 2,
+  "skin_uv_layers": 6,
+  "qualification": "Closer authoring checkpoint. Image lighting remains in projected colour; full animation and runtime unqualified."
+}

@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from geometry import Traveller, levels, mb, SOURCE
 from reference_geometry import refine
+from reference_leg_growth import shape_leg_growth
 from raster import vertex_normals
 
 
@@ -57,9 +58,95 @@ class ReferenceTraveller:
         anatomical*=self.support[:,self.skills.index(skill),None]
         posed = np.einsum('vij,vj->vi', self.data['pose_linear'], anatomical)
         delta = refine(self.raw+posed, self.data)-self.base
+        delta = self._shape_growth(skill, delta, w)
+        delta = shape_leg_growth(self.base, delta, skill, w)
         delta[self.support[:,self.skills.index(skill)] == 0] = 0
         delta[self.identity] = 0
         return delta
+
+    def _shape_growth(self, skill, delta, progress):
+        """Sculpt growth in the reference's fixed standing anatomical frame.
+
+        MPFB's radial fields remain the source. Corrections reshape their
+        direction and taper at anatomical endpoints; they never introduce
+        growth outside a skill's existing support. Depth/width compression is
+        concentrated late in progression so intermediate stages retain mass.
+        """
+        out = delta.copy()
+        x, y, z = self.base.T
+        late = float(mb.smoothstep(.35, 1., progress))
+        if skill == 'shoulders':
+            # The lateral deltoid belly lies below the acromion. The previous
+            # field widened the top as much as the belly and lifted it 40 mm.
+            # Round the cap around z1.43, then fade into its humeral insertion.
+            top = mb.smoothstep(1.430, 1.505, z)
+            insertion = .70+.30*mb.smoothstep(1.320, 1.395, z)
+            cap_taper = insertion*(1-.58*top*(.30+.70*late))
+            for axis, radius in ((0, .070), (1, .050)):
+                compressed = radius*np.tanh(out[:, axis]/radius)
+                out[:, axis] += late*(compressed-out[:, axis])
+                out[:, axis] *= cap_taper
+            # Tissue can thicken over the joint without raising a second
+            # horizontal shoulder shelf above the fixed clavicle/neck.
+            out[:, 2] = np.where(out[:, 2] > 0,
+                                  .010*np.tanh(out[:, 2]/.010), .65*out[:, 2])
+            out[:, 2] *= insertion
+        elif skill == 'chest':
+            # Pectoral tissue spreads across the rib cage rather than moving
+            # the whole upper chest upward. Flatten the largest forward peaks
+            # into a broad plane, preserving the source's lower pec boundary.
+            front = mb.smoothstep(.025, .090, -y)
+            compressed = .055*np.tanh(out[:, 1]/.055)
+            out[:, 1] += front*late*(compressed-out[:, 1])
+            out[:, 0] *= 1+.12*front
+            out[:, 2] *= 1-.80*front
+            # Blend the inferior pec into the rib cage along a shallow bow.
+            # A straight clipped lower edge made the softened chest look like
+            # one rigid plate; this modest transition retains separate pecs.
+            lower_edge = 1.335+.018*((abs(x)-.067)/.090)**2
+            lower = np.exp(-((z-lower_edge)/.026)**2-((abs(x)-.070)/.074)**4)
+            out[:, 1] -= .009*progress**1.2*lower*front*self.support[:, self.skills.index(skill)]
+        elif skill in ('biceps', 'triceps', 'forearms'):
+            # The source elbows are around z1.235. Preserve that articulation
+            # while retaining each muscle belly and the existing wrist fade.
+            elbow = np.exp(-((z-1.235)/.048)**2)
+            taper = 1-.20*elbow
+            if skill == 'forearms':
+                # A long distal taper and a shorter proximal taper leave the
+                # peak in the upper third below the elbow, not at the wrist.
+                taper *= mb.smoothstep(.955, 1.145, z)
+                taper *= 1-.22*mb.smoothstep(1.165, 1.265, z)
+                slope = .085
+            else:
+                taper *= .85+.15*mb.smoothstep(1.215, 1.315, z)
+                slope = .165
+            # Remove most expansion along the arm's length. This preserves
+            # radial muscle mass without changing the joint-to-joint span.
+            axis = np.column_stack((np.sign(x)*slope,
+                                    np.full(len(x), -.10), -np.ones(len(x))))
+            axis /= np.linalg.norm(axis, axis=1)[:, None]
+            longitudinal = np.einsum('vi,vi->v', out, axis)
+            out -= .65*longitudinal[:, None]*axis
+            out *= taper[:, None]
+        if skill in ('chest', 'back'):
+            # A trained abdominal wall develops shallow paired planes. These
+            # share the existing core support of chest and back, so either
+            # skill can develop it without creating a separate hidden stat.
+            front = mb.smoothstep(.075, .125, -y)
+            core = mb.smoothstep(1.135, 1.175, z)*(1-mb.smoothstep(1.315, 1.355, z))
+            central = np.exp(-((abs(x)-.039)/.033)**4)
+            rows = sum(h*np.exp(-((z-height)/width)**4) for height,width,h in
+                       ((1.290,.032,1.), (1.233,.029,.92), (1.178,.027,.65)))
+            oblique = np.exp(-((abs(x)-(.098+.16*(z-1.19)))/.027)**4
+                             -((z-1.230)/.085)**4)
+            support = self.support[:, self.skills.index(skill)]
+            detail = (.018*rows*central+.006*oblique)*front*core*progress**1.2
+            out[:, 1] -= detail*support
+            # Rounded lateral waist swell hides the oblique transition. Keep
+            # some thickness but soften that pre-existing macro bulge.
+            flank = np.exp(-((z-1.14)/.085)**4)*mb.smoothstep(.075,.140,abs(x))
+            out[:, 0] *= 1-.45*flank
+        return out
 
     def coordinates(self, values):
         unknown = set(values)-set(self.skills)

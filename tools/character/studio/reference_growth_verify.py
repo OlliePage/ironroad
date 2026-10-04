@@ -52,6 +52,8 @@ def main():
     cases=[(f'{s}-{n:02}',{s:n}) for s in model.skills for n in model.stage_levels]
     cases += [('balanced99',{s:99 for s in model.skills}),('mixed',{'chest':50,'biceps':80,'quads':35,'calves':65})]
     maximum=0;maximum_pose=0;results={}
+    thigh=model.visible & (model.base[:,2]>.59) & (model.base[:,2]<.95) & (abs(model.base[:,0])>.005)
+    minimum_thigh_half_gap=float('inf')
     try:
         for name,values in cases:
             set_levels(controller,values)
@@ -69,6 +71,9 @@ def main():
             assert error<2e-6,(name,error)
             assert np.max(abs(observed[model.identity]-model.base[model.identity]))<2e-6,name
             assert abs(np.ptp(observed[model.visible,2])-1.8)<.003,name
+            half_gap=float(np.min(observed[thigh,0]*np.sign(model.base[thigh,0])))
+            assert half_gap>0,(name,'Thigh crosses the body midline',half_gap)
+            minimum_thigh_half_gap=min(minimum_thigh_half_gap,half_gap)
             results[name]=error
             arm_modifier.show_viewport=True
             posed,_=evaluated(body)
@@ -125,6 +130,7 @@ def main():
             'shape_keys':191,'drivers':190,'identity_and_stature_preserved':True,
             'standing_pose_states_verified':len(cases),'worst_pose_coordinate_error_m':maximum_pose,
             'rigid_hand_shape_preserved_during_clearance':True,
+            'thigh_midline_crossings':0,'minimum_sampled_thigh_half_gap_m':minimum_thigh_half_gap,
             'linen_driven_meshes':6,'linen_skill_driver_states_verified':len(cases),
             'authored_garment_hem_height_preserved':True,'linen_clearance_diagnostic':cloth_results,
             'state_errors_m':results,'production_ready':False,'visual_proximity_requires_review':True}

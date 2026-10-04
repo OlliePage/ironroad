@@ -1,0 +1,143 @@
+{
+  "previous_commit": "410951e09cd7ed54cb5400cb99bead08e15437be",
+  "baseline_bit_identical": true,
+  "previous_thigh_midline_crossings": 58,
+  "current_thigh_midline_crossings": 0,
+  "skills": {
+    "chest": {
+      "previous_max_abs_delta_xyz_m": [
+        0.03795018170404543,
+        0.0893585417568864,
+        0.03348365160758027
+      ],
+      "current_max_abs_delta_xyz_m": [
+        0.04250420350853089,
+        0.050891966502809895,
+        0.006696730321516052
+      ],
+      "aggregate_displacement_strictly_increases_all_stages": true
+    },
+    "back": {
+      "previous_max_abs_delta_xyz_m": [
+        0.04128691805883955,
+        0.039191387622602755,
+        0.022988812580548412
+      ],
+      "current_max_abs_delta_xyz_m": [
+        0.04128691805883955,
+        0.039191387622602755,
+        0.022988812580548412
+      ],
+      "aggregate_displacement_strictly_increases_all_stages": true
+    },
+    "shoulders": {
+      "previous_max_abs_delta_xyz_m": [
+        0.09089205351675306,
+        0.06069239307985511,
+        0.04008769115156219
+      ],
+      "current_max_abs_delta_xyz_m": [
+        0.05990873938160519,
+        0.04189150062682799,
+        0.009993409562425774
+      ],
+      "aggregate_displacement_strictly_increases_all_stages": true
+    },
+    "biceps": {
+      "previous_max_abs_delta_xyz_m": [
+        0.04334992717036143,
+        0.035318042085506596,
+        0.012213883637918865
+      ],
+      "current_max_abs_delta_xyz_m": [
+        0.04309559532285959,
+        0.034548141553494685,
+        0.010551392556044738
+      ],
+      "aggregate_displacement_strictly_increases_all_stages": true
+    },
+    "triceps": {
+      "previous_max_abs_delta_xyz_m": [
+        0.06546289311427061,
+        0.0364767785902648,
+        0.012785599556203175
+      ],
+      "current_max_abs_delta_xyz_m": [
+        0.06457824669463594,
+        0.03592544013593368,
+        0.011278974581464282
+      ],
+      "aggregate_displacement_strictly_increases_all_stages": true
+    },
+    "forearms": {
+      "previous_max_abs_delta_xyz_m": [
+        0.054188749301709416,
+        0.029022358150941986,
+        0.012722428125216956
+      ],
+      "current_max_abs_delta_xyz_m": [
+        0.052730263248386776,
+        0.027205019947069364,
+        0.006513682227604742
+      ],
+      "aggregate_displacement_strictly_increases_all_stages": true
+    },
+    "quads": {
+      "previous_max_abs_delta_xyz_m": [
+        0.06362388834629677,
+        0.06469801689831552,
+        0.015773104221913137
+      ],
+      "current_max_abs_delta_xyz_m": [
+        0.05497833494738396,
+        0.07813650810642077,
+        0.00984020489121946
+      ],
+      "aggregate_displacement_strictly_increases_all_stages": true
+    },
+    "hamstrings": {
+      "previous_max_abs_delta_xyz_m": [
+        0.05857110987727168,
+        0.030787313971881267,
+        0.014051604090769332
+      ],
+      "current_max_abs_delta_xyz_m": [
+        0.025382428542349768,
+        0.0353424335842163,
+        0.0065417558132855845
+      ],
+      "aggregate_displacement_strictly_increases_all_stages": true
+    },
+    "glutes": {
+      "previous_max_abs_delta_xyz_m": [
+        0.019365208256120314,
+        0.015299077634601546,
+        0.0037247805801569056
+      ],
+      "current_max_abs_delta_xyz_m": [
+        0.019365208256120314,
+        0.015299077634601546,
+        0.0037247805801569056
+      ],
+      "aggregate_displacement_strictly_increases_all_stages": true
+    },
+    "calves": {
+      "previous_max_abs_delta_xyz_m": [
+        0.036469130272527066,
+        0.04836281113603752,
+        0.010016242099037176
+      ],
+      "current_max_abs_delta_xyz_m": [
+        0.03638682471830559,
+        0.04836281113603752,
+        0.002597220811916533
+      ],
+      "aggregate_displacement_strictly_increases_all_stages": true
+    }
+  },
+  "authoring_files_sha256": {
+    "reference_growth.py": "70a911782c79c906eb0dab2ae922a575047e448cade5bcc096eb6aa0b01d5ff6",
+    "reference_leg_growth.py": "90af2937125d82ef71f6453ca52238bb52e9a3ea89a02edf6b0eda201b961f5b"
+  },
+  "qualification": "Numerical authoring comparison; actual saved Blender drivers and appearance are verified separately."
+}

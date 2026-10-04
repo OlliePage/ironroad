@@ -4,6 +4,8 @@ The level-one traveller has a reference-led face, a slender neutral body, separa
 
 [Comparison gallery](index.html) · [Editable source and rebuild](../../authoring/2026-10-04-traveller-reference-study/README.md) · [Working design contract](../../authoring/2026-10-04-traveller-reference-study/design-contract.json)
 
+[Agentic Blender research and next workflow](../../../docs/art/2026-10-04-agentic-character-workflow-research.md) records the production and research methods being adopted for the next sculpting pass. No new agent framework or generator was installed during that research.
+
 ## What changed
 
 The new body retains low starting muscle mass, a fixed 1.8 m height and relaxed hands. The arms sit closer to the torso, the waist is less pinched, and clavicle, chest, knee and calf landmarks are clearer. Actual facial coordinates now give the nose a broader bridge, separate the brow ridges, strengthen the upper lids, cheek planes, jaw corners and chin. The linen has a shorter irregular overlap, stronger gathered creases, two waistband folds and a wrapped cloth tie.
@@ -30,6 +32,16 @@ The beard now uses 28,000 curved ribbons rooted on the evaluated face, with dens
 
 `surface-verification.json` checks actual evaluated displacement against the authoring field, verifies that non-head surfaces are untouched, and compares the same head at balanced levels1 and99. It also checks render/viewport subdivision agreement and modifier order. `source-verification.json` checks the saved beard mask excludes source ear vertices and that both corneal meshes exist. The 202 growth and 202 standing-pose checks still run independently of this surface detail.
 
+## Anatomical growth refinement (v4)
+
+The slender level-one body is unchanged. Developed shoulders now put less volume above the joint, and the chest grows into a shallower, broader form. Elbow and wrist tapers separate the muscle bellies without the sharp elbow pinch found in the first trial. Shallow abdominal and oblique forms share the existing chest/back support, preserving the ten-skill system.
+
+Quadriceps growth carries more volume towards the knee, with the inner mass ending lower than the outer mass. The knee sides retain some width while the front kneecap stays quiet; calf growth tapers into a longer Achilles. A bounded allocation of inward growth prevents the separate thigh fields consuming the same space. The regression test reproduces the earlier thigh crossing before the correction and checks individual and combined leg growth afterwards.
+
+`anatomy-comparison.json` compares the prior committed fields with v4. It verifies the unchanged baseline and increasing aggregate growth at every stage, and records the reduction in sampled thigh midline crossings. The saved Blender verification repeats the midline check on evaluated coordinates across all 202 tested states. This is a targeted check, not complete self-collision certification.
+
+`growth-form-progress.png` compares the previous and current developed clay forms against R09. `growth-clay.png` exposes level50 and level99 from the actual saved model. Both remain candidate progression endpoints. The chest boundary and shoulder/upper-arm attachments still look schematic, and the abdominal detail is too soft to match the reference. These are the next sculpting targets; this checkpoint is not visual approval or production qualification.
+
 ## Remaining gap
 
 | Area | Required next work |
@@ -47,7 +59,7 @@ The beard now uses 28,000 curved ribbons rooted on the evaluated face, with dens
 
 `growth-verification.json` checks the actual saved body across 200 individual skill/stage states plus balanced99 and mixed training. It compares evaluated Blender coordinates to expected arrays, checks identity and stature, checks one active stage per trained skill, and verifies matching active garment drivers and fixed authored hem heights. Another 202 checks compare the actual standing armature against its expected transformation and check rigid hand shape. Six balanced, mixed and individual lower-body builds measure actual garment movement and reject sampled penetration deeper than 1 mm against the full subdivided body. Passing these samples is not complete collision certification across all poses and combinations.
 
-The six NumPy tests cover distinct finite stages, independent regions, mixed additivity, level-one identity, fixed hands and invalid skill rejection. The old and new sources remain separately recoverable. `render-hashes.json` pins the shown evidence. No verification result certifies artistic approval or production readiness.
+The seven NumPy tests cover distinct finite stages, independent regions, mixed additivity, level-one identity, fixed hands, invalid skill rejection and thigh midline crossings. The old and new sources remain separately recoverable. `render-hashes.json` pins the shown evidence. No verification result certifies artistic approval or production readiness.
 
 ## Decisions from this iteration
 

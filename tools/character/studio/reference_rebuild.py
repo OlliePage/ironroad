@@ -51,6 +51,9 @@ def main():
          '--python', str(HERE / 'reference_growth_verify.py'), '--', '--base', str(BASE), '--out', str(out)],
         [str(BLENDER), '-b', str(out / 'traveller-reference-level01.blend'), '--python-exit-code', '1',
          '--python', str(HERE / 'reference_surface_verify.py'), '--', str(out)],
+        [str(BLENDER), '-b', str(out / 'traveller-reference-level01.blend'), '--python-exit-code', '1',
+         '--python', str(HERE / 'reference_growth_preview.py'), '--', '--out', str(out/'growth-clay'),
+         '--size', str(args.size), '--cases', 'level50,level99', '--views', 'front,three-quarter', '--clay'],
         [sys.executable, str(HERE / 'reference_review.py'), '--renders', str(out), '--references', str(args.references),
          '--out', str(out / 'review')],
     ]

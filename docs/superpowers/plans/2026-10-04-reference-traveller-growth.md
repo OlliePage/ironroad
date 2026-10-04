@@ -81,3 +81,15 @@ The preceding goal turn made progress: v2 was rebuilt, reopened, verified and pr
 Storage preflight: approved SSD UUID verified writable, external free approximately 504 GiB, internal approximately35 GiB. This iteration estimates less than1 GiB external peak growth; profile and temporary paths remain explicit and external. No install. The existing shared Git store is retained under the previously recorded migration hold.
 
 V3 evidence: fresh source, 202 growth states, 202 standing-pose states, six garment clearance samples and actual facial displacement passed. Independent review confirms forward visual progress but leaves reference proximity open. The ear projection, rear scalp stretching and hair roots on ears found during review were corrected before preserving this source. Final source and checks are pinned in the authoring/review receipts.
+
+## Anatomical growth checkpoint and researched workflow
+
+- [x] Preserve the exact level-one baseline while refining shoulder caps, chest depth, elbow/wrist transitions, quadriceps, knee sides and Achilles taper.
+- [x] Reproduce and fix inward thigh crossings with a bounded allocation shared by quads and hamstrings. Seven NumPy tests pass, and the saved Blender checks cover 202 growth and 202 standing states.
+- [x] Review multiple clay candidates; soften the overly pinched elbow trial and widen knee sides before selecting v4. Preserve the v4 source with hash verification and a before/reference/after clay comparison.
+- [x] Research agentic editing and established character workflows from primary sources, with independent technical review. Record findings in `docs/art/2026-10-04-agentic-character-workflow-research.md`.
+- [ ] Evaluate a production anatomical donor against the current clay model; retain topology, identity and the growth bank unless a replacement is explicitly justified by comparison evidence.
+- [ ] Apply bounded local sculpt corrections with fixed-camera candidate review, beginning with shoulder/upper-arm and chest attachments.
+- [ ] Build fine detail on a separate sculpt and bake it onto stable UVs, replacing the temporary skin projections' photographed lighting.
+
+V4 remains an intermediate checkpoint. Passing shape and growth checks does not establish reference proximity, animation readiness or production acceptance. R09 remains anatomical guidance rather than an approved exact level99 endpoint. The external source and all prior versions remain recoverable.

@@ -1,0 +1,81 @@
+{
+  "owner": "codex/ch-traveller-model-polish",
+  "recorded_at": "2026-10-04T20:24:45.284338+00:00",
+  "purpose": "Facial geometry and surface refinement retaining the same independent muscle growth",
+  "inputs": [
+    "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/authoring/2026-10-04-traveller-reference-study/reference-base.npz",
+    "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/authoring/2026-10-04-traveller-reference-study/design-contract.json"
+  ],
+  "scratch_root": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3",
+  "estimated_peak_growth_bytes": 1073741824,
+  "retained_iterations": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3/face01",
+      "bytes": 27786796
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3/face02",
+      "bytes": 27781861
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3/face03",
+      "bytes": 27764088
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3/face04",
+      "bytes": 25386882
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3/face05",
+      "bytes": 25845823
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3/face06",
+      "bytes": 25682745
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3/final",
+      "bytes": 72616145
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3/final02",
+      "bytes": 73513922
+    }
+  ],
+  "temporary_diagnostics": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3/preserve_checkpoint.py",
+      "bytes": 5185,
+      "purpose": "Preserve verified authoring source and review"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3/update_documents.py",
+      "bytes": 4491,
+      "purpose": "Preserve verified authoring source and review"
+    }
+  ],
+  "previous_receipt": "artifact-receipt-v2.json",
+  "durable_blend": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-growth-v3.blend",
+  "durable_blend_sha256": "b9fbff9c54b758074b0ab9c5b2c2c096b8205e0837a68c70e8906871043b48cf",
+  "verification": "Fresh Blender source, 202 growth states, 202 standing poses, six sampled garment builds and actual facial surface displacement at levels1/99 passed. Six NumPy tests and art validator passed.",
+  "qualification": "Visual proximity still incomplete; photographic lighting and other body UV distortion, finer facial forms, growth anatomy, animation and runtime remain.",
+  "hold": "Preserve until user acceptance and backup qualification; no automatic deletion.",
+  "review_deadline": "2026-10-06",
+  "next_action": "Continue anatomical sculpt and replace remaining projected-light skin; retain native independent growth checks.",
+  "deleted_originals": [],
+  "backup_coverage": "Not requalified; no originals removed.",
+  "repository_review_bytes": 49724376,
+  "task_scratch_bytes": 307370465,
+  "free_bytes": {
+    "/": 36070830080,
+    "/Volumes/2TB_SSD_Storage": 528240635904
+  },
+  "internal_blender_cache_bytes": 456697,
+  "storage_note": "Output, Blender profile and temporary data are external. Volume-wide changes include other activity; they are not attributed to this task.",
+  "shared_git_store": {
+    "path": "/Users/olliepage/Developer/ironroad/.git",
+    "status": "Existing canonical shared Git store retained; worktree, generated media, source archive, profile and scratch are external.",
+    "migration_hold_owner": "ch-traveller-model-polish handover",
+    "next_action": "Coordinate Git-store migration with all active Ironroad worktree callers; do not move live shared state from this modelling task."
+  }
+}
