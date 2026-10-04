@@ -9019,7 +9019,7 @@
       "id": "pr-xp-forecast",
       "area": "progression",
       "title": "XP forecast and Hevy routine planner",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Players pick saved Hevy routines for the days ahead and see the skill levels and Power those sessions would earn, against doing nothing over the same period. Planning never awards XP, spends Energy or resets Atrophy.",
       "depends": [
@@ -9028,7 +9028,8 @@
       "evidence": [
         "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-04",
+      "session": "claude/xp-forecast-engine — forecast engine in IronroadCore and Hevy routine reads in HevyKit; screens split to a child node"
     },
     {
       "id": "pr-presession-best",
