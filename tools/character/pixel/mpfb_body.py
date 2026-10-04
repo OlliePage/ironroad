@@ -540,10 +540,26 @@ def skill_weights(levels: dict) -> dict:
     return {s: levelmap.weight(int(levels.get(s, 1))) for s in SKILLS}
 
 
+# Above level 60 MakeHuman's shapes, scaled past their range, turn into puffy
+# masses, shelves and flaps; the procedural muscle heads (anatomy.py) carry
+# the growth from there and MakeHuman's growth slows to MH_SLOPE of its rate.
+# Level 60's stage weight is 11/19, so levels 1-60 are exactly as before.
+MH_KNEE = 11 / 19
+MH_SLOPE = 0.0
+
+
+def mh_weight(w: float) -> float:
+    return w if w <= MH_KNEE else MH_KNEE + MH_SLOPE * (w - MH_KNEE)
+
+
 def skill_delta(body: Body, skill: str, w: float) -> np.ndarray:
     """One skill's displacement field at stage weight w, before its region mask."""
     key = SKILL_TARGET[skill]
     fade = max(0.0, 1.0 - w / WEEDY_FADE)
+    # The girth targets and the old level-99 fit fields are what turn a lone
+    # top-stage muscle into a balloon or a fin; they stop at level 60.
+    w_size = min(w, MH_KNEE)
+    w = mh_weight(w)
     bulk = body.bulk_lean if skill in LEAN_BULK else body.bulk
     fields = body.smoothed.get(skill) or {
         "bulk": bulk, "target": body.targets[key], "size": body.targets[key + "_size"]
@@ -551,7 +567,7 @@ def skill_delta(body: Body, skill: str, w: float) -> np.ndarray:
     grow = (
         BULK_GAIN[skill] * w * fields["bulk"] * body.bulk_mask[:, None]
         + TARGET_GAIN[skill] * w * fields["target"]
-        + SIZE_GAIN[skill] * w**SIZE_POWER * fields["size"]
+        + SIZE_GAIN[skill] * w_size**SIZE_POWER * fields["size"]
     )
     if skill in body.size_profile:
         grow = grow * body.size_profile[skill][:, None]
@@ -563,16 +579,29 @@ def skill_delta(body: Body, skill: str, w: float) -> np.ndarray:
     if skill == "shoulders":
         # The deltoid caps outward; rising it would bury the neck in the traps.
         grow = grow * [1.0, 1.0, 0.2]
-    grow = grow + w**FIT_POWER * fit_field(body, skill)
+    grow = grow + w_size**FIT_POWER * fit_field(body, skill)
     return grow + WEEDY_GAIN * fade * body.targets[key + "_decr"]
 
 
-def morph(body: Body, levels: dict) -> np.ndarray:
+def morph(body: Body, levels: dict, heads: bool = True) -> np.ndarray:
     weights = skill_weights(levels)
     out = body.base.copy()
     for i, s in enumerate(SKILLS):
         out += body.membership[:, i : i + 1] * skill_delta(body, s, weights[s])
+    if heads:
+        # The procedural muscle heads, along the rest surface normal; the
+        # renderer adds their finer detail on the subdivided body.
+        import anatomy
+        from raster import vertex_normals
+
+        h = anatomy.base_heights(levels)
+        if h.any():
+            out += h[:, None] * vertex_normals(out, body_faces(body))
     return out
+
+
+def body_faces(body: Body) -> np.ndarray:
+    return body.faces[body.groups["body"][body.faces].all(1)]
 
 
 def descendants(body: Body, bone: str) -> list:
@@ -609,6 +638,27 @@ def rotate_chain(body: Body, mats: np.ndarray, bone: str, axis, degrees: float):
 ARM_CLEARANCE_99 = 24.0
 SHOULDER_DROOP_1 = 13.0
 LEG_STANCE_99 = 3.0
+# Extra degrees at level 99 that arrive only above level 60 (levels 1-60 unchanged).
+ARM_CLEARANCE_TOP = -3.0
+FOREARM_BACK_TOP = 10.0
+# The top stages' shoulders: the whole arm moves out (metres at level 99), so
+# it hangs nearly straight down beside the lats instead of splaying.
+SHOULDER_SPREAD_TOP = 0.04
+LEG_STANCE_TOP = 2.0
+
+
+def above_knee(w: float) -> float:
+    return max(0.0, w - MH_KNEE) / (1.0 - MH_KNEE)
+
+
+def translate_chain(body: Body, mats: np.ndarray, bone: str, offset):
+    """Move a bone and everything below it, in world axes."""
+    M = np.eye(4)
+    M[:3, 3] = offset
+    out = mats.copy()
+    for j in descendants(body, bone):
+        out[j] = M @ mats[j]
+    return out
 
 
 def scale_chain(body: Body, mats: np.ndarray, bone: str, factor: float):
@@ -641,18 +691,28 @@ def pose_matrices(body: Body, name: str, levels: dict) -> np.ndarray:
         )
     if name == "standing":
         size = (w["back"] + w["shoulders"] + 0.5 * (w["biceps"] + w["triceps"])) / 3.0
-        angle = ARM_CLEARANCE_99 * size
+        # Above level 60 the arms carry whole muscle heads (anatomy.py): the
+        # upper arm opens further so it hangs clear of the lats, and the
+        # forearm comes back toward the vertical, the hand by the thigh.
+        top = above_knee(size)
+        angle = ARM_CLEARANCE_99 * size + ARM_CLEARANCE_TOP * top
         # A weak man's shoulders slump; a trained man's sit square.
         droop = SHOULDER_DROOP_1 * (1.0 - size)
         mats = rotate_chain(body, mats, "clavicle.L", (0, 1, 0), droop)
         mats = rotate_chain(body, mats, "clavicle.R", (0, 1, 0), -droop)
         mats = rotate_chain(body, mats, "upperarm01.L", (0, 1, 0), -angle - droop)
         mats = rotate_chain(body, mats, "upperarm01.R", (0, 1, 0), angle + droop)
+        spread = SHOULDER_SPREAD_TOP * top
+        if spread:
+            mats = translate_chain(body, mats, "upperarm01.L", (spread, 0.0, 0.0))
+            mats = translate_chain(body, mats, "upperarm01.R", (-spread, 0.0, 0.0))
         # Elbows out, forearms back toward the vertical, as a big man stands.
-        mats = rotate_chain(body, mats, "lowerarm01.L", (0, 1, 0), 0.7 * angle)
-        mats = rotate_chain(body, mats, "lowerarm01.R", (0, 1, 0), -0.7 * angle)
+        back = 0.7 * ARM_CLEARANCE_99 * size + FOREARM_BACK_TOP * top
+        mats = rotate_chain(body, mats, "lowerarm01.L", (0, 1, 0), back)
+        mats = rotate_chain(body, mats, "lowerarm01.R", (0, 1, 0), -back)
         # Big thighs stand wider; the shins stay upright.
-        stance = LEG_STANCE_99 * (w["quads"] + w["hamstrings"] + w["glutes"]) / 3.0
+        legs = (w["quads"] + w["hamstrings"] + w["glutes"]) / 3.0
+        stance = LEG_STANCE_99 * legs + LEG_STANCE_TOP * above_knee(legs)
         mats = rotate_chain(body, mats, "upperleg01.L", (0, 1, 0), -stance)
         mats = rotate_chain(body, mats, "upperleg01.R", (0, 1, 0), stance)
         mats = rotate_chain(body, mats, "lowerleg01.L", (0, 1, 0), stance)
@@ -684,6 +744,10 @@ def isolation(body: Body) -> dict:
     base = morph(body, {})
     posed_base = pose(body, base, "standing", {})
     body_v = body.groups["body"]
+    import anatomy
+
+    _, fine_member, _ = anatomy.fine_setup()
+    fine_h = {s: anatomy.fine_heights({s: 99}) for s in SKILLS}
     for i, s in enumerate(SKILLS):
         lv = {s: 99}
         grown = morph(body, lv)
@@ -705,6 +769,12 @@ def isolation(body: Body) -> dict:
             "posed_outside_mm": round(
                 float(posed_moved[~inside & body_v].max(initial=0.0)) * 1000, 1
             ),
+            # The muscle heads' detail on the subdivided body, outside the
+            # skill's (subdivided) region.
+            "heads_fine_outside_mm": round(
+                float(np.abs(fine_h[s][fine_member[:, i] <= 0]).max(initial=0.0)) * 1000, 3
+            ),
+            "heads_max_mm": round(float(fine_h[s].max(initial=0.0)) * 1000, 1),
         }
     return rows
 
@@ -720,7 +790,8 @@ def main(argv=None):
         print(
             f"{s:11s} outside {r['outside_mm']:6.3f} mm  inside max {r['inside_max_mm']:6.1f} mm"
             f"  fringe {r['fringe_mm']:5.1f} mm ({r['fringe_vertices_over_gate']} v)"
-            f"  posed outside {r['posed_outside_mm']:6.1f} mm  {r['region_vertices']} vertices"
+            f"  posed outside {r['posed_outside_mm']:6.1f} mm  heads outside {r['heads_fine_outside_mm']:.3f} mm"
+            f" (max {r['heads_max_mm']:5.1f})  {r['region_vertices']} vertices"
         )
     if a.isolation:
         a.isolation.write_text(json.dumps(rows, indent=1) + "\n")

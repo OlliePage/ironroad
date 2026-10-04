@@ -51,7 +51,7 @@ def export(cases, out_dir, height_px, width_px=None, pose_name="standing"):
         "res": [int(W), int(H)],
     }
     for name, levels in cases.items():
-        pts, faces, mat, piece, cav, ref, zone, bias, region = R.build_scene(
+        pts, faces, mat, piece, cav, ref, zone, bias, region, _, _ = R.build_scene(
             levels, pose_name
         )
         body = (zone != R.ZONE_KIT) & (zone != R.ZONE_EYE)
@@ -61,6 +61,11 @@ def export(cases, out_dir, height_px, width_px=None, pose_name="standing"):
         remap[used] = np.arange(len(used))
         np.savez(out_dir / f"{name}.npz", pts=pts[used], faces=remap[f], camera=json.dumps(cam))
 
+
+# Exposure: the key light was bright enough to clip about a tenth of the
+# body to white, where the rank match then had no order to follow; at these
+# energies nothing clips. 64 samples keep the shadows free of speckle.
+KEY_ENERGY, RIM_ENERGY, LIGHT_SAMPLES = 2.4, 1.8, 64
 
 BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
 PROFILE = "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/blender-ironroad-mpfb"
@@ -151,15 +156,15 @@ def _blender_main():
             else "BLENDER_EEVEE"
         )
         ee = scene.eevee
-        ee.taa_render_samples = 16
+        ee.taa_render_samples = LIGHT_SAMPLES
         if hasattr(ee, "use_gtao"):
             ee.use_gtao = True
         world = bpy.data.worlds.new("w")
         world.color = (0.05, 0.05, 0.05)
         scene.world = world
         for name, direction, energy, colour in (
-            ("key", (-0.55, -0.55, 0.62), 4.0, (1.0, 0.96, 0.9)),
-            ("rim", (-0.85, 0.35, 0.40), 3.0, (1.0, 0.75, 0.5)),
+            ("key", (-0.55, -0.55, 0.62), KEY_ENERGY, (1.0, 0.96, 0.9)),
+            ("rim", (-0.85, 0.35, 0.40), RIM_ENERGY, (1.0, 0.75, 0.5)),
         ):
             ld = bpy.data.lights.new(name, "SUN")
             ld.energy = energy

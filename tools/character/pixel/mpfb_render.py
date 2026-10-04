@@ -30,6 +30,7 @@ sys.path.insert(0, str(HERE))
 import mpfb_body as mb  # noqa: E402
 from raster import rasterize, vertex_normals  # noqa: E402
 from relief import relief  # noqa: E402
+import anatomy  # noqa: E402
 from subdiv import loop_map  # noqa: E402
 
 SUPERSAMPLE = 4
@@ -160,6 +161,47 @@ def ellipsoid(centre, radii, axes=np.eye(3), sides=14, rings=9):
     return pts, np.asarray(faces)
 
 
+CRISP_FULL_M = 0.012  # a head this high (metres) is fully crisp
+UNSHARP, UNSHARP_SIGMA = 2.0, 3.0  # local-contrast gain and radius (native pixels)
+# Cumulative share of skin in each band (dark to light) on a carved body,
+# measured from the approved level-99 figure, and the n.L each maps to.
+TONE_SHARES = (0.0, 0.05, 0.17, 0.35, 0.60, 1.0)
+TONE_LAM = (-0.45, -0.15, 0.20, 0.50, 0.72, 1.0)
+CREASE_MAX = 0.55
+HEAD_CAVITY_CUT = 0.85
+HEAD_DIRECT = 0.7  # share of direct light on fully grown heads (the rest is the Blender render)  # a crease darkens by about one band, never more
+
+
+def masked_blur(values, mask, sigma):
+    """Gaussian blur of values over mask only (normalised), separable."""
+    r = int(3 * sigma)
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+
+    def blur(a):
+        a = np.apply_along_axis(lambda row: np.convolve(row, k, "same"), 1, a)
+        return np.apply_along_axis(lambda col: np.convolve(col, k, "same"), 0, a)
+
+    m = mask.astype(float)
+    num = blur(np.where(mask, values, 0.0))
+    den = blur(m)
+    return np.where(den > 1e-6, num / np.maximum(den, 1e-6), values)
+
+
+HEAD_CREASE_GAIN = 0.45 * 1000 / 2  # n.L per metre of crease depth: 2 mm about one band
+
+
+def smooth_scalar(values, faces, passes):
+    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    edges = np.concatenate([edges, edges[:, ::-1]])
+    count = np.bincount(edges[:, 0], minlength=len(values)).astype(float)
+    out = values.astype(float).copy()
+    for _ in range(passes):
+        acc = np.bincount(edges[:, 0], weights=out[edges[:, 1]], minlength=len(values))
+        out = np.where(count > 0, 0.5 * out + 0.5 * acc / np.maximum(count, 1), out)
+    return out
+
+
 def concavity(points, faces, passes=CAVITY_PASSES):
     """Per-vertex valley depth in metres: how far the surface sits below its
     smoothed self along the normal. Broad (several rings), so the grooves
@@ -184,14 +226,17 @@ def concavity(points, faces, passes=CAVITY_PASSES):
 # Light the body with softened normals: the bands then follow the big forms
 # (a pixel artist's shapes) instead of every small facet of the mesh.
 NORMAL_SMOOTH_PASSES = 3
+# Where the muscle heads have grown the normals are smoothed less, so their
+# creases stay sharp (levels 1-60, with no heads, are unchanged).
+CRISP_SMOOTH_PASSES = 1
 
 
-def smooth_normals(points, faces, smooth_mask):
+def smooth_normals(points, faces, smooth_mask, passes=None):
     n = vertex_normals(points, faces)
     edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
     edges = np.concatenate([edges, edges[:, ::-1]])
     count = np.bincount(edges[:, 0], minlength=len(points)).astype(float)
-    for _ in range(NORMAL_SMOOTH_PASSES):
+    for _ in range(NORMAL_SMOOTH_PASSES if passes is None else passes):
         acc = np.zeros_like(n)
         np.add.at(acc, edges[:, 0], n[edges[:, 1]])
         avg = acc / np.maximum(count, 1)[:, None]
@@ -203,11 +248,13 @@ def smooth_normals(points, faces, smooth_mask):
 class Scene:
     def __init__(self):
         self.pts, self.faces, self.mat, self.piece, self.cav = [], [], [], [], []
-        self.ref, self.zone, self.bias, self.region = [], [], [], []
+        self.ref, self.zone, self.bias, self.region, self.accent, self.crisp = [], [], [], [], [], []
         self.n = 0
 
-    def add(self, pts, faces, material, piece, cav=None, ref=None, zone=None, bias=0.0, region=None):
+    def add(self, pts, faces, material, piece, cav=None, ref=None, zone=None, bias=0.0, region=None, accent=None, crisp=None):
         pts = np.asarray(pts, float)
+        self.accent.append(np.zeros(len(pts)) if accent is None else accent)
+        self.crisp.append(np.zeros(len(pts)) if crisp is None else crisp)
         self.region.append(np.full(len(pts), -1) if region is None else region)
         self.bias.append(np.full(len(pts), bias))
         self.ref.append(np.zeros_like(pts) if ref is None else ref)
@@ -231,6 +278,8 @@ class Scene:
             np.concatenate(self.zone),
             np.concatenate(self.bias),
             np.concatenate(self.region),
+            np.concatenate(self.accent),
+            np.concatenate(self.crisp),
         )
 
 
@@ -553,6 +602,15 @@ def build_scene(levels: dict, pose_name: str = "standing"):
     # Render a once-subdivided body so the bands follow forms, not polygons.
     sub = body_subdivision()
     fine = sub.apply(posed)
+    # The muscle heads' fine detail (anatomy.py): morph() placed them on the
+    # base mesh, which subdivision softens; restore their full crispness here.
+    heads = anatomy.fine_heights(levels)
+    detail = heads - sub.apply(anatomy.base_heights(levels))
+    fine = fine + detail[:, None] * vertex_normals(fine, sub.faces)
+    # Shade each crease between heads, as the approved art draws it: the
+    # valleys of the head field itself (not of the whole body, whose broad
+    # forms the light already shows).
+    accent = -np.minimum(HEAD_CREASE_GAIN * np.clip(smooth_scalar(heads, sub.faces, 2) - heads, 0.0, None), CREASE_MAX)
     fine[: len(posed)][eyes] = posed[eyes]  # the eyes are not part of the subdivided surface
     faces = np.concatenate([sub.faces, eye_faces])
     ref = sub.apply(body.base)
@@ -562,7 +620,13 @@ def build_scene(levels: dict, pose_name: str = "standing"):
     scene = Scene()
     cav = concavity(fine, sub.faces)
     cav[zones == ZONE_HEAD] *= 0.3  # keep the face clean; its features are drawn
-    scene.add(fine, faces, MAT_ID["skin"], 0, cav, ref, zones, region=regions)
+    # How much of each vertex is carved by grown heads (0 at level 60 and below).
+    crisp = np.clip(heads / CRISP_FULL_M, 0.0, 1.0)
+    crisp = np.clip(smooth_scalar(crisp, sub.faces, 6) * 2.0, 0.0, 1.0)
+    # The broad valley shading would ink every gap between grown heads; there
+    # the heads' own crease accent does that job, one band deep.
+    cav = cav * (1.0 - HEAD_CAVITY_CUT * crisp)
+    scene.add(fine, faces, MAT_ID["skin"], 0, cav, ref, zones, region=regions, accent=accent, crisp=crisp)
     loincloth(scene, body, rest, posed, normals, pose_name)
     barbell(scene, body, posed, mats, pose_name)
     return scene.arrays()
@@ -590,7 +654,7 @@ def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_de
     shading render aligned to this grid (`mpfb_blender_light.py`); where it
     covers the body it replaces the skin's n.L, rank-matched so the band
     proportions stay the same and only the pattern of light changes."""
-    pts, faces, mat, piece, cav, ref, zone, bias, region = build_scene(levels, pose_name)
+    pts, faces, mat, piece, cav, ref, zone, bias, region, accent, crisp = build_scene(levels, pose_name)
     if yaw_deg:  # turn the figure about the vertical, for checking from the side
         c, s_ = np.cos(np.radians(yaw_deg)), np.sin(np.radians(yaw_deg))
         pts = pts @ np.array([[c, s_, 0], [-s_, c, 0], [0, 0, 1]])
@@ -609,6 +673,10 @@ def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_de
     tri, dbuf, bary = rasterize(np.stack([sx, sy], 1), depth, faces, W, H)
     covered = tri >= 0
     normals = smooth_normals(pts, faces, zone != ZONE_KIT)
+    if crisp.any():
+        sharp = smooth_normals(pts, faces, zone != ZONE_KIT, CRISP_SMOOTH_PASSES)
+        normals = normals + crisp[:, None] * (sharp - normals)
+        normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
     ft = faces[np.maximum(tri, 0)]
     n = (bary[..., :, None] * normals[ft]).sum(-2)
     n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
@@ -624,7 +692,26 @@ def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_de
         external = painted & (alpha > 0.5) & (zones != ZONE_HEAD)  # the face keeps its own light
         own = np.sort(lam[external])
         rank = np.argsort(np.argsort(lum[external], kind="stable"), kind="stable")
+        direct = lam[external]
         lam[external] = own[rank]
+        if crisp.any():
+            # On grown heads the direct light on the sharp normals draws each
+            # head more clearly than the soft render; blend toward it there.
+            c = HEAD_DIRECT * (bary * crisp[ft]).sum(-1)[external]
+            lam[external] += c * (direct - lam[external])
+    if crisp.any():
+        # Local contrast where heads have grown: each head is lit as a form of
+        # its own, as a pixel artist shades it, not only as part of the limb.
+        cs = np.where(painted, (bary * crisp[ft]).sum(-1), 0.0)
+        skin = painted & (zones != ZONE_HEAD)
+        lam = np.where(skin, lam + UNSHARP * cs * (lam - masked_blur(lam, skin, UNSHARP_SIGMA * SUPERSAMPLE)), lam)
+        # The approved art lights a carved body in its lighter tones, keeping
+        # the darkest for the deepest creases: where heads have grown, the
+        # skin's light is re-ranked onto those band shares (pattern unchanged).
+        v = lam[skin]
+        q = (np.argsort(np.argsort(v, kind="stable"), kind="stable") + 0.5) / max(len(v), 1)
+        target = np.interp(q, TONE_SHARES, TONE_LAM)
+        lam[skin] = v + cs[skin] * (target - v)
     r = (bary[painted][:, :, None] * ref[ft[painted]]).sum(1)
     sub = paint_face(r, zones[painted], face_landmarks(mb.load()))
     names[painted] = paint_anatomy(r, zones[painted], sub, mb.skill_weights(levels))
@@ -638,6 +725,7 @@ def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_de
     facing = np.clip(n @ toward, 0.0, 1.0)
     extra += RIM * ((1.0 - facing) ** 3 * np.clip(n @ RIM_DIR, 0.0, 1.0))[painted]
     lam[painted] += np.where(drawn, extra, 0.0)
+    lam[painted] += (bary * accent[ft]).sum(-1)[painted]
     labels = np.zeros((H, W), dtype=np.int64)
     for name, (bands, thresholds) in MATERIALS.items():
         m = covered & (names == MAT_ID[name])
@@ -677,6 +765,12 @@ def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_de
         .transpose(0, 2, 1, 3)
         .reshape(h, w, -1)
     )
+    csub = (
+        np.where(covered, (bary * crisp[ft]).sum(-1), 0.0)
+        .reshape(h, ss, w, ss)
+        .transpose(0, 2, 1, 3)
+        .reshape(h, w, -1)
+    )
     nearest = dsub.argmax(-1)
     dnative = np.take_along_axis(dsub, nearest[..., None], -1)[..., 0]
     pnative = np.take_along_axis(psub, nearest[..., None], -1)[..., 0]
@@ -686,6 +780,7 @@ def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_de
         np.where(native > 0, dnative, np.nan),
         np.where(native > 0, pnative, -1),
         np.where(native > 0, rnative, -1),
+        csub.mean(-1),
     )
 
 
@@ -701,7 +796,7 @@ NO_GROOVE = [
 GROOVE_DEEP = 9.0  # (off: one band reads cleaner)
 
 
-def outline(labels, depth, piece, region=None, region_w=None, contour_m=0.045):
+def outline(labels, depth, piece, region=None, region_w=None, contour_m=0.045, crisp=None):
     out = labels.copy()
     if region is not None:
         h, w = labels.shape
@@ -716,6 +811,10 @@ def outline(labels, depth, piece, region=None, region_w=None, contour_m=0.045):
             meet &= ~np.isin(pair, NO_GROOVE)
             strength = np.maximum(region_w[np.maximum(region, 0)], region_w[np.maximum(nr, 0)])
             groove = np.maximum(groove, np.where(meet, strength, 0.0))
+        if crisp is not None:
+            # Grown heads carry their own creases in geometry; the straight
+            # region-boundary grooves hand over to them.
+            groove = groove * (crisp < 0.5)
         g = (groove >= GROOVE_FROM) & LABEL_SKIN[labels]
         out[g] = LABEL_DARKER[labels[g]]
         g2 = (groove >= GROOVE_DEEP) & LABEL_SKIN[labels]
@@ -738,6 +837,13 @@ def outline(labels, depth, piece, region=None, region_w=None, contour_m=0.045):
         nearer_limb = nd > depth + contour_m
         nearer_piece = (npiece >= 0) & (npiece != piece) & (nd > depth)
         line |= filled & (nearer_limb | nearer_piece)
+    if crisp is not None:
+        # Over grown heads a form turning behind its neighbour is drawn one
+        # band darker, as the approved art draws it, not as an ink line.
+        soft = line & (crisp >= 0.5) & LABEL_SKIN[labels]
+        out[line & ~soft] = LABEL_DARKEST[labels[line & ~soft]]
+        out[soft] = LABEL_DARKER[labels[soft]]
+        return out
     out[line] = LABEL_DARKEST[labels[line]]
     return out
 
@@ -761,8 +867,8 @@ def render(
     yaw_deg: float = 0.0,
     skin_light=None,
 ) -> np.ndarray:
-    labels, depth, piece, region = render_labels(levels, height_px, width_px, pose_name, yaw_deg, skin_light)
-    return to_rgba(outline(labels, depth, piece, region, mb.region_weights(levels)))
+    labels, depth, piece, region, crisp = render_labels(levels, height_px, width_px, pose_name, yaw_deg, skin_light)
+    return to_rgba(outline(labels, depth, piece, region, mb.region_weights(levels), crisp=crisp))
 
 
 def main(argv=None):

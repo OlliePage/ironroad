@@ -64,6 +64,13 @@ CROWN = 0.34  # n.L added on a head's crown at full weight (about one band)
 CREASE = 0.50  # n.L removed in the crease at full weight (one band or more)
 CREASE_WIDTH = 0.16  # of the head's radius
 SHOWN_FROM, FULL_AT = 0.30, 0.85  # skill weight range over which heads appear
+# Above level 60 the procedural muscle heads (anatomy.py) are real geometry
+# and carry the carving, so the drawn heads hand over to them by HANDED_OVER.
+HANDOVER_FROM, HANDED_OVER = 11 / 19, 0.85
+
+
+def strength(w):
+    return float(mb.smoothstep(SHOWN_FROM, FULL_AT, w) * (1.0 - mb.smoothstep(HANDOVER_FROM, HANDED_OVER, w)))
 
 
 def _head_field(u, v, lower_only=False):
@@ -102,7 +109,7 @@ def relief(body, P, region, weights):
     """n.L offset per sample from its rest position P and display region."""
     out = np.zeros(len(P))
     for skill, start, end, (t0, t1), (g0, g1) in LIMB_HEADS:
-        s = mb.smoothstep(SHOWN_FROM, FULL_AT, weights[skill])
+        s = strength(weights[skill])
         if s <= 0:
             continue
         own = region == mb.SKILLS.index(skill)
@@ -120,7 +127,7 @@ def relief(body, P, region, weights):
             v = ang / (0.5 * (g1 - g0))
             out[sel] += s * _head_field(u, v)
     for skill, (cx, cz), (rx, rz), front in TORSO_HEADS:
-        s = mb.smoothstep(SHOWN_FROM, FULL_AT, weights[skill])
+        s = strength(weights[skill])
         if s <= 0:
             continue
         sel = (region == mb.SKILLS.index(skill)) & (
