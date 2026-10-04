@@ -12,27 +12,32 @@ with MakeHuman's own anatomy.
 
 ## Verdict
 
-The route works and the character survives it. The same bald, short-bearded,
-frowning man appears at every level and in both poses. Level 1 is starved,
-with ribs and collarbones showing. From level 60 up he is a recognisable
-bodybuilder whose shapes come from MakeHuman's anatomy: pecs, a six-pack,
-deltoid caps, a thick upper arm, a forearm fullest below the elbow, and legs
-that are continuous columns of muscle with a calf belly high on the shin.
-Biceps 99 alone gives a thick upper arm between level-1 neighbours; legs 99
-alone gives big legs under a starved torso; each skill moves nothing outside
-its own region. The seated pose shows the identical body cross-legged with
-both shins and feet visible. At widget size (150 px) and at 64 px the stages
-read apart.
+The route works, the character survives it, and levels 1 to 60 are demo
+quality; levels 80 and 99 are better than at the last review but I would not
+yet demo them confidently beside the approved ladder.
 
-It is still short of the approved art at the top, and the gap is now one of
-finish rather than shape. The approved level 99 is drawn with crisp,
-individually lit muscle heads (separate quad heads, a split calf, striated
-deltoids). Mine has the right masses but softer, broader light, so beside the
-target it looks smooth rather than carved. It is also narrower: about 85 % of
-the approved level 99's width through the shoulders and arms at widget size.
-I would demo it as a convincing proof that MakeHuman plus per-skill regions
-plus this pixel finish produces the traveller across the whole range. I would
-not yet present levels 80 and 99 as finished art.
+What holds: the same bald, short-bearded, frowning man at every level and in
+both poses; a starved level 1 with ribs and collarbones; every skill moving
+nothing outside its own region; and from level 60 a recognisable bodybuilder
+built entirely from MakeHuman's anatomy. Since the last review the top stages
+gained drawn muscle heads (quad sweep and teardrop, hamstring split, calf
+diamond, deltoid, biceps, triceps and forearm heads, pec line and serratus),
+each lit on its crown with a crease round it and appearing with its own skill,
+plus a warm rim light; the biceps is now the front of the arm only, so
+"biceps 99 only" is a thick upper arm rather than two balls; and the barbell
+is held as the approved art holds it.
+
+What still falls short at 80 and 99: the carving reads at full size but is
+blockier than the approved art's smooth, individually lit muscles, and the
+deltoids form an angular shelf where the approved man's shoulders are round.
+Level 99 is about 75 % of the approved width across the shoulders, 84 %
+across the arms and 92 % across the thighs at widget size; every push past
+that (bigger deltoid and back girth) produced lumps rather than width, so I
+stopped there. The remaining gap is sculpting: MakeHuman supplies masses but
+not muscle heads, and drawing heads as shading on top of smooth masses has a
+ceiling. Closing it needs one sculpted corrective per skill at level 99 in
+Blender (or a Blender Workbench/cavity render path), a few days' work rather
+than another round of tuning.
 
 ## The sheets
 
@@ -101,6 +106,14 @@ The masks blend over a few centimetres (front/back splits soft over 3 cm on
 the upper arm and 2 cm on the thigh). The abdomen is shared by chest and back
 because no skill trains it alone. The head and upper neck never grow.
 
+Carving (`relief.py`): MakeHuman has no targets that separate muscle heads
+(its `data/targets` holds muscle, girth, scale and shape targets per region,
+none for definition), so at render time each muscle head is a patch on its
+limb or torso, lit on its crown and creased round its edge, fading in from
+stage weight 0.30 to 0.85 of its own skill and confined to its own skill's
+region, so it changes shading only and never moves a vertex. A warm rim light
+from behind on the viewer's left adds to each muscle's outer edge.
+
 The pixel finish (`mpfb_render.py`) renders a once-Loop-subdivided body
 (`subdiv.py`) with lightly smoothed normals, so the bands follow the forms
 and not the polygons; a numpy z-buffer at 4x reduced by majority vote; the
@@ -126,16 +139,20 @@ measured. The gate is 0.5 mm outside the skill's region.
 
 | Skill | Outside its region | Largest movement inside | In the blend band (owner under half) | Posed, outside its region |
 |---|---|---|---|---|
-| Chest | 0.0 mm | 152 mm | 60 mm | 0.0 mm |
-| Back | 0.0 mm | 214 mm | 97 mm | 67 mm |
-| Shoulders | 0.0 mm | 143 mm | 76 mm | 67 mm |
-| Biceps | 0.0 mm | 113 mm | 40 mm | 33 mm |
-| Triceps | 0.0 mm | 177 mm | 58 mm | 33 mm |
-| Forearms | 0.0 mm | 139 mm | 55 mm | 0.0 mm |
+| Chest | 0.0 mm | 175 mm | 74 mm | 0.0 mm |
+| Back | 0.0 mm | 333 mm | 165 mm | 64 mm |
+| Shoulders | 0.0 mm | 123 mm | 62 mm | 64 mm |
+| Biceps | 0.0 mm | 93 mm | 30 mm | 32 mm |
+| Triceps | 0.0 mm | 122 mm | 33 mm | 32 mm |
+| Forearms | 0.0 mm | 97 mm | 37 mm | 0.0 mm |
 | Quads | 0.0 mm | 127 mm | 25 mm | 7 mm |
 | Hamstrings | 0.0 mm | 117 mm | 27 mm | 7 mm |
 | Glutes | 0.0 mm | 92 mm | 35 mm | 7 mm |
 | Calves | 0.0 mm | 72 mm | 16 mm | 0.0 mm |
+
+The back's large inside figure is the widening of the whole back and flanks
+at level 99 (MakeHuman's V-shape and torso-width targets on the back region).
+The drawn muscle heads change only shading, so they do not appear here.
 
 Every skill passes the gate in body shape: nothing outside its region moves
 at all. Two things deserve stating plainly rather than hiding in that zero.
@@ -146,26 +163,24 @@ That band is what stops a seam appearing between, say, a level-99 biceps and
 a level-1 triceps; it is intended, and it is where a real muscle's edge sits.
 
 Second, the standing pose responds to size, a deliberate pose choice. As back
-and shoulders grow the arms open by up to 14 degrees and the shoulders lose
+and shoulders grow the arms open by up to 24 degrees, elbows out, and the shoulders lose
 their weedy slump, because a heavily built man's arms cannot hang flat against
 his lats; biceps and triceps contribute half as much. As the thighs grow the
 stance widens by up to 3 degrees. These move vertices outside a skill's
-region once posed (the last column: forearms and hands by up to 67 mm for back
+region once posed (the last column: forearms and hands by up to 64 mm for back
 or shoulders at 99, the lower legs by 7 mm for the thigh skills). That is a
 change of pose, not of shape. Hands also grow with forearms and feet with
 calves, but both lie inside those regions.
 
-## Widget-size measurements (150 px renders, the ladder's 152 to 154 px widget figures)
+## Widget-size measurements (150 px renders, the ladder's 152 to 154 px widget figure)
 
-Silhouette width in pixels at fractions of the figure's height:
+Widest span in pixels in each band of the figure's height, every skill at 99:
 
-| Figure | 25 % (shoulders) | 30 % | 35 % (upper arms) | 40 % |
-|---|---|---|---|---|
-| Approved level 1 | 40 | 43 | 46 | 51 |
-| All level 1 | 34 | 38 | 42 | 46 |
-| Ollie's account | 42 | 46 | 48 | 54 |
-| All 99 | 62 | 60 | 74 | 76 |
-| Approved level 99 | 81 | 85 | 88 | 95 |
+| Band | Approved level 99 | Mine | Ratio |
+|---|---|---|---|
+| Shoulders (18 to 30 %) | 84 | 63 | 75 % |
+| Arms (30 to 48 %) | 94 | 79 | 84 % |
+| Thighs (55 to 70 %) | 92 | 85 | 92 % |
 
 ## Round log
 
@@ -195,6 +210,16 @@ After the review (levels 60 to 99 looked inflated and faceted):
 19. Leg growth profiled along the bone and smoothed along the limb: continuous columns of muscle, no pinched knee; saddlebags removed.
 20. Forearm fullest below the elbow and slim at the wrist; triceps girth reduced; widths checked against the approved widget row.
 
+After the second review (levels 60 to 99 smooth, width short, barbell odd):
+
+21. Muscle heads drawn as lit crowns with creases (`relief.py`), per skill and fading in with it; warm rim light from behind-left.
+22. Creases softened, the pec crease kept to its lower edge; arm growth smoothed so the upper arm is one mass, not a stack of bulges.
+23. Width pushed: heavier macro and larger girth for back, shoulders and arms; arms open further and elbows out as the upper body grows.
+24. Traps reduced and the deltoid kept from rising, so the neck stays clear; deltoid growth smoothed.
+25. Barbell rebuilt as the approved art holds it: fist round the wrapped grip near the top, loop hanging from the bottom of the grip, plates by the foot; seated, the bar runs across the thighs at an angle so the plates read as a round stack.
+26. Biceps narrowed to the front of the arm (the outer side is the triceps' lateral head), growing forward and peaking low: biceps-only is a thick arm, not two balls.
+27. Tried a larger, outer-only deltoid to close the shoulder width; it made angular spikes, so it was reverted.
+
 ## Reproduce
 
 See `tools/character/pixel/README.md` for the exact Blender command (always
@@ -208,18 +233,16 @@ rendered images and the two pose files are committed; the exported body
 
 ## What remains for the full build
 
-1. **Carved finish at the top stages.** The biggest remaining gap. Either
-   per-skill line sets that separate the muscle heads (quad sweep and
-   teardrop, calf heads, deltoid heads, biceps peak), keyed to each skill's
-   stage the way the ribs fade today, or one sculpted corrective per skill in
-   Blender on top of MakeHuman's shapes. Two to four days plus review.
-2. **Width at 99.** Another 15 % across shoulders and arms, most likely from
-   the lats and deltoids: a day once item 1 settles how definition is drawn.
-3. **Kit polish.** The fist is still a simplification of the approved hand on
-   the grip, and the knot is a simple bow: one to two days.
-4. **The six widget poses and sleeping pose** in MPFB's pose format, each
+1. **Sculpted tops.** One sculpted corrective per skill at level 99 (in
+   Blender, on the MakeHuman body, masked to the skill's region), so the
+   muscle heads are real forms rather than shading: rounded deltoids, quad
+   and calf heads, a peaked biceps. This closes the gap to the approved art
+   and the width with it. Three to five days plus review.
+2. **Kit polish.** A modelled hand round the grip and a knotted bow with
+   tails: one to two days.
+3. **The six widget poses and sleeping pose** in MPFB's pose format, each
    with the kit refitted: about two days.
-5. **Baking for the widget and Watch**, unchanged from version 1's estimate:
+4. **Baking for the widget and Watch**, unchanged from version 1's estimate:
    ten muscles at 20 stages cannot be pre-rendered as combinations, so the
    figure is rendered when a level changes (server or phone) or the renderer
    is ported. One to two weeks.
