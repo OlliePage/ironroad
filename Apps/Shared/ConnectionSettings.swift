@@ -958,6 +958,15 @@ final class ConnectionSettings: NSObject, ObservableObject {
         #endif
     }
 
+    #if DEBUG
+        /// Review launches only: forget the current account's saved slot order,
+        /// so a review inventory opens in its default positions on every launch.
+        func forgetInventoryArrangementForReview() {
+            defaults.removeObject(forKey: inventoryStorageKey)
+            inventoryArrangementRevision &+= 1
+        }
+    #endif
+
     private func storeInventoryTransfer(_ transfer: InventoryArrangementTransfer, forKey key: String? = nil) {
         guard transfer.isValid, let data = try? JSONEncoder().encode(transfer) else { return }
         defaults.set(data, forKey: key ?? inventoryStorageKey)
@@ -1072,6 +1081,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
             else { return nil }
             return (url, key)
         }
+
+        /// Installed by the phone shell. The handler lives with the spend book,
+        /// not with this session delegate, so a Watch rub uses the same journal.
+        var lampRelayHandler: (@MainActor (LampRelayRequest) async -> LampRelayReply)?
     #endif
 
     /// A valid cache scope can exist even when the key has been removed, so a
@@ -1822,6 +1835,16 @@ extension ConnectionSettings: WCSessionDelegate {
                              replyHandler: @escaping ([String: Any]) -> Void) {
         #if os(iOS)
             let reply = WatchConfigurationReply(replyHandler)
+            if let lampRequest = LampRelayRequest.decode(message: message) {
+                Task { @MainActor [weak self] in
+                    guard let handler = self?.lampRelayHandler else {
+                        reply.send(LampRelayReply.notAccepted(.phoneNotReady).message)
+                        return
+                    }
+                    reply.send(await handler(lampRequest).message)
+                }
+                return
+            }
             if message.count == 1, let data = message["equipmentDiscoveryAction"] as? Data {
                 Task { @MainActor [weak self] in
                     guard let self,
@@ -1939,6 +1962,33 @@ extension ConnectionSettings {
                 throw EquipmentDiscoveryClientError.malformedResponse
             }
             return find
+        }
+    }
+}
+
+enum LampRelayTransportError: Error, Equatable {
+    /// The iPhone was unreachable before anything was sent.
+    case phoneUnavailable
+}
+
+extension ConnectionSettings {
+    /// Sends one rub to the iPhone. Throws only when nothing left the Watch;
+    /// once sent, an error handler or an unreadable reply is `.pending`,
+    /// because the iPhone may already have spent the lamp.
+    func relayLampSpend(_ request: LampRelayRequest) async throws -> LampRelayReply {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable, configuration != nil else {
+            throw LampRelayTransportError.phoneUnavailable
+        }
+        let message = request.message
+        guard !message.isEmpty else { throw LampRelayTransportError.phoneUnavailable }
+        return await withCheckedContinuation { continuation in
+            session.sendMessage(message, replyHandler: { reply in
+                continuation.resume(returning: LampRelayReply.decode(reply: reply))
+            }, errorHandler: { _ in
+                // Deliberately pending, not an error: the message may have been delivered before this failed.
+                continuation.resume(returning: .pending)
+            })
         }
     }
 }

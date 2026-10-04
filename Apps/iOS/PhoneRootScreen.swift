@@ -21,7 +21,8 @@ struct PhoneRootScreen: View {
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
     @StateObject private var itemLogStore: PhoneItemLogStore
-    @StateObject private var lampSpends: PhoneLampSpendBook
+    /// Owned by the app, which installs the Watch relay on it at launch.
+    @ObservedObject private var lampSpends: PhoneLampSpendBook
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
@@ -112,6 +113,7 @@ struct PhoneRootScreen: View {
         settings: ConnectionSettings,
         energyStore: RecoveryEnergyStore,
         notifications: PhoneNotificationCoordinator,
+        lampSpends: PhoneLampSpendBook,
         runsLiveRefreshes: Bool = true,
         workoutCoordinator: PhoneWorkoutRefreshCoordinator? = nil,
         initialDestination: ShellDestination? = nil,
@@ -152,7 +154,7 @@ struct PhoneRootScreen: View {
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
-        _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook(settings: settings))
+        _lampSpends = ObservedObject(wrappedValue: lampSpends)
         let clueStore = PhoneClueScrollStore(settings: settings)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-review-art-slots") {
@@ -173,7 +175,10 @@ struct PhoneRootScreen: View {
             sharedEquipment = PhoneEquipmentViewModel.preview(
                 equipped: CommandLine.arguments.contains("--ironroad-review-equipped"))
             _bagStore = StateObject(wrappedValue: PhoneBagStore.preview(
-                items: CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : []))
+                items: CommandLine.arguments.contains("--ironroad-lamp-ritual-review")
+                    ? [ItemStack(itemID: LampGrade.lesser.itemID, quantity: 3),
+                       ItemStack(itemID: LampGrade.greater.itemID, quantity: 5)]
+                    : (CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : [])))
         } else {
             sharedEquipment = PhoneEquipmentViewModel(settings: settings)
             _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
@@ -1083,7 +1088,8 @@ struct PhoneRootScreen: View {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
                     lampSpends: lampSpends, clueScrolls: clueScrolls,
                     isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                    bagReady: bagStore.ready, bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt,
+                    bagIsLoading: bagStore.isLoading,
                     // Rubbing a lamp or opening a clue casket changes the bag
                     // on the server.
                     onBagChanged: {
