@@ -7,9 +7,9 @@
 **Why:** On 4 October 2026 the owner compared the native captures against the approved renders and rejected them. The approved design is the developer handover, `design/concepts/items/2026-10-03-lamp-ritual/DEVELOPER-HANDOFF.md`, together with its render package (the `lamp-ritual-iphone-*.png` frames in the same folder). The first build followed the plan's prose, which drew on the early storyboard, and so lost the stone wall, the bronze frame, the framed panels, the reveal composition and the result panel.
 
 **Authority, in order:**
-1. The approved frames: `design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-{2-choose,3-hold,4-light,4-reduce-motion,5-result,6-edge}.png`.
+1. The approved frames: `design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-{2-choose,3-hold,4-light,5-result,6-edge}.png`.
 2. The handover's section 4, "Assets and layout".
-3. The render's own layout code, `design/concepts/items/2026-10-03-lamp-ritual/source/render.cjs`. All of its coordinates are in points on a 402 × 874 pt canvas. Translate them into native SwiftUI and keep safe areas, scrolling and Dynamic Type.
+3. The render's own layout code, `design/concepts/items/2026-10-03-lamp-ritual/source/render.cjs`. All of its coordinates are in points on a 402 × 874 pt canvas. Translate them into native SwiftUI and keep safe areas and scrolling. No Dynamic Type, VoiceOver or Reduce Motion work: the 4 October 2026 rule at the top of `CLAUDE.md` forbids it.
 
 The spec's decisions still override the renders in two places: the skill grid keeps `Skill.allCases` order, and the lamp menu keeps Rub, Examine, Cancel.
 

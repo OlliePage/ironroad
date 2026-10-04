@@ -31,3 +31,8 @@ Notes for the VoiceOver team:
 - No manual VoiceOver pass was ever done on this branch; the spoken output was never heard, and the custom Rub action's dialog was untested end to end.
 - The concept board `lamp-ritual-board.png` and its `PROVENANCE.md` and `asset-manifest.json` entries still mention the Reduce Motion frame; the board image still contains its panel.
 - Without the `.contain` grouping, an identifier on a plain container is pushed onto every child and replaces theirs, which broke the UI tests' lookups. The screen, drawer, reveal, result and failure identifiers now sit on an empty backdrop (`identifiedBackdrop` in `PhoneLampRitualStyle.swift`), and the hold button's identifier sits on its label. If the VoiceOver app restores grouping, it can return the identifiers to the containers.
+
+
+## Concept render source still describing the Reduce Motion frame
+
+`design/concepts/items/2026-10-03-lamp-ritual/source/render.cjs` (lines 37 and 47) and `source/asset-manifest.json` (entry `lamp-ritual-iphone-4-reduce-motion.png`) are the image agent's historical generation record and are left unchanged as provenance. The frame they describe now lives in this folder.
