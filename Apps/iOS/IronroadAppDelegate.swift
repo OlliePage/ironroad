@@ -77,6 +77,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
                 userInfo, categoryIdentifier: categoryIdentifier
             )
             return handled ? .newData : .noData
+        case .planNudge:
+            return .noData
         case .outcome:
             // `.foreground`'s origin never forces navigation to a detail
             // screen (that is `.response`, reserved for an actual user tap);
@@ -98,7 +100,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         #if DEBUG
             guard !DeveloperLaunchMode.isIsolated else { completionHandler([]); return }
         #endif
-        if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
+        if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
+            || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
             completionHandler([.banner, .list])
             return
         }
@@ -150,6 +153,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             return
         case .diaryPush(let payload):
             PhoneDiaryPushRouter.shared.pendingPush = payload
+        case .planNudge(let payload):
+            PhoneForecastNudgeRouter.shared.pending = payload
         case .equipmentFound(let categoryIdentifier):
             _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo, categoryIdentifier: categoryIdentifier)
         case .outcome:

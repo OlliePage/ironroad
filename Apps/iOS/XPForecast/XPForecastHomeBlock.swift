@@ -28,6 +28,18 @@ struct XPForecastHomeBlock: View {
         .task(id: store.connection?.scope) {
             if store.week == nil { await store.refreshWeek() }
         }
+        .navigationDestination(item: $store.nudgeDestination) { destination in
+            switch destination {
+            case .session(let planID):
+                if let session = store.week?.sessions.first(where: { $0.planID == planID }) {
+                    XPForecastSessionScreen(store: store, session: session)
+                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                }
+            case .plan(let day):
+                XPForecastPlanScreen(store: store, initialDay: day)
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+            }
+        }
         .accessibilityIdentifier("phone.home.forecast")
     }
 

@@ -133,4 +133,33 @@ struct XPForecastPhoneStoreTests {
         defaults.set(true, forKey: XPForecastFeature.defaultsKey)
         #expect(XPForecastFeature.isEnabled(arguments: [], defaults: defaults))
     }
+
+    @Test("A tapped week-ahead nudge opens Home's block on the week it names, and stops there")
+    func nudgeWeekAhead() async throws {
+        let subject = store(server: ScriptedServer(), defaults: freshDefaults())
+        subject.configure(connection("player-a"))
+        await subject.open(.init(nudge: .weekAhead, day: "2026-10-12", planID: nil))
+        #expect(subject.isHomeBlockOpen)
+        #expect(subject.weekOffset == 1)
+        #expect(subject.selectedTile?.day.day == 12)
+        #expect(subject.nudgeDestination == nil)
+    }
+
+    @Test("A tapped slipped-session nudge lands on planning today")
+    func nudgeSlipped() async throws {
+        let subject = store(server: ScriptedServer(), defaults: freshDefaults())
+        subject.configure(connection("player-a"))
+        await subject.open(.init(nudge: .sessionSlipped, day: "2026-10-07", planID: "plan-02"))
+        #expect(subject.weekOffset == 0)
+        #expect(subject.nudgeDestination == .plan(day: subject.calendar.day(containing: fixedNow).start))
+    }
+
+    @Test("A training-day nudge for a session no longer planned lands on its day, not a missing screen")
+    func nudgeMissingSession() async throws {
+        let subject = store(server: ScriptedServer(), defaults: freshDefaults())
+        subject.configure(connection("player-a"))
+        await subject.open(.init(nudge: .trainingDay, day: "2026-10-08", planID: "gone"))
+        #expect(subject.selectedTile?.day.day == 8)
+        #expect(subject.nudgeDestination == nil)
+    }
 }

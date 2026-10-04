@@ -146,6 +146,8 @@ enum WatchOutcomeDestination: Hashable {
     case tab(ShellDestination), connection, results, energy, resources, recovery, journey, workout(String)
     case discovery(workoutID: String?, findID: String?)
     case whatsNew
+    /// `pr-xp-forecast-nudges`: the Today card a planner nudge opens.
+    case forecastToday
     #if DEBUG
     case proof(String)
     #endif

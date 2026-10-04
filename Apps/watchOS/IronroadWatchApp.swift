@@ -10,6 +10,7 @@ struct IronroadWatchApp: App {
     @StateObject private var notifications: WatchNotificationCoordinator
     @StateObject private var workouts: WatchWorkoutHub
     @StateObject private var discoverySelection = EquipmentDiscoveryNotificationSelection.shared
+    @StateObject private var forecastNudgeSelection = WatchForecastNudgeSelection.shared
     @State private var outcomePath: [WatchOutcomeDestination] = []
     @State private var connectionRecovery: WatchOutcomePresentation?
     @State private var connectionRecoveryScope: String?
@@ -139,6 +140,8 @@ struct IronroadWatchApp: App {
                         WatchEnergyDetailScreen(settings: settings)
                     case .whatsNew:
                         WatchWhatsNewScreen()
+                    case .forecastToday:
+                        WatchForecastTodayScreen(settings: settings)
                     case .tab(.wiki):
                         Text("The Wiki is available in Ironroad on iPhone.")
                             .navigationTitle("Ironroad")
@@ -228,6 +231,18 @@ struct IronroadWatchApp: App {
                 if let id = discoverySelection.findID {
                     outcomePath = [.discovery(workoutID: nil, findID: id)]
                     discoverySelection.clear()
+                }
+            }
+            .onChange(of: forecastNudgeSelection.tappedAt) { _, tapped in
+                guard tapped != nil else { return }
+                notifications.presentedOutcome = nil
+                outcomePath = [.forecastToday]
+                forecastNudgeSelection.clear()
+            }
+            .task {
+                if forecastNudgeSelection.tappedAt != nil {
+                    outcomePath = [.forecastToday]
+                    forecastNudgeSelection.clear()
                 }
             }
             .task {

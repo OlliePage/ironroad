@@ -152,6 +152,40 @@ final class XPForecastPhoneStore {
             ?? model.tiles.first
     }
 
+    // MARK: Opening from a nudge
+
+    /// Where a tapped planner nudge lands once Home's block is open on its
+    /// week: the session it names, or the day to plan a slipped one into.
+    enum NudgeDestination: Hashable, Identifiable {
+        case session(planID: String)
+        case plan(day: Date)
+        var id: Self { self }
+    }
+
+    var nudgeDestination: NudgeDestination?
+
+    /// Opens Home's block on the nudge's week and day; the week ahead stops
+    /// there, the others go on to the screen they name.
+    func open(_ nudge: XPForecastNudgePushPayload) async {
+        let parts = nudge.day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, connection != nil,
+              let day = calendar.calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        else { return }
+        isHomeBlockOpen = true
+        await showWeek(offset: calendar.weekOffset(of: day, from: today))
+        selectedDay = day
+        switch nudge.nudge {
+        case .weekAhead:
+            nudgeDestination = nil
+        case .trainingDay, .powerDay:
+            nudgeDestination = nudge.planID.flatMap { id in
+                week?.sessions.contains { $0.planID == id } == true ? .session(planID: id) : nil
+            }
+        case .sessionSlipped:
+            nudgeDestination = calendar.canPlan(calendar.day(containing: day), today: today) ? .plan(day: day) : nil
+        }
+    }
+
     func showWeek(offset: Int) async {
         weekOffset = offset
         selectedDay = nil

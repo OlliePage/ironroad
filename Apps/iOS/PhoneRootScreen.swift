@@ -32,6 +32,7 @@ struct PhoneRootScreen: View {
     private let activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)?
     @StateObject private var diaryCelebration: PhoneDiaryCelebrationQueue
     @ObservedObject private var diaryPushRouter = PhoneDiaryPushRouter.shared
+    @ObservedObject private var forecastNudgeRouter = PhoneForecastNudgeRouter.shared
     /// Set by `handlePushTap`'s `.openDiary` outcome (the tapped tier is
     /// already acknowledged): switches the Notice Board tab to Achievements
     /// and pushes this diary's own page, consumed by `PhoneNoticeBoardScreen`.
@@ -554,6 +555,17 @@ struct PhoneRootScreen: View {
                 break
             }
             diaryPushRouter.pendingPush = nil
+        }
+        // pr-xp-forecast-nudges: a tapped planner nudge opens Home's
+        // forecast on the week, day and screen it names. Cleared only after
+        // the open finishes, since it is this task's own id.
+        .task(id: forecastNudgeRouter.pending) {
+            guard let nudge = forecastNudgeRouter.pending else { return }
+            if XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled {
+                openDestination(.home)
+                await xpForecast.open(nudge)
+            }
+            forecastNudgeRouter.pending = nil
         }
         .overlay(alignment: .top) {
             if announcesRandomEvent {
