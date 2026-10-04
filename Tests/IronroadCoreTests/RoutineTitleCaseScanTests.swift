@@ -1,113 +1,228 @@
 import Foundation
 import Testing
 
-/// Source scan over the apps: a routine title is the player's own words and is
-/// shown in its own case, and any title set in the game font carries a line
-/// limit so it cannot run to three lines (audit finding F41).
+/// Source scan over the apps (audit findings F25 and F41): a routine title is
+/// the player's own words and is shown in its own case, and a game-font title
+/// carries a line limit so it cannot run to three lines.
+///
+/// For each `Text(` the scan takes the whole view expression with
+/// `SwiftCallChain` (the balanced argument list and the `.modifier(…)` chain
+/// that follows, over as many lines as it takes), reading code only, with
+/// comments and string contents masked by `SwiftLiteralMask`. It fails on:
+///
+/// - `.uppercased()` applied to a routine title (`workout.title`,
+///   `workoutTitle`, `routine.title`, `parentWorkoutTitle`, any `.title`);
+/// - an uppercased `Text` in the game face with no `.lineLimit(` of its own;
+/// - a `Text` of a routine title in the game face with no `.lineLimit(`,
+///   uppercased or not.
+///
+/// A limit or font set on a parent container is outside the expression and is
+/// not seen, so such a site needs a limit on the `Text` itself. A deliberate
+/// exception goes in `allowed`, keyed by the line's own text with a reason, one
+/// entry per occurrence. The list may only shrink: an entry that no longer
+/// matches a site fails the test, so a fixed site is struck off.
 @Suite("Routine title case scan")
 struct RoutineTitleCaseScanTests {
-    /// File -> (allowed count of `.title.uppercased()`, why). May only shrink.
-    /// Anything that can carry the player's routine title is not allowed here.
-    private static let allowedUppercasedTitles: [String: (count: Int, reason: String)] = [
-        "PhoneActivityReceiptView.swift": (1, "receipt.title is a fixed activity name (ActivityDisplayCopy.title), never a routine title"),
-        "WatchActivityReceiptView.swift": (1, "receipt.title is a fixed activity name (ActivityDisplayCopy.title), never a routine title"),
-        "PhoneAdventureLogScreen.swift": (1, "exercise.title is an exercise name from the Hevy template, not a routine"),
-        "PhoneSkillDetailScreen.swift": (2, "effect.title is fixed effect copy; exercise.title is an exercise name, not a routine"),
-        "WatchSkillGridScreen.swift": (1, "exercise.title is an exercise name, not a routine"),
-        "PhoneRootScreen.swift": (1, "destination.title is a fixed screen name"),
-        "PhoneShellOverlay.swift": (1, "world destination title is fixed copy"),
+    struct Allowed {
+        let path: String
+        let line: String
+        let reason: String
+    }
+
+    struct Finding: Equatable {
+        let path: String
+        let line: String
+        let number: Int
+        let rule: String
+    }
+
+    static let allowed: [Allowed] = [
+        Allowed(
+            path: "Apps/iOS/PhoneActivityReceiptView.swift",
+            line: "Text(receipt.title.uppercased())",
+            reason: "receipt.title is a fixed activity name (ActivityDisplayCopy.title), never a routine title"),
+        Allowed(
+            path: "Apps/watchOS/WatchActivityReceiptView.swift",
+            line: "Text(receipt.title.uppercased())",
+            reason: "receipt.title is a fixed activity name (ActivityDisplayCopy.title), never a routine title"),
+        Allowed(
+            path: "Apps/iOS/PhoneAdventureLogScreen.swift",
+            line: "Text(exercise.title.uppercased())",
+            reason: "exercise.title is an exercise name from the Hevy template, not a routine"),
+        Allowed(
+            path: "Apps/iOS/PhoneSkillDetailScreen.swift",
+            line: "Text(effect.title.uppercased())",
+            reason: "effect.title is fixed effect copy, not a routine title"),
+        Allowed(
+            path: "Apps/iOS/PhoneSkillDetailScreen.swift",
+            line: "Text(exercise.title.uppercased())",
+            reason: "exercise.title is an exercise name from the Hevy template, not a routine"),
+        Allowed(
+            path: "Apps/watchOS/WatchSkillGridScreen.swift",
+            line: "Text(exercise.title.uppercased())",
+            reason: "exercise.title is an exercise name, not a routine"),
+        Allowed(
+            path: "Apps/iOS/PhoneRootScreen.swift",
+            line: "Text(destination.title.uppercased())",
+            reason: "destination.title is a fixed screen name"),
+        Allowed(
+            path: "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
+            line: #"Text(displayed?.title.uppercased() ?? "")"#,
+            reason: "the world destination title is fixed copy"),
+        Allowed(
+            path: "Apps/iOS/PhoneDiaryViews.swift",
+            line: "Text(DiaryCopy.screenTitle)",
+            reason: "a single fixed screen heading, never a long or player-supplied string; found by the multi-line scan that the old line scan missed"),
     ]
 
-    /// File -> allowed count of uppercased, game-font `Text` with no `lineLimit`
-    /// in the next lines. May only shrink; every entry needs a reason.
-    private static let allowedUnlimitedUppercased: [String: (count: Int, reason: String)] = [:]
+    /// Named game-face markers; the house styles (PC1) are `gameFont` underneath.
+    private static let faceMarkers = ["gameFont", "IronroadStyle.font(", ".ironroadText("]
 
-    static var appsURL: URL {
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Apps")
-    }
+    private static let routineTitleArgument = try! NSRegularExpression(
+        pattern: #"\b(workout\.title|workoutTitle|routine\.title|parentWorkoutTitle)\b"#)
+    private static let uppercasedTitle = try! NSRegularExpression(
+        pattern: #"\.title\??\s*\.uppercased\(\)|\b(workoutTitle|routineTitle|parentWorkoutTitle)\??\s*\.uppercased\(\)"#)
 
-    private static func swiftFiles() -> [URL] {
-        let walker = FileManager.default.enumerator(at: appsURL, includingPropertiesForKeys: nil)
-        return (walker?.allObjects as? [URL] ?? []).filter {
-            $0.pathExtension == "swift" && ($0.path.contains("/Apps/iOS/") || $0.path.contains("/Apps/watchOS/"))
+    static func findings(in source: String, path: String) -> [Finding] {
+        let lines = source.components(separatedBy: "\n")
+        func finding(_ number: Int, _ rule: String) -> Finding {
+            Finding(path: path, line: lines[number - 1].trimmingCharacters(in: .whitespaces), number: number, rule: rule)
         }
-    }
+        var found: [Finding] = []
 
-    /// Lines of a `Text(` modifier chain: from the opening line until the first
-    /// blank line or a line that is not a `.modifier` continuation (max 12).
-    static func chain(startingAt index: Int, in lines: [String]) -> [String] {
-        var out = [lines[index]]
-        var next = index + 1
-        while next < lines.count, out.count < 12 {
-            let trimmed = lines[next].trimmingCharacters(in: .whitespaces)
-            guard trimmed.hasPrefix(".") else { break }
-            out.append(lines[next])
-            next += 1
+        let masked = String(decoding: SwiftLiteralMask.mask(source), as: UTF8.self)
+        let nsMasked = masked as NSString
+        for match in uppercasedTitle.matches(in: masked, range: NSRange(location: 0, length: nsMasked.length)) {
+            let number = nsMasked.substring(to: match.range.location).filter { $0 == "\n" }.count + 1
+            found.append(finding(number, "a routine title is uppercased"))
         }
-        return out
-    }
 
-    @Test("no title is uppercased unless allowlisted with a reason")
-    func routineTitlesKeepTheirCase() throws {
-        let pattern = try NSRegularExpression(pattern: #"\.title\??\.uppercased\(\)|\b(workoutTitle|routineTitle)\.uppercased\(\)"#)
-        var offenders: [String] = []
-        for file in Self.swiftFiles() {
-            let text = try String(contentsOf: file, encoding: .utf8)
-            let found = pattern.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text))
-            if found > (Self.allowedUppercasedTitles[file.lastPathComponent]?.count ?? 0) {
-                offenders.append("\(file.lastPathComponent) x\(found)")
+        for text in SwiftCallChain.calls(named: "Text", in: source) {
+            let inGameFace = faceMarkers.contains { text.expression.contains($0) }
+            guard inGameFace, !text.hasModifier("lineLimit") else { continue }
+            let uppercased = text.arguments.contains(".uppercased()")
+                || text.modifiers.contains { $0.name == "textCase" && $0.arguments.contains("uppercase") }
+            let argument = text.arguments as NSString
+            let namesRoutineTitle = routineTitleArgument.firstMatch(
+                in: text.arguments, range: NSRange(location: 0, length: argument.length)) != nil
+            if uppercased {
+                found.append(finding(text.line, "an uppercased game-font Text has no line limit"))
+            } else if namesRoutineTitle {
+                found.append(finding(text.line, "a routine title in the game font has no line limit"))
             }
         }
-        #expect(offenders.isEmpty, "show routine titles in their own case, or allowlist with a reason: \(offenders)")
+        return found
     }
 
-    /// A `Text` whose argument names a routine title, set in the game font, must
-    /// carry `lineLimit` whether or not it is uppercased. Limits: it reads the
-    /// modifier chain (consecutive `.modifier` lines, max 12), so a limit applied
-    /// further out on a container is not seen and needs a line on the Text itself.
-    @Test("a game-font routine title Text has a line limit")
-    func routineTitleTextsHaveLineLimit() throws {
-        let argument = try NSRegularExpression(pattern: #"Text\([^\n]*\b(workout\.title|workoutTitle|routine\.title)\b"#)
-        var offenders: [String] = []
-        var seen = 0
-        for file in Self.swiftFiles() {
-            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
-            for (index, line) in lines.enumerated()
-            where argument.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil {
-                let chain = Self.chain(startingAt: index, in: lines).joined(separator: "\n")
-                guard chain.contains("gameFont") else { continue }
-                seen += 1
-                if !chain.contains("lineLimit") { offenders.append("\(file.lastPathComponent):\(index + 1)") }
+    /// The findings with allowlisted ones removed, and the allowlist entries
+    /// that matched nothing.
+    static func check(_ found: [Finding], allowing entries: [Allowed]) -> (unlisted: [Finding], stale: [Allowed]) {
+        var unlisted = found
+        var stale: [Allowed] = []
+        for entry in entries {
+            if let index = unlisted.firstIndex(where: { $0.path == entry.path && $0.line == entry.line }) {
+                unlisted.remove(at: index)
+            } else {
+                stale.append(entry)
             }
         }
-        #expect(seen >= 3, "scan found too few routine title Texts; did they move?")
-        #expect(offenders.isEmpty, "add .lineLimit(2) to the routine title: \(offenders)")
+        return (unlisted, stale)
     }
 
-    @Test("an uppercased game-font Text has a line limit in its modifier chain")
-    func uppercasedGameFontHasLineLimit() throws {
-        var offenders: [String] = []
-        for file in Self.swiftFiles() {
-            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
-            var found = 0
-            var where_: [Int] = []
-            for (index, line) in lines.enumerated() where line.contains("Text(") && line.contains(".uppercased()") {
-                let chain = Self.chain(startingAt: index, in: lines).joined(separator: "\n")
-                if chain.contains("gameFont") && !chain.contains("lineLimit") { found += 1; where_.append(index + 1) }
-            }
-            if found > (Self.allowedUnlimitedUppercased[file.lastPathComponent]?.count ?? 0) {
-                offenders.append("\(file.lastPathComponent) x\(found) at \(where_)")
+    @Test("a routine title keeps its case and a game-font title has a line limit, or is allowlisted")
+    func titlesKeepCaseAndAreLimited() throws {
+        var found: [Finding] = []
+        var texts = 0
+        for directory in ["Apps/iOS", "Apps/watchOS"] {
+            for file in try SwiftLiteralMask.swiftFiles(under: directory) {
+                found += Self.findings(in: file.source, path: file.path)
+                texts += SwiftCallChain.calls(named: "Text", in: file.source).count
             }
         }
-        #expect(offenders.isEmpty, "add .lineLimit(1...2) to the title: \(offenders)")
+        #expect(texts >= 200, "scan found only \(texts) Text views; did the apps move?")
+        let result = Self.check(found, allowing: Self.allowed)
+        #expect(result.unlisted.isEmpty, """
+            Show a routine title in its own case and give a game-font title a .lineLimit(1...2), \
+            or allowlist the line with a reason:
+            \(result.unlisted.map { "\($0.path):\($0.number): \($0.rule): \($0.line)" }.joined(separator: "\n"))
+            """)
+        #expect(result.stale.isEmpty, """
+            These allowlist entries no longer match a site; remove them:
+            \(result.stale.map { "\($0.path): \($0.line)" }.joined(separator: "\n"))
+            """)
     }
 
-    @Test("the chain scan stops at the end of the modifiers")
-    func chainScanFixture() {
-        let lines = ["Text(a)", "    .font(x)", "    .lineLimit(1)", "", "Text(b)", "    .font(x)"]
-        #expect(Self.chain(startingAt: 0, in: lines).joined().contains("lineLimit"))
-        #expect(!Self.chain(startingAt: 4, in: lines).joined().contains("lineLimit"))
+    @Test("the scan flags the audited faults, multi-line ones included, and passes their fixes")
+    func scanCatchesTheAuditedFaults() {
+        func rules(_ source: String) -> [String] { Self.findings(in: source, path: "f.swift").map(\.rule) }
+
+        // F41: the Log receipt's routine title, before.
+        let routine = """
+            Text(workout.title.uppercased())
+                .font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(IronroadStyle.figure)
+            """
+        #expect(rules(routine).count == 2, "uppercase on a routine title, and no limit")
+        // The argument on its own lines, which a one-line scan cannot see.
+        let multiLine = """
+            Text(
+                parentWorkoutTitle
+                    .uppercased()
+            )
+            .font(IronroadStyle.gameFont(size: 20))
+            """
+        #expect(rules(multiLine).count == 2)
+        // Mixed case but still a routine title with no limit.
+        #expect(rules("Text(workout.title)\n    .font(IronroadStyle.gameFont(size: 20))")
+            == ["a routine title in the game font has no line limit"])
+        // Uppercased by textCase, an interpolation, or a named house style.
+        #expect(rules("Text(name)\n    .font(IronroadStyle.gameFont(size: 9))\n    .textCase(.uppercase)").count == 1)
+        #expect(rules(#"Text("\(skill.displayName.uppercased()) XP").font(IronroadStyle.gameFont(size: 22))"#).count == 1)
+        #expect(rules("Text(kind.uppercased()).ironroadText(.label)").count == 1)
+        // A modifier with arguments over several lines does not end the chain early.
+        let longChain = """
+            Text(name.uppercased())
+                .font(IronroadStyle.gameFont(size: 18))
+                .foregroundStyle(
+                    isActive
+                        ? IronroadStyle.figure
+                        : IronroadStyle.muted
+                )
+            Text(other)
+            """
+        #expect(rules(longChain).count == 1)
+
+        let fine = [
+            routine.replacingOccurrences(of: "workout.title.uppercased()", with: "name.uppercased()") + "\n    .lineLimit(2)",
+            "Text(workout.title)\n    .font(IronroadStyle.gameFont(size: 20))\n    .lineLimit(2)",
+            "Text(name.uppercased())\n    .font(.system(size: 9, weight: .heavy))",
+            "Text(workout.title)\n    .font(.body)",
+            // A limit after a comment in the chain still counts; a limit in a comment does not.
+            "Text(name.uppercased())\n    .font(IronroadStyle.gameFont(size: 19))\n    // why\n    .lineLimit(1)",
+            // Comments and string contents are not code.
+            "// Text(workout.title.uppercased()).font(IronroadStyle.gameFont(size: 9))",
+            #"let note = "workout.title.uppercased() is banned""#,
+            "/* Text(name.uppercased()).font(IronroadStyle.gameFont(size: 9)) */",
+            // Another view's name is not `Text(`.
+            "RichText(name.uppercased()).font(IronroadStyle.gameFont(size: 9))",
+        ]
+        for source in fine {
+            #expect(rules(source).isEmpty, "wrongly flagged:\n\(source)")
+        }
+        #expect(rules("Text(name.uppercased())\n    .font(IronroadStyle.gameFont(size: 9))\n    // .lineLimit(1)").count == 1,
+                "a limit written in a comment is not a limit")
+    }
+
+    @Test("an allowlist entry exempts its own line and nothing else, and goes stale when the site is fixed")
+    func allowlistIsByLineContent() {
+        let source = "Text(kind.uppercased())\n    .font(IronroadStyle.gameFont(size: 9))\nText(other.uppercased())\n    .font(IronroadStyle.gameFont(size: 9))"
+        let found = Self.findings(in: source, path: "f.swift")
+        #expect(found.count == 2)
+        let entry = Allowed(path: "f.swift", line: "Text(kind.uppercased())", reason: "fixture")
+        let result = Self.check(found, allowing: [entry])
+        #expect(result.unlisted.map(\.line) == ["Text(other.uppercased())"])
+        #expect(result.stale.isEmpty)
+        let fixed = Self.check(Self.findings(in: "Text(kind.uppercased())\n    .font(.body)", path: "f.swift"), allowing: [entry])
+        #expect(fixed.stale.count == 1)
     }
 }
