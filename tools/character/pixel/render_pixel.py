@@ -35,7 +35,10 @@ sys.path.insert(0, str(HERE))
 import build_proof_body as proof  # noqa: E402
 from ironroad_character import skinning  # noqa: E402
 
-FIGURE_M = 1.80
+# Pixel-art convention: the head drawn larger than life so the face reads at
+# widget size (the anchor's widget head is ~15 % of height; life is ~12 %).
+HEAD_SCALE = 1.2
+FIGURE_M = 1.80 + 0.22 * (HEAD_SCALE - 1)
 SUPERSAMPLE = 4
 # Camera slightly above, as in the approved ladder (plate tops and feet show).
 TILT_DEG = 7.0
@@ -50,10 +53,13 @@ MATERIALS = {
         [(122, 70, 40), (164, 99, 58), (188, 116, 68), (204, 132, 80)],
         (0.05, 0.35, 0.72),
     ),
-    "skin_line": ([(128, 74, 43)], ()),
+    "skin_line": ([(150, 90, 52)], ()),
+    # The face keeps to the lit bands: the source's deep eye sockets otherwise
+    # read as a skull at widget size, where the anchor shows an open face.
+    "face": ([(122, 70, 40), (164, 99, 58), (188, 116, 68), (204, 132, 80)], (-3.0, -2.0, 0.60)),
     "beard": ([(30, 20, 13), (52, 34, 22), (74, 49, 31)], (0.25, 0.65)),
     "eye": ([(22, 15, 10)], ()),
-    "brow": ([(56, 36, 23)], ()),
+    "brow": ([(80, 48, 28)], ()),
     "lip": ([(150, 84, 54)], ()),
     "cloth": ([(150, 121, 92), (185, 154, 119), (209, 178, 140)], (0.20, 0.60)),
     "cloth_knot": ([(150, 121, 92), (185, 154, 119), (209, 178, 140)], (0.25, 0.65)),
@@ -78,6 +84,7 @@ PART_NAMES = {v: k for k, v in proof.PART.items()}
 GROUP = {
     "skin": 0,
     "beard": 0,
+    "face": 0,
     "skin_line": 0,
     "eye": 0,
     "brow": 0,
@@ -89,7 +96,7 @@ GROUP = {
     "plate": 2,
     "loop": 2,
 }
-FEATURE_LABELS = [LABEL[(n, b)] for (n, b) in LABEL if n in ("eye", "brow", "lip", "grip", "loop", "bar", "skin_line")]
+FEATURE_LABELS = [LABEL[(n, b)] for (n, b) in LABEL if n in ("eye", "lip", "grip", "loop", "bar", "skin_line")]
 LABEL_GROUP = np.full(max(COLOURS) + 1, -1)
 LABEL_DARKER = np.arange(max(COLOURS) + 1)
 for (_name, _b), _label in LABEL.items():
@@ -126,6 +133,9 @@ def posed_scene(levels: dict[str, int]):
         )
         if prim.name == "body":
             posed = posed + body_corrective()
+            posed = enlarge_head(posed, prim.positions, world_pos[skel.names.index("head")])
+        elif prim.name.startswith("hand_") or prim.name.startswith("loincloth") or prim.name == "barbell":
+            pass
         pts.append(posed)
         faces.append(prim.indices + offset)
         if prim.name == "body":
@@ -150,6 +160,13 @@ def posed_scene(levels: dict[str, int]):
         np.vstack(rest),
         np.concatenate(piece),
     )
+
+
+def enlarge_head(posed, rest, pivot):
+    """Scale the head about the head joint, feathered across the top of the neck."""
+    w = proof.smooth5(1.545, 1.595, rest[:, 1])
+    scale = 1.0 + (HEAD_SCALE - 1.0) * w
+    return pivot + (posed - pivot) * scale[:, None]
 
 
 def components(count, faces):
@@ -249,6 +266,7 @@ def face_part(rest, part):
     beard = head & (y < cheek_line) & (z > -0.030)
     beard &= ~((ax < 0.016) & (y > 1.632))  # skin under the nose
     mouth = head & (ax < 0.017) & (np.abs(y - 1.621) < 0.0035) & (z > 0.06)
+    out[head & (z > 0.02) & (y < 1.74)] = "face"
     out[beard] = "beard"
     out[mouth] = "lip"
     eye = head & (np.abs(ax - 0.034) < 0.010) & (np.abs(y - 1.687) < 0.006) & (z > 0.05)
