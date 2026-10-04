@@ -7446,16 +7446,16 @@
       "id": "qa-project-name-drift",
       "area": "quality",
       "title": "Committed Xcode project matches the generator",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Commit 3f56e502 committed a project generated in a folder named sh-celebrations, so the package reference is named after that folder and the TestFlight release check refuses to build. Regenerated through scripts/regenerate-project.sh, which normalises the name to ironroad.",
       "depends": [],
       "evidence": [
         "Ironroad.xcodeproj/project.pbxproj",
-        "scripts/regenerate-project.sh"
+        "scripts/regenerate-project.sh",
+        "teardown 2026-10-04: kept resources — release checkout still in use for the TestFlight upload"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/release-1004"
+      "updated": "2026-10-04"
     },
     {
       "id": "sh-watch-skill-grid-align",
