@@ -139,6 +139,9 @@ struct PhoneLampRelayTests {
         }
         #expect(await book.relay(relayRequest(fixture)) == .pending)
         #expect(server.sends == 1)
+        // The scope change must have happened before the send returned, or the .pending above proves nothing.
+        #expect(ReadRequestIdentity.current(fixture.settings).scope != fixture.scope)
+        #expect(book.pendingRequest == nil)
     }
 
     @Test("Without a write key nothing is sent")
