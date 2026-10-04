@@ -203,6 +203,7 @@ struct PhoneHomeScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the stored workout and set history")
                 .accessibilityIdentifier("phone.home.latest-workout")
+                .phoneLinkIndicatorHidden()
             } else if history.isLoading || (history.lastSuccessfulUpdate == nil && history.errorMessage == nil) {
                 PhoneHomeStatePanel(
                     title: "CHECKING THE LOG...",

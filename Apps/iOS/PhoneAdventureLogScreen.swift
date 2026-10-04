@@ -244,7 +244,7 @@ struct PhoneAdventureLogScreen: View {
                 collectionRow("ITEM COLLECTION", detail: "Items and pet drops you have found.", icon: "book.closed")
             }
             .buttonStyle(.plain)
-            .navigationLinkIndicatorVisibility(.hidden)
+            .phoneLinkIndicatorHidden()
             .accessibilityIdentifier("phone.adventure-log.collection.items")
 
             NavigationLink {
@@ -255,7 +255,7 @@ struct PhoneAdventureLogScreen: View {
                 collectionRow("PETS", detail: "Your pet collection and the pet you show on Skills.", icon: "pawprint")
             }
             .buttonStyle(.plain)
-            .navigationLinkIndicatorVisibility(.hidden)
+            .phoneLinkIndicatorHidden()
             .accessibilityIdentifier("phone.adventure-log.collection.pets")
         }
     }
@@ -331,7 +331,7 @@ struct PhoneAdventureLogScreen: View {
                         PhoneWorkoutRow(workout: workout)
                     }
                     .buttonStyle(.plain)
-                    .navigationLinkIndicatorVisibility(.hidden)
+                    .phoneLinkIndicatorHidden()
 
                     if viewModel.drops.unopened(for: workout.id) != nil {
                         PhoneWorkoutDropButton(
@@ -613,6 +613,7 @@ struct PhoneWorkoutDetailScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.workout.equipment-finds")
+                    .phoneLinkIndicatorHidden()
                     detailContent
                 }
                 .frame(maxWidth: 700)
@@ -725,6 +726,7 @@ struct PhoneWorkoutDetailScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .phoneLinkIndicatorHidden()
 
                         if let receipt = activitiesByExercise[exercise.index] {
                             PhoneActivityReceiptView(receipt: receipt) { answer in
@@ -1160,6 +1162,7 @@ private struct PhoneExerciseDetailScreen: View {
                                 PhoneSetRow(set: set)
                             }
                             .buttonStyle(.plain)
+                            .phoneLinkIndicatorHidden()
                         }
                     }
                 }

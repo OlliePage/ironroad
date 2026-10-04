@@ -277,6 +277,7 @@ struct SettingsScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.settings.\(id)")
+        .phoneLinkIndicatorHidden()
     }
 
     private var connectionPage: some View {

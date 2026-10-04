@@ -32,6 +32,17 @@ struct PhoneShellNavigationDepthPreferenceKey: PreferenceKey {
 }
 
 extension View {
+    /// Every phone card that links somewhere draws its own chevron inside the
+    /// card, so the system's disclosure indicator, which a `List` row adds in
+    /// its trailing margin outside the card (audit F43), is always hidden.
+    /// Outside a `List` the system draws none and this changes nothing, which
+    /// is why it goes on every `NavigationLink` in `Apps/iOS` rather than only
+    /// on those a scan could prove sit in a `List`; `ListLinkIndicatorScanTests`
+    /// enforces that. Plain rows with no card of their own draw `PhoneLinkChevron`.
+    func phoneLinkIndicatorHidden() -> some View {
+        navigationLinkIndicatorVisibility(.hidden)
+    }
+
     func phoneShellNavigationDepth(_ depth: Int) -> some View {
         modifier(PhonePanelNavigation(depth: depth))
             .preference(key: PhoneShellNavigationDepthPreferenceKey.self, value: depth)
@@ -76,5 +87,15 @@ private struct PhonePanelNavigation: ViewModifier {
             .containerBackground(.clear, for: .navigation)
             .toolbar(.hidden, for: .navigationBar)
         } else { content }
+    }
+}
+
+/// The chevron a plain row draws for itself, since the system's is hidden
+/// (`phoneLinkIndicatorHidden`). It takes the row's foreground colour.
+struct PhoneLinkChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 12, weight: .black))
+            .accessibilityHidden(true)
     }
 }

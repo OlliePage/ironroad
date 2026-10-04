@@ -42,6 +42,7 @@ struct PhoneSkillGridScreen: View {
                             .buttonStyle(.plain)
                             .accessibilityHint("Opens \(snapshot.skill.displayName) training history")
                             .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
+                            .phoneLinkIndicatorHidden()
                         }
                     }
                     .accessibilityIdentifier("phone.skills.grid")

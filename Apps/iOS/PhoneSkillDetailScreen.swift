@@ -116,6 +116,7 @@ struct PhoneSkillDetailScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.skill.\(snapshot.skill.rawValue).xp-ledger")
+        .phoneLinkIndicatorHidden()
     }
 
     private var snapshot: SkillSnapshot {
@@ -615,6 +616,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .phoneLinkIndicatorHidden()
                     } else if let parentWorkoutID = entry.parentWorkoutID {
                         // Stage 5, Task 3, owner decision 6: a Hevy-held
                         // activity's ledger entry names and opens the
@@ -642,6 +644,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .phoneLinkIndicatorHidden()
                     } else if entry.kind.lowercased() == "earned",
                               entry.exerciseIndex == nil,
                               DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [snapshot.skill]) == .mindfulSession,
@@ -1958,6 +1961,7 @@ private struct PhoneMindfulLedgerLink: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.mindful.award.open")
+        .phoneLinkIndicatorHidden()
     }
 }
 
