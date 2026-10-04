@@ -7507,7 +7507,8 @@
       "evidence": [
         "AppsTests/iOS/PhoneOutcomePresentationTests.swift",
         "AppsTests/iOS/PhoneRandomEventStoreTests.swift",
-        "AppsTests/iOS/PhoneWorkoutPresentationTests.swift"
+        "AppsTests/iOS/PhoneWorkoutPresentationTests.swift",
+        "PR #320"
       ],
       "updated": "2026-10-04",
       "branch": "claude/xcode27-ocr-tests"
