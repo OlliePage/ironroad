@@ -9600,7 +9600,7 @@
       "status": "active",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
-      "session": "claude/sh-skill-page-history — Backlog PR: brief written so this is built in due course (A skill page that tells you where you stand: peak, decay, memory and twelve weeks)",
+      "session": "claude/sh-skill-page-history — Brief written 5 Oct 2026 (docs/superpowers/specs/2026-10-05-sh-skill-page-history.md); ready to build on this branch",
       "depends": [
         "sh-audit-punchcards"
       ],
