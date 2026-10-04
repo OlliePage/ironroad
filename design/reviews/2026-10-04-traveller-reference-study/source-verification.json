@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "blend": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round07/traveller-reference-level01.blend",
+  "blend": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth11/traveller-reference-level01.blend",
   "used_body_vertices": 13380,
   "stature_m": 1.7999999523162842,
   "packed_references": 4,
@@ -68,6 +68,7 @@
     }
   },
   "fresh_process_render": "reopened-source.png",
-  "rigged": false,
+  "standing_arm_clearance_rig": true,
+  "full_animation_rig": false,
   "production_ready": false
 }

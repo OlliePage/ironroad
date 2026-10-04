@@ -33,6 +33,6 @@ bpy.ops.render.render(write_still=True)
     'passed': True, 'blend': bpy.data.filepath, 'used_body_vertices': len(ids),
     'stature_m': float(np.ptp(points[:, 2])), 'packed_references': 4,
     'cameras': 7, 'meshes': counts, 'fresh_process_render': 'reopened-source.png',
-    'rigged': False, 'production_ready': False,
+    'standing_arm_clearance_rig': True, 'full_animation_rig': False, 'production_ready': False,
 }, indent=2) + '\n')
 print('REFERENCE SOURCE VERIFICATION PASSED')

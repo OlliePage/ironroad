@@ -29,29 +29,40 @@
 
 ## Task 1 Preserve the pose mapping
 
-- [ ] Extend `reference_base.py` with `rest_coords`, `skin_weights`, `bone_names`, `pose_linear`, normalization scale and offset. `pose_linear[v] = scale * sum(weights[v,b] * deform[b,:3,:3])`.
-- [ ] Validate normalized weights and compare a synthetic displacement transformed analytically against Blender's armature evaluation. Require finite data and unchanged exported posed coordinates.
-- [ ] Export to this run's external scratch; compare old and new `coords` before replacing the checked-in base. Retain old source in the preceding commit/library.
+- [x] Extend `reference_base.py` with `rest_coords`, `skin_weights`, `bone_names`, `pose_linear`, normalization scale and offset. `pose_linear[v] = scale * sum(weights[v,b] * deform[b,:3,:3])`.
+- [x] Validate normalized weights and compare a synthetic displacement transformed analytically against Blender's armature evaluation. Require finite data and unchanged exported posed coordinates.
+- [x] Export to this run's external scratch; compare old and new `coords` before replacing the checked-in base. Retain old source in the preceding commit/library.
 
 ## Task 2 Put growth on the improved body
 
 Files: create `reference_geometry.py`, `reference_growth.py`, and `tests/test_reference_growth.py`; integrate `reference_study.py`.
 
-- [ ] First run a failing test requiring growth on the new reference model, independently of the older proof.
-- [ ] Extract baseline shaping into `refine(coords, data) -> ndarray` and expose `ReferenceTraveller(path)`, `.base`, `.skills`, `.stage_levels`, `.delta(skill, stage)`, `.coordinates(levels)`.
-- [ ] Transform old anatomical deltas using the new per-vertex pose mapping, with the differential of the refinement mapping. Zero displacements outside the originating membership region and throughout the fixed identity zone.
-- [ ] Test all 200 skill/stage states for finite, distinct geometry; test regional isolation, identity invariance, mixed additivity, level endpoints and invalid skills.
-- [ ] Create one Basis and 190 incremental shape keys, driven by ten custom properties. Reopen the source and compare evaluated Blender coordinates with independent expected arrays for each state and mixed builds.
+- [x] First run a failing test requiring growth on the new reference model, independently of the older proof.
+- [x] Extract baseline shaping into `refine(coords, data) -> ndarray` and expose `ReferenceTraveller(path)`, `.base`, `.skills`, `.stage_levels`, `.delta(skill, stage)`, `.coordinates(levels)`.
+- [x] Transform fresh anatomical volume deltas using the new per-vertex pose mapping, with the differential of the refinement mapping. Zero displacements outside the originating membership region and throughout the fixed identity zone.
+- [x] Test all 200 skill/stage states for finite, distinct geometry; test regional isolation, identity invariance, mixed additivity, level endpoints and invalid skills.
+- [x] Create one Basis and 190 absolute stage shape keys, driven by ten custom properties. Reopen the source and compare evaluated Blender coordinates with independent expected arrays for each state and mixed builds.
 
 ## Task 3 Refine shape and fit the garment
 
-- [ ] Apply the anatomy review's changes to baseline shaping: separated brow ridges, nose/alar form, narrower shoulder stance, clavicle/pectoral landmarks, fuller lower abdomen and clearer knee/calf landmarks.
-- [ ] Render front/profile and face clay views against R01/R02/R04 before accepting each change. Keep trial values distinct from measured reference proportions.
-- [ ] Generate linen at representative per-skill stages with stable mesh topology; attach matching driven keys. Inspect balanced and mixed upper/lower-body growth for clearance, collapse and unnatural stretching.
-- [ ] Render level 1, intermediate, 99 and asymmetric training from the same saved model. Reduce their actual front renders to the existing pixel palette.
+- [x] Apply the anatomy review's changes to baseline shaping: separated brow ridges, nose/alar form, narrower shoulder stance, clavicle/pectoral landmarks, fuller lower abdomen and clearer knee/calf landmarks.
+- [x] Render front/profile and face clay views against R01/R02/R04 before accepting each change. Keep trial values distinct from measured reference proportions.
+- [x] Generate linen at representative per-skill stages with stable mesh topology; attach matching driven keys. Inspect balanced and mixed upper/lower-body growth for clearance, collapse and unnatural stretching.
+- [x] Render level 1, intermediate, 99 and asymmetric training from the same saved model. Reduce their actual front renders to the existing pixel palette.
 
 ## Task 4 Verify and preserve the real result
 
 - [ ] Run unittest, fresh-process Blender growth checks, art validator and whitespace checks. Visual review must include clay, colour, profile, rear and growth extremes.
 - [ ] Store the working Blender source and hashes on the SSD, update comparison images and the remaining-gap record. The active goal stays active unless visual proximity and growth are both proven.
 - [ ] Commit and push the existing draft PR, with roadmap evidence updated through repository tools. Report actual achieved behaviour and outstanding work without redefining the goal.
+
+## Iteration decisions and evidence
+
+- Export validation passed: the old neutral fields stayed byte-identical; actual Blender pose finite differences differed by at most 0.100 micrometres.
+- Ruling: replace inherited inflated muscle domes with fresh MPFB radial tissue fields, retaining exact skill membership. The visual cost is that late-stage anatomy needs fresh calibration.
+- Ruling: use one absolute stage key per skill. A diagnostic reproduced accumulated 19-key float32 error at 2.006 micrometres; changing the representation avoids loosening the test.
+- Ruling: preserve hand shape, with a wrist taper. The independent reviewer caught hand inflation from the old forearm region.
+- Ruling: direct body/cage Surface Deform distorted the loose cloth. Use native per-skill garment keys derived from a continuous radial envelope, with authored Z fixed. Combined-build clearance remains a separate gate.
+- Six NumPy tests pass. Full rebuilt-source verification and final visual review are recorded in the review receipts; do not infer overall visual completion from tests.
+
+- Ruling: keep hand size fixed while allowing rigid arm/hand repositioning. Actual Blender probes showed all remaining skirt contacts were finger/metacarpal faces, not the thigh. A two-bone standing-clearance rig replaces the overly strict fixed-hand-position assumption; 202 posed-coordinate checks and sampled full-body clearance pass on growth10. This is not a full animation rig.

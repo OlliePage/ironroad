@@ -46,7 +46,7 @@ def _linen_material():
     material = existing if existing is not None else bpy.data.materials.new(name)
     material.use_nodes = True
     material.diffuse_color = (0.40, 0.36, 0.30, 1.0)
-    material["reference_status"] = "First candidate from working reference pack"
+    material["reference_status"] = "Gathered standing candidate from working references R01 and R06"
     material["weave_pitch_metres"] = 0.0011
     nodes, links = material.node_tree.nodes, material.node_tree.links
     nodes.clear()
@@ -90,8 +90,8 @@ def _linen_material():
     links.new(threads[1].outputs[0], crossing.inputs[1])
     bump = nodes.new("ShaderNodeBump")
     bump.location = (200, -100)
-    bump.inputs["Strength"].default_value = 0.13
-    bump.inputs["Distance"].default_value = 0.00016
+    bump.inputs["Strength"].default_value = 0.22
+    bump.inputs["Distance"].default_value = 0.00022
     links.new(crossing.outputs[0], bump.inputs["Height"])
     links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
@@ -104,9 +104,9 @@ def _linen_material():
     colour = nodes.new("ShaderNodeValToRGB")
     colour.location = (-340, 260)
     colour.color_ramp.elements[0].position = 0.12
-    colour.color_ramp.elements[0].color = (0.340, 0.302, 0.252, 1)
+    colour.color_ramp.elements[0].color = (0.370, 0.326, 0.265, 1)
     colour.color_ramp.elements[1].position = 0.88
-    colour.color_ramp.elements[1].color = (0.470, 0.422, 0.354, 1)
+    colour.color_ramp.elements[1].color = (0.560, 0.512, 0.433, 1)
     links.new(grain.outputs["Fac"], colour.inputs["Fac"])
     links.new(colour.outputs["Color"], bsdf.inputs["Base Color"])
     roughness = math_node("MULTIPLY_ADD", 180, 340)
@@ -129,8 +129,8 @@ def _linen_material():
     links.new(stretch.outputs["Vector"], crumple.inputs["Vector"])
     crumple_bump = nodes.new("ShaderNodeBump")
     crumple_bump.location = (-40, -430)
-    crumple_bump.inputs["Strength"].default_value = 0.15
-    crumple_bump.inputs["Distance"].default_value = 0.00045
+    crumple_bump.inputs["Strength"].default_value = 0.24
+    crumple_bump.inputs["Distance"].default_value = 0.00065
     links.new(crumple.outputs["Fac"], crumple_bump.inputs["Height"])
     links.new(crumple_bump.outputs["Normal"], bump.inputs["Normal"])
     return material
@@ -251,13 +251,14 @@ def _tension_fold(x, z):
     if down < -0.025 or radius < 0.013:
         return 0.0
     angle = math.atan2(dx, down)
-    envelope = min(1.0, radius / 0.065) * math.exp(-(radius / 0.43) ** 6)
+    envelope = min(1.0, radius / 0.035) * math.exp(-(radius / 0.38) ** 6)
     value = 0.0
-    for degrees, height in ((-69, 0.0050), (-46, 0.0065), (-24, 0.0040), (12, 0.0045), (38, 0.0028)):
+    for degrees, height in ((-76, 0.0055), (-61, 0.0070), (-43, 0.0090),
+                            (-25, 0.0065), (-9, 0.0080), (14, 0.0055), (39, 0.0040)):
         target = math.radians(degrees) + 0.085 * math.sin(radius * 15 + degrees * 0.12) * min(radius / 0.12, 1)
         along = radius * math.cos(angle - target)
         across = radius * math.sin(angle - target)
-        width = 0.006 + 0.018 * max(along, 0.0)
+        width = 0.004 + 0.012 * max(along, 0.0)
         if along > 0.0:
             crown = math.exp(-(across / width) ** 2)
             trough = math.exp(-((across + width * 1.3) / (width * 0.58)) ** 2)
@@ -281,7 +282,7 @@ def _worn_wrinkles(x, z, phase=0.0):
         width = 0.0025 + 0.0006 * math.sin(i * 1.7)
         crown = math.exp(-(across / width) ** 2)
         valley = math.exp(-((across + 1.4 * width) / (0.6 * width)) ** 2)
-        value += 0.0017 * (crown - 0.22 * valley) * math.exp(-(along / length) ** 6)
+        value += 0.0025 * (crown - 0.22 * valley) * math.exp(-(along / length) ** 6)
     return value
 
 
@@ -348,21 +349,22 @@ def _front_flap(pelvis, tree, material):
     left = -(pelvis.radius(-math.pi / 2, 1.055) + 0.004) * 0.98
     for v in np.linspace(0, 1, rows):
         for u in np.linspace(0, 1, columns):
-            # The wide end of the cloth is swept from the right hip into the
-            # left-front tie. Its free edge drops to one asymmetric low point.
+            # A broad cloth edge gathers into the tie, then opens below it.
+            # The low edge has a short, uneven turn rather than a sharp tip.
             top_x = left * (1 - u) + _KNOT_X * u
-            bottom_x = (left - 0.006) * (1 - u) + (_KNOT_X - 0.012) * u
+            bottom_x = (left - 0.006) * (1 - u) + (_KNOT_X + 0.034) * u
             x = (1 - v) * top_x + v * bottom_x
             x += 0.0035 * math.sin(math.pi * v) * math.sin(5 * v + 1.8 * u)
             x += 0.0080 * math.sin(math.pi * v) * (0.25 + 0.75 * u ** 3)
             top_z = 1.069 * (1 - u) + (_KNOT_Z - 0.004) * u
-            hem_z = 0.88 * (1 - u) + 0.69 * u
-            hem_z += 0.016 * math.sin(math.pi * u) - 0.005 * math.sin(2 * math.pi * u)
+            hem_z = float(np.interp(u, [0.0, 0.48, 0.78, 1.0], [0.878, 0.823, 0.770, 0.783]))
+            hem_z += 0.005 * math.sin(2 * math.pi * u + 0.6)
             hem_z += 0.0015 * math.sin(37 * u) + 0.0006 * math.sin(91 * u)
             z = top_z + v * (hem_z - top_z)
             y = _front_clearance(pelvis, tree, x, z, 0.0075)
             fold = _tension_fold(x, z)
-            fold += 0.0024 * math.sin(5 * math.pi * u + v) * math.sin(math.pi * v)
+            fold += (0.0035 + 0.002 * v) * math.sin(5 * math.pi * u + 0.45 * v) * math.sin(math.pi * v)
+            fold += 0.006 * math.exp(-((u - 0.80) / 0.11) ** 2) * (1 - math.exp(-v / 0.08)) * math.exp(-v / 0.85)
             fold += _worn_wrinkles(x, z, 0.5) * (0.3 + 0.7 * math.sin(math.pi * v))
             fold += 0.006 * v * v * (0.5 + 0.5 * math.sin(2 * math.pi * u + v))
             points.append([x, y, z])
@@ -392,8 +394,8 @@ def _waistband(pelvis, tree, material):
             separation = abs(float(np.angle(np.exp(1j * (angle - knot_angle)))))
             tension = math.exp(-(separation / 0.86) ** 2)
             z_top = _WAIST + 0.012 * max(-math.cos(angle), 0) - 0.012 * max(math.cos(angle), 0)
-            z_top += 0.005 - 0.007 * tension + 0.0014 * math.sin(9 * angle)
-            width = 0.021 + 0.0025 * math.sin(3 * angle + 0.4)
+            z_top += 0.019 - 0.017 * tension + 0.0014 * math.sin(9 * angle)
+            width = 0.044 - 0.017 * tension + 0.0025 * math.sin(3 * angle + 0.4)
             z = z_top - width * v
             radius = pelvis.radius(angle, z) + 0.0030
             if radius < 0.01:
@@ -401,61 +403,70 @@ def _waistband(pelvis, tree, material):
             d = np.array([math.sin(angle), -math.cos(angle)])
             hit, _, _, _ = tree.ray_cast((*list(pelvis.centre[:2] + 0.65 * d), z), (-d[0], -d[1], 0), 1.3)
             if hit is not None:
-                radius = max(radius, float((np.asarray(hit)[:2] - pelvis.centre[:2]) @ d) + 0.0015)
-            # A compressed fold in the same fabric, rather than a round belt.
-            radius += 0.0012 * math.sin(math.pi * v) ** 1.3
-            radius += 0.0008 * math.sin(5 * angle + 3 * v) + 0.0004 * math.sin(19 * angle + 7 * v)
+                radius = max(radius, float((np.asarray(hit)[:2] - pelvis.centre[:2]) @ d) + 0.0025)
+            # Two flattened courses, squeezed together as they enter the tie.
+            # The existing eleven rows retain both crests after subdivision.
+            radius += 0.0038 * math.exp(-((v - 0.23) / 0.15) ** 2)
+            radius += 0.0032 * math.exp(-((v - 0.75) / 0.16) ** 2)
+            radius += 0.0010 * (1 + math.sin(5 * angle + 3 * v))
+            radius += 0.0010 * tension * (1 + math.sin(21 * angle + 2 * v))
             points.append([pelvis.centre[0] + radius * d[0], pelvis.centre[1] + radius * d[1], z])
             uv.append([perimeter * col / columns, width * v])
     return _surface("Linen | folded upper edge", points, _grid(rows, columns, True), uv, material, period=perimeter)
 
 
-def _strip(name, path, widths, material, *, normal=(0, -1, 0), thickness=0.0017):
+def _strip(name, path, widths, material, *, normal=(0, -1, 0), thickness=0.0017, crown=0.0014):
     path = np.asarray(path)
     tangents = np.gradient(path, axis=0)
     distances = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
     widths = np.broadcast_to(widths, len(path))
+    normals = np.broadcast_to(np.asarray(normal, dtype=float), path.shape)
     points, uv = [], []
-    for p, t, width, distance in zip(path, tangents, widths, distances):
+    for p, t, width, distance, n in zip(path, tangents, widths, distances, normals):
         t = t / max(float(np.linalg.norm(t)), 1e-9)
-        across = np.cross(normal, t)
+        n = n / max(float(np.linalg.norm(n)), 1e-9)
+        across = np.cross(n, t)
         across /= max(float(np.linalg.norm(across)), 1e-9)
         # Five samples across the folded cloth retain its soft flat section.
         for q in np.linspace(-0.5, 0.5, 5):
-            points.append(p + across * width * q + np.asarray(normal) * (0.0035 * math.cos(math.pi * q)))
+            points.append(p + across * width * q + n * (crown * math.cos(math.pi * q)))
             uv.append([distance, (q + 0.5) * width])
     return _surface(name, points, _grid(len(path), 5), uv, material, thickness=thickness)
 
 
 def _tie(pelvis, tree, material):
-    front = _front_clearance(pelvis, tree, _KNOT_X, _KNOT_Z, 0.024)
+    front = _front_clearance(pelvis, tree, _KNOT_X, _KNOT_Z, 0.029)
     centre = np.array([_KNOT_X, front, _KNOT_Z])
     objects = []
-    # A flattened tied loop with a second crossing held just in front: cloth
-    # strips with thickness, not a primitive sphere or ornamental bow.
-    t = np.linspace(-0.15 * math.pi, 1.85 * math.pi, 81)
-    loop = centre + np.stack([0.030 * np.sin(t), 0.010 * np.sin(2 * t + 0.2), 0.016 * np.cos(t) + 0.002 * np.sin(3 * t)], axis=1)
-    objects.append(_strip("Linen | compact cloth knot", loop, 0.018 + 0.006 * (0.5 + 0.5 * np.sin(2 * t + 1)), material, thickness=0.0020))
+    # Three cloth turns compress a small horizontal bundle. Radial strip
+    # normals keep the ribbon wrapped around that bundle instead of inflating
+    # a front-facing loop; the original 81-by-five topology remains intact.
+    t = np.linspace(-1, 1, 81)
+    turn = 3.0 * math.pi * (t + 1) + 0.3
+    loop = centre + np.stack([0.024 * t, 0.010 * np.cos(turn), 0.011 * np.sin(turn)], axis=1)
+    normals = np.stack([np.zeros_like(t), np.cos(turn), np.sin(turn)], axis=1)
+    objects.append(_strip("Linen | compact cloth knot", loop, 0.0175 + 0.0010 * np.sin(2 * turn), material,
+                          normal=normals, thickness=0.0017, crown=0.0008))
     t = np.linspace(-1, 1, 49)
-    crossing = centre + np.stack([0.009 * np.sin(t * math.pi / 2), -0.014 - 0.004 * np.cos(t * math.pi / 2), 0.025 * t], axis=1)
-    objects.append(_strip("Linen | knot crossing", crossing, 0.026 * (0.9 + 0.12 * np.sin(3.2 * t)), material, thickness=0.0020))
+    crossing = centre + np.stack([0.021 * np.sin(t * math.pi / 2), 0.006 + 0.003 * np.cos(t * math.pi / 2), 0.014 * t], axis=1)
+    objects.append(_strip("Linen | knot crossing", crossing, 0.024 * (1 - 0.12 * np.cos(3.2 * t)), material, thickness=0.0017))
 
     # One broad folded cloth end hangs over the overlap. It is not a narrow
     # pair of belt ribbons and does not introduce additional worn equipment.
     rows, columns = 35, 15
     points, uv = [], []
     for v in np.linspace(0, 1, rows):
-        half_width = 0.012 + 0.019 * math.sin(v * math.pi / 2)
+        half_width = 0.011 + 0.029 * math.sin(v * math.pi / 2)
         for u in np.linspace(-1, 1, columns):
             x = _KNOT_X + 0.014 + half_width * u + 0.005 * v
             x += 0.0025 * math.sin(2 * math.pi * v) * (1 - u * u)
-            z = _KNOT_Z - 0.017 - 0.211 * v + 0.014 * u * v
+            z = _KNOT_Z - 0.017 - 0.238 * v + 0.012 * u * v
             z += 0.0015 * math.sin(13 * u + 1.0) * v ** 4
-            y = min(front + 0.006, _front_clearance(pelvis, tree, x, z, 0.011))
-            y -= 0.008 * math.cos(u * math.pi) * math.sin(v * math.pi)
+            y = min(front + 0.003, _front_clearance(pelvis, tree, x, z, 0.014))
+            y -= 0.0045 * (1 + math.cos(3 * u * math.pi + 0.5 * v)) * math.sin(v * math.pi)
             y -= _worn_wrinkles(x, z, 2.0) * math.sin(math.pi * v)
             points.append([x, y, z])
-            uv.append([half_width * (u + 1), 0.211 * v])
+            uv.append([half_width * (u + 1), 0.238 * v])
     faces = _grid(rows, columns)
     objects.append(_surface("Linen | broad folded cloth end", points, faces, uv, material))
     return objects

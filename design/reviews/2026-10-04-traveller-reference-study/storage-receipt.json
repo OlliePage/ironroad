@@ -1,17 +1,17 @@
 {
   "owner": "ch-traveller-model-polish",
-  "output": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round07",
+  "output": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth11",
   "profile": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/blender-ironroad-mpfb",
-  "temporary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round07/tmp",
+  "temporary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth11/tmp",
   "estimated_peak_growth_bytes": 1073741824,
   "free_before": {
-    "/Volumes/2TB_SSD_Storage": 422362251264,
-    "/": 40435269632
+    "/Volumes/2TB_SSD_Storage": 541566849024,
+    "/": 38916947968
   },
   "free_after": {
-    "/Volumes/2TB_SSD_Storage": 535144361984,
-    "/": 40241315840
+    "/Volumes/2TB_SSD_Storage": 541480857600,
+    "/": 38788239360
   },
-  "output_bytes": 29398266,
+  "output_bytes": 56776148,
   "qualification": "Art checkpoint only; source, review and hashes must be preserved before scratch cleanup."
 }

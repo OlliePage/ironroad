@@ -21,7 +21,7 @@ def sheet(title, labels, images, filename, *, subtitle, nearest=None):
     for i, (label, im) in enumerate(zip(labels, images)):
         draw.text((35 + i*520, 127), label, fill=TEXT, font=font(19, True))
         put(canvas, im, (30+i*520, 170, 500, 875), bool(nearest and nearest[i]))
-    draw.text((30, 1084), 'Actual Blender renders. Static authoring checkpoint; production skin, rig and animation remain.',
+    draw.text((30, 1084), 'Actual Blender renders. Independent growth is retained; production skin, pose rig and animation remain.',
               fill=MUTED, font=font(17))
     canvas.convert('RGB').save(filename)
 
@@ -58,7 +58,23 @@ def main():
           [current,Image.open(pixel_dir/'level01-190px.png').convert('RGBA')], args.out/'paired-study.png',
           subtitle='The pixel view is reduced from the Blender render into the existing sixteen-colour palette.', nearest=[False,True])
     files=[('comparison.png','Before, target and current'),('face.png','Face and clay'),('turnaround.png','Turnaround'),('clay.png','Geometry'),('paired-study.png','Both finishes')]
-    html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Traveller reference study</title><style>body{background:#202122;color:#ebe2d1;font:18px system-ui;margin:32px}main{max-width:1700px;margin:auto}p{line-height:1.5;color:#bdc0be}img{width:100%;height:auto}a{color:#d3b980}nav{display:flex;gap:20px;flex-wrap:wrap}section{margin-top:48px}</style><main><h1>Traveller: reference-led Blender checkpoint</h1><p>Level 1, all skills at 1. A real 1.8 m mesh, eyes, beard fibres and fitted linen. This source is static; production textures, detailed sculpting, rig/growth transfer and runtime checks remain. The earlier growth proof is preserved separately.</p><nav>'
+    if (args.renders/'level99-front.png').exists():
+        sheet('The improved body retains its muscle growth',
+              ['ALL SKILLS  /  LEVEL 1', 'ALL SKILLS  /  LEVEL 50', 'ALL SKILLS  /  LEVEL 99'],
+              [load(n+'-front-cutout.png') for n in ('level01','level50','level99')], args.out/'growth.png',
+              subtitle='Ten independent skills, twenty stages each. Fixed face, hands and height; late-stage anatomy is still being refined.')
+        sheet('Separate training produces separate builds',
+              ['UPPER BODY 70  /  LEGS 1', 'LEGS 70  /  UPPER BODY 1', 'MIXED SKILL LEVELS'],
+              [load(n+'-front-cutout.png') for n in ('upper','legs','mixed')], args.out/'mixed-growth.png',
+              subtitle='Mixed example: chest 50, shoulders 35, biceps 65, quads 25, calves 50; other skills remain at 1.')
+        for name in ('level50','level99','upper','legs','mixed'):
+            for height in (190,150,64):
+                sprite(load(name+'-front-cutout.png'),height,load(name+'-front-material.png')).save(pixel_dir/f'{name}-{height}px.png')
+        sheet('The same growth also reaches the pixel finish', ['LEVEL 1', 'LEVEL 50', 'LEVEL 99'],
+              [Image.open(pixel_dir/f'{n}-190px.png').convert('RGBA') for n in ('level01','level50','level99')],
+              args.out/'pixel-growth.png', subtitle='All three are derived from the same editable Blender model at 190 pixels.', nearest=[True]*3)
+        files += [('growth.png','Muscle progression'),('mixed-growth.png','Independent skills'),('pixel-growth.png','Pixel progression')]
+    html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Traveller reference study</title><style>body{background:#202122;color:#ebe2d1;font:18px system-ui;margin:32px}main{max-width:1700px;margin:auto}p{line-height:1.5;color:#bdc0be}img{width:100%;height:auto}a{color:#d3b980}nav{display:flex;gap:20px;flex-wrap:wrap}section{margin-top:48px}</style><main><h1>Traveller: reference-led Blender checkpoint</h1><p>A real 1.8 m body with ten independent muscle controls, twenty stages each, eyes, beard fibres and fitted linen that follows growth. The face and hand size stay fixed. Production textures, detailed sculpting, animation rig and runtime checks remain. Earlier sources are preserved separately.</p><nav>'
     html+=''.join(f'<a href="#{file}">{title}</a>' for file,title in files)+'</nav>'
     html+=''.join(f'<section id="{file}"><h2>{title}</h2><img src="{file}" alt="{title}"></section>' for file,title in files)
     html+='</main>'

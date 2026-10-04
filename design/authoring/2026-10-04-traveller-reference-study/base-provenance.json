@@ -38,6 +38,81 @@
   "stature_m": 1.8,
   "posed_neutral": true,
   "runtime_rig_qualified": false,
+  "rest_coords_space": "unposed mesh-local metres before normalization",
+  "pose_linear_space": "rest displacement to normalized fixed-pose displacement",
+  "growth_space": "additive unposed mesh-local metres before normalization",
+  "growth_bulk_macros": {
+    "muscle": 1.0,
+    "weight": 0.5
+  },
+  "growth_targets": {
+    "chest": [
+      "torso/torso-muscle-pectoral-incr"
+    ],
+    "back": [
+      "torso/torso-muscle-dorsi-incr"
+    ],
+    "shoulders": [
+      "arms/l-upperarm-shoulder-muscle-incr",
+      "arms/r-upperarm-shoulder-muscle-incr"
+    ],
+    "upperarm": [
+      "arms/l-upperarm-muscle-incr",
+      "arms/r-upperarm-muscle-incr"
+    ],
+    "forearms": [
+      "arms/l-lowerarm-muscle-incr",
+      "arms/r-lowerarm-muscle-incr"
+    ],
+    "upperleg": [
+      "legs/l-upperleg-muscle-incr",
+      "legs/r-upperleg-muscle-incr"
+    ],
+    "glutes": [
+      "buttocks/buttocks-volume-incr"
+    ],
+    "calves": [
+      "legs/l-lowerleg-muscle-incr",
+      "legs/r-lowerleg-muscle-incr"
+    ]
+  },
+  "growth_targets_neutral_restored_exactly": true,
+  "normalization_scale": 1.0160153537845231,
+  "normalization_low": -0.8204131126403809,
+  "pose_mapping_validation": {
+    "weighted_pose_reconstruction_max_error_m": 1.993030308566901e-07,
+    "unweighted_vertices": 0,
+    "mesh_to_armature": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "pose_mapping_method": "weighted_deform_matrices",
+    "finite_difference_max_error_m": 1.0000561206355068e-07,
+    "original_coords_restored_exactly": true,
+    "identical_existing_base": "design/authoring/2026-10-04-traveller-reference-study/reference-base.npz"
+  },
   "vertices": 19158,
   "quads": 18486
 }

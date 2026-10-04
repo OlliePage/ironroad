@@ -1,0 +1,450 @@
+{
+  "growth_controls_passed": true,
+  "evaluated_states": 202,
+  "worst_coordinate_error_m": 3.3788394659950427e-07,
+  "shape_keys": 191,
+  "drivers": 190,
+  "identity_and_stature_preserved": true,
+  "standing_pose_states_verified": 202,
+  "worst_pose_coordinate_error_m": 8.433880980263098e-07,
+  "rigid_hand_shape_preserved_during_clearance": true,
+  "linen_driven_meshes": 6,
+  "linen_skill_driver_states_verified": 202,
+  "authored_garment_hem_height_preserved": true,
+  "linen_clearance_diagnostic": {
+    "level1": {
+      "Linen | broad asymmetric front overlap": {
+        "sampled_vertices": 1764,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.0
+      },
+      "Linen | broad folded cloth end": {
+        "sampled_vertices": 501,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.0
+      },
+      "Linen | compact cloth knot": {
+        "sampled_vertices": 363,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.0
+      },
+      "Linen | continuous wrap and pointed rear hem": {
+        "sampled_vertices": 4760,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.0
+      },
+      "Linen | folded upper edge": {
+        "sampled_vertices": 1176,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.0
+      },
+      "Linen | knot crossing": {
+        "sampled_vertices": 219,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.0
+      }
+    },
+    "balanced99": {
+      "Linen | broad asymmetric front overlap": {
+        "sampled_vertices": 1764,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.10559635775338591
+      },
+      "Linen | broad folded cloth end": {
+        "sampled_vertices": 501,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.0950228278801081
+      },
+      "Linen | compact cloth knot": {
+        "sampled_vertices": 363,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.021766176643503752
+      },
+      "Linen | continuous wrap and pointed rear hem": {
+        "sampled_vertices": 4760,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.10154669893248475
+      },
+      "Linen | folded upper edge": {
+        "sampled_vertices": 1176,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.03527889036083961
+      },
+      "Linen | knot crossing": {
+        "sampled_vertices": 219,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.02224425951924694
+      }
+    },
+    "mixed": {
+      "Linen | broad asymmetric front overlap": {
+        "sampled_vertices": 1764,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.04489050151822492
+      },
+      "Linen | broad folded cloth end": {
+        "sampled_vertices": 501,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.035845916167924485
+      },
+      "Linen | compact cloth knot": {
+        "sampled_vertices": 363,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.007375219073778461
+      },
+      "Linen | continuous wrap and pointed rear hem": {
+        "sampled_vertices": 4760,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.04327274844936374
+      },
+      "Linen | folded upper edge": {
+        "sampled_vertices": 1176,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.025709094590002576
+      },
+      "Linen | knot crossing": {
+        "sampled_vertices": 219,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.008332310404679834
+      }
+    },
+    "quads99": {
+      "Linen | broad asymmetric front overlap": {
+        "sampled_vertices": 1764,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.08497762814270658
+      },
+      "Linen | broad folded cloth end": {
+        "sampled_vertices": 501,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.07895379088602145
+      },
+      "Linen | compact cloth knot": {
+        "sampled_vertices": 363,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.004218344152162835
+      },
+      "Linen | continuous wrap and pointed rear hem": {
+        "sampled_vertices": 4760,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.08329574986963514
+      },
+      "Linen | folded upper edge": {
+        "sampled_vertices": 1176,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.011210885161530074
+      },
+      "Linen | knot crossing": {
+        "sampled_vertices": 219,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.004036495406285318
+      }
+    },
+    "hamstrings99": {
+      "Linen | broad asymmetric front overlap": {
+        "sampled_vertices": 1764,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.004007034536142515
+      },
+      "Linen | broad folded cloth end": {
+        "sampled_vertices": 501,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.0040065144072859
+      },
+      "Linen | compact cloth knot": {
+        "sampled_vertices": 363,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.003108056352428236
+      },
+      "Linen | continuous wrap and pointed rear hem": {
+        "sampled_vertices": 4760,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.029129590197838735
+      },
+      "Linen | folded upper edge": {
+        "sampled_vertices": 1176,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.006317793444757222
+      },
+      "Linen | knot crossing": {
+        "sampled_vertices": 219,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.0035979678268264425
+      }
+    },
+    "glutes99": {
+      "Linen | broad asymmetric front overlap": {
+        "sampled_vertices": 1764,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.011087199127949698
+      },
+      "Linen | broad folded cloth end": {
+        "sampled_vertices": 501,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.00560510827876877
+      },
+      "Linen | compact cloth knot": {
+        "sampled_vertices": 363,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.0031113259266666764
+      },
+      "Linen | continuous wrap and pointed rear hem": {
+        "sampled_vertices": 4760,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.02729604230359944
+      },
+      "Linen | folded upper edge": {
+        "sampled_vertices": 1176,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.02352592936658685
+      },
+      "Linen | knot crossing": {
+        "sampled_vertices": 219,
+        "near_surface_inside_samples": 0,
+        "worst_signed_metres": 0.0,
+        "maximum_motion_m": 0.0036273193798259094
+      }
+    }
+  },
+  "state_errors_m": {
+    "chest-01": 5.960083226952406e-08,
+    "chest-06": 5.960083226952406e-08,
+    "chest-11": 5.960083226952406e-08,
+    "chest-16": 5.960083226952406e-08,
+    "chest-21": 5.960136273408523e-08,
+    "chest-26": 5.960083226952406e-08,
+    "chest-31": 5.960083226952406e-08,
+    "chest-36": 5.960083226952406e-08,
+    "chest-41": 5.960083226952406e-08,
+    "chest-46": 5.960083226952406e-08,
+    "chest-51": 5.960083226952406e-08,
+    "chest-56": 5.960083226952406e-08,
+    "chest-61": 5.960083226952406e-08,
+    "chest-66": 5.960083226952406e-08,
+    "chest-71": 5.9602187185703315e-08,
+    "chest-76": 5.960083226952406e-08,
+    "chest-81": 5.960083226952406e-08,
+    "chest-86": 5.960083226952406e-08,
+    "chest-91": 5.960083226952406e-08,
+    "chest-96": 5.960214832789745e-08,
+    "back-01": 5.960083226952406e-08,
+    "back-06": 5.960083226952406e-08,
+    "back-11": 5.960407745142504e-08,
+    "back-16": 5.960083226952406e-08,
+    "back-21": 5.960083226952406e-08,
+    "back-26": 5.960083226952406e-08,
+    "back-31": 5.960083226952406e-08,
+    "back-36": 5.960083226952406e-08,
+    "back-41": 5.960083226952406e-08,
+    "back-46": 5.960083226952406e-08,
+    "back-51": 5.960083226952406e-08,
+    "back-56": 5.960083226952406e-08,
+    "back-61": 5.960083226952406e-08,
+    "back-66": 5.960083226952406e-08,
+    "back-71": 5.960083226952406e-08,
+    "back-76": 5.960083226952406e-08,
+    "back-81": 5.960083226952406e-08,
+    "back-86": 5.960083226952406e-08,
+    "back-91": 5.960083226952406e-08,
+    "back-96": 5.960083226952406e-08,
+    "shoulders-01": 5.960083226952406e-08,
+    "shoulders-06": 5.960083226952406e-08,
+    "shoulders-11": 5.960083226952406e-08,
+    "shoulders-16": 5.960083226952406e-08,
+    "shoulders-21": 5.960083226952406e-08,
+    "shoulders-26": 5.960083226952406e-08,
+    "shoulders-31": 5.960083226952406e-08,
+    "shoulders-36": 5.960083226952406e-08,
+    "shoulders-41": 5.960083226952406e-08,
+    "shoulders-46": 5.960083226952406e-08,
+    "shoulders-51": 5.960083226952406e-08,
+    "shoulders-56": 5.960083226952406e-08,
+    "shoulders-61": 5.960083226952406e-08,
+    "shoulders-66": 5.960083226952406e-08,
+    "shoulders-71": 5.960083226952406e-08,
+    "shoulders-76": 5.960083226952406e-08,
+    "shoulders-81": 5.960083226952406e-08,
+    "shoulders-86": 5.960083226952406e-08,
+    "shoulders-91": 5.960083226952406e-08,
+    "shoulders-96": 5.960083226952406e-08,
+    "biceps-01": 5.960083226952406e-08,
+    "biceps-06": 5.960083226952406e-08,
+    "biceps-11": 5.960083226952406e-08,
+    "biceps-16": 5.960083226952406e-08,
+    "biceps-21": 5.960083226952406e-08,
+    "biceps-26": 5.960083226952406e-08,
+    "biceps-31": 5.960083226952406e-08,
+    "biceps-36": 5.960083226952406e-08,
+    "biceps-41": 5.960083226952406e-08,
+    "biceps-46": 5.960083226952406e-08,
+    "biceps-51": 5.960083226952406e-08,
+    "biceps-56": 5.960083226952406e-08,
+    "biceps-61": 5.960083226952406e-08,
+    "biceps-66": 5.960083226952406e-08,
+    "biceps-71": 5.960083226952406e-08,
+    "biceps-76": 5.960083226952406e-08,
+    "biceps-81": 5.960083226952406e-08,
+    "biceps-86": 5.960083226952406e-08,
+    "biceps-91": 5.960083226952406e-08,
+    "biceps-96": 5.960083226952406e-08,
+    "triceps-01": 5.960083226952406e-08,
+    "triceps-06": 5.960083226952406e-08,
+    "triceps-11": 5.960083226952406e-08,
+    "triceps-16": 5.960083226952406e-08,
+    "triceps-21": 5.960083226952406e-08,
+    "triceps-26": 5.960083226952406e-08,
+    "triceps-31": 5.960083226952406e-08,
+    "triceps-36": 5.960083226952406e-08,
+    "triceps-41": 5.960083226952406e-08,
+    "triceps-46": 5.960083226952406e-08,
+    "triceps-51": 5.960083226952406e-08,
+    "triceps-56": 5.960083226952406e-08,
+    "triceps-61": 5.960083226952406e-08,
+    "triceps-66": 5.960083226952406e-08,
+    "triceps-71": 5.960083226952406e-08,
+    "triceps-76": 5.960083226952406e-08,
+    "triceps-81": 5.960083226952406e-08,
+    "triceps-86": 5.960083226952406e-08,
+    "triceps-91": 5.960083226952406e-08,
+    "triceps-96": 5.960083226952406e-08,
+    "forearms-01": 5.960083226952406e-08,
+    "forearms-06": 5.960083226952406e-08,
+    "forearms-11": 5.960083226952406e-08,
+    "forearms-16": 5.960083226952406e-08,
+    "forearms-21": 5.960083226952406e-08,
+    "forearms-26": 5.960083226952406e-08,
+    "forearms-31": 5.960083226952406e-08,
+    "forearms-36": 5.960083226952406e-08,
+    "forearms-41": 5.960083226952406e-08,
+    "forearms-46": 5.9603062707580534e-08,
+    "forearms-51": 5.960083226952406e-08,
+    "forearms-56": 5.960083226952406e-08,
+    "forearms-61": 5.960083226952406e-08,
+    "forearms-66": 5.960083226952406e-08,
+    "forearms-71": 5.960083226952406e-08,
+    "forearms-76": 5.960083226952406e-08,
+    "forearms-81": 5.960083226952406e-08,
+    "forearms-86": 5.960083226952406e-08,
+    "forearms-91": 5.960083226952406e-08,
+    "forearms-96": 5.960083226952406e-08,
+    "quads-01": 5.960083226952406e-08,
+    "quads-06": 5.9601783286566956e-08,
+    "quads-11": 5.960083226952406e-08,
+    "quads-16": 5.960083226952406e-08,
+    "quads-21": 5.960083226952406e-08,
+    "quads-26": 5.960083226952406e-08,
+    "quads-31": 5.960083226952406e-08,
+    "quads-36": 5.960083226952406e-08,
+    "quads-41": 5.960083226952406e-08,
+    "quads-46": 5.960083226952406e-08,
+    "quads-51": 5.960083226952406e-08,
+    "quads-56": 5.960083226952406e-08,
+    "quads-61": 5.960083226952406e-08,
+    "quads-66": 5.960083226952406e-08,
+    "quads-71": 5.960083226952406e-08,
+    "quads-76": 5.960083226952406e-08,
+    "quads-81": 5.960083226952406e-08,
+    "quads-86": 5.960083226952406e-08,
+    "quads-91": 5.960083226952406e-08,
+    "quads-96": 5.960083226952406e-08,
+    "hamstrings-01": 5.960083226952406e-08,
+    "hamstrings-06": 5.960083226952406e-08,
+    "hamstrings-11": 5.960083226952406e-08,
+    "hamstrings-16": 5.960083226952406e-08,
+    "hamstrings-21": 5.960083226952406e-08,
+    "hamstrings-26": 5.960083226952406e-08,
+    "hamstrings-31": 5.960083226952406e-08,
+    "hamstrings-36": 5.960083226952406e-08,
+    "hamstrings-41": 5.960083226952406e-08,
+    "hamstrings-46": 5.960083226952406e-08,
+    "hamstrings-51": 5.960083226952406e-08,
+    "hamstrings-56": 5.960083226952406e-08,
+    "hamstrings-61": 5.960083226952406e-08,
+    "hamstrings-66": 5.960083226952406e-08,
+    "hamstrings-71": 5.960083226952406e-08,
+    "hamstrings-76": 5.960083226952406e-08,
+    "hamstrings-81": 5.960083226952406e-08,
+    "hamstrings-86": 5.960083226952406e-08,
+    "hamstrings-91": 5.960083226952406e-08,
+    "hamstrings-96": 5.960083226952406e-08,
+    "glutes-01": 5.960083226952406e-08,
+    "glutes-06": 5.960083226952406e-08,
+    "glutes-11": 5.960083226952406e-08,
+    "glutes-16": 5.960083226952406e-08,
+    "glutes-21": 5.960083226952406e-08,
+    "glutes-26": 5.960083226952406e-08,
+    "glutes-31": 5.960083226952406e-08,
+    "glutes-36": 5.960083226952406e-08,
+    "glutes-41": 5.960083226952406e-08,
+    "glutes-46": 5.960083226952406e-08,
+    "glutes-51": 5.960083226952406e-08,
+    "glutes-56": 5.960083226952406e-08,
+    "glutes-61": 5.960083226952406e-08,
+    "glutes-66": 5.960083226952406e-08,
+    "glutes-71": 5.960083226952406e-08,
+    "glutes-76": 5.960083226952406e-08,
+    "glutes-81": 5.960083226952406e-08,
+    "glutes-86": 5.960083226952406e-08,
+    "glutes-91": 5.960083226952406e-08,
+    "glutes-96": 5.960083226952406e-08,
+    "calves-01": 5.960083226952406e-08,
+    "calves-06": 5.960083226952406e-08,
+    "calves-11": 5.960083226952406e-08,
+    "calves-16": 5.960083226952406e-08,
+    "calves-21": 5.960083226952406e-08,
+    "calves-26": 5.960083226952406e-08,
+    "calves-31": 5.960083226952406e-08,
+    "calves-36": 5.960083226952406e-08,
+    "calves-41": 5.960083226952406e-08,
+    "calves-46": 5.960083226952406e-08,
+    "calves-51": 5.960083226952406e-08,
+    "calves-56": 5.960083226952406e-08,
+    "calves-61": 5.960083226952406e-08,
+    "calves-66": 5.960083226952406e-08,
+    "calves-71": 5.960083226952406e-08,
+    "calves-76": 5.960083226952406e-08,
+    "calves-81": 5.960083226952406e-08,
+    "calves-86": 5.960083226952406e-08,
+    "calves-91": 5.960083226952406e-08,
+    "calves-96": 5.960083226952406e-08,
+    "balanced99": 3.3788394659950427e-07,
+    "mixed": 1.3629179140828285e-07
+  },
+  "production_ready": false,
+  "visual_proximity_requires_review": true
+}

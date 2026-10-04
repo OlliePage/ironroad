@@ -1,61 +1,98 @@
 {
   "owner": "codex/ch-traveller-model-polish",
-  "recorded_at": "2026-10-04T17:30:39.089389+00:00",
-  "purpose": "Actual Blender anatomy, face, linen and fixed reference projection iteration",
+  "recorded_at": "2026-10-04T19:37:52.015425+00:00",
+  "purpose": "Reference anatomy and linen refinement retaining independent muscle growth on the same mesh",
   "inputs": [
-    "design/authoring/2026-10-04-traveller-reference-study/reference-base.npz",
-    "design/authoring/2026-10-04-traveller-reference-study/design-contract.json"
+    "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/authoring/2026-10-04-traveller-reference-study/reference-base.npz",
+    "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/authoring/2026-10-04-traveller-reference-study/design-contract.json"
   ],
-  "scratch_root": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1",
+  "scratch_root": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2",
   "retained_iterations": [
     {
-      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round01",
-      "bytes": 10629939
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth01",
+      "bytes": 29105649
     },
     {
-      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round02",
-      "bytes": 13995695
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth02",
+      "bytes": 30570423
     },
     {
-      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round03",
-      "bytes": 10491571
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth03",
+      "bytes": 26547559
     },
     {
-      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round04",
-      "bytes": 12182776
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth04",
+      "bytes": 48297969
     },
     {
-      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round05",
-      "bytes": 34578024
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth05",
+      "bytes": 30783375
     },
     {
-      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round06",
-      "bytes": 34571864
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth06",
+      "bytes": 55957527
     },
     {
-      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round07",
-      "bytes": 29399027
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth07",
+      "bytes": 18650020
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth08",
+      "bytes": 18578777
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth09",
+      "bytes": 51602647
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth10",
+      "bytes": 19600257
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth11",
+      "bytes": 56776911
     }
   ],
-  "durable_blend": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-level01.blend",
-  "hold": "Keep iterations until the user selects the checkpoint. No automatic deletion or acceptance inferred. Unique source preserved in the library; review renders and scripts travel in PR 303.",
+  "temporary_diagnostics": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/check_rounding.py",
+      "bytes": 1134,
+      "purpose": "Stage quantisation or garment clearance diagnosis"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/cloth_contacts.py",
+      "bytes": 928,
+      "purpose": "Stage quantisation or garment clearance diagnosis"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/preserve_checkpoint.py",
+      "bytes": 5390,
+      "purpose": "Stage quantisation or garment clearance diagnosis"
+    }
+  ],
+  "previous_receipt": "artifact-receipt-v1.json",
+  "durable_blend": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-growth-v2.blend",
+  "durable_blend_sha256": "354522aedb87f8522c40eaf5795c2e8919c1827920f8162dbecb9789272da3b0",
+  "verification": "Fresh-process structural checks, 202 actual body states and 202 standing-pose states, matching garment drivers and sampled clearance in six builds passed. Six NumPy tests and art validator passed.",
+  "qualification": "Authoring checkpoint; visual proximity, final textures, late-stage anatomy and animation remain open. No release approval implied.",
+  "hold": "Preserve until user acceptance and backup qualification; no automatic deletion.",
   "review_deadline": "2026-10-06",
-  "next_action": "Review remaining geometry and UV defects against the working contract before the next modelling pass.",
+  "next_action": "Continue reference matching of facial geometry, production skin and regional muscle shapes; preserve current native growth verification.",
   "deleted_originals": [],
-  "internal_free_bytes": 40267096064,
-  "external_free_bytes": 495962439680,
-  "backup_coverage": "Not requalified; no original removed.",
-  "repository_review_bytes": 19515724,
-  "final_rebuilt_round": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round07",
-  "verification": "Fresh-process source checks and rebuild completed with exit 0; rendered file hashes verified after copy.",
-  "final_storage_check": {
-    "internal_free_bytes": 39448965120,
-    "external_free_bytes": 487481208832,
-    "task_scratch_bytes": 146867742,
-    "existing_external_blender_profile_bytes": 377716005,
-    "internal_blender_cache_bytes": 456697,
-    "internal_blender_support_bytes": 121,
-    "os_swap_used_megabytes": 20397.38,
-    "interpretation": "Task scratch is 147 MB and Blender output/profile paths are external. Volume-wide free-space change includes concurrent system activity and is not attributed to this task. Internal Blender cache/support remain below 0.5 MB; OS-managed swap is present."
+  "backup_coverage": "Not requalified; no originals removed.",
+  "repository_review_bytes": 37206637,
+  "task_scratch_bytes": 391928536,
+  "free_bytes": {
+    "/": 38778171392,
+    "/Volumes/2TB_SSD_Storage": 541439410176
+  },
+  "internal_blender_cache_bytes": 456697,
+  "internal_blender_support_bytes": 121,
+  "storage_note": "Task output and profile are external. Small existing internal Blender cache/support remain below 0.5 MB. Volume-wide free-space changes include concurrent activity and OS swap, not attributed to this task.",
+  "shared_git_store": {
+    "path": "/Users/olliepage/Developer/ironroad/.git",
+    "status": "Existing canonical shared Git store retained; worktree, generated media, source archive, profile and scratch are external.",
+    "migration_hold_owner": "ch-traveller-model-polish handover",
+    "next_action": "Coordinate Git-store migration with all active Ironroad worktree callers; do not move live shared state from this modelling task."
   }
 }

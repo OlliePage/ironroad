@@ -95,7 +95,7 @@ def skin_material(obj, points, normals, data, refs):
     # No texture follows the render camera, so profile/turnaround are real views.
     body_v = np.interp(z, [0,.13,.57,1.08,1.36,1.49,1.55,1.8],
                       [1-1426/1536,1-1324/1536,1-1001/1536,1-593/1536,
-                       1-369/1536,1-269/1536,1-221/1536,1-25/1536])
+                       1-390/1536,1-269/1536,1-221/1536,1-25/1536])
     hip=(z>1.015)&(z<1.13)&(abs(x)<.185)
     body_v[hip]=1-np.interp(z[hip],[1.015,1.13],[580,545])/1536
     upper_thigh=(z>.65)&(z<=1.015)&(abs(x)<.22)
@@ -271,35 +271,21 @@ def main():
     parser.add_argument('--views',default='front,three-quarter,portrait')
     parser.add_argument('--clay',action='store_true')
     parser.add_argument('--quick',action='store_true')
+    parser.add_argument('--growth-previews',action='store_true')
+    parser.add_argument('--build-only',action='store_true',help='Save the editable source for geometry checks before rendering.')
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     args.out.mkdir(parents=True,exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    data=dict(np.load(args.base));p=data['coords'].copy()
-    # Match the reference's longer leg and raised chest landmarks smoothly.
-    p[:,2]=np.interp(p[:,2],[0,.45,.95,1.14,1.3142,1.48,1.55,1.8],
-                     [0,.50,1.00,1.17,1.36,1.49,1.55,1.8])
-    # Bring the knees below the hips; keep the grounded, slightly wider feet.
-    leg_shift=np.interp(p[:,2],[0,.1,.2,.4,.55,.7,.9,1.0],
-                        [-.020,-.020,-.025,-.035,-.030,-.020,0,0])
-    p[:,0]+=np.sign(p[:,0])*leg_shift*(abs(p[:,0])<.25)
-    x,y,z=p.T
-    front=np.clip((-y-.04)/.07,0,1)
-    eye_z=float(p[data['group:helper-l-eye'],2].mean())
-    brow=np.exp(-((abs(x)-.032)/.023)**4-((z-eye_z-.014)/.012)**2)*front
-    p[:,1]-=.0065*brow
-    bridge=np.exp(-(x/.012)**4-((z-eye_z+.032)/.032)**4)*front
-    p[:,1]-=.004*bridge
-    jaw=np.exp(-((z-1.58)/.036)**4)*front
-    p[:,0]*=1+.025*jaw
-    chin=np.exp(-(x/.038)**4-((z-1.58)/.018)**2)*front
-    p[:,1]-=.004*chin
-    cheek=np.exp(-((abs(x)-.054)/.019)**4-((z-1.653)/.024)**2)*front
-    p[:,1]-=.0025*cheek
+    from reference_growth import ReferenceTraveller
+    model=ReferenceTraveller(args.base)
+    data=model.data;p=model.base
     mask=data['group:body']&~data['group:genitals']
     faces=data['faces'][mask[data['faces']].all(1)]
     normals=vertex_normals(p,faces)
     obj=mesh_object('Traveller | level 1 reference study',p,restore_quads(faces),None)
-    mat=skin_material(obj,p,normals,data,args.references)
+    from reference_geometry import projection_points
+    uv_points=projection_points(data['coords'],data)
+    mat=skin_material(obj,uv_points,vertex_normals(uv_points,faces),data,args.references)
     obj.data.materials.append(mat)
     sub=obj.modifiers.new('Anatomical surface | subdivision','SUBSURF')
     sub.levels=2;sub.render_levels=2
@@ -307,19 +293,27 @@ def main():
     beard_obj=beard(p,faces,normals)
     from reference_linen import build_linen
     cloth=build_linen(p,faces)
+    from reference_controls import attach_growth, bind_linen, set_levels
+    controller=attach_growth(obj,model)
+    bind_linen(obj,cloth,model,controller)
+    from reference_pose import attach_arm_clearance
+    attach_arm_clearance(obj,model,controller)
     cameras=setup(args.out);scene=bpy.context.scene
     scene.render.resolution_x=int(args.size*2/3);scene.render.resolution_y=args.size
     scene.render.resolution_percentage=100
     if args.quick:scene.cycles.samples=16
     note=bpy.data.texts.new('READ ME | Reference study')
-    note.write('LEVEL 1 REFERENCE STUDY\n\nReal 3D mesh with UV reference colour projections and procedural linen.\nReference images are packed into this file. Render any supplied camera.\nColour contains photographed lighting; production albedo, rig fitting and\ngrowth transfer remain outstanding. This is a static neutral authoring study.\nThe older driven growth model is preserved in its separate blend file.\n')
-    obj['qualification']='Static level-1 authoring study; growth/rig transfer outstanding.'
+    note.write('LEVEL 1 REFERENCE STUDY\n\nReal 3D mesh with UV reference colour projections and procedural linen.\nReference images are packed into this file. Render any supplied camera.\nSelect TRAVELLER | muscle levels to change ten independent skills.\nEach has twenty stages, and fitted linen follows the same driven mesh.\nHead identity and stature remain fixed. This is a standing authoring model.\nColour contains photographed lighting; production albedo and pose rig fitting\nremain outstanding. The earlier sources are preserved separately.\n')
+    obj['qualification']='Reference body with independent growth and fitted cloth; standing pose only, production albedo and animation outstanding.'
     scene.camera=cameras['three-quarter']
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type=='VIEW_3D':
                 area.spaces.active.region_3d.view_perspective='CAMERA'
+                area.spaces.active.shading.type='MATERIAL'
     bpy.ops.wm.save_as_mainfile(filepath=str(args.out/'traveller-reference-level01.blend'),compress=True)
+    if args.build_only:
+        return
     for view in args.views.split(','):
         scene.camera=cameras[view]
         scene.render.filepath=str(args.out/f'level01-{view}.png')
@@ -342,12 +336,33 @@ def main():
             scene.camera=cameras[view];scene.render.filepath=str(args.out/f'clay-{view}.png')
             print('RENDER',scene.render.filepath,flush=True);bpy.ops.render.render(write_still=True)
         bpy.context.view_layer.material_override=None
+    if beard_obj:beard_obj.hide_render=False
+    if args.growth_previews:
+        cases={'level50':{s:50 for s in model.skills},'level99':{s:99 for s in model.skills},
+               'upper':{s:70 for s in model.skills[:6]},'legs':{s:70 for s in model.skills[6:]},
+               'mixed':{'chest':50,'shoulders':35,'biceps':65,'quads':25,'calves':50}}
+        for name,values in cases.items():
+            set_levels(controller,values)
+            for view in ('front','three-quarter'):
+                scene.camera=cameras[view];scene.render.filepath=str(args.out/f'{name}-{view}.png')
+                bpy.ops.render.render(write_still=True)
+            scene.camera=cameras['front']
+            scene.render.film_transparent=True
+            bpy.data.objects['Studio ground'].hide_render=True
+            scene.render.filepath=str(args.out/f'{name}-front-cutout.png')
+            bpy.ops.render.render(write_still=True)
+            render_ids(args.out/f'{name}-front-material.png')
+            scene.render.film_transparent=False
+            bpy.data.objects['Studio ground'].hide_render=False
+        set_levels(controller,{})
     (args.out/'study-receipt.json').write_text(json.dumps({
         'source_base':str(args.base),'references':str(args.references),'stature_m':1.8,
         'source_vertices':len(p),'surface_triangles':len(faces),'linen_objects':len(cloth),
         'views':args.views.split(','),'clay':args.clay,
         'geometry_is_3d':True,'colour_method':'UV reference projections containing baked lighting',
-        'game_ready':False,'growth_transferred':False,'rig_transferred':False},indent=2)+'\n')
+        'game_ready':False,'growth_transferred':True,'growth_controls':10,'growth_stages':20,
+        'linen_bound_for_growth':True,'linen_growth_method':'Native radial shape keys, shared skill controls',
+        'standing_arm_clearance':True,'full_animation_rig':False,'rig_transferred':False},indent=2)+'\n')
 
 
 if __name__=='__main__':main()

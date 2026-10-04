@@ -18,6 +18,12 @@
   "geometry_is_3d": true,
   "colour_method": "UV reference projections containing baked lighting",
   "game_ready": false,
-  "growth_transferred": false,
+  "growth_transferred": true,
+  "growth_controls": 10,
+  "growth_stages": 20,
+  "linen_bound_for_growth": true,
+  "linen_growth_method": "Native radial shape keys, shared skill controls",
+  "standing_arm_clearance": true,
+  "full_animation_rig": false,
   "rig_transferred": false
 }

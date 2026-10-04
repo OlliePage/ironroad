@@ -1,40 +1,48 @@
 # Traveller reference modelling checkpoint
 
-The level-one traveller now has a recognisable reference-led face, a leaner neutral body, separate eyes, short beard fibres and a fitted linen wrap. This is meaningful progress from the earlier smooth mannequin. It is not yet close enough to the supplied reference to release to paying players.
+The level-one traveller has a reference-led face, a slender neutral body, separate eyes, beard fibres and a gathered linen wrap. The same improved body now has ten independent muscle controls and twenty stages per skill. This is visible progress from the earlier mannequin; the remaining gap to the supplied references is still substantial in close-up geometry and skin quality.
 
 [Comparison gallery](index.html) · [Editable source and rebuild](../../authoring/2026-10-04-traveller-reference-study/README.md) · [Working design contract](../../authoring/2026-10-04-traveller-reference-study/design-contract.json)
 
 ## What changed
 
-The new base removes the old pixel-specific forehead compression, enlarged head and weapon fist. It uses low muscle and body mass, a fixed 1.8 m height and relaxed hands. The chest and leg landmarks, brow, nasal bridge and chin were reshaped. The wrap has a fitted waist, an asymmetric overlap, a compact cloth tie, uneven hems and woven surface detail.
+The new body retains low starting muscle mass, a fixed 1.8 m height and relaxed hands. The arms sit closer to the torso, the waist is less pinched, and clavicle, chest, knee and calf landmarks are clearer. Actual facial coordinates now give the nose a broader bridge, separate the brow ridges, strengthen the upper lids, cheek planes, jaw corners and chin. The linen has a shorter irregular overlap, stronger gathered creases, two waistband folds and a wrapped cloth tie.
 
-Four supplied reference images provide temporary colour projections. The model has real geometry; the images are attached to fixed UV layers and never follow the camera. Photographed lighting is still present in those colours. The material renders therefore demonstrate a direction, while the clay renders are the evidence for shape. They must be reviewed together.
+The growth shapes are on this new body itself. Ten separate controls support balanced training, upper/lower-body differences and mixed builds. Fixed head and hand geometry prevent a new identity or inflated fingers. A two-bone standing adjustment moves the arms and hands outward as bulk increases; their shape stays fixed. This addresses the actual hand/skirt contact found in the fully grown standing build. The fitted garment has its own driven stages, preserving the hanging folds rather than pulling them into individual legs. The level50 and level99 forms remain candidates; they have not been visually calibrated or approved as exact progression endpoints.
 
-The 190, 150 and 64 pixel outputs are derived from the same front Blender render using the existing sixteen-colour palette and a separate material classification pass. They are baseline previews, not accepted replacement sprites. No runtime assets were replaced.
+Four supplied images provide temporary colour projections on fixed mesh UVs. They never follow the camera, but they contain reference lighting. Material renders demonstrate a direction; clay renders are the evidence for actual shape. They must be reviewed together. Much of the fine facial likeness still comes from colour, not sculpted wrinkles.
+
+The 190, 150 and 64 pixel variants come from the same Blender body and growth states, using the existing sixteen-colour palette and actual material-classification renders. They are review previews. No runtime character assets were replaced.
 
 ## Working visual contract
 
-The user supplied the reference pack and asked to begin modelling. R01 defines the healthy, slender starting body; R02 supplies the profile; R04 supplies face identity. R06 guides the undyed linen. R03 supplies rear colour but does not authorise its more developed muscle mass. The larger or stronger images do not override the level-one brief.
+R01 defines the healthy, slender starting body, R02 its profile, R04 face identity and R06 the undyed linen. R03 supplies rear colour without authorising its more developed baseline muscle mass. R09 guides developed anatomy, not an approved exact level99 endpoint. The bald adult has a short dark beard and bare feet; every skill begins at 1. One model supplies both 3D and pixel finishes.
 
-The traveller is an adult, bald, with a short dark beard, plain undyed linen and bare feet. Every skill starts at level 1. One future body must support both the detailed 3D view and the pixel finish. This checkpoint is unarmed so the underlying body can be judged clearly. Future weapon work must follow the user's plain-steel and believable-weight correction; the earlier blue weapon is not the target.
-
-The image pack is pinned by file hash in the contract. This is the working baseline for iteration, not a claim that the new model has been visually approved. The separate contract draft and remaining progression references are recorded there.
+This checkpoint is unarmed so the body can be judged. Future weapon work follows the user's plain-steel and believable-weight correction. The earlier blue weapon is not the target. The reference pack is pinned by hash; supplying it and requesting modelling does not mean the resulting model has been visually approved.
 
 ## Remaining gap
 
-| Area | Next required modelling work |
+| Area | Required next work |
 |---|---|
-| Head | Match the nose length, eyelids, cheek structure, jaw and ear forms in clay. Much of the current likeness comes from projected colour. |
-| Body | Refine the shoulder and chest joins, elbow and knee landmarks, hands and feet; compare silhouette and joint positions in all views. |
-| Skin | Replace image projections with a consistent UV texture set. Remove baked light, stretched thigh/waist detail, side and scalp seams, and foot colour differences. |
-| Linen | Add more convincing fine creases, edge thickness, fibre breakup and motion-ready attachment. Current folds are authored geometry, not cloth simulation. |
-| Movement | Fit and test the rig, transfer the ten independent growth controls, bind the garment and face, and verify extreme poses and all body stages. |
-| Runtime | Produce the game export, texture and geometry budgets, LODs and actual device performance evidence. |
+| Head | Closer eyelid, nose, cheek, ear and jaw structure in clay; actual facial creases and better beard volume. |
+| Body | More anatomical shoulder, rib, elbow and knee transitions; hand and foot refinement; calibrated mid/late growth silhouettes. |
+| Skin | Consistent UV textures without photographed lighting, stretched thigh/waist detail, scalp/side seams or mismatched feet. |
+| Linen | Better worn fibres and edge breakup; full combined-build clearance and pose tests. Fixed hems and finite meshes alone do not prove collision freedom. |
+| Movement | Fit and test an animation rig, face/eye attachments and moving cloth across extreme poses and growth stages. |
+| Runtime | Game export, texture and mesh budgets, LODs and measured device performance. |
 
 ## Verification boundary
 
-`source-verification.json` records a fresh Blender process reopening the delivered source, checking finite valid meshes, approximately 1.8 m stature, seven cameras, five skin UV projections, six linen meshes and four packed reference images, then rendering the saved camera. `render-hashes.json` identifies the exact rendered evidence. These structural checks do not certify artistic quality or animation.
+`source-verification.json` records a fresh Blender process reopening the delivered file, checking valid finite meshes, approximately 1.8 m stature, seven cameras, five skin UV projections, six linen meshes and four packed images, then rendering the saved camera.
 
-The existing growth-control checks were run directly through their assertions because the host Python has no pytest installation: regional independence, twenty finite distinct stages, additive mixed builds and unknown-skill rejection passed. The old growth pipeline is preserved separately. No claim is made that those controls drive this new static study.
+`growth-verification.json` checks the actual saved body across 200 individual skill/stage states plus balanced99 and mixed training. It compares evaluated Blender coordinates to expected arrays, checks identity and stature, checks one active stage per trained skill, and verifies matching active garment drivers and fixed authored hem heights. Another 202 checks compare the actual standing armature against its expected transformation and check rigid hand shape. Six balanced, mixed and individual lower-body builds measure actual garment movement and reject sampled penetration deeper than 1 mm against the full subdivided body. Passing these samples is not complete collision certification across all poses and combinations.
 
-The repository art validator also checks the source-storage policy. The previous Blender binary has been preserved on the SSD with a verified hash and removed from Git tracking; its local original remains. Source binaries and references have not been deleted.
+The six NumPy tests cover distinct finite stages, independent regions, mixed additivity, level-one identity, fixed hands and invalid skill rejection. The old and new sources remain separately recoverable. `render-hashes.json` pins the shown evidence. No verification result certifies artistic approval or production readiness.
+
+## Decisions from this iteration
+
+- The inherited procedural muscle shapes produced inflated/angular results on the new body. Fresh MPFB volume fields plus radial growth preserve the skeleton and give smoother tissue expansion.
+- Nineteen incremental float32 stage keys accumulated a 2.006 micrometre error. One absolute active key per skill removes that source of drift without relaxing the verification tolerance.
+- Direct Surface Deform binding, including a continuous cage trial, damaged the loose overlap. Native radial garment shapes now preserve its authored vertical drape. Mixed envelopes still need collision qualification.
+
+- Actual geometry probes classified the remaining expanded-skirt contacts as fixed fingers/metacarpals. A driven standing arm pose now repositions the hands rigidly; widening the skirt further would have worsened those contacts. The pose and hand shape are checked independently of muscle deformation.

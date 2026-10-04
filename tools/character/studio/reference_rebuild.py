@@ -44,9 +44,11 @@ def main():
     commands = [
         [str(BLENDER), '-b', '--python-exit-code', '1', '--python', str(HERE / 'reference_study.py'), '--',
          '--base', str(BASE), '--references', str(args.references), '--out', str(out), '--size', str(args.size),
-         '--views', 'front,side,rear,three-quarter,portrait,face-front,face-side', '--clay'],
+         '--views', 'front,side,rear,three-quarter,portrait,face-front,face-side', '--clay', '--growth-previews'],
         [str(BLENDER), '-b', str(out / 'traveller-reference-level01.blend'), '--python-exit-code', '1',
          '--python', str(HERE / 'reference_verify.py'), '--', str(out)],
+        [str(BLENDER), '-b', str(out / 'traveller-reference-level01.blend'), '--python-exit-code', '1',
+         '--python', str(HERE / 'reference_growth_verify.py'), '--', '--base', str(BASE), '--out', str(out)],
         [sys.executable, str(HERE / 'reference_review.py'), '--renders', str(out), '--references', str(args.references),
          '--out', str(out / 'review')],
     ]

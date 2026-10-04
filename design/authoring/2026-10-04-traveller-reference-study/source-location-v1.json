@@ -1,0 +1,19 @@
+{
+  "editable_blend": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-level01.blend",
+  "sha256": "6612c459c774a8ce0ff9852a159a77b983193ee5dcc4d09cfb561c0f7b3f09d5",
+  "bytes": 9890284,
+  "saved_with": "Blender 5.2.0 LTS",
+  "source_base": "reference-base.npz",
+  "source_base_sha256": "6be83a768010453317388a9cbb6fbd9fa70ae3062e6d35ee712659e177416331",
+  "references": "design-contract.json",
+  "packed_reference_images": [
+    "R01.png",
+    "R02.png",
+    "R03.png",
+    "R04.png"
+  ],
+  "rigged": false,
+  "runtime_export": false,
+  "production_ready": false,
+  "preservation": "Source remains in scratch and in this durable SSD copy. No original deleted. Backup coverage has not been requalified in this task."
+}
