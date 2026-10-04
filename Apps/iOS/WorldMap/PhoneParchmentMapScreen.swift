@@ -4,7 +4,6 @@ import SwiftUI
 struct PhoneParchmentMapScreen: View {
     let region: WorldMapRegion
     let avatarLegIndex: Int
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var zoom: CGFloat = 1
     @State private var pan = CGSize.zero
     @State private var dragStart: CGSize?
@@ -33,9 +32,8 @@ struct PhoneParchmentMapScreen: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 900 * scale * effectiveZoom, height: 1200 * scale * effectiveZoom)
-                        .opacity(reduceTransparency ? 1 : 0.91)
+                        .opacity(0.91)
                         .position(x: size.width / 2 + pan.width, y: size.height / 2 + pan.height)
-                        .accessibilityHidden(true)
 
                     Path { path in
                         for (index, node) in chart.revealedNodes.enumerated() {
@@ -44,7 +42,6 @@ struct PhoneParchmentMapScreen: View {
                         }
                     }
                     .stroke(ink.opacity(0.65), style: StrokeStyle(lineWidth: 1.5, dash: [3, 5]))
-                    .accessibilityHidden(true)
 
                     terrainLabel("THE MOOR", at: MapPoint(x: 400, y: 392), in: size)
                     terrainLabel("WOODLAND", at: MapPoint(x: 212, y: 680), in: size)
@@ -54,7 +51,6 @@ struct PhoneParchmentMapScreen: View {
                             Circle().fill(paper).overlay(Circle().stroke(ink, lineWidth: 1))
                                 .frame(width: 6, height: 6)
                                 .position(point(chart.position(for: node), in: size))
-                                .accessibilityHidden(true)
                         } else {
                             landmark(node)
                                 .position(point(chart.position(for: node), in: size))
@@ -79,9 +75,6 @@ struct PhoneParchmentMapScreen: View {
                 .overlay(alignment: .bottomTrailing) { controls(in: size).padding(8) }
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(IronroadStyle.muted.opacity(0.7)))
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("\(region.name) terrain")
-                .accessibilityValue("\(Int(zoom * 100)) per cent")
                 .accessibilityIdentifier("phone.route-map.chart")
                 .onChange(of: size) { _, new in pan = bounded(pan, in: new) }
             }
@@ -102,7 +95,6 @@ struct PhoneParchmentMapScreen: View {
                 Spacer(minLength: 0)
             }
             .frame(minHeight: 40)
-            .accessibilityElement(children: .combine)
             .accessibilityIdentifier("phone.route-map.location")
             Text("Tap Map again to fold away")
                 .font(IronroadStyle.gameFont(size: 16))
@@ -110,7 +102,6 @@ struct PhoneParchmentMapScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 26)
                 .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
         }
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.route-map.screen")
         .onChange(of: avatarLegIndex) { _, _ in selectedNodeID = nil }
     }
@@ -132,7 +123,7 @@ struct PhoneParchmentMapScreen: View {
         Text(text).font(.system(size: 10, weight: .semibold, design: .serif))
             .foregroundStyle(ink).padding(2).background(paper.opacity(0.6), in: Capsule())
             .position(point(location, in: size))
-            .allowsHitTesting(false).accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 
     private func landmark(_ node: WorldMapNode) -> some View {
@@ -160,26 +151,24 @@ struct PhoneParchmentMapScreen: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(chart.title(for: node)). \(chart.detail(for: node))")
-        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("phone.route-map.node.\(node.id)")
     }
 
     private func controls(in size: CGSize) -> some View {
         VStack(spacing: 4) {
             HStack(spacing: 4) {
-                chartButton("−", label: "Zoom out", id: "zoom-out", disabled: zoom <= 1) {
+                chartButton("−", id: "zoom-out", disabled: zoom <= 1) {
                     zoom = max(1, zoom - 0.5); pan = bounded(pan, in: size)
                 }
-                chartButton("+", label: "Zoom in", id: "zoom-in", disabled: zoom >= 2.5) {
+                chartButton("+", id: "zoom-in", disabled: zoom >= 2.5) {
                     zoom = min(2.5, zoom + 0.5); pan = bounded(pan, in: size)
                 }
             }
             HStack(spacing: 4) {
-                chartButton("Fit", label: "Fit the whole region", id: "fit", disabled: zoom == 1) {
+                chartButton("Fit", id: "fit", disabled: zoom == 1) {
                     zoom = 1; pan = .zero
                 }
-                chartButton("You", label: "Find your position", id: "locate", disabled: chart.currentNode == nil) {
+                chartButton("You", id: "locate", disabled: chart.currentNode == nil) {
                     guard let node = chart.currentNode else { return }
                     selectedNodeID = node.id; zoom = 2
                     let p = chart.position(for: node), scale = min(size.width / 900, size.height / 1200) * zoom
@@ -189,7 +178,7 @@ struct PhoneParchmentMapScreen: View {
         }
     }
 
-    private func chartButton(_ title: String, label: String, id: String, disabled: Bool, action: @escaping () -> Void) -> some View {
+    private func chartButton(_ title: String, id: String, disabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(title == "−" || title == "+" ? .system(size: 22) : IronroadStyle.gameFont(size: 18))
                 .foregroundStyle(ink.opacity(disabled ? 0.5 : 1))
@@ -198,7 +187,7 @@ struct PhoneParchmentMapScreen: View {
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(ink.opacity(0.5)))
         }
         .buttonStyle(ParchmentChartButtonStyle()).disabled(disabled)
-        .accessibilityLabel(label).accessibilityIdentifier("phone.route-map.\(id)")
+        .accessibilityIdentifier("phone.route-map.\(id)")
     }
 
     private func symbol(for kind: WorldMapNode.Kind) -> String {

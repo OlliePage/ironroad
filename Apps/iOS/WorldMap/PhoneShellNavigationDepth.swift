@@ -97,6 +97,5 @@ struct PhoneLinkChevron: View {
     var body: some View {
         Image(systemName: "chevron.right")
             .font(.system(size: 12, weight: .black))
-            .accessibilityHidden(true)
     }
 }

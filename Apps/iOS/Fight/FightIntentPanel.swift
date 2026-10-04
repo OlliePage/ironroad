@@ -44,7 +44,6 @@ struct FightIntentPanel: View {
         .padding(8)
         .frame(width: 118)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 4, seed: 7_300)
-        .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("phone.fight.intent")
     }
 

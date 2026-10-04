@@ -80,7 +80,6 @@ struct FightEncounterCard: View {
         .padding(14)
         .frame(maxWidth: 320)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 6, seed: 7_802, shadow: true)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.fight.encounter")
     }
 

@@ -24,14 +24,11 @@ struct WorldMapView: View {
     var avatarBake: LoadedBake? = nil
     /// The director's computed walk duration (design S4), so the camera's
     /// leg-change animation matches the avatar's own walking pace instead of
-    /// the fixed 0.45 s ease -- only when there is a real bake to walk and
-    /// Reduce Motion is off.
+    /// the fixed 0.45 s ease -- only when there is a real bake to walk.
     var avatarWalkDuration: TimeInterval? = nil
     var avatarShowsApproximateGlyph: Bool = false
     /// Forwarded to `WorldMapAvatarMarker`; see its `onClipComplete` doc.
     var avatarOnClipComplete: () -> Void = {}
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Metrics {
         static let avatarMovementAnimationDuration = 0.45
@@ -43,7 +40,7 @@ struct WorldMapView: View {
     }
 
     private var avatarMovementAnimation: Animation {
-        if !reduceMotion, avatarBake != nil, let avatarWalkDuration, avatarWalkDuration > 0 {
+        if avatarBake != nil, let avatarWalkDuration, avatarWalkDuration > 0 {
             return .linear(duration: avatarWalkDuration)
         }
         return .easeInOut(duration: Metrics.avatarMovementAnimationDuration)
@@ -81,7 +78,6 @@ struct WorldMapView: View {
                         width: CGFloat(region.contentSize.width),
                         height: CGFloat(region.contentSize.height)
                     )
-                    .accessibilityHidden(true)
 
                 ForEach(revealed) { node in
                     WorldMapNodeMarker(
@@ -116,22 +112,14 @@ struct WorldMapView: View {
                 alignment: .topLeading
             )
             .offset(x: CGFloat(offset.x), y: CGFloat(offset.y))
+            .animation(avatarMovementAnimation, value: avatarLegIndex)
             .animation(
-                reduceMotion ? nil : avatarMovementAnimation,
-                value: avatarLegIndex
-            )
-            .animation(
-                reduceMotion
-                    ? nil
-                    : .easeInOut(
-                        duration: Metrics.overlayCameraAnimationDuration
-                    ),
+                .easeInOut(duration: Metrics.overlayCameraAnimationDuration),
                 value: obscuredBottomFraction
             )
         }
         .background(IronroadStyle.background)
         .clipped()
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.map.screen")
     }
 }
