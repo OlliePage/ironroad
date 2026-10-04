@@ -31,6 +31,10 @@ public enum XPForecast {
         case invalidEnergyMultiplier(sessionID: String)
         case invalidBodyMass(sessionID: String)
         case invalidActivityXP(sessionID: String)
+        /// Ids must be non-empty and free of control characters, which the
+        /// projection's entry ordering relies on.
+        case invalidSessionID(String)
+        case duplicateExerciseID(sessionID: String, exerciseID: String)
     }
 
     // MARK: - Inputs
@@ -42,11 +46,16 @@ public enum XPForecast {
         public var accumulator: Projection.Accumulator
         public var asOf: Date
         public var kineticsWallet: KineticsWallet
+        /// True when a real session whose Energy was still pending was
+        /// counted at an assumed tier rather than as nothing.
+        public var assumedPendingEnergy: Bool
 
-        public init(accumulator: Projection.Accumulator, asOf: Date, kineticsWallet: KineticsWallet) {
+        public init(accumulator: Projection.Accumulator, asOf: Date, kineticsWallet: KineticsWallet,
+                    assumedPendingEnergy: Bool = false) {
             self.accumulator = accumulator
             self.asOf = asOf
             self.kineticsWallet = kineticsWallet
+            self.assumedPendingEnergy = assumedPendingEnergy
         }
     }
 
@@ -105,6 +114,14 @@ public enum XPForecast {
         case latestBodyMass
         /// A planned weight or rep count was changed for this plan only.
         case plannedOverride
+        /// A bodyweight set with no added or assisting weight planned.
+        case noAddedWeightPlanned
+        /// Flexibility work counts as the first of its day.
+        case flexibilityFirstOfDay
+        /// A recent session still waiting on Energy counts at today's tier.
+        case pendingEnergyAtTodaysTier
+        /// An Atrophy pause that is on stays on through the forecast.
+        case pauseStaysOn
 
         public var copy: String {
             switch self {
@@ -114,6 +131,10 @@ public enum XPForecast {
             case .energyUnknown: "Assumes normal Energy."
             case .latestBodyMass: "Uses your latest body weight."
             case .plannedOverride: "Includes changes made for this plan."
+            case .noAddedWeightPlanned: "Sets with no added or assisting weight count at body weight."
+            case .flexibilityFirstOfDay: "Counts flexibility as your first of the day."
+            case .pendingEnergyAtTodaysTier: "Recent sessions still settling count at today's Energy."
+            case .pauseStaysOn: "Assumes your Atrophy pause stays on."
             }
         }
     }
@@ -333,22 +354,7 @@ public enum XPForecast {
         horizon: Date
     ) throws -> Forecast {
         guard horizon >= state.asOf else { throw Error.horizonBeforeState }
-        var seen: Set<String> = []
-        for session in sessions {
-            guard seen.insert(session.id).inserted else { throw Error.duplicateSessionID(session.id) }
-            guard session.plannedAt >= state.asOf else { throw Error.sessionBeforeState(sessionID: session.id) }
-            guard session.energyMultiplier.isFinite, session.energyMultiplier >= 0 else {
-                throw Error.invalidEnergyMultiplier(sessionID: session.id)
-            }
-            guard session.bodyMassKilograms.isFinite, session.bodyMassKilograms > 0 else {
-                throw Error.invalidBodyMass(sessionID: session.id)
-            }
-            for activity in session.activities {
-                guard activity.baseXPBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }) else {
-                    throw Error.invalidActivityXP(sessionID: session.id)
-                }
-            }
-        }
+        try validate(sessions, asOf: state.asOf)
 
         let startTotals = try state.accumulator.totals(evaluateDecayThrough: state.asOf)
         let start = Standing(totals: startTotals)
@@ -361,9 +367,7 @@ public enum XPForecast {
             kineticsWallet: state.kineticsWallet
         )
 
-        let ordered = sessions
-            .filter { $0.plannedAt <= horizon }
-            .sorted { ($0.plannedAt, $0.id) < ($1.plannedAt, $1.id) }
+        let ordered = Self.ordered(sessions.filter { $0.plannedAt <= horizon })
 
         var accumulator = state.accumulator
         var bankedUnits = state.kineticsWallet.balance * Kinetics.unitsPerCoin + state.kineticsWallet.remainderUnits
@@ -435,27 +439,30 @@ public enum XPForecast {
 
     /// The day the plan, repeated cycle after cycle, first reaches `power`.
     ///
-    /// "If the plan holds": `cycle` is shifted forward by `cycleLength`
-    /// seconds at a time (a week, normally) for at most `maximumCycles`
-    /// cycles. Nil when the target is not reached inside that bound, or when
-    /// the cycle is empty.
+    /// "If the plan holds": `cycle` repeats every `cycleDays` local days of
+    /// `calendar` (7 for a week), keeping each session's local time across
+    /// clock changes, for at most `maximumCycles` cycles. Nil when the
+    /// target is not reached inside that bound, or the cycle is empty.
     public static func dateReaching(
         power target: Int,
         state: State,
         cycle: [PlannedSession],
-        cycleLength: TimeInterval,
+        cycleDays: Int,
+        calendar: Calendar,
         maximumCycles: Int
     ) throws -> Date? {
-        guard !cycle.isEmpty, cycleLength > 0, maximumCycles > 0 else { return nil }
+        guard !cycle.isEmpty, cycleDays > 0, maximumCycles > 0 else { return nil }
+        try validate(cycle, asOf: state.asOf)
         let startPower = Standing(totals: try state.accumulator.totals(evaluateDecayThrough: state.asOf)).power
         if startPower >= target { return state.asOf }
         var accumulator = state.accumulator
-        let repeats = (0..<maximumCycles).flatMap { index in
+        let repeats = ordered((0..<maximumCycles).flatMap { index in
             cycle.compactMap { session -> PlannedSession? in
-                let date = session.plannedAt.addingTimeInterval(Double(index) * cycleLength)
-                return date >= state.asOf ? session.moved(to: date, id: "\(session.id)#\(index)") : nil
+                guard let date = calendar.date(byAdding: .day, value: index * cycleDays, to: session.plannedAt),
+                      date >= state.asOf else { return nil }
+                return session.moved(to: date, id: "\(session.id)#\(index)")
             }
-        }.sorted { ($0.plannedAt, $0.id) < ($1.plannedAt, $1.id) }
+        })
         for session in repeats {
             for entry in entries(for: session) { try accumulator.append(entry) }
             let totals = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
@@ -469,23 +476,60 @@ public enum XPForecast {
         (power / 5 + 1) * 5
     }
 
+    /// The pause intervals a forecast through `horizon` uses: the raw
+    /// pauses made effective as at `horizon`, so a pause that is on now
+    /// stays on in both scenarios (label it `.pauseStaysOn`), still within
+    /// the yearly allowance. Pass the result to `fold`.
+    public static func decayPauses(
+        raw: [SkillDecay.PauseInterval], rules: SkillDecay.PauseRules, through horizon: Date
+    ) -> [SkillDecay.PauseInterval] {
+        SkillDecay.effectiveIntervals(raw, rules: rules, now: horizon)
+    }
+
     /// Folds a raw stream into the forecast's starting state, and reads the
     /// standing at each checkpoint on the way (the start of the week for
     /// "so far", the start of a month). Checkpoints after `asOf` read as at
     /// `asOf`'s fold; pass only past instants.
+    ///
+    /// A real session whose Energy is still pending would fold as nothing,
+    /// so the forecast would price the plan against totals that are too
+    /// low. `pendingEnergyMultiplier` counts such sessions at an assumed
+    /// tier instead and marks the state (`.pendingEnergyAtTodaysTier`); nil
+    /// keeps the projection's own pending rule.
     public static func fold(
         stream: [ProjectionEntry],
         versions: [Int: ScoringVersion],
         decayPauses: [SkillDecay.PauseInterval] = [],
         asOf: Date,
         kineticsWallet: KineticsWallet,
+        pendingEnergyMultiplier: Double? = nil,
         checkpoints: [Date] = []
     ) throws -> (state: State, standings: [Date: Standing]) {
         var accumulator = Projection.Accumulator(versions: versions)
         accumulator.decayPauses = decayPauses
         var pending = checkpoints.sorted()
         var standings: [Date: Standing] = [:]
-        for entry in stream.filter({ $0.occurredAt <= asOf }).sorted(by: { $0.precedes($1) }) {
+        var assumed = false
+        let settled = stream.filter { $0.occurredAt <= asOf }.map { entry -> ProjectionEntry in
+            guard let multiplier = pendingEnergyMultiplier else { return entry }
+            switch entry {
+            case .workout(let w) where w.energyMultiplier == nil && !w.deleted:
+                assumed = true
+                return .workout(WorkoutEntry(
+                    id: w.id, occurredAt: w.occurredAt, scoringVersion: w.scoringVersion, exercises: w.exercises,
+                    energyMultiplier: multiplier, bodyMassKilograms: w.bodyMassKilograms, deleted: w.deleted,
+                    frozen: w.frozen, modifiersByExerciseID: w.modifiersByExerciseID,
+                    sourceCoordinatesByExerciseID: w.sourceCoordinatesByExerciseID))
+            case .derivedAward(let a) where a.energyMultiplier == nil:
+                assumed = true
+                return .derivedAward(DerivedAwardEntry(
+                    id: a.id, occurredAt: a.occurredAt, scoringVersion: a.scoringVersion,
+                    xpBySkill: a.xpBySkill, source: a.source, energyMultiplier: multiplier))
+            default:
+                return entry
+            }
+        }
+        for entry in settled.sorted(by: { $0.precedes($1) }) {
             while let next = pending.first, next < entry.occurredAt {
                 standings[next] = Standing(totals: try accumulator.totals(evaluateDecayThrough: next))
                 pending.removeFirst()
@@ -495,16 +539,57 @@ public enum XPForecast {
         for next in pending {
             standings[next] = Standing(totals: try accumulator.totals(evaluateDecayThrough: min(next, asOf)))
         }
-        return (State(accumulator: accumulator, asOf: asOf, kineticsWallet: kineticsWallet), standings)
+        return (State(accumulator: accumulator, asOf: asOf, kineticsWallet: kineticsWallet,
+                      assumedPendingEnergy: assumed), standings)
     }
 
     // MARK: - Private
+
+    static func validate(_ sessions: [PlannedSession], asOf: Date) throws {
+        var seen: Set<String> = []
+        for session in sessions {
+            guard !session.id.isEmpty,
+                  !session.id.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }),
+                  session.activities.allSatisfy({ !$0.key.isEmpty }) else {
+                throw Error.invalidSessionID(session.id)
+            }
+            guard seen.insert(session.id).inserted else { throw Error.duplicateSessionID(session.id) }
+            guard session.plannedAt >= asOf else { throw Error.sessionBeforeState(sessionID: session.id) }
+            guard session.energyMultiplier.isFinite, session.energyMultiplier >= 0 else {
+                throw Error.invalidEnergyMultiplier(sessionID: session.id)
+            }
+            guard session.bodyMassKilograms.isFinite, session.bodyMassKilograms > 0 else {
+                throw Error.invalidBodyMass(sessionID: session.id)
+            }
+            var exerciseIDs: Set<String> = []
+            for exercise in session.exercises where !exerciseIDs.insert(exercise.id).inserted {
+                throw Error.duplicateExerciseID(sessionID: session.id, exerciseID: exercise.id)
+            }
+            for activity in session.activities {
+                guard activity.baseXPBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }) else {
+                    throw Error.invalidActivityXP(sessionID: session.id)
+                }
+            }
+        }
+    }
+
+    /// Orders sessions the way their projection entries order: by instant,
+    /// then entry id. Activity entry ids join the session id with U+0001,
+    /// below every character an id may hold, so one session's entries never
+    /// straddle another's (`s1`'s run before `s10`).
+    static func ordered(_ sessions: [PlannedSession]) -> [PlannedSession] {
+        sessions.sorted { ($0.plannedAt, entryID($0.id)) < ($1.plannedAt, entryID($1.id)) }
+    }
+
+    static func entryID(_ sessionID: String, activity key: String? = nil) -> String {
+        key.map { "plan:\(sessionID)\u{1}\($0)" } ?? "plan:\(sessionID)"
+    }
 
     static func entries(for session: PlannedSession) -> [ProjectionEntry] {
         var entries: [ProjectionEntry] = []
         if !session.exercises.isEmpty {
             entries.append(.workout(WorkoutEntry(
-                id: "plan:\(session.id)", occurredAt: session.plannedAt,
+                id: entryID(session.id), occurredAt: session.plannedAt,
                 scoringVersion: session.scoringVersion, exercises: session.exercises,
                 energyMultiplier: session.energyMultiplier, bodyMassKilograms: session.bodyMassKilograms,
                 deleted: false, modifiersByExerciseID: session.modifiersByExerciseID
@@ -513,7 +598,7 @@ public enum XPForecast {
         for activity in session.activities where !activity.baseXPBySkill.isEmpty {
             // A Hevy-founded activity takes its workout's Energy tier.
             entries.append(.derivedAward(DerivedAwardEntry(
-                id: "plan:\(session.id):\(activity.key)", occurredAt: session.plannedAt,
+                id: entryID(session.id, activity: activity.key), occurredAt: session.plannedAt,
                 scoringVersion: session.scoringVersion, xpBySkill: activity.baseXPBySkill,
                 source: "plan", energyMultiplier: session.energyMultiplier
             )))

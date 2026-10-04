@@ -363,6 +363,9 @@ public struct HevyRoutineLibrary: Sendable, Equatable {
         case tooManyPages
         /// A page came back numbered differently from the one asked for.
         case pageMismatch(requested: Int, received: Int)
+        /// The page count changed mid-fetch, so a routine could have moved
+        /// across a page boundary unseen. Retry the whole fetch.
+        case libraryChangedDuringFetch
     }
 
     private static func allPages<Item>(
@@ -376,6 +379,7 @@ public struct HevyRoutineLibrary: Sendable, Equatable {
             guard page <= maximumPages else { throw FetchError.tooManyPages }
             let result = try await read(page)
             guard result.page == page else { throw FetchError.pageMismatch(requested: page, received: result.page) }
+            guard page == 1 || result.pageCount == pageCount else { throw FetchError.libraryChangedDuringFetch }
             items.append(contentsOf: result.items)
             pageCount = result.pageCount
             page += 1

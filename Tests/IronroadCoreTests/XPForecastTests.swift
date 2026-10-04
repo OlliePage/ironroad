@@ -129,18 +129,33 @@ struct XPForecastTests {
         #expect(abs(exercise.xp * 2 - full.sessions[0].exercises[0].xp) < 1e-6)
     }
 
-    @Test("Kinetics forge at 1 per 4,000 XP with the remainder carried")
+    @Test("Kinetics forge at 1 per 4,000 XP with the remainder carried, once per award")
     func kinetics() throws {
         let wallet = KineticsWallet(balance: 3, remainderUnits: 3_000_000)
-        let forecast = try XPForecast.forecast(state: try state(wallet: wallet), sessions: [plan("push", 51, [bench(80)]), plan("legs", 52, [squat(115)])],
+        let run = XPForecast.PlannedActivity(key: "a0", title: "Running", baseXPBySkill: [.endurance: 900])
+        let forecast = try XPForecast.forecast(state: try state(wallet: wallet),
+                                               sessions: [plan("push", 51, [bench(80)], activities: [run]), plan("legs", 52, [squat(115)])],
                                                horizon: day(60))
+        #expect(forecast.plan.kineticsForged > 0)
+        // 3,000 XP already banked: the first 1,000 XP earned forges a coin.
+        #expect(forecast.sessions[0].kineticsForged >= 1)
         var units: Int64 = 3 * Kinetics.unitsPerCoin + 3_000_000
         var forged: Int64 = 0
-        for session in forecast.sessions {
-            let receipt = try Kinetics.forge(xp: session.xp, bankedUnits: units)
-            units += receipt.eligibleUnits
-            forged += receipt.forged
-            #expect(session.kineticsForged == receipt.forged)
+        // Production forges the workout and each activity separately, each
+        // from its own credited XP (progression and muscle memory after Energy).
+        let awards: [[Double]] = forecast.sessions.map { session in
+            let activityXP = session.xpBySkill[.endurance] ?? 0
+            return activityXP > 0 ? [session.xp - activityXP, activityXP] : [session.xp]
+        }
+        for (session, amounts) in zip(forecast.sessions, awards) {
+            var sessionForged: Int64 = 0
+            for amount in amounts {
+                let receipt = try Kinetics.forge(xp: amount, bankedUnits: units)
+                units += receipt.eligibleUnits
+                sessionForged += receipt.forged
+            }
+            forged += sessionForged
+            #expect(session.kineticsForged == sessionForged)
         }
         #expect(forecast.plan.kineticsForged == forged)
         #expect(forecast.plan.kineticsWallet.balance == units / Kinetics.unitsPerCoin)
@@ -200,9 +215,9 @@ struct XPForecastTests {
         let missed = try XPForecast.forecast(state: afterMiss, sessions: Array(sessions.dropFirst()), horizon: day(60))
         #expect(missed.sessions.count == full.sessions.count - 1)
         #expect(missed.plan.end.totalLevel <= full.plan.end.totalLevel)
-        if let a = full.nextPowerLevel, let b = missed.nextPowerLevel {
-            #expect(b.session.plannedAt >= a.session.plannedAt)
-        }
+        let a = try #require(full.nextPowerLevel)
+        let b = try #require(missed.nextPowerLevel)
+        #expect(b.session.plannedAt > a.session.plannedAt || b.power < a.power || missed.plan.end.power < full.plan.end.power)
     }
 
     @Test("Repeats to the next level count this session's rate")
@@ -224,11 +239,96 @@ struct XPForecastTests {
         let s = try state()
         let startPower = try XPForecast.forecast(state: s, sessions: [], horizon: now).start.power
         let week = [plan("push", 51, [bench(85)]), plan("legs", 53, [squat(120)])]
-        let date = try XPForecast.dateReaching(power: startPower + 1, state: s, cycle: week, cycleLength: 7 * 86_400, maximumCycles: 52)
+        let utc = Calendar(identifier: .gregorian)
+        let date = try XPForecast.dateReaching(power: startPower + 1, state: s, cycle: week, cycleDays: 7, calendar: utc, maximumCycles: 52)
         let reached = try #require(date)
         #expect(reached > now)
-        #expect(try XPForecast.dateReaching(power: startPower, state: s, cycle: week, cycleLength: 7 * 86_400, maximumCycles: 1) == now)
-        #expect(try XPForecast.dateReaching(power: 99, state: s, cycle: [], cycleLength: 7 * 86_400, maximumCycles: 4) == nil)
+        // Power already at the target: today, before any repeat is scored.
+        #expect(try XPForecast.dateReaching(power: startPower, state: s, cycle: week, cycleDays: 7, calendar: utc, maximumCycles: 1) == now)
+        #expect(try XPForecast.dateReaching(power: 99, state: s, cycle: [], cycleDays: 7, calendar: utc, maximumCycles: 4) == nil)
+        #expect(try XPForecast.dateReaching(power: 99, state: s, cycle: week, cycleDays: 7, calendar: utc, maximumCycles: 2) == nil)
+    }
+
+    @Test("Repeats keep the session's local time across a clock change")
+    func milestoneAcrossDaylightSaving() throws {
+        var london = Calendar(identifier: .gregorian)
+        london.timeZone = TimeZone(identifier: "Europe/London")!
+        let iso = ISO8601DateFormatter()
+        // Saturday 24 October 2026, 23:30 BST; the clocks go back that night.
+        let saturday = iso.date(from: "2026-10-24T22:30:00Z")!
+        let start = try XPForecast.fold(stream: [], versions: versions, asOf: saturday.addingTimeInterval(-3600),
+                                        kineticsWallet: .init(balance: 0, remainderUnits: 0)).state
+        let session = XPForecast.PlannedSession(
+            id: "late", title: "Late push", plannedAt: saturday, scoringVersion: version.id, exercises: [bench(60)],
+            bodyMassKilograms: 80, energyMultiplier: 1,
+            coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, notEstimated: []))
+        let firstPower = try XPForecast.forecast(state: start, sessions: [session], horizon: saturday).plan.end.power
+        let date = try #require(try XPForecast.dateReaching(power: firstPower + 1, state: start, cycle: [session],
+                                                            cycleDays: 7, calendar: london, maximumCycles: 104))
+        let parts = london.dateComponents([.weekday, .hour, .minute], from: date)
+        #expect(parts.weekday == 7)
+        #expect(parts.hour == 23 && parts.minute == 30)
+    }
+
+    @Test("Session ids that prefix one another still order safely at one instant")
+    func prefixIDs() throws {
+        let run = XPForecast.PlannedActivity(key: "a0", title: "Running", baseXPBySkill: [.endurance: 300])
+        let forecast = try XPForecast.forecast(state: try state(),
+                                               sessions: [plan("s1", 51, [bench(80)], activities: [run]), plan("s10", 51, [squat(110)])],
+                                               horizon: day(52))
+        #expect(forecast.sessions.map(\.id) == ["s1", "s10"])
+        #expect(throws: XPForecast.Error.invalidSessionID("bad\u{1}id")) {
+            try XPForecast.forecast(state: try state(), sessions: [plan("bad\u{1}id", 51, [bench(80)])], horizon: day(52))
+        }
+    }
+
+    @Test("Two exercises with one id throw instead of crashing")
+    func duplicateExercise() throws {
+        #expect(throws: XPForecast.Error.duplicateExerciseID(sessionID: "d", exerciseID: "bench")) {
+            try XPForecast.forecast(state: try state(), sessions: [plan("d", 51, [bench(80), bench(70)])], horizon: day(52))
+        }
+    }
+
+    @Test("A real session still waiting on Energy counts at the assumed tier, and says so")
+    func pendingEnergy() throws {
+        let pending = ProjectionEntry.workout(WorkoutEntry(id: "recent", occurredAt: day(49.5), scoringVersion: version.id,
+                                                           exercises: [bench(90)], energyMultiplier: nil, bodyMassKilograms: 80, deleted: false))
+        let strict = try XPForecast.fold(stream: history + [pending], versions: versions, asOf: now,
+                                         kineticsWallet: .init(balance: 0, remainderUnits: 0)).state
+        let assumed = try XPForecast.fold(stream: history + [pending], versions: versions, asOf: now,
+                                          kineticsWallet: .init(balance: 0, remainderUnits: 0), pendingEnergyMultiplier: 1).state
+        #expect(!strict.assumedPendingEnergy)
+        #expect(assumed.assumedPendingEnergy)
+        let a = try strict.accumulator.totals(evaluateDecayThrough: now)[.chest]!.total
+        let b = try assumed.accumulator.totals(evaluateDecayThrough: now)[.chest]!.total
+        #expect(b > a)
+    }
+
+    @Test("An Atrophy pause that is on holds in both scenarios to the horizon")
+    func pause() throws {
+        let horizon = day(120)
+        let raw = [SkillDecay.PauseInterval(start: day(49), end: nil)]
+        let pauses = XPForecast.decayPauses(raw: raw, rules: .default, through: horizon)
+        let paused = try XPForecast.fold(stream: history, versions: versions, decayPauses: pauses, asOf: now,
+                                         kineticsWallet: .init(balance: 0, remainderUnits: 0)).state
+        let cutAtNow = try XPForecast.fold(stream: history, versions: versions,
+                                           decayPauses: XPForecast.decayPauses(raw: raw, rules: .default, through: now),
+                                           asOf: now, kineticsWallet: .init(balance: 0, remainderUnits: 0)).state
+        let held = try XPForecast.forecast(state: paused, sessions: [], horizon: horizon)
+        let lapsed = try XPForecast.forecast(state: cutAtNow, sessions: [], horizon: horizon)
+        #expect(held.rest.atrophy < lapsed.rest.atrophy)
+        #expect(held.start == lapsed.start)
+        let replayed = try Projection.replay(stream: history, versions: versions, evaluateDecayThrough: horizon, decayPauses: pauses).totals
+        #expect(abs(held.rest.end.xpBySkill[.chest]! - replayed[.chest]!.total) < 1e-6)
+    }
+
+    @Test("Inside the grace period nothing decays; past it, Atrophy starts")
+    func grace() throws {
+        // Chest was last fed on day 38.5; lifting grace is 21 days.
+        let inside = try XPForecast.forecast(state: try state(), sessions: [], horizon: day(59))
+        let past = try XPForecast.forecast(state: try state(), sessions: [], horizon: day(62))
+        #expect(inside.rest.atrophyBySkill[.chest] == nil)
+        #expect((past.rest.atrophyBySkill[.chest] ?? 0) > 0)
     }
 
     @Test("Folding reads the standing at past checkpoints for \"so far\"")

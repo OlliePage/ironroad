@@ -57,6 +57,7 @@ public enum RoutinePlanAdapter {
         let byPosition = Dictionary(overrides.map { (Position($0.exerciseIndex, $0.setIndex), $0) }) { _, last in last }
         var usedRange = false
         var hasFailureSet = false
+        var notEstimated: [XPForecast.NotEstimated] = []
         let routineExercises = routine.exercises ?? []
 
         let exercises = routineExercises.enumerated().map { exerciseIndex, exercise in
@@ -86,7 +87,7 @@ public enum RoutinePlanAdapter {
 
         // Cardio first, as ingest founds activities before it adapts lifting.
         var activities: [XPForecast.PlannedActivity] = []
-        var notEstimated: [XPForecast.NotEstimated] = []
+        var usesFlexibility = false
         var estimatedIndices: Set<Int> = []
         let rows = context.version.activity == nil ? [] : HevyActivityAdapter.rows(
             workout: workout, workoutID: context.sessionID, occurredAt: context.plannedAt, templates: templates)
@@ -96,6 +97,7 @@ public enum RoutinePlanAdapter {
             let score = try? ActivityScoring.score(row.record.evidence(), version: context.version)
             if let score, score.baseXP > 0, !score.skillShares.isEmpty {
                 activities.append(.init(key: "a\(row.sourceExerciseIndex)", title: title, baseXPBySkill: score.skillShares))
+                if row.record.activity == .yoga || row.record.activity == .pilates { usesFlexibility = true }
                 estimatedIndices.insert(row.sourceExerciseIndex)
             } else {
                 notEstimated.append(.init(exerciseTitle: title,
@@ -117,7 +119,14 @@ public enum RoutinePlanAdapter {
                                       sourceExerciseIndex: skipped.sourceExerciseIndex,
                                       sourceSetIndex: skipped.sourceSetIndex))
         }
+        // An exercise with no sets planned has nothing to estimate; ingest
+        // skips it silently, the planner says why.
+        for (index, exercise) in exercises.enumerated() where (exercise.sets ?? []).isEmpty {
+            notEstimated.append(.init(exerciseTitle: exercise.title ?? "Untitled exercise",
+                                      reason: Self.noSetsPlanned, sourceExerciseIndex: index))
+        }
         var usesBodyMass = false
+        var bareBodyweight = false
         for exercise in adapted.exercises {
             let sources = adapted.setSourcesByExerciseID[exercise.id] ?? []
             for (set, source) in zip(exercise.sets, sources) {
@@ -131,9 +140,17 @@ public enum RoutinePlanAdapter {
                 }
             }
             if let template = templates[exercise.id] {
-                switch HevyExerciseType(rawValue: template.type) {
+                let type = HevyExerciseType(rawValue: template.type)
+                switch type {
                 case .bodyweightReps, .weightedBodyweight, .assistedBodyweight, .timed: usesBodyMass = true
                 default: break
+                }
+                // Ingest reads a missing added or assisting weight as none.
+                // For a plan that is an assumption, so it is labelled.
+                if type == .weightedBodyweight || type == .assistedBodyweight {
+                    bareBodyweight = bareBodyweight || sources.contains { source in
+                        exercises[source.sourceExerciseIndex].sets?[source.sourceSetIndex].weightKg == nil
+                    }
                 }
             }
         }
@@ -145,6 +162,8 @@ public enum RoutinePlanAdapter {
         if usedRange { assumptions.append(.repRangeFromBottom) }
         if hasFailureSet { assumptions.append(.failureSetAtPlannedReps) }
         if usesBodyMass { assumptions.append(.latestBodyMass) }
+        if bareBodyweight { assumptions.append(.noAddedWeightPlanned) }
+        if usesFlexibility { assumptions.append(.flexibilityFirstOfDay) }
         if !overrides.isEmpty { assumptions.append(.plannedOverride) }
 
         var titles: [String: String] = [:]
@@ -170,6 +189,9 @@ public enum RoutinePlanAdapter {
             exerciseTitles: titles
         )
     }
+
+    /// The reason an exercise with no planned sets is not estimated.
+    public static let noSetsPlanned = "No sets planned."
 
     private struct Position: Hashable {
         let exercise: Int

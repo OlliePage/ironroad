@@ -149,6 +149,16 @@ struct HevyRoutineLibraryTests {
         }
     }
 
+    @Test("A page count that changes mid-fetch fails rather than risk a missing routine")
+    func shiftingPages() async {
+        await #expect(throws: HevyRoutineLibrary.FetchError.libraryChangedDuringFetch) {
+            try await HevyRoutineLibrary.fetch(
+                fetchedAt: plannedAt,
+                routinesPage: { page in .init(page: page, pageCount: page == 1 ? 2 : 3, items: [.init(id: "r\(page)")]) },
+                foldersPage: { .init(page: $0, pageCount: 1, items: []) })
+        }
+    }
+
     @Test("An empty library is empty only when every page says so")
     func emptyLibrary() async throws {
         let library = try await HevyRoutineLibrary.fetch(
@@ -225,6 +235,34 @@ struct RoutinePlanAdapterTests {
         #expect(session.coverage.notEstimated.first?.reason == IngestCopy.noPositiveWeightLogged.message)
     }
 
+    @Test("An exercise with no sets planned says why it is not estimated")
+    func noSets() {
+        let routine = HevyRoutine(id: "r", title: "Push", exercises: [
+            .init(index: 0, title: "Bench", exerciseTemplateID: "BENCH", sets: []),
+            .init(index: 1, title: "Bench again", exerciseTemplateID: "BENCH", sets: [.init(index: 0, type: .normal, weightKg: 60, reps: 8)])
+        ])
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context())
+        #expect(session.coverage.estimatedExerciseCount == 1)
+        #expect(session.coverage.notEstimated == [.init(exerciseTitle: "Bench", reason: RoutinePlanAdapter.noSetsPlanned, sourceExerciseIndex: 0)])
+    }
+
+    @Test("An assisted set with no assistance planned is labelled, not silently full body weight")
+    func bareAssisted() {
+        var withAssisted = templates
+        withAssisted["ASSIST"] = .init(id: "ASSIST", title: "Pull Up (Assisted)", type: "bodyweight_assisted",
+                                       primaryMuscleGroup: .lats, isCustom: false)
+        let routine = HevyRoutine(id: "r", title: "Pull", exercises: [
+            .init(index: 0, title: "Pull Up (Assisted)", exerciseTemplateID: "ASSIST", sets: [.init(index: 0, type: .normal, reps: 8)])
+        ])
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: withAssisted, context: context())
+        #expect(session.assumptions.contains(.noAddedWeightPlanned))
+        let planned = HevyRoutine(id: "r", title: "Pull", exercises: [
+            .init(index: 0, title: "Pull Up (Assisted)", exerciseTemplateID: "ASSIST", sets: [.init(index: 0, type: .normal, weightKg: 20, reps: 8)])
+        ])
+        #expect(!RoutinePlanAdapter.plannedSession(routine: planned, templates: withAssisted, context: context())
+            .assumptions.contains(.noAddedWeightPlanned))
+    }
+
     @Test("Overrides change the plan only, and the plan says so")
     func overrides() throws {
         let routine = try decode(HevyRoutine.self, routineJSON)
@@ -244,8 +282,20 @@ struct RoutinePlanAdapterTests {
     func parityWithIngest() throws {
         let routine = try decode(HevyRoutine.self, routineJSON)
         let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context(energy: 0.5))
-        let state = XPForecast.State(accumulator: Projection.Accumulator(versions: ScoringVersion.registry),
-                                     asOf: plannedAt.addingTimeInterval(-3600), kineticsWallet: .init(balance: 0, remainderUnits: 0))
+        // A trained player: the level multiplier and the rolling best are live.
+        var accumulator = Projection.Accumulator(versions: ScoringVersion.registry)
+        for week in 0..<8 {
+            try accumulator.append(.workout(WorkoutEntry(
+                id: "h\(week)", occurredAt: plannedAt.addingTimeInterval(Double(week - 9) * 7 * 86_400),
+                scoringVersion: ScoringVersion.current.id,
+                exercises: [.init(id: "BENCH", sets: Array(repeating: .init(weightKilograms: 85, repetitions: 6, kind: .normal), count: 4),
+                                  attribution: [.init(skill: .chest, share: 1), .init(skill: .triceps, share: 0.33), .init(skill: .shoulders, share: 0.33)])],
+                energyMultiplier: 1, bodyMassKilograms: 80, deleted: false)))
+        }
+        let state = XPForecast.State(accumulator: accumulator, asOf: plannedAt.addingTimeInterval(-3600),
+                                     kineticsWallet: .init(balance: 0, remainderUnits: 0))
+        let totalsBefore = try accumulator.totals(evaluateDecayThrough: plannedAt)
+        #expect(totalsBefore[.chest]!.level > 1)
         let forecast = try XPForecast.forecast(state: state, sessions: [session], horizon: plannedAt)
 
         // The same sets logged as a real workout, through ingest's adapter and scorer.
@@ -259,8 +309,12 @@ struct RoutinePlanAdapterTests {
         let adapted = WorkoutAdapter.adapt(workout: logged, templates: templates,
                                            configuration: BodyweightConfiguration(bodyMassKilograms: 80),
                                            lifting: ScoringVersion.current.lifting, activityExerciseIndices: [3])
-        let scored = try WorkoutScoring.calculate(exercises: adapted.exercises, at: plannedAt, version: .current,
-                                                  totalsBefore: [:], bodyMassKilograms: 80)
+        let withBests = adapted.exercises.map {
+            LiftingXP.Exercise(id: $0.id, sets: $0.sets, attribution: $0.attribution, rollingBest: accumulator.rollingBests[$0.id])
+        }
+        #expect(withBests[0].rollingBest != nil)
+        let scored = try WorkoutScoring.calculate(exercises: withBests, at: plannedAt, version: .current,
+                                                  totalsBefore: totalsBefore, bodyMassKilograms: 80)
         let liftingXP = scored.progressionBeforeEnergy.xpBySkill.values.reduce(0, +) * 0.5
         let liftingForecast = forecast.sessions[0].exercises.reduce(0) { $0 + $1.xp }
         #expect(abs(liftingForecast - liftingXP) < 1e-6)
