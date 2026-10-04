@@ -3915,7 +3915,8 @@
         "it-lamp-ritual-watch",
         "sh-settled-xp-card",
         "nt-reward-own-screen",
-        "nt-reward-opening-animation"
+        "nt-reward-opening-animation",
+        "pl-testflight-workout-push"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9250,7 +9251,7 @@
       "id": "ch-traveller-model-polish",
       "area": "character",
       "title": "Traveller: editable Blender model and paired 3D/pixel polish",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
       "depends": [
@@ -9262,7 +9263,8 @@
         "design/reviews/2026-10-04-traveller-studio/README.md"
       ],
       "updated": "2026-10-04",
-      "branch": "codex/ch-traveller-model-polish"
+      "branch": "codex/ch-traveller-model-polish",
+      "session": "codex/ch-traveller-model-polish — Continue reference anatomy refinement with ten independent muscle growth controls on the new model"
     },
     {
       "id": "ch-traveller-reference-pack",
@@ -9328,6 +9330,24 @@
       ],
       "evidence": [],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "pl-testflight-workout-push",
+      "area": "platform",
+      "title": "TestFlight workout pushes stop when the server disables a registration",
+      "status": "branch",
+      "size": "S",
+      "summary": "Server now logs every delivery outcome; phone and Watch probe once per launch and re-register on 404 so a silently disabled registration heals.",
+      "depends": [
+        "pl-apns-environment-key-reason"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneNotificationCoordinatorTests.swift",
+        "Sources/IronroadServer/PushDeliveryService.swift",
+        "docs/superpowers/plans/2026-10-04-testflight-workout-push.md"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/tf-workout-push"
     }
   ],
   "branches": [

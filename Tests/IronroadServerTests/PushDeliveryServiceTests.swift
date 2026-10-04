@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import Logging
 import Testing
 
 @testable import IronroadServer
@@ -52,6 +53,31 @@ struct PushDeliveryServiceTests {
         #expect(await provider.sentDeliveryIDs() == [
             "delivery-1", "delivery-2", "delivery-3"
         ])
+    }
+
+    @Test("Every finished delivery leaves one log line saying what happened to it")
+    func outcomeLogsNameTheResult() {
+        let claim = Self.claim(index: 1)
+        let accepted = PushDeliveryService.outcomeLog(for: claim, result: .accepted)
+        #expect(accepted.level == .info)
+        #expect(accepted.metadata["environment"] == .string(claim.environment.rawValue))
+        #expect(accepted.metadata["platform"] == .string(claim.platform.rawValue))
+
+        // A rejected token silently disables the registration, so it must be loud.
+        let invalid = PushDeliveryService.outcomeLog(
+            for: claim, result: .invalidToken(reason: "apns_invalid_token"))
+        #expect(invalid.level == .error)
+        #expect(invalid.metadata["reason"] == .string("apns_invalid_token"))
+        #expect(invalid.metadata["installationID"] == .string(claim.installationID))
+
+        let permanent = PushDeliveryService.outcomeLog(
+            for: claim, result: .permanentFailure(reason: "apns_provider_configuration"))
+        #expect(permanent.level == .error)
+        #expect(permanent.metadata["reason"] == .string("apns_provider_configuration"))
+
+        let retry = PushDeliveryService.outcomeLog(
+            for: claim, result: .retryable(reason: "apns_transient", retryAfter: nil))
+        #expect(retry.level == .warning)
     }
 
     @Test("Equal jitter has pinned exponential bounds and a 900-second cap")
