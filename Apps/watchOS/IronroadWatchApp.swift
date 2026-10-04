@@ -206,8 +206,11 @@ struct IronroadWatchApp: App {
             }
             // Ironroad is designed at one text size range (owner decision,
             // 4 October 2026); capped here so pushed destinations and the
-            // outcome sheet hold their layouts too.
-            .dynamicTypeSize(...DynamicTypeSize.large)
+            // outcome sheet hold their layouts too. The Watch's own default
+            // is xLarge on 44 mm and larger cases, the size its screens were
+            // drawn and approved at, so the cap sits there, not at the
+            // iPhone's large.
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .preferredColorScheme(.dark)
             .onOpenURL { url in
                 let destination: WatchOutcomeDestination

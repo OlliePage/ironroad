@@ -36,6 +36,13 @@ struct WatchLevelUpNotificationView: View {
     @ObservedObject var state: WatchLevelUpNotificationState
 
     var body: some View {
+        content
+            // The long look is its own scene, outside the Watch app root's
+            // text cap; the same cap is applied here.
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    @ViewBuilder private var content: some View {
         if let preview = state.preview {
             WatchLevelUpNotificationCard(preview: preview)
         } else {

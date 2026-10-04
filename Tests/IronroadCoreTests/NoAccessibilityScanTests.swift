@@ -19,11 +19,13 @@ import Testing
 /// Limits: line-based. A spoken-text helper under a name that avoids all of those
 /// words is not seen; the removal tasks delete those by hand.
 ///
-/// The allowlist (`NoAccessibilityAllowlist.swift`) holds every hit that has not
-/// been removed yet, with the task that removes it. It may only shrink; a stale
-/// entry fails too, so a removal task must delete its rows. Rows marked
-/// "permanent" are the three that stay: the iOS and Watch root text-size caps and
-/// the single VoiceOver-running read behind the one-time pointer.
+/// The allowlist (`NoAccessibilityAllowlist.swift`) holds the hits that stay, each
+/// with its reason. A stale entry fails too, so whoever removes one of those lines
+/// must delete its row. Every row is permanent, and there are six: the iOS root
+/// text-size cap (with the VoiceOver note's own cap, counted on the same row), the
+/// Watch root cap, the Watch level-up long look's cap, the Skills widget's pinned
+/// size, the notification extension's cap, and the single VoiceOver-running read
+/// behind the one-time pointer.
 @Suite("No accessibility scan")
 struct NoAccessibilityScanTests {
     struct Key: Hashable, Comparable {

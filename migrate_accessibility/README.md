@@ -6,9 +6,9 @@ flags, actions, traits and focus, Dynamic Type layout branches, and Reduce Motio
 Transparency variants are being removed from this app. `.accessibilityIdentifier` stays, because the
 UI tests use it.
 
-What stays: the default branch of every removed variant (normal animation, normal layout); a single
-text-size cap at each app root (`.dynamicTypeSize(...DynamicTypeSize.large)` on iOS and watchOS); and
-a one-time sheet, "Ironroad for VoiceOver", shown when VoiceOver is running at launch
+What stays: the default branch of every removed variant (normal animation, normal layout); one
+text-size cap per separately running piece of the app (listed under "The guard" below); and a one-time
+sheet, "Ironroad for VoiceOver", shown when VoiceOver is running at launch
 (`Sources/IronroadCore/ScreenReaderPointer.swift`). `UIAccessibility.isVoiceOverRunning` is the only
 accessibility read left in the apps.
 
@@ -26,8 +26,15 @@ is moved here rather than deleted, one subfolder per feature:
 ## The guard
 
 `Tests/IronroadCoreTests/NoAccessibilityScanTests.swift` fails on any accessibility API under
-`Apps/`, `AppsTests/` and `Tests/iOSUITests/` that is not listed in
-`Tests/IronroadCoreTests/NoAccessibilityAllowlist.swift`. Each row names the task that removes it, and
-a row with no matching code also fails, so every removal deletes its rows. The list may only shrink.
-When removal is finished, the only rows left are the "Permanent" ones: the two root text-size caps and
-the VoiceOver-running read.
+`Apps/`, `AppsTests/`, `Tests/iOSUITests/` and `Sources/IronroadCore` that is not listed in
+`Tests/IronroadCoreTests/NoAccessibilityAllowlist.swift`. A row with no matching code also fails, so
+whoever removes one of those lines must delete its row. Every row is permanent; there are six:
+
+| Row | Where | Why it stays |
+|---|---|---|
+| iOS root text-size cap, `...large` (counted twice: the root and the VoiceOver note) | `Apps/iOS/IronroadApp.swift` | The app is drawn at one text size range. The note is presented from outside the root, so it carries its own cap. |
+| Watch root text-size cap, `...xLarge` | `Apps/watchOS/IronroadWatchApp.swift` | The Watch's default on 44 mm and larger cases, the size its screens were approved at. |
+| Watch level-up long look cap, `...xLarge` | `Apps/watchOS/WatchLevelUpNotification.swift` | The long look is its own scene, outside the Watch root. |
+| Skills widget pinned to `.large` | `Apps/SkillsWidgets/IronroadSkillsWidget.swift` | The widget runs in its own process; its fixed layouts neither grow nor shrink. |
+| Notification extension cap, `...large` | `Apps/NotificationSupport/LevelUpNotificationContentController.swift` | The extension runs in its own process. |
+| The one VoiceOver-running read | `Apps/iOS/IronroadApp.swift` | Decides whether to show the one-time VoiceOver note. |

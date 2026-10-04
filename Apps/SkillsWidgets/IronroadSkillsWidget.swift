@@ -34,8 +34,9 @@ struct SkillsWidgetEntryView: View {
     var body: some View {
         SkillsWidgetView(snapshot: entry.snapshot, date: entry.date, isLarge: family == .systemLarge)
             // The widget runs outside the app, so the app root's text cap does
-            // not reach it; one cap here keeps the fixed layouts intact.
-            .dynamicTypeSize(...DynamicTypeSize.large)
+            // not reach it. Pinned to exactly large, neither growing nor
+            // shrinking, so the fixed layouts look as they were drawn.
+            .dynamicTypeSize(.large)
             .containerBackground(IronroadStyle.background, for: .widget)
             .widgetURL(SkillsWidgetContract.url)
     }

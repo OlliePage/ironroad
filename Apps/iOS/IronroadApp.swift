@@ -281,7 +281,9 @@ struct IronroadApp: App {
             .environmentObject(settings)
             .preferredColorScheme(.dark)
             // Ironroad is designed at one text size range (owner decision,
-            // 4 October 2026), so the whole app, sheets included, is capped here.
+            // 4 October 2026), so the whole app, and every sheet presented
+            // from inside it, is capped here. The VoiceOver note below is
+            // presented from outside this cap and carries its own.
             .dynamicTypeSize(...DynamicTypeSize.large)
             .modifier(ScreenReaderPointerSheet())
     }
@@ -324,6 +326,9 @@ private struct ScreenReaderPointerSheet: ViewModifier {
                     .presentationDetents([.height(340)])
                     .presentationBackground(IronroadStyle.background)
                     .preferredColorScheme(.dark)
+                    // The sheet's fixed 340 pt height holds the OK button only
+                    // at the app's capped text size.
+                    .dynamicTypeSize(...DynamicTypeSize.large)
             }
     }
 }
