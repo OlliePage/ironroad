@@ -782,6 +782,20 @@
       "updated": "2026-09-09"
     },
     {
+      "id": "sh-energy-truth",
+      "area": "energy",
+      "title": "Energy that tells one story on every screen",
+      "status": "active",
+      "size": "M",
+      "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
+      "session": "claude/sh-energy-truth — Backlog PR: brief written so this is built in due course (Energy that tells one story on every screen)",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
+    },
+    {
       "id": "nt-outcomes",
       "area": "outcomes",
       "title": "Workout outcomes",
@@ -3812,7 +3826,8 @@
         "sh-house-face",
         "sh-first-run-truth-core",
         "sh-shell-floating-bar",
-        "sh-detail-screens"
+        "sh-detail-screens",
+        "sh-energy-truth"
       ],
       "evidence": [],
       "updated": "2026-10-04"
