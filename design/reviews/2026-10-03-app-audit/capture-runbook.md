@@ -39,6 +39,8 @@ How the 29 "before" captures were taken, so each punchcard can retake its own sc
     - Top rail at y of about 100: Skills x 48, Challenges x 124, Inventory x 200, Equipment x 276, Wiki x 352.
     - Scroll with a slow drag, not a fast swipe (finding F49): a fast swipe is dropped.
 
+    Credentials never appear in a capture. Screens 04 to 07 show the Connection page: capture them before the keys are typed, or with Access details folded away, and never keep a frame that shows `READ_API_KEY`, `APP_WRITE_API_KEY` or a setup code. If one slips in, retake it.
+
 12. Capture the main screens in this order, with these names (they match `before/`):
 
     | File | Tap sequence |
@@ -47,18 +49,24 @@ How the 29 "before" captures were taken, so each punchcard can retake its own sc
     | `14-home-scrolled` | On Home, slow drag upwards one screen |
     | `15-skills` | Top rail Skills (48, 100) |
     | `16-skill-chest` | On Skills, tap the Chest tile |
-    | `17-skill-xp-ledger` | On the Chest skill page, scroll to the XP ledger [ASSUMPTION: no separate tap] |
+    | `17-skill-xp-ledger` | On the Chest skill page, tap the XP LEDGER row (200, 561). If a card renames the row, tap the same row |
     | `18-challenges` | Top rail Challenges (124, 100) |
     | `19-challenges-scrolled` | On Challenges, slow drag upwards one screen |
     | `20-inventory` | Top rail Inventory (200, 100) |
-    | `21-inventory-barbell-menu` | Tap the barbell item to open its menu [ASSUMPTION: exact tap not recorded] |
-    | `22-inventory-casket-menu` | Dismiss the menu, tap the casket item to open its menu |
+    | `21-inventory-barbell-menu` | Tap the first barbell slot (156, 240) to open its menu |
+    | `22-inventory-casket-menu` | Dismiss the menu, tap the casket slot (156, 487) to open its menu |
     | `23-equipment` | Top rail Equipment (276, 100) |
     | `24-wiki` | Top rail Wiki (352, 100) |
     | `25-log` | Bottom rail Log (248, 800) |
-    | `26-log-lifts` | In the Log, open the Lifts view [ASSUMPTION: exact tap not recorded] |
-    | `27-log-collections` | In the Log, open the Collections view [ASSUMPTION: exact tap not recorded] |
-    | `28-item-collection` | On Collections, tap one item to open its collection page |
+    | `26-log-lifts` | Bottom rail Log (248, 800), then LIFTS (200, 237) |
+    | `27-log-collections` | In the Log, tap COLLECTIONS (317, 237) |
+    | `28-item-collection` | On Collections, tap Item collection (200, 300) |
+
+    Nine of the 29 captures exist only as full-resolution PNGs on the SSD, in `Development/Scratch/ironroad/design-audit/captures/`, and have no JPEG in `before/`: `02-settings-top`, `03-settings-lower`, `06-settings-access-details`, `09-diary-visit-1of3`, `11-diary-visit-3of3`, `12-after-diary`, `18-challenges`, `24-wiki` and `26-log-lifts`. The register cites none of them as a capture today. A card that needs one as its "before" reads the PNG from that folder.
+
+    Two screens the register cites have no capture at all:
+    - F49 (the Settings panel closed by an upward swipe, never reproduced). Open Settings, then a long page such as What's new. Swipe up from the lower half of the panel five times, slowly and then fast. If the panel closes, record it with `xcrun simctl io <udid> recordVideo <scratch>/captures/49-settings-swipe.mp4`; if it does not, say so in the card's report. The finding stays `unproven` until it is reproduced.
+    - Watch Home (PC4's proof list). Boot the paired watch only for this shot, as in step 11 of `docs/operations/qa-rig.md`, then `xcrun simctl io <watch-udid> screenshot <scratch>/captures/watch-home.png`, and shut the watch down afterwards. Keep it unscaled; the 1748-pixel scaling in step 13 is for the phone only. Pair one first with `xcrun simctl pair` if the audit simulator has none.
 
 13. Store after-captures as 2× JPEG: `sips -s format jpeg -s formatOptions 85 -Z 1748 <file>.png --out <file>.jpg`, under `design/reviews/2026-10-03-app-audit/after/<card>/` with the same names. The full-resolution PNGs of the original run stay in the SSD scratch under `Development/Scratch/ironroad/design-audit/captures/`.
 

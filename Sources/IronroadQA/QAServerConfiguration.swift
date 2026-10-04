@@ -291,6 +291,32 @@ public struct QAServerConfiguration: Sendable, Equatable {
         bodyMassKilograms
     }
 
+    /// The `ServerSettings` `ironroad-qa-server` composes with. Built here,
+    /// not in the entrypoint, so `QAServerConfigurationTests.activityScoringGate`
+    /// can check the exact value the server boots with against
+    /// `ServerSettings.validateActivityScoringGate`, the rule
+    /// `ServerComposition.build` applies. The entrypoint once built this by
+    /// hand, dropped `activityScoringEnabled`, and could not start on master.
+    public func serverSettings(
+        for user: UserID,
+        energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
+    ) -> ServerSettings {
+        ServerSettings(
+            webhookSecret: webhookSecret,
+            webhookPath: webhookPath,
+            readAPIKey: readAPIKey,
+            appWriteAPIKey: appWriteAPIKey,
+            notificationWriteAPIKey: notificationWriteAPIKey,
+            contentPublishAPIKey: contentPublishAPIKey,
+            bodyMassKilograms: bodyMassKilograms(for: user),
+            failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
+            energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            archiveDirectory: archiveDirectory,
+            workoutImportIntervalSeconds: workoutImportIntervalSeconds,
+            activityScoringEnabled: activityScoringEnabled
+        )
+    }
+
     /// Reads and validates the QA server's environment by delegating every
     /// credential and range check to `ServerConfiguration.fromEnvironment`,
     /// then checking the two paths that are QA's own concern. See the type's

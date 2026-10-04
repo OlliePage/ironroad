@@ -62,12 +62,31 @@ struct AppAuditRegisterTests {
         FileManager.default.fileExists(atPath: repoRoot.appendingPathComponent(relativePath).path)
     }
 
+    /// Evidence must live in this checkout: an absolute path or a `..`
+    /// component could point at a file that exists on one machine only.
+    private static func isRepositoryRelative(_ path: String) -> Bool {
+        !path.hasPrefix("/") && !path.split(separator: "/").contains("..")
+    }
+
+    /// A Swift test under a test tree whose name ends `Tests.swift`, or a
+    /// Python `test_*.py`. A support file such as `FooTestSupport.swift`
+    /// holds no tests, so it cannot be the guard that fails if a fault returns.
+    private static func isTestFile(_ path: String) -> Bool {
+        let name = (path as NSString).lastPathComponent
+        let inTestTree = path.hasPrefix("Tests/") || path.hasPrefix("AppsTests/")
+        return (inTestTree && name.hasSuffix("Tests.swift"))
+            || (name.hasPrefix("test_") && name.hasSuffix(".py"))
+    }
+
     private static func isBlank(_ text: String?) -> Bool {
         (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// One line per broken rule; empty means the register is sound.
-    static func violations(in register: Register) -> [String] {
+    /// `exists` is injectable so a fixture can name a file that is not in the
+    /// repository (a closed finding's after-capture does not exist until the
+    /// capture run) and so prove a rule other than existence is the one firing.
+    static func violations(in register: Register, exists: (String) -> Bool = AppAuditRegisterTests.exists) -> [String] {
         var problems: [String] = []
         let cards = Set((0...10).map { "PC\($0)" })
 
@@ -81,8 +100,11 @@ struct AppAuditRegisterTests {
                 problems.append("\(id): unknown status '\(finding.status)'")
                 continue
             }
-            if let capture = finding.capture, !exists(auditFolder + "before/\(capture).jpg") {
-                problems.append("\(id): capture '\(capture)' has no file in before/")
+            if let capture = finding.capture {
+                let path = auditFolder + "before/\(capture).jpg"
+                if !isRepositoryRelative(path) || !exists(path) {
+                    problems.append("\(id): capture '\(capture)' has no file in before/")
+                }
             }
             switch finding.status {
             case "open", "closed", "unproven":
@@ -100,10 +122,12 @@ struct AppAuditRegisterTests {
                 break
             }
             if finding.status == "closed" {
-                if finding.guardTest.map(exists) != true {
-                    problems.append("\(id): closed needs a guard test that exists")
+                if finding.guardTest.map({ isRepositoryRelative($0) && isTestFile($0) && exists($0) }) != true {
+                    problems.append("\(id): closed needs a guard that is a test file and exists in the repository")
                 }
-                if finding.after.map({ $0.hasPrefix(auditFolder + "after/") && exists($0) }) != true {
+                if finding.after.map({
+                    $0.hasPrefix(auditFolder + "after/") && isRepositoryRelative($0) && exists($0)
+                }) != true {
                     problems.append("\(id): closed needs an after-capture that exists under after/")
                 }
             }
@@ -143,8 +167,12 @@ struct AppAuditRegisterTests {
         return try JSONDecoder().decode(Register.self, from: Data(json.utf8))
     }
 
-    private func flagged(_ finding: String, proposals: String = "[]") throws -> Bool {
-        !Self.violations(in: try register(finding: finding, proposals: proposals)).isEmpty
+    private func flagged(
+        _ finding: String,
+        proposals: String = "[]",
+        exists: (String) -> Bool = AppAuditRegisterTests.exists
+    ) throws -> Bool {
+        !Self.violations(in: try register(finding: finding, proposals: proposals), exists: exists).isEmpty
     }
 
     @Test("a finding with no root or no card is rejected")
@@ -167,6 +195,43 @@ struct AppAuditRegisterTests {
         #expect(try flagged(closed + #""guard":"\#(guardFile)","after":"design/reviews/2026-10-03-app-audit/after/PC1/nope.jpg"}"#))
         // An existing file outside the after folder is not an after-capture.
         #expect(try flagged(closed + #""guard":"\#(guardFile)","after":"\#(afterFile)"}"#))
+    }
+
+    @Test("a closed finding with a real guard and after-capture passes")
+    func closedWithEvidencePasses() throws {
+        // The after-capture does not exist until the capture run, so this
+        // injects `exists`; a rule that flagged every closed finding would
+        // otherwise go unnoticed until the first real closure.
+        let closed = #"{"id":"F01","status":"closed","root":"R1","card":"PC1","#
+        let afterPath = "design/reviews/2026-10-03-app-audit/after/PC1/01.jpg"
+        let guardPath = "Tests/IronroadCoreTests/XPFormatScanTests.swift"
+        #expect(try !flagged(closed + #""guard":"\#(guardPath)","after":"\#(afterPath)"}"#, exists: { _ in true }))
+        #expect(try !flagged(closed + #""guard":"AppsTests/iOS/SomeScreenTests.swift","after":"\#(afterPath)"}"#, exists: { _ in true }))
+    }
+
+    @Test("a guard must be a test file, not any file that exists")
+    func guardMustBeATestFile() throws {
+        let afterPath = "design/reviews/2026-10-03-app-audit/after/PC1/01.jpg"
+        let closed = #"{"id":"F01","status":"closed","root":"R1","card":"PC1","after":"\#(afterPath)","guard":""#
+        // Everything exists, so only the test-file rule can fire.
+        #expect(try flagged(closed + #"Sources/IronroadCore/XPFormat.swift"}"#, exists: { _ in true }))
+        #expect(try flagged(closed + #"Tests/IronroadCoreTests/SomeTestSupport.swift"}"#, exists: { _ in true }))
+        #expect(try flagged(closed + #"docs/product/2026-10-03-app-audit-register.json"}"#, exists: { _ in true }))
+        #expect(try flagged(closed + #"Scripts/SomeTests.swift"}"#, exists: { _ in true }))
+        #expect(try !flagged(closed + #"Tests/IronroadCoreTests/SomeTests.swift"}"#, exists: { _ in true }))
+    }
+
+    @Test("evidence paths must be relative to the repository, with no .. component")
+    func evidencePathsMustStayInRepository() throws {
+        let closed = #"{"id":"F01","status":"closed","root":"R1","card":"PC1","#
+        let afterPath = "design/reviews/2026-10-03-app-audit/after/PC1/01.jpg"
+        let guardPath = "Tests/IronroadCoreTests/SomeTests.swift"
+        let absolute = Self.repoRoot.appendingPathComponent(guardPath).path
+        #expect(try flagged(closed + #""guard":"\#(absolute)","after":"\#(afterPath)"}"#, exists: { _ in true }))
+        #expect(try flagged(closed + #""guard":"Tests/../Tests/IronroadCoreTests/SomeTests.swift","after":"\#(afterPath)"}"#, exists: { _ in true }))
+        #expect(try flagged(closed + #""guard":"\#(guardPath)","after":"design/reviews/2026-10-03-app-audit/after/../after/PC1/01.jpg"}"#, exists: { _ in true }))
+        #expect(try flagged(#"{"id":"F01","status":"open","root":"R1","card":"PC1","capture":"../13-home"}"#, exists: { _ in true }))
+        #expect(try !flagged(closed + #""guard":"\#(guardPath)","after":"\#(afterPath)"}"#, exists: { _ in true }))
     }
 
     @Test("not-a-fault and decided findings record why")

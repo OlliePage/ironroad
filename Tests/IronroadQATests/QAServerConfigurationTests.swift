@@ -110,15 +110,48 @@ struct QAServerConfigurationTests {
         }
     }
 
-    @Test("QA defaults satisfy the current scoring version's activity rules, and honour an explicit override")
+    /// The QA server once built its `ServerSettings` without
+    /// `activityScoringEnabled`, so `ServerComposition.build` refused to boot
+    /// it as soon as `ScoringVersion.current` carried activity rules. This
+    /// checks the settings the entrypoint actually boots with against the
+    /// very function `build` calls, under the current version and under v6
+    /// explicitly (so it still bites if `current` ever moves back and
+    /// forward again).
+    @Test("QA activity scoring gate: the default QA settings pass ServerComposition.build's boot check")
     func activityScoringGate() throws {
-        let defaults = try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists)
-        #expect(ScoringVersion.current.activity == nil || defaults.activityScoringEnabled)
-        for (raw, expected) in [("true", true), ("false", false)] {
-            let configuration = try QAServerConfiguration.fromEnvironment(
+        let configuration = try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists)
+        #expect(configuration.activityScoringEnabled)
+        let settings = configuration.serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+        #expect(settings.activityScoringEnabled)
+        #expect(throws: Never.self) { try settings.validateActivityScoringGate() }
+        #expect(throws: Never.self) { try settings.validateActivityScoringGate(scoringVersion: .v6) }
+
+        // An explicit value still reaches production's parser, and `false`
+        // reproduces production's refusal rather than being papered over.
+        for (raw, expected) in [("true", true), ("1", true), ("false", false), ("0", false)] {
+            let explicit = try QAServerConfiguration.fromEnvironment(
                 environment(extra: ["ACTIVITY_SCORING_ENABLED": raw]), fileExists: alwaysExists)
-            #expect(configuration.activityScoringEnabled == expected)
+            #expect(explicit.activityScoringEnabled == expected)
+            let explicitSettings = explicit.serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+            #expect(explicitSettings.activityScoringEnabled == expected)
+            if !expected {
+                #expect(throws: ServerCompositionError.activityScoringVersionAheadOfFlag) {
+                    try explicitSettings.validateActivityScoringGate(scoringVersion: .v6)
+                }
+            }
         }
+        expectSameErrorAsProduction(["ACTIVITY_SCORING_ENABLED": "yes"])
+
+        // The check above is only worth anything if the entrypoint boots
+        // with these settings rather than building its own by hand again.
+        let entrypoint = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/ironroad-qa-server/Entrypoint.swift")
+        let source = try String(contentsOf: entrypoint, encoding: .utf8)
+        #expect(source.contains("configuration.serverSettings("))
+        #expect(!source.contains("ServerSettings("))
     }
 
     @Test("QA rejects ambiguous diaries opt-in through production validation")
