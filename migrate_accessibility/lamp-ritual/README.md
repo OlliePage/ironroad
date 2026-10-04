@@ -1,6 +1,6 @@
 # Lamp ritual: accessibility work removed from Iron Road
 
-Ironroad's rule of 4 October 2026 (top of `CLAUDE.md`) says the game carries no accessibility work, because players who need it get a separate app built around VoiceOver. This folder keeps everything the lamp ritual branch (`claude/lamp-ritual-design`) had added, so that app's team can pick it up. Swift is kept as `.swift.txt` so no build tool compiles it. Line numbers are those of the files at commit `b065b44f` (the merge of master, just before removal). "Removed in" is commit `REMOVED_IN`.
+Ironroad's rule of 4 October 2026 (top of `CLAUDE.md`) says the game carries no accessibility work, because players who need it get a separate app built around VoiceOver. This folder keeps everything the lamp ritual branch (`claude/lamp-ritual-design`) had added, so that app's team can pick it up. Swift is kept as `.swift.txt` so no build tool compiles it. Line numbers are those of the files at commit `b065b44f` (the merge of master, just before removal). "Removed in" is commit `37ea6866`.
 
 Everything here is for the iPhone screen `Apps/iOS/LampRitual/` unless stated. The Watch lamp ritual was never built on this branch, so only its plan text carried accessibility ideas.
 
@@ -30,3 +30,4 @@ Notes for the VoiceOver team:
 - The audit excluded the element-detection category: it reported two "potentially inaccessible text" issues with no element attached, likely the pixel-font text inside tiles.
 - No manual VoiceOver pass was ever done on this branch; the spoken output was never heard, and the custom Rub action's dialog was untested end to end.
 - The concept board `lamp-ritual-board.png` and its `PROVENANCE.md` and `asset-manifest.json` entries still mention the Reduce Motion frame; the board image still contains its panel.
+- Without the `.contain` grouping, an identifier on a plain container is pushed onto every child and replaces theirs, which broke the UI tests' lookups. The screen, drawer, reveal, result and failure identifiers now sit on an empty backdrop (`identifiedBackdrop` in `PhoneLampRitualStyle.swift`), and the hold button's identifier sits on its label. If the VoiceOver app restores grouping, it can return the identifiers to the containers.

@@ -30,7 +30,7 @@ struct PhoneLampHoldButton: View {
                         .frame(width: proxy.size.width * progress)
                     // Two copies of the label so each part reads against what is behind it:
                     // cream over the dark track, dark over the gold fill.
-                    holdLabel(IronroadStyle.cream)
+                    holdLabel(IronroadStyle.cream).accessibilityIdentifier("phone.lamp.ritual.hold")
                     holdLabel(IronroadStyle.background)
                         .mask(alignment: .leading) { Rectangle().frame(width: proxy.size.width * progress) }
                 }
@@ -64,7 +64,6 @@ struct PhoneLampHoldButton: View {
                 onProgress(0)
             }
         })
-        .accessibilityIdentifier("phone.lamp.ritual.hold")
         .onDisappear { haptics?.cancel(); gate.cancel(); onProgress(0); player.shutdown() }
     }
 
@@ -107,6 +106,6 @@ struct PhoneLampRitualDrawer: View {
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 20).fill(Color(red: 0.13, green: 0.11, blue: 0.07).opacity(0.97)))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(IronroadStyle.phoneBronze))
-        .accessibilityIdentifier("phone.lamp.ritual.drawer")
+        .identifiedBackdrop("phone.lamp.ritual.drawer")
     }
 }

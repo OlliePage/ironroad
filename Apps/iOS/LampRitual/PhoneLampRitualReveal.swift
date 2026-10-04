@@ -64,7 +64,7 @@ struct PhoneLampRitualReveal: View {
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: complete)
-        .accessibilityIdentifier("phone.lamp.ritual.reveal")
+        .identifiedBackdrop("phone.lamp.ritual.reveal")
         .task {
             player.start()
             player.playSingleTap(intensity: 1)

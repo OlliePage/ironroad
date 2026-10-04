@@ -49,7 +49,7 @@ struct PhoneLampRitualScreen: View {
                 .accessibilityIdentifier("phone.lamp.ritual.done") }
         }
         .foregroundStyle(IronroadStyle.cream)
-        .accessibilityIdentifier("phone.lamp.ritual")
+        .identifiedBackdrop("phone.lamp.ritual")
         .onChange(of: held) { _, value in
             quantity = min(quantity, max(1, value))
             if value <= 3 { showsMore = false }

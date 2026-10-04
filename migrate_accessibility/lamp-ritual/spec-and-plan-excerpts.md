@@ -204,4 +204,3 @@ Unified diffs (zero context) of each document as edited. Lines starting with - a
 -- [ ] Capture the reveal, the Reduce Motion reveal (simulator Reduce Motion setting on, `TEST_RUNNER_IRONROAD_LAMP_CAPTURES=1`) and the result. Compare them side by side with frames 4, 4 Reduce Motion and 5, and fix differences.
 +- [ ] Capture the reveal and the result (`TEST_RUNNER_IRONROAD_LAMP_CAPTURES=1`). Compare them side by side with frames 4 and 5, and fix differences.
 ```
-

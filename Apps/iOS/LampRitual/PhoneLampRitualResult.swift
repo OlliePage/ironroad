@@ -39,6 +39,6 @@ struct PhoneLampRitualResult: View {
                 .accessibilityIdentifier("phone.lamp.ritual.back")
         }
         .padding(.horizontal, 16).padding(.bottom, 24)
-        .accessibilityIdentifier("phone.lamp.ritual.result")
+        .identifiedBackdrop("phone.lamp.ritual.result")
     }
 }

@@ -222,3 +222,12 @@ struct PhoneLampRitualHoldTrack: View {
         .allowsHitTesting(false)
     }
 }
+
+extension View {
+    /// Names a whole screen for UI tests without wrapping its children: an identifier on a
+    /// plain container is pushed down onto every child and replaces their own, so it goes on
+    /// an empty backdrop instead.
+    func identifiedBackdrop(_ identifier: String) -> some View {
+        background { Color.clear.accessibilityIdentifier(identifier) }
+    }
+}
