@@ -3,7 +3,7 @@ import numpy as np
 
 
 def _sculpt_face(p, data):
-    """Shape the facial planes while keeping the eyes and ears in place.
+    """Shape facial planes before the shared orbital-height adjustment.
 
     Distances are metres. Broad bone planes carry the likeness; the much
     smaller lid and fold terms describe transitions in the existing topology.
@@ -26,13 +26,18 @@ def _sculpt_face(p, data):
     p[:, 1] -= .0060*brow
     glabella = np.exp(-(x/.014)**4-((z-eye_z-.014)/.020)**2)*face
     p[:, 1] -= .0025*glabella
+    corrugator = np.exp(-((ax-.0065)/.0038)**2-((z-eye_z-.027)/.017)**4)*face
+    furrow = np.exp(-(x/.0032)**2-((z-eye_z-.029)/.019)**4)*face
+    p[:, 1] += .00055*furrow-.00075*corrugator
     medial = np.exp(-((ax-.016)/.010)**2-((z-eye_z-.012)/.009)**2)*face
     p[:, 2] -= .0007*medial
 
     # Give the dorsum a continuous, wider wedge into the brow, with a distinct
     # projecting tip. Avoid carrying the nose change into the upper lip.
-    bridge = np.exp(-(x/.0145)**4-((z-1.672)/.026)**4)*face
-    p[:, 1] -= .0080*bridge
+    # A narrow dorsal ridge blending into wider sidewalls reads as a wedge in
+    # profile, rather than a broad flat strip carried from root to nose tip.
+    bridge = np.exp(-(x/.013)**2-((z-1.672)/.026)**4)*face
+    p[:, 1] -= .0085*bridge
     sidewall = np.exp(-((ax-.010)/.008)**2-((z-1.674)/.023)**4)*face
     p[:, 0] += side*.0012*sidewall
     nose = np.exp(-((z-1.642)/.013)**4)*np.clip((-y-.135)/.035, 0, 1)*face
@@ -52,8 +57,13 @@ def _sculpt_face(p, data):
     temple = np.exp(-((ax-.069)/.015)**4-((z-1.710)/.026)**2)*face
     p[:, 0] -= side*.0014*temple
 
-    # The mandibular corner and chin remain distinct from the cheek above.
-    jaw = np.exp(-((ax-.054)/.023)**4-((z-1.602)/.020)**2)*face
+    # Place the mandibular angle around the side/back of the jaw, not only on
+    # its frontal outline. The former front-only mask missed the gonial plane.
+    jaw_surface = (data['group:body'] & ~data['group:ears']
+                   & ~data['group:helper-l-eye'] & ~data['group:helper-r-eye'])
+    jaw = np.exp(-((ax-.057)/.021)**4-((z-1.602)/.020)**2
+                 -((y+.058)/.056)**4)*jaw_surface
+    jaw *= np.clip((z-1.55)/.015, 0, 1)
     p[:, 0] += side*.0036*jaw
     p[:, 1] -= .0015*jaw
     chin = np.exp(-(x/.033)**4-((z-1.580)/.018)**2)*face
@@ -63,16 +73,42 @@ def _sculpt_face(p, data):
     lip_chin_fold = np.exp(-(x/.025)**4-((z-1.601)/.0055)**2)*face
     p[:, 1] += .0012*lip_chin_fold
 
-    # Lift and thicken the existing upper-lid rim, leaving the eyeball centres
-    # untouched; a shallow crease above it makes the fold visible in clay.
+    # The lid follows an arch over each eye; taper at the canthi so neither
+    # corner acquires the former constant-height horizontal fold.
     lid = np.exp(-((ax-eye_x)/.017)**4)*np.clip((-y-.137)/.010, 0, 1)*face
-    upper = np.exp(-((z-eye_z-.0025)/.0038)**2)*lid
+    lid_u = np.clip(((ax-eye_x)/.017)**2, 0, 1)
+    upper_z = eye_z+.002+.0015*(1-lid_u)
+    upper = np.exp(-((z-upper_z)/.0038)**2)*lid*(1-.35*lid_u)
     p[:, 2] += .0018*upper
-    p[:, 1] -= .0013*upper
-    crease = np.exp(-((z-eye_z-.0070)/.0025)**2)*lid
+    p[:, 1] -= .0018*upper
+    crease = np.exp(-((z-upper_z-.0048)/.0025)**2)*lid
     p[:, 1] += .0010*crease
     lower = np.exp(-((z-eye_z+.0055)/.0032)**2)*lid
     p[:, 2] -= .0004*lower
+
+
+def _rebalance_orbital_height(p, data):
+    """Shorten the visible forehead without changing crown or body height.
+
+    The full eye shells and surrounding orbital band translate together by
+    8.5 mm. Smooth, disjoint ramps reconnect that band to the unmoved nasal tip
+    and crown. The side/rear skull and ears stay in their original positions.
+    """
+    y, z = p[:, 1].copy(), p[:, 2].copy()
+    lower = np.clip((z-1.653)/.014, 0, 1)
+    upper = np.clip((1.8-z)/.083, 0, 1)
+    front = np.clip((-y-.075)/.030, 0, 1)
+    lower = lower*lower*(3-2*lower)
+    upper = upper*upper*(3-2*upper)
+    front = front*front*(3-2*front)
+    displacement = .0085*lower*upper*front
+    # Support is fixed to the source head, so grown shoulders cannot enter this
+    # identity adjustment merely by expanding into the same height interval.
+    displacement *= np.asarray(data['coords'])[:, 2] > 1.55
+    displacement[data['group:ears']] = 0
+    for name in ('helper-l-eye', 'helper-r-eye'):
+        displacement[data['group:'+name]] = .0085
+    p[:, 2] += displacement
 
 
 def refine(coords, data):
@@ -85,6 +121,7 @@ def refine(coords, data):
     x,y,z = p.copy().T
     front = np.clip((-y-.04)/.07,0,1)
     _sculpt_face(p, data)
+    _rebalance_orbital_height(p, data)
     # Bring the whole arm inward around the shoulder; do not shorten the arm.
     if 'skin_weights' in data:
         bones = list(data['bone_names'])

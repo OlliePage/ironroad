@@ -1,0 +1,25 @@
+{
+  "editable_blend": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-growth-v2.blend",
+  "sha256": "354522aedb87f8522c40eaf5795c2e8919c1827920f8162dbecb9789272da3b0",
+  "bytes": 19584212,
+  "saved_with": "Blender 5.2.0 LTS",
+  "source_base": "reference-base.npz",
+  "source_base_sha256": "390ef016a11d563efd49ef269c3e366f208d914aa56c4ee234200df550aec1e0",
+  "references": "design-contract.json",
+  "packed_reference_images": [
+    "R01.png",
+    "R02.png",
+    "R03.png",
+    "R04.png"
+  ],
+  "controller": "TRAVELLER | muscle levels",
+  "growth_controls": 10,
+  "stages_per_skill": 20,
+  "body_shape_keys": 191,
+  "standing_arm_clearance_rig": true,
+  "full_animation_rig": false,
+  "runtime_export": false,
+  "production_ready": false,
+  "previous_static_source": "source-location-v1.json",
+  "preservation": "Byte-verified durable SSD copy. Earlier sources and run iterations retained; backup coverage not requalified."
+}

@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "actual_evaluated_geometry": {
+    "level1": {
+      "vertices": 219828,
+      "maximum_deformation_m": 0.0004644781048197346,
+      "maximum_expected_error_m": 6.536069997915579e-08,
+      "affected_vertices": 5017
+    },
+    "level99": {
+      "vertices": 219828,
+      "maximum_deformation_m": 0.0004644781048197346,
+      "maximum_expected_error_m": 6.536069997915579e-08,
+      "affected_vertices": 5017
+    }
+  },
+  "head_surface_invariant_during_balanced_growth": true,
+  "not_a_production_displacement_bake": true
+}

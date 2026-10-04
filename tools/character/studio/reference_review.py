@@ -31,6 +31,7 @@ def main():
     parser.add_argument('--renders', type=Path, required=True)
     parser.add_argument('--references', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--previous-renders', type=Path)
     args = parser.parse_args(); args.out.mkdir(parents=True, exist_ok=True)
     load = lambda name: Image.open(args.renders/name).convert('RGBA')
     before = Image.open(ROOT/'design/reviews/2026-10-04-traveller-studio/renders/level-01-standing-front.png').convert('RGBA')
@@ -58,11 +59,21 @@ def main():
           [current,Image.open(pixel_dir/'level01-190px.png').convert('RGBA')], args.out/'paired-study.png',
           subtitle='The pixel view is reduced from the Blender render into the existing sixteen-colour palette.', nearest=[False,True])
     files=[('comparison.png','Before, target and current'),('face.png','Face and clay'),('turnaround.png','Turnaround'),('clay.png','Geometry'),('paired-study.png','Both finishes')]
+    if args.previous_renders:
+        sheet('Facial refinement on the same growing body',
+              ['PREVIOUS CHECKPOINT', 'CURRENT BLENDER MODEL', 'CURRENT SCULPT / CLAY'],
+              [Image.open(args.previous_renders/'level01-face-front.png').convert('RGBA'),load('level01-face-front.png'),load('clay-face-front.png')],
+              args.out/'face-progress.png',subtitle='Raised orbital structure, refined lids and jaw, curved beard fibres and live corneal reflections.')
+        files.insert(1,('face-progress.png','This refinement'))
+    sheet('The face must also work in profile', ['R04 / PROFILE REFERENCE','BLENDER / PROFILE','CLAY / PROFILE'],
+          [Image.open(args.references/'R04.png').convert('RGBA').crop((590,0,1180,887)),load('level01-face-side.png'),load('clay-face-side.png')],
+          args.out/'face-profile.png',subtitle='Actual side camera. Reference colour remains a temporary look-development projection.')
+    files.insert(3,('face-profile.png','Face profile'))
     if (args.renders/'level99-front.png').exists():
         sheet('The improved body retains its muscle growth',
               ['ALL SKILLS  /  LEVEL 1', 'ALL SKILLS  /  LEVEL 50', 'ALL SKILLS  /  LEVEL 99'],
               [load(n+'-front-cutout.png') for n in ('level01','level50','level99')], args.out/'growth.png',
-              subtitle='Ten independent skills, twenty stages each. Fixed face, hands and height; late-stage anatomy is still being refined.')
+              subtitle='Ten skills with twenty stages each. Fixed face, hand size and height; late-stage anatomy remains in refinement.')
         sheet('Separate training produces separate builds',
               ['UPPER BODY 70  /  LEGS 1', 'LEGS 70  /  UPPER BODY 1', 'MIXED SKILL LEVELS'],
               [load(n+'-front-cutout.png') for n in ('upper','legs','mixed')], args.out/'mixed-growth.png',

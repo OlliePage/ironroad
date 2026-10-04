@@ -52,9 +52,9 @@ Files: create `reference_geometry.py`, `reference_growth.py`, and `tests/test_re
 
 ## Task 4 Verify and preserve the real result
 
-- [ ] Run unittest, fresh-process Blender growth checks, art validator and whitespace checks. Visual review must include clay, colour, profile, rear and growth extremes.
-- [ ] Store the working Blender source and hashes on the SSD, update comparison images and the remaining-gap record. The active goal stays active unless visual proximity and growth are both proven.
-- [ ] Commit and push the existing draft PR, with roadmap evidence updated through repository tools. Report actual achieved behaviour and outstanding work without redefining the goal.
+- [x] Run unittest, fresh-process Blender growth checks, art validator and whitespace checks. Visual review must include clay, colour, profile, rear and growth extremes.
+- [x] Store the working Blender source and hashes on the SSD, update comparison images and the remaining-gap record. The active goal stays active unless visual proximity and growth are both proven.
+- [x] Commit and push the existing draft PR, with roadmap evidence updated through repository tools. Report actual achieved behaviour and outstanding work without redefining the goal.
 
 ## Iteration decisions and evidence
 
@@ -66,3 +66,18 @@ Files: create `reference_geometry.py`, `reference_growth.py`, and `tests/test_re
 - Six NumPy tests pass. Full rebuilt-source verification and final visual review are recorded in the review receipts; do not infer overall visual completion from tests.
 
 - Ruling: keep hand size fixed while allowing rigid arm/hand repositioning. Actual Blender probes showed all remaining skirt contacts were finger/metacarpal faces, not the thigh. A two-bone standing-clearance rig replaces the overly strict fixed-hand-position assumption; 202 posed-coordinate checks and sampled full-body clearance pass on growth10. This is not a full animation rig.
+
+## Continuing face and surface refinement
+
+The preceding goal turn made progress: v2 was rebuilt, reopened, verified and preserved in commit a131955f and draft PR303. Visual proximity remains incomplete, so the same goal continues.
+
+- [x] Inspect current colour, clay and turnaround against R04. Identify tall forehead, soft orbital forms, flat beard and absent cornea as specific gaps.
+- [x] Preserve topology and growth; raise orbital band and helper eyes together 8.5 mm, refine lid arcs, nasal wedge and jaw planes.
+- [x] Add head-limited submillimetre crease geometry after subdivision, with a fresh-process check of actual displacement and growth invariance.
+- [x] Root curved beard ribbons on the evaluated face and add radial iris materials and convex corneal interfaces. Keep supplied references unchanged.
+- [x] Inspect front, profile and three-quarter colour/clay renders; revise visible regressions before accepting the candidate.
+- [x] Rebuild both finishes and growth samples; rerun affected source, growth, surface and art gates. Preserve v3 with byte verification and update the draft PR.
+
+Storage preflight: approved SSD UUID verified writable, external free approximately 504 GiB, internal approximately35 GiB. This iteration estimates less than1 GiB external peak growth; profile and temporary paths remain explicit and external. No install. The existing shared Git store is retained under the previously recorded migration hold.
+
+V3 evidence: fresh source, 202 growth states, 202 standing-pose states, six garment clearance samples and actual facial displacement passed. Independent review confirms forward visual progress but leaves reference proximity open. The ear projection, rear scalp stretching and hair roots on ears found during review were corrected before preserving this source. Final source and checks are pinned in the authoring/review receipts.

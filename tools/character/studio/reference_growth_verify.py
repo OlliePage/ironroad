@@ -44,6 +44,9 @@ def main():
             assert np.max(abs(z-basis[:,2]))<2e-7,('Garment hem moved vertically',garment.name,key.name)
     modifier=body.modifiers['Anatomical surface | subdivision']
     arm_modifier=body.modifiers['Standing arm clearance']
+    surface_modifier=body.modifiers.get('Facial creases | sculpted surface')
+    previous_surface=surface_modifier.show_viewport if surface_modifier else None
+    if surface_modifier:surface_modifier.show_viewport=False
     previous_arm=arm_modifier.show_viewport;arm_modifier.show_viewport=False
     previous=modifier.show_viewport;modifier.show_viewport=False
     cases=[(f'{s}-{n:02}',{s:n}) for s in model.skills for n in model.stage_levels]
@@ -84,6 +87,7 @@ def main():
         # the actual subdivided surface rendered by Blender.
         modifier.show_viewport=True
         arm_modifier.show_viewport=True
+        if surface_modifier:surface_modifier.show_viewport=True
         set_levels(controller,{})
         cloth_baseline={o.name:evaluated(o)[0] for o in cloth}
         cloth_results={}
@@ -116,6 +120,7 @@ def main():
         set_levels(controller,{})
         modifier.show_viewport=previous
         arm_modifier.show_viewport=previous_arm
+        if surface_modifier:surface_modifier.show_viewport=previous_surface
     result={'growth_controls_passed':True,'evaluated_states':len(cases),'worst_coordinate_error_m':maximum,
             'shape_keys':191,'drivers':190,'identity_and_stature_preserved':True,
             'standing_pose_states_verified':len(cases),'worst_pose_coordinate_error_m':maximum_pose,

@@ -20,20 +20,30 @@ R01 defines the healthy, slender starting body, R02 its profile, R04 face identi
 
 This checkpoint is unarmed so the body can be judged. Future weapon work follows the user's plain-steel and believable-weight correction. The earlier blue weapon is not the target. The reference pack is pinned by hash; supplying it and requesting modelling does not mean the resulting model has been visually approved.
 
+## Face and surface refinement (v3)
+
+The orbital band and both complete eye helpers now sit 8.5 mm higher, reducing the oversized forehead without moving the crown or body. Lid arcs, the nasal wedge and posterior jaw planes have been refined. Submillimetre forehead, frown and nasolabial crease geometry is evaluated after subdivision and remains unchanged at balanced level99. These are subtle shape changes; the reference projection still supplies much of the apparent fine facial detail.
+
+The beard now uses 28,000 curved ribbons rooted on the evaluated face, with density and colour tapering at the cheek and jaw. Source ear vertices are excluded from the beard mask, and broad fibre sheen is reduced. Both eyes have radial iris detail and separate convex corneal interfaces. Rear scalp colour uses a clean swatch with object-space variation to remove the stretched ear/silhouette projection; its detail is still smoother than the front of the head.
+
+`face-progress.png` compares v2 and v3 through the same front camera. `face-profile.png` compares R04 and actual colour/clay side views. The profile camera now frames the entire nose. Independent visual review found v3 an improvement in orbital proportions, eye depth, beard coverage and the rear-ear projection. It did not find the head reference-equivalent: the clay cheek/brow/lid planes remain soft, and beard colour/detail and scalp continuity need more work.
+
+`surface-verification.json` checks actual evaluated displacement against the authoring field, verifies that non-head surfaces are untouched, and compares the same head at balanced levels1 and99. It also checks render/viewport subdivision agreement and modifier order. `source-verification.json` checks the saved beard mask excludes source ear vertices and that both corneal meshes exist. The 202 growth and 202 standing-pose checks still run independently of this surface detail.
+
 ## Remaining gap
 
 | Area | Required next work |
 |---|---|
-| Head | Closer eyelid, nose, cheek, ear and jaw structure in clay; actual facial creases and better beard volume. |
+| Head | Stronger eyelid, brow and cheek structure in clay; more coherent moustache/beard appearance and refinement of ear/nose transitions. |
 | Body | More anatomical shoulder, rib, elbow and knee transitions; hand and foot refinement; calibrated mid/late growth silhouettes. |
-| Skin | Consistent UV textures without photographed lighting, stretched thigh/waist detail, scalp/side seams or mismatched feet. |
+| Skin | Consistent UV textures without photographed lighting, stretched thigh/waist detail or mismatched feet; match rear-scalp detail to the face. |
 | Linen | Better worn fibres and edge breakup; full combined-build clearance and pose tests. Fixed hems and finite meshes alone do not prove collision freedom. |
 | Movement | Fit and test an animation rig, face/eye attachments and moving cloth across extreme poses and growth stages. |
 | Runtime | Game export, texture and mesh budgets, LODs and measured device performance. |
 
 ## Verification boundary
 
-`source-verification.json` records a fresh Blender process reopening the delivered file, checking valid finite meshes, approximately 1.8 m stature, seven cameras, five skin UV projections, six linen meshes and four packed images, then rendering the saved camera.
+`source-verification.json` records a fresh Blender process reopening the delivered file, checking valid finite meshes, approximately 1.8 m stature, seven cameras, six skin UV layers, six linen meshes and four packed images, then rendering the saved camera.
 
 `growth-verification.json` checks the actual saved body across 200 individual skill/stage states plus balanced99 and mixed training. It compares evaluated Blender coordinates to expected arrays, checks identity and stature, checks one active stage per trained skill, and verifies matching active garment drivers and fixed authored hem heights. Another 202 checks compare the actual standing armature against its expected transformation and check rigid hand shape. Six balanced, mixed and individual lower-body builds measure actual garment movement and reject sampled penetration deeper than 1 mm against the full subdivided body. Passing these samples is not complete collision certification across all poses and combinations.
 

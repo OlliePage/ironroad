@@ -1,14 +1,22 @@
 {
   "passed": true,
-  "blend": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v2/growth11/traveller-reference-level01.blend",
+  "blend": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v3/final02/traveller-reference-level01.blend",
   "used_body_vertices": 13380,
   "stature_m": 1.7999999523162842,
   "packed_references": 4,
   "cameras": 7,
   "meshes": {
-    "Beard | 24000 short fibres": {
-      "vertices": 72000,
-      "polygons": 24000
+    "Beard | 28000 curved fibres": {
+      "vertices": 224000,
+      "polygons": 84000
+    },
+    "Cornea | l": {
+      "vertices": 1537,
+      "polygons": 1536
+    },
+    "Cornea | r": {
+      "vertices": 1537,
+      "polygons": 1536
     },
     "Eyeball | l": {
       "vertices": 1106,
@@ -68,6 +76,9 @@
     }
   },
   "fresh_process_render": "reopened-source.png",
+  "beard_foundation_excludes_ears": true,
+  "curved_beard_strands": 28000,
+  "corneal_interfaces": 2,
   "standing_arm_clearance_rig": true,
   "full_animation_rig": false,
   "production_ready": false

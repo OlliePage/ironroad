@@ -1,11 +1,5 @@
-test_all_twenty_stages_are_finite_distinct_and_keep_stature (test_reference_growth.ReferenceGrowthContract.test_all_twenty_stages_are_finite_distinct_and_keep_stature) ... ok
-test_hand_shape_does_not_inflate_with_forearms (test_reference_growth.ReferenceGrowthContract.test_hand_shape_does_not_inflate_with_forearms) ... ok
-test_level_one_is_the_refined_reference_and_invalid_skill_is_rejected (test_reference_growth.ReferenceGrowthContract.test_level_one_is_the_refined_reference_and_invalid_skill_is_rejected) ... ok
-test_mixed_training_adds_without_resetting_other_muscles (test_reference_growth.ReferenceGrowthContract.test_mixed_training_adds_without_resetting_other_muscles) ... ok
-test_new_base_contains_the_actual_pose_mapping (test_reference_growth.ReferenceGrowthContract.test_new_base_contains_the_actual_pose_mapping) ... ok
-test_regions_grow_independently_and_identity_does_not (test_reference_growth.ReferenceGrowthContract.test_regions_grow_independently_and_identity_does_not) ... ok
-
+......
 ----------------------------------------------------------------------
-Ran 6 tests in 4.142s
+Ran 6 tests in 6.624s
 
 OK
