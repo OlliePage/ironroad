@@ -3792,7 +3792,8 @@
         "sh-cardio-workout-details",
         "sh-health-award-history",
         "sh-widget-identity-guard",
-        "sh-first-run-truth"
+        "sh-first-run-truth",
+        "sh-headline-everywhere"
       ],
       "evidence": [],
       "updated": "2026-10-03"
@@ -8927,6 +8928,20 @@
       "depends": [
         "pr-strength-standards",
         "it-collection-log"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-headline-everywhere",
+      "area": "shell",
+      "title": "One headline everywhere, every stat a complication",
+      "status": "active",
+      "size": "S",
+      "summary": "Power level leads every headline surface (phone and Watch Home, the iPhone Skills widget, the Watch complication) with Total level beneath, read from one shared model; every stat can be chosen as its own Watch complication, Total level included. Ollie, 4 Oct 2026.",
+      "session": "claude/sh-headline-everywhere — Power level leads the iPhone Skills widget; Total level becomes its own Watch complication",
+      "depends": [
+        "sh-audit-punchcards"
       ],
       "evidence": [],
       "updated": "2026-10-04"
