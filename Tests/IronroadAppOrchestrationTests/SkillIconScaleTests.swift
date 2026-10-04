@@ -1,3 +1,6 @@
+// CoreGraphics and ImageIO exist only on Apple platforms; the Linux
+// toolchain that builds the server tests has neither.
+#if canImport(CoreGraphics) && canImport(ImageIO)
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -87,3 +90,5 @@ struct SkillIconScaleTests {
         }
     }
 }
+
+#endif
