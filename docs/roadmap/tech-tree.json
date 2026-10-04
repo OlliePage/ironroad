@@ -3909,10 +3909,11 @@
         "qa-watch-scheme-generated",
         "pl-testflight-ready-notice",
         "pl-apns-environment-key-reason",
-        "it-slot-art-proportions"
+        "it-slot-art-proportions",
+        "sh-settled-xp-card"
       ],
       "evidence": [],
-      "updated": "2026-10-03"
+      "updated": "2026-10-04"
     },
     {
       "id": "qa-roadmap-pages",
@@ -9071,6 +9072,22 @@
       "depends": [],
       "evidence": [],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-settled-xp-card",
+      "area": "shell",
+      "title": "Workout detail drops the settled XP notice",
+      "status": "branch",
+      "size": "S",
+      "summary": "A workout whose XP is already recorded no longer shows a notice that restates it.",
+      "depends": [
+        "sh-workout-log"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-10-04-settled-xp-notice.md"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/tf-settled-xp-card"
     },
     {
       "id": "nt-celebrations",
