@@ -9019,7 +9019,7 @@
       "id": "pr-xp-forecast",
       "area": "progression",
       "title": "XP forecast and Hevy routine planner",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Players pick saved Hevy routines for the days ahead and see the skill levels and Power those sessions would earn, against doing nothing over the same period. Planning never awards XP, spends Energy or resets Atrophy.",
       "depends": [
@@ -9028,13 +9028,14 @@
       "evidence": [
         "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-04",
+      "session": "claude/xp-forecast-engine — forecast engine in IronroadCore and Hevy routine reads in HevyKit; screens split to a child node"
     },
     {
       "id": "pr-presession-best",
       "area": "progression",
       "title": "Score sets against the pre-session best",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Each working set is scored against the best estimated one-rep max from before the session, so more reps or weight never lowers XP; a new best becomes the yardstick from the next session. Exercises with no history keep using the session best. Decide whether stored sessions are re-scored on replay.",
       "depends": [
@@ -9043,7 +9044,8 @@
       "evidence": [
         "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-04",
+      "session": "claude/pr-presession-best — Score working sets against the pre-session best under a new scoring version; measure replay options"
     }
   ],
   "branches": [
