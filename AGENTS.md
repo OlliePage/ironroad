@@ -11,6 +11,17 @@
 > towards the upper-right. Superseded and rejected scenes are retired; do not
 > restore them from old branches or use runtime proof captures as design targets.
 
+> **No accessibility work in Ironroad (Ollie, 4 Oct 2026).** Players who need
+> accessibility get a separate app built natively around VoiceOver, so Ironroad
+> carries none. That means no VoiceOver labels, values, hints, grouping,
+> actions, traits or focus; no layouts that change with larger text (Dynamic
+> Type); and no Reduce Motion or Reduce Transparency variants. Keep
+> `.accessibilityIdentifier`: UI tests use it and VoiceOver never reads it.
+> Existing accessibility code is being moved into `migrate_accessibility/` for
+> the other app. Never add new accessibility work, never restore what was
+> removed, and remove any you find on a branch you own. A scan test enforces
+> this once the removal lands.
+
 Read `HANDOVER.md` first: how to work, what is settled, what is open. This file adds
 the one rule that binds all of it together.
 
