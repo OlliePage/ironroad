@@ -488,6 +488,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
                 persistence: RecoveryEnergyPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("energy")),
                 permitsRefresh: { false }),
             notifications: notifications ?? self.notifications(fixture.inbox),
+            lampSpends: PhoneLampSpendBook(settings: fixture.reads.settings),
             runsLiveRefreshes: runsLiveRefreshes,
             workoutCoordinator: fixture.coordinator,
             initialDestination: initialDestination
@@ -558,7 +559,7 @@ private struct ReconstructingPhoneRoot: View {
     private func root(for generation: Int) -> PhoneRootScreen {
         reconstruction.evaluatedGenerations.insert(generation)
         return PhoneRootScreen(viewModel: viewModel, settings: settings,
-            energyStore: energyStore, notifications: notifications,
+            energyStore: energyStore, notifications: notifications, lampSpends: PhoneLampSpendBook(settings: settings),
             runsLiveRefreshes: false, initialDestination: .home)
     }
 }

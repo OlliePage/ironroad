@@ -3542,10 +3542,11 @@
         "sh-watch-clue-scroll-art",
         "sh-watch-bag-stack-art",
         "sh-skill-history-refresh",
-        "sh-release-log"
+        "sh-release-log",
+        "nt-push-registration-recovery"
       ],
       "evidence": [],
-      "updated": "2026-09-27"
+      "updated": "2026-10-04"
     },
     {
       "id": "go-master-truth",
@@ -3910,6 +3911,9 @@
         "pl-testflight-ready-notice",
         "pl-apns-environment-key-reason",
         "it-slot-art-proportions",
+        "it-lamp-ritual",
+        "it-lamp-ritual-watch",
+        "sh-settled-xp-card",
         "nt-reward-own-screen"
       ],
       "evidence": [],
@@ -8514,15 +8518,41 @@
       "id": "it-slot-art-proportions",
       "area": "items",
       "title": "Items fill their inventory slots evenly",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Trim each item picture to its visible edges before drawing it in an inventory slot, so every item fills its slot by the same amount whatever empty space its source picture carries.",
       "depends": [],
       "evidence": [
-        "docs/superpowers/plans/2026-10-03-inventory-slot-proportions.md"
+        "docs/superpowers/plans/2026-10-03-inventory-slot-proportions.md",
+        "teardown 2026-10-03: freed 1.8 GB; worktree removed"
       ],
-      "updated": "2026-10-03",
-      "branch": "claude/inventory-item-proportions"
+      "updated": "2026-10-03"
+    },
+    {
+      "id": "it-lamp-ritual",
+      "area": "items",
+      "title": "Lamp ritual on iPhone and Watch",
+      "status": "active",
+      "size": "L",
+      "summary": "Replace the form-like lamp sheet with a skill-first ritual: lamp scene over the skill grid with level-up hints, hold to rub, confirmed light reveal and result card; the Watch rubs lamps by relaying to the iPhone, which keeps the write key.",
+      "session": "claude/lamp-ritual-design — merged with master; all gates green; shipping to TestFlight",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "it-lamp-ritual-watch",
+      "area": "items",
+      "title": "Lamp ritual on the Watch",
+      "status": "active",
+      "size": "M",
+      "summary": "The Watch rubs lamps by asking the iPhone, which spends through the same spend book; stable operation IDs make lost replies and duplicates safe; crown chooser, hold, ring reward and phone-away screens.",
+      "session": "claude/lamp-ritual-design — Final review fixes in; ready for device testing",
+      "depends": [
+        "it-lamp-ritual"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
     },
     {
       "id": "sh-lift-badges-removed",
@@ -9108,21 +9138,19 @@
       "updated": "2026-10-04"
     },
     {
-      "id": "nt-reward-own-screen",
+      "id": "nt-push-registration-recovery",
       "area": "outcomes",
-      "title": "The loot box is its own screen at the end of a workout result",
-      "status": "branch",
-      "size": "S",
-      "summary": "A workout's sealed loot box opens on its own final screen after the result, instead of a row beneath the skill list. TestFlight report 4 Oct 2026.",
+      "title": "iPhone re-registers for notifications the server dropped",
+      "status": "active",
+      "size": "M",
+      "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
+      "session": "claude/push-registration-recovery — Draft fix plan from TestFlight feedback: iPhone stops getting workout notifications",
       "depends": [
-        "nt-reward-reveal"
+        "nt-apns",
+        "nt-outbox"
       ],
-      "evidence": [
-        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift",
-        "docs/superpowers/plans/2026-10-04-testflight-loot-box-own-screen.md"
-      ],
-      "updated": "2026-10-04",
-      "branch": "claude/tf-loot-screen"
+      "evidence": [],
+      "updated": "2026-10-04"
     },
     {
       "id": "pr-xp-forecast",
@@ -9219,34 +9247,69 @@
       "id": "ch-traveller-model-polish",
       "area": "character",
       "title": "Traveller: editable Blender model and paired 3D/pixel polish",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
       "depends": [
         "ch-pixel-traveller-proof"
       ],
       "evidence": [
+        "design/reviews/2026-10-04-traveller-reference-study/README.md",
+        "design/reviews/2026-10-04-traveller-reference-study/artifact-receipt.json",
         "design/reviews/2026-10-04-traveller-studio/README.md"
       ],
       "updated": "2026-10-04",
-      "branch": "codex/ch-traveller-model-polish",
-      "session": "codex/ch-traveller-model-polish — Rebuild level-1 body, face and linen against R01/R02/R04; render actual Blender comparisons"
+      "branch": "codex/ch-traveller-model-polish"
     },
     {
       "id": "ch-traveller-reference-pack",
       "area": "character",
       "title": "Store traveller design reference pack",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Preserve R01-R09, original identity/equipment inputs, rejected variants, exact prompts and review provenance as a portable repository design artefact. Record plain-steel and believable-weight correction; growth selections and model acceptance remain pending.",
       "depends": [],
       "evidence": [
         "design/character/reference-pack/2026-10-04/README.md",
-        "design/character/reference-pack/2026-10-04/VERIFICATION.md"
+        "design/character/reference-pack/2026-10-04/VERIFICATION.md",
+        "https://github.com/OlliePage/ironroad/pull/304",
+        "teardown 2026-10-04: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-10-04",
-      "releaseExemption": "Design-reference preservation only; no runtime asset, model acceptance or production release gate is changed.",
-      "branch": "Codex/ch-traveller-reference-pack"
+      "releaseExemption": "Design-reference preservation only; no runtime asset, model acceptance or production release gate is changed."
+    },
+    {
+      "id": "sh-settled-xp-card",
+      "area": "shell",
+      "title": "Workout detail drops the settled XP notice",
+      "status": "branch",
+      "size": "S",
+      "summary": "A workout whose XP is already recorded no longer shows a notice that restates it.",
+      "depends": [
+        "sh-workout-log"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-10-04-settled-xp-notice.md"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/tf-settled-xp-card"
+    },
+    {
+      "id": "nt-reward-own-screen",
+      "area": "outcomes",
+      "title": "The loot box is its own screen at the end of a workout result",
+      "status": "branch",
+      "size": "S",
+      "summary": "A workout's sealed loot box opens on its own final screen after the result, instead of a row beneath the skill list. TestFlight report 4 Oct 2026.",
+      "depends": [
+        "nt-reward-reveal"
+      ],
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift",
+        "docs/superpowers/plans/2026-10-04-testflight-loot-box-own-screen.md"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/tf-loot-screen"
     }
   ],
   "branches": [
