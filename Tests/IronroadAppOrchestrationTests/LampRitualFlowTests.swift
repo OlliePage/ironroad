@@ -5,32 +5,47 @@ import Testing
 private let outcome = LampRitualOutcome(response: LampSpendResponse(
     requestID: "lamp-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", itemID: "lamp_lesser", skill: .quads, quantity: 1,
     xpByLamp: [412], levelBefore: 27, levelAfter: 28, bag: .empty, duplicate: false))
+private let predicted = LampRitualOutcome(
+    predicted: try! LampSpend.spend(grade: .lesser, quantity: 1, atTotalXP: 0, rules: .default).get(),
+                                          skill: .quads, grade: .lesser, quantity: 1)
+private let applying = LampRitualPhase.applying(predicted, revealDone: false)
 
 @Suite("Lamp ritual flow")
 struct LampRitualFlowTests {
-    @Test("Choose, hold, confirm, reveal, result")
+    @Test("The hold plays the light at once; the server's answer takes over the same reveal")
     func happyPath() {
         var phase = LampRitualPhase.choosing
         phase = LampRitualFlow.reduce(phase, .select(.quads))
         #expect(phase == .selected(.quads))
-        phase = LampRitualFlow.reduce(phase, .holdCompleted)
-        #expect(phase == .submitting(.quads))
+        phase = LampRitualFlow.reduce(phase, .holdCompleted(predicted))
+        #expect(phase == applying)
         phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
         #expect(phase == .revealing(outcome))
         phase = LampRitualFlow.reduce(phase, .revealFinished)
         #expect(phase == .result(outcome))
     }
 
-    @Test("A second hold completion while submitting changes nothing")
+    @Test("A slow answer holds the finished light, then goes straight to the server's result")
+    func slowAnswer() {
+        let done = LampRitualFlow.reduce(applying, .revealFinished)
+        #expect(done == .applying(predicted, revealDone: true))
+        #expect(LampRitualFlow.reduce(done, .revealFinished) == done)
+        #expect(LampRitualFlow.reduce(done, .confirmed(outcome)) == .result(outcome))
+        #expect(LampRitualFlow.reduce(done, .failed(.notSent)) == .failed(.notSent))
+    }
+
+    @Test("A second hold completion while applying changes nothing")
     func doubleHold() {
-        #expect(LampRitualFlow.reduce(.submitting(.quads), .holdCompleted) == .submitting(.quads))
-        #expect(LampRitualFlow.reduce(.choosing, .holdCompleted) == .choosing)
-        #expect(LampRitualFlow.reduce(.submitting(.quads), .select(.chest)) == .submitting(.quads))
+        #expect(LampRitualFlow.reduce(applying, .holdCompleted(predicted)) == applying)
+        #expect(LampRitualFlow.reduce(.choosing, .holdCompleted(predicted)) == .choosing)
+        #expect(LampRitualFlow.reduce(.selected(.chest), .holdCompleted(predicted)) == .selected(.chest))
+        #expect(LampRitualFlow.reduce(applying, .select(.chest)) == applying)
     }
 
     @Test("Known failures return to choosing; unknown ones stay until checked")
     func failures() {
-        #expect(LampRitualFlow.reduce(.submitting(.quads), .failed(.refused)) == .failed(.refused))
+        #expect(LampRitualFlow.reduce(applying, .failed(.refused)) == .failed(.refused))
+        #expect(LampRitualFlow.reduce(.applying(predicted, revealDone: true), .failed(.unconfirmed)) == .failed(.unconfirmed))
         #expect(LampRitualFlow.reduce(.failed(.refused), .dismissFailure) == .choosing)
         #expect(LampRitualFlow.reduce(.failed(.notSent), .dismissFailure) == .choosing)
         #expect(LampRitualFlow.reduce(.failed(.unconfirmed), .dismissFailure) == .failed(.unconfirmed))
@@ -70,9 +85,9 @@ struct LampRitualFlowTests {
 
     @Test("No stray event from an in-flight or unresolved phase invites a fresh spend")
     func neverBackToChoosing() {
-        let phases: [LampRitualPhase] = [.submitting(.quads), .revealing(outcome), .failed(.unconfirmed), .failed(.recoveryBlocked)]
+        let phases: [LampRitualPhase] = [applying, .applying(predicted, revealDone: true), .revealing(outcome), .failed(.unconfirmed), .failed(.recoveryBlocked)]
         let events: [LampRitualEvent] = [
-            .select(.chest), .deselect, .holdCompleted, .failed(.notSent), .failed(.writeKeyMissing),
+            .select(.chest), .deselect, .holdCompleted(predicted), .failed(.notSent), .failed(.writeKeyMissing),
             .revealFinished, .rubAnother, .dismissFailure,
         ]
         for phase in phases {
@@ -89,8 +104,8 @@ struct LampRitualFlowTests {
         let replay = LampRitualOutcome(response: LampSpendResponse(
             requestID: "lamp-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", itemID: "lamp_lesser", skill: .quads, quantity: 1,
             xpByLamp: [412], levelBefore: 27, levelAfter: 28, bag: .empty, duplicate: true))
-        #expect(LampRitualFlow.reduce(.submitting(.quads), .confirmed(replay)) == .result(replay))
+        #expect(LampRitualFlow.reduce(applying, .confirmed(replay)) == .result(replay))
         #expect(LampRitualFlow.reduce(.failed(.unconfirmed), .confirmed(replay)) == .result(replay))
-        #expect(LampRitualFlow.reduce(.submitting(.quads), .confirmed(outcome)) == .revealing(outcome))
+        #expect(LampRitualFlow.reduce(applying, .confirmed(outcome)) == .revealing(outcome))
     }
 }

@@ -8,6 +8,7 @@ struct PhoneLampRitualFailureView: View {
     let failure: LampRitualFailure
     let grade: LampGrade
     let isWorking: Bool
+    let railClearance: CGFloat
     let checkResult: () -> Void
     let reloadRecovery: () -> Void
     let tryAgain: () -> Void
@@ -17,7 +18,7 @@ struct PhoneLampRitualFailureView: View {
             PhoneLampRitualHero(grade: grade).padding(.top, 91)
             Spacer(minLength: 24)
             messageBox
-            action.frame(width: 342, height: 53).padding(.top, 51).padding(.bottom, 4)
+            action.frame(width: 342, height: 53).padding(.top, 32).padding(.bottom, railClearance)
         }
         .frame(maxWidth: .infinity)
         .identifiedBackdrop("phone.lamp.ritual.failure")
@@ -37,7 +38,6 @@ struct PhoneLampRitualFailureView: View {
         }
         .padding(.horizontal, 19).padding(.top, 15).padding(.bottom, 15)
         .frame(width: 334, alignment: .leading)
-        .frame(minHeight: 106, alignment: .top)
         .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(PhoneLampRitualPalette.messageFill))
         .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(PhoneLampRitualPalette.secondaryBorder, lineWidth: 1))
     }

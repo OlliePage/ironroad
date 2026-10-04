@@ -37,8 +37,11 @@ struct PhoneLampRitualReveal: View {
     let grade: LampGrade
     let bar: LampRitualBar?
     let safeTop: CGFloat
+    /// The light has finished but the server has not answered yet.
+    let isAwaitingServer: Bool
     let finish: () -> Void
     @State private var shownXP = 0
+    @State private var showsWaiting = false
     @State private var finished = false
     @State private var player = DiaryCelebrationHapticPlayer()
 
@@ -82,6 +85,13 @@ struct PhoneLampRitualReveal: View {
                     .contentTransition(.numericText(value: Double(shownXP)))
                     .position(at(201, 451))
                 card.position(at(201, 698.5))
+                if showsWaiting {
+                    Text(LampRitualCopy.pending).font(.system(size: 14)).foregroundStyle(IronroadStyle.cream)
+                        .shadow(color: .black.opacity(0.6), radius: 3)
+                        .position(at(201, 796))
+                        .transition(.opacity)
+                        .accessibilityIdentifier("phone.lamp.ritual.pending")
+                }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
@@ -96,6 +106,15 @@ struct PhoneLampRitualReveal: View {
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled else { return }
             complete()
+        }
+        // The server's figure replaces the app's own if they ever differ.
+        .onChange(of: outcome.xp) { _, xp in withAnimation(.easeOut(duration: 0.4)) { shownXP = xp } }
+        // Words appear only when the answer is slow, never on an ordinary rub.
+        .task(id: isAwaitingServer) {
+            guard isAwaitingServer else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.3)) { showsWaiting = true }
         }
         .onDisappear { player.shutdown() }
     }

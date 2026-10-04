@@ -92,7 +92,7 @@ final class IronroadLampRitualTests: XCTestCase {
         XCTAssertTrue(check.waitForExistence(timeout: 5))
         check.tap()
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Quads, now level 28"].exists)
+        XCTAssertTrue(app.staticTexts["Quads is now level 28"].exists)
         XCTAssertTrue(app.staticTexts["Your earlier rub had landed."].exists)
         XCTAssertFalse(app.staticTexts["Quads level 28!"].exists)
     }

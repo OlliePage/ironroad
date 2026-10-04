@@ -30,7 +30,7 @@ public enum LampRitualCopy {
     /// A Check result that could not reach the iPhone: the rub is still unknown, never "safe".
     public static let watchCheckNeedsPhone = "Bring your iPhone closer to check."
     /// The Watch's reward button: the count stays in the title, as the approved W3 frame draws it.
-    public static let watchRubAnother = "Rub another"
+    public static let watchRubAnother = "Use another lamp"
     public static let staticCopy = [prompt, holdToRub, rubbing, levelUpBadge, more, backToInventory, checkResult,
                                     tryAgain, reloadRecovery, pending, notSent, unconfirmed, recoveryBlocked, checkNeedsWriteKey, earlierRubConfirmed,
                                     watchPhoneAway, watchPhoneAwayDetail, watchPhoneBusy, watchPhoneRecoveryBlocked,
@@ -65,10 +65,10 @@ public enum LampRitualCopy {
 
     public static func resultHeadline(skill: Skill, levelBefore: Int, levelAfter: Int, duplicate: Bool) -> String {
         guard levelAfter > levelBefore else { return skill.displayName }
-        return duplicate ? "\(skill.displayName), now level \(levelAfter)" : "\(skill.displayName) level \(levelAfter)!"
+        return duplicate ? "\(skill.displayName) is now level \(levelAfter)" : "\(skill.displayName) level \(levelAfter)!"
     }
 
-    public static func rubAnother(left: Int) -> String { "Rub another (\(left) left)" }
+    public static func rubAnother(left: Int) -> String { "Use another lamp (\(left) left)" }
 
     public static func watchCardDetail(_ outcome: LampSpend.Outcome) -> String {
         outcome.levelAfter > outcome.levelBefore ? "\(gain(outcome.xp)) · level up!" : gain(outcome.xp)

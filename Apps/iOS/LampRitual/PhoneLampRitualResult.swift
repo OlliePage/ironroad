@@ -7,6 +7,7 @@ import SwiftUI
 /// level is in gold.
 struct PhoneLampRitualResult: View {
     let outcome: LampRitualOutcome
+    let railClearance: CGFloat
     let freshBar: LampRitualBar?
     let left: Int?
     let offersRubAnother: Bool
@@ -69,7 +70,8 @@ struct PhoneLampRitualResult: View {
                     .accessibilityIdentifier("phone.lamp.ritual.back")
             }
             .frame(width: 342)
-            .padding(.bottom, 4)
+            // Above the stone plate's painted bottom rail, not across it.
+            .padding(.bottom, railClearance)
         }
         .frame(maxWidth: .infinity)
         .background { PhoneLampRitualPalette.resultShade.ignoresSafeArea() }

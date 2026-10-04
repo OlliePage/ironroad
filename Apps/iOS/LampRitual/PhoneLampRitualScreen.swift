@@ -44,7 +44,7 @@ struct PhoneLampRitualScreen: View {
                 content(railClearance: railClearance(proxy), safeTop: proxy.safeAreaInsets.top)
             }
             .overlay(alignment: .top) {
-                if !phase.isRevealing { header }
+                if phase.revealOutcome == nil { header }
             }
         }
         .foregroundStyle(IronroadStyle.cream)
@@ -74,15 +74,21 @@ struct PhoneLampRitualScreen: View {
 
     @ViewBuilder private func content(railClearance: CGFloat, safeTop: CGFloat) -> some View {
         switch phase {
-        case .choosing, .selected, .submitting:
+        case .choosing, .selected:
             chooser(railClearance: railClearance)
-        case .revealing(let outcome):
-            PhoneLampRitualReveal(outcome: outcome, grade: grade, bar: revealBar, safeTop: safeTop) {
-                phase = LampRitualFlow.reduce(phase, .revealFinished)
+        // One reveal for both phases: it starts on the app's own payout the moment the hold
+        // completes and carries on with the server's figures when they arrive.
+        case .applying, .revealing:
+            if let outcome = phase.revealOutcome {
+                PhoneLampRitualReveal(outcome: outcome, grade: grade, bar: revealBar, safeTop: safeTop,
+                                      isAwaitingServer: phase.isAwaitingServer) {
+                    phase = LampRitualFlow.reduce(phase, .revealFinished)
+                }
             }
         case .result(let outcome):
             PhoneLampRitualResult(
                 outcome: outcome,
+                railClearance: railClearance,
                 freshBar: levelsAreLive ? totals[outcome.skill].map { LampRitualBar.preview(totalXP: $0, outcome: nil) } : nil,
                 left: held > 0 ? held : nil,
                 offersRubAnother: LampRitualFlow.offersRubAnother(left: held, stockFresh: stockFresh, levelsLive: levelsAreLive),
@@ -97,7 +103,7 @@ struct PhoneLampRitualScreen: View {
                 back: { dismiss() })
         case .failed(let failure):
             PhoneLampRitualFailureView(
-                failure: failure, grade: grade, isWorking: book.isSpending,
+                failure: failure, grade: grade, isWorking: book.isSpending, railClearance: railClearance,
                 checkResult: {
                     Task {
                         guard await book.retry() else {
@@ -139,11 +145,11 @@ struct PhoneLampRitualScreen: View {
             }
             .buttonStyle(.plain)
             // Leaving mid-rub would hide the answer; the button returns once it settles.
-            .opacity(phase.isSubmitting ? 0 : 1)
-            .disabled(phase.isSubmitting)
             .accessibilityIdentifier("phone.lamp.ritual.done")
         }
-        .padding(.leading, 25).padding(.trailing, 22).padding(.top, 1)
+        // The stone plate's painted top rail ends about 17 pt below the safe area, so the title
+        // and Done start clear of it rather than on it.
+        .padding(.leading, 25).padding(.trailing, 22).padding(.top, 24)
     }
 
     // Positions follow frames 2 and 3 of the render (402 x 874 pt, safe top 62): the lamp's
@@ -166,28 +172,14 @@ struct PhoneLampRitualScreen: View {
         .overlay(alignment: .bottom) {
             if let skill = selectedSkill, let option = options.first(where: { $0.skill == skill }) {
                 PhoneLampRitualDrawer(option: option, bar: bar(option), grade: grade, quantity: quantity, onSubmit: {
-                    submit(skill)
+                    submit(option)
                 }, onProgress: { holdProgress = $0 })
                 .padding(.horizontal, 19)
+                .padding(.bottom, railClearance)
                 .transition(.move(edge: .bottom))
             }
         }
         .animation(.easeOut(duration: 0.22), value: selectedSkill)
-        .overlay {
-            if phase.isSubmitting {
-                // A framed panel over the stone, the drawer's style, while the spend is in flight.
-                ZStack {
-                    PhoneLampRitualPalette.lowerShade.ignoresSafeArea()
-                    VStack(spacing: 14) {
-                        ProgressView().tint(IronroadStyle.figure).controlSize(.large)
-                        Text(LampRitualCopy.pending).font(.system(size: 16)).foregroundStyle(IronroadStyle.cream)
-                    }
-                    .padding(.horizontal, 28).padding(.vertical, 22)
-                    .lampRitualPanel(selected: true, cornerRadius: 10)
-                }
-                .accessibilityIdentifier("phone.lamp.ritual.pending")
-            }
-        }
     }
 
     private var hero: some View { PhoneLampRitualHero(grade: grade, holdProgress: holdProgress) }
@@ -211,7 +203,6 @@ struct PhoneLampRitualScreen: View {
             }
         }
         .frame(height: 33)
-        .disabled(phase.isSubmitting)
     }
 
     // Frame 2's pills: 48 x 33, gold when chosen, dark and outlined otherwise.
@@ -281,13 +272,16 @@ struct PhoneLampRitualScreen: View {
         }
     }
 
-    private func submit(_ skill: Skill) {
-        let next = LampRitualFlow.reduce(phase, .holdCompleted)
+    private func submit(_ option: LampSpendPresentation.SkillOption) {
+        guard let preview = option.preview else { return }
+        let skill = option.skill
+        let predicted = LampRitualOutcome(predicted: preview, skill: skill, grade: grade, quantity: quantity)
+        let next = LampRitualFlow.reduce(phase, .holdCompleted(predicted))
         guard next != phase else { return }
-        phase = next
         // The reveal card keeps the bar the drawer showed, taken now because the refresh after
         // the spend replaces the levels it was drawn from.
-        let previewBar = options.first(where: { $0.skill == skill }).map(bar)
+        revealBar = bar(option)
+        phase = next
         Task {
             guard await book.spend(grade: grade, skill: skill, quantity: quantity) else {
                 phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
@@ -295,7 +289,6 @@ struct PhoneLampRitualScreen: View {
                 return
             }
             if let outcome = book.lastOutcome {
-                revealBar = previewBar
                 phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
             } else {
                 phase = LampRitualFlow.reduce(phase, .failed(book.lastFailure ?? .unconfirmed))
@@ -314,8 +307,13 @@ struct PhoneLampRitualScreen: View {
 }
 
 private extension LampRitualPhase {
-    var isRevealing: Bool { if case .revealing = self { return true }; return false }
-    var isSubmitting: Bool { if case .submitting = self { return true }; return false }
+    var revealOutcome: LampRitualOutcome? {
+        switch self {
+        case .applying(let outcome, _), .revealing(let outcome): outcome
+        default: nil
+        }
+    }
+    var isAwaitingServer: Bool { if case .applying(_, true) = self { return true }; return false }
 }
 
 /// The render's `lampHero`: two warm glows behind the trimmed lamp, both brightening while the

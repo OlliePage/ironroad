@@ -25,6 +25,19 @@ public struct LampRitualOutcome: Sendable, Equatable, Identifiable {
         levelAfter = response.levelAfter
         duplicate = response.duplicate
     }
+
+    /// The payout the app worked out before sending, shown at once while the server confirms.
+    /// It carries no request id; the server's outcome replaces it when the reply arrives.
+    public init(predicted preview: LampSpend.Outcome, skill: Skill, grade: LampGrade, quantity: Int) {
+        requestID = ""
+        self.skill = skill
+        self.grade = grade
+        self.quantity = quantity
+        xp = preview.xp
+        levelBefore = preview.levelBefore
+        levelAfter = preview.levelAfter
+        duplicate = false
+    }
 }
 
 /// Why a spend did not produce an outcome, by what the app knows. Only the

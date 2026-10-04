@@ -29,11 +29,11 @@ struct LampRitualCopyTests {
         #expect(LampRitualCopy.resultHeadline(skill: .quads, levelBefore: 27, levelAfter: 28, duplicate: false) == "Quads level 28!")
         #expect(LampRitualCopy.resultHeadline(skill: .flexibility, levelBefore: 1, levelAfter: 1, duplicate: false) == "Flexibility")
         let replay = LampRitualCopy.resultHeadline(skill: .quads, levelBefore: 27, levelAfter: 28, duplicate: true)
-        #expect(replay == "Quads, now level 28")
+        #expect(replay == "Quads is now level 28")
         #expect(!replay.contains("!"))
         #expect(LampRitualCopy.resultHeadline(skill: .flexibility, levelBefore: 1, levelAfter: 1, duplicate: true) == "Flexibility")
         #expect(LampRitualCopy.gain(1_234) == "+1,234 XP")
-        #expect(LampRitualCopy.rubAnother(left: 2) == "Rub another (2 left)")
+        #expect(LampRitualCopy.rubAnother(left: 2) == "Use another lamp (2 left)")
     }
 
     @Test("Watch card and reward lines")
