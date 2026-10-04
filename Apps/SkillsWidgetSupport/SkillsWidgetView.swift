@@ -22,7 +22,7 @@ struct SkillsWidgetView: View {
                         }
                     } else {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 5) {
-                            totalTile(snapshot.totalLevel)
+                            headlineTile(snapshot.headline)
                             ForEach(snapshot.lowestSkills, id: \.skill) { row in skillTile(row, compact: false) }
                         }
                     }
@@ -48,12 +48,15 @@ struct SkillsWidgetView: View {
             Text("IRONROAD").font(IronroadStyle.gameFont(size: 26))
                 .dynamicTypeSize(.large).foregroundStyle(IronroadStyle.levelUp)
             Spacer(minLength: 6)
+            let headline = snapshot.headline
             VStack(alignment: .trailing, spacing: 0) {
-                Text("TOTAL LEVEL").font(.system(size: 10, weight: .semibold)).foregroundStyle(IronroadStyle.muted)
-                Text(String(snapshot.totalLevel)).font(IronroadStyle.gameFont(size: 30))
+                Text(HomeHeadline.primaryTitle.uppercased()).font(.system(size: 10, weight: .semibold)).foregroundStyle(IronroadStyle.muted)
+                Text(String(headline.primaryValue)).font(IronroadStyle.gameFont(size: 30))
                     .dynamicTypeSize(.large).foregroundStyle(IronroadStyle.figure)
+                Text("\(HomeHeadline.secondaryTitle) \(headline.secondaryValue)").font(.system(size: 10))
+                    .foregroundStyle(IronroadStyle.muted)
             }.accessibilityElement(children: .ignore)
-                .accessibilityLabel("Total level \(snapshot.totalLevel)")
+                .accessibilityLabel(Self.label(headline))
         }
     }
 
@@ -82,14 +85,21 @@ struct SkillsWidgetView: View {
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func totalTile(_ value: Int) -> some View {
+    private func headlineTile(_ headline: HomeHeadline) -> some View {
         VStack(spacing: 0) {
-            Text("TOTAL LEVEL").font(.system(size: 9, weight: .semibold)).foregroundStyle(IronroadStyle.muted)
-            Text(String(value)).font(IronroadStyle.gameFont(size: 27)).dynamicTypeSize(.large)
+            Text(HomeHeadline.primaryTitle.uppercased()).font(.system(size: 9, weight: .semibold)).foregroundStyle(IronroadStyle.muted)
+            Text(String(headline.primaryValue)).font(IronroadStyle.gameFont(size: 22)).dynamicTypeSize(.large)
                 .foregroundStyle(IronroadStyle.figure)
+            Text("\(HomeHeadline.secondaryTitle) \(headline.secondaryValue)").font(.system(size: 8))
+                .lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(IronroadStyle.muted)
         }.frame(maxWidth: .infinity).frame(height: 46)
             .background(IronroadStyle.phoneRail, in: RoundedRectangle(cornerRadius: 4))
-            .accessibilityElement(children: .ignore).accessibilityLabel("Total level \(value)")
+            .accessibilityElement(children: .ignore).accessibilityLabel(Self.label(headline))
+    }
+
+    /// VoiceOver reads the same order the eye does: Power, then Total.
+    private static func label(_ headline: HomeHeadline) -> String {
+        "\(HomeHeadline.primaryTitle) \(headline.primaryValue), \(HomeHeadline.secondaryTitle) \(headline.secondaryValue)"
     }
 
     private func skillTile(_ row: SkillsWidgetRow, compact: Bool) -> some View {
