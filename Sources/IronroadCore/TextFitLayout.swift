@@ -51,12 +51,24 @@ public enum InventoryBadgeLayout {
         public var badge: Rect
     }
 
-    public static let inset = 4.0
     public static let gap = 2.0
 
-    /// Conservative badge size for a count rendered in the game font.
-    public static func badgeSize(characterCount: Int, fontSize: Double) -> (width: Double, height: Double) {
-        (Double(max(1, characterCount)) * fontSize * 0.75 + inset * 2, fontSize * 1.3 + inset * 2)
+    /// The count's point size, before Dynamic Type; the view caps the badge at
+    /// the default size so the reserved box always holds it.
+    public static let countFontSize = 13.0
+    /// Widest glyph a count can use, as a fraction of the point size: "m" is
+    /// 0.5625em in `runescape_uf.ttf`, digits at most 0.5em (read from the
+    /// font's advance widths).
+    public static let glyphAdvance = 0.5625
+    /// Ascent plus descent in that face (0.75em + 0.25em).
+    public static let lineHeight = 1.0
+    public static let padding = 3.0
+
+    /// The box a count needs, sized from the widest glyph so a count that
+    /// fits the box fits on screen.
+    public static func badgeSize(characterCount: Int) -> (width: Double, height: Double) {
+        (Double(max(1, characterCount)) * glyphAdvance * countFontSize + padding * 2,
+         lineHeight * countFontSize + padding * 2)
     }
 
     /// The art keeps its requested size when the badge leaves room for it.

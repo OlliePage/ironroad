@@ -3,50 +3,67 @@ import Testing
 
 @Suite("Inventory badge layout")
 struct InventoryBadgeLayoutTests {
-    /// Characters as `InventoryQuantity.text` renders them: 2547 stays whole,
-    /// 99,999 becomes "99k".
+    /// Balances as `InventoryQuantity.text` renders them: 2547 stays whole,
+    /// 10,000 becomes "10k", 999,999 becomes "999k". Only the length matters:
+    /// the box is sized for the widest glyph in every position.
     private static let counts: [(label: String, characters: Int)] = [
-        ("1", 1), ("99", 2), ("2547", 4), ("99k", 3), ("1m", 2),
+        ("1", 1), ("59", 2), ("249", 3), ("2547", 4), ("9999", 4), ("10k", 3), ("999k", 4),
     ]
-    /// (slot width, slot height, art scale, relative width at the fullest art)
+    /// (slot width, slot height, art scale). The phone slot is measured on an
+    /// iPhone 17 Pro (402x874pt) from the 20-inventory capture: borders 248px
+    /// apart horizontally and a 185.5px row pitch at 3x, so 82.7pt wide and
+    /// 55.8pt tall (the grid's 6pt gaps taken out). The smaller phone sizes and
+    /// the Watch range (40 to 94pt wide, 48 or 64 tall) are the other slots the
+    /// layout has to clear; `phone-min` is `PhoneInventoryScreen`'s 30pt row floor.
     private static let slots: [(name: String, w: Double, h: Double, scale: Double)] = [
-        ("phone", 84, 84, 1.3), ("phone-small", 70, 70, 1.3), ("watch", 52, 48, 1), ("watch-large", 60, 64, 1),
+        ("phone", 82.7, 55.8, 1.3), ("phone-small", 76, 51, 1.3), ("phone-min", 70, 30, 1.3),
+        ("watch", 52, 48, 1), ("watch-large", 60, 64, 1), ("watch-narrow", 40, 48, 1),
+        ("watch-wide", 94, 64, 1), ("watch-narrow-tall", 40, 64, 1),
     ]
+
+    private static func result(_ slot: (name: String, w: Double, h: Double, scale: Double), characters: Int)
+        -> InventoryBadgeLayout.Result {
+        let size = InventoryBadgeLayout.badgeSize(characterCount: characters)
+        return InventoryBadgeLayout.layout(
+            slotWidth: slot.w, slotHeight: slot.h, artScale: slot.scale, relativeWidth: 1,
+            badgeWidth: size.width, badgeHeight: size.height)
+    }
 
     @Test("the art never intersects the count, for every count and slot size")
     func noOverlap() {
         for slot in Self.slots {
             for count in Self.counts {
-                let size = InventoryBadgeLayout.badgeSize(characterCount: count.characters, fontSize: 17)
-                let result = InventoryBadgeLayout.layout(
-                    slotWidth: slot.w, slotHeight: slot.h, artScale: slot.scale, relativeWidth: 1,
-                    badgeWidth: size.width, badgeHeight: size.height)
+                let result = Self.result(slot, characters: count.characters)
                 #expect(!result.art.intersects(result.badge), "\(slot.name) count \(count.label)")
                 #expect(result.art.width > 0, "\(slot.name) count \(count.label) left no room for art")
+                #expect(result.badge.maxX <= slot.w && result.badge.maxY <= slot.h, "\(slot.name) \(count.label)")
             }
         }
     }
 
-    /// Art must stay a usable size. The narrow Watch slot (52x48) cannot do 40%
-    /// once the count has two or more digits: the 17pt count takes most of the
-    /// slot, so the art falls to about 31% of its width. That is recorded here as
-    /// a known limit (a smaller Watch badge font would fix it), not hidden.
-    @Test("art keeps at least 40% of the slot, except the known narrow-Watch cases")
+    /// The count is 13pt and its box is measured from the font's widest glyph
+    /// (0.5625em), so even a four-digit count leaves the art at least half the
+    /// shorter side of the narrowest slot. The old 17pt count left the narrow
+    /// Watch slot about a third (recorded then as a known limit).
+    @Test("art keeps at least half the slot's shorter side, on every slot and count")
     func artKeepsUsableSize() {
+        var smallest = 1.0
         for slot in Self.slots {
             for count in Self.counts {
-                let size = InventoryBadgeLayout.badgeSize(characterCount: count.characters, fontSize: 17)
-                let result = InventoryBadgeLayout.layout(
-                    slotWidth: slot.w, slotHeight: slot.h, artScale: slot.scale, relativeWidth: 1,
-                    badgeWidth: size.width, badgeHeight: size.height)
-                let knownNarrowWatch = slot.name == "watch" && count.characters >= 2
-                let floor = knownNarrowWatch ? 0.30 : 0.40
-                if count.label == "1" || count.label == "99" || knownNarrowWatch {
-                    #expect(result.art.width >= floor * slot.w,
-                            "\(slot.name) count \(count.label): art \(result.art.width) of \(slot.w)")
-                }
+                let ratio = Self.result(slot, characters: count.characters).art.width / min(slot.w, slot.h)
+                smallest = min(smallest, ratio)
+                #expect(ratio >= 0.50, "\(slot.name) count \(count.label): art is \(ratio) of the slot")
             }
         }
+        #expect(smallest < 0.60, "raise the floor above: the smallest case is \(smallest)")
+    }
+
+    @Test("the box is sized from the face's widest glyph at the capped size")
+    func badgeBoxMeasure() {
+        let size = InventoryBadgeLayout.badgeSize(characterCount: 4)
+        #expect(InventoryBadgeLayout.countFontSize == 13)
+        #expect(size.width >= 4 * 0.5625 * 13)
+        #expect(size.height >= 1.0 * 13)
     }
 
     @Test("art that already clears the badge keeps its size")
