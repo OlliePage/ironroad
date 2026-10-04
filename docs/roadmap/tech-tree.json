@@ -8430,13 +8430,16 @@
       "id": "ch-flexibility-icon",
       "area": "character",
       "title": "Flexibility skill icon redrawn",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Ollie selected option B on 4 Oct 2026: two hands flat in front of two feet, red calves and forearms, on the 64-pixel grid. Replace the runtime SkillFlexibility.png, record provenance, and stop the extractor regenerating the old screenshot crop.",
-      "session": "claude/ch-flexibility-icon — Swap in Ollie's selected Flexibility icon (option B) with truthful provenance",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "Apps/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png",
+        "design/concepts/skill-flexibility/selection.json"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/ch-flexibility-icon"
     },
     {
       "id": "it-loot-casket-art",
