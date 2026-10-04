@@ -1,0 +1,380 @@
+import IronroadCore
+import SwiftUI
+
+/// One routine in full, from the picker's › or a saved plan: its order,
+/// sets, rest, supersets and notes, each exercise's estimate, and what is
+/// not estimated. A plan whose routine has changed offers Update.
+struct XPForecastRoutineScreen: View {
+    @Bindable var store: XPForecastPhoneStore
+    let routineID: String?
+    let planID: String?
+    let day: Date?
+    /// "Add to Wednesday" from the picker; nil for a saved plan.
+    var add: (() -> Void)?
+    @State private var detail: XPForecastRoutineDetailPayload?
+    @State private var failure: String?
+
+    var body: some View {
+        XPForecastScreen(title: detail?.title ?? "Routine", subtitle: detail?.folderTitle,
+                         identifier: "phone.forecast.routine") {
+            if let detail {
+                content(detail)
+            } else if let failure {
+                XPForecastStateView(title: "ROUTINE UNAVAILABLE", message: failure, retry: { Task { await load() } })
+            } else {
+                XPForecastStateView(title: "READING THE ROUTINE...", message: "", showsProgress: true)
+            }
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        do {
+            detail = try await store.routineDetail(routineID: routineID, planID: planID, day: day)
+            failure = nil
+        } catch {
+            failure = XPForecastPhoneStore.message(error)
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ detail: XPForecastRoutineDetailPayload) -> some View {
+        HStack {
+            if let session = detail.session {
+                XPForecastEstimateBadge(xp: session.xp, size: 22)
+                if !session.coverage.isComplete {
+                    Text("\(session.coverage.notEstimatedExerciseCount) not estimated")
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(IronroadStyle.lagging)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        if detail.source == .newerAvailable, let planID {
+            HStack {
+                Text("Changed since you planned it").font(.system(size: 13)).foregroundStyle(IronroadStyle.lagging)
+                Spacer(minLength: 4)
+                Button {
+                    Task {
+                        await store.refreshSource(planID: planID)
+                        await load()
+                    }
+                } label: {
+                    Text("Update").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
+                        .padding(.horizontal, 12).frame(minHeight: 36)
+                        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 1) }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("phone.forecast.routine.update")
+            }
+            .padding(10)
+            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+        } else if detail.source == .deleted {
+            Text("This routine is no longer in your routines. The copy you planned still counts.")
+                .font(.system(size: 13)).foregroundStyle(IronroadStyle.lagging)
+        }
+
+        ForEach(Array(detail.exercises.enumerated()), id: \.offset) { index, exercise in
+            if let superset = exercise.supersetID,
+               index == 0 || detail.exercises[index - 1].supersetID != superset {
+                Text("SUPERSET").font(.system(size: 10, weight: .bold)).tracking(1.6).foregroundStyle(Color(hex: 0xC8A060))
+            }
+            exerciseCard(exercise)
+        }
+
+        if let add, let day {
+            XPForecastPrimaryButton(title: "Add to \(store.calendar.dayTitle(store.calendar.day(containing: day)).split(separator: " ").first.map(String.init) ?? "day")",
+                                    action: add)
+                .accessibilityIdentifier("phone.forecast.routine.add")
+        }
+    }
+
+    private func exerciseCard(_ exercise: XPForecastRoutineExercisePayload) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(exercise.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(IronroadStyle.cream)
+                        .lineLimit(1)
+                    Text(meta(exercise)).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                if let xp = exercise.xp {
+                    XPForecastEstimateBadge(xp: xp, size: 15)
+                } else if exercise.notEstimatedReason != nil {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text("Not").font(.system(size: 11, weight: .semibold))
+                        Text("estimated").font(.system(size: 11, weight: .semibold))
+                    }
+                    .foregroundStyle(IronroadStyle.lagging)
+                }
+            }
+            if exercise.notEstimatedReason == nil {
+                FlowRow(items: exercise.sets.map { XPForecastText.set($0) })
+            } else if let reason = exercise.notEstimatedReason {
+                Text(reason).font(.system(size: 12)).foregroundStyle(IronroadStyle.lagging)
+            }
+            if let notes = exercise.notes, !notes.isEmpty {
+                Text(notes).font(.system(size: 12)).italic().foregroundStyle(IronroadStyle.muted)
+            }
+        }
+        .padding(10)
+        .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: exercise.supersetID == nil ? 1 : 2)
+        }
+    }
+
+    private func meta(_ exercise: XPForecastRoutineExercisePayload) -> String {
+        var parts: [String] = []
+        if let range = exercise.sets.first(where: { $0.repRangeEnd != nil }), let start = range.repRangeStart, let end = range.repRangeEnd {
+            parts.append("\(XPForecastText.number(start))–\(XPForecastText.number(end)) reps")
+        }
+        if let rest = exercise.restSeconds, rest > 0 { parts.append(XPForecastText.rest(rest)) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Set chips that wrap onto as many lines as they need.
+private struct FlowRow: View {
+    let items: [String]
+
+    var body: some View {
+        WrappingLayout(spacing: 6) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                Text(item)
+                    .font(IronroadStyle.gameFont(size: 14))
+                    .foregroundStyle(item.hasPrefix("W ") ? IronroadStyle.figure : IronroadStyle.cream)
+                    .padding(.horizontal, 7).padding(.vertical, 3)
+                    .background(item.hasPrefix("W ") ? Color(hex: 0x6E5426) : IronroadStyle.frame, in: RoundedRectangle(cornerRadius: 4))
+            }
+        }
+    }
+}
+
+private struct WrappingLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, widest: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                y += rowHeight + spacing
+                x = 0
+                rowHeight = 0
+            }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            widest = max(widest, x - spacing)
+        }
+        return CGSize(width: min(width, widest), height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + size.width > bounds.maxX {
+                y += rowHeight + spacing
+                x = bounds.minX
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+    }
+}
+
+/// The reveal after the first save: the week's days light up one by one,
+/// then Power, then the totals. Shown once per player.
+struct XPForecastRevealScreen: View {
+    let payload: XPForecastPayload
+    let calendar: XPForecastCalendar
+    let finish: () -> Void
+    @State private var step = 0
+
+    private var model: XPForecastWeekModel {
+        XPForecastWeekModel(payload: payload, weekOffset: 0, today: payload.asOf, calendar: calendar)
+    }
+
+    private var training: [XPForecastWeekModel.Tile] { model.tiles.filter { !$0.sessions.isEmpty } }
+
+    var body: some View {
+        let tiles = model.tiles
+        let lit = Set(training.prefix(step).map(\.day.start))
+        let powerShown = step > training.count
+        VStack(spacing: 20) {
+            Text("XP FORECAST").font(IronroadStyle.gameFont(size: 28)).foregroundStyle(IronroadStyle.figure)
+            HStack(spacing: 4) {
+                ForEach(tiles) { tile in
+                    VStack(spacing: 4) {
+                        Text(String(tile.weekday.prefix(1))).font(.system(size: 10, weight: .bold)).foregroundStyle(IronroadStyle.muted)
+                        if tile.sessions.isEmpty {
+                            Color.clear.frame(height: 30)
+                        } else if let skill = tile.topSkill {
+                            SkillIcon(skill: skill).frame(width: 30, height: 30).opacity(lit.contains(tile.day.start) ? 1 : 0.55)
+                        }
+                        Text(tile.sessions.isEmpty ? "" : (lit.contains(tile.day.start) ? "+\(tile.levels)" : "?"))
+                            .font(IronroadStyle.gameFont(size: 14))
+                            .foregroundStyle(lit.contains(tile.day.start) ? IronroadStyle.progress : IronroadStyle.figure)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 84)
+                    .background(tile.sessions.isEmpty ? IronroadStyle.well : IronroadStyle.skillStone, in: RoundedRectangle(cornerRadius: 5))
+                    .scaleEffect(training.prefix(step).last?.day.start == tile.day.start ? 1.08 : 1)
+                }
+            }
+            VStack(spacing: 6) {
+                Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 40, height: 52)
+                HStack(spacing: 6) {
+                    Text("\(payload.now.power) ›").font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.cream)
+                    Text(powerShown ? "\(payload.plan.end.power)" : "?").font(IronroadStyle.gameFont(size: 30))
+                        .foregroundStyle(powerShown ? IronroadStyle.progress : IronroadStyle.figure)
+                }
+                if powerShown, let date = payload.nextPower?.reachedAt {
+                    Text("Power, \(XPForecastText.when(date, today: payload.asOf, calendar: calendar))")
+                        .font(.system(size: 13)).foregroundStyle(IronroadStyle.muted)
+                }
+            }
+            .scaleEffect(step == training.count + 1 ? 1.2 : 1)
+            if step > training.count + 1 {
+                HStack(spacing: 18) {
+                    figure("LEVELS", XPForecastText.levels(payload.levelsByEnd))
+                    figure("TOTAL LEVEL", "\(payload.periodStart.totalLevel) › \(payload.plan.end.totalLevel)")
+                    VStack(spacing: 2) {
+                        Text("KINETICS").font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+                        XPForecastKinetics(text: "+\(payload.plan.kineticsForged)")
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+            Spacer(minLength: 0)
+            XPForecastPrimaryButton(title: "Continue", enabled: step > training.count + 1, action: finish)
+                .accessibilityIdentifier("phone.forecast.reveal.continue")
+        }
+        .padding(20)
+        .background(IronroadStyle.background.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .task {
+            step = 0
+            for next in 1...(training.count + 2) {
+                try? await Task.sleep(nanoseconds: 750_000_000)
+                withAnimation(.spring(duration: 0.35)) { step = next }
+            }
+        }
+        .accessibilityIdentifier("phone.forecast.reveal")
+    }
+
+    private func figure(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 2) {
+            Text(title).font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+            Text(value).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.cream)
+        }
+    }
+}
+
+/// The plan beside no training to the same instant: Power, total level, XP
+/// earned, Atrophy and Kinetics, the difference, then skill by skill.
+struct XPForecastCompareScreen: View {
+    let payload: XPForecastPayload
+    let calendar: XPForecastCalendar
+
+    var body: some View {
+        XPForecastScreen(title: "Plan vs rest", subtitle: "By \(endLabel)", identifier: "phone.forecast.compare") {
+            HStack(spacing: 8) {
+                card("WITH PLAN", scenario: payload.plan, highlighted: true)
+                card("NO TRAINING", scenario: payload.rest, highlighted: false)
+            }
+            HStack(spacing: 14) {
+                Text("DIFFERENCE").font(.system(size: 11, weight: .bold)).tracking(1.6).foregroundStyle(IronroadStyle.cream)
+                Text(XPForecastText.levels(max(0, payload.plan.end.totalLevel - payload.rest.end.totalLevel)))
+                    .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.progress)
+                Text("Power +\(max(0, payload.plan.end.power - payload.rest.end.power))")
+                    .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
+                XPForecastKinetics(text: "+\(payload.plan.kineticsForged - payload.rest.kineticsForged)", size: 19)
+            }
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(IronroadStyle.phoneFrame, in: RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2) }
+
+            XPForecastHeading(title: "SKILL BY SKILL", detail: "PLAN · REST")
+            VStack(spacing: 0) {
+                ForEach(Skill.allCases, id: \.self) { skill in
+                    row(skill)
+                    if skill != Skill.allCases.last { Divider().overlay(IronroadStyle.frame) }
+                }
+            }
+            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+        }
+    }
+
+    private var endLabel: String {
+        let day = calendar.day(containing: payload.to.addingTimeInterval(-1))
+        return calendar.dayTitle(day) + " " + ["January", "February", "March", "April", "May", "June", "July", "August",
+                                               "September", "October", "November", "December"][day.month - 1]
+    }
+
+    private func card(_ title: String, scenario: XPForecastScenarioPayload, highlighted: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(highlighted ? IronroadStyle.figure : IronroadStyle.muted)
+            HStack(spacing: 8) {
+                Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 24, height: 30)
+                    .opacity(highlighted ? 1 : 0.5)
+                Text("\(scenario.end.power)").font(IronroadStyle.gameFont(size: 38))
+                    .foregroundStyle(highlighted && scenario.end.power > payload.now.power ? IronroadStyle.progress : Color(hex: 0xC9BFA0))
+            }
+            VStack(spacing: 4) {
+                line("Total level", Text("\(scenario.end.totalLevel)"))
+                line("XP earned", Text(highlighted ? XPForecastText.estimate(scenario.xpEarned) : "0")
+                    .foregroundStyle(highlighted ? IronroadStyle.levelUp : IronroadStyle.cream))
+                line("Atrophy", Text(scenario.atrophy > 0 ? "−" + XPForecastText.whole(scenario.atrophy) : "0")
+                    .foregroundStyle(IronroadStyle.decayText))
+                HStack {
+                    Text("Kinetics").font(.system(size: 13)).foregroundStyle(IronroadStyle.muted)
+                    Spacer(minLength: 2)
+                    XPForecastKinetics(text: highlighted ? "+\(scenario.kineticsForged)" : "0", size: 16)
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(highlighted ? IronroadStyle.darkLabel : IronroadStyle.well, in: RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8).strokeBorder(highlighted ? IronroadStyle.figure : IronroadStyle.frame, lineWidth: 2)
+        }
+    }
+
+    private func line(_ title: String, _ value: Text) -> some View {
+        HStack {
+            Text(title).font(.system(size: 13)).foregroundStyle(IronroadStyle.muted)
+            Spacer(minLength: 2)
+            value.font(IronroadStyle.gameFont(size: 16))
+        }
+    }
+
+    private func row(_ skill: Skill) -> some View {
+        let plan = payload.plan.end.level(skill)
+        let rest = payload.rest.end.level(skill)
+        let planLoss = payload.plan.atrophyBySkill.first { $0.skill == skill.rawValue }?.xp ?? 0
+        let restLoss = payload.rest.atrophyBySkill.first { $0.skill == skill.rawValue }?.xp ?? 0
+        let loss: String? = planLoss > 0 && restLoss > 0
+            ? "Both: −\(XPForecastText.whole(planLoss)) XP"
+            : (restLoss > 0 ? "Rest: −\(XPForecastText.whole(restLoss)) XP" : nil)
+        return HStack(spacing: 8) {
+            SkillIcon(skill: skill).frame(width: 30, height: 30)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(skill.displayName).font(.system(size: 15)).foregroundStyle(IronroadStyle.cream)
+                if let loss { Text(loss).font(.system(size: 11)).foregroundStyle(IronroadStyle.decayText) }
+            }
+            Spacer(minLength: 4)
+            Text("\(plan)").font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(plan > rest ? IronroadStyle.progress : IronroadStyle.cream)
+                .frame(width: 44, alignment: .trailing)
+            Text("\(rest)").font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                .frame(width: 44, alignment: .trailing)
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
+    }
+}

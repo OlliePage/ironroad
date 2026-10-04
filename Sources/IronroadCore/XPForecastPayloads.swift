@@ -175,6 +175,14 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
         public let granted: Double
         public let decayed: Double
         public let muscleMemory: Double
+
+        public init(skill: String, earned: Double, granted: Double, decayed: Double, muscleMemory: Double) {
+            self.skill = skill
+            self.earned = earned
+            self.granted = granted
+            self.decayed = decayed
+            self.muscleMemory = muscleMemory
+        }
     }
 
     public struct Best: Codable, Sendable, Equatable {
@@ -182,17 +190,35 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
         public let peak: Double
         public let referenceValue: Double
         public let lastObservation: Date
+
+        public init(exerciseID: String, peak: Double, referenceValue: Double, lastObservation: Date) {
+            self.exerciseID = exerciseID
+            self.peak = peak
+            self.referenceValue = referenceValue
+            self.lastObservation = lastObservation
+        }
     }
 
     public struct Modifier: Codable, Sendable, Equatable {
         public let exerciseID: String
         public let skill: String
         public let multiplier: Double
+
+        public init(exerciseID: String, skill: String, multiplier: Double) {
+            self.exerciseID = exerciseID
+            self.skill = skill
+            self.multiplier = multiplier
+        }
     }
 
     public struct Share: Codable, Sendable, Equatable {
         public let skill: String
         public let share: Double
+
+        public init(skill: String, share: Double) {
+            self.skill = skill
+            self.share = share
+        }
     }
 
     public struct SetInput: Codable, Sendable, Equatable {
@@ -212,6 +238,12 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
         public let id: String
         public let attribution: [Share]
         public let sets: [SetInput]
+
+        public init(id: String, attribution: [Share], sets: [SetInput]) {
+            self.id = id
+            self.attribution = attribution
+            self.sets = sets
+        }
     }
 
     public let scoringVersion: Int
@@ -386,9 +418,14 @@ public struct XPForecastExercisePayload: Codable, Sendable, Equatable {
     public let skills: [XPForecastSkillAmountPayload]
     public let sets: [XPForecastPlannedSetPayload]
     public let previous: XPForecastPreviousPayload?
+    /// True when the load includes body mass (bodyweight, weighted,
+    /// assisted or timed work): the set weights are then effective loads,
+    /// not barbell weights, so the phone does not offer them for editing.
+    public let usesBodyMass: Bool
 
     public init(exerciseID: String, title: String, xp: Double, skills: [XPForecastSkillAmountPayload],
-                sets: [XPForecastPlannedSetPayload], previous: XPForecastPreviousPayload?) {
+                sets: [XPForecastPlannedSetPayload], previous: XPForecastPreviousPayload?, usesBodyMass: Bool = false) {
+        self.usesBodyMass = usesBodyMass
         self.exerciseID = exerciseID
         self.title = title
         self.xp = xp

@@ -39,6 +39,13 @@ targets:
         # sheet_*.png) once real bake directories existed.
         excludes:
           - Resources/Bakes
+          - XPForecast/DemoFixtures
+      # The XP Forecast demo's computed payloads, one folder per scenario,
+      # read only by the DEBUG `--ironroad-xp-forecast-demo` mode
+      # (`XPForecastDemo`). A folder reference for the same reason as Bakes:
+      # the scenarios share file names.
+      - path: Apps/iOS/XPForecast/DemoFixtures
+        type: folder
       # Folder reference (not a synchronized group), so Bakes/<bake_id>/...
       # keeps its directory structure in the app bundle -- BundledBakeStore
       # looks up "Bakes/index.json" and "Bakes/<bake_id>/atlas.json" by

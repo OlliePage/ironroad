@@ -144,6 +144,7 @@ public enum RoutinePlanAdapter {
         }
         var usesBodyMass = false
         var bareBodyweight = false
+        var bodyMassExerciseIDs: Set<String> = []
         for exercise in adapted.exercises {
             let sources = adapted.setSourcesByExerciseID[exercise.id] ?? []
             for (set, source) in zip(exercise.sets, sources) {
@@ -159,7 +160,9 @@ public enum RoutinePlanAdapter {
             if let template = templates[exercise.id] {
                 let type = HevyExerciseType(rawValue: template.type)
                 switch type {
-                case .bodyweightReps, .weightedBodyweight, .assistedBodyweight, .timed: usesBodyMass = true
+                case .bodyweightReps, .weightedBodyweight, .assistedBodyweight, .timed:
+                    usesBodyMass = true
+                    bodyMassExerciseIDs.insert(exercise.id)
                 default: break
                 }
                 // Ingest reads a missing added or assisting weight as none.
@@ -206,7 +209,8 @@ public enum RoutinePlanAdapter {
             exerciseTitles: titles,
             sourceCoordinatesByExerciseID: adapted.setSourcesByExerciseID.mapValues { sources in
                 sources.map { WorkoutSetCoordinate(exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex) }
-            }
+            },
+            bodyMassExerciseIDs: bodyMassExerciseIDs
         )
     }
 

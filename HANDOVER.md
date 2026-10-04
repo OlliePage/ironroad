@@ -1,5 +1,28 @@
 # Ironroad — handover
 
+**XP FORECAST, IPHONE SCREENS, 2026-10-04 (`pr-xp-forecast-screens`, branch
+`claude/xp-forecast-screens`, stacked on `claude/xp-forecast-api`). Written
+on Linux without Xcode: the SwiftUI has not been compiled yet.** Behind
+`XPForecastFeature` (launch argument `--ironroad-xp-forecast` or the
+`ironroad.xpForecastEnabled` default; the server also needs
+`IRONROAD_XP_FORECAST=true`). The screens are in `Apps/iOS/XPForecast/`: the
+Home block (`XPForecastHomeBlock`, between Your progress and Energy; Your
+progress changes once a plan exists and drops the routes' caption and wiki
+link while the flag is on), Plan your week with the routine picker, routine
+detail, the first-save reveal, plan against rest, the XP breakdown, set by
+set (what-ifs re-scored on the phone by `WorkoutScoring.calculate` from the
+forecast's scoring context) and the Month view. Their logic is in
+`Sources/IronroadCore/XPForecastPresentation.swift` and the phone store
+`XPForecastPhoneStore`, both compiled and tested on Linux. **Next step, on a
+Mac:** build the Ironroad scheme and fix any compile errors in
+`Apps/iOS/XPForecast/*.swift`, then run
+`-only-testing:IronroadUITests/IronroadXPForecastCaptureTests`; it walks
+every canvas board on the server-free demo (`--ironroad-xp-forecast-demo=new|start|mid|missed`,
+payloads in `Apps/iOS/XPForecast/DemoFixtures/` computed by
+`XPForecastDemoFixtureTests`) and attaches a named screenshot of each.
+Compare them with the canvas, adjust, then release the node. Notifications
+(board 8) are `pr-xp-forecast-nudges`, not started.
+
 **XP FORECAST, SERVER API, 2026-10-04 (`pr-xp-forecast-api`, branch
 `claude/xp-forecast-api`, stacked on `claude/xp-forecast-engine`).** Off by
 default: every `/forecast` route answers 503 until `IRONROAD_XP_FORECAST=true`.

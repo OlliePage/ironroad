@@ -18,6 +18,9 @@ struct PhoneHomeScreen: View {
     private let outcomeSyncMessage: String?
     private let outcomeInbox: PhoneOutcomeInbox?
     private let openFitnessWiki: () -> Void
+    /// The XP Forecast, while its flag is on; nil keeps Home exactly as
+    /// before.
+    private let forecast: XPForecastPhoneStore?
 
     init(
         viewModel: SkillGridViewModel,
@@ -30,7 +33,8 @@ struct PhoneHomeScreen: View {
         xpFinalizationRevision: Int = 0,
         outcomeSyncMessage: String? = nil,
         outcomeInbox: PhoneOutcomeInbox? = nil,
-        openFitnessWiki: @escaping () -> Void = {}
+        openFitnessWiki: @escaping () -> Void = {},
+        forecast: XPForecastPhoneStore? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -43,6 +47,7 @@ struct PhoneHomeScreen: View {
         self.outcomeSyncMessage = outcomeSyncMessage
         self.outcomeInbox = outcomeInbox
         self.openFitnessWiki = openFitnessWiki
+        self.forecast = forecast
     }
 
     var body: some View {
@@ -52,6 +57,9 @@ struct PhoneHomeScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     headlinePanel
+                    if let forecast {
+                        XPForecastHomeBlock(store: forecast)
+                    }
                     PhoneEnergyCard(store: energyStore)
                     progressPanel
                     latestWorkoutPanel
@@ -71,6 +79,27 @@ struct PhoneHomeScreen: View {
         }
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("phone.home.screen")
+        .onAppear(perform: syncForecast)
+        .onChange(of: settings.configurationVersion) { syncForecast() }
+        .onChange(of: energyStore.balance) { forecast?.energy = RecoveryEnergyXPCalculator.tier(for: energyStore.balance) }
+    }
+
+    /// Points the forecast at this connection (clearing anything read under
+    /// another) and gives it today's Energy tier as its labelled assumption.
+    private func syncForecast() {
+        guard let forecast else { return }
+        if XPForecastDemo.isEnabled {
+            forecast.configure(XPForecastDemo.connection)
+            return
+        }
+        if let configuration = settings.configuration {
+            forecast.configure(.init(
+                baseURL: configuration.url, readKey: configuration.key, writeKey: settings.writeConfiguration?.key,
+                scope: RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)))
+        } else {
+            forecast.configure(nil)
+        }
+        forecast.energy = RecoveryEnergyXPCalculator.tier(for: energyStore.balance)
     }
 
     private var headlinePanel: some View {
@@ -127,7 +156,52 @@ struct PhoneHomeScreen: View {
             viewModel.snapshots.map { ($0.skill, $0.level) }))
     }
 
+    @ViewBuilder
     private var homeFitnessRoutes: some View {
+        if let forecast, let home = forecast.homeModel, let nextPower = home.nextPower {
+            forecastProgress(forecast: forecast, home: home, nextPower: nextPower)
+        } else {
+            fitnessRoutes
+        }
+    }
+
+    /// Your progress once a plan exists: when Power next levels, with its
+    /// bar, and the next workout that levels skills.
+    private func forecastProgress(forecast: XPForecastPhoneStore, home: XPForecastHomeModel, nextPower: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(nextPower.uppercased())
+                .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.header)
+                .lineLimit(1)
+            XPForecastProgressBar(earned: home.powerProgress, planned: home.powerPlannedGain)
+            if let when = home.nextSessionWhen, let title = home.nextSessionTitle, let levels = home.nextSessionLevels,
+               let planID = home.nextSessionPlanID,
+               let session = forecast.week?.sessions.first(where: { $0.planID == planID }) {
+                NavigationLink {
+                    XPForecastSessionScreen(store: forecast, session: session)
+                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                } label: {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(when.uppercased())
+                            .font(.system(size: 9, weight: .bold)).tracking(1.1).foregroundStyle(IronroadStyle.muted)
+                        HStack(spacing: 6) {
+                            Text(title).foregroundStyle(IronroadStyle.cream).lineLimit(1)
+                            Spacer(minLength: 2)
+                            Text(levels).foregroundStyle(IronroadStyle.progress)
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .heavy))
+                                .foregroundStyle(IronroadStyle.header)
+                        }
+                        .font(IronroadStyle.gameFont(size: 15))
+                    }
+                    .frame(minHeight: 40)
+                }
+                .buttonStyle(.plain)
+                .phoneLinkIndicatorHidden()
+                .accessibilityIdentifier("phone.home.forecast.next-session")
+            }
+        }
+    }
+
+    private var fitnessRoutes: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let next = fitnessGuide.nextLevel {
                 Text("NEXT LEVEL: \(next)")
@@ -136,8 +210,12 @@ struct PhoneHomeScreen: View {
                     Text("Build several skills together.")
                         .font(.system(size: 11)).foregroundStyle(IronroadStyle.cream)
                 } else {
-                    Text("Suggested routes · any one")
-                        .font(.system(size: 10)).foregroundStyle(IronroadStyle.muted)
+                    // With the forecast on, the routes stand without the
+                    // caption or the wiki link (design review, 4 Oct 2026).
+                    if forecast == nil {
+                        Text("Suggested routes · any one")
+                            .font(.system(size: 10)).foregroundStyle(IronroadStyle.muted)
+                    }
                     ForEach(fitnessGuide.routes.prefix(3)) { route in
                         HStack(spacing: 5) {
                             SkillIcon(skill: route.skill).frame(width: 19, height: 19).accessibilityHidden(true)
@@ -155,13 +233,15 @@ struct PhoneHomeScreen: View {
                 Text("Your Power is at its highest level.")
                     .font(.system(size: 11)).foregroundStyle(IronroadStyle.cream)
             }
-            Button(action: openFitnessWiki) {
-                Text("All routes & how it works")
-                    .font(IronroadStyle.gameFont(size: 13))
-                    .frame(minHeight: 30, alignment: .leading)
+            if forecast == nil {
+                Button(action: openFitnessWiki) {
+                    Text("All routes & how it works")
+                        .font(IronroadStyle.gameFont(size: 13))
+                        .frame(minHeight: 30, alignment: .leading)
+                }
+                .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
+                .accessibilityIdentifier("phone.home.fitness-wiki")
             }
-            .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
-            .accessibilityIdentifier("phone.home.fitness-wiki")
         }
     }
 
@@ -177,7 +257,7 @@ struct PhoneHomeScreen: View {
                 spacing: 6
             ) {
                 ForEach(highlightedSkills) { item in
-                    PhoneHomeSkillPreview(item: item)
+                    PhoneHomeSkillPreview(item: item, nameOnOwnRow: forecast != nil)
                 }
             }
         }
@@ -341,8 +421,59 @@ private struct PhoneHomeSkillHighlight: Identifiable {
 
 private struct PhoneHomeSkillPreview: View {
     let item: PhoneHomeSkillHighlight
+    /// The skill's name on a row of its own, so a long name never overlaps
+    /// the level (design review, 4 Oct 2026). On with the XP Forecast.
+    var nameOnOwnRow = false
 
     var body: some View {
+        if nameOnOwnRow { stacked } else { overlaid }
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(item.snapshot.skill.displayName)
+                .font(IronroadStyle.gameFont(size: 13))
+                .foregroundStyle(IronroadStyle.figure)
+                .shadow(color: .black, radius: 0, x: 1, y: 1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .bottom, spacing: 2) {
+                SkillIcon(skill: item.snapshot.skill).frame(width: 44, height: 48)
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 0) {
+                    StackedLevel(current: item.snapshot.displayedCurrentLevel, base: item.snapshot.level, size: 17)
+                        .frame(width: 39, height: 34)
+                    if let recentXP = item.recentXP {
+                        Text("+\(XPFormat.whole(recentXP)) XP").foregroundStyle(IronroadStyle.progress)
+                    } else {
+                        Text("\(Int(item.snapshot.progress * 100))%").foregroundStyle(IronroadStyle.muted)
+                    }
+                }
+            }
+        }
+        .font(.system(size: 8, weight: .bold, design: .rounded))
+        .padding(.top, 7)
+        .padding(.horizontal, 7)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, minHeight: 94, alignment: .leading)
+        .skillTileSurface(colour: IronroadStyle.skillStone, seed: item.snapshot.skill.designSeed &+ 4_200, cornerCut: 6)
+        .overlay(alignment: .bottom) { progressLine }
+    }
+
+    private var progressLine: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Rectangle().fill(.black.opacity(0.45))
+                Rectangle().fill(IronroadStyle.progress).frame(width: proxy.size.width * item.snapshot.progress)
+            }
+        }
+        .frame(height: 2.5)
+        .padding(.horizontal, 4)
+        .padding(.bottom, 4)
+    }
+
+    private var overlaid: some View {
         ZStack(alignment: .leading) {
             SkillIcon(skill: item.snapshot.skill)
                 .frame(width: 60, height: 66)

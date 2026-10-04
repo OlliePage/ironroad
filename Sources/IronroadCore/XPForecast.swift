@@ -177,6 +177,8 @@ public enum XPForecast {
         /// order as the exercise's sets, so a row maps back to the set a
         /// player would change.
         public let sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]]
+        /// Exercises whose load includes body mass.
+        public let bodyMassExerciseIDs: Set<String>
 
         public init(
             id: String, title: String, plannedAt: Date, scoringVersion: Int,
@@ -184,7 +186,8 @@ public enum XPForecast {
             modifiersByExerciseID: [String: [Skill: Double]] = [:],
             activities: [PlannedActivity] = [], energyMultiplier: Double,
             coverage: Coverage, assumptions: [Assumption] = [], exerciseTitles: [String: String] = [:],
-            sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:]
+            sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:],
+            bodyMassExerciseIDs: Set<String> = []
         ) {
             self.id = id
             self.title = title
@@ -199,6 +202,7 @@ public enum XPForecast {
             self.assumptions = assumptions
             self.exerciseTitles = exerciseTitles
             self.sourceCoordinatesByExerciseID = sourceCoordinatesByExerciseID
+            self.bodyMassExerciseIDs = bodyMassExerciseIDs
         }
 
         /// The same session on another day, for reschedules and repeats.
@@ -208,7 +212,8 @@ public enum XPForecast {
                 exercises: exercises, bodyMassKilograms: bodyMassKilograms,
                 modifiersByExerciseID: modifiersByExerciseID, activities: activities,
                 energyMultiplier: energyMultiplier, coverage: coverage, assumptions: assumptions,
-                exerciseTitles: exerciseTitles, sourceCoordinatesByExerciseID: sourceCoordinatesByExerciseID
+                exerciseTitles: exerciseTitles, sourceCoordinatesByExerciseID: sourceCoordinatesByExerciseID,
+                bodyMassExerciseIDs: bodyMassExerciseIDs
             )
         }
     }

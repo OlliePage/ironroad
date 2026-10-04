@@ -113,6 +113,22 @@ public enum XPForecastText {
     }
 }
 
+/// How far Power is through its current level, 0 to 1, from the same
+/// weighted sum `HeadlineNumbers.powerLevel` rounds: Power ticks over when
+/// the sum passes the next half step.
+public enum XPForecastPower {
+    public static func progress(_ standing: XPForecastStandingPayload) -> Double {
+        let weight = Skill.allCases.reduce(0) { $0 + $1.powerGroup.levelWeight }
+        let sum = Skill.allCases.reduce(0) { total, skill in
+            total + skill.powerGroup.levelWeight * min(LevelCurve.maximumLevel, max(LevelCurve.minimumLevel, standing.level(skill)))
+        }
+        let power = Double(HeadlineNumbers.powerLevel(levelsBySkill: Dictionary(uniqueKeysWithValues:
+            Skill.allCases.map { ($0, standing.level($0)) })))
+        guard power < Double(LevelCurve.maximumLevel) else { return 1 }
+        return min(1, max(0, (Double(sum) - (power - 0.5) * Double(weight)) / Double(weight)))
+    }
+}
+
 /// One week of the strip: seven tiles and the totals under them.
 public struct XPForecastWeekModel: Sendable, Equatable {
     public struct Tile: Sendable, Equatable, Identifiable {
@@ -200,8 +216,16 @@ public struct XPForecastHomeModel: Sendable, Equatable {
     public let summaryKinetics: String
     public let summaryTotal: String
     public let hasPlan: Bool
+    /// The bar under "36 on Thursday": earned progress now, and the planned
+    /// gain to the end of the period (the rest of the bar if Power rises).
+    public let powerProgress: Double
+    public let powerPlannedGain: Double
 
     public init(payload: XPForecastPayload, today: Date, calendar: XPForecastCalendar) {
+        powerProgress = XPForecastPower.progress(payload.now)
+        powerPlannedGain = payload.plan.end.power > payload.now.power
+            ? 1 - powerProgress
+            : max(0, XPForecastPower.progress(payload.plan.end) - powerProgress)
         if let power = payload.nextPower, let date = power.reachedAt {
             nextPower = "\(power.power) \(XPForecastText.when(date, today: today, calendar: calendar))"
         } else {

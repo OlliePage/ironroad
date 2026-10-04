@@ -95,6 +95,19 @@ struct XPForecastPresentationTests {
         #expect(model.summaryTotal == "495 › 506")
     }
 
+    @Test("Power progress fills exactly as Power ticks over")
+    func powerProgress() {
+        func standing(all level: Int, chest: Int? = nil) -> XPForecastStandingPayload {
+            .init(power: 0, totalLevel: 0, skills: Skill.allCases.map {
+                .init(skill: $0.rawValue, level: $0 == .chest ? (chest ?? level) : level, xp: 0, xpToNextLevel: nil, progress: 0)
+            })
+        }
+        // Every skill at 35: exactly Power 35, half way through.
+        #expect(abs(XPForecastPower.progress(standing(all: 35)) - 0.5) < 1e-9)
+        // Chest (weight 8 of 80) one level up: a tenth further.
+        #expect(abs(XPForecastPower.progress(standing(all: 35, chest: 36)) - 0.6) < 1e-9)
+    }
+
     @Test("Relative day words")
     func when() {
         #expect(XPForecastText.when(today, today: today, calendar: calendar) == "today")

@@ -1,0 +1,349 @@
+import Foundation
+import IronroadCore
+import Observation
+
+/// Off until the XP Forecast is ready for players. `--ironroad-xp-forecast`
+/// at launch, or the `ironroad.xpForecastEnabled` default, turns it on for a
+/// build under test; the server has its own switch (`IRONROAD_XP_FORECAST`).
+enum XPForecastFeature {
+    static let launchArgument = "--ironroad-xp-forecast"
+    static let defaultsKey = "ironroad.xpForecastEnabled"
+
+    static func isEnabled(arguments: [String] = ProcessInfo.processInfo.arguments,
+                          defaults: UserDefaults = .standard) -> Bool {
+        arguments.contains(launchArgument) || defaults.bool(forKey: defaultsKey)
+    }
+}
+
+/// The phone's XP Forecast state: the week and month on show, the saved
+/// plans, the routine library and the day being planned.
+///
+/// Every request is stamped with the connection scope and a generation
+/// number, and its result is dropped if either has moved on, so a slow
+/// answer for an old week, day or account never overwrites a newer one.
+/// Planning goes to the server, which writes only plans: nothing here
+/// awards XP, spends Energy or touches Atrophy.
+@MainActor
+@Observable
+final class XPForecastPhoneStore {
+    struct Connection: Equatable {
+        let baseURL: URL
+        let readKey: String
+        let writeKey: String?
+        /// `RecoveryEnergyScopeIdentity`: one per server and credential.
+        let scope: String
+    }
+
+    enum Load: Equatable {
+        case idle
+        case loading
+        case failed(String)
+        case ready
+    }
+
+    private(set) var connection: Connection?
+    var energy: RecoveryEnergyXPTier?
+    let calendar: XPForecastCalendar
+    let timeZone: TimeZone
+
+    // The week strip, on Home and on the planning screen.
+    var weekOffset = 0
+    var selectedDay: Date?
+    private(set) var week: XPForecastPayload?
+    private(set) var weekLoad: Load = .idle
+
+    // The Month view.
+    var monthOffset = 0
+    private(set) var month: XPForecastPayload?
+    private(set) var monthLoad: Load = .idle
+
+    private(set) var plans: [XPForecastPlanPayload] = []
+
+    // The routine picker, for the day being planned.
+    private(set) var library: XPForecastRoutineLibraryPayload?
+    private(set) var libraryLoad: Load = .idle
+    var pickedRoutineIDs: Set<String> = []
+    private(set) var isSaving = false
+    var actionMessage: String?
+
+    private var generation = 0
+    private let defaults: UserDefaults
+    private let now: () -> Date
+    private let makeClient: (Connection) -> SkillsAPIClient
+
+    init(timeZone: TimeZone = .current, defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init,
+         makeClient: ((Connection) -> SkillsAPIClient)? = nil) {
+        self.timeZone = timeZone
+        self.calendar = XPForecastCalendar(timeZone: timeZone)
+        self.defaults = defaults
+        self.now = now
+        self.makeClient = makeClient ?? { SkillsAPIClient(baseURL: $0.baseURL, readKey: $0.readKey, appWriteKey: $0.writeKey) }
+    }
+
+    var today: Date { now() }
+
+    /// Switches to another connection (or none). Everything read under the
+    /// old one is cleared at once, so nothing from one account shows under
+    /// another.
+    func configure(_ connection: Connection?) {
+        guard connection != self.connection else { return }
+        self.connection = connection
+        generation += 1
+        week = nil
+        month = nil
+        plans = []
+        library = nil
+        pickedRoutineIDs = []
+        weekLoad = .idle
+        monthLoad = .idle
+        libraryLoad = .idle
+        weekOffset = 0
+        monthOffset = 0
+        selectedDay = nil
+        let scope = connection?.scope
+        isHomeBlockOpen = scope.map { defaults.bool(forKey: "ironroad.xpForecast.open.\($0)") } ?? false
+        hasSeenReveal = scope.map { defaults.bool(forKey: "ironroad.xpForecast.revealSeen.\($0)") } ?? true
+    }
+
+    // MARK: Per-player remembered state
+
+    /// Whether Home's XP Forecast block is open, remembered per player.
+    var isHomeBlockOpen = false {
+        didSet {
+            guard let connection, oldValue != isHomeBlockOpen else { return }
+            defaults.set(isHomeBlockOpen, forKey: "ironroad.xpForecast.open.\(connection.scope)")
+        }
+    }
+
+    /// The reveal plays once, after the first save, per player.
+    var hasSeenReveal = true {
+        didSet {
+            guard let connection, oldValue != hasSeenReveal else { return }
+            defaults.set(hasSeenReveal, forKey: "ironroad.xpForecast.revealSeen.\(connection.scope)")
+        }
+    }
+
+    // MARK: Periods
+
+    var weekDays: [XPForecastCalendar.Day] { calendar.week(containing: today, offset: weekOffset) }
+    var weekModel: XPForecastWeekModel? {
+        week.map { XPForecastWeekModel(payload: $0, weekOffset: weekOffset, today: today, calendar: calendar) }
+    }
+    var homeModel: XPForecastHomeModel? {
+        guard weekOffset == 0 || week != nil else { return nil }
+        return week.map { XPForecastHomeModel(payload: $0, today: today, calendar: calendar) }
+    }
+    var monthModel: XPForecastMonthModel? {
+        month.map { XPForecastMonthModel(payload: $0, monthOffset: monthOffset, today: today, calendar: calendar) }
+    }
+
+    /// The selected tile, defaulting to today in this week or the first
+    /// planned day in another.
+    var selectedTile: XPForecastWeekModel.Tile? {
+        guard let model = weekModel else { return nil }
+        if let selectedDay, let tile = model.tiles.first(where: { $0.day.start == calendar.day(containing: selectedDay).start }) {
+            return tile
+        }
+        return model.tiles.first(where: \.isToday)
+            ?? model.tiles.first { !$0.sessions.isEmpty }
+            ?? model.tiles.first
+    }
+
+    func showWeek(offset: Int) async {
+        weekOffset = offset
+        selectedDay = nil
+        await refreshWeek()
+    }
+
+    func showMonth(offset: Int) async {
+        monthOffset = offset
+        await refreshMonth()
+    }
+
+    func refreshWeek() async {
+        let days = weekDays
+        guard let first = days.first, let last = days.last else { return }
+        await load(from: first.start, to: calendar.end(of: last), into: \.week, state: \.weekLoad,
+                   current: { [weak self] in self?.weekDays.first?.start })
+        await refreshPlans()
+    }
+
+    func refreshMonth() async {
+        let days = calendar.month(containing: today, offset: monthOffset)
+        guard let first = days.first, let last = days.last else { return }
+        await load(from: first.start, to: calendar.end(of: last), into: \.month, state: \.monthLoad,
+                   current: { [weak self] in
+                       guard let self else { return nil }
+                       return self.calendar.month(containing: self.today, offset: self.monthOffset).first?.start
+                   })
+    }
+
+    private func load(from: Date, to: Date, into target: ReferenceWritableKeyPath<XPForecastPhoneStore, XPForecastPayload?>,
+                      state: ReferenceWritableKeyPath<XPForecastPhoneStore, Load>,
+                      current: @escaping () -> Date?) async {
+        guard let connection else { self[keyPath: state] = .failed(Self.notConnected); return }
+        let stamp = generation
+        if self[keyPath: target] == nil { self[keyPath: state] = .loading }
+        do {
+            let payload = try await makeClient(connection).xpForecast(
+                from: from, to: to, timeZone: timeZone.identifier, energy: energy)
+            guard stamp == generation, connection == self.connection else { return }
+            // The player may have paged to another period meanwhile: only
+            // the period now on show is kept.
+            guard current() == from, payload.from == from else { return }
+            self[keyPath: target] = payload
+            self[keyPath: state] = .ready
+        } catch {
+            guard stamp == generation, current() == from else { return }
+            self[keyPath: state] = .failed(Self.message(error))
+        }
+    }
+
+    func refreshPlans() async {
+        guard let connection else { return }
+        let stamp = generation
+        do {
+            let list = try await makeClient(connection).xpForecastPlans()
+            guard stamp == generation else { return }
+            plans = list.plans
+        } catch {
+            // Plans also arrive inside each forecast; a failed list read
+            // leaves the last good one in place.
+        }
+    }
+
+    // MARK: Planning a day
+
+    /// The instant a routine added to `day` is planned for: 18:00 local, or
+    /// the next minute if today is already past that.
+    func plannedInstant(for day: Date) -> Date {
+        let start = calendar.day(containing: day).start
+        let evening = calendar.calendar.date(byAdding: .hour, value: 18, to: start) ?? start
+        let soon = today.addingTimeInterval(60)
+        return evening > soon ? evening : max(soon, start)
+    }
+
+    func loadLibrary(for day: Date, refresh: Bool) async {
+        guard let connection else { libraryLoad = .failed(Self.notConnected); return }
+        let stamp = generation
+        let week = calendar.week(containing: day)
+        if library == nil || refresh { libraryLoad = .loading }
+        do {
+            let payload = try await makeClient(connection).xpForecastRoutines(
+                plannedAt: plannedInstant(for: day), weekStart: week.first?.start,
+                weekEnd: week.last.map { calendar.end(of: $0) }, timeZone: timeZone.identifier,
+                energy: energy, refresh: refresh)
+            guard stamp == generation else { return }
+            library = payload
+            libraryLoad = .ready
+            // Never read: read it now, once.
+            if payload.fetchedAt == nil, payload.problem == nil, !refresh {
+                await loadLibrary(for: day, refresh: true)
+            }
+        } catch {
+            guard stamp == generation else { return }
+            libraryLoad = .failed(Self.message(error))
+        }
+    }
+
+    /// The picker's tally: what the ticked routines add, and the week with them.
+    var pickedEstimate: (xp: Double, notEstimated: Int, weekXP: Double?, weekKinetics: Int64?) {
+        let routines = (library?.folders ?? []).flatMap(\.routines).filter { pickedRoutineIDs.contains($0.id) }
+        let xp = routines.reduce(0) { $0 + ($1.estimate?.xp ?? 0) }
+        let gaps = routines.filter { !($0.estimate?.coverage.isComplete ?? false) }.count
+        return (xp, gaps, library?.weekXP.map { $0 + xp }, library?.weekKinetics)
+    }
+
+    /// Saves one plan per ticked routine on `day`. Returns true when every
+    /// one saved.
+    @discardableResult
+    func addPicked(to day: Date) async -> Bool {
+        guard let connection, !pickedRoutineIDs.isEmpty else { return false }
+        let stamp = generation
+        isSaving = true
+        defer { isSaving = false }
+        let client = makeClient(connection)
+        var failed = false
+        for routineID in pickedRoutineIDs.sorted() {
+            do {
+                _ = try await client.createXPForecastPlan(.init(
+                    routineID: routineID, plannedAt: plannedInstant(for: day), timeZone: timeZone.identifier))
+            } catch {
+                failed = true
+                actionMessage = Self.message(error)
+            }
+        }
+        guard stamp == generation else { return false }
+        pickedRoutineIDs = []
+        selectedDay = day
+        await refreshWeek()
+        return !failed
+    }
+
+    func remove(planID: String) async {
+        guard let connection else { return }
+        let stamp = generation
+        do {
+            try await makeClient(connection).deleteXPForecastPlan(id: planID)
+        } catch {
+            actionMessage = Self.message(error)
+        }
+        guard stamp == generation else { return }
+        await refreshWeek()
+    }
+
+    /// Moves a plan to another day, keeping its overrides.
+    func move(planID: String, to day: Date) async {
+        guard let plan = plans.first(where: { $0.id == planID }) else { return }
+        await update(plan, plannedAt: plannedInstant(for: day), overrides: plan.overrides, refreshSource: false)
+    }
+
+    /// Saves set changes for this plan only; the routine itself never changes.
+    func saveOverrides(planID: String, _ overrides: [XPForecastOverridePayload]) async {
+        guard let plan = plans.first(where: { $0.id == planID }) else { return }
+        await update(plan, plannedAt: plan.plannedAt, overrides: overrides, refreshSource: false)
+    }
+
+    /// Takes the routine's newer version into the plan ("Update").
+    func refreshSource(planID: String) async {
+        guard let plan = plans.first(where: { $0.id == planID }) else { return }
+        await update(plan, plannedAt: plan.plannedAt, overrides: plan.overrides, refreshSource: true)
+    }
+
+    private func update(_ plan: XPForecastPlanPayload, plannedAt: Date, overrides: [XPForecastOverridePayload],
+                        refreshSource: Bool) async {
+        guard let connection else { return }
+        let stamp = generation
+        do {
+            _ = try await makeClient(connection).updateXPForecastPlan(id: plan.id, .init(
+                plannedAt: plannedAt, timeZone: plan.timeZone, overrides: overrides, refreshSource: refreshSource))
+        } catch {
+            actionMessage = Self.message(error)
+        }
+        guard stamp == generation else { return }
+        await refreshWeek()
+    }
+
+    func routineDetail(routineID: String?, planID: String?, day: Date?) async throws -> XPForecastRoutineDetailPayload {
+        guard let connection else { throw SkillsAPIError.notConfigured }
+        return try await makeClient(connection).xpForecastRoutine(
+            routineID: routineID, planID: planID, plannedAt: day.map(plannedInstant(for:)),
+            timeZone: timeZone.identifier, energy: energy)
+    }
+
+    func plan(id: String) -> XPForecastPlanPayload? { plans.first { $0.id == id } }
+
+    // MARK: Copy
+
+    static let notConnected = "Connect Ironroad in Settings to plan your week."
+
+    static func message(_ error: any Error) -> String {
+        switch error {
+        case SkillsAPIError.server(503): "The XP forecast is not switched on for this server yet."
+        case SkillsAPIError.writeNotConfigured: "Add the app write key in Settings to save plans."
+        case SkillsAPIError.conflict: "Your routines have not been read yet. Pull to refresh them."
+        case let known as SkillsAPIError: known.errorDescription ?? "Something went wrong."
+        default: "Something went wrong."
+        }
+    }
+}

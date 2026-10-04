@@ -576,7 +576,8 @@ public struct XPForecastService: Sendable {
                             kind: input.map { XPForecastScoringContextPayload.kindName($0.kind) } ?? "normal",
                             xp: row.xpBySkill.values.reduce(0, +), isScored: row.isScored, message: row.message)
                     },
-                    previous: previous[exercise.exerciseID])
+                    previous: previous[exercise.exerciseID],
+                    usesBodyMass: planned.bodyMassExerciseIDs.contains(exercise.exerciseID))
             },
             activities: result.activities.map {
                 XPForecastActivityPayload(title: $0.title, xp: Self.credited($0.baseXPBySkill, from: result),

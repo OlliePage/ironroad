@@ -43,6 +43,9 @@ struct PhoneRootScreen: View {
     /// (coordinator review 28 Sep, should-fix 11).
     @State private var lastWorkoutName = "Today"
     @StateObject private var strengthStandards: PhoneStrengthStandardsStore
+    /// The XP Forecast (`pr-xp-forecast-screens`); shown only while
+    /// `XPForecastFeature` is on.
+    @State private var xpForecast = XPForecastDemo.makeStore() ?? XPForecastPhoneStore()
     @State private var presentsRandomEvent = false
     @State private var challengesPresentation = ChallengesPresentation()
     @State private var widgetDefersRandomEvent = false
@@ -994,7 +997,8 @@ struct PhoneRootScreen: View {
                     xpFinalizationRevision: workoutProgressRevision,
                     outcomeSyncMessage: outcomeSyncMessage,
                     outcomeInbox: outcomeInbox,
-                    openFitnessWiki: { wikiTopic = .fitness; openDestination(.wiki) }
+                    openFitnessWiki: { wikiTopic = .fitness; openDestination(.wiki) },
+                    forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
