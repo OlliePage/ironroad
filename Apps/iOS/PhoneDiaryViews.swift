@@ -161,6 +161,7 @@ struct PhoneAchievementsScreen: View {
                         Text(DiaryCopy.screenTitle)
                             .font(IronroadStyle.gameFont(size: 15))
                             .textCase(.uppercase)
+                            .lineLimit(2)
                             .foregroundStyle(IronroadStyle.header)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(DiariesPresentation.listRows(book)) { row in

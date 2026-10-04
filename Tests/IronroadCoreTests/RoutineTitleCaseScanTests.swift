@@ -69,10 +69,6 @@ struct RoutineTitleCaseScanTests {
             path: "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
             line: #"Text(displayed?.title.uppercased() ?? "")"#,
             reason: "the world destination title is fixed copy"),
-        Allowed(
-            path: "Apps/iOS/PhoneDiaryViews.swift",
-            line: "Text(DiaryCopy.screenTitle)",
-            reason: "a single fixed screen heading, never a long or player-supplied string; found by the multi-line scan that the old line scan missed"),
     ]
 
     /// Named game-face markers; the house styles (PC1) are `gameFont` underneath.
