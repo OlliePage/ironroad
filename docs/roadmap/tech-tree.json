@@ -9372,16 +9372,18 @@
       "id": "pl-grant-item",
       "area": "platform",
       "title": "Operator item grant",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A server subcommand, grant-item, that puts any catalogue item straight into a player's bag on the live server and records every grant in an audit table. list-users and list-items find the values. scripts/grant_item.py wraps it over fly ssh, confirming before each write. For testing lamps, caskets and new equipment art.",
-      "session": "claude/grant-item — Building the grant-item operator command and its wrapper",
       "depends": [
         "pl-fly"
       ],
-      "evidence": [],
+      "evidence": [
+        "scripts/grant_item.py"
+      ],
       "updated": "2026-10-04",
-      "releaseExemption": "Operator-only developer testing tool; players never use it and the production game does not require it."
+      "releaseExemption": "Operator-only developer testing tool; players never use it and the production game does not require it.",
+      "branch": "claude/grant-item"
     }
   ],
   "branches": [
