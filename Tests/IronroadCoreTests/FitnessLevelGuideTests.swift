@@ -11,8 +11,37 @@ struct FitnessLevelGuideTests {
         #expect(HeadlineNumbers.totalLevel(levelsBySkill: levels) == 191)
         #expect(guide.currentLevel == 13)
         #expect(guide.nextLevel == 14)
-        #expect(guide.routes.prefix(3).map(\.skill) == [.chest, .back, .quads])
         #expect(guide.routes.prefix(3).map(\.gain) == [4, 4, 4])
+    }
+
+    private static let sampleLevels: [Skill: Int] = [.chest: 69, .back: 88, .shoulders: 54, .biceps: 64,
+        .triceps: 54, .forearms: 64, .quads: 73, .hamstrings: 76, .glutes: 67, .core: 72,
+        .calves: 1, .endurance: 1, .conditioning: 1, .flexibility: 1, .prayer: 1]
+    private static let sampleXP: [Skill: Double] = [.chest: 727_017, .back: 4_392_969, .shoulders: 160_439,
+        .biceps: 433_878, .triceps: 160_439, .forearms: 433_878, .quads: 1_036_968, .hamstrings: 1_369_895,
+        .glutes: 554_913, .core: 918_610, .calves: 0, .endurance: 0, .conditioning: 0, .flexibility: 0, .prayer: 0]
+
+    @Test func routesRankByExperienceNeeded() {
+        let guide = FitnessLevelGuide(levelsBySkill: Self.sampleLevels, totalXPBySkill: Self.sampleXP)
+        #expect(guide.currentLevel == 49)
+        #expect(guide.routes.prefix(5).map(\.skill) == [.endurance, .conditioning, .calves, .flexibility, .prayer])
+        #expect(guide.routes.prefix(5).map(\.xpNeeded) == [388, 388, 1_154, 1_154, 1_154])
+        #expect(guide.routes.prefix(3).map(\.gain) == [4, 4, 9])
+        let chest = guide.routes.first { $0.skill == .chest }
+        #expect(chest?.xpNeeded == 265_878)
+        #expect(chest?.gain == 4)
+        // Fewest-levels ordering is gone: chest has the smallest gain but is not first.
+        #expect(guide.routes.first?.skill != .chest)
+        #expect(guide.routes.map(\.xpNeeded) == guide.routes.map(\.xpNeeded).sorted())
+    }
+
+    @Test func missingTotalsFallBackToStartOfCurrentLevel() {
+        let guide = FitnessLevelGuide(levelsBySkill: Self.sampleLevels)
+        for route in guide.routes {
+            #expect(route.xpNeeded == LevelCurve.xp(forLevel: route.targetLevel) - LevelCurve.xp(forLevel: route.currentLevel))
+        }
+        #expect(guide.routes.prefix(2).map(\.skill) == [.endurance, .conditioning])
+        #expect(guide.routes.map(\.xpNeeded) == guide.routes.map(\.xpNeeded).sorted())
     }
 
     @Test func everyAdviceIsSufficientAndMinimal() {
