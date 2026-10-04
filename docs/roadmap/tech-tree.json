@@ -8935,16 +8935,20 @@
       "id": "sh-audit-punchcards",
       "area": "shell",
       "title": "Audit punchcards: every finding fixed at its root and proven",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "The 3 October audit of every reachable screen found 50 faults and polish items. Each is traced to its cause in code; findings sharing a cause become one punchcard with a root fix, a guard test that fails on recurrence, and before/after simulator captures. The register is complete when no finding is open.",
-      "session": "claude/app-audit-punchcards — Release 1 of the audit fixes: whole-number XP, text that fits, skill-page progress, one Power headline, cleaner level-up notices; merged master, preparing captures and TestFlight",
       "depends": [
         "pr-strength-standards",
         "it-collection-log"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        ".superpowers/sdd/2026-10-03-app-audit-punchcards/release-fix-report.md",
+        "design/reviews/2026-10-03-app-audit/after",
+        "docs/product/2026-10-03-app-audit-register.json"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/app-audit-punchcards"
     },
     {
       "id": "nt-celebrations",
