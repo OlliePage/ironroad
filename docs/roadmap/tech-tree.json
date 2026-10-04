@@ -3913,7 +3913,8 @@
         "it-slot-art-proportions",
         "it-lamp-ritual",
         "it-lamp-ritual-watch",
-        "sh-settled-xp-card"
+        "sh-settled-xp-card",
+        "nt-reward-own-screen"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9292,6 +9293,23 @@
       ],
       "updated": "2026-10-04",
       "branch": "claude/tf-settled-xp-card"
+    },
+    {
+      "id": "nt-reward-own-screen",
+      "area": "outcomes",
+      "title": "The loot box is its own screen at the end of a workout result",
+      "status": "branch",
+      "size": "S",
+      "summary": "A workout's sealed loot box opens on its own final screen after the result, instead of a row beneath the skill list. TestFlight report 4 Oct 2026.",
+      "depends": [
+        "nt-reward-reveal"
+      ],
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift",
+        "docs/superpowers/plans/2026-10-04-testflight-loot-box-own-screen.md"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/tf-loot-screen"
     }
   ],
   "branches": [
