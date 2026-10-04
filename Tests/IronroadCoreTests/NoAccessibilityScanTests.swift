@@ -44,8 +44,9 @@ struct NoAccessibilityScanTests {
     /// (trimmed original line, 1-based line number) for each offending line.
     static func offendingLines(inSource source: String) -> [(text: String, number: Int)] {
         let original = source.components(separatedBy: "\n")
-        let code = SwiftLiteralMask.maskedLines(source)
-        let withStrings = SwiftLiteralMask.maskedLines(source, keepingStrings: true)
+        let masks = SwiftLiteralMask.masks(source)
+        let code = SwiftLiteralMask.lines(masks.code)
+        let withStrings = SwiftLiteralMask.lines(masks.withStrings)
         var found: [(String, Int)] = []
         for index in original.indices where index < code.count && index < withStrings.count {
             let c = code[index], s = withStrings[index]
