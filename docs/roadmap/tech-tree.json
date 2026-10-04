@@ -8923,13 +8923,13 @@
       "status": "active",
       "size": "L",
       "summary": "The 3 October audit of every reachable screen found 50 faults and polish items. Each is traced to its cause in code; findings sharing a cause become one punchcard with a root fix, a guard test that fails on recurrence, and before/after simulator captures. The register is complete when no finding is open.",
-      "session": "claude/eloquent-mccarthy-pzms2x — 37 of 50 findings fixed with guard tests on this branch (PR 286); awaiting a Mac build, the test suite and after-captures",
+      "session": "claude/app-audit-punchcards — Release 1 of the audit fixes: whole-number XP, text that fits, skill-page progress, one Power headline, cleaner level-up notices; merged master, preparing captures and TestFlight",
       "depends": [
         "pr-strength-standards",
         "it-collection-log"
       ],
       "evidence": [],
-      "updated": "2026-10-03"
+      "updated": "2026-10-04"
     },
     {
       "id": "nt-celebrations",
