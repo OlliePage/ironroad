@@ -8983,14 +8983,15 @@
     {
       "id": "pl-testflight-workout-push",
       "area": "platform",
-      "title": "TestFlight workout pushes need a production APNs key",
+      "title": "TestFlight workout pushes stop when the server disables a registration",
       "status": "branch",
       "size": "S",
-      "summary": "TestFlight phone registers as production but Fly's APNs key is sandbox-only; plan for the operator key swap and optional retry of provider-configuration failures.",
+      "summary": "Server now logs every delivery outcome; phone and Watch probe once per launch and re-register on 404 so a silently disabled registration heals.",
       "depends": [
         "pl-apns-environment-key-reason"
       ],
       "evidence": [
+        "AppsTests/iOS/PhoneNotificationCoordinatorTests.swift",
         "Sources/IronroadServer/PushDeliveryService.swift",
         "docs/superpowers/plans/2026-10-04-testflight-workout-push.md"
       ],
