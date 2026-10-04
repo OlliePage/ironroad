@@ -13,3 +13,15 @@ Walking, transitions and the animated frames stay.
 
 Tests removed: `reduceMotionSkipsWalkAndChain` (`AvatarDirectorTests`) and `reduceMotionHoldsFrameZero`
 (`AvatarAnimatorTests`).
+
+## Avatar lab (Task 4)
+
+Stored in `AvatarProofAccessibility.swift.txt`. Line numbers are those before the removal, at commit `058928c8`.
+
+| Piece | What it did for the player | Original | Removed in | Screen |
+|---|---|---|---|---|
+| Viewport label | "Live technical avatar, <treatment> camera" on the 3D view. | `Apps/iOS/AvatarProof/AvatarProofRenderer.swift:343, 349` | 68401f24 | Avatar lab (DEBUG) |
+| Reduce Motion plumbing | `shouldAnimate(active:reduceMotion:)`, the renderer's `reduceMotion` state and the lab's still-pose flag and caption. | `Apps/iOS/AvatarProof/AvatarProofConfiguration.swift:58-59`, `AvatarProofRenderer.swift:81-188, 339-348`, `AvatarRuntimeProofScreen.swift:8-14, 31, 61, 92` | 68401f24 | Avatar lab (DEBUG) |
+| "Turn camera around" label | Named the icon-only button. | `Apps/iOS/AvatarProof/AvatarRuntimeProofScreen.swift:59` | 68401f24 | Avatar lab (DEBUG) |
+
+Test changed: `lifecycleAndAccessibilityOverridePlayback` became `lifecycleOverridesPlayback` (the reduce case went).

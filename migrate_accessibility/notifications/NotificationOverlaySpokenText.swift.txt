@@ -1,0 +1,71 @@
+// Notification overlay and level-up history rows: spoken row text, Reduce Motion transitions
+// Removed lines, grouped by original file and line (pre-removal numbering).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/PhoneNotificationOverlay.swift (removed in 3b16991a) =====
+// --- Apps/iOS/PhoneNotificationOverlay.swift:9-9
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+// --- Apps/iOS/PhoneNotificationOverlay.swift:17-18
+                    .accessibilityLabel("Dismiss notifications")
+                    .accessibilityAddTraits(.isButton)
+// --- Apps/iOS/PhoneNotificationOverlay.swift:26-26
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.94, anchor: .topTrailing).combined(with: .opacity))
+// --- Apps/iOS/PhoneNotificationOverlay.swift:41-42
+                .accessibilityLabel("Notifications")
+                .accessibilityValue("\(inbox.unreadNotificationCount) unread")
+// --- Apps/iOS/PhoneNotificationOverlay.swift:48-49
+        .accessibilityElement(children: .contain)
+        .animation(.easeOut(duration: reduceMotion ? 0.1 : 0.22), value: inbox.isShowingInbox)
+// --- Apps/iOS/PhoneNotificationOverlay.swift:56-56
+                .accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/PhoneNotificationOverlay.swift:109-109
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneNotificationOverlay.swift:111-111
+        .accessibilityAction(.escape) { inbox.isShowingInbox = false }
+// --- Apps/iOS/PhoneNotificationOverlay.swift:132-132
+                    .opacity(isRead ? 0.7 : 1).accessibilityHidden(true)
+// --- Apps/iOS/PhoneNotificationOverlay.swift:158-159
+        .accessibilityLabel(copy.spoken + " " + item.finalizedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+        .accessibilityValue(isRead ? "Read" : "Unread")
+
+// ===== Apps/iOS/PhoneLevelUpSequence.swift (removed in 3b16991a) =====
+// --- Apps/iOS/PhoneLevelUpSequence.swift:25-31
+        var congratulations: String {
+            // The current subject names have regular initial vowel sounds
+            // (notably Endurance); no user-supplied noun enters this copy.
+            let article = "aeiou".contains(subject.displayName.prefix(1).lowercased()) ? "an" : "a"
+            return "Congratulations, you just advanced \(article) \(subject.displayName) level."
+        }
+
+// --- Apps/iOS/PhoneLevelUpSequence.swift:90-98
+
+        /// The whole row as one sentence group for VoiceOver.
+        var spoken: String {
+            func sentence(_ text: String) -> String { text.hasSuffix(".") ? text : text + "." }
+            var parts = [title, sentence(headline)]
+            if let others { parts.append(sentence("Also " + others.replacingOccurrences(of: " \u{00B7} ", with: ", "))) }
+            if let power { parts.append(sentence(power)) }
+            return parts.joined(separator: " ")
+        }
+
+// ===== AppsTests/iOS/PhoneLevelUpSequenceTests.swift (removed in 3b16991a) =====
+// --- AppsTests/iOS/PhoneLevelUpSequenceTests.swift:14-14
+        #expect(gains.first?.congratulations == "Congratulations, you just advanced a Chest level.")
+// --- AppsTests/iOS/PhoneLevelUpSequenceTests.swift:18-26
+    @Test("The fixed skill vocabulary uses an for Endurance and a for consonant sounds")
+    func skillArticles() {
+        for skill in Skill.allCases {
+            let article = skill == .endurance ? "an" : "a"
+            let gain = PhoneLevelUpSequence.Gain(skill: skill, before: 1, after: 2)
+            #expect(gain.congratulations == "Congratulations, you just advanced \(article) \(skill.displayName) level.")
+        }
+    }
+
+// --- AppsTests/iOS/PhoneLevelUpSequenceTests.swift:34-34
+        #expect(first.gain.congratulations == "Congratulations, you just advanced a Chest level.")
+// --- AppsTests/iOS/PhoneLevelUpSequenceTests.swift:51-51
+        #expect(page.gain.congratulations == "Congratulations, you just advanced a Chest level.")
+// --- AppsTests/iOS/PhoneLevelUpSequenceTests.swift:81-81
+        #expect(gains.last?.congratulations == "Congratulations, you just advanced a Power level.")
+// --- AppsTests/iOS/PhoneLevelUpSequenceTests.swift:127-127
+        #expect(copy.spoken == "Congratulations! Chest 62. Also Back 64, Biceps 55. Power level 88.")

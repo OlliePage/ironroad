@@ -13,3 +13,18 @@ the removal, at the merge commit `bc8c1cf9`. The normal layout (icon beside the 
 
 Test removed: `testLargerTextReflowsOneFinalSkillLevelAndUpdatesPreferredHeight` in
 `LevelUpNotificationContentTests`.
+
+## Notification overlay and level-up history (Task 4)
+
+Stored in `NotificationOverlaySpokenText.swift.txt`. Line numbers are those before the removal, at commit `058928c8`.
+
+| Piece | What it did for the player | Original | Removed in | Screen |
+|---|---|---|---|---|
+| Bell and dismiss labels | "Notifications" with value "N unread"; "Dismiss notifications". | `Apps/iOS/PhoneNotificationOverlay.swift:17-18, 26, 41-42, 48-49` | 3b16991a | Notification inbox |
+| Row label and value | Read each row as its congratulations text plus the date, then "Read" or "Unread". | `Apps/iOS/PhoneNotificationOverlay.swift:158-159` | 3b16991a | Notification inbox |
+| Escape action | VoiceOver two-finger scrub closed the panel. | `Apps/iOS/PhoneNotificationOverlay.swift:132` | 3b16991a | Notification inbox |
+| Reduce Motion transition and animation | A plain fade in 0.1 s instead of the scale-in. | `Apps/iOS/PhoneNotificationOverlay.swift:9, 56` | 3b16991a | Notification inbox |
+| `HistoryCopy.spoken` | The whole row as a sentence group: "Congratulations! Chest 62. Also Back 64, Biceps 55. Power level 88." | `Apps/iOS/PhoneLevelUpSequence.swift:90-98` | 3b16991a | Notification inbox rows |
+| `Gain.congratulations` | "Congratulations, you just advanced a/an <skill> level." (only spoken uses remained after the Watch change). | `Apps/iOS/PhoneLevelUpSequence.swift:25-31` | 3b16991a | Level-up pages (iPhone) |
+
+Tests removed: the `congratulations` and `spoken` assertions and `skillArticles` in `PhoneLevelUpSequenceTests`.
