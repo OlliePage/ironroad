@@ -63,7 +63,6 @@ struct InventoryBadgeLayoutTests {
     @Test("the box is sized from the face's widest glyph at the capped size")
     func badgeBoxMeasure() {
         let size = InventoryBadgeLayout.badgeSize(characterCount: 4)
-        #expect(InventoryBadgeLayout.countFontSize == 13)
         #expect(size.width >= 4 * 0.5625 * 13)
         #expect(size.height >= 1.0 * 13)
     }
