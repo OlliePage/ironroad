@@ -9415,7 +9415,7 @@
       "status": "active",
       "size": "M",
       "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
-      "session": "claude/ch-exercise-picture-coverage — Backlog PR: brief written so this is built in due course (Every exercise has a picture, starting with Bench Press (Dumbbell))",
+      "session": "claude/ch-exercise-picture-coverage — Brief written 5 Oct 2026 (docs/superpowers/specs/2026-10-05-ch-exercise-picture-coverage.md); ready to build on this branch",
       "depends": [
         "sh-audit-punchcards"
       ],
