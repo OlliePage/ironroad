@@ -9510,7 +9510,7 @@
       "status": "active",
       "size": "L",
       "summary": "Audit card PC6: a casket opened from the bag uses the loot-box screen and reveal, Collections becomes more than two links, strength standards fold into the diaries' tiers.",
-      "session": "claude/sh-detail-screens — Backlog PR: brief written so this is built in due course (Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries)",
+      "session": "claude/sh-detail-screens — Brief written 5 Oct 2026 (docs/superpowers/specs/2026-10-05-sh-detail-screens.md); ready to build on this branch",
       "depends": [
         "sh-audit-punchcards"
       ],
