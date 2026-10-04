@@ -95,6 +95,7 @@ public enum SealedRewardRevealCopy {
     public static let openAction = "OPEN"
     public static let continueToReward = "Continue"
     public static let done = "Done"
+    public static let takeAll = "TAKE ALL"
     public static let addedToBag = "Added to your inventory."
     public static let alreadyOpened = "Already opened. These items are in your inventory."
     public static let empty = "Nothing inside."
@@ -132,7 +133,7 @@ public enum SealedRewardRevealCopy {
 
     static var all: [String] {
         let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, alreadyOpened,
-                     empty, unreadable, openOnPhone, accessibilityHint, continueToReward, done]
+                     empty, unreadable, openOnPhone, accessibilityHint, continueToReward, done, takeAll]
         return fixed + [false, true].flatMap { clueCasket -> [String] in
             guard var reveal = SealedRewardReveal(reward: .sealed(dropID: "sample", clueCasket: clueCasket)) else {
                 return []
