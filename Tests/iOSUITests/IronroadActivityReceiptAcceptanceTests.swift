@@ -44,7 +44,6 @@ final class IronroadActivityReceiptAcceptanceTests: XCTestCase {
         fullBodyRow.tap()
 
         let explanation = element("activity-receipt-explanation")
-        scrollUntilPresent(explanation)
         XCTAssertTrue(explanation.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertEqual(explanation.label,
             "Scored from distance and time against this activity's reference pace.")
@@ -66,7 +65,6 @@ final class IronroadActivityReceiptAcceptanceTests: XCTestCase {
         legDayRow.tap()
 
         let separate = button("activity-question-separate")
-        scrollUntilPresent(separate)
         XCTAssertTrue(separate.waitForExistence(timeout: 5), app.debugDescription)
         scrollIntoView(separate)
         capture("leg-day-pending-question")
@@ -120,15 +118,6 @@ final class IronroadActivityReceiptAcceptanceTests: XCTestCase {
     private func scrollIntoView(_ target: XCUIElement, maxSwipes: Int = 6) {
         var attempts = 0
         while !target.isHittable, attempts < maxSwipes {
-            app.swipeUp()
-            attempts += 1
-        }
-    }
-
-    /// The detail's lower sections are not built until they scroll near the screen.
-    private func scrollUntilPresent(_ target: XCUIElement, maxSwipes: Int = 8) {
-        var attempts = 0
-        while !target.exists, attempts < maxSwipes {
             app.swipeUp()
             attempts += 1
         }
