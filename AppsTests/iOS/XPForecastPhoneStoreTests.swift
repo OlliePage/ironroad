@@ -125,13 +125,18 @@ struct XPForecastPhoneStoreTests {
         #expect(subject.plannedInstant(for: fixedNow) == ISO8601DateFormatter().date(from: "2026-10-07T17:00:00Z")!)
     }
 
-    @Test("The flag is off unless switched on")
+    @Test("The forecast is on for players, off in UI test runs unless asked for, and the default can turn it off")
     func flag() {
         let defaults = freshDefaults()
+        #expect(XPForecastFeature.isEnabled(arguments: [], defaults: defaults))
+        #expect(!XPForecastFeature.isEnabled(arguments: [XPForecastFeature.uiSmokeArgument], defaults: defaults))
+        #expect(XPForecastFeature.isEnabled(arguments: [XPForecastFeature.uiSmokeArgument, XPForecastFeature.launchArgument],
+                                            defaults: defaults))
+        defaults.set(false, forKey: XPForecastFeature.defaultsKey)
         #expect(!XPForecastFeature.isEnabled(arguments: [], defaults: defaults))
         #expect(XPForecastFeature.isEnabled(arguments: [XPForecastFeature.launchArgument], defaults: defaults))
         defaults.set(true, forKey: XPForecastFeature.defaultsKey)
-        #expect(XPForecastFeature.isEnabled(arguments: [], defaults: defaults))
+        #expect(XPForecastFeature.isEnabled(arguments: [XPForecastFeature.uiSmokeArgument], defaults: defaults))
     }
 
     @Test("A tapped week-ahead nudge opens Home's block on the week it names, and stops there")

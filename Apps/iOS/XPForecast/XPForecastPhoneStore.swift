@@ -2,16 +2,21 @@ import Foundation
 import IronroadCore
 import Observation
 
-/// Off until the XP Forecast is ready for players. `--ironroad-xp-forecast`
-/// at launch, or the `ironroad.xpForecastEnabled` default, turns it on for a
-/// build under test; the server has its own switch (`IRONROAD_XP_FORECAST`).
+/// On for players since 4 October 2026; the server has its own switch
+/// (`IRONROAD_XP_FORECAST`). The `ironroad.xpForecastEnabled` default set to
+/// false turns it off on one phone. UI test runs (`--ironroad-ui-smoke`) keep
+/// the Home they were written against unless they pass
+/// `--ironroad-xp-forecast`.
 enum XPForecastFeature {
     static let launchArgument = "--ironroad-xp-forecast"
     static let defaultsKey = "ironroad.xpForecastEnabled"
+    static let uiSmokeArgument = "--ironroad-ui-smoke"
 
     static func isEnabled(arguments: [String] = ProcessInfo.processInfo.arguments,
                           defaults: UserDefaults = .standard) -> Bool {
-        arguments.contains(launchArgument) || defaults.bool(forKey: defaultsKey)
+        if arguments.contains(launchArgument) { return true }
+        if let stored = defaults.object(forKey: defaultsKey) as? Bool { return stored }
+        return !arguments.contains(uiSmokeArgument)
     }
 }
 
