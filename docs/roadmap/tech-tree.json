@@ -9151,7 +9151,7 @@
       "id": "pr-xp-forecast-screens",
       "area": "progression",
       "title": "XP forecast screens on iPhone",
-      "status": "paused",
+      "status": "active",
       "size": "L",
       "summary": "The Power forecast flow from the design canvas, behind a flag: Home's folding XP Forecast block and the changed Your progress, the week strip with the house button, planning a day with the routine picker and running tally, routine detail, the first-save reveal, plan against rest, the XP breakdown and set-by-set screens, the Month view with its end-of-month card, done days showing actuals and missed days moving the forecast. Needs Xcode and a simulator.",
       "depends": [
@@ -9159,8 +9159,8 @@
       ],
       "evidence": [],
       "updated": "2026-10-04",
-      "branch": "master",
-      "pauseReason": "Screens, store, demo and capture test are on master (PR 301) but never compiled. Next: a Mac agent follows docs/product/2026-10-04-xp-forecast-xcode-handoff.md on a new branch from master, claims this node, builds, captures boards 1-8 and opens a draft PR"
+      "branch": "claude/iphone-watch-xcode-build-bc0492",
+      "session": "claude/iphone-watch-xcode-build-bc0492 — Build the forecast screens in Xcode, fix compile errors, capture boards"
     },
     {
       "id": "pr-xp-forecast-nudges",
