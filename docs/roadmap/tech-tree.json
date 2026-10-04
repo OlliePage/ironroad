@@ -8470,6 +8470,7 @@
         "ch-bake"
       ],
       "evidence": [
+        "design/concepts/character/2026-10-04-pixel-traveller/README.md",
         "design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md",
         "design/reviews/2026-10-04-pixel-traveller-proof-v2/demo/growth.gif",
         "design/reviews/2026-10-04-pixel-traveller-proof-v2/mixed-accounts.png",
