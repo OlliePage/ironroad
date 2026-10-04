@@ -3753,10 +3753,14 @@
         "sh-lift-row-tap",
         "it-loot-casket-art",
         "sh-lift-badges-removed",
-        "nt-diary-push-on"
+        "nt-diary-push-on",
+        "nt-celebrations",
+        "sh-in-frame-standards-collections",
+        "sh-audit-punchcards",
+        "nt-reward-haptics"
       ],
       "evidence": [],
-      "updated": "2026-09-28"
+      "updated": "2026-10-03"
     },
     {
       "id": "go-companions",
@@ -3787,10 +3791,12 @@
         "sh-complication-skill-picker",
         "sh-cardio-workout-details",
         "sh-health-award-history",
-        "sh-widget-identity-guard"
+        "sh-widget-identity-guard",
+        "sh-first-run-truth",
+        "ch-pixel-traveller-proof"
       ],
       "evidence": [],
-      "updated": "2026-10-02"
+      "updated": "2026-10-04"
     },
     {
       "id": "go-living-world",
@@ -3829,10 +3835,11 @@
         "wd-region-tiers",
         "wd-scene-motion",
         "qa-live-render-budget",
-        "qa-content-complete"
+        "qa-content-complete",
+        "fi-former-self"
       ],
       "evidence": [],
-      "updated": "2026-09-08"
+      "updated": "2026-10-03"
     },
     {
       "id": "go-friends",
@@ -5641,6 +5648,22 @@
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes."
+    },
+    {
+      "id": "fi-former-self",
+      "area": "fights",
+      "title": "Your former self: a boss built from your own record",
+      "status": "open",
+      "size": "M",
+      "summary": "Saved idea, approved in principle by Ollie on 3 October 2026. A boss on the road that is your own traveller as you were 90 days ago, built from your levels, gear and hit points on that date. Beating it is proof of progress drawn from your own record. It reads only the smoothed record of months, never a session, so it keeps the rest-day rule. Design still to do: what happens when you are weaker than 90 days ago (after a layoff), how often it appears, and its reward.",
+      "depends": [
+        "fi-e2e",
+        "fi-bosses"
+      ],
+      "evidence": [
+        "docs/product/2026-10-03-former-self-boss.md"
+      ],
+      "updated": "2026-10-03"
     },
     {
       "id": "pl-equipment-progression-release",
@@ -8373,6 +8396,20 @@
       "updated": "2026-09-28"
     },
     {
+      "id": "ch-pixel-traveller-proof",
+      "area": "character",
+      "title": "Proof: a pixel traveller whose muscles follow their own skills",
+      "status": "active",
+      "size": "M",
+      "summary": "Before building the 20-stage, per-muscle traveller (Ollie, 4 Oct: the physique must mirror what was trained, muscle by muscle), prove that a 3D body with one growth control per muscle, rendered through the bake with toon bands, ink outline and pixel quantisation, matches the approved pixel ladder at widget size. Shows level 1, biceps alone grown, legs alone grown and everything at 99 beside the approved art.",
+      "session": "claude/ch-pixel-traveller-proof — Proof built: method works (per-muscle isolation, deterministic), look falls short because the source body is a placeholder; waiting on Ollie",
+      "depends": [
+        "ch-bake"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
+    },
+    {
       "id": "it-loot-casket-art",
       "area": "items",
       "title": "Canonical lit loot casket",
@@ -8875,6 +8912,86 @@
         "teardown 2026-10-02: freed 3.2 GB; worktree removed"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "sh-first-run-truth",
+      "area": "shell",
+      "title": "A first run without a dead end, and screens that tell the truth",
+      "status": "active",
+      "size": "M",
+      "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
+      "session": "claude/sh-first-run-truth — Spec and plan written; building on this branch",
+      "depends": [
+        "sh-iphone",
+        "sh-connection"
+      ],
+      "evidence": [],
+      "updated": "2026-10-03"
+    },
+    {
+      "id": "sh-in-frame-standards-collections",
+      "area": "shell",
+      "title": "Strength standards and Collections in the game frame",
+      "status": "paused",
+      "size": "M",
+      "summary": "Strength standards and the Collections tab drop out of the pixel shell into stock iOS. Concept versions in the game style, built in the app behind a development switch and compared with before captures.",
+      "depends": [
+        "pr-strength-standards",
+        "it-collection-log"
+      ],
+      "evidence": [],
+      "updated": "2026-10-03",
+      "branch": "claude/in-frame-concepts",
+      "pauseReason": "Folded into sh-audit-punchcards: the strength standards and Collections concepts become two of its punchcards. Resume through that plan."
+    },
+    {
+      "id": "sh-audit-punchcards",
+      "area": "shell",
+      "title": "Audit punchcards: every finding fixed at its root and proven",
+      "status": "active",
+      "size": "L",
+      "summary": "The 3 October audit of every reachable screen found 50 faults and polish items. Each is traced to its cause in code; findings sharing a cause become one punchcard with a root fix, a guard test that fails on recurrence, and before/after simulator captures. The register is complete when no finding is open.",
+      "session": "claude/app-audit-punchcards — Release 1 of the audit fixes: whole-number XP, text that fits, skill-page progress, one Power headline, cleaner level-up notices; merged master, preparing captures and TestFlight",
+      "depends": [
+        "pr-strength-standards",
+        "it-collection-log"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "nt-celebrations",
+      "area": "outcomes",
+      "title": "One celebration for every reward, and a welcome back",
+      "status": "blocked",
+      "size": "L",
+      "summary": "Every reward shares one celebration in three sizes: small for XP arriving, common drops and equipping; medium for level-ups, caskets, diary tiers and fight wins; large for level 99, pets, Radiant lamps and the return after a layoff. Each size has its own haptic pattern. The welcome back plays when the first workout arrives after seven or more idle days: the fire is rekindled, the pack shouldered, the pet rises first.",
+      "depends": [
+        "nt-diary-celebration",
+        "nt-phone-level-up-surfaces",
+        "nt-reward-reveal"
+      ],
+      "evidence": [],
+      "updated": "2026-10-03",
+      "blocker": "Ollie's choices on the concept art: level-up banner or plate, wordless or worded return, which pet, camp as backdrop, sound default (PR #284)"
+    },
+    {
+      "id": "nt-reward-haptics",
+      "area": "outcomes",
+      "title": "A haptic for every reward",
+      "status": "merged",
+      "size": "S",
+      "summary": "Every existing reward moment on the iPhone gives a haptic sized to the reward: a light tap for equipping and small lamps, a rising pair for level-ups, caskets, finds, Greater lamps and fight wins, a long build and rumble for Radiant lamps. Fires once at server confirmation, never on a replay. Reduce Motion gives one tap; sound only with the Celebration sounds switch on.",
+      "depends": [
+        "nt-diary-celebration"
+      ],
+      "evidence": [
+        "AppsTests/iOS/CelebrationWiringTests.swift",
+        "Tests/IronroadAppOrchestrationTests/CelebrationHapticsTests.swift",
+        "docs/superpowers/plans/2026-10-03-celebration-haptics.md",
+        "teardown 2026-10-03: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-04"
     }
   ],
   "branches": [

@@ -7,6 +7,7 @@ struct PhoneEquipmentDiscoveryScreen: View {
     var initialID: String? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.celebrationFeedback) private var feedback
     @State private var revealed = false
     private var stillReveal: Bool {
         #if DEBUG
@@ -53,12 +54,20 @@ struct PhoneEquipmentDiscoveryScreen: View {
             if let initialID { await store.open(id: initialID) }
         }
         .task(id: store.selected?.id) {
-            guard store.selected != nil else { revealed = false; return }
-            if stillReveal { revealed = true; return }
+            guard let find = store.selected else { revealed = false; return }
+            // A find already chosen on, or already revealed this run, is not
+            // celebrated again.
+            let isNewFind = find.seenAt == nil && store.claimFirstReveal(of: find.id)
+            if stillReveal {
+                revealed = true
+                if isNewFind { feedback.celebrate(.medium) }
+                return
+            }
             revealed = false
             try? await Task.sleep(for: .milliseconds(90))
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.38)) { revealed = true }
+            if isNewFind { feedback.celebrate(.medium) }
         }
         .accessibilityIdentifier("equipment.discovery.phone")
     }

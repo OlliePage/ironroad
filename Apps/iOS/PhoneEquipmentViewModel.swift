@@ -23,9 +23,12 @@ final class PhoneEquipmentViewModel: ObservableObject {
     private var activeMutationConfigurationVersion: Int?
     private let transport: SkillsAPIClient.Transport?
     private let request: ((URL, String) async throws -> EquipmentStatePayload)?
+    private let feedback: CelebrationFeedbackPlaying
 
     init(settings: ConnectionSettings, request: ((URL, String) async throws -> EquipmentStatePayload)? = nil,
-         transport: SkillsAPIClient.Transport? = nil) {
+         transport: SkillsAPIClient.Transport? = nil,
+         feedback: CelebrationFeedbackPlaying = CelebrationFeedback.shared) {
+        self.feedback = feedback
         self.settings = settings
         self.request = request
         self.transport = transport
@@ -36,6 +39,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
         settings = nil
         request = nil
         transport = nil
+        feedback = CelebrationFeedback.shared
         self.state = state
         hasLoadedOnce = true
     }
@@ -129,9 +133,10 @@ final class PhoneEquipmentViewModel: ObservableObject {
 
     func equip(copyID: String) async {
         guard let item = item(copyID: copyID) else { return }
-        await mutate { client in
+        let confirmed = await mutate { client in
             try await client.updateEquipment(slot: item.item.slot, itemID: item.item.id, copyID: copyID)
         }
+        if confirmed { feedback.celebrate(.small) }
     }
 
     func unequip(slot: EquipmentSlot) async {
@@ -146,18 +151,20 @@ final class PhoneEquipmentViewModel: ObservableObject {
         }
     }
 
+    /// True only when the server's answer was accepted and applied.
+    @discardableResult
     private func mutate(
         _ call: @escaping (SkillsAPIClient) async throws -> EquipmentStatePayload
-    ) async {
-        guard let settings else { return }
-        guard !isUpdating else { return }
+    ) async -> Bool {
+        guard let settings else { return false }
+        guard !isUpdating else { return false }
         let configurationVersion = settings.configurationVersion
         guard loadedConfigurationVersion == configurationVersion else {
             acceptedRead = nil
             state = .empty
             hasLoadedOnce = false
             await refresh()
-            return
+            return false
         }
         guard let readConfiguration = settings.configuration else {
             acceptedRead = nil
@@ -165,12 +172,12 @@ final class PhoneEquipmentViewModel: ObservableObject {
             state = .empty
             hasLoadedOnce = false
             errorMessage = SkillsAPIError.notConfigured.errorDescription
-            return
+            return false
         }
         guard let writeConfiguration = settings.writeConfiguration,
               writeConfiguration.url == readConfiguration.url else {
             errorMessage = SkillsAPIError.writeNotConfigured.errorDescription
-            return
+            return false
         }
 
         generation &+= 1
@@ -203,18 +210,20 @@ final class PhoneEquipmentViewModel: ObservableObject {
                     url: writeConfiguration.url,
                     key: writeConfiguration.key
                   )
-            else { return }
+            else { return false }
             try ReadPayloadValidation.equipment(payload)
             state = payload
             acceptedRead = .init(payload: payload, identity: .current(settings), updatedAt: Date())
             lastSuccessfulReadStartedAt = requestStartedAt
             hasLoadedOnce = true
             errorMessage = nil
+            return true
         } catch {
             guard currentGeneration == generation,
                   configurationVersion == settings.configurationVersion
-            else { return }
+            else { return false }
             errorMessage = message(for: error)
+            return false
         }
     }
 

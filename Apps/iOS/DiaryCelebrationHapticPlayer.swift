@@ -18,7 +18,7 @@ final class DiaryCelebrationHapticPlayer {
     private let supportsHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
 
     func start() {
-        guard supportsHaptics else { return }
+        guard supportsHaptics, engine == nil else { return }
         do {
             let engine = try CHHapticEngine()
             // CoreHaptics calls these handlers from its own queue, not
@@ -26,11 +26,18 @@ final class DiaryCelebrationHapticPlayer {
             // actor isolation of their own — each hop to `@MainActor`
             // explicitly before touching `engine`, rather than assume the
             // ambient context.
-            engine.stoppedHandler = { [weak self] _ in
-                Task { @MainActor in self?.engine = nil }
+            // A superseded engine stopping late must not clear its successor.
+            engine.stoppedHandler = { [weak self, weak engine] _ in
+                Task { @MainActor in
+                    guard let self, let engine, self.engine === engine else { return }
+                    self.engine = nil
+                }
             }
-            engine.resetHandler = { [weak self] in
-                Task { @MainActor in try? self?.engine?.start() }
+            engine.resetHandler = { [weak self, weak engine] in
+                Task { @MainActor in
+                    guard let self, let engine, self.engine === engine else { return }
+                    try? engine.start()
+                }
             }
             try engine.start()
             self.engine = engine

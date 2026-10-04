@@ -11,6 +11,15 @@ struct FightEndingView: View {
     let failure: String?
     let retry: () -> Void
     let dismiss: () -> Void
+    @Environment(\.celebrationFeedback) private var feedback
+
+    /// A win the server has recorded: not while submitting, not after a
+    /// failure (the retry that succeeds flips this to true once), and not a
+    /// demo fight that recorded nothing.
+    private var winConfirmed: Bool {
+        guard case .won? = session.outcome else { return false }
+        return result != nil && !isSubmitting && failure == nil
+    }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -63,6 +72,9 @@ struct FightEndingView: View {
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 6, seed: 7_902, shadow: true)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.fight.ending")
+        .onChange(of: winConfirmed, initial: true) { _, confirmed in
+            if confirmed { feedback.celebrate(.medium) }
+        }
     }
 
     private var banner: String {

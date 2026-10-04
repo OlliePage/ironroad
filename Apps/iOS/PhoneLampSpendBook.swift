@@ -77,6 +77,7 @@ final class PhoneLampSpendBook: ObservableObject {
     private let settings: ConnectionSettings
     private let storage: LampSpendIntentStorage
     private let send: Send
+    private let feedback: CelebrationFeedbackPlaying
     private var identity: ReadRequestIdentity?
     private var activeToken: UUID?
     private var observations: Set<AnyCancellable> = []
@@ -94,7 +95,9 @@ final class PhoneLampSpendBook: ObservableObject {
     init(settings: ConnectionSettings, storage: LampSpendIntentStorage = .init(),
          send: @escaping Send = { url, read, write, request in
              try await SkillsAPIClient(baseURL: url, readKey: read, appWriteKey: write).spendLamps(request)
-         }) {
+         },
+         feedback: CelebrationFeedbackPlaying = CelebrationFeedback.shared) {
+        self.feedback = feedback
         self.settings = settings
         self.storage = storage
         self.send = send
@@ -200,6 +203,11 @@ final class PhoneLampSpendBook: ObservableObject {
             guard settle(identity.scope) else { return }
             storedResult = LampSpendPresentation.resultMessage(response)
             storedOutcome = LampRitualOutcome(response: response)
+            // A replayed answer confirms a rub the player already felt (or
+            // whose reply was lost); it is not a new reward.
+            if !response.duplicate, let grade = LampGrade(itemID: ItemID(rawValue: response.itemID)) {
+                feedback.celebrate(CelebrationSize.forLamp(grade))
+            }
         } catch is LampSpendRefusal {
             guard accepts(token, identity: identity), settle(identity.scope) else { return }
             storedError = LampSpendPresentation.failureNotApplied

@@ -77,7 +77,7 @@ public enum DiaryCopy {
     /// The Settings switch's own subtitle — previously typed directly into
     /// `SettingsScreen.swift`, outside `DisplayCopyPolicy`'s reach
     /// (coordinator review 28 Sep, should-fix 11).
-    public static let celebrationSoundsSettingSubtitle = "Firework sound on a diary tick, tier or diary"
+    public static let celebrationSoundsSettingSubtitle = "A short sound with level-ups, caskets and diaries"
     public static let taskCardHint = "Tap anywhere to continue"
     /// The catch-up page's headline for more than three tiers at once
     /// (DESIGN.md §2) — same reason as the setting subtitle above.
