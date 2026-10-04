@@ -83,7 +83,7 @@ SKILL_TARGET = {
 # macro three quarters up) minus the weedy base, pushed past 1 for the comic
 # top; more for the upper body, as in the approved ladder.
 BULK_GAIN = {
-    "chest": 2.8, "back": 3.0, "shoulders": 3.4, "biceps": 4.0, "triceps": 4.0,
+    "chest": 2.8, "back": 3.4, "shoulders": 3.0, "biceps": 4.4, "triceps": 4.4,
     "forearms": 3.2, "quads": 3.5, "hamstrings": 3.5, "glutes": 1.0, "calves": 3.0,
 }
 # The glutes take the lean build (muscle macro only): the heavier build's
@@ -98,7 +98,7 @@ TARGET_GAIN = {
 # neck measures, V-shape, buttock depth), arriving late so the top stages are
 # the comic ones: SIZE_GAIN[skill] * w ** SIZE_POWER.
 SIZE_GAIN = {
-    "chest": 2.8, "back": 3.4, "shoulders": 7.0, "biceps": 2.6, "triceps": 3.6,
+    "chest": 2.8, "back": 3.6, "shoulders": 5.5, "biceps": 2.6, "triceps": 4.4,
     "forearms": 5.0, "quads": 3.5, "hamstrings": 3.5, "glutes": 0.8, "calves": 3.0,
 }
 SIZE_POWER = 1.3
@@ -304,8 +304,8 @@ def compute_membership(base, weights, bones, bone_head, bone_tail, glute_target)
     m[:, STATIC] += face
     # Lower neck: trapezius, trained with the back.
     neck = bone_sum(weights, names, side_bones("neck01"))
-    m[:, col["back"]] += 0.4 * neck
-    m[:, STATIC] += 0.6 * neck
+    m[:, col["back"]] += 0.25 * neck
+    m[:, STATIC] += 0.75 * neck
 
     # Torso: front upper is chest, the abdomen is shared by chest and back
     # (no core skill; both pressing and pulling train it), the back and the
@@ -321,7 +321,14 @@ def compute_membership(base, weights, bones, bone_head, bone_tail, glute_target)
     m[:, col["chest"]] += torso * chest_share
     m[:, col["back"]] += torso * (1 - chest_share)
 
-    m[:, col["shoulders"]] += bone_sum(weights, names, side_bones("shoulder01"))
+    # The shoulder bones' area, handed to the back (traps) toward the neck over
+    # a wide soft edge, so a grown deltoid rounds into the trapezius instead of
+    # stepping up to a shelf.
+    shoulder = bone_sum(weights, names, side_bones("shoulder01"))
+    outer = smoothstep(0.10, 0.22, np.abs(x))
+    m[:, col["shoulders"]] += shoulder * outer
+    m[:, col["back"]] += shoulder * (1 - outer) * 0.45
+    m[:, STATIC] += shoulder * (1 - outer) * 0.55
 
     for side in ("L", "R"):
         upper = bone_sum(
@@ -458,7 +465,7 @@ def skill_delta(body: Body, skill: str, w: float) -> np.ndarray:
         grow = along + ARM_SIDEWAYS[skill] * (grow - along)
     if skill == "shoulders":
         # The deltoid caps outward; rising it would bury the neck in the traps.
-        grow = grow * [1.0, 1.0, 0.35]
+        grow = grow * [1.0, 1.0, 0.2]
     return grow + WEEDY_GAIN * fade * body.targets[key + "_decr"]
 
 

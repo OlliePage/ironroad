@@ -44,6 +44,7 @@ FRAMES = {"standing": (-0.80, 1.03), "seated": (-0.20, 1.03)}
 CAVITY_GAIN = 0.45 * 1000 / 2  # 2 mm of valley: about one band darker
 CAVITY_PASSES = 6
 LINE_DARKEN = 0.45
+SKIN_LIGHT_RELIEF = False  # with an external shading render, skip the drawn heads
 RIM = 0.9
 RIM_DIR = np.array([-0.85, 0.35, 0.40]) / np.linalg.norm([-0.85, 0.35, 0.40])
 # Kit drawn over the body where the approved art draws it so (metres nearer).
@@ -574,7 +575,21 @@ def camera(tilt=TILT_DEG):
     return toward, up
 
 
-def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_deg=0.0):
+def raster_frame(height_px, width_px, pose_name):
+    """The supersampled pixel grid: scale (px per metre at 1x), margin, W, H."""
+    lo, hi = FRAMES[pose_name]
+    scale = height_px / (FRAMES["standing"][1] - FRAMES["standing"][0])
+    height_px = int(round((hi - lo) * scale))
+    width_px = width_px or int(round(height_px * 0.86))
+    margin = max(2, round(height_px * 0.02))
+    return scale, margin, width_px * SUPERSAMPLE, (height_px + 2 * margin) * SUPERSAMPLE
+
+
+def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_deg=0.0, skin_light=None):
+    """skin_light: optional (H, W, 2) luminance and coverage from an external
+    shading render aligned to this grid (`mpfb_blender_light.py`); where it
+    covers the body it replaces the skin's n.L, rank-matched so the band
+    proportions stay the same and only the pattern of light changes."""
     pts, faces, mat, piece, cav, ref, zone, bias, region = build_scene(levels, pose_name)
     if yaw_deg:  # turn the figure about the vertical, for checking from the side
         c, s_ = np.cos(np.radians(yaw_deg)), np.sin(np.radians(yaw_deg))
@@ -603,17 +618,26 @@ def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_de
     names = mat[corner]
     zones = zone[corner]
     painted = covered & (zones != ZONE_KIT)
+    external = np.zeros_like(covered)
+    if skin_light is not None:
+        lum, alpha = skin_light[..., 0], skin_light[..., 1]
+        external = painted & (alpha > 0.5) & (zones != ZONE_HEAD)  # the face keeps its own light
+        own = np.sort(lam[external])
+        rank = np.argsort(np.argsort(lum[external], kind="stable"), kind="stable")
+        lam[external] = own[rank]
     r = (bary[painted][:, :, None] * ref[ft[painted]]).sum(1)
     sub = paint_face(r, zones[painted], face_landmarks(mb.load()))
     names[painted] = paint_anatomy(r, zones[painted], sub, mb.skill_weights(levels))
     lam = np.where(names == MAT_ID["skin_line"], lam - LINE_DARKEN, lam)
     weights = mb.skill_weights(levels)
     lam[painted] += abs_relief(r, zones[painted], weights["chest"])
-    lam[painted] += relief(mb.load(), r, region[corner][painted], weights)
+    drawn = ~external[painted] | SKIN_LIGHT_RELIEF
+    extra = relief(mb.load(), r, region[corner][painted], weights)
     # A warm rim light from behind on the viewer's left: each muscle's left
     # edge catches it, so masses separate from what lies behind them.
     facing = np.clip(n @ toward, 0.0, 1.0)
-    lam[painted] += RIM * ((1.0 - facing) ** 3 * np.clip(n @ RIM_DIR, 0.0, 1.0))[painted]
+    extra += RIM * ((1.0 - facing) ** 3 * np.clip(n @ RIM_DIR, 0.0, 1.0))[painted]
+    lam[painted] += np.where(drawn, extra, 0.0)
     labels = np.zeros((H, W), dtype=np.int64)
     for name, (bands, thresholds) in MATERIALS.items():
         m = covered & (names == MAT_ID[name])
@@ -735,8 +759,9 @@ def render(
     width_px: int | None = None,
     pose_name: str = "standing",
     yaw_deg: float = 0.0,
+    skin_light=None,
 ) -> np.ndarray:
-    labels, depth, piece, region = render_labels(levels, height_px, width_px, pose_name, yaw_deg)
+    labels, depth, piece, region = render_labels(levels, height_px, width_px, pose_name, yaw_deg, skin_light)
     return to_rgba(outline(labels, depth, piece, region, mb.region_weights(levels)))
 
 

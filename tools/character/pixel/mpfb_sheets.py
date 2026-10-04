@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -70,10 +71,52 @@ def font(size):
     return ImageFont.load_default(size=size)
 
 
+# Skin light from a Blender EEVEE pass (mpfb_blender_light.py), with the drawn
+# muscle heads on top; None renders with the numpy shading alone.
+LIGHT_DIR = None
+LIGHT_ENGINE = "EEVEE"
+
+
+def light_key(levels, height, pose):
+    import hashlib
+
+    blob = json.dumps([sorted(levels.items()), height, pose, R.SUPERSAMPLE]).encode()
+    return hashlib.sha256(blob).hexdigest()[:16]
+
+
+def requests():
+    """Every figure the sheets draw: (levels, height, pose)."""
+    out = []
+    for _, lv in CASES:
+        out += [(lv, LARGE_PX, "standing"), (lv, WIDGET_PX, "standing"), (lv, 64, "standing")]
+    for level in LADDER_LEVELS:
+        lv = {s: level for s in mb.SKILLS}
+        out += [(lv, LARGE_PX, "standing"), (lv, WIDGET_PX, "standing")]
+    for pose in ("standing", "seated"):
+        out += [(OLLIE, LARGE_PX, pose), (OLLIE, WIDGET_PX, pose)]
+    return out
+
+
+def prepare_lights(light_dir):
+    import mpfb_blender_light as B
+
+    light_dir.mkdir(parents=True, exist_ok=True)
+    for lv, height, pose in requests():
+        key = light_key(lv, height, pose)
+        if not (light_dir / f"{key}.npz").exists():
+            B.export({key: lv}, light_dir, height, int(height * 1.5), pose)
+    B.run_blender(light_dir, LIGHT_ENGINE)
+
+
 def figure(levels, height, scale=1, pose="standing"):
     """Quantised render, enlarged, cropped to its content; returns (image, x of the body's centre line)."""
+    light = None
+    if LIGHT_DIR is not None:
+        import mpfb_blender_light as B
+
+        light = B.load_light(LIGHT_DIR, light_key(levels, height, pose), LIGHT_ENGINE)
     rgba = quantise.quantise(
-        R.render(levels, height, width_px=int(height * 1.5), pose_name=pose)
+        R.render(levels, height, width_px=int(height * 1.5), pose_name=pose, skin_light=light)
     )
     im = Image.fromarray(quantise.enlarge(rgba, scale), "RGBA")
     box = im.getbbox()
@@ -184,8 +227,17 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, default=OUT)
     p.add_argument("--only", choices=("comparison", "ladder", "pose"))
+    p.add_argument("--light-dir", type=Path, help="scratch folder for the Blender light pass")
+    p.add_argument("--numpy-light", action="store_true", help="skip Blender; numpy shading only")
     a = p.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
+    global LIGHT_DIR
+    if not a.numpy_light:
+        LIGHT_DIR = a.light_dir or Path(
+            "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-pixel-traveller-proof/v2/light-sheets"
+        )
+        R.SKIN_LIGHT_RELIEF = True
+        prepare_lights(LIGHT_DIR)
     for name, fn in (
         ("comparison", comparison),
         ("ladder", ladder_sheet),

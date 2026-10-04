@@ -15,6 +15,7 @@ Review: `design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md`.
 | `mpfb_render.py` | The pixel finish: a numpy z-buffer at 4x with majority vote, hard light bands, ink outline, grooves between grown muscles, the face painted per sample, and the kit (loincloth, Ironbound Barbell) built around the posed body. |
 | `mpfb_sheets.py` | Writes the four review sheets. |
 | `raster.py` | The shared deterministic rasteriser. |
+| `mpfb_blender_light.py` | The skin light pass: exports each posed figure with a camera matched to the pixel grid and renders it in Blender (EEVEE by default, or Workbench), for `mpfb_render.render(..., skin_light=...)`. `mpfb_sheets.py` runs it for every figure; `--numpy-light` skips it. |
 | `relief.py` | Drawn muscle heads: per skill, a lit crown and a crease round each head, fading in with that skill and confined to its region (shading only). |
 | `subdiv.py` | Loop subdivision as a fixed linear map, applied to the posed body before rendering so the light bands follow forms rather than polygons. |
 | `levels.py`, `quantise.py` | Level to stage weight (20 stages), and the approved ladder's 16-colour palette. Shared with v1. |
@@ -28,7 +29,8 @@ BLENDER_USER_RESOURCES=/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/ble
   --python tools/character/pixel/mpfb_build.py -- --out $SCRATCH/traveller_mpfb.npz
 TRAVELLER_MPFB_NPZ=$SCRATCH/traveller_mpfb.npz python3 tools/character/pixel/mpfb_body.py \
   --isolation design/reviews/2026-10-04-pixel-traveller-proof-v2/isolation.json
-TRAVELLER_MPFB_NPZ=$SCRATCH/traveller_mpfb.npz python3 tools/character/pixel/mpfb_sheets.py
+TRAVELLER_MPFB_NPZ=$SCRATCH/traveller_mpfb.npz python3 tools/character/pixel/mpfb_sheets.py \
+  --light-dir $SCRATCH/light-sheets   # runs Blender (isolated profile) once for all figures
 ```
 
 Always run Blender with `BLENDER_USER_RESOURCES` set as above: MPFB is
