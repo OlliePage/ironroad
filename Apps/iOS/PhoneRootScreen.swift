@@ -1698,7 +1698,9 @@ private struct PhoneResourceIsland: View {
             HStack(spacing: 4) {
                 Image(icon).resizable().interpolation(.none).scaledToFit().frame(width: 21, height: 21)
                     .blendMode(icon == "WatchHitPoints" ? .screen : .normal)
-                Text(value).font(IronroadStyle.gameFont(size: 18)).monospacedDigit()
+                // Grouping commas drawn as the house pixel comma, so "2,547"
+                // never reads as "2.547" (owner review, 4 Oct 2026).
+                IronroadStyle.numberText(value, size: 18)
                     .lineLimit(1).minimumScaleFactor(0.65)
             }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }

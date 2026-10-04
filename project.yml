@@ -132,9 +132,6 @@ targets:
       - path: Apps/Shared/SkillIcons.xcassets
       - path: Apps/Shared/IronroadStyle.swift
       - path: Apps/Shared/Fonts
-        excludes:
-          - PixelifySans.ttf
-          - PixelifySans-OFL.txt
       - path: Apps/watchOS/WatchArt.xcassets
     dependencies:
       - package: IronroadPackage
@@ -261,11 +258,6 @@ targets:
     platform: watchOS
     sources:
       - path: Apps/Shared
-        # The diary celebration's typeface is iPhone-only; the Watch shows
-        # no celebration, so it does not carry the font or its licence.
-        excludes:
-          - Fonts/PixelifySans.ttf
-          - Fonts/PixelifySans-OFL.txt
       - path: Apps/watchOS
       - path: Apps/WatchComplicationSupport
     dependencies:

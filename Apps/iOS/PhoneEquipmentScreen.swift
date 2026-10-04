@@ -55,7 +55,7 @@ struct PhoneEquipmentScreen: View {
 
                     if let errorMessage = viewModel.errorMessage {
                         Text(errorMessage)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(IronroadStyle.font(.body))
                             .foregroundStyle(IronroadStyle.decayText)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 18)
@@ -148,7 +148,7 @@ struct PhoneAdventurerSummaryCard: View {
                             .font(IronroadStyle.gameFont(size: 18))
                             .foregroundStyle(IronroadStyle.cream)
                         Text("\(skillCount) SKILLS")
-                            .font(.system(size: 8, weight: .heavy))
+                            .font(IronroadStyle.font(.label, size: 12))
                             .tracking(0.8)
                             .foregroundStyle(IronroadStyle.header)
                     }
@@ -157,7 +157,7 @@ struct PhoneAdventurerSummaryCard: View {
 
                     VStack(alignment: .trailing, spacing: -1) {
                         Text("TOTAL LEVEL")
-                            .font(.system(size: 8, weight: .heavy))
+                            .font(IronroadStyle.font(.label, size: 12))
                             .tracking(0.65)
                             .foregroundStyle(IronroadStyle.header)
                         Text(display(totalLevel))
@@ -170,7 +170,7 @@ struct PhoneAdventurerSummaryCard: View {
 
                 HStack(spacing: 5) {
                     Text("POWER")
-                        .font(.system(size: 8, weight: .heavy))
+                        .font(IronroadStyle.font(.label, size: 12))
                         .tracking(0.7)
                         .foregroundStyle(IronroadStyle.header)
                     Text(display(fitnessLevel))
@@ -193,15 +193,15 @@ struct PhoneAdventurerSummaryCard: View {
                                 equippedWeapon?.item.name.uppercased()
                                     ?? "NO DROPS EQUIPPED"
                             )
-                                .font(.system(size: 7, weight: .heavy))
+                                .font(IronroadStyle.font(.label, size: 12))
+                                .lineLimit(1)
                                 .tracking(0.45)
                                 .foregroundStyle(IronroadStyle.subdued)
                         }
 
                         Spacer(minLength: 2)
 
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 9, weight: .black))
+                        PhoneLinkChevron()
                             .foregroundStyle(IronroadStyle.header)
                     }
                     .padding(.horizontal, 8)
@@ -686,18 +686,19 @@ private struct PhoneEquipmentItemPanel: View {
                         .lineLimit(2)
                     Spacer(minLength: 4)
                     Text(item.item.rarity.rawValue.uppercased())
-                        .font(.system(size: 8, weight: .heavy))
+                        .font(IronroadStyle.font(.label, size: 12))
+                        .lineLimit(1)
                         .tracking(0.7)
                         .foregroundStyle(IronroadStyle.header)
                 }
 
                 Text("+5% CHEST XP · BARBELL EXERCISES")
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.45)
                     .foregroundStyle(IronroadStyle.progress)
 
                 Text(item.item.lore)
-                    .font(.system(size: 10))
+                    .font(IronroadStyle.font(.body, size: 14))
                     .foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }

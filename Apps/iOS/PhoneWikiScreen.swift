@@ -106,8 +106,7 @@ struct PhoneWikiScreen: View {
                         SkillIcon(skill: route.skill).frame(width: 25, height: 25)
                         Text(route.skill.displayName)
                         Spacer()
-                        Text("\(XPFormat.whole(route.xpNeeded)) XP")
-                            .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.muted)
+                        IronroadStyle.numberText("\(XPFormat.whole(route.xpNeeded)) XP", size: 13).foregroundStyle(IronroadStyle.muted)
                         Text("\(route.currentLevel) → \(route.targetLevel)").foregroundStyle(IronroadStyle.figure)
                     }.font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream)
                 }

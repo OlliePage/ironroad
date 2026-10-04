@@ -34,8 +34,7 @@ struct PhoneKineticsForgeView: View {
                         .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.header)
                     Text("Effort, made metal")
                         .font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
-                    Text("+\(XPFormat.whole(totalXP)) workout XP")
-                        .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
+                    IronroadStyle.numberText("+\(XPFormat.whole(totalXP)) workout XP", size: 22).foregroundStyle(IronroadStyle.cream)
                 }
                 TimelineView(.animation(minimumInterval: 1.0 / 60,
                     paused: !visible || scenePhase != .active || settled || stage == .workout || previewTime != nil)) { timeline in

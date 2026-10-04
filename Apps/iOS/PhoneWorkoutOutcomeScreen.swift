@@ -503,8 +503,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                             }
                         }
                         Spacer()
-                        Text("+\(XPFormat.whole(award.xpAwarded)) XP")
-                            .font(IronroadStyle.gameFont(size: 19))
+                        IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded)) XP", size: 19)
                             .foregroundStyle(IronroadStyle.figure)
                     }
                     .padding(10)

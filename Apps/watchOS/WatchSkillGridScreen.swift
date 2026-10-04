@@ -833,8 +833,7 @@ private struct WatchXPBadge: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: -2) {
-            Text(isScored ? "+\(XPFormat.whole(xp))" : "-")
-                .font(IronroadStyle.gameFont(size: prominent ? 19 : 15))
+            IronroadStyle.numberText(isScored ? "+\(XPFormat.whole(xp))" : "-", size: prominent ? 19 : 15)
                 .foregroundStyle(isScored ? IronroadStyle.figure : IronroadStyle.subdued)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -884,8 +883,7 @@ private struct WatchAttributionPanel: View {
 
                         Spacer(minLength: 2)
 
-                        Text("+\(XPFormat.whole(attribution.xp))")
-                            .font(IronroadStyle.gameFont(size: 13))
+                        IronroadStyle.numberText("+\(XPFormat.whole(attribution.xp))", size: 13)
                             .foregroundStyle(IronroadStyle.figure)
                     }
                 }
