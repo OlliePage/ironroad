@@ -97,7 +97,7 @@ struct PhoneLampRitualScreen: View {
                 back: { dismiss() })
         case .failed(let failure):
             PhoneLampRitualFailureView(
-                failure: failure, isWorking: book.isSpending,
+                failure: failure, grade: grade, isWorking: book.isSpending,
                 checkResult: {
                     Task {
                         guard await book.retry() else {
@@ -106,9 +106,10 @@ struct PhoneLampRitualScreen: View {
                             return
                         }
                         if let outcome = book.lastOutcome {
-                            // No preview exists for a checked earlier rub, so its card shows the
-                            // skill's bar as last read, without a gold slice.
-                            revealBar = levelsAreLive ? totals[outcome.skill].map { LampRitualBar.preview(totalXP: $0, outcome: nil) } : nil
+                            // No preview exists for a checked earlier rub, so if it reveals (a reply
+                            // that is not a duplicate) its card has no bar. Duplicates go straight
+                            // to the result.
+                            revealBar = nil
                             phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
                         } else if let next = book.lastFailure {
                             phase = LampRitualFlow.reduce(phase, .failed(next))
@@ -171,36 +172,22 @@ struct PhoneLampRitualScreen: View {
         .animation(.easeOut(duration: 0.22), value: selectedSkill)
         .overlay {
             if phase.isSubmitting {
+                // A framed panel over the stone, the drawer's style, while the spend is in flight.
                 ZStack {
-                    Color.black.opacity(0.35).ignoresSafeArea()
-                    ProgressView(LampRitualCopy.pending).tint(IronroadStyle.figure)
-                        .padding(20)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Color(white: 0.08).opacity(0.96)))
+                    PhoneLampRitualPalette.lowerShade.ignoresSafeArea()
+                    VStack(spacing: 14) {
+                        ProgressView().tint(IronroadStyle.figure).controlSize(.large)
+                        Text(LampRitualCopy.pending).font(.system(size: 16)).foregroundStyle(IronroadStyle.cream)
+                    }
+                    .padding(.horizontal, 28).padding(.vertical, 22)
+                    .lampRitualPanel(selected: true, cornerRadius: 10)
                 }
                 .accessibilityIdentifier("phone.lamp.ritual.pending")
             }
         }
     }
 
-    // The render's `lampHero`: two warm glows behind the trimmed lamp, both brightening while
-    // the lamp is held, and the lamp tipping by up to 0.09 rad.
-    private var hero: some View {
-        ZStack {
-            PhoneLampRitualGlow(color: PhoneLampRitualPalette.heroGlow, radius: 153, strength: 0.28 + 0.26 * holdProgress)
-                .offset(y: 4)
-            PhoneLampRitualGlow(color: PhoneLampRitualPalette.heroFlameGlow, radius: 70, strength: 0.13 + 0.13 * holdProgress)
-                .offset(x: -28, y: 2)
-            if let name = ItemArtworkAsset.name(for: grade.itemID, imageExists: { UIImage(named: $0) != nil }) {
-                ItemTrimmedArtwork(assetName: name)
-                    .frame(width: 260, height: 162)
-                    .brightness(0.15 * holdProgress)
-                    .rotationEffect(.radians(-0.09 * holdProgress))
-            } else {
-                ItemArtwork(itemID: grade.itemID).frame(width: 260, height: 162)
-            }
-        }
-        .frame(height: 162)
-    }
+    private var hero: some View { PhoneLampRitualHero(grade: grade, holdProgress: holdProgress) }
 
     private var quantityChips: some View {
         HStack(spacing: 9) {
@@ -326,4 +313,29 @@ struct PhoneLampRitualScreen: View {
 private extension LampRitualPhase {
     var isRevealing: Bool { if case .revealing = self { return true }; return false }
     var isSubmitting: Bool { if case .submitting = self { return true }; return false }
+}
+
+/// The render's `lampHero`: two warm glows behind the trimmed lamp, both brightening while the
+/// lamp is held, and the lamp tipping by up to 0.09 rad.
+struct PhoneLampRitualHero: View {
+    let grade: LampGrade
+    var holdProgress = 0.0
+
+    var body: some View {
+        ZStack {
+            PhoneLampRitualGlow(color: PhoneLampRitualPalette.heroGlow, radius: 153, strength: 0.28 + 0.26 * holdProgress)
+                .offset(y: 4)
+            PhoneLampRitualGlow(color: PhoneLampRitualPalette.heroFlameGlow, radius: 70, strength: 0.13 + 0.13 * holdProgress)
+                .offset(x: -28, y: 2)
+            if let name = ItemArtworkAsset.name(for: grade.itemID, imageExists: { UIImage(named: $0) != nil }) {
+                ItemTrimmedArtwork(assetName: name)
+                    .frame(width: 260, height: 162)
+                    .brightness(0.15 * holdProgress)
+                    .rotationEffect(.radians(-0.09 * holdProgress))
+            } else {
+                ItemArtwork(itemID: grade.itemID).frame(width: 260, height: 162)
+            }
+        }
+        .frame(height: 162)
+    }
 }

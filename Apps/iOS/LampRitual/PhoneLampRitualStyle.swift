@@ -57,6 +57,7 @@ enum PhoneLampRitualPalette {
     static let resultCoreGlow = Color(lampHex: 0xFFDF7C)
     static let resultXP = Color(lampHex: 0xFFF5D9)
     static let resultShade = Color.black.opacity(0.22)
+    static let messageFill = Color(lampHex: 0x151811, opacity: 0.8)
 }
 
 private extension Color {
