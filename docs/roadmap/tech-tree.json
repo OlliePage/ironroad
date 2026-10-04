@@ -3627,7 +3627,8 @@
         "pr-presession-best",
         "pr-xp-forecast-api",
         "pr-xp-forecast-screens",
-        "pr-xp-forecast-nudges"
+        "pr-xp-forecast-nudges",
+        "pr-xp-forecast-on"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9284,6 +9285,21 @@
         "https://github.com/OlliePage/ironroad/pull/301",
         "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "pr-xp-forecast-on",
+      "area": "progression",
+      "title": "XP Forecast switched on",
+      "status": "active",
+      "size": "S",
+      "summary": "Switch the XP Forecast on for the player: IRONROAD_XP_FORECAST and IRONROAD_XP_FORECAST_NUDGES set true in fly.toml, the iPhone shows the forecast by default, and its What's new line. The server code is already live in Fly v26, so this release changes configuration and the app only.",
+      "session": "claude/xp-forecast-on — Switch the forecast on in fly.toml and the app, add the release line, deploy",
+      "depends": [
+        "pr-xp-forecast-screens",
+        "pr-xp-forecast-nudges"
+      ],
+      "evidence": [],
       "updated": "2026-10-04"
     },
     {
