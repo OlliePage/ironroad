@@ -78,6 +78,9 @@ IDENTITY_TARGETS = {
     "torso/torso-scale-horiz-decr": 0.3,
     "hip/hip-scale-horiz-decr": 0.9,
     "stomach/stomach-pregnant-decr": 0.15,
+    # The approved art's sturdier proportions: a little shorter in the leg.
+    "legs/upperlegs-height-decr": 0.4,
+    "legs/lowerlegs-height-decr": 0.4,
 }
 WEEDY = {"muscle": 0.0, "weight": 0.12}
 # The bulk delta's end: the strongest MakeHuman macro build, a little heavier
@@ -122,8 +125,8 @@ GROUPS = (
     "toenails",
     "genitals",
 )
-HEAD_SCALE = 1.28
-HEAD_LIFT = 0.022
+HEAD_SCALE = 1.36
+HEAD_LIFT = 0.030
 HAND_SCALE = 1.22
 FOOT_SCALE = 1.12
 
@@ -144,8 +147,8 @@ RELAXED_L = [
 ]
 STANDING = (
     [
-        ("upperarm01.L", "Y", 31),
-        ("upperarm01.R", "Y", -31),
+        ("upperarm01.L", "Y", 26),
+        ("upperarm01.R", "Y", -26),
         ("lowerarm01.L", "X", 50),
         ("lowerarm01.R", "X", 50),
         ("wrist.R", "Y", 10),
@@ -174,6 +177,7 @@ SEATED = (
         ("foot.L", "X", 80),
         ("foot.R", "X", 80),
         ("spine05", "X", -6),
+        ("neck01", "X", 7),  # keep the head level as the back settles
         # Arms down and forward, hands resting on the knees around the bar.
         ("upperarm01.L", "Y", 30),
         ("upperarm01.L", "X", -24),

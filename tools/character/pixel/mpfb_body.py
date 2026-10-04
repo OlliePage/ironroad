@@ -6,17 +6,25 @@ posed bone matrices. This module turns ten skill levels into a posed mesh.
 
 Each of the ten lifting skills owns one region of the body. Regions are a
 soft partition of unity over the vertices (`membership`), built from the
-MPFB rig's skin weights plus front/back splits, so neighbouring muscles meet
-without seams. A skill's growth is its region's share of
+MPFB rig's skin weights plus front/back splits (biceps/triceps,
+quads/hamstrings, chest/back), a deltoid cap on the top of the upper arm, and
+MakeHuman's own buttock target for the glutes. The abdomen, which no skill
+trains on its own, is shared by chest and back; the head and upper neck are
+untrained and never grow. A skill's growth at stage weight w is its region's
+share of
 
-- the bulk delta (MakeHuman's strongest muscle-and-weight macro minus the
-  weedy base), scaled past 1 at high levels for the comic end of the ladder,
-- MakeHuman's own per-region muscle target for that muscle, pushed past 1,
-- the weedy twin of that target, fading out over the first stages,
+- the bulk delta (MakeHuman's strongest muscle macro minus the weedy base),
+  for anatomical definition, x BULK_GAIN * w;
+- a sculpted mass (LIMB_MASS columns along the bones, BALL_MASS on the
+  torso), for the comic size of the top stages, x w ** MASS_POWER;
+- MakeHuman's own per-region muscle target, x TARGET_GAIN * w;
+- the weedy twin of that target, fading out by WEEDY_FADE,
 
 all multiplied by the region's membership. A vertex outside a region
 (membership 0) cannot move with that skill, which is what the isolation gate
-measures. Parts no skill trains (head, upper neck, groin) never grow.
+measures. The standing pose then opens the arms and squares the shoulders as
+the upper body grows, and scales hands with forearms and feet with calves:
+pose changes, reported separately by `isolation()`.
 
     python3 tools/character/pixel/mpfb_body.py --npz SCRATCH/traveller_mpfb.npz --isolation OUT.json
 """
@@ -82,32 +90,32 @@ LIMB_MASS = (
         "shoulders",
         "upperarm01",
         "upperarm02",
-        -0.60,
-        -0.15,
-        0.20,
-        0.60,
-        0.080,
+        -0.30,
+        0.05,
+        0.32,
+        0.66,
+        0.088,
     ),  # deltoid
-    ("biceps", "upperarm01", "upperarm02", 0.05, 0.35, 0.80, 1.08, 0.075),
+    ("biceps", "upperarm01", "upperarm02", 0.15, 0.42, 0.90, 1.10, 0.060),
     ("triceps", "upperarm01", "upperarm02", 0.00, 0.25, 0.78, 1.05, 0.075),
-    ("forearms", "lowerarm01", "lowerarm02", -0.15, 0.08, 0.50, 1.10, 0.050),
-    ("quads", "upperleg01", "upperleg02", 0.20, 0.50, 0.80, 1.25, 0.068),
+    ("forearms", "lowerarm01", "lowerarm02", -0.15, 0.08, 0.55, 1.10, 0.064),
+    ("quads", "upperleg01", "upperleg02", 0.25, 0.52, 0.82, 1.25, 0.060),
     ("hamstrings", "upperleg01", "upperleg02", 0.20, 0.45, 0.78, 1.05, 0.050),
     ("calves", "lowerleg01", "lowerleg02", -0.30, 0.10, 0.42, 0.92, 0.032),
 )
 # Torso balls, left side (mirrored): (centre x, y, z, radius, metres). -y is forward.
 BALL_MASS = {
-    "chest": [((0.095, -0.100, 0.550), 0.15, 0.065)],
+    "chest": [((0.100, -0.100, 0.550), 0.16, 0.075)],
     "back": [
-        ((0.140, 0.020, 0.470), 0.16, 0.080),  # lats
-        ((0.060, 0.030, 0.700), 0.10, 0.060),  # traps
+        ((0.145, 0.020, 0.480), 0.17, 0.105),  # lats
+        ((0.070, 0.040, 0.680), 0.09, 0.035),  # traps
         ((0.070, 0.090, 0.570), 0.11, 0.030),  # upper back
-        ((0.120, -0.030, 0.300), 0.16, 0.060),  # obliques, flanks
+        ((0.125, -0.010, 0.320), 0.15, 0.060),  # obliques, flanks
     ],
-    "glutes": [((0.075, 0.075, 0.110), 0.11, 0.040)],
+    "glutes": [((0.070, 0.090, 0.100), 0.10, 0.035)],
 }
-MASS_POWER = 1.3
-MASS_SCALE = 1.15  # one dial for how comic level 99 is
+MASS_POWER = 1.1
+MASS_SCALE = 1.3  # one dial for how comic level 99 is
 TARGET_GAIN = 0.8  # MakeHuman's per-region muscle target at level 99
 WEEDY_FADE = 0.22  # the weedy twin is gone by this weight (about stage 5)
 WEEDY_GAIN = 1.0
@@ -208,6 +216,9 @@ def mass_fields(base, faces, bones, bone_head, bone_tail):
                 np.linalg.norm(direction, axis=1, keepdims=True), 1e-9
             )
             this_side = (base[:, 0] > 0) if side == "L" else (base[:, 0] < 0)
+            if skill == "shoulders":
+                # The deltoid caps outward; it barely rises (that would bury the neck).
+                direction[:, 2] = np.minimum(direction[:, 2], 0.6 * direction[:, 2])
             out[skill] += (metres * amount * this_side)[:, None] * direction
     for skill, balls in BALL_MASS.items():
         for centre, radius, metres in balls:
@@ -443,7 +454,7 @@ def rotate_chain(body: Body, mats: np.ndarray, bone: str, axis, degrees: float):
 
 # Standing: a heavily trained man cannot let his arms hang flat; they open as
 # his lats, shoulders and arms grow (degrees at level 99 everywhere).
-ARM_CLEARANCE_99 = 15.0
+ARM_CLEARANCE_99 = 14.0
 SHOULDER_DROOP_1 = 13.0
 
 
@@ -461,7 +472,7 @@ def scale_chain(body: Body, mats: np.ndarray, bone: str, factor: float):
 
 
 # Hands grow with the forearms (grip) and feet with the calves, a little.
-HAND_GROWTH_99 = 0.22
+HAND_GROWTH_99 = 0.35
 FOOT_GROWTH_99 = 0.12
 
 

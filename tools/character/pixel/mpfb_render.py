@@ -35,12 +35,12 @@ TILT_DEG = 7.0
 LIGHT = np.array([-0.68, -0.45, 0.58])
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
 # Figure frame (metres, rest height of the standing figure, head scale included).
-FRAMES = {"standing": (-0.835, 1.005), "seated": (-0.22, 1.005)}
+FRAMES = {"standing": (-0.80, 1.03), "seated": (-0.20, 1.03)}
 
 # Valleys between muscles darken by this much n.L per millimetre of depth.
 CAVITY_GAIN = 0.40 * 1000 / 3  # 3 mm of valley: about one band darker
 CAVITY_PASSES = 6
-LINE_DARKEN = 0.38
+LINE_DARKEN = 0.45
 # Kit drawn over the body where the approved art draws it so (metres nearer).
 FRONT_BIAS = 0.08
 INK, LINE = 1, 2
@@ -64,8 +64,8 @@ MATERIALS = {
     "grip_dark": ([(52, 28, 12), (88, 48, 24)], (0.40,)),
     "bar": ([(30, 62, 98), (60, 105, 150), (150, 190, 225)], (0.10, 0.75)),
     "plate": (
-        [(40, 49, 60), (85, 76, 70), (172, 184, 195)],
-        (0.15, 0.85),
+        [(32, 21, 17), (85, 76, 70), (172, 184, 195)],
+        (0.20, 0.72),
     ),
     "loop": ([(90, 48, 20), (150, 88, 44)], (0.35,)),
 }
@@ -172,6 +172,25 @@ def concavity(points, faces, passes=CAVITY_PASSES):
     c[~used] = 0.0
     # Valleys darken; ridges only catch a little light.
     return np.clip(c, -0.0015, 0.006)
+
+
+# Light the body with softened normals: the bands then follow the big forms
+# (a pixel artist's shapes) instead of every small facet of the mesh.
+NORMAL_SMOOTH_PASSES = 3
+
+
+def smooth_normals(points, faces, smooth_mask):
+    n = vertex_normals(points, faces)
+    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    edges = np.concatenate([edges, edges[:, ::-1]])
+    count = np.bincount(edges[:, 0], minlength=len(points)).astype(float)
+    for _ in range(NORMAL_SMOOTH_PASSES):
+        acc = np.zeros_like(n)
+        np.add.at(acc, edges[:, 0], n[edges[:, 1]])
+        avg = acc / np.maximum(count, 1)[:, None]
+        n = np.where(smooth_mask[:, None] & (count[:, None] > 0), 0.5 * n + 0.5 * avg, n)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    return n
 
 
 class Scene:
@@ -293,14 +312,39 @@ ANATOMY = (
     ([(0.012, 0.412), (0.062, 0.404)], "chest", 0.45, 2),  # abs
     ([(0.012, 0.357), (0.064, 0.350)], "chest", 0.45, 2),
     ([(0.012, 0.302), (0.060, 0.298)], "chest", 0.55, 2),
+    ([(0.012, 0.250), (0.055, 0.250)], "chest", 0.70, 2),
+    ([(0.064, 0.420), (0.070, 0.350), (0.064, 0.270)], "chest", 0.60, 2),  # abs' outer edge
+    ([(0.142, -0.010), (0.158, -0.120), (0.150, -0.230)], "quads", 0.45, 2),  # outer sweep
+    ([(0.110, 0.000), (0.118, -0.200)], "quads", 0.55, 2),  # rectus femoris
+    ([(0.078, -0.150), (0.090, -0.235), (0.118, -0.268)], "quads", 0.45, 2),  # teardrop
     ([(0.128, 0.445), (0.150, 0.425)], "back", 0.55, 2),  # serratus
     ([(0.126, 0.415), (0.148, 0.395)], "back", 0.55, 2),
 )
 ANATOMY_HALF_WIDTH = 0.0042
 
 
+ABS_ROWS = (0.462, 0.412, 0.357, 0.302, 0.250)
+ABS_HALF_WIDTH = 0.066
+
+
+def abs_relief(P: np.ndarray, zone: np.ndarray, weight: float) -> np.ndarray:
+    """n.L offset that draws each abdominal block lit on top and shaded below,
+    the way the approved ladder paints a trained stomach."""
+    strength = 0.45 * np.clip((weight - 0.35) / 0.40, 0.0, 1.0)
+    out = np.zeros(len(P))
+    if strength == 0:
+        return out
+    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
+    on = (zone == ZONE_TORSO) & (y < -0.06) & (x < ABS_HALF_WIDTH) & (z < ABS_ROWS[0]) & (z > ABS_ROWS[-1])
+    rows = np.array(ABS_ROWS)
+    k = np.clip(np.searchsorted(-rows, -z) - 1, 0, len(rows) - 2)
+    v = (rows[k] - z) / (rows[k] - rows[k + 1])  # 0 at a block's top, 1 at its bottom
+    out[on] = strength * (0.8 - 1.6 * v[on]) * (1.0 - 0.4 * x[on] / ABS_HALF_WIDTH)
+    return out
+
+
 def paint_anatomy(P: np.ndarray, zone: np.ndarray, mat: np.ndarray, weights: dict) -> np.ndarray:
-    front = (zone == ZONE_TORSO) & (P[:, 1] < -0.06) & (mat == MAT_ID["skin"])
+    front = ((zone == ZONE_TORSO) | (zone == ZONE_SKIN)) & (P[:, 1] < -0.06) & (mat == MAT_ID["skin"])
     q = P[front][:, [0, 2]]
     hit = np.zeros(len(q), dtype=bool)
     for line, skill, shown, gone in ANATOMY:
@@ -431,7 +475,7 @@ def barbell(scene, body, posed, mats, pose_name):
         down = np.array([1.0, -0.06, -0.02])  # across his lap, plates past the left knee
         hang, spread, reach = np.array([0.0, -0.2, -1.0]), np.array([-1.0, 0.0, 0.0]), 0.66
     else:
-        down = np.array([-0.30, 0.10, -1.0])  # top leans in over the wrist, plates out
+        down = np.array([-0.16, 0.10, -1.0])  # top leans in over the wrist, plates out
         hang, spread, reach = None, np.array([1.0, -0.3, 0.0]), 0.42
     down /= np.linalg.norm(down)
     hang = down if hang is None else hang / np.linalg.norm(hang)
@@ -452,14 +496,16 @@ def barbell(scene, body, posed, mats, pose_name):
         scene.add(p, f, MAT_ID["grip"] if k % 2 else MAT_ID["grip_dark"], 4, bias=FRONT_BIAS)
     p, f = tube([grip_top, grip_top - down * 0.018], 0.021, sides=10)
     scene.add(p, f, MAT_ID["bar"], 5, bias=FRONT_BIAS)
-    p, f = tube([grip_end, bar_end], 0.017, sides=10)
-    scene.add(p, f, MAT_ID["bar"], 5)
+    # Seated, the bar lies across the lap in front of the cloth.
+    lap = 0.05 if pose_name == "seated" else 0.0
+    p, f = tube([grip_end, bar_end], 0.020, sides=10)
+    scene.add(p, f, MAT_ID["bar"], 5, bias=lap)
     p, f = tube([plates_top - down * 0.020, plates_top], 0.026, sides=12)
-    scene.add(p, f, MAT_ID["bar"], 5)
+    scene.add(p, f, MAT_ID["bar"], 5, bias=lap)
     for k in range(4):
         a = plates_top + down * (0.002 + k * 0.032)
         p, f = tube([a, a + down * 0.028], 0.10 if k in (1, 2) else 0.094, sides=28)
-        scene.add(p, f, MAT_ID["plate"], 6)
+        scene.add(p, f, MAT_ID["plate"], 6, bias=lap)
     # The leather loop: a teardrop hanging from the grip's top, toward the body.
     side = spread / np.linalg.norm(spread)
     drop = ((0.00, 0.000), (0.06, 0.040), (0.13, 0.062), (0.19, 0.055), (0.21, 0.030),
@@ -517,7 +563,7 @@ def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_de
     H, W = (height_px + 2 * margin) * ss, width_px * ss
     tri, dbuf, bary = rasterize(np.stack([sx, sy], 1), depth, faces, W, H)
     covered = tri >= 0
-    normals = vertex_normals(pts, faces)
+    normals = smooth_normals(pts, faces, zone != ZONE_KIT)
     ft = faces[np.maximum(tri, 0)]
     n = (bary[..., :, None] * normals[ft]).sum(-2)
     n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
@@ -531,6 +577,7 @@ def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_de
     sub = paint_face(r, zones[painted], face_landmarks(mb.load()))
     names[painted] = paint_anatomy(r, zones[painted], sub, mb.skill_weights(levels))
     lam = np.where(names == MAT_ID["skin_line"], lam - LINE_DARKEN, lam)
+    lam[painted] += abs_relief(r, zones[painted], mb.skill_weights(levels)["chest"])
     labels = np.zeros((H, W), dtype=np.int64)
     for name, (bands, thresholds) in MATERIALS.items():
         m = covered & (names == MAT_ID[name])
