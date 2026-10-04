@@ -268,6 +268,7 @@ struct PhoneAdventureLogScreen: View {
                 Text(detail).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            PhoneLinkChevron().foregroundStyle(.secondary)
         }
         .foregroundStyle(IronroadStyle.figure)
         .padding(12)
