@@ -3827,7 +3827,8 @@
         "sh-first-run-truth-core",
         "sh-shell-floating-bar",
         "sh-detail-screens",
-        "sh-energy-truth"
+        "sh-energy-truth",
+        "sh-connection-setup"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9528,6 +9529,20 @@
       "session": "claude/sh-detail-screens — Backlog PR: brief written so this is built in due course (Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries)",
       "depends": [
         "sh-audit-punchcards"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
+    },
+    {
+      "id": "sh-connection-setup",
+      "area": "shell",
+      "title": "Connecting without a developer screen, including setup codes by link or QR",
+      "status": "active",
+      "size": "M",
+      "summary": "Audit card PC9 after the #283 split: no Prod/Dev switch or raw address for players, no three key fields, iOS password sheet never covers the field, inbox doesn't open itself with 20 cards, and a setup code can arrive by link or QR (Ollie, 4 Oct).",
+      "session": "claude/sh-connection-setup — Backlog PR: brief written so this is built in due course (Connecting without a developer screen, including setup codes by link or QR)",
+      "depends": [
+        "sh-first-run-truth-core"
       ],
       "evidence": [],
       "updated": "2026-10-05"
