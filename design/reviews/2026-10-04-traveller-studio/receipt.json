@@ -1,0 +1,469 @@
+{
+  "created_utc": "2026-10-04T14:32:19.588230+00:00",
+  "source_proof_commit": "2c237c0054030acf232481b5a4d3c55def175fb9",
+  "source_proof_pr": "https://github.com/OlliePage/ironroad/pull/288",
+  "blender": "5.2.0 LTS / fbe6228777e7",
+  "renderer": "EEVEE; transparent 864 x 1200; AgX beauty + Standard material-class pass",
+  "art_approval": "pending",
+  "production_qualified": false,
+  "scope": "Standing character look-development, no app integration",
+  "verification": {
+    "python_tests": 8,
+    "art_validator": "all rows pass",
+    "reopen_evaluations": 202,
+    "reopen_max_error_m": 6.824975385955057e-07,
+    "beauty_renders": 35,
+    "material_passes": 7,
+    "pixel_pngs": 21,
+    "all_pixel_colours_in_existing_16_colour_palette": true,
+    "independent_review": "No publication blockers in final scoped review",
+    "native_blender_open": "Viewed saved traveller.blend in Blender UI, 4 October 2026"
+  },
+  "files": [
+    {
+      "path": "design/authoring/2026-10-04-traveller-studio/README.md",
+      "bytes": 1387,
+      "sha256": "7f2827a7d10cc5f1b662030b144a1fedf7500882cf76520befe3ae72c6e6e097"
+    },
+    {
+      "path": "design/authoring/2026-10-04-traveller-studio/source_body.npz",
+      "bytes": 1398239,
+      "sha256": "0edf6c046f559d73ab74539bd24771e1c1c7b292f896b6554cd0352b7b2df491"
+    },
+    {
+      "path": "design/authoring/2026-10-04-traveller-studio/traveller.blend",
+      "bytes": 4788002,
+      "sha256": "643c3d9aa040cc800cd65476745732ceb905cd524e4ed89b3e29b60056f35035"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/README.md",
+      "bytes": 6232,
+      "sha256": "a5c8fc00ad5ebab3316bbd0584626cd7f3692a11487e942b94dcc8408e6876ed"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/before-after.png",
+      "bytes": 171919,
+      "sha256": "af7ea7cc2a2bfa96066bfa13894f1f40498541a9584a58ba6eed42690f245ec8"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/identity.png",
+      "bytes": 298253,
+      "sha256": "c74eefd4c4c29bde00d2aef6b217afb718db93b92311adda2c677412fc3cd9f7"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/index.html",
+      "bytes": 1771,
+      "sha256": "1de78b6f882f3948f6d9498be511e9be12487feed741422efaa10aedb627c17d"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/mixed-builds.png",
+      "bytes": 451948,
+      "sha256": "2106c2652bd35e6b6bd81e603e39dd44ce009ad702cb06bac86b9865505d4a4e"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/paired-study.png",
+      "bytes": 220662,
+      "sha256": "64a62f084990ccde1f625dc336f299e77a989bf7dfa5426cf291220e5e18b4c6"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/account-study-150px.png",
+      "bytes": 4750,
+      "sha256": "15fd523f5dfbd6c3356074a47f56a9aecbc20126c340ec373005d9cddef5c089"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/account-study-190px.png",
+      "bytes": 6353,
+      "sha256": "d512bfba270f55d7f5b3631341a17645d80f193940d9f34a3a6ac1d4d7ba8f1e"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/account-study-64px.png",
+      "bytes": 1779,
+      "sha256": "f74091effdcdbf9cfb5fd5e68a41b2b7fc91dbed3190ac6156dc7163d1a5bb83"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/bench-150px.png",
+      "bytes": 5028,
+      "sha256": "79cec311cc4d7ec1ddb97e3c611c9353b79ebcd0b8a27f2bddbe4139644df2fb"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/bench-190px.png",
+      "bytes": 6586,
+      "sha256": "0577bb02e071cfad93ae0c18848c1b25121cfef557b5ec92e980c0dc710706f9"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/bench-64px.png",
+      "bytes": 1875,
+      "sha256": "f1a41f514be42541e014386ffb929c96df73a71996fe8053d79bd83ba9f518b0"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/level-01-150px.png",
+      "bytes": 4499,
+      "sha256": "907a11306f0b4fde6e64a470d63947fc06f2cd0694db5ad03b6fa41f79acf8a8"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/level-01-190px.png",
+      "bytes": 6020,
+      "sha256": "900d0f630d29720642dadec921e6abbc518b329d2716855a6db43277f7d0564c"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/level-01-64px.png",
+      "bytes": 1652,
+      "sha256": "132f9de0fd8e3318ec330e533438ddadc1277b9b6de7d6e0fcbfe2b487078d2b"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/level-50-150px.png",
+      "bytes": 5087,
+      "sha256": "6b4ffdad0ebdce949f19dbd53f4a833795b0678e750f57263bf5a9d46a3c8030"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/level-50-190px.png",
+      "bytes": 6678,
+      "sha256": "a937db0c7eebf450c20af0341905700ac271db8f2bf80975a8caf66c3cd5ae38"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/level-50-64px.png",
+      "bytes": 1910,
+      "sha256": "d5923431719b115de6e373d366991b4e686374ea73ce00a6b0a7a46435a6f424"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/level-99-150px.png",
+      "bytes": 5227,
+      "sha256": "25e2b8235eac7da29b8ea415143b03145dff90253eae84dee563a55986f4b83d"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/level-99-190px.png",
+      "bytes": 6976,
+      "sha256": "81536ea4261a6e140d274814596767bd96c33c130c1f2ce7762fd50a50564891"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/level-99-64px.png",
+      "bytes": 2016,
+      "sha256": "cd14f6235a9180fd880c61a9426758ecd867bad75a7ee7af9ec2401f8333bbc0"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/runner-150px.png",
+      "bytes": 4733,
+      "sha256": "f929f6559ab4cf81863067c67714e2ffb77c9e27cc4ebd4ed490a4eb7dbb0d1f"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/runner-190px.png",
+      "bytes": 6296,
+      "sha256": "70bb11b1b827b289f2b977bce0541e9c24c57e1a1e5f8a008e3d4d4b9ed721fb"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/runner-64px.png",
+      "bytes": 1647,
+      "sha256": "bdcc08761b1e1cce8642b824be780baece210a9d176e7027f01ad0d0cf20a568"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/upper-body-150px.png",
+      "bytes": 4922,
+      "sha256": "15a84bda6bdda4b35ad906d2c6f95923b4d5b5e4177cf9a7e0b7b4c3a0702f60"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/upper-body-190px.png",
+      "bytes": 6580,
+      "sha256": "fb4ec17486b9f652b2c6c60b01a998089a7f1d79539f6886a0276633e4445d3e"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/pixels/upper-body-64px.png",
+      "bytes": 1882,
+      "sha256": "0299c34607f10bca4e094e3c9ccf2101cb97be3dcae7a6ace6a85533d7dea3e0"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/progression.png",
+      "bytes": 348614,
+      "sha256": "8f433eb8735f75d2fe0beb64aa20478b0fd6b542554abe236de7044ff3ff4d59"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/render-receipt.json",
+      "bytes": 2847,
+      "sha256": "c7029c6c062456b4bff66b8f2d75ac81b0af1a6dab4c3e29717c9ff4bcd42694"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/account-study-standing-front-material.png",
+      "bytes": 80574,
+      "sha256": "9fbdaac4383ac82957b788487f16c286569ddf99c007d4077b1cd4c601fdeb18"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/account-study-standing-front.png",
+      "bytes": 351103,
+      "sha256": "bd19862c0a792dad86a4f836adfdf9289c07f6264bcd424535eaea9c903a38f2"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/account-study-standing-portrait.png",
+      "bytes": 718941,
+      "sha256": "c7264d8f43c70dfa786be50c0857e7f43aa4c0bc7dd23a9cb388b6b15d85b07c"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/account-study-standing-rear.png",
+      "bytes": 362092,
+      "sha256": "0d602991bbc3e71689b19472d20f6e3d75966e37928d62bf4d897863f221f5dc"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/account-study-standing-side.png",
+      "bytes": 226986,
+      "sha256": "970f8a448cdf7b5cd9cbc4a3fa79f7901e95982e0629f885e52768888fa42672"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/account-study-standing-three-quarter.png",
+      "bytes": 355267,
+      "sha256": "d2d859129ae08835f0dbf615e52d2338326e0cfe423eaaa71f2aeb0a8e1daa1d"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/bench-standing-front-material.png",
+      "bytes": 80232,
+      "sha256": "8052f8b1ce44238bb079fd3fc98818878b4735313a3850eda0267a43e4c3fb5a"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/bench-standing-front.png",
+      "bytes": 365881,
+      "sha256": "34635cdde66bfc7ef94b0cd2abb1c736c1cb37abc513c6787a2b60760a84fec5"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/bench-standing-portrait.png",
+      "bytes": 743567,
+      "sha256": "50a1946b69941da1dada45adf9e9542d0f84e9cbc6427e0e96d8218971ff438f"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/bench-standing-rear.png",
+      "bytes": 371469,
+      "sha256": "85fb2077a7585cf63836c71869f3902fe2a0eb465a18b53c244a6389930dea94"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/bench-standing-side.png",
+      "bytes": 235187,
+      "sha256": "97651d3f57bb59b68eb5c608872724121b8cdc9d350e3db82fa5b86bb005018a"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/bench-standing-three-quarter.png",
+      "bytes": 367090,
+      "sha256": "5f2b28c29d6c3a5c0e4b5b0501894179e3117e135d0e2c8b9c54439b3f3afcc6"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-01-standing-front-material.png",
+      "bytes": 80582,
+      "sha256": "00acf01be8ec5b37e1d4449e5df6105f95000da4c2802206fff1752355317421"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-01-standing-front.png",
+      "bytes": 328763,
+      "sha256": "c472f91cf7fa25435284ca7a98635431dd8bf3ae28a6667939c750d69f20b5f4"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-01-standing-portrait.png",
+      "bytes": 686965,
+      "sha256": "43e9099733ec95d55b09f0ce70db95cdd163419e9b48f3e8b1a7937ee0923d61"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-01-standing-rear.png",
+      "bytes": 339943,
+      "sha256": "80e032eb248f625b7c8068e88c04c430e2c8732625b2cda1d3d0e1e19f3049b0"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-01-standing-side.png",
+      "bytes": 218778,
+      "sha256": "6d023423efbf23d77812624a0c6fa9f7d64000c971ee696a4189b70136ecbe0b"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-01-standing-three-quarter.png",
+      "bytes": 331072,
+      "sha256": "e411dc6121f7d99b427da757fd6a897f9a173f42fecb3e4d4c69dfa2481505aa"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-50-standing-front-material.png",
+      "bytes": 82082,
+      "sha256": "30e5956e409db04252a1288be97b745109e47c6afb7ccbab222ec867a7319702"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-50-standing-front.png",
+      "bytes": 377804,
+      "sha256": "9dd9c5907b5458e85a89ff6b4c1ae034147c67b7cbbc98cb1457467619ac7ab8"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-50-standing-portrait.png",
+      "bytes": 750064,
+      "sha256": "2db4311809849d5ac9e0881b84483d4ca26c6631d1b352483a9a60b057e7c57e"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-50-standing-rear.png",
+      "bytes": 387436,
+      "sha256": "0b771bff4dbed89c1d979acfcad4040a79ede4d8c5af8c007f8b70d016aa6289"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-50-standing-side.png",
+      "bytes": 240842,
+      "sha256": "b36679446ebd2fc1eaf5740b219dbe11bcedcaafb59af461dad1a1f167e2af93"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-50-standing-three-quarter.png",
+      "bytes": 379785,
+      "sha256": "0dfd4118e7340e1e5f4071aa39fce31a8cb2ab22180687fce933d752e57aae56"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-99-standing-front-material.png",
+      "bytes": 83611,
+      "sha256": "ac65b230caac6898e816d64ca4a28b58aa6d9a087fe1cce9a4f9ae9845858696"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-99-standing-front.png",
+      "bytes": 430951,
+      "sha256": "8fb2111f8dd39d0071f55c0f4560cd12ccea4d5067b8122d75c0348382a85868"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-99-standing-portrait.png",
+      "bytes": 798678,
+      "sha256": "5526478eb86394e7cb3c3089db9e8000210f15a3e70403efa24f46ddb6d4061f"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-99-standing-rear.png",
+      "bytes": 448447,
+      "sha256": "b4ce2d219b74b4373a27473294567434a6c697909f6de5ef9fa1ec6cf169dbbe"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-99-standing-side.png",
+      "bytes": 256013,
+      "sha256": "e9017134b623aaa174571306b88269c286eda0161bd9d2364dacd4070d3e34c7"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-99-standing-three-quarter.png",
+      "bytes": 425633,
+      "sha256": "bfc9a969707a38ce8ce7148e4e949a42228a421775cea3b42b8ecbad326e222b"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/runner-standing-front-material.png",
+      "bytes": 82631,
+      "sha256": "5ce6a4286de7bc0c6820789f1476e634d506a111b8cecba4dc244e44d44ba211"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/runner-standing-front.png",
+      "bytes": 356765,
+      "sha256": "61fef542c94c057f5a40fc951a85d214af221e8596e91b4d1c79d2e8bbb607b6"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/runner-standing-portrait.png",
+      "bytes": 694066,
+      "sha256": "54f812587f539870fb665cfde28b51ffe258f58b3bf6110efbcfc6b1dbd49d52"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/runner-standing-rear.png",
+      "bytes": 369081,
+      "sha256": "4809e558a2370d9e3df14b9c08d446072d1d2027dc11002de9ddbd414207dfca"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/runner-standing-side.png",
+      "bytes": 232288,
+      "sha256": "ef32a3190ac252d316f13c06ffbfed38c656507cc7b577dbd8345e5e058c5423"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/runner-standing-three-quarter.png",
+      "bytes": 354743,
+      "sha256": "e3dd1807a8929b037ab1ba2178223dc499d69896ff39db78458bb413fff1e10e"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/upper-body-standing-front-material.png",
+      "bytes": 80243,
+      "sha256": "04400a3f38fe8ad8f44851557d8beeebd5ad2eefd00ba55fe7f5e350660b551c"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/upper-body-standing-front.png",
+      "bytes": 374477,
+      "sha256": "324b94cf2db5e3fc0fc6bb53a4ec783a6530d79d13f20c20b7f2c1d830776a35"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/upper-body-standing-portrait.png",
+      "bytes": 776587,
+      "sha256": "b44da43242bfdb795e06441897362b7903823432ac790ebbb5857f719fdf16ab"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/upper-body-standing-rear.png",
+      "bytes": 381666,
+      "sha256": "3213fa07368eede521ac98d84825d93d8f5193a0158cb16cfe42db540d347e69"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/upper-body-standing-side.png",
+      "bytes": 236030,
+      "sha256": "ed40fa02e02fc8b134bde4fb4caa9f691375f11f9b90bd029aaa50c57925cafe"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/upper-body-standing-three-quarter.png",
+      "bytes": 377707,
+      "sha256": "c3b653cbe233964761d1b858a09ac1b67f4b55d7677782150b36f22a1e93e2e3"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/reopen-verification.json",
+      "bytes": 466,
+      "sha256": "f597bd22744ceca700219139cab72929d327987e9d81db9895210ad1dff18815"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/storage-receipt.json",
+      "bytes": 11258,
+      "sha256": "f0edd74afbbf1bf5db8ca467fc520a8e54c95962b746f2bfe69cfb904926f3a8"
+    },
+    {
+      "path": "design/reviews/2026-10-04-traveller-studio/turnaround.png",
+      "bytes": 489299,
+      "sha256": "c60411a857f8ecd3138f0900f1446612dd51bcbc01e2c3766a9ebe577b5b93b6"
+    },
+    {
+      "path": "tools/character/studio/README.md",
+      "bytes": 2325,
+      "sha256": "2b5e0ca43f1d176d0df07cf2137f806d554ab48b13c416ff30bf8090c708e9b8"
+    },
+    {
+      "path": "tools/character/studio/build.py",
+      "bytes": 15692,
+      "sha256": "7c818986aefa236dec7ef3d491ec5de1296d31acaddf00f5b00cde0d59b17fe2"
+    },
+    {
+      "path": "tools/character/studio/face.py",
+      "bytes": 5328,
+      "sha256": "b5363a0aa308987e3c4aa7a79f4ad28d8a5ea6fc78a0c537c92d95948e58d38a"
+    },
+    {
+      "path": "tools/character/studio/geometry.py",
+      "bytes": 5628,
+      "sha256": "53f71a5e365373d404f7c1d23ce1fe7c656199396810ef17711b5edaa16ac1f3"
+    },
+    {
+      "path": "tools/character/studio/kit.py",
+      "bytes": 15512,
+      "sha256": "7f8a389f213551519e4be5c335682339ac6cd227a15c70a7212ff63968d67691"
+    },
+    {
+      "path": "tools/character/studio/material_ids.py",
+      "bytes": 1486,
+      "sha256": "487b3772def60b7009638b1a259ac6f63aa9a18edc0c5b0bab902c17c7fcd364"
+    },
+    {
+      "path": "tools/character/studio/materials.py",
+      "bytes": 2551,
+      "sha256": "f2adaf9a526bdc017d573d02d3744549d3d8fe3a3c7f0b24e11f43e945954686"
+    },
+    {
+      "path": "tools/character/studio/rebuild.py",
+      "bytes": 578,
+      "sha256": "53a71d3158f30e1d5a66362e88d56bbb9c3cd38062a93d52e4e98abb354b6ad8"
+    },
+    {
+      "path": "tools/character/studio/review.py",
+      "bytes": 9936,
+      "sha256": "5fc60e8cda1cf36cbaed1f5eb55d3a1a06fa79d1149a793844417aeead7975dd"
+    },
+    {
+      "path": "tools/character/studio/run.py",
+      "bytes": 2826,
+      "sha256": "657344f636c52288fee1ed0b42a3e4a00deeec1ed55b8b8095f1846478b32783"
+    },
+    {
+      "path": "tools/character/studio/tests/test_controls.py",
+      "bytes": 1601,
+      "sha256": "275b3879038cd780c05b5219059cee86b0dd820b085aac7896a549912e182479"
+    },
+    {
+      "path": "tools/character/studio/verify.py",
+      "bytes": 2619,
+      "sha256": "64c5f8f7223401540f1793b0dd23bd8c99933629a11ff237963f34f112328ea5"
+    }
+  ]
+}

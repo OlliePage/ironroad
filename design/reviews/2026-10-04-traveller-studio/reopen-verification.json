@@ -1,0 +1,11 @@
+{
+  "saved_file": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/final/traveller-account-study.blend",
+  "shape_keys_including_basis": 191,
+  "bones": 163,
+  "evaluations": 202,
+  "max_body_error_m": 6.824975385955057e-07,
+  "all_twenty_stages_each_skill": true,
+  "invalid_meshes": [],
+  "external_images": 0,
+  "scope": "Body sliders evaluated with the saved account pose. Kit and growth-aware pose require rebuild."
+}

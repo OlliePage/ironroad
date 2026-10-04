@@ -1,0 +1,178 @@
+{
+  "owner": "Codex thread 01a10723-5fe5-7832-a7d7-fd02c96ecc26 / ch-traveller-model-polish",
+  "measured_utc": "2026-10-04T14:32:19.588230+00:00",
+  "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+  "external_free_bytes": 631675129856,
+  "internal_free_bytes": 62520320000,
+  "expected_peak_new_bytes": 100000000,
+  "worktree": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish",
+  "worktree_bytes": 1099119524,
+  "scratch_root": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish",
+  "scratch_bytes": 33928494,
+  "isolated_existing_blender_profile": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/blender-ironroad-mpfb",
+  "temporary_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/final/tmp",
+  "new_dependency_installs": false,
+  "authoring_bytes": 6187628,
+  "review_bytes_before_receipts": 17306629,
+  "temporary_entries": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/body-check",
+      "bytes": 958746,
+      "created_utc": "2026-10-04T14:03:46+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/final",
+      "bytes": 20013437,
+      "created_utc": "2026-10-04T14:13:49+00:00",
+      "purpose": "Final verified render source",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/kit-check-final",
+      "bytes": 630365,
+      "created_utc": "2026-10-04T14:22:21+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/kit-check-final-seated",
+      "bytes": 244784,
+      "created_utc": "2026-10-04T14:21:41+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/kit-review-02",
+      "bytes": 429917,
+      "created_utc": "2026-10-04T14:07:19+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/kit-review-03",
+      "bytes": 652016,
+      "created_utc": "2026-10-04T14:09:11+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/kit-review-04",
+      "bytes": 1450222,
+      "created_utc": "2026-10-04T14:11:03+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/kit-review-05",
+      "bytes": 1432699,
+      "created_utc": "2026-10-04T14:11:53+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/quad-check",
+      "bytes": 751063,
+      "created_utc": "2026-10-04T14:09:31+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/quality-check",
+      "bytes": 1164342,
+      "created_utc": "2026-10-04T14:22:23+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/review-01",
+      "bytes": 839515,
+      "created_utc": "2026-10-04T14:01:28+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/review-02",
+      "bytes": 758662,
+      "created_utc": "2026-10-04T14:05:17+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/review-03",
+      "bytes": 3181478,
+      "created_utc": "2026-10-04T14:07:04+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/seated",
+      "bytes": 997646,
+      "created_utc": "2026-10-04T14:15:29+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/tmp",
+      "bytes": 0,
+      "created_utc": "2026-10-04T13:52:14+00:00",
+      "purpose": "Iteration preview or diagnostic evidence",
+      "acceptance": "pending art review",
+      "hold": "Retain until acceptance and no active users; failures 14 days after resolution, successful rebuildable scratch at least 48 hours after acceptance",
+      "review_deadline": "2026-10-18",
+      "preservation": "Final source, renders and hashes are in this review package; earlier failed trials remain only here."
+    }
+  ],
+  "copied_input": {
+    "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-pixel-traveller-proof/v2/traveller_mpfb.npz",
+    "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/authoring/2026-10-04-traveller-studio/source_body.npz",
+    "bytes": 1398239,
+    "purpose": "Preserve unique MakeHuman input independent of old disposable proof scratch",
+    "sha256": "0edf6c046f559d73ab74539bd24771e1c1c7b292f896b6554cd0352b7b2df491",
+    "copy_verified": true
+  },
+  "cleanup": "No other session outputs removed. GUI Blender is viewing the durable source, PID 94767. Hold task-owned scratch until art review and retention checks; no automatic deletion."
+}

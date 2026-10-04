@@ -1,0 +1,135 @@
+{
+  "level-01": {
+    "levels": {
+      "chest": 1,
+      "back": 1,
+      "shoulders": 1,
+      "biceps": 1,
+      "triceps": 1,
+      "forearms": 1,
+      "quads": 1,
+      "hamstrings": 1,
+      "glutes": 1,
+      "calves": 1
+    },
+    "pose": "standing",
+    "body_vertices": 13380,
+    "body_triangles": 26756,
+    "kit_objects": 18,
+    "blender_skin_max_error_m": 2.195781318159451e-07
+  },
+  "account-study": {
+    "levels": {
+      "chest": 25,
+      "back": 30,
+      "shoulders": 25,
+      "biceps": 40,
+      "triceps": 25,
+      "forearms": 25,
+      "quads": 20,
+      "hamstrings": 20,
+      "glutes": 20,
+      "calves": 20
+    },
+    "pose": "standing",
+    "body_vertices": 13380,
+    "body_triangles": 26756,
+    "kit_objects": 18,
+    "blender_skin_max_error_m": 6.097853819664323e-07
+  },
+  "level-50": {
+    "levels": {
+      "chest": 50,
+      "back": 50,
+      "shoulders": 50,
+      "biceps": 50,
+      "triceps": 50,
+      "forearms": 50,
+      "quads": 50,
+      "hamstrings": 50,
+      "glutes": 50,
+      "calves": 50
+    },
+    "pose": "standing",
+    "body_vertices": 13380,
+    "body_triangles": 26756,
+    "kit_objects": 18,
+    "blender_skin_max_error_m": 1.1331455275209734e-06
+  },
+  "level-99": {
+    "levels": {
+      "chest": 99,
+      "back": 99,
+      "shoulders": 99,
+      "biceps": 99,
+      "triceps": 99,
+      "forearms": 99,
+      "quads": 99,
+      "hamstrings": 99,
+      "glutes": 99,
+      "calves": 99
+    },
+    "pose": "standing",
+    "body_vertices": 13380,
+    "body_triangles": 26756,
+    "kit_objects": 18,
+    "blender_skin_max_error_m": 2.5654213012815674e-06
+  },
+  "upper-body": {
+    "levels": {
+      "chest": 70,
+      "back": 70,
+      "shoulders": 70,
+      "biceps": 70,
+      "triceps": 70,
+      "forearms": 70,
+      "quads": 15,
+      "hamstrings": 15,
+      "glutes": 15,
+      "calves": 15
+    },
+    "pose": "standing",
+    "body_vertices": 13380,
+    "body_triangles": 26756,
+    "kit_objects": 18,
+    "blender_skin_max_error_m": 1.7104073842810763e-06
+  },
+  "runner": {
+    "levels": {
+      "chest": 10,
+      "back": 10,
+      "shoulders": 10,
+      "biceps": 10,
+      "triceps": 10,
+      "forearms": 10,
+      "quads": 60,
+      "hamstrings": 60,
+      "glutes": 60,
+      "calves": 60
+    },
+    "pose": "standing",
+    "body_vertices": 13380,
+    "body_triangles": 26756,
+    "kit_objects": 18,
+    "blender_skin_max_error_m": 7.754237553725396e-07
+  },
+  "bench": {
+    "levels": {
+      "chest": 80,
+      "back": 30,
+      "shoulders": 80,
+      "biceps": 30,
+      "triceps": 80,
+      "forearms": 30,
+      "quads": 20,
+      "hamstrings": 20,
+      "glutes": 20,
+      "calves": 20
+    },
+    "pose": "standing",
+    "body_vertices": 13380,
+    "body_triangles": 26756,
+    "kit_objects": 18,
+    "blender_skin_max_error_m": 1.398373210892423e-06
+  }
+}
