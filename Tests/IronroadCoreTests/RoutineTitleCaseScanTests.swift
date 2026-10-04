@@ -62,10 +62,6 @@ struct RoutineTitleCaseScanTests {
             line: "Text(exercise.title.uppercased())",
             reason: "exercise.title is an exercise name, not a routine"),
         Allowed(
-            path: "Apps/iOS/PhoneRootScreen.swift",
-            line: "Text(destination.title.uppercased())",
-            reason: "destination.title is a fixed screen name"),
-        Allowed(
             path: "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
             line: #"Text(displayed?.title.uppercased() ?? "")"#,
             reason: "the world destination title is fixed copy"),
