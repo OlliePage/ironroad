@@ -183,6 +183,41 @@ struct WatchNotificationCoordinatorTests {
         #expect(await api.timeZoneCalls().count == 1)
     }
 
+    @Test("A Watch whose probe answers 404 registers its current token again")
+    func watchNotFoundProbeReRegistersCurrentToken() async throws {
+        let storage = WatchMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x02, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 4)
+
+        let api = WatchOutcomeAPIFake()
+        await api.setTimeZoneNotFound(1)
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(),
+            installation: NotificationInstallation(
+                platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+            ),
+            environmentProvider: { .production },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+
+        #expect(coordinator.registrationState == .registered)
+        #expect(await api.timeZoneCalls().count == 2)
+        let reread = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        #expect(try await reread.snapshot().pendingAction == .none)
+    }
+
     @Test("A failed Watch time zone report is retried on the next refresh, never silently dropped")
     func watchTimeZoneReportRetriesAfterFailure() async throws {
         // Already registered, exactly like `alreadyRegisteredWatchReportsTimeZone`:
@@ -906,6 +941,7 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
     private var registrations: [RegistrationCall] = []
     private var timeZoneRequests: [TimeZoneCall] = []
     private var timeZoneFailuresRemaining = 0
+    private var timeZoneNotFoundRemaining = 0
     private var holdTimeZone = false
     private var heldTimeZone: CheckedContinuation<Void, Never>?
     private var timeZoneWaiters: [CheckedContinuation<Void, Never>] = []
@@ -1033,7 +1069,15 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
             timeZoneFailuresRemaining -= 1
             throw WorkoutOutcomeClientError.transport
         }
+        if timeZoneNotFoundRemaining > 0 {
+            timeZoneNotFoundRemaining -= 1
+            return false
+        }
         return true
+    }
+
+    func setTimeZoneNotFound(_ count: Int) {
+        timeZoneNotFoundRemaining = count
     }
 
     func setTimeZoneFailures(_ count: Int) {

@@ -209,6 +209,47 @@ struct SQLiteDevicePushRegistrationStoreTests {
         #expect(reinstalled.enabled)
     }
 
+    @Test("A disabled row answers the zone probe 404, then re-registers with the same token and delivers again")
+    func disabledRowIsRevivedByReRegistration() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteDevicePushRegistrationStore(database: database)
+        let token = try PushToken(hexadecimal: "0a0b0c0d")
+        guard case .updated = try await store.register(
+            installationID: firstID, platform: .ios, environment: .production,
+            token: token, expectedRevision: nil, appVersion: "1",
+            at: Date(timeIntervalSince1970: 100), for: .owner
+        ) else { Issue.record("not created"); return }
+        // The state Apple's invalid-token answer leaves behind.
+        #expect(try await store.disable(
+            installationID: firstID, platform: .ios, token: token,
+            expectedRevision: 1, at: Date(timeIntervalSince1970: 101), for: .owner
+        ) == .disabled)
+        #expect(try await store.updateTimeZone(
+            installationID: firstID, platform: .ios, timeZoneIdentifier: "Europe/London",
+            at: Date(timeIntervalSince1970: 102), for: .owner
+        ) == .notFound)
+
+        // The phone forgets its revision and registers create-only: the
+        // server must hand back the current revision rather than refuse.
+        guard case .conflict(let current) = try await store.register(
+            installationID: firstID, platform: .ios, environment: .production,
+            token: token, expectedRevision: nil, appVersion: "1",
+            at: Date(timeIntervalSince1970: 103), for: .owner
+        ) else { Issue.record("expected conflict"); return }
+        #expect(!current.enabled)
+
+        guard case .updated(let revived) = try await store.register(
+            installationID: firstID, platform: .ios, environment: .production,
+            token: token, expectedRevision: current.revision, appVersion: "1",
+            at: Date(timeIntervalSince1970: 104), for: .owner
+        ) else { Issue.record("not revived"); return }
+        #expect(revived.enabled)
+        #expect(try await store.updateTimeZone(
+            installationID: firstID, platform: .ios, timeZoneIdentifier: "Europe/London",
+            at: Date(timeIntervalSince1970: 105), for: .owner
+        ) == .updated)
+    }
+
     @Test("Token and registration input validation is closed")
     func validation() async throws {
         #expect(throws: PushContractError.invalidToken) {
