@@ -230,7 +230,8 @@ final class WatchWorkoutHub: ObservableObject {
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
         self.notifications = notifications
-        self.skills = skills ?? SkillGridViewModel(settings: settings)
+        let skills = skills ?? SkillGridViewModel(settings: settings)
+        self.skills = skills
         self.history = history ?? WatchWorkoutListViewModel(settings: settings)
         self.source = source ?? WatchScopedRead(settings: settings, cache: .syncStatus(),
             validate: ReadPayloadValidation.syncStatus,
@@ -247,9 +248,8 @@ final class WatchWorkoutHub: ObservableObject {
             self.lampRitual = WatchLampRitualStore(settings: settings, defaults: UserDefaults(suiteName: "lamp-ritual-review")!) { request in
                 try await Task.sleep(for: .milliseconds(500))
                 if away { throw LampRelayTransportError.phoneUnavailable }
-                return .confirmed(LampSpendResponse(requestID: request.serverRequestID, itemID: request.itemID, skill: request.skill,
-                    quantity: 1, xpByLamp: [412], levelBefore: 27, levelAfter: request.skill == .quads ? 28 : 27,
-                    bag: .init(stacks: [], worn: [], coins: 0), duplicate: false))
+                return Self.lampRitualReviewReply(request,
+                    totalXP: skills.snapshots.first { $0.skill == request.skill }?.totalXP)
             }
         } else {
             self.lampRitual = WatchLampRitualStore(settings: settings)
@@ -280,6 +280,19 @@ final class WatchWorkoutHub: ObservableObject {
             complicationPublisher = WatchComplicationPublisher(settings: settings, skills: self.skills)
         }
     }
+
+    #if DEBUG
+    /// The review fake's answer: the same Core rule the card previews, on the
+    /// demo totals the review shows, so the reward never contradicts the card.
+    static func lampRitualReviewReply(_ request: LampRelayRequest, totalXP: Double?) -> LampRelayReply {
+        guard let totalXP, let grade = LampGrade(itemID: ItemID(rawValue: request.itemID)),
+              case .success(let outcome) = LampSpend.spend(grade: grade, quantity: 1, atTotalXP: totalXP, rules: .default)
+        else { return .refused }
+        return .confirmed(LampSpendResponse(requestID: request.serverRequestID, itemID: request.itemID, skill: request.skill,
+            quantity: 1, xpByLamp: outcome.lamps.map(\.xp), levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter,
+            bag: .init(stacks: [], worn: [], coins: 0), duplicate: false))
+    }
+    #endif
 
     func setActive(_ active: Bool) {
         guard isActive != active else { return }

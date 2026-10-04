@@ -17,9 +17,10 @@ struct WatchLampRitualScreen: View {
     @State private var crown = 0.0
     @State private var gate = LampHoldGate()
     @State private var holding = false
-    @State private var heldIndex: Int?
+    @State private var heldSkill: Skill?
     @State private var levelsNeededSince = Date()
-    @State private var stockFresh = true
+    /// True only once a bag read started after the last spend has succeeded.
+    @State private var stockFresh = false
     @State private var ring = 0.0
 
     private var totals: [Skill: Double] {
@@ -35,7 +36,7 @@ struct WatchLampRitualScreen: View {
     private var held: Int? { bag.quantity(for: grade.itemID) }
     private var index: Int {
         // The crown is frozen while holding: the skill under the finger is the one rubbed.
-        if let heldIndex { return heldIndex }
+        if let heldSkill, let held = ordered.firstIndex(where: { $0.skill == heldSkill }) { return held }
         return min(max(0, Int(crown.rounded())), max(0, ordered.count - 1))
     }
     private var crownActive: Bool { !holding && store.status == .idle && ordered.count > 1 }
@@ -69,11 +70,16 @@ struct WatchLampRitualScreen: View {
         .navigationTitle("")
         .accessibilityIdentifier("watch.lamp")
         .task {
+            // The store outlives this screen: a reward or a known failure from an
+            // earlier visit is finished, so the ritual reopens on choosing. A
+            // pending rub stays until Check result settles it.
             store.refresh()
-            levelsNeededSince = Date()
+            if case .confirmed = store.status { store.acknowledge() }
+            store.acknowledgeAway()
             await skills.refresh()
         }
         .onChange(of: store.status) { _, status in
+            if status != .sending { endHold() }
             if case .confirmed = status { ring = 0; withAnimation(.easeOut(duration: 0.9).delay(0.15)) { ring = 1 } }
         }
     }
@@ -176,30 +182,46 @@ struct WatchLampRitualScreen: View {
         .opacity(option.isAvailable ? 1 : 0.45)
         .disabled(!option.isAvailable || sending)
         .onLongPressGesture(minimumDuration: LampHoldGate.duration, maximumDistance: 20, perform: {
+            guard option.isAvailable, store.status != .sending, holding else { return }
             if gate.confirm() { submit(option) }
         }, onPressingChanged: { pressing in
             guard option.isAvailable, store.status != .sending else { return }
             holding = pressing
             if pressing {
-                heldIndex = index
+                heldSkill = option.skill
                 gate.begin(at: ProcessInfo.processInfo.systemUptime)
                 WKInterfaceDevice.current().play(.start)
             } else {
                 gate.cancel()
-                if !gate.hasSubmitted { heldIndex = nil }
+                if !gate.hasSubmitted { heldSkill = nil }
             }
         })
+        .disabled(!option.isAvailable || sending)
+        .onDisappear { endHold() }
         .position(x: 102.5, y: 224.5)
         .accessibilityIdentifier("watch.lamp.hold")
     }
 
-    private func submit(_ option: LampSpendPresentation.SkillOption) {
+    /// A press that ended without a rub, or a screen that moved on: nothing may
+    /// be left armed for `shouldSubmit` to fire later without a finger down.
+    private func endHold() {
         holding = false
+        gate.cancel()
+        if !gate.hasSubmitted { heldSkill = nil }
+    }
+
+    private func submit(_ pressed: LampSpendPresentation.SkillOption) {
+        // Rub the skill that was under the finger, re-read from the current
+        // options so a skill that can no longer take the lamp is never sent.
+        let skill = heldSkill ?? pressed.skill
+        holding = false
+        guard let option = ordered.first(where: { $0.skill == skill }), option.isAvailable,
+              store.status != .sending else { gate.reset(); heldSkill = nil; return }
         stockFresh = false
         Task {
             await store.rub(grade: grade, skill: option.skill)
             gate.reset()
-            heldIndex = nil
+            heldSkill = nil
             switch store.status {
             case .confirmed: WKInterfaceDevice.current().play(.success)
             case .phoneAway, .busy, .refused, .pending: WKInterfaceDevice.current().play(.failure)

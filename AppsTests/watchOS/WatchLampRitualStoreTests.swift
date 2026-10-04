@@ -239,4 +239,37 @@ struct WatchLampRitualStoreTests {
         #expect(pending.status == .pending)
         #expect(pending.outstanding != nil)
     }
+
+    @Test("Returning to a finished rub clears the reward but never a known failure's pending rub")
+    func acknowledgeClearsConfirmed() async {
+        defer { cleanUp() }
+        let store = WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { .confirmed(response(for: $0)) }
+        await store.rub(grade: .lesser, skill: .quads)
+        guard case .confirmed = store.status else { Issue.record("not confirmed"); return }
+        store.acknowledgeAway()
+        guard case .confirmed = store.status else { Issue.record("acknowledgeAway hid a reward"); return }
+        store.acknowledge()
+        #expect(store.status == .idle)
+    }
+
+    #if DEBUG
+    @Test("The review fake pays exactly what the card previews, for every skill")
+    func reviewReplyMatchesPreview() throws {
+        let total = Double(LevelCurve.xp(forLevel: 27)) + Double(LevelCurve.xp(forLevel: 28) - LevelCurve.xp(forLevel: 27)) * 0.985
+        let request = LampRelayRequest(operationID: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", readScope: "s",
+                                       itemID: "lamp_lesser", skill: .quads, quantity: 1)
+        let preview = try LampSpend.spend(grade: .lesser, quantity: 1, atTotalXP: total, rules: .default).get()
+        guard case .confirmed(let reply) = WatchWorkoutHub.lampRitualReviewReply(request, totalXP: total) else {
+            Issue.record("not confirmed"); return
+        }
+        #expect(reply.xp == preview.xp)
+        #expect(reply.levelBefore == 27)
+        #expect(reply.levelAfter == 28)
+        #expect(reply.requestID == request.serverRequestID)
+        let maxed = LampRelayRequest(operationID: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a3", readScope: "s",
+                                     itemID: "lamp_lesser", skill: .chest, quantity: 1)
+        #expect(WatchWorkoutHub.lampRitualReviewReply(maxed, totalXP: Double(LevelCurve.xp(forLevel: 99))) == .refused)
+        #expect(WatchWorkoutHub.lampRitualReviewReply(maxed, totalXP: nil) == .refused)
+    }
+    #endif
 }

@@ -12,7 +12,7 @@ names never collide.
 | Asset name | Shipped file | Pixels | Alpha | Bytes | SHA-256 of shipped file |
 |---|---|---|---|---|---|
 | `LampRitualStone` | `LampRitualStone.imageset/LampRitualStone.jpg` | 422 × 514 | none (opaque) | 35,714 | `c6f0dec237aff581b9d268be39a6afef3be9bac556fd96512cf00b46890e147c` |
-| `LampRitualRewardLight` | `LampRitualRewardLight.imageset/LampRitualRewardLight.png` | 490 × 776 | RGBA | 415,234 | `e9ed8448e44121215f1d14bc66fca417f863aa3fca1fc8e13c50191911127eb7` |
+| `LampRitualRewardLight` | `LampRitualRewardLight.imageset/LampRitualRewardLight.png` | 490 × 776 | 256-colour palette with alpha | 71,870 | `157a2f019105b19bf7a78fcb552ca1f49253d62b3ee962c775a5a48d0dd61359` |
 
 ## Sources and provenance
 
@@ -30,7 +30,7 @@ stone to the full 205 × 251 pt canvas and the light to 245 × 388 pt; both
 squash the tall masters. The shipped files are those stretched frames at 2×
 (the Ultra 3 canvas is 211 × 257 pt, so the stone is cut at 422 × 514), resized
 with Pillow's Lanczos filter. The stone is opaque and re-encoded as JPEG
-quality 88; the light keeps its alpha as an optimised PNG. The screen darkens
+quality 88. The light is quantised to a 256-colour palette PNG with alpha (Pillow fast-octree, Floyd–Steinberg dither), which keeps its glow and motes at 72 KB instead of 415 KB. The screen darkens
 the stone with `#090b08` at 0xBB alpha in code, as the render does, rather than
 baking that into the file. The bronze perimeter rail is part of the stone plate;
 do not draw a second border over it.
