@@ -608,6 +608,11 @@ struct PhoneRootScreen: View {
     // remains tractable for the SwiftUI type checker as services are added.
     var body: some View {
         shellPresentation
+        .task {
+            settings.lampRelayHandler = { [weak lampSpends] request in
+                await lampSpends?.relay(request) ?? .notAccepted("phoneNotReady")
+            }
+        }
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.
         .task(id: "\(settings.configurationVersion)-\(scenePhase)") {

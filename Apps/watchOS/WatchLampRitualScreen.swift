@@ -1,0 +1,483 @@
+import IronroadCore
+import SwiftUI
+import UIKit
+import WatchKit
+
+/// The Watch lamp ritual: choose a skill with the Digital Crown, hold to rub
+/// one lamp, then the ring reward; or the iPhone-away, busy, refused and
+/// pending states. Laid out on the approved frames' 205 × 251 pt canvas
+/// (`design/concepts/items/2026-10-03-lamp-ritual/source/render.cjs`) and
+/// scaled to the watch, so every case keeps the drawn composition.
+struct WatchLampRitualScreen: View {
+    let grade: LampGrade
+    @ObservedObject var skills: SkillGridViewModel
+    @ObservedObject var bag: WatchBagReadModel
+    @ObservedObject var store: WatchLampRitualStore
+    let refresh: () async -> Void
+    @State private var crown = 0.0
+    @State private var gate = LampHoldGate()
+    @State private var holding = false
+    @State private var heldSkill: Skill?
+    @State private var levelsNeededSince = Date()
+    /// True only once a bag read started after the last spend has succeeded.
+    @State private var stockFresh = false
+    @State private var ring = 0.0
+
+    private var totals: [Skill: Double] {
+        Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
+    }
+    private var levelsLive: Bool {
+        LampSpendPresentation.levelsAreLive(lastReadStartedAt: skills.lastSuccessfulReadStartedAt, neededSince: levelsNeededSince)
+    }
+    private var ordered: [LampSpendPresentation.SkillOption] {
+        guard levelsLive else { return [] }
+        return LampRitualOrdering.watch(LampSpendPresentation.options(grade: grade, quantity: 1, totalXPBySkill: totals))
+    }
+    private var held: Int? { bag.quantity(for: grade.itemID) }
+    private var index: Int {
+        // The crown is frozen while holding: the skill under the finger is the one rubbed.
+        if let heldSkill, let held = ordered.firstIndex(where: { $0.skill == heldSkill }) { return held }
+        return min(max(0, Int(crown.rounded())), max(0, ordered.count - 1))
+    }
+    private var crownActive: Bool { !holding && store.status == .idle && ordered.count > 1 }
+    private var title: String { "\(LampSpendPresentation.lampName(grade)) ×\(held.map(String.init) ?? "–")" }
+    private var lampAsset: String? {
+        WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: grade.itemID))?.assetName
+    }
+
+    var body: some View {
+        LampCanvas {
+            switch store.status {
+            case .idle, .sending: chooser
+            case .confirmed(let response): reward(response)
+            case .phoneAway:
+                message(LampRitualCopy.watchPhoneAway, detail: LampRitualCopy.watchPhoneAwayDetail, phone: true,
+                        button: LampRitualCopy.tryAgain, id: "watch.lamp.phone-away") { store.acknowledgeAway() }
+            case .pending:
+                message(LampRitualCopy.unconfirmed, detail: nil, phone: false, button: LampRitualCopy.checkResult,
+                        id: "watch.lamp.check-result") { Task { await store.checkResult() } }
+            case .busy:
+                message(LampRitualCopy.watchPhoneBusy, detail: nil, phone: true, button: LampRitualCopy.tryAgain,
+                        id: "watch.lamp.try-again") { store.acknowledgeAway() }
+            case .refused:
+                message(LampSpendPresentation.failureNotApplied, detail: nil, phone: false, button: LampRitualCopy.tryAgain,
+                        id: "watch.lamp.try-again") { store.acknowledgeAway() }
+            }
+        }
+        .focusable(crownActive)
+        .digitalCrownRotation($crown, from: 0, through: Double(max(1, ordered.count - 1)), by: 1,
+                              sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
+        .navigationTitle("")
+        .accessibilityIdentifier("watch.lamp")
+        .task {
+            // The store outlives this screen: a reward or a known failure from an
+            // earlier visit is finished, so the ritual reopens on choosing. A
+            // pending rub stays until Check result settles it.
+            store.refresh()
+            if case .confirmed = store.status { store.acknowledge() }
+            store.acknowledgeAway()
+            await skills.refresh()
+        }
+        .onChange(of: store.status) { _, status in
+            if status != .sending { endHold() }
+            if case .confirmed = status { ring = 0; withAnimation(.easeOut(duration: 0.9).delay(0.15)) { ring = 1 } }
+        }
+    }
+
+    // MARK: W1 choose / W2 hold
+
+    @ViewBuilder private var chooser: some View {
+        LampTitle(text: title)
+        LampGlow(color: Color(hex: 0xD49E38), radius: 68, strength: holding || store.status == .sending ? 0.55 : 0.28)
+            .position(x: 102, y: 83)
+        lampImage
+            .rotationEffect(.radians(holding || store.status == .sending ? -0.1 : 0))
+            .position(x: 103.4, y: 77.6)
+            .animation(.easeOut(duration: 0.2), value: holding)
+        if ordered.isEmpty {
+            levelsState
+        } else {
+            let option = ordered[index]
+            card(option)
+            dots
+            holdButton(option)
+        }
+    }
+
+    @ViewBuilder private var lampImage: some View {
+        if let lampAsset {
+            Image(lampAsset).resizable().scaledToFit().frame(width: 109.5, height: 109.5)
+        }
+    }
+
+    @ViewBuilder private var levelsState: some View {
+        let failed = !skills.isLoading && skills.errorMessage != nil
+        LampPanel(selected: false, radius: 8).frame(width: 175, height: 65).position(x: 102.5, y: 152.5)
+        if failed {
+            Text(LampSpendPresentation.levelsUnavailable)
+                .font(.system(size: 10.5, weight: .medium)).foregroundStyle(LampStyle.muted)
+                .multilineTextAlignment(.center).minimumScaleFactor(0.6)
+                .frame(width: 160, height: 56).position(x: 102.5, y: 152.5)
+            LampButton(text: LampSpendPresentation.retryLevels, width: 165, height: 33)
+                .position(x: 102.5, y: 224.5)
+                .onTapGesture {
+                    levelsNeededSince = Date()
+                    Task { await refresh(); await skills.refresh() }
+                }
+        } else {
+            VStack(spacing: 6) {
+                ProgressView().tint(LampStyle.cream)
+                Text(LampSpendPresentation.levelsLoading).font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(LampStyle.muted)
+            }
+            .frame(width: 165).position(x: 102.5, y: 152.5)
+        }
+    }
+
+    private func card(_ option: LampSpendPresentation.SkillOption) -> some View {
+        ZStack(alignment: .topLeading) {
+            LampPanel(selected: true, radius: 8).frame(width: 175, height: 65)
+            SkillIcon(skill: option.skill).frame(width: 39, height: 39).position(x: 30, y: 29)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(option.skill.displayName) \(option.level.map(String.init) ?? "–")")
+                    .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(LampStyle.cream)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .frame(width: 106, height: 19, alignment: .leading)
+                Text(option.preview.map(LampRitualCopy.watchCardDetail) ?? option.detail)
+                    .font(.system(size: 11.3, weight: .heavy))
+                    .foregroundStyle(option.isAvailable ? IronroadStyle.figure : LampStyle.muted)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .frame(width: 106, height: 19, alignment: .leading)
+            }
+            .offset(x: 62, y: 6.5)
+            LampBar(bar: LampRitualBar.preview(totalXP: totals[option.skill] ?? 0, outcome: option.preview))
+                .frame(width: 151, height: 5).offset(x: 11, y: 53)
+        }
+        .frame(width: 175, height: 65)
+        .position(x: 102.5, y: 152.5)
+        .accessibilityIdentifier("watch.lamp.card")
+    }
+
+    private var dots: some View {
+        let count = min(7, ordered.count)
+        let lit = ordered.count <= 7 ? index : Int((Double(index) / Double(ordered.count - 1) * 6).rounded())
+        return HStack(spacing: 5) {
+            ForEach(0..<count, id: \.self) { dot in
+                Circle().fill(dot == lit ? IronroadStyle.figure : Color(hex: 0x6B634B)).frame(width: 3, height: 3)
+            }
+        }
+        .position(x: 103.5, y: 195.5)
+    }
+
+    private func holdButton(_ option: LampSpendPresentation.SkillOption) -> some View {
+        let sending = store.status == .sending
+        return TimelineView(.animation(paused: !holding)) { context in
+            LampButton(text: holding || sending ? LampRitualCopy.rubbing : LampRitualCopy.holdToRub,
+                       width: 165, height: 33,
+                       progress: sending ? 1 : gate.progress(at: ProcessInfo.processInfo.systemUptime))
+                .onChange(of: context.date) { _, _ in
+                    if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) { submit(option) }
+                }
+        }
+        .opacity(option.isAvailable ? 1 : 0.45)
+        .disabled(!option.isAvailable || sending)
+        .onLongPressGesture(minimumDuration: LampHoldGate.duration, maximumDistance: 20, perform: {
+            guard option.isAvailable, store.status != .sending, holding else { return }
+            if gate.confirm() { submit(option) }
+        }, onPressingChanged: { pressing in
+            guard option.isAvailable, store.status != .sending else { return }
+            holding = pressing
+            if pressing {
+                heldSkill = option.skill
+                gate.begin(at: ProcessInfo.processInfo.systemUptime)
+                WKInterfaceDevice.current().play(.start)
+            } else {
+                gate.cancel()
+                if !gate.hasSubmitted { heldSkill = nil }
+            }
+        })
+        .disabled(!option.isAvailable || sending)
+        .onDisappear { endHold() }
+        .position(x: 102.5, y: 224.5)
+        .accessibilityIdentifier("watch.lamp.hold")
+    }
+
+    /// A press that ended without a rub, or a screen that moved on: nothing may
+    /// be left armed for `shouldSubmit` to fire later without a finger down.
+    private func endHold() {
+        holding = false
+        gate.cancel()
+        if !gate.hasSubmitted { heldSkill = nil }
+    }
+
+    private func submit(_ pressed: LampSpendPresentation.SkillOption) {
+        // Rub the skill that was under the finger, re-read from the current
+        // options so a skill that can no longer take the lamp is never sent.
+        let skill = heldSkill ?? pressed.skill
+        holding = false
+        guard let option = ordered.first(where: { $0.skill == skill }), option.isAvailable,
+              store.status != .sending else { gate.reset(); heldSkill = nil; return }
+        stockFresh = false
+        Task {
+            await store.rub(grade: grade, skill: option.skill)
+            gate.reset()
+            heldSkill = nil
+            switch store.status {
+            case .confirmed: WKInterfaceDevice.current().play(.success)
+            case .phoneAway, .busy, .refused, .pending: WKInterfaceDevice.current().play(.failure)
+            default: break
+            }
+            levelsNeededSince = Date()
+            // Read the stock directly rather than through the hub's cycle, which can
+            // hand back a pass that started before the spend settled.
+            async let stock: Void = bag.refresh()
+            async let levels: Void = skills.refresh()
+            _ = await (stock, levels)
+            stockFresh = !bag.isLoading && bag.failure == nil
+        }
+    }
+
+    // MARK: W3 reward
+
+    @ViewBuilder private func reward(_ response: LampSpendResponse) -> some View {
+        if let light = UIImage(named: "LampRitualRewardLight") {
+            Image(uiImage: light).resizable().frame(width: 245, height: 388).opacity(0.84).position(x: 102.5, y: 140)
+        }
+        LampGlow(color: Color(hex: 0xFFDDA0), radius: 192, strength: 0.67).position(x: 102.5, y: 112)
+        LampGlow(color: Color(hex: 0xFFF6D6), radius: 80, strength: 0.6).position(x: 102.5, y: 64)
+        ZStack {
+            Circle().trim(from: 0, to: min(ring, 0.98))
+                .stroke(Color(hex: 0x6F853E), style: StrokeStyle(lineWidth: 7))
+            Circle().trim(from: 0.98, to: max(0.98, ring))
+                .stroke(Color(hex: 0xFFE487), style: StrokeStyle(lineWidth: 7))
+                .shadow(color: IronroadStyle.figure, radius: 4)
+        }
+        .rotationEffect(.degrees(-90))
+        .frame(width: 86, height: 86)
+        .position(x: 102.5, y: 88)
+        Circle().fill(Color(hex: 0x191A12)).frame(width: 71.5, height: 71.5).position(x: 102.5, y: 88)
+        SkillIcon(skill: response.skill).frame(width: 56, height: 56).position(x: 102.5, y: 87.5)
+        Text(LampRitualCopy.gain(response.xp))
+            .font(IronroadStyle.gameFont(size: 31)).foregroundStyle(Color(hex: 0xFFF4CE))
+            .lineLimit(1).minimumScaleFactor(0.6).frame(width: 190).position(x: 102.5, y: 153)
+            .accessibilityIdentifier("watch.lamp.reward")
+        Text(LampRitualCopy.watchReached(skill: response.skill, xp: response.xp, levelBefore: response.levelBefore,
+                                         levelAfter: response.levelAfter))
+            .font(.system(size: 12.5, weight: .heavy)).foregroundStyle(LampStyle.cream)
+            .lineLimit(1).minimumScaleFactor(0.6).frame(width: 190).position(x: 102.5, y: 181)
+        if response.duplicate {
+            Text(LampRitualCopy.earlierRubConfirmed).font(.system(size: 9.5, weight: .medium))
+                .foregroundStyle(LampStyle.muted).lineLimit(1).minimumScaleFactor(0.7)
+                .frame(width: 190).position(x: 102.5, y: 196)
+        }
+        if LampRitualFlow.offersRubAnother(left: held, stockFresh: stockFresh, levelsLive: levelsLive) {
+            LampButton(text: LampRitualCopy.watchRubAnother, width: 165, height: 33)
+                .onTapGesture { crown = 0; store.acknowledge() }
+                .position(x: 102.5, y: 224.5)
+                .accessibilityIdentifier("watch.lamp.rub-another")
+        }
+    }
+
+    // MARK: W4 phone away, and the busy, refused and pending states
+
+    @ViewBuilder private func message(_ text: String, detail: String?, phone: Bool, button: String, id: String,
+                                      action: @escaping () -> Void) -> some View {
+        LampTitle(text: title)
+        if phone {
+            LampPhoneGlyph().position(x: 102.5, y: 85)
+        } else {
+            lampImage.scaleEffect(0.6).position(x: 103.4, y: 82)
+        }
+        let long = text.count > 40
+        Text(text)
+            .font(.system(size: long ? 13 : 16, weight: .bold)).foregroundStyle(LampStyle.cream)
+            .lineSpacing(long ? 1 : 0.5)
+            .multilineTextAlignment(.center).minimumScaleFactor(0.7)
+            .frame(width: 174, height: detail == nil ? 92 : 50)
+            .position(x: 102.5, y: detail == nil ? 162 : 149)
+        if let detail {
+            Text(detail)
+                .font(.system(size: 11.5, weight: .heavy)).foregroundStyle(LampStyle.muted)
+                .lineSpacing(2.2)
+                .multilineTextAlignment(.center).minimumScaleFactor(0.7)
+                .frame(width: 168, height: 36)
+                .position(x: 102.5, y: 191)
+        }
+        LampButton(text: button, width: 165, height: 30)
+            .onTapGesture(perform: action)
+            .position(x: 102.5, y: 231)
+            .accessibilityIdentifier(id)
+    }
+}
+
+// MARK: - Drawing, after the render's helpers
+
+private enum LampStyle {
+    static let cream = Color(hex: 0xF2E6C9)
+    static let muted = Color(hex: 0xA89E7E)
+}
+
+/// Lays the content out on the approved 205 × 251 pt canvas over the darkened
+/// stone, then scales the whole canvas to the watch's screen.
+private struct LampCanvas<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        GeometryReader { proxy in
+            let scale = min(proxy.size.width / 205, proxy.size.height / 251)
+            ZStack(alignment: .topLeading) {
+                Color(hex: 0x141109)
+                if let stone = UIImage(named: "LampRitualStone") {
+                    Image(uiImage: stone).resizable().frame(width: 205, height: 251)
+                }
+                Color(hex: 0x090B08).opacity(0xBB / 255.0)
+                content
+            }
+            .frame(width: 205, height: 251)
+            .scaleEffect(scale)
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .ignoresSafeArea()
+        .background(Color(hex: 0x141109).ignoresSafeArea())
+        .containerBackground(Color(hex: 0x141109), for: .navigation)
+    }
+}
+
+private struct LampTitle: View {
+    let text: String
+    var body: some View {
+        // The frames draw it at 17 pt across the top; the watch keeps its clock
+        // and back button in that row, so the title fits the gap between them.
+        Text(text).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(LampStyle.cream)
+            .lineLimit(1).minimumScaleFactor(0.7).frame(width: 86).position(x: 99, y: 27.5)
+    }
+}
+
+/// `glow()`: a radial fall-off from the colour, through half strength at 40%, to clear.
+private struct LampGlow: View {
+    let color: Color
+    let radius: CGFloat
+    let strength: Double
+    var body: some View {
+        RadialGradient(stops: [.init(color: color, location: 0), .init(color: color.opacity(0x88 / 255.0), location: 0.4),
+                               .init(color: color.opacity(0), location: 1)],
+                       center: .center, startRadius: 0, endRadius: radius)
+            .frame(width: radius * 2, height: radius * 2)
+            .opacity(strength)
+            .allowsHitTesting(false)
+    }
+}
+
+/// `panel()`: the dark olive gradient, a bronze (or gold when selected) rim,
+/// a faint inner line and the speckled stone grain.
+private struct LampPanel: View {
+    let selected: Bool
+    let radius: CGFloat
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius)
+        ZStack {
+            shape.fill(LinearGradient(colors: [Color(hex: 0x303228).opacity(0.96), Color(hex: 0x161B16).opacity(0.96)],
+                                      startPoint: .top, endPoint: .bottom))
+                .shadow(color: .black.opacity(0.67), radius: 4, y: 3)
+            shape.stroke(selected ? Color(hex: 0xE0BE61) : Color(hex: 0x777054), lineWidth: selected ? 1.6 : 1)
+            RoundedRectangle(cornerRadius: radius - 1).inset(by: 1.5)
+                .stroke(Color(hex: 0xBFA77C).opacity(0x24 / 255.0), lineWidth: 0.7)
+            Canvas { context, size in
+                let w = Int(size.width), h = Int(size.height)
+                guard w > 4, h > 4 else { return }
+                for i in 0..<(w * h / 170) {
+                    let rect = CGRect(x: CGFloat((i * 73 + 17) % w), y: CGFloat((i * 47 + 13) % h), width: 1.3, height: 1.3)
+                    context.fill(Path(rect), with: .color(i % 2 == 1 ? Color(hex: 0xFFF7D1).opacity(0.03) : .black.opacity(0.14)))
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: radius).inset(by: 2))
+        }
+    }
+}
+
+/// `bar()`: the dark track, green progress through the level, and the gold
+/// slice this lamp would add, glowing, with a bright mark where it ends.
+private struct LampBar: View {
+    let bar: LampRitualBar
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width, height = proxy.size.height
+            let current = max(0, min(1, bar.current))
+            let gain = bar.gain > 0 ? max(min(bar.gain, 1 - current), 2 / width) : 0
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color(hex: 0x0B0D09))
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(LinearGradient(colors: [Color(hex: 0x9EAE54), Color(hex: 0x50632C)],
+                                                    startPoint: .top, endPoint: .bottom))
+                        .frame(width: width * current)
+                    if gain > 0 {
+                        Rectangle()
+                            .fill(LinearGradient(colors: [Color(hex: 0xC89029), Color(hex: 0xFFF3A5)],
+                                                 startPoint: .leading, endPoint: .trailing))
+                            .frame(width: width)
+                            .mask(alignment: .leading) {
+                                Rectangle().frame(width: width * gain).offset(x: width * current)
+                            }
+                            .shadow(color: Color(hex: 0xFFE383), radius: 3.5)
+                        Rectangle().fill(Color(hex: 0xFFF2A0)).frame(width: 1, height: height)
+                            .offset(x: min(width - 1, width * (current + gain) - 1))
+                    }
+                }
+                .clipShape(Capsule().inset(by: 1))
+                Capsule().stroke(Color(hex: 0x6C6343).opacity(0x44 / 255.0), lineWidth: 0.7)
+            }
+        }
+    }
+}
+
+/// `button()`, secondary style, with the hold's gold fill growing from the left.
+private struct LampButton: View {
+    let text: String
+    let width: CGFloat
+    let height: CGFloat
+    var progress: Double = 0
+    var body: some View {
+        let shape = Capsule()
+        ZStack(alignment: .leading) {
+            shape.fill(LinearGradient(colors: [Color(hex: 0x373229), Color(hex: 0x221E17)], startPoint: .top, endPoint: .bottom))
+                .shadow(color: .black.opacity(0.53), radius: 4, y: 3)
+            shape.stroke(Color(hex: 0x716044), lineWidth: 1)
+            if progress > 0 {
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(LinearGradient(colors: [Color(hex: 0xC98D29), Color(hex: 0xFFE887)],
+                                                    startPoint: .leading, endPoint: .trailing))
+                        .mask(alignment: .leading) { Rectangle().frame(width: width * progress) }
+                    Rectangle().fill(Color(hex: 0xFFF2A0)).frame(width: 1.5)
+                        .offset(x: width * progress - 1)
+                }
+                .clipShape(shape)
+            }
+            Text(text).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(LampStyle.cream)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .frame(width: width, height: height).offset(y: 1)
+        }
+        .frame(width: width, height: height)
+        .contentShape(shape)
+    }
+}
+
+/// The render's own bronze phone: a rounded body, a dark screen and a home bar.
+private struct LampPhoneGlyph: View {
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 5).fill(Color(hex: 0x27291E))
+                .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(hex: 0xBFA56A), lineWidth: 2))
+                .frame(width: 37, height: 60)
+            RoundedRectangle(cornerRadius: 1).fill(Color(hex: 0x15170F))
+                .overlay(RoundedRectangle(cornerRadius: 1).stroke(Color(hex: 0x797055), lineWidth: 1))
+                .frame(width: 25, height: 41).offset(x: 6, y: 7)
+            RoundedRectangle(cornerRadius: 1).fill(Color(hex: 0xBFA56A)).frame(width: 9, height: 2).offset(x: 14, y: 52)
+        }
+        .frame(width: 37, height: 60)
+    }
+}
+
+private extension Color {
+    init(hex: UInt32) {
+        self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+}

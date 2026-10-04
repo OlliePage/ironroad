@@ -35,7 +35,10 @@ struct IronroadWatchApp: App {
         let settings = ConnectionSettings()
         let notifications = WatchNotificationCoordinator.shared
         notifications.configure(settings: settings)
-        let viewModel = SkillGridViewModel(settings: settings)
+        var viewModel = SkillGridViewModel(settings: settings)
+        #if DEBUG
+        if CommandLine.arguments.contains("--watch-lamp-ritual-review") { viewModel = SkillGridViewModel.lampRitualReview() }
+        #endif
         _settings = StateObject(wrappedValue: settings)
         _viewModel = StateObject(wrappedValue: viewModel)
         _notifications = StateObject(wrappedValue: notifications)
@@ -122,7 +125,7 @@ struct IronroadWatchApp: App {
                             hub: workouts, onWorkout: { outcomePath.append(.workout($0)) })
                     case .tab(.inventory):
                         WatchInventoryScreen(model: workouts.equipment, skills: viewModel, settings: settings,
-                            bag: workouts.bag, refresh: { await workouts.refreshEquipment() })
+                            bag: workouts.bag, lampRitual: workouts.lampRitual, refresh: { await workouts.refreshEquipment() })
                     case .tab(.wornEquipment):
                         WatchEquipmentScreen(model: workouts.equipment,
                             refresh: { await workouts.refreshEquipment() })
