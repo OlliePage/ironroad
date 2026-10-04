@@ -1,8 +1,8 @@
 # One celebration for every reward, and a welcome back
 
 **Date:** 2026-10-03. **Status:** choices made by Ollie on 3–4 October (see "Ollie's choices"
-below; AD-041); phase 1 (haptics) merged in PR #284. Phase 2 waits on one confirmation (sound) and
-on redrawing the level-99 stage and the camp frames to AD-040.
+below; AD-041); phase 1 (haptics) merged in PR #284. Phase 2 waits only on redrawing the level-99 stage and
+the camp frames to AD-040.
 **Commissioned:** Ollie, 3 October 2026: "Get working on concept art for the one celebration
 system for every reward, with three sizes and a proper welcome back after time off … By all means
 have the big moments fill small fixes and give the haptics and whatnot."
@@ -89,10 +89,13 @@ versions with words (`06`, `07`) are there for comparison only.
    show when the real game kicks off." The live Skills widget instead gets away art of the traveller
    sitting, sleeping and so on during an unannounced gap; the six widget away poses are approved
    (AD-040).
-5. **Sound:** "Celebration sound is equal to whether the overall sound setting on the app is on or
-   off." **Open:** the app's only sound switch today is "Celebration sounds" (off by default); the
-   reading that it becomes the app's overall sound setting, with every celebration following it,
-   awaits Ollie's confirmation. Phase 2 does not start until it is confirmed.
+5. **Sound: one switch for the whole app.** "Celebration sound is equal to whether the overall sound
+   setting on the app is on or off," confirmed on 4 October: "it should just fold into the "sound
+   on/off" for the app". The only sound switch today is Settings → "Celebration sounds" (stored as
+   `diaryCelebrationSoundsEnabled`, off by default). Phase 2 renames it "Sound", keeps the same
+   stored value so each player's current choice carries over, keeps it off by default, and makes
+   every sound the app plays read it: every celebration size, the diary fireworks, and any later
+   sound. The Watch's sounds follow the same switch.
 6. **One character everywhere (AD-040).** The camp traveller is the approved character. His body
    follows each lifting skill at the account's real levels, and he wears only equipped kit (today a
    loincloth and the Ironbound Barbell). The concept frames break this: the level-99 stage (`04`)
@@ -106,7 +109,7 @@ built on the diary's beat type and player; the Watch mapping; haptics wired to e
 moment in the table above; the "Celebration sounds" switch extended to cover them. Plan:
 `docs/superpowers/plans/2026-10-03-celebration-haptics.md`.
 
-**Phase 2, after the sound confirmation and the AD-040 redraws.** The toast; the upgraded banner;
+**Phase 2, after the AD-040 redraws.** The single app-wide Sound switch (choice 5); the toast; the upgraded banner;
 the casket inside the frame; the large stage with the equipped pet; the wordless welcome-back
 sequence and its trigger (built now, shown when the real game opens, per choice 4); a "pet won" signal from the server
 (the finaliser already computes it and drops it) so the pet's large moment can exist; level-99
