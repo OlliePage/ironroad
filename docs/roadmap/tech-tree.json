@@ -9093,7 +9093,8 @@
         "Tests/IronroadCoreTests/LiftingXPPreSessionBestTests.swift",
         "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md",
         "https://github.com/OlliePage/ironroad/pull/291",
-        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove",
+        "teardown 2026-10-04: kept resources — Built and tested in a cloud container; no MacOffload scratch or worktree exists for this node"
       ],
       "updated": "2026-10-04"
     },
