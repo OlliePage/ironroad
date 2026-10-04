@@ -268,6 +268,11 @@ targets:
           - Fonts/PixelifySans-OFL.txt
       - path: Apps/watchOS
       - path: Apps/WatchComplicationSupport
+      # The Today card's DEBUG demo week (`WatchForecastDemo`): the iPhone
+      # demo's Monday 5 October forecast, so a simulator capture needs no
+      # server.
+      - path: Apps/iOS/XPForecast/DemoFixtures/start/forecast-2026-10-04T23:00:00Z.json
+        buildPhase: resources
     dependencies:
       - package: IronroadPackage
         product: IronroadCore

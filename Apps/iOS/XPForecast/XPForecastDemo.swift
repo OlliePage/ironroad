@@ -35,6 +35,22 @@ enum XPForecastDemo {
 
     static var isEnabled: Bool { scenario() != nil }
 
+    static let nudgeArgument = "--ironroad-xp-forecast-nudge"
+
+    /// `--ironroad-xp-forecast-nudge=trainingDay:2026-10-05:plan-01` acts as
+    /// if that planner nudge had just been tapped, so captures can show where
+    /// each one lands without driving the system banner. Debug builds only.
+    static func tappedNudge(arguments: [String] = ProcessInfo.processInfo.arguments) -> XPForecastNudgePushPayload? {
+        #if DEBUG
+        guard let argument = arguments.first(where: { $0.hasPrefix(nudgeArgument + "=") }) else { return nil }
+        let parts = argument.dropFirst(nudgeArgument.count + 1).split(separator: ":").map(String.init)
+        guard parts.count >= 2, let kind = XPForecastNudgeKind(rawValue: parts[0]) else { return nil }
+        return XPForecastNudgePushPayload(nudge: kind, day: parts[1], planID: parts.count > 2 ? parts[2] : nil)
+        #else
+        return nil
+        #endif
+    }
+
     @MainActor
     static func makeStore() -> XPForecastPhoneStore? {
         guard let name = scenario(), let instant = scenarios[name],

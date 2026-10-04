@@ -322,6 +322,7 @@
 		8CF779D4152C40719FD5FB06 /* PhoneActivityReceiptPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA3C3321761DDDC4A209D2BC /* PhoneActivityReceiptPresentationTests.swift */; };
 		8D8967B4E0291ECB21566AB0 /* PhoneSkillsWidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F03660BDD23D8F655E6354B /* PhoneSkillsWidgetTests.swift */; };
 		8F3020E6395D98244C3F2442 /* LogLiftsPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF20D1A25116616A33EBF61 /* LogLiftsPresentation.swift */; };
+		8F84494E84366DA7808AC4BC /* forecast-2026-10-04T23:00:00Z.json in Resources */ = {isa = PBXBuildFile; fileRef = 42BECF2192F704733C02C9EA /* forecast-2026-10-04T23:00:00Z.json */; };
 		8FC1E00828CEA63FAC526790 /* BakedAvatarToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A75EE3D3C1BBE76E874DE15B /* BakedAvatarToggle.swift */; };
 		90ECF255D27A4EC8704ED13F /* HealthKitMindfulClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F9885E5F5F7AC5B91F2AF9F /* HealthKitMindfulClient.swift */; };
 		910857EBA3EA1D3780C81ED7 /* BagInventoryProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7133DEC9EE81BFFCCA69FD39 /* BagInventoryProjection.swift */; };
@@ -767,6 +768,7 @@
 		414057C94A95BB23C054D1DB /* releases.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = releases.json; sourceTree = "<group>"; };
 		41A996CCADDDABD81D9BDF42 /* DiaryCelebrationHapticPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiaryCelebrationHapticPlayer.swift; sourceTree = "<group>"; };
 		4203F914D8A3A55C7AAD07F4 /* ClueScrollBag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClueScrollBag.swift; sourceTree = "<group>"; };
+		42BECF2192F704733C02C9EA /* forecast-2026-10-04T23:00:00Z.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "forecast-2026-10-04T23:00:00Z.json"; sourceTree = "<group>"; };
 		43A2461DD1FD2DB1FE90BE4D /* EquipmentArtProof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EquipmentArtProof.swift; sourceTree = "<group>"; };
 		43C54B551F30E5DAE7E631B8 /* WatchSettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSettingsScreen.swift; sourceTree = "<group>"; };
 		453E45C0029F5FAC4062011A /* WorldMapGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapGeometry.swift; sourceTree = "<group>"; };
@@ -1161,6 +1163,7 @@
 				C35253072BBC4926990D9FA6 /* XPForecastPlanScreen.swift */,
 				A202036D8847AA14110D57F6 /* XPForecastRoutineScreen.swift */,
 				CACAACD192BC913A3C516245 /* XPForecastSessionScreen.swift */,
+				98AE0B6B3D5A1C26B84CE525 /* DemoFixtures */,
 			);
 			path = XPForecast;
 			sourceTree = "<group>";
@@ -1289,6 +1292,14 @@
 				64BB19E4DBF478C8FA627465 /* watchOS */,
 			);
 			path = AppsTests;
+			sourceTree = "<group>";
+		};
+		3B2505B65F605FD6AAA952E9 /* start */ = {
+			isa = PBXGroup;
+			children = (
+				42BECF2192F704733C02C9EA /* forecast-2026-10-04T23:00:00Z.json */,
+			);
+			path = start;
 			sourceTree = "<group>";
 		};
 		400FFDF83B5D0DEB26A60781 = {
@@ -1500,6 +1511,14 @@
 				B15B5D1FC3F6531138D2EB81 /* iOSUITests */,
 			);
 			path = Tests;
+			sourceTree = "<group>";
+		};
+		98AE0B6B3D5A1C26B84CE525 /* DemoFixtures */ = {
+			isa = PBXGroup;
+			children = (
+				3B2505B65F605FD6AAA952E9 /* start */,
+			);
+			path = DemoFixtures;
 			sourceTree = "<group>";
 		};
 		A94A8E11B547F76400829095 /* Products */ = {
@@ -2100,6 +2119,7 @@
 				A80B5E942700DA6216DD7D6E /* SkillAssets.xcassets in Resources */,
 				73CA72C1C0581C7FCFDEAA6A /* SkillIcons.xcassets in Resources */,
 				A61C482F25ABD9CEE74950A2 /* WatchArt.xcassets in Resources */,
+				8F84494E84366DA7808AC4BC /* forecast-2026-10-04T23:00:00Z.json in Resources */,
 				2A5336BE40BD48377382EEF5 /* releases.json in Resources */,
 				9DF3BE98AAC70A9260C402F9 /* runescape_uf.ttf in Resources */,
 			);

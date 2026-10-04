@@ -46,6 +46,9 @@ struct XPForecastPlanScreen: View {
         }
         .sheet(item: $pickerDay) { day in
             XPForecastRoutinePicker(store: store, day: day.start) { pickerDay = nil }
+                // The sheet is outside the shell panel, so its pushed routine
+                // needs its own back button.
+                .environment(\.isPhoneShellOverlay, false)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -494,6 +497,7 @@ struct XPForecastRoutinePicker: View {
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .heavy)).foregroundStyle(IronroadStyle.header)
                     .frame(width: 44)
                     .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
                     .overlay(alignment: .leading) { Rectangle().fill(IronroadStyle.frame).frame(width: 1) }
             }
             .buttonStyle(.plain)
