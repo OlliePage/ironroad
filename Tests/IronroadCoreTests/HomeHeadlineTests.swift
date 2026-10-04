@@ -50,6 +50,7 @@ struct HomeHeadlineTests {
         let publisher = SwiftLiteralMask.maskedLines(
             try Self.appSource("Apps/watchOS/WatchComplicationPublisher.swift")).joined(separator: "\n")
         #expect(complication.contains("headline.primaryValue"), "the complication's Power reading must come from HomeHeadline")
+        #expect(complication.contains(".fitness: Self.headline(HomeHeadline("), "stats must build the Power reading with headline(HomeHeadline(...))")
         #expect(complication.contains("HomeHeadline.primaryShortTitle"), "the complication's title must come from HomeHeadline")
         #expect(!complication.contains("powerLevel(levelsBySkill"), "the complication must not compute Power itself")
         #expect(publisher.contains(".headline(skills.headline"), "the published reading must be built from the headline")

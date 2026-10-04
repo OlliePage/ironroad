@@ -20,11 +20,22 @@ struct LiftIconScanTests {
         }
     }
 
+    /// True when the source builds a bare rank marker like "#2" in a string.
+    static func hasRankFallback(_ source: String) -> Bool {
+        String(decoding: SwiftLiteralMask.mask(source, keepingStrings: true), as: UTF8.self).contains("\"#\\(")
+    }
+
+    @Test("the rank-marker check flags the old fallback and spares a comment")
+    func rankFallbackCheckCanFail() {
+        #expect(Self.hasRankFallback(##"Text("#\(index + 1)")"##))
+        #expect(!Self.hasRankFallback(##"// was Text("#\(index + 1)")"##))
+        #expect(!Self.hasRankFallback(#"PixelIcon(rows: InterfacePixelArt.lift)"#))
+    }
+
     @Test("no rank-looking '#' fallback marker, and one dumbbell drawing in the apps")
     func noRankFallbackAndNoSecondDumbbell() throws {
         let skillPage = try SwiftLiteralMask.source("Apps/iOS/PhoneSkillDetailScreen.swift")
-        let codeWithStrings = String(decoding: SwiftLiteralMask.mask(skillPage, keepingStrings: true), as: UTF8.self)
-        #expect(!codeWithStrings.contains("\"#\\("), "an exercise with no picture must not show a bare #N")
+        #expect(!Self.hasRankFallback(skillPage), "an exercise with no picture must not show a bare #N")
 
         var drawings: [String] = []
         for file in try SwiftLiteralMask.swiftFiles(under: "Apps") where file.source.contains(Self.dumbbellRow) {

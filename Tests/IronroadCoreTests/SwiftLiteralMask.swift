@@ -1,8 +1,10 @@
 import Foundation
 
 /// Reads the app's Swift sources for the source-scan guards
-/// (`ListLinkIndicatorScanTests`, `MaximumLevelDenominatorScanTests`,
-/// `HomeHeadlineTests`). The files belong to no SwiftPM target, so they are
+/// (`RoutineTitleCaseScanTests`, `LedgerRowLineLimitScanTests`,
+/// `ListLinkIndicatorScanTests`, `MaximumLevelDenominatorScanTests`,
+/// `LiftIconScanTests`, `SkillProgressBarScanTests`, `HomeHeadlineTests`;
+/// most go through `SwiftCallChain`). The files belong to no SwiftPM target, so they are
 /// read straight off disk, locating the repository from `#filePath` as
 /// `ReleaseLogFileTests` does.
 enum SwiftLiteralMask {

@@ -32,13 +32,14 @@ struct PhoneShellNavigationDepthPreferenceKey: PreferenceKey {
 }
 
 extension View {
-    /// Every phone card that links somewhere draws its own chevron inside the
-    /// card, so the system's disclosure indicator, which a `List` row adds in
-    /// its trailing margin outside the card (audit F43), is always hidden.
-    /// Outside a `List` the system draws none and this changes nothing, which
-    /// is why it goes on every `NavigationLink` in `Apps/iOS` rather than only
-    /// on those a scan could prove sit in a `List`; `ListLinkIndicatorScanTests`
-    /// enforces that. Plain rows with no card of their own draw `PhoneLinkChevron`.
+    /// Hides the system's disclosure indicator, which a `List` row adds in its
+    /// trailing margin outside any card the row draws (audit F43). A card that
+    /// links somewhere draws its own chevron inside itself where it needs one
+    /// (skill tiles do not: the tile is the cue). Outside a `List` the system
+    /// draws none and this changes nothing, which is why it goes on every
+    /// `NavigationLink` in `Apps/iOS` rather than only on those a scan could
+    /// prove sit in a `List`; `ListLinkIndicatorScanTests` enforces that. Plain
+    /// rows with no card of their own draw `PhoneLinkChevron`.
     func phoneLinkIndicatorHidden() -> some View {
         navigationLinkIndicatorVisibility(.hidden)
     }

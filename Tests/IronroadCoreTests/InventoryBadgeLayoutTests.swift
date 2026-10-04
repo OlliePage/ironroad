@@ -36,7 +36,9 @@ struct InventoryBadgeLayoutTests {
                 let result = Self.result(slot, characters: count.characters)
                 #expect(!result.art.intersects(result.badge), "\(slot.name) count \(count.label)")
                 #expect(result.art.width > 0, "\(slot.name) count \(count.label) left no room for art")
-                #expect(result.badge.maxX <= slot.w && result.badge.maxY <= slot.h, "\(slot.name) \(count.label)")
+                // The box as measured, before the layout clamps it to the slot.
+                let wanted = InventoryBadgeLayout.badgeSize(characterCount: count.characters)
+                #expect(wanted.width <= slot.w && wanted.height <= slot.h, "\(slot.name) \(count.label): the count box is bigger than the slot")
             }
         }
     }

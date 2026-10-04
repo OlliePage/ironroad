@@ -186,8 +186,8 @@ struct PhoneInventoryScreen: View {
                             HStack {
                                 ItemSlotArtwork(assetName: item.item.assetName).frame(width: 48, height: 48)
                                 Text(item.item.name)
-                                Spacer(minLength: 0)
-                                PhoneLinkChevron()
+                                Spacer(minLength: 8)
+                                PhoneLinkChevron().foregroundStyle(.secondary)
                             }.frame(minHeight: 44)
                         }
                         .phoneLinkIndicatorHidden()
@@ -199,8 +199,8 @@ struct PhoneInventoryScreen: View {
                             HStack {
                                 PhoneBagItemArt(stack: stack, fit: .slot).frame(width: 48, height: 48)
                                 Text("\(ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue) × \(stack.quantity)")
-                                Spacer(minLength: 0)
-                                PhoneLinkChevron()
+                                Spacer(minLength: 8)
+                                PhoneLinkChevron().foregroundStyle(.secondary)
                             }.frame(minHeight: 44)
                         }
                         .phoneLinkIndicatorHidden()
