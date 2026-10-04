@@ -3764,7 +3764,8 @@
         "sh-in-frame-standards-collections",
         "sh-audit-punchcards",
         "nt-reward-haptics",
-        "ch-flexibility-icon"
+        "ch-flexibility-icon",
+        "ch-icon-equal-area"
       ],
       "evidence": [],
       "updated": "2026-10-03"
@@ -8446,6 +8447,20 @@
         "design/concepts/skill-flexibility/selection.json",
         "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
       ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "ch-icon-equal-area",
+      "area": "character",
+      "title": "Skill icons at equal drawn area",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie, 4 Oct 2026: every skill icon carries the same amount of drawing, with the new Flexibility icon as the unchanged reference. A per-skill display scale, computed from each icon's opaque area and checked by a test, so no single icon catches the eye.",
+      "session": "claude/ch-icon-equal-area — Size every skill icon to the same drawn area as Flexibility",
+      "depends": [
+        "ch-flexibility-icon"
+      ],
+      "evidence": [],
       "updated": "2026-10-04"
     },
     {
