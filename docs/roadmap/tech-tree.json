@@ -8453,15 +8453,17 @@
       "id": "ch-icon-equal-area",
       "area": "character",
       "title": "Skill icons at equal drawn area",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Ollie, 4 Oct 2026: every skill icon carries the same amount of drawing, with the new Flexibility icon as the unchanged reference. A per-skill display scale, computed from each icon's opaque area and checked by a test, so no single icon catches the eye.",
-      "session": "claude/ch-icon-equal-area — Size every skill icon to the same drawn area as Flexibility",
       "depends": [
         "ch-flexibility-icon"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "Apps/Shared/SkillIcon.swift"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/ch-icon-equal-area"
     },
     {
       "id": "it-loot-casket-art",
