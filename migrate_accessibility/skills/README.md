@@ -19,3 +19,15 @@ Tests removed with these: `SkillProgressBarAccessibilityTests`, `forecastMarkerA
 Watch), the `warningCopy` and `warningCopyIsDefinite` tests, and the `accessibilityText` assertions in
 `WorkoutReadModelTests` and `WatchOutcomeReducerTests`. The decision they guarded (no decay string may hedge
 with "may", "might" or "could") is in the doc comment kept in the `.swift.txt`.
+
+Also, from the iPhone screens (task 5): Removed on 4 October 2026 (node `sh-remove-accessibility`); stored in `SkillScreensSpokenText.swift.txt`. Line numbers are those before the removal, at commit `dfe677d4`.
+
+| Piece | What it did for the player | Original | Removed in | Screen |
+|---|---|---|---|---|
+| Ledger row, set row, fact and key labels and hints | Spoke each XP ledger entry, set row, XP fact, set-key legend and retry buttons, with hints about opening the award receipt; `accessibilityLabel` helpers built the row sentences. | `Apps/iOS/PhoneSkillDetailScreen.swift:170, 186, 363, 405, 434, 454, 544, 696, 769, 782-790, 845-850, 880-885, 1108, 1199-1204, 1260, 1440-1441, 1458, 1509-1526, 1589, 1601, 1632-1633, 1667-1670, 1793` | dbeb4424 | Skill detail, XP ledger, set ledger |
+| Lift row grouping | Combined each lift row into one spoken element. | `Apps/iOS/PhoneSkillLiftsSection.swift:216` | dbeb4424 | Skill detail, lifts |
+| Lift record grouping | Grouped the record headline and the rows. | `Apps/iOS/PhoneLiftRecordScreen.swift:148, 188, 339, 350` | dbeb4424 | Lift record |
+| Clear search label | Named the clear-search button. | `Apps/iOS/PhoneLogLiftsSection.swift:270` | dbeb4424 | Log lifts |
+| Standards headers and grouping | Marked section titles as headers, combined each standard row and hid the progress bar. | `Apps/iOS/PhoneStrengthStandardsView.swift:14, 63, 121, 149, 165` | dbeb4424 | Strength standards |
+| Weight field label | Named the weight field "Weight (kg)" and grouped the panel. | `Apps/iOS/PhoneBodyMassScreen.swift:92, 161` | dbeb4424 | Body mass |
+| Mindful award grouping | Combined the award details into one spoken element. | `Apps/iOS/PhoneMindfulAwardDetailScreen.swift:98` | dbeb4424 | Mindful award detail |

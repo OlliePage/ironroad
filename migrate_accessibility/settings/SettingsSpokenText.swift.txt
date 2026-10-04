@@ -1,0 +1,24 @@
+// settings: spoken text, grouping, hidden flags and text-size or Reduce Motion variants removed from the iPhone screens
+// Removed lines, grouped by original file and line (pre-removal numbering, at dfe677d4).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/SettingsScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/SettingsScreen.swift:268-268
+                    .foregroundStyle(IronroadStyle.header).frame(width: 29).accessibilityHidden(true)
+// --- Apps/iOS/SettingsScreen.swift:434-434
+                    .accessibilityLabel("Save Settings")
+// --- Apps/iOS/SettingsScreen.swift:678-678
+                    .foregroundStyle(IronroadStyle.header).frame(width: 29).accessibilityHidden(true)
+// --- Apps/iOS/SettingsScreen.swift:715-715
+                        .accessibilityHidden(true)
+// --- Apps/iOS/SettingsScreen.swift:918-918
+        .accessibilityElement(children: .contain)
+// ===== Apps/iOS/SettingsBodyMassHealthSyncSection.swift (removed in dbeb4424) =====
+// --- Apps/iOS/SettingsBodyMassHealthSyncSection.swift:28-28
+                        .accessibilityHidden(true)
+// ===== Apps/iOS/SettingsDecayPauseSection.swift (removed in dbeb4424) =====
+// --- Apps/iOS/SettingsDecayPauseSection.swift:25-25
+                        .accessibilityHidden(true)
+// ===== Apps/iOS/SettingsPrayerSection.swift (removed in dbeb4424) =====
+// --- Apps/iOS/SettingsPrayerSection.swift:32-32
+                        .accessibilityHidden(true)

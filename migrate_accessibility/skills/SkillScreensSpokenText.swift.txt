@@ -1,0 +1,130 @@
+// skills: spoken text, grouping, hidden flags and text-size or Reduce Motion variants removed from the iPhone screens
+// Removed lines, grouped by original file and line (pre-removal numbering, at dfe677d4).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/PhoneSkillDetailScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:170-170
+        .accessibilityElement(children: .ignore)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:186-186
+            .accessibilityHidden(true)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:363-363
+                    .accessibilityLabel("Try loading active effects again")
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:405-405
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:434-434
+                .accessibilityHidden(true)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:454-454
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:544-544
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:696-696
+                    .accessibilityHidden(true)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:769-769
+                            .accessibilityHidden(true)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:782-790
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint(
+            showsHealthDisclosure
+                ? "Opens the award receipt and original Apple Health record details"
+                : showsSetDisclosure
+                    ? "Opens every recorded set and its exact \(skill.displayName) XP"
+                    : ""
+        )
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:845-850
+    private var accessibilityLabel: String {
+        "\(kindLabel), \(entryTitle), \(accessibilityAmountText) "
+            + "\(skill.displayName) XP, \(entrySubtitle), "
+            + "\(PhoneSkillDetailFormat.ledgerDate(entry.occurredAt)), \(entryDetail)"
+    }
+
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:880-885
+    private var accessibilityAmountText: String {
+        isDecayEntry
+            ? "minus \(XPFormat.whole(abs(entry.xp)))"
+            : XPFormat.whole(entry.xp)
+    }
+
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:1108-1108
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:1199-1204
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "Set key. Green means exact \(skill.displayName) XP. "
+                + "Grey means a scored set with zero \(skill.displayName) XP. "
+                + "Amber means the set was not scored."
+        )
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:1260-1260
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:1440-1441
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:1458-1458
+            .accessibilityHidden(true)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:1509-1526
+
+    private var accessibilityLabel: String {
+        var value = "Set \(set.index + 1), \(PhoneSkillDetailFormat.setMetric(set)), "
+            + "\(PhoneSkillDetailFormat.setType(set.type)), "
+        if set.isScored {
+            value += "\(XPFormat.whole(skillXP)) \(skill.displayName) XP, "
+        } else {
+            value += "no XP, "
+        }
+        value += statusLabel.lowercased()
+        if let rpe = set.rpe {
+            value += ", RPE \(PhoneSkillDetailFormat.number(rpe))"
+        }
+        if !set.isScored, let message = set.message {
+            value += ", \(message)"
+        }
+        return value
+    }
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:1589-1589
+                .accessibilityLabel("Try again")
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:1601-1601
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:1632-1633
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label), \(value) XP")
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:1667-1670
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "\(title), \(XPFormat.whole(value)) XP. \(explanation)"
+        )
+// --- Apps/iOS/PhoneSkillDetailScreen.swift:1793-1793
+                .accessibilityElement(children: .combine)
+// ===== Apps/iOS/PhoneSkillLiftsSection.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneSkillLiftsSection.swift:216-216
+        .accessibilityElement(children: .combine)
+// ===== Apps/iOS/PhoneLiftRecordScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneLiftRecordScreen.swift:148-148
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneLiftRecordScreen.swift:188-188
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneLiftRecordScreen.swift:339-339
+                .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneLiftRecordScreen.swift:350-350
+        .accessibilityElement(children: .contain)
+// ===== Apps/iOS/PhoneLogLiftsSection.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneLogLiftsSection.swift:270-270
+                .accessibilityLabel("Clear search")
+// ===== Apps/iOS/PhoneStrengthStandardsView.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneStrengthStandardsView.swift:14-14
+                    .accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/PhoneStrengthStandardsView.swift:63-63
+                .accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/PhoneStrengthStandardsView.swift:121-121
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneStrengthStandardsView.swift:149-149
+/// The text immediately above/below carries the percentage for VoiceOver.
+// --- Apps/iOS/PhoneStrengthStandardsView.swift:165-165
+        .accessibilityHidden(true)
+// ===== Apps/iOS/PhoneBodyMassScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneBodyMassScreen.swift:92-92
+                    .accessibilityLabel("Weight (kg)")
+// --- Apps/iOS/PhoneBodyMassScreen.swift:161-161
+            .accessibilityElement(children: .contain)
+// ===== Apps/iOS/PhoneMindfulAwardDetailScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneMindfulAwardDetailScreen.swift:98-98
+        .accessibilityElement(children: .combine)

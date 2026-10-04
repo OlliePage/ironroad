@@ -1,0 +1,117 @@
+// adventure-log: spoken text, grouping, hidden flags and text-size or Reduce Motion variants removed from the iPhone screens
+// Removed lines, grouped by original file and line (pre-removal numbering, at dfe677d4).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/PhoneAdventureLogScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:265-265
+            Image(systemName: icon).font(.title2).accessibilityHidden(true)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:434-437
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            "\(title), \(workoutCount) \(workoutCount == 1 ? "entry" : "entries")"
+        )
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:506-508
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint("Opens exercises and set XP")
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:533-546
+
+    private var accessibilityLabel: String {
+        var value = "\(workout.title), \(XPFormat.whole(workout.totalXP)) XP, \(metadata)"
+        if let outcome = workout.recoveryEnergyXP, outcome.finalizationPolicy == .immediateNeutral {
+            value += ", \(outcome.headline), \(outcome.explanation)"
+        } else if let debit = workout.recoveryEnergyDebit {
+            value += ", Energy cost \(debit.cost)"
+            if let outcome = workout.recoveryEnergyXP {
+                value += ", \(outcome.headline), \(outcome.explanation)"
+            }
+        }
+        if !workout.detailsAvailable { value += ", summary only" }
+        return value
+    }
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:607-607
+                                .accessibilityHidden(true)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:835-835
+                        .accessibilityHidden(true)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:844-844
+            .accessibilityHint("Opens the stored workout result")
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:871-871
+            .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:923-926
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "Workout Energy cost \(debit.cost). \(resolvedOutcome.map { "\($0.headline). \($0.explanation)" } ?? "This earlier workout has no Energy XP outcome.")"
+        )
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1092-1096
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            "\(exercise.title), \(exercise.sets.count) sets, \(XPFormat.whole(displayXP)) XP"
+        )
+        .accessibilityHint("Opens set-by-set XP")
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1231-1240
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint("Opens metrics and skill XP")
+    }
+
+    private var accessibilityLabel: String {
+        let result = set.isScored
+            ? "\(XPFormat.whole(set.totalXP)) XP"
+            : "not scored"
+        return "Set \(set.index + 1), \(PhoneLogFormat.primaryMetric(set)), \(result)"
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1389-1389
+                .accessibilityHidden(true)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1397-1397
+                .accessibilityHidden(true)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1448-1448
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1479-1480
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1509-1517
+
+    private var accessibilityLabel: String {
+        switch state {
+        case .awarded: "\(XPFormat.whole(xp)) XP gained"
+        case .noAward: "No XP awarded"
+        case .notScored: "Not scored"
+        case .pending: "XP pending"
+        }
+    }
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1549-1549
+                .accessibilityLabel(emptyMessage)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1595-1598
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "\(attribution.displayName), \(XPFormat.whole(attribution.xp)) XP"
+        )
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1620-1620
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1663-1663
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1690-1690
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1756-1756
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1931-1932
+        .accessibilityLabel(isOpening ? "Opening session drop" : "Unopened session drop")
+        .accessibilityHint("Opens this workout's drop and adds it to your inventory")
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1963-1963
+        .accessibilityHidden(true)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:2067-2067
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:2105-2106
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(stack.quantity)")
+// ===== Apps/iOS/PhoneItemLogScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneItemLogScreen.swift:49-49
+                .accessibilityHidden(true)
+// --- Apps/iOS/PhoneItemLogScreen.swift:51-51
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneItemLogScreen.swift:71-74
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(entry.obtained
+                            ? "\(entry.name), obtained \(entry.timesFound) time\(entry.timesFound == 1 ? "" : "s")"
+                            : "\(entry.name), not yet obtained")
+// --- Apps/iOS/PhoneItemLogScreen.swift:126-126
+        .accessibilityHidden(true)

@@ -19,3 +19,11 @@ before the removal, at the merge commit `bc8c1cf9`.
 
 Tests removed with these: `rowAccessibilityLabel` and the label assertion in `missingTierRendersNoMarker`
 (`DiariesPresentationTests`). `DiaryCopy.tierName` and `taskCount` stay: sighted copy uses them.
+
+Also, from the iPhone screens (task 5): Removed on 4 October 2026 (node `sh-remove-accessibility`); stored in `DiaryScreensSpokenText.swift.txt`. Line numbers are those before the removal, at commit `dfe677d4`.
+
+| Piece | What it did for the player | Original | Removed in | Screen |
+|---|---|---|---|---|
+| Diary row grouping, headers, swipe-row actions | Grouped each diary row, marked headers, hid the swipe button and offered named "Untick: <task>" and "Restore: <task>" actions through `DiaryTaskAccessibilityActions`. | `Apps/iOS/PhoneDiaryViews.swift:81, 166, 268, 275-278, 290, 538-543, 553, 555-556, 604-625` | dbeb4424 | Notice board, diary |
+| Pixel art hidden | Hid the sprite, crest and star art. | `Apps/iOS/DiaryCelebrationPixelArt.swift:269, 351, 432` | dbeb4424 | Diary celebration |
+| Fireworks hidden | Hid the fireworks layer. | `Apps/iOS/DiaryFireworksView.swift:29` | dbeb4424 | Diary celebration |
