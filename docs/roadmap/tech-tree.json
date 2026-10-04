@@ -7473,15 +7473,15 @@
       "id": "qa-watch-viewplan-build",
       "area": "quality",
       "title": "Watch app builds again after the View plan action",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "df55128f added WorkoutOutcomeActionIdentifier.viewPlan and handled it on iPhone but not in the Watch outcome switch, so the Watch app stopped compiling and every TestFlight archive from master failed. The Watch now opens Home for it, as the iPhone does.",
       "depends": [],
       "evidence": [
-        "Apps/watchOS/IronroadWatchApp.swift"
+        "Apps/watchOS/IronroadWatchApp.swift",
+        "teardown 2026-10-04: kept resources — small fix; checkout cleared by the nightly teardown"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/qa-watch-viewplan"
+      "updated": "2026-10-04"
     },
     {
       "id": "sh-watch-skill-grid-align",
