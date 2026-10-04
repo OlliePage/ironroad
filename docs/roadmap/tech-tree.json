@@ -9218,17 +9218,18 @@
       "id": "ch-traveller-reference-pack",
       "area": "character",
       "title": "Store traveller design reference pack",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Preserve R01-R09, original identity/equipment inputs, rejected variants, exact prompts and review provenance as a portable repository design artefact. Record plain-steel and believable-weight correction; growth selections and model acceptance remain pending.",
       "depends": [],
       "evidence": [
         "design/character/reference-pack/2026-10-04/README.md",
-        "design/character/reference-pack/2026-10-04/VERIFICATION.md"
+        "design/character/reference-pack/2026-10-04/VERIFICATION.md",
+        "https://github.com/OlliePage/ironroad/pull/304",
+        "teardown 2026-10-04: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-10-04",
-      "releaseExemption": "Design-reference preservation only; no runtime asset, model acceptance or production release gate is changed.",
-      "branch": "Codex/ch-traveller-reference-pack"
+      "releaseExemption": "Design-reference preservation only; no runtime asset, model acceptance or production release gate is changed."
     }
   ],
   "branches": [
