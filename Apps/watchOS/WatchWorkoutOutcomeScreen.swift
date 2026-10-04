@@ -7,7 +7,7 @@ import SwiftUI
 /// carried on the wire before either client can display that historical rate.
 struct WatchOutcomeSkillAwardRow: View {
     let award: WorkoutOutcomeSkillAward
-    @ScaledMetric(relativeTo: .caption2) private var tagFontSize: CGFloat = 10
+    private let tagFontSize: CGFloat = 10
 
     var xpText: String {
         XPFormat.whole(award.xpAwarded)

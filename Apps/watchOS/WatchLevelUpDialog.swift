@@ -37,7 +37,7 @@ struct WatchLevelUpDialog: View {
 
 struct WatchLevelUpIllustration: View {
     let subject: LevelUpSubject
-    @ScaledMetric(relativeTo: .title2) private var iconSide: CGFloat = 65
+    private let iconSide: CGFloat = 65
     @State private var illuminated = false
     private var compact: Bool { WKInterfaceDevice.current().screenBounds.width < 185 }
 

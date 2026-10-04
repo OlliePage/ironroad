@@ -34,3 +34,10 @@ Behaviour notes: removing `.accessibilityElement(children: .ignore/.contain/.com
 `.accessibilityIdentifier` attaches (to the container or to its children) on the cards that carried both.
 The Watch tests that rendered large-text sizes (equipment, workout style, notification, muscle-memory rows) now render
 the normal sizes only, and the inventory cell test checks the single 48 pt cell height.
+
+## Text scaling left after the first pass (final review)
+
+| Piece | What it did for the player | Original | Removed in | Screen |
+|---|---|---|---|---|
+| `@ScaledMetric(relativeTo: .title2) private var iconSide: CGFloat = 65` | Grew the level-up icon with text size (it was already clamped to 48 or 60 pt). Now a fixed 65 before that clamp. | `Apps/watchOS/WatchLevelUpDialog.swift:40` | final-review fixes | Watch level-up |
+| `@ScaledMetric(relativeTo: .caption2) private var tagFontSize: CGFloat = 10` | Grew the muscle-memory tag on each outcome row with text size. Now a fixed 10 pt. | `Apps/watchOS/WatchWorkoutOutcomeScreen.swift:10` | final-review fixes | Watch workout outcome |

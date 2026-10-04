@@ -11,9 +11,13 @@ import Testing
 /// that says "VoiceOver" is not a finding. Anything with "accessibility" in its
 /// name is a finding (a modifier, an environment value, a helper such as
 /// `accessibilityText`), as are `dynamicTypeSize`, reduce motion/transparency,
-/// VoiceOver names, the preferred content size category (`UITraitPreferred
-/// ContentSizeCategory`) and spoken-text helpers (`spoken`, `spokenLabel`). A second
-/// pass over the unmasked strings catches the `*-reduce-motion` /
+/// VoiceOver names, the content size category (`sizeCategory`, `UITraitPreferred
+/// ContentSizeCategory`, `UIContentSizeCategory`), text scaling (`@ScaledMetric`,
+/// `UIFontMetrics`), Bold Text (`legibilityWeight`, `isBoldTextEnabled`), Increase
+/// Contrast (`colorSchemeContrast`, `isDarkerSystemColorsEnabled`), the large content
+/// viewer, the VoiceOver-only speech modifiers (`.speechSpellsOutCharacters()` and the
+/// rest of the `.speech…` family) and spoken-text helpers (`spoken`, `spokenLabel`).
+/// A second pass over the unmasked strings catches the `*-reduce-motion` /
 /// `*-largest-text` launch flags.
 ///
 /// Limits: line-based. A spoken-text helper under a name that avoids all of those
@@ -37,7 +41,7 @@ struct NoAccessibilityScanTests {
     static let scannedDirectories = ["Apps", "AppsTests", "Tests/iOSUITests", "Sources/IronroadCore"]
 
     private static let codePattern = try! NSRegularExpression(
-        pattern: #"(?i)accessibility(?!identifier|idcomponent)|dynamicTypeSize|reduce(motion|transparency)|voiceover|PreferredContentSizeCategory|\bspoken"#)
+        pattern: #"(?i)accessibility(?!identifier|idcomponent)|dynamicTypeSize|reduce(motion|transparency)|voiceover|sizeCategory|\bspoken|ScaledMetric|UIFontMetrics|legibilityWeight|isBoldTextEnabled|colorSchemeContrast|isDarkerSystemColorsEnabled|LargeContentViewer|(?-i:\.speech[A-Z])"#)
     private static let stringPattern = try! NSRegularExpression(
         pattern: #"(?i)reduce-motion|largest-text|large-text|UIPreferredContentSizeCategoryName"#)
 
@@ -141,12 +145,24 @@ struct NoAccessibilityScanTests {
             #"app.launchArguments += ["--roadwarden-reduce-motion"]"#,
             #"app.launchArguments += ["--pause-curtain-largest-text"]"#,
             #"["-UIPreferredContentSizeCategoryName", "x"]"#,
+            "@ScaledMetric(relativeTo: .caption) private var labelSize = 16.0",
+            "@Environment(\\.sizeCategory) private var size", ".environment(\\.sizeCategory, .extraLarge)",
+            "NotificationCenter.default.publisher(for: UIContentSizeCategory.didChangeNotification)",
+            "@Environment(\\.legibilityWeight) private var weight",
+            "@Environment(\\.colorSchemeContrast) private var contrast",
+            ".speechSpellsOutCharacters()", ".speechAlwaysIncludesPunctuation()",
+            ".speechAnnouncementsQueued(false)", ".speechAdjustedPitch(0.2)",
+            "UIFontMetrics(forTextStyle: .body).scaledValue(for: 16)",
+            ".accessibilityShowsLargeContentViewer()", "view.showsLargeContentViewer = true",
+            "if UIAccessibility.isBoldTextEnabled { }", "let bold = isBoldTextEnabled",
+            "let dark = isDarkerSystemColorsEnabled",
         ]
         for line in hit { #expect(Self.offendingLines(inSource: line).count == 1, "should match: \(line)") }
         let clear = [
             ".accessibilityIdentifier(\"phone.forge.advance\")", "accessibilityIDComponent(skill)",
             "// the old .accessibilityLabel spoke the level", "/* .accessibilityHidden(true) */",
             "Text(\"Use VoiceOver to hear it\")", "Text(\"Nothing was spoken\")", "let unspoken = 1",
+            "let speeches = talk.speeches", "Text(\"@ScaledMetric\")",
         ]
         for line in clear { #expect(Self.offendingLines(inSource: line).isEmpty, "should not match: \(line)") }
     }

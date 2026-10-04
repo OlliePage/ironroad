@@ -31,3 +31,9 @@ Also, from the iPhone screens (task 5): Removed on 4 October 2026 (node `sh-remo
 | Standards headers and grouping | Marked section titles as headers, combined each standard row and hid the progress bar. | `Apps/iOS/PhoneStrengthStandardsView.swift:14, 63, 121, 149, 165` | dbeb4424 | Strength standards |
 | Weight field label | Named the weight field "Weight (kg)" and grouped the panel. | `Apps/iOS/PhoneBodyMassScreen.swift:92, 161` | dbeb4424 | Body mass |
 | Mindful award grouping | Combined the award details into one spoken element. | `Apps/iOS/PhoneMindfulAwardDetailScreen.swift:98` | dbeb4424 | Mindful award detail |
+
+## Text scaling left after the first pass (final review)
+
+| Piece | What it did for the player | Original | Removed in | Screen |
+|---|---|---|---|---|
+| `@ScaledMetric(relativeTo: .caption) private var labelSize = 16.0` | Grew the skill tile's name with the player's text size. Now a fixed 16 pt, the default-size value. | `Apps/iOS/PhoneSkillGridScreen.swift:81` | final-review fixes | Skills grid |

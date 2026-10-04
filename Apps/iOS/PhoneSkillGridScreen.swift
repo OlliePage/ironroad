@@ -78,7 +78,7 @@ struct PhoneSkillGridScreen: View {
 struct PhoneSkillTile: View {
     let snapshot: SkillSnapshot
     let height: CGFloat
-    @ScaledMetric(relativeTo: .caption) private var labelSize = 16.0
+    private let labelSize = 16.0
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
