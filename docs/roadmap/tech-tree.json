@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-03",
+    "asOf": "2026-10-04",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3756,7 +3756,8 @@
         "nt-diary-push-on",
         "nt-celebrations",
         "sh-in-frame-standards-collections",
-        "sh-audit-punchcards"
+        "sh-audit-punchcards",
+        "nt-reward-haptics"
       ],
       "evidence": [],
       "updated": "2026-10-03"
@@ -8922,7 +8923,7 @@
       "status": "active",
       "size": "L",
       "summary": "The 3 October audit of every reachable screen found 50 faults and polish items. Each is traced to its cause in code; findings sharing a cause become one punchcard with a root fix, a guard test that fails on recurrence, and before/after simulator captures. The register is complete when no finding is open.",
-      "session": "claude/app-audit-punchcards — Register updated: F03 (phone and Watch headline disagree) reopened as a bug in PC4 on Ollie's word",
+      "session": "claude/eloquent-mccarthy-pzms2x — 37 of 50 findings fixed with guard tests on this branch (PR 286); awaiting a Mac build, the test suite and after-captures",
       "depends": [
         "pr-strength-standards",
         "it-collection-log"
@@ -8934,17 +8935,35 @@
       "id": "nt-celebrations",
       "area": "outcomes",
       "title": "One celebration for every reward, and a welcome back",
-      "status": "active",
+      "status": "blocked",
       "size": "L",
       "summary": "Every reward shares one celebration in three sizes: small for XP arriving, common drops and equipping; medium for level-ups, caskets, diary tiers and fight wins; large for level 99, pets, Radiant lamps and the return after a layoff. Each size has its own haptic pattern. The welcome back plays when the first workout arrives after seven or more idle days: the fire is rekindled, the pack shouldered, the pet rises first.",
-      "session": "claude/sh-celebrations — Concepts, design and phase 1 plan written; building haptics",
       "depends": [
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
         "nt-reward-reveal"
       ],
       "evidence": [],
-      "updated": "2026-10-03"
+      "updated": "2026-10-03",
+      "blocker": "Ollie's choices on the concept art: level-up banner or plate, wordless or worded return, which pet, camp as backdrop, sound default (PR #284)"
+    },
+    {
+      "id": "nt-reward-haptics",
+      "area": "outcomes",
+      "title": "A haptic for every reward",
+      "status": "merged",
+      "size": "S",
+      "summary": "Every existing reward moment on the iPhone gives a haptic sized to the reward: a light tap for equipping and small lamps, a rising pair for level-ups, caskets, finds, Greater lamps and fight wins, a long build and rumble for Radiant lamps. Fires once at server confirmation, never on a replay. Reduce Motion gives one tap; sound only with the Celebration sounds switch on.",
+      "depends": [
+        "nt-diary-celebration"
+      ],
+      "evidence": [
+        "AppsTests/iOS/CelebrationWiringTests.swift",
+        "Tests/IronroadAppOrchestrationTests/CelebrationHapticsTests.swift",
+        "docs/superpowers/plans/2026-10-03-celebration-haptics.md",
+        "teardown 2026-10-03: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-04"
     }
   ],
   "branches": [

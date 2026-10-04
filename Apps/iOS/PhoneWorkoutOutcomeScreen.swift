@@ -35,6 +35,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     private let settings: ConnectionSettings?
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.celebrationFeedback) private var feedback
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var detailsExpanded: Bool
@@ -362,6 +363,11 @@ struct PhoneWorkoutOutcomeScreen: View {
                   requestIdentity == settings.map({ ReadRequestIdentity.current($0) }) else { return }
             sealedReward = (outcome.id, reveal)
             newlyObtained = (outcome.id, newItemIDs)
+            // Only an open the server just performed; an already-opened or
+            // empty answer is not a new reward.
+            if case .opened(let drop) = reveal.state, !drop.alreadyOpened, !drop.items.isEmpty {
+                feedback.celebrate(.medium)
+            }
             await itemLog?.refresh()
         }
     }

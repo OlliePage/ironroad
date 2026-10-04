@@ -1972,6 +1972,7 @@ struct PhoneWorkoutDropResultSheet: View {
     /// The bag's clue casket opens the same bundle under its own heading.
     var eyebrow = "SESSION DROP"
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.celebrationFeedback) private var feedback
 
     var body: some View {
         NavigationStack {
@@ -2025,6 +2026,11 @@ struct PhoneWorkoutDropResultSheet: View {
         .tint(IronroadStyle.figure)
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("phone.workout.drop.result")
+        .onAppear {
+            // The sheet is shown once per answer; an already-opened or empty
+            // drop is not a new reward.
+            if !opened.alreadyOpened, !opened.items.isEmpty { feedback.celebrate(.medium) }
+        }
     }
 
     private var header: some View {

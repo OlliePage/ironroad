@@ -1,0 +1,103 @@
+# One celebration for every reward, and a welcome back
+
+**Date:** 2026-10-03. **Status:** proposed. Concept art is ready for Ollie's choice; phase 1
+(haptics on existing moments) needs no art and is being built on this branch.
+**Commissioned:** Ollie, 3 October 2026: "Get working on concept art for the one celebration
+system for every reward, with three sizes and a proper welcome back after time off … By all means
+have the big moments fill small fixes and give the haptics and whatnot."
+**Roadmap:** `nt-celebrations` (Outcomes). **Plan (phase 1):**
+`docs/superpowers/plans/2026-10-03-celebration-haptics.md`.
+**Concepts:** `design/concepts/celebrations/2026-10-03/` (eleven frames and two review sheets, each
+with its exact prompt).
+
+## What exists today
+
+Rewards reach the player in seven different ways, and only two of them have any feel:
+
+| Moment | Today | Haptic | Sound |
+|---|---|---|---|
+| Diary tick, tier, whole diary | Full-screen pixel fireworks, escalating in four intensities, reward chest | Core Haptics patterns | optional, off by default |
+| Kinetics forge | Hammer strikes on the workout result | per strike | none |
+| Level-up (phone) | Parchment banner, one skill at a time | none | none |
+| Level-up (Watch) | Black card with gold rays | `.notification` | none |
+| Casket / sealed drop | Painted casket on a plain black screen, system-font Continue | none | none |
+| Equipment found, equipping | Item art fades in / silent server change | none | none |
+| Lamp rub | A sentence: "Chest gained N XP and reached level L." | none | none |
+| Fight win or loss | Text card, CONTINUE (not reachable in release builds) | none | none |
+| Roadwarden casket | Painted casket, lid opens, lamp rises | none | none |
+| Pet won | Nothing at all; the server rolls it and drops the news | none | none |
+| Level 99 | An ordinary level-up banner | none | none |
+| Return after time away | Nothing | none | none |
+
+The diary celebration (live since 28 September) is the model: a pure plan, one timeline driving the
+view, fireworks and haptics, a Core Haptics player with a fallback, and a Reduce Motion rule of one
+success tap and a still frame. Phase 1 generalises its haptic half; phase 2 generalises the rest.
+
+## Rules Ollie has already set
+
+- Level-ups stay as banners. On 14 September he removed the black paged level-up dialog ("terrible")
+  and the diary spec repeats it: a banner waits until any celebration closes.
+- Never count levels ("46 levels gained!" was rejected as noise).
+- The return "costs nothing and says nothing"; the pet is on its feet first; the character is
+  "patient, never reproachful" and never looks at camera (journey design, 3 September).
+- Celebration sound is opt-in and off by default.
+- Reduce Motion means a still frame and exactly one success tap.
+- Pacing: slow enough to take in (diary, 28 September: "It's very fast. Everything happens all at
+  once").
+
+## The three sizes
+
+| Size | Moments | Look (concept) | Haptic | Sound (when on) |
+|---|---|---|---|---|
+| Small | XP arriving, equipping, a common drop, a Lesser or Standard lamp rubbed | A slim stone toast under the top rail, gold sparks, gone in about two seconds (`01-small-toast`) | one light tap (0.4 intensity, 0.6 sharpness) | none |
+| Medium | Level-up, casket opened, diary tier, equipment found, fight won, Greater lamp | Level-up: the existing parchment banner gains a gold ring that fills and short pixel rays (`02b`, recommended over the dialog in `02`). Casket: the approved painted casket inside the stone-and-bronze frame, items rising in an arc, TAKE ALL (`03`) | rising pair: 0.6 then 0.9, 120 ms apart | one cue |
+| Large | Level 99, a pet won, a Radiant lamp, a whole diary, the return after time away | Full screen, the traveller on a stone stage with the pet, pixel fireworks, a bronze banner (`04`); the return is its own sequence below | five rising taps (0.3 → 0.8), a strong hit (1.0), then a 1.4 s fading rumble | one cue |
+
+The Watch gets the medium plate at Watch size (`08`) and maps the sizes onto its three system
+haptics: small `.click`, medium `.success`, large `.notification` then `.click` 180 ms later (the
+same pairing the diary already uses for a whole diary).
+
+## The welcome back
+
+**When.** The first workout to arrive after seven or more days with none. Seven days is where the
+camp design takes the pack off and where the designed comeback bonus starts, so the moment and the
+bonus agree. The gap is computed on the phone from the stored history: the new workout's start
+against the latest earlier workout's end. No server change is needed.
+
+**What.** A wordless three-frame sequence in the world well, where the gate is, played once after
+the workout result closes, at the same safe moment the diary celebration waits for:
+
+1. while away: embers, the bedroll out, the traveller asleep, the pet curled up (`05`);
+2. the return: the fire flares, the pet is up first with its tail high, the traveller throws off
+   the blanket and reaches for the pack (`06b`);
+3. back on the road: the fire kicked out, a curl of smoke, the pack on, the pet trotting ahead
+   (`07b`).
+
+It carries the large haptic and nothing else: no number, no "Welcome back", no bonus figure. The
+versions with words (`06`, `07`) are there for comparison only.
+
+## Decisions for Ollie
+
+1. **Level-up:** the upgraded banner (`02b`, recommended, keeps your 14 September rule) or the
+   framed plate (`02`)?
+2. **The return:** wordless (`06b`, `07b`, recommended, matches the 3 September design) or with
+   words (`06`, `07`)?
+3. **The pet:** the concepts draw a small bulldog pup. Each skill has its own pet in the design;
+   should the stage show the pet of the skill that hit 99, or one companion throughout?
+4. **The camp as the backdrop:** frame 1 could replace the locked gate whenever no panel is open,
+   changing with how long you have been away (pack on, sitting, fire lit, bedroll out). That gives
+   the empty world a meaning before the map opens. Yes or not yet?
+5. **Sound:** keep celebration sound off by default, and extend the existing "Celebration sounds"
+   switch from diaries to every size?
+
+## Phases
+
+**Phase 1, now, no art needed.** A shared `CelebrationSize` with one haptic pattern per size,
+built on the diary's beat type and player; the Watch mapping; haptics wired to every existing
+moment in the table above; the "Celebration sounds" switch extended to cover them. Plan:
+`docs/superpowers/plans/2026-10-03-celebration-haptics.md`.
+
+**Phase 2, after Ollie's choices.** The toast; the upgraded banner; the casket inside the frame;
+the large stage; the welcome-back sequence and its trigger; a "pet won" signal from the server
+(the finaliser already computes it and drops it) so the pet's large moment can exist; level-99
+detection from `levelAfter == 99`. Planned once the art is chosen, because each needs final art.
