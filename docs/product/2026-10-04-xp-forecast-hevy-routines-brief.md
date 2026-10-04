@@ -35,6 +35,59 @@ shared from the canvas's Share menu.
   sessions are re-scored, is its own node; the forecast must use the same
   rule as the engine.
 
+## Screen decisions from design review (4 October 2026)
+
+The canvas page "Power forecast flow" is the build target. Each board is a
+click-through screen; the decisions below come from Ollie's comments on it.
+
+- **Naming.** No provider names on screen: "Add to day", "Add another",
+  "Your routines". Hevy stays behind the scenes, so other sources (Apple
+  Workouts, an in-app library) can be added later without new copy.
+- **Home keeps everything it shows today** (`Apps/iOS/PhoneHomeScreen.swift`)
+  and gains XP Forecast as an extra block. Order: Your progress, XP
+  Forecast, Energy, Recent progress, Latest workout.
+  - With no plan, Your progress keeps the suggested routes, without the
+    "Suggested routes · any one" caption or the "All routes & how it
+    works" link; the wiki tab covers explanations. XP Forecast shows a
+    "Set up" teaser.
+  - With a plan, Your progress replaces the routes with when Power next
+    levels ("36 on Thursday", with its bar) and the next workout that
+    levels skills ("Next · Monday: Push A +4 levels ›").
+  - The XP Forecast block folds to one line (header on first use; a
+    summary row of levels, Kinetics and total level once planned). The
+    open or closed state is remembered per player.
+  - Recent progress tiles put the skill name on its own row so long names
+    never overlap the level.
+- **Week strip.** Pages by calendar week (Monday to Sunday) with ‹ and ›,
+  a week label ("This week · 5–11 Oct") and a small outlined house button
+  that returns to today and dims when already there. The same control
+  appears on the planning screens and the Month view. Gold border marks
+  today only; a tapped day uses a bronze fill.
+- **Day panel.** Day name on its own line, routine name below it, truncated
+  with an ellipsis, never wrapped. Estimates use "≈" in a dashed gold box.
+- **Actuals replace the plan.** Once a day is done it shows only what was
+  earned (solid green box, actual levels), never the planned figure beside
+  it. Totals read "so far › by Sunday" (for example Levels 7 › 11). A
+  missed day becomes a plain past day; the forecast for the rest of the
+  week, and the Power level-up date, move with it.
+- **Any day can be planned.** Tapping today or any future day, empty or
+  full, opens it with "Add to day" or "Add another". Past days cannot be
+  planned. Month view marks free future days with a dashed outline and a
+  "Free" legend entry.
+- **Month view** pages month by month with the same house button and ends
+  with a card: Power and total level at the end of that month if the plan
+  holds, and the next round-number Power milestone ("≈ Power 40 · Dec").
+  Beyond about three months show the milestone date only.
+- **Progress bars.** Earned progress green, planned gain a plain muted
+  gold fill; no stripes or dotted outlines.
+- **Workout screen.** Level tiles show the level reached, a small gold
+  "+n" for levels gained in that workout, and "43 in 2 workouts" for the
+  next level, counted in repeats of the same workout.
+- **Set-by-set screen** shows the exercise, its XP and the sets, with no
+  skill tiles. The reset control is labelled "Reset".
+- **Rep ranges** are estimated from the bottom of the range, shown as one
+  number.
+
 ## The brief
 
 Implement Hevy routines and XP forecasts in Iron Road's workout planner
