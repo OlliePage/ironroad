@@ -1,0 +1,4 @@
+origin: capture
+date: 2026-10-04
+source: design/concepts/welcome/2026-10-04/README.md
+prompt: Not image generated. Review contact sheet assembled with Pillow from the v1 frames in this folder.
