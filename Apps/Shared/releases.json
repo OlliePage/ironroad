@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-04",
+      "notes": [
+        "Rub lamps from your Apple Watch while your iPhone is nearby."
+      ]
+    },
+    {
       "date": "2026-10-03",
       "notes": [
         "Items now fill their inventory slots evenly instead of some looking tiny.",
