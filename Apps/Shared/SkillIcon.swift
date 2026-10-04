@@ -11,7 +11,6 @@ struct SkillIcon: View {
             .antialiased(false)
             .aspectRatio(contentMode: .fit)
             .scaleEffect(skill.iconScale)
-            .accessibilityHidden(true)
     }
 }
 
@@ -77,7 +76,6 @@ struct LevelUpSubjectIcon: View {
             .antialiased(false)
             .aspectRatio(contentMode: .fit)
             .scaleEffect(subject.iconScale)
-            .accessibilityHidden(true)
     }
 }
 

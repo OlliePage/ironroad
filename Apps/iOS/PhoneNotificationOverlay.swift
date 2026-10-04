@@ -6,7 +6,6 @@ struct PhoneNotificationOverlay: View {
     let showsBell: Bool
     let topInset: CGFloat
     let availableHeight: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -14,8 +13,6 @@ struct PhoneNotificationOverlay: View {
                 Color.black.opacity(0.45).ignoresSafeArea()
                     .contentShape(Rectangle())
                     .onTapGesture { inbox.isShowingInbox = false }
-                    .accessibilityLabel("Dismiss notifications")
-                    .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("phone.notifications.dismiss")
                 panel
                     .frame(maxWidth: 390)
@@ -23,7 +20,7 @@ struct PhoneNotificationOverlay: View {
                         min(540, 140 + CGFloat(inbox.notifications.count) * 130))))
                     .padding(.horizontal, 12)
                     .padding(.top, topInset + 48)
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.94, anchor: .topTrailing).combined(with: .opacity))
+                    .transition(.scale(scale: 0.94, anchor: .topTrailing).combined(with: .opacity))
             }
             if showsBell || inbox.isShowingInbox {
                 Button { inbox.isShowingInbox.toggle() } label: {
@@ -38,22 +35,18 @@ struct PhoneNotificationOverlay: View {
                         }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Notifications")
-                .accessibilityValue("\(inbox.unreadNotificationCount) unread")
                 .accessibilityIdentifier("phone.notifications.bell")
                 .padding(.top, topInset).padding(.trailing, 16)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-        .accessibilityElement(children: .contain)
-        .animation(.easeOut(duration: reduceMotion ? 0.1 : 0.22), value: inbox.isShowingInbox)
+        .animation(.easeOut(duration: 0.22), value: inbox.isShowingInbox)
     }
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("NOTIFICATIONS").font(IronroadStyle.gameFont(size: 26))
                 .foregroundStyle(IronroadStyle.figure).padding(.top, 17)
-                .accessibilityAddTraits(.isHeader)
             Text(inbox.unreadNotificationCount == 0 ? "You're up to date" : "\(inbox.unreadNotificationCount) unread")
                 .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted).padding(.top, 3)
             HStack {
@@ -106,9 +99,7 @@ struct PhoneNotificationOverlay: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).stroke(IronroadStyle.phoneBronze, lineWidth: 1) }
         .shadow(color: .black.opacity(0.6), radius: 20, y: 12)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("phone.notifications.panel")
-        .accessibilityAction(.escape) { inbox.isShowingInbox = false }
+        .containerIdentifier("phone.notifications.panel")
     }
 
     /// A raised-level row shows the same congratulations as its banners and
@@ -129,7 +120,7 @@ struct PhoneNotificationOverlay: View {
         return Button { inbox.openNotification(item) } label: {
             HStack(spacing: 12) {
                 rowIcon(copy.icon).frame(width: 40, height: 40)
-                    .opacity(isRead ? 0.7 : 1).accessibilityHidden(true)
+                    .opacity(isRead ? 0.7 : 1)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(copy.title).font(IronroadStyle.gameFont(size: 19))
                         .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
@@ -155,8 +146,6 @@ struct PhoneNotificationOverlay: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(copy.spoken + " " + item.finalizedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
-        .accessibilityValue(isRead ? "Read" : "Unread")
         .accessibilityIdentifier("phone.notifications.entry." + item.id)
     }
 

@@ -22,6 +22,7 @@ final class PhoneLevelUpSequence: ObservableObject {
             self.init(subject: .skill(skill), before: before, after: after)
         }
 
+        /// Shown on the lamp ritual's result.
         var congratulations: String {
             // The current subject names have regular initial vowel sounds
             // (notably Endurance); no user-supplied noun enters this copy.
@@ -87,15 +88,6 @@ final class PhoneLevelUpSequence: ObservableObject {
         let others: String?
         let power: String?
         let icon: HistoryIcon
-
-        /// The whole row as one sentence group for VoiceOver.
-        var spoken: String {
-            func sentence(_ text: String) -> String { text.hasSuffix(".") ? text : text + "." }
-            var parts = [title, sentence(headline)]
-            if let others { parts.append(sentence("Also " + others.replacingOccurrences(of: " \u{00B7} ", with: ", "))) }
-            if let power { parts.append(sentence(power)) }
-            return parts.joined(separator: " ")
-        }
     }
 
     /// Copy for a retained notification row: the same congratulations as the

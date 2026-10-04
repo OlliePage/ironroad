@@ -6,13 +6,12 @@ import UIKit
 struct RoadwardenCharacterRig: View {
     var farewell: Bool
     var animated: Bool
-    var reduceMotion: Bool
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0,
-                                paused: !animated || reduceMotion || scenePhase != .active)) { context in
-            let clock = animated && !reduceMotion && scenePhase == .active
+                                paused: !animated || scenePhase != .active)) { context in
+            let clock = animated && scenePhase == .active
                 ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 120) : 0
             Image(farewell ? "RoadwardenFarewellCharacter" : "RoadwardenCharacter")
                 .resizable().scaledToFit()
@@ -20,9 +19,9 @@ struct RoadwardenCharacterRig: View {
                     content.distortionEffect(ShaderLibrary.roadwardenCloth(
                         .float2(proxy.size), .float(Float(clock)), .float(farewell ? 1 : 0)),
                         maxSampleOffset: CGSize(width: 8, height: 4),
-                        isEnabled: animated && !reduceMotion)
+                        isEnabled: animated)
                 }
-        }.accessibilityHidden(true)
+        }
     }
 }
 
@@ -31,16 +30,13 @@ struct RoadwardenCharacterRig: View {
 /// Closed/open plates share a canvas; the front plate covers the closed join.
 struct RoadwardenCasketRig: View, Animatable {
     nonisolated var progress: Double
-    var reduceMotion: Bool
-    init(isOpen: Bool, reduceMotion: Bool) {
+    init(isOpen: Bool) {
         self.progress = isOpen ? 1 : 0
-        self.reduceMotion = reduceMotion
     }
     /// A lid part-way open, for a caller that drives the swing from its own
     /// clock (the diary celebration's reward chest).
-    init(progress: Double, reduceMotion: Bool) {
+    init(progress: Double) {
         self.progress = progress
-        self.reduceMotion = reduceMotion
     }
 
     /// The closed casket. Only this one closed image exists today; when
@@ -67,7 +63,7 @@ struct RoadwardenCasketRig: View, Animatable {
     private var swing: Double {
         min(1, max(0, (opening - Self.handoverStart) / (1 - Self.handoverStart)))
     }
-    private var lidAngle: Double { reduceMotion ? 0 : (1 - swing) * Self.swingDegrees }
+    private var lidAngle: Double { (1 - swing) * Self.swingDegrees }
 
     /// Back to front: the lit open body; the lid; then the haze and motes,
     /// which may drift over the lid's inner face but are cut away from its
@@ -83,7 +79,7 @@ struct RoadwardenCasketRig: View, Animatable {
             lid
                 .opacity(handover)
             if opening > 0.05 {
-                RewardLightView(opening: .roadwardenOpen, layer: .haze, isOpen: true, reduceMotion: reduceMotion)
+                RewardLightView(opening: .roadwardenOpen, layer: .haze, isOpen: true)
                     .mask {
                         ZStack {
                             Rectangle()
@@ -142,13 +138,13 @@ private struct CasketHingeRegion: Shape {
 }
 
 /// Stable deterministic particles, never gameplay randomness. Paused when the
-/// app is inactive and absent under Reduce Motion; no timer advances a visit.
+/// app is inactive and absent when `still`; no timer advances a visit.
 struct RoadwardenMotes: View {
-    var reduceMotion: Bool
+    var still: Bool
     var golden = false
     @Environment(\.scenePhase) private var scenePhase
     var body: some View {
-        if !reduceMotion {
+        if !still {
             TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: scenePhase != .active)) { context in
                 Canvas { canvas, size in
                     let time = context.date.timeIntervalSinceReferenceDate
@@ -163,7 +159,7 @@ struct RoadwardenMotes: View {
                                     with: .color(golden ? IronroadStyle.levelUp : IronroadStyle.cream))
                     }
                 }
-            }.accessibilityHidden(true).allowsHitTesting(false)
+            }.allowsHitTesting(false)
         }
     }
 }
@@ -189,25 +185,22 @@ import IronroadCore
 /// Static review of the canonical loot casket (it-loot-casket-art), with no
 /// network: the Roadwarden reveal's rig held at a chosen point of its swing
 /// (`--loot-casket-progress=0…1`, default 1), and the workout's sealed casket
-/// sealed and opened at its real 54 pt size. `--loot-casket-reduce-motion`
-/// renders the rig as Reduce Motion does. Launched with
+/// sealed and opened at its real 54 pt size. Launched with
 /// `--ironroad-loot-casket-review`; release builds contain none of it.
 struct LootCasketReviewScreen: View {
     static let launchArgument = "--ironroad-loot-casket-review"
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains(launchArgument) }
 
     private let progress: Double
-    private let reduceMotion: Bool
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         let raw = arguments.first { $0.hasPrefix("--loot-casket-progress=") }?
             .dropFirst("--loot-casket-progress=".count)
         progress = raw.flatMap { Double($0) }.map { min(1, max(0, $0)) } ?? 1
-        reduceMotion = arguments.contains("--loot-casket-reduce-motion")
     }
 
     private var rig: RoadwardenCasketRig {
-        var rig = RoadwardenCasketRig(isOpen: false, reduceMotion: reduceMotion)
+        var rig = RoadwardenCasketRig(isOpen: false)
         rig.progress = progress
         return rig
     }
@@ -226,7 +219,7 @@ struct LootCasketReviewScreen: View {
 
     var body: some View {
         if ProcessInfo.processInfo.arguments.contains("--loot-casket-animate") {
-            LootCasketRevealReplay(reduceMotion: reduceMotion)
+            LootCasketRevealReplay()
         } else {
             board
         }
@@ -234,7 +227,7 @@ struct LootCasketReviewScreen: View {
 
     private var board: some View {
         VStack(spacing: 12) {
-            Text("LOOT CASKET · REVIEW · DEBUG · progress \(progress, specifier: "%.2f")\(reduceMotion ? " · reduce motion" : "")")
+            Text("LOOT CASKET · REVIEW · DEBUG · progress \(progress, specifier: "%.2f")")
                 .font(.system(size: 9, weight: .heavy)).tracking(0.6)
                 .foregroundStyle(IronroadStyle.levelUp)
             rig.frame(height: 300)
@@ -258,14 +251,12 @@ struct LootCasketReviewScreen: View {
 /// opening stage 2.5 s after launch so the reveal's own animation can be
 /// recorded after the launch fade has finished.
 private struct LootCasketRevealReplay: View {
-    let reduceMotion: Bool
     @State private var stage: RandomEventPresentationStage = .casket
     private let configuration = RoadwardenProofConfiguration(arguments: [])
 
     var body: some View {
         PhoneRandomEventEncounter(notice: configuration.notice(for: .opening), stage: stage,
                                   advance: {}, skip: {},
-                                  reduceMotionOverride: reduceMotion ? true : nil,
                                   referenceDate: configuration.now)
             .preferredColorScheme(.dark)
             .task {

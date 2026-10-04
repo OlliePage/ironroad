@@ -880,15 +880,15 @@ struct PhoneOutcomeInboxTests {
         #expect(await api.outcomeRequestCount() == 1)
     }
 
-    @Test("Reduce Motion exposes the final factual phase immediately")
-    func reduceMotionRevealPolicy() {
+    @Test("Revealing immediately exposes the final factual phase")
+    func immediateRevealPolicy() {
         #expect(PhoneOutcomeRevealPolicy.displayedPhase(
             storedPhase: 0,
-            reduceMotion: true
+            revealImmediately: true
         ) == PhoneOutcomeRevealPolicy.finalPhase)
         #expect(PhoneOutcomeRevealPolicy.displayedPhase(
             storedPhase: 2,
-            reduceMotion: false
+            revealImmediately: false
         ) == 2)
     }
 

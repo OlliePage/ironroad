@@ -34,15 +34,15 @@ final class IronroadWorkoutDropTests: XCTestCase {
         XCTAssertTrue(drop.isHittable)
         XCTAssertFalse(app.buttons["phone.workout.drop.demo-push"].exists,
                        "An already-opened drop must not sit on its row.")
-        XCTAssertFalse(element(labelBeginningWith: "Lesser Lamp").exists,
+        XCTAssertFalse(app.staticTexts["LESSER LAMP"].exists,
                        "An unopened drop must not reveal what is inside.")
         capture("01-unopened-drop-on-row")
 
         drop.tap()
         let result = app.descendants(matching: .any).matching(identifier: "phone.workout.drop.result").firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 5), "Tapping the strip must open the drop, not the row.")
-        XCTAssertTrue(element(labelBeginningWith: "Lesser Lamp").waitForExistence(timeout: 5))
-        XCTAssertTrue(element(labelBeginningWith: "Iron Frame Fragment").exists)
+        XCTAssertTrue(app.staticTexts["LESSER LAMP"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["IRON FRAME FRAGMENT"].exists)
         XCTAssertTrue(app.staticTexts["Added to your inventory."].exists)
         capture("02-opened-drop-sheet")
 
@@ -56,10 +56,6 @@ final class IronroadWorkoutDropTests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.navigationBars["Workout"].waitForExistence(timeout: 5),
                       "The rest of the row must still open the workout.")
-    }
-
-    private func element(labelBeginningWith prefix: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
     }
 
     private func capture(_ name: String) {

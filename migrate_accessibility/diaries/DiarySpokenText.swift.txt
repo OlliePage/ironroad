@@ -1,0 +1,77 @@
+// Diary spoken text: list rows, checklist rows, tier bars and the lift mark.
+// Stored for the VoiceOver-native app; nothing compiles this file.
+
+// --- Original: Sources/IronroadCore/Diaries/DiaryCopy.swift:128-137 (DiaryCopy.checklistRowAccessibilityLabel and claimedAccessibilityLine (the claimed line was never used))
+    /// VoiceOver sentence for a checklist row (Copy table, "Row, for VoiceOver").
+    public static func checklistRowAccessibilityLabel(
+        taskText: String, diaryName: String, tier: DiaryTier, state: String
+    ) -> String {
+        "\(taskText) \(diaryName) Diary, \(tierName(tier)). \(state)"
+    }
+
+    public static func claimedAccessibilityLine(rewardNames: [String]) -> String {
+        "Claimed. \(rewardNames.joined(separator: ", ")) added to your inventory."
+    }
+
+// --- Original: Sources/IronroadCore/Diaries/DiaryCopy.swift:234-236 (DiaryCopy.diaryMarkAccessibilityLabel)
+    /// VoiceOver label for the Log tab's Lifts-list scroll glyph
+    /// (`PhoneLiftRowContent`'s `diaryMark`).
+    public static let diaryMarkAccessibilityLabel = "Counts towards a diary task"
+
+// --- Original: Sources/IronroadCore/Diaries/DiaryCopy.swift:238-251 (DiaryCopy.tierPhrase and diaryRowAccessibilityLabel)
+    /// One tier's clause in a diary row's VoiceOver sentence: "Easy
+    /// complete", "Medium 3 of 5" or "Hard not started".
+    public static func tierPhrase(_ tier: DiaryTier, isComplete: Bool, completed: Int, total: Int) -> String {
+        if isComplete { return "\(tierName(tier)) complete" }
+        guard completed > 0 else { return "\(tierName(tier)) not started" }
+        return "\(tierName(tier)) \(completed) of \(total)"
+    }
+
+    /// "Barbell, 12 of 21 tasks; Easy complete, Medium 3 of 5, Hard 3 of 6,
+    /// Elite not started": the Achievements list row's whole VoiceOver
+    /// sentence, one clause per tier in `DiaryTier` order.
+    public static func diaryRowAccessibilityLabel(name: String, completed: Int, total: Int, tierPhrases: [String]) -> String {
+        "\(name), \(taskCount(completed: completed, of: total)); \(tierPhrases.joined(separator: ", "))"
+    }
+
+// --- Original: Apps/Shared/Orchestration/DiaryCelebrationPlan.swift:39-42 (DiaryCelebrationChecklistRow.accessibilityLabel(justTicked:))
+    public func accessibilityLabel(justTicked: Bool) -> String {
+        let stateWord = state == .upcoming ? "Next." : justTicked ? "Ticked just now." : "Ticked."
+        return DiaryCopy.checklistRowAccessibilityLabel(taskText: taskText, diaryName: diaryName, tier: tier, state: stateWord)
+    }
+
+// --- Original: Apps/Shared/Orchestration/DiariesPresentation.swift:70-72 (DiaryListRow.accessibilityLabel field)
+    /// "Barbell, 12 of 21 tasks; Easy complete, Medium 3 of 5, Hard 3 of 6,
+    /// Elite not started" — the row's whole VoiceOver sentence.
+    public let accessibilityLabel: String
+
+// --- Original: Apps/Shared/Orchestration/DiariesPresentation.swift:212-214 (DiariesPresentation.listRow: the tier clauses)
+        let tierPhrases = markers.map {
+            DiaryCopy.tierPhrase($0.id, isComplete: $0.kind == .done, completed: $0.completedCount, total: $0.taskCount)
+        }
+
+// --- Original: Apps/Shared/Orchestration/DiariesPresentation.swift:220-221 (DiariesPresentation.listRow: the label argument)
+            accessibilityLabel: DiaryCopy.diaryRowAccessibilityLabel(
+                name: diary.name, completed: diary.completedCount, total: diary.taskCount, tierPhrases: tierPhrases)
+
+// --- Original: Apps/iOS/PhoneDiaryCelebrationView.swift:447-447 (celebration checklist row)
+        .accessibilityLabel(row.accessibilityLabel(justTicked: isTarget))
+
+// --- Original: Apps/iOS/PhoneDiaryCelebrationView.swift:523-525 (celebration tier bar, task page)
+            .accessibilityLabel("\(row.diaryName) Diary progress: " + markers.map {
+                DiaryCopy.tierPhrase($0.id, isComplete: $0.kind == .done, completed: $0.completedCount, total: $0.taskCount)
+            }.joined(separator: ", "))
+
+// --- Original: Apps/iOS/PhoneDiaryCelebrationView.swift:804-806 (celebration tier bar, tier page: the clauses)
+        let spoken = page.tierMarkers.map {
+            DiaryCopy.tierPhrase($0.id, isComplete: $0.kind == .done, completed: $0.completedCount, total: $0.taskCount)
+        }
+
+// --- Original: Apps/iOS/PhoneDiaryCelebrationView.swift:811-811 (celebration tier bar, tier page: the label)
+            .accessibilityLabel("\(page.diaryName) Diary progress: " + spoken.joined(separator: ", "))
+
+// --- Original: Apps/iOS/PhoneDiaryViews.swift:271-271 (Achievements list row (DiaryListRowView))
+        .accessibilityLabel(row.accessibilityLabel)
+
+// --- Original: Apps/iOS/PhoneSkillLiftsSection.swift:147-147 (Log tab Lifts-list scroll glyph)
+            .accessibilityLabel(DiaryCopy.diaryMarkAccessibilityLabel)

@@ -129,12 +129,6 @@ struct WatchComplicationView: View {
         reading.map { $0.value.formatted(.number.notation(.compactName)) } ?? "—"
     }
     private var stale: Bool { reading?.isStale(for: metric, at: date) ?? false }
-    private var accessibilityText: String {
-        guard let reading else { return "\(metric.title) unavailable. Open Ironroad to connect and refresh." }
-        let suffix = metric == .energy ? " out of 100" : ""
-        return "\(metric.title), \(reading.value)\(suffix). \(stale ? "Last known reading. " : "")Updated \(reading.updatedAt.formatted(date: .abbreviated, time: .shortened))."
-    }
-
     var body: some View {
         Group {
             switch family {
@@ -171,8 +165,6 @@ struct WatchComplicationView: View {
                 Image(systemName: "clock").font(.system(size: 8, weight: .bold)).padding(1)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
         .widgetURL(metric.url)
         .containerBackground(for: .widget) { Color.black }
     }

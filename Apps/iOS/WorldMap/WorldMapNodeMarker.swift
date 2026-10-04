@@ -61,14 +61,10 @@ struct WorldMapNodeMarker: View {
             if let onTap {
                 Button(action: onTap) { marker }
                     .buttonStyle(.plain)
-                    .accessibilityHint(tapHint)
             } else {
                 marker
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityAddTraits(onTap != nil ? .isButton : [])
         .accessibilityIdentifier("phone.map.node.\(node.id)")
     }
 
@@ -87,7 +83,6 @@ struct WorldMapNodeMarker: View {
                         )
                     )
                     .foregroundStyle(IronroadStyle.darkLabel)
-                    .accessibilityHidden(true)
             }
         }
         .overlay {
@@ -98,10 +93,5 @@ struct WorldMapNodeMarker: View {
                 )
         }
         .opacity(isReached ? Metrics.reachedOpacity : Metrics.aheadOpacity)
-    }
-
-    private var accessibilityLabel: String {
-        let state = isReached ? "reached" : "ahead"
-        return "\(node.kind.rawValue.capitalized), \(state)"
     }
 }

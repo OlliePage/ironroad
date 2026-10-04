@@ -42,14 +42,12 @@ public struct AvatarQueueItem: Equatable, Sendable {
 @Observable
 public final class AvatarDirector {
     public private(set) var presentation: AvatarPresentation
-    public var reduceMotion: Bool
 
     private var queue: [AvatarQueueItem] = []
 
     public init(
         bakeID: String,
-        initialCampState: CampState = .standing,
-        reduceMotion: Bool = false
+        initialCampState: CampState = .standing
     ) {
         presentation = AvatarPresentation(
             bakeID: bakeID,
@@ -57,7 +55,6 @@ public final class AvatarDirector {
             yawDegrees: 0,
             campState: initialCampState
         )
-        self.reduceMotion = reduceMotion
     }
 
     public func setBakeID(_ bakeID: String) {
@@ -67,8 +64,7 @@ public final class AvatarDirector {
     /// A leg change: walk the chord from `from` to `to`, facing the nearest
     /// of `yawsDeg` to the chord's direction, for
     /// `chordLength ÷ (rootMotionMetresPerCycle × pixelsPerMetre × spriteScale) × cycleSeconds`
-    /// (the design's S4 formula); then the current camp state's idle. Under
-    /// Reduce Motion, jumps straight to the destination's idle with no walk.
+    /// (the design's S4 formula); then the current camp state's idle.
     public func legChanged(
         from: MapPoint,
         to: MapPoint,
@@ -78,12 +74,6 @@ public final class AvatarDirector {
         pixelsPerMetre: Double,
         spriteScale: Double
     ) {
-        guard !reduceMotion else {
-            queue = []
-            presentation.clip = presentation.campState.idleClip
-            return
-        }
-
         let dx = to.x - from.x
         let dy = to.y - from.y
         let chordLengthPoints = (dx * dx + dy * dy).squareRoot()
@@ -127,18 +117,10 @@ public final class AvatarDirector {
     }
 
     /// An idle-days change: the §9.6 transition chain from the current camp
-    /// state to the one `idleDays` implies, then its idle. Under Reduce
-    /// Motion, jumps straight to the destination's idle with no chain.
+    /// state to the one `idleDays` implies, then its idle.
     public func idleDays(_ idleDays: Int) {
         let newState = CampState(idleDays: idleDays)
         guard newState != presentation.campState else { return }
-
-        if reduceMotion {
-            presentation.campState = newState
-            presentation.clip = newState.idleClip
-            queue = []
-            return
-        }
 
         let clips = CampState.campTransitions(from: presentation.campState, to: newState)
         presentation.campState = newState

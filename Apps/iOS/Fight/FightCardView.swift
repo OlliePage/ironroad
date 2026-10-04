@@ -51,9 +51,6 @@ struct FightCardView: View {
         }
         .buttonStyle(.plain)
         .disabled(!entry.isPlayable)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityValue(entry.isPlayable ? "" : (entry.isAffordable ? "unavailable this turn" : "unaffordable"))
-        .accessibilityHint(card.id == .catchBreath ? "Ends your turn" : "Plays the card")
         .accessibilityIdentifier(FightIdentifiers.card(card.id))
     }
 
@@ -84,15 +81,6 @@ struct FightCardView: View {
         case .eat(let item): 7_410 + UInt64(item.rawValue.utf8.count)
         case .drink(let item): 7_430 + UInt64(item.rawValue.utf8.count)
         }
-    }
-
-    private var accessibilityLabel: String {
-        var parts = ["\(card.name), \(card.kind.displayName.lowercased())"]
-        if let type = card.damageType { parts.append(type.cardLabel.lowercased()) }
-        parts.append("costs \(card.staminaCost) Stamina")
-        parts.append(card.effect)
-        if let count = card.count { parts.append("\(count) left") }
-        return parts.joined(separator: ", ")
     }
 }
 

@@ -6,9 +6,9 @@ enum PhoneOutcomeRevealPolicy {
 
     static func displayedPhase(
         storedPhase: Int,
-        reduceMotion: Bool
+        revealImmediately: Bool
     ) -> Int {
-        reduceMotion ? finalPhase : storedPhase
+        revealImmediately ? finalPhase : storedPhase
     }
 }
 
@@ -29,15 +29,13 @@ struct PhoneWorkoutOutcomeScreen: View {
     private let itemLog: PhoneItemLogStore?
     private let historyActionLabel: String
     private let renderIdentity: PhoneOutcomePresentationIdentity
-    private let reduceMotionOverride: Bool?
+    private let revealImmediately: Bool
     /// Nil in previews/tests that construct the screen without a live
     /// connection; the counts panel (Task 14) simply has nothing to load.
     private let settings: ConnectionSettings?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.celebrationFeedback) private var feedback
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @Environment(\.dynamicTypeSize) private var textSize
     @State private var detailsExpanded: Bool
     @State private var forgeFinishedID: String?
     @State private var revealPhase = 0
@@ -54,7 +52,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         openSealedReward: SealedRewardOpener? = nil,
         itemLog: PhoneItemLogStore? = nil,
         historyActionLabel: String = "Adventure Log",
-        reduceMotionOverride: Bool? = nil,
+        revealImmediately: Bool = false,
         detailsExpandedInitially: Bool = false,
         settings: ConnectionSettings? = nil
     ) {
@@ -68,12 +66,10 @@ struct PhoneWorkoutOutcomeScreen: View {
         // Capture when the presentation is constructed, before its task can
         // yield to a connection change or another presentation.
         renderIdentity = inbox.presentationIdentity
-        self.reduceMotionOverride = reduceMotionOverride
+        self.revealImmediately = revealImmediately
         _detailsExpanded = State(initialValue: detailsExpandedInitially)
         self.settings = settings
     }
-
-    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
 
     private var renderTaskIdentity: PhoneOutcomeRenderTaskIdentity {
         let canonical = detail.item
@@ -88,7 +84,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     private var displayedPhase: Int {
         PhoneOutcomeRevealPolicy.displayedPhase(
             storedPhase: revealIdentity == revealTaskIdentity ? revealPhase : 0,
-            reduceMotion: reduceMotion
+            revealImmediately: revealImmediately
         )
     }
 
@@ -119,7 +115,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                         Button("Skip") { finishForge() }
                             .accessibilityIdentifier("phone.forge.skip")
                     }
-                } else if case .canonical = detail, !reduceMotion,
+                } else if case .canonical = detail, !revealImmediately,
                           displayedPhase < PhoneOutcomeRevealPolicy.finalPhase {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Skip") {
@@ -154,7 +150,7 @@ struct PhoneWorkoutOutcomeScreen: View {
             // A raised-level receipt opens complete: its congratulations arrive
             // as banners and notifications, and the forge already paces the
             // reward. Only a no-level result keeps the short timed reveal.
-            guard !reduceMotion, PhoneLevelUpSequence.gains(in: .outcome(outcome)).isEmpty else {
+            guard !revealImmediately, PhoneLevelUpSequence.gains(in: .outcome(outcome)).isEmpty else {
                 revealPhase = PhoneOutcomeRevealPolicy.finalPhase
                 return
             }
@@ -264,7 +260,6 @@ struct PhoneWorkoutOutcomeScreen: View {
                         }
                         Spacer(minLength: 0)
                     }.padding(.vertical, 6)
-                    .accessibilityElement(children: .combine)
                 }
 
                 if displayedPhase >= 1 {
@@ -413,7 +408,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 Button("Next") { inbox.open(next) }
                     .buttonStyle(.bordered)
                     .font(IronroadStyle.gameFont(size: 19))
-                    .accessibilityLabel("Next update")
+                    .accessibilityIdentifier("phone.outcome.next")
             }
         }
     }
@@ -459,11 +454,10 @@ struct PhoneWorkoutOutcomeScreen: View {
             seed: 9_100,
             shadow: true
         )
-        .accessibilityElement(children: .combine)
     }
 
     private func outcomeTotals(_ outcome: WorkoutOutcomePayload) -> some View {
-        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        let layout = AnyLayout(HStackLayout(spacing: 8))
         return layout {
             factTile(label: "WORKOUT XP", value: "+\(XPFormat.whole(outcome.totalXP))")
             factTile(
@@ -520,8 +514,6 @@ struct PhoneWorkoutOutcomeScreen: View {
                         cornerRadius: 4,
                         seed: UInt64(9_200 + (Skill.allCases.firstIndex(of: award.skill) ?? 0))
                     )
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(Self.skillAwardAccessibilityLabel(award))
                     .accessibilityIdentifier("phone.outcome.skill-award.\(award.skill.rawValue)")
                 }
             }
@@ -539,7 +531,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 Text("SKILLS GROWN")
                     .font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.figure)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
-                                         count: textSize.isAccessibilitySize ? 1 : 2), spacing: 10) {
+                                         count: 2), spacing: 10) {
                     ForEach(rows, id: \.skill) { row in
                         VStack(alignment: .leading, spacing: 9) {
                             HStack(spacing: 7) {
@@ -559,8 +551,6 @@ struct PhoneWorkoutOutcomeScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                         .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze,
                                       cornerRadius: 5, seed: 9_500 + UInt64(Skill.allCases.firstIndex(of: row.skill) ?? 0))
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(row.skill.displayName) level \(row.levelBefore) to \(row.levelAfter), gained \(row.levelChange) levels")
                         .accessibilityIdentifier("phone.outcome.level-reward.\(row.skill.rawValue)")
                     }
                 }
@@ -635,7 +625,6 @@ struct PhoneWorkoutOutcomeScreen: View {
                 }
                 .font(.system(size: 13))
                 .foregroundStyle(IronroadStyle.cream)
-                .accessibilityElement(children: .combine)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -664,7 +653,6 @@ struct PhoneWorkoutOutcomeScreen: View {
             cornerRadius: 4,
             seed: UInt64(value.utf8.reduce(9_400) { ($0 &* 31) &+ UInt64($1) })
         )
-        .accessibilityElement(children: .combine)
     }
 
     private func fallback(
@@ -706,21 +694,6 @@ struct PhoneWorkoutOutcomeScreen: View {
         .padding(24)
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
-    }
-
-    /// The VoiceOver label for one skill-award row: a pure function so a
-    /// plain in-process unit test can check it directly (as
-    /// `PhoneBagItemMenuTests` does for menu rows), independent of whether
-    /// this XCTest process ever gets a real accessibility tree for the
-    /// SwiftUI hierarchy it hosts (it does not — see
-    /// `PhoneOutcomePresentationTests.testMuscleMemoryBonusTagsOnlyTheBoostedSkill`'s
-    /// own comment). This is the single source both the row and its test
-    /// read, so the two can't drift apart.
-    static func skillAwardAccessibilityLabel(_ award: WorkoutOutcomeSkillAward) -> String {
-        award.muscleMemoryBonusXP > 0
-            ? "\(award.skill.displayName), plus \(XPFormat.whole(award.xpAwarded)) XP, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
-            : "\(award.skill.displayName), plus \(XPFormat.whole(award.xpAwarded)) XP"
     }
 }
 
@@ -745,7 +718,6 @@ private struct PhoneMuscleMemoryTag: View {
             .overlay {
                 Capsule().stroke(IronroadStyle.progress.opacity(0.55), lineWidth: 1)
             }
-            .accessibilityHidden(true) // the row's own accessibilityLabel already says this
     }
 
     static var multiplierText: String {

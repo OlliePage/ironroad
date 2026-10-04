@@ -36,6 +36,13 @@ struct WatchLevelUpNotificationView: View {
     @ObservedObject var state: WatchLevelUpNotificationState
 
     var body: some View {
+        content
+            // The long look is its own scene, outside the Watch app root's
+            // text cap; the same cap is applied here.
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    @ViewBuilder private var content: some View {
         if let preview = state.preview {
             WatchLevelUpNotificationCard(preview: preview)
         } else {
@@ -47,7 +54,6 @@ struct WatchLevelUpNotificationView: View {
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
         }
     }
 }
@@ -63,7 +69,6 @@ struct WatchLevelUpNotificationCard: View {
             Text(preview.title)
                 .font(IronroadStyle.gameFont(size: 17))
                 .foregroundStyle(WatchMasterStyle.cream)
-                .accessibilityAddTraits(.isHeader)
             Text(preview.body)
                 .font(IronroadStyle.gameFont(size: 16))
                 .foregroundStyle(WatchMasterStyle.gold)
@@ -74,7 +79,6 @@ struct WatchLevelUpNotificationCard: View {
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity)
         .background(Color.black)
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("watch.notification.level-up.preview")
     }
 }

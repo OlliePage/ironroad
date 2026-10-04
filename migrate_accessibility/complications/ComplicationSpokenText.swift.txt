@@ -1,0 +1,24 @@
+// Watch complication spoken text (one sentence per reading, with its freshness).
+// Stored for the VoiceOver-native app; nothing compiles this file.
+
+// --- Original: Apps/WatchComplicationSupport/WatchComplicationView.swift:132-136 (WatchComplicationView.accessibilityText)
+    private var accessibilityText: String {
+        guard let reading else { return "\(metric.title) unavailable. Open Ironroad to connect and refresh." }
+        let suffix = metric == .energy ? " out of 100" : ""
+        return "\(metric.title), \(reading.value)\(suffix). \(stale ? "Last known reading. " : "")Updated \(reading.updatedAt.formatted(date: .abbreviated, time: .shortened))."
+    }
+
+// --- Original: Apps/WatchComplicationSupport/WatchComplicationView.swift:174-175 (the complication modifiers)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+
+// --- Original: Apps/WatchComplicationSupport/WatchSkillComplicationView.swift:33-41 (WatchSkillComplicationView.accessibilityText)
+    private var accessibilityText: String {
+        guard let reading else { return "\(choice.title) unavailable. Open Ironroad to connect and refresh." }
+        let fact = switch choice {
+        case .totalLevel: "Total level, \(reading.value)"
+        case .lowestSkill: "Lowest skill, \(skill?.displayName ?? ""), level \(reading.value)"
+        default: "\(choice.title), level \(reading.value)"
+        }
+        return "\(fact). \(stale ? "Last known reading. " : "")Updated \(reading.updatedAt.formatted(date: .abbreviated, time: .shortened))."
+    }

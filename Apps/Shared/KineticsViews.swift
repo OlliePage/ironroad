@@ -4,7 +4,6 @@ import SwiftUI
 struct KineticCoin: View {
     var body: some View {
         Image("KineticCoin").resizable().interpolation(.none).scaledToFit()
-            .accessibilityHidden(true)
     }
 }
 
@@ -35,8 +34,6 @@ struct KineticsWalletView: View {
         .background(IronroadStyle.well)
         .clipShape(RoundedRectangle(cornerRadius: 5))
         .overlay { RoundedRectangle(cornerRadius: 5).stroke(IronroadStyle.phoneBronze.opacity(0.7)) }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(wallet.balance) Kinetics. \(XPFormat.whole(wallet.progressXP)) of 4,000 XP toward the next Kinetic.")
         .accessibilityIdentifier("kinetics.wallet")
     }
 }
@@ -44,7 +41,6 @@ struct KineticsWalletView: View {
 struct KineticsRewardView: View {
     let receipt: KineticsForgeReceipt
     var animate = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var arrived = false
     var body: some View {
         VStack(spacing: 7) {
@@ -52,7 +48,7 @@ struct KineticsRewardView: View {
             HStack(spacing: 7) {
                 KineticCoin().frame(width: 48, height: 48)
                     .shadow(color: .orange.opacity(0.55), radius: 8)
-                    .scaleEffect(arrived || !animate || reduceMotion ? 1 : 0.6)
+                    .scaleEffect(arrived || !animate ? 1 : 0.6)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(receipt.forged > 0 ? "YOU FORGED" : "FORGE PROGRESS")
                         .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.cream)
@@ -66,7 +62,7 @@ struct KineticsRewardView: View {
             #else
             KineticCoin().frame(width: 84, height: 84)
                 .shadow(color: .orange.opacity(0.55), radius: 12)
-                .scaleEffect(arrived || !animate || reduceMotion ? 1 : 0.6)
+                .scaleEffect(arrived || !animate ? 1 : 0.6)
             Text(receipt.forged > 0 ? "YOU FORGED" : "FORGE PROGRESS")
                 .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.cream)
             if receipt.forged > 0 {
@@ -81,7 +77,6 @@ struct KineticsRewardView: View {
         }
         .padding(.vertical, 8)
         .task {
-            guard !reduceMotion else { arrived = true; return }
             withAnimation(.spring(response: 0.55, dampingFraction: 0.65)) { arrived = true }
         }
         .accessibilityIdentifier("kinetics.reward")

@@ -15,7 +15,6 @@ struct WatchResourceIsland: View {
     @ObservedObject var skills: SkillGridViewModel
     var expanded = false
     var linksEnabled = true
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var facts: [WatchResourceFact] {
         let state = character.value
@@ -37,12 +36,12 @@ struct WatchResourceIsland: View {
     }
 
     var body: some View {
-        if expanded || typeSize > .xLarge {
+        if expanded {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
                 ForEach(facts) { fact in
                     if linksEnabled || fact.id == "energy" || fact.id == "moves" {
                         NavigationLink(value: destination(fact)) { expandedFact(fact) }
-                            .buttonStyle(.plain).accessibilityLabel("\(fact.title), \(fact.value)")
+                            .buttonStyle(.plain)
                     } else { expandedFact(fact) }
 
                 }
@@ -57,16 +56,14 @@ struct WatchResourceIsland: View {
                         HStack(spacing: 0) {
                             ForEach(facts) { fact in
                                 NavigationLink(value: destination(fact)) { compactFact(fact).frame(minHeight: 44).contentShape(Rectangle()) }
-                                    .buttonStyle(.plain).accessibilityLabel("\(fact.title), \(fact.value)")
+                                    .buttonStyle(.plain)
                             }
                         }
                     } else {
                         NavigationLink(value: WatchOutcomeDestination.resources) {
                             HStack(spacing: 0) { ForEach(facts) { fact in compactFact(fact) } }
                                 .frame(height: 44).contentShape(Rectangle())
-                        }.buttonStyle(.plain).accessibilityElement(children: .ignore)
-                            .accessibilityLabel(facts.map { "\($0.title), \($0.value)" }.joined(separator: ". "))
-                            .accessibilityHint("Opens resource details")
+                        }.buttonStyle(.plain)
                     }
                 }.accessibilityIdentifier("watch.resources.island")
             }.frame(height: 44)

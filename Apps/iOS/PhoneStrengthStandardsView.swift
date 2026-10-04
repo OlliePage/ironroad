@@ -11,7 +11,6 @@ struct PhoneStrengthStandardsView: View {
                 PhoneStrengthStandardsReportView(report: report, readAt: readAt)
             } else {
                 Text("Strength standards").font(.headline).foregroundStyle(IronroadStyle.header)
-                    .accessibilityAddTraits(.isHeader)
                 if !store.isConfigured {
                     Text("Connect to your server in Settings to see your strength standards.")
                         .foregroundStyle(IronroadStyle.cream)
@@ -60,7 +59,6 @@ struct PhoneStrengthStandardsReportView: View {
             Text("Strength standards")
                 .font(IronroadStyle.gameFont(size: 15))
                 .foregroundStyle(IronroadStyle.header)
-                .accessibilityAddTraits(.isHeader)
             Text("\(report.awarded) of \(report.standards.count) confirmed")
                 .font(.headline).foregroundStyle(IronroadStyle.cream)
             if report.achieved > report.awarded {
@@ -118,7 +116,6 @@ private struct PhoneStrengthStandardRow: View {
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(IronroadStyle.phoneBronze.opacity(0.45)))
         .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("strength-standard.\(standard.id)")
     }
 
@@ -146,7 +143,7 @@ private struct PhoneStrengthStandardRow: View {
 }
 
 /// Pure SwiftUI geometry, matching the adjacent diaries' determinate bars.
-/// The text immediately above/below carries the percentage for VoiceOver.
+/// The text immediately above/below carries the percentage.
 private struct PhoneStrengthStandardProgressBar: View {
     let fraction: Double
     let confirmed: Bool
@@ -162,6 +159,5 @@ private struct PhoneStrengthStandardProgressBar: View {
             .overlay(RoundedRectangle(cornerRadius: 2).stroke(IronroadStyle.diaryBarEmptyBorder, lineWidth: 0.75))
         }
         .frame(height: 7)
-        .accessibilityHidden(true)
     }
 }

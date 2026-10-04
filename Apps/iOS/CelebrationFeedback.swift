@@ -1,6 +1,5 @@
 import AudioToolbox
 import SwiftUI
-import UIKit
 
 @MainActor protocol HapticBeatPlaying { func play(_ beats: [DiaryCelebrationHapticBeat]) }
 @MainActor protocol SystemSoundPlaying { func play(_ id: UInt32) }
@@ -12,28 +11,21 @@ import UIKit
 @MainActor
 final class CelebrationFeedback: CelebrationFeedbackPlaying {
     static let shared = CelebrationFeedback(
-        haptics: DiaryHapticPlayerAdapter(), sounds: SystemSoundPlayer(), defaults: .standard,
-        reduceMotion: {
-            UIAccessibility.isReduceMotionEnabled
-                || UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory
-        })
+        haptics: DiaryHapticPlayerAdapter(), sounds: SystemSoundPlayer(), defaults: .standard)
 
     private let haptics: HapticBeatPlaying
     private let sounds: SystemSoundPlaying
     private let defaults: UserDefaults
-    private let reduceMotion: () -> Bool
 
-    init(haptics: HapticBeatPlaying, sounds: SystemSoundPlaying, defaults: UserDefaults, reduceMotion: @escaping () -> Bool) {
+    init(haptics: HapticBeatPlaying, sounds: SystemSoundPlaying, defaults: UserDefaults) {
         self.haptics = haptics
         self.sounds = sounds
         self.defaults = defaults
-        self.reduceMotion = reduceMotion
     }
 
     func celebrate(_ size: CelebrationSize) {
-        let reduced = reduceMotion()
-        haptics.play(CelebrationHaptics.beats(for: size, reduceMotion: reduced))
-        guard !reduced, defaults.bool(forKey: "diaryCelebrationSoundsEnabled"),
+        haptics.play(CelebrationHaptics.beats(for: size))
+        guard defaults.bool(forKey: "diaryCelebrationSoundsEnabled"),
               let id = CelebrationHaptics.systemSoundID(for: size) else { return }
         sounds.play(id)
     }

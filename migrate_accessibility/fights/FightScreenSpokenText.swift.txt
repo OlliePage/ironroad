@@ -1,0 +1,146 @@
+// Fight screen: spoken labels, values, hints, grouping, and the Reduce Motion animation switch
+// Removed lines, grouped by original file and line (pre-removal numbering).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/Fight/FightActionRow.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightActionRow.swift:24-25
+            .accessibilityLabel("End turn")
+            .accessibilityHint("The enemy makes its move")
+// --- Apps/iOS/Fight/FightActionRow.swift:53-58
+            .accessibilityLabel(
+                session.fleeLocked
+                    ? "Flee, locked, needs escape \(session.fleeLevel)"
+                    : "Flee, \(session.fleeChancePercent) percent"
+            )
+            .accessibilityHint(fleeHint)
+// --- Apps/iOS/Fight/FightActionRow.swift:62-68
+
+    private var fleeHint: String {
+        if session.fleeLocked { return "" }
+        if !session.canFlee { return "Needs \(session.fleeStaminaCost) Stamina before you can flee" }
+        let cost = session.fleeStaminaCost > 0 ? "Spends \(session.fleeStaminaCost) Stamina. " : ""
+        return cost + "Rolls to get away; a failed roll ends your turn"
+    }
+
+// ===== Apps/iOS/Fight/FightBagScreen.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightBagScreen.swift:42-42
+        .accessibilityElement(children: .contain)
+
+// ===== Apps/iOS/Fight/FightCardView.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightCardView.swift:54-56
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(entry.isPlayable ? "" : (entry.isAffordable ? "unavailable this turn" : "unaffordable"))
+        .accessibilityHint(card.id == .catchBreath ? "Ends your turn" : "Plays the card")
+// --- Apps/iOS/Fight/FightCardView.swift:88-96
+
+    private var accessibilityLabel: String {
+        var parts = ["\(card.name), \(card.kind.displayName.lowercased())"]
+        if let type = card.damageType { parts.append(type.cardLabel.lowercased()) }
+        parts.append("costs \(card.staminaCost) Stamina")
+        parts.append(card.effect)
+        if let count = card.count { parts.append("\(count) left") }
+        return parts.joined(separator: ", ")
+    }
+
+// ===== Apps/iOS/Fight/FightEncounterCard.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightEncounterCard.swift:83-83
+        .accessibilityElement(children: .contain)
+
+// ===== Apps/iOS/Fight/FightEndingView.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightEndingView.swift:73-73
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/Fight/FightEndingView.swift:137-137
+                .accessibilityElement(children: .combine)
+
+// ===== Apps/iOS/Fight/FightEnemyPlate.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightEnemyPlate.swift:44-45
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+// --- Apps/iOS/Fight/FightEnemyPlate.swift:55-65
+
+    private var accessibilityLabel: String {
+        var parts = [
+            "\(session.species.name), tier \(session.species.tier)",
+            "\(session.enemyHitPoints.current) of \(session.enemyHitPoints.maximum) hit points",
+            session.traitLine.lean.lowercased()
+        ]
+        parts.append(session.traitLine.weakness.map { "weak to \($0.lowercased())" } ?? "weakness unknown")
+        parts += session.enemyConditions.map { $0.lowercased() }
+        return parts.joined(separator: ", ")
+    }
+// --- Apps/iOS/Fight/FightEnemyPlate.swift:84-84
+        .accessibilityHidden(true)
+
+// ===== Apps/iOS/Fight/FightHandView.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightHandView.swift:20-21
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Your hand")
+
+// ===== Apps/iOS/Fight/FightIntentPanel.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightIntentPanel.swift:47-47
+        .accessibilityElement(children: .ignore)
+
+// ===== Apps/iOS/Fight/FightLoadoutStrip.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightLoadoutStrip.swift:25-26
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Equipped: \(weaponName), armour \(session.state.input.armourDefence)")
+// --- Apps/iOS/Fight/FightLoadoutStrip.swift:86-88
+        .accessibilityLabel(sealLabel(entry))
+        .accessibilityValue(entry.isLit ? "lit" : "")
+        .accessibilityAddTraits(entry.isLit ? .isSelected : [])
+// --- Apps/iOS/Fight/FightLoadoutStrip.swift:92-98
+    private func sealLabel(_ entry: FightSession.PrayerEntry) -> String {
+        guard entry.isUnlocked else { return "\(entry.prayer.name), locked, needs prayer \(entry.prayer.unlockLevel)" }
+        var label = "\(entry.prayer.name), drains \(entry.prayer.drain) Chi a turn"
+        if !entry.isLit && !entry.canLight { label += ", not enough Chi" }
+        return label
+    }
+
+// --- Apps/iOS/Fight/FightLoadoutStrip.swift:116-119
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(perk.isEarned
+            ? "Protect Item: a fourth item is kept on death"
+            : "Protect Item, locked, needs prayer \(perk.level)")
+
+// ===== Apps/iOS/Fight/FightScreen.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightScreen.swift:26-26
+                        .accessibilityLabel("Turn \(session.turn)")
+// --- Apps/iOS/Fight/FightScreen.swift:36-36
+        .accessibilityElement(children: .contain)
+
+// ===== Apps/iOS/Fight/FightStageView.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightStageView.swift:7-7
+/// the hit splashes. Reduce Motion holds poses and drops the transitions.
+// --- Apps/iOS/Fight/FightStageView.swift:10-10
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+// --- Apps/iOS/Fight/FightStageView.swift:49-49
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: session.state.events.count)
+// --- Apps/iOS/Fight/FightStageView.swift:52-52
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/Fight/FightStageView.swift:79-79
+        .accessibilityLabel(session.species.name + (session.state.enemyStaggered ? ", staggered" : ""))
+// --- Apps/iOS/Fight/FightStageView.swift:87-87
+            .accessibilityLabel("You")
+// --- Apps/iOS/Fight/FightStageView.swift:139-139
+            .accessibilityLabel(text.replacingOccurrences(of: "\n", with: ", ").lowercased())
+
+// ===== Apps/iOS/Fight/FightTellLine.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightTellLine.swift:19-19
+            .accessibilityLabel(text.isEmpty ? "Your turn" : text)
+
+// ===== Apps/iOS/Fight/FightYourPlate.swift (removed in 3b16991a) =====
+// --- Apps/iOS/Fight/FightYourPlate.swift:49-50
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+// --- Apps/iOS/Fight/FightYourPlate.swift:70-80
+
+    private var accessibilityLabel: String {
+        var parts = [
+            "You: \(session.hitPoints.current) of \(session.hitPoints.maximum) hit points",
+            "Stamina \(session.stamina.current) of \(session.stamina.maximum)",
+            "Chi \(session.chi.current) of \(session.chi.maximum)"
+        ]
+        if session.block > 0 { parts.append("Block \(session.block)") }
+        parts += session.conditions.map { $0.lowercased() }
+        return parts.joined(separator: ", ")
+    }

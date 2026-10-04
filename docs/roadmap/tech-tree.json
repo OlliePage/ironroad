@@ -9102,7 +9102,8 @@
       "summary": "Ollie, 4 Oct 2026: a separate VoiceOver-native app serves players who need accessibility. Remove VoiceOver labels, values, hints, grouping, actions, traits and focus, Dynamic Type layout branches and Reduce Motion/Transparency variants from Ironroad; keep accessibilityIdentifier; cap text size at the root; show VoiceOver users a one-time pointer; extract the material to migrate_accessibility/ for the other app; a scan test keeps it out.",
       "depends": [],
       "evidence": [
-        "Tests/IronroadCoreTests/NoAccessibilityScanTests.swift"
+        "Tests/IronroadCoreTests/NoAccessibilityScanTests.swift",
+        "migrate_accessibility/README.md"
       ],
       "updated": "2026-10-04",
       "branch": "claude/sh-remove-accessibility"

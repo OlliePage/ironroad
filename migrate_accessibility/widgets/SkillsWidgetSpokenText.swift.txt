@@ -1,0 +1,32 @@
+// iPhone skills widget spoken text. (The widget also capped its numbers with .dynamicTypeSize(.large); that cap is gone.)
+// Stored for the VoiceOver-native app; nothing compiles this file.
+
+// --- Original: Apps/SkillsWidgetSupport/SkillsWidgetView.swift:58-59 (large header: the Power and Total block as one element, with its label)
+            }.accessibilityElement(children: .ignore)
+                .accessibilityLabel(Self.label(headline))
+
+// --- Original: Apps/SkillsWidgetSupport/SkillsWidgetView.swift:67-67 (the character portrait)
+                    .accessibilityLabel(portrait.description)
+
+// --- Original: Apps/SkillsWidgetSupport/SkillsWidgetView.swift:97-97 (the Power tile)
+            .accessibilityElement(children: .ignore).accessibilityLabel(Self.label(headline))
+
+// --- Original: Apps/SkillsWidgetSupport/SkillsWidgetView.swift:100-103 (SkillsWidgetView.label: Power, then Total)
+    /// VoiceOver reads the same order the eye does: Power, then Total.
+    private static func label(_ headline: HomeHeadline) -> String {
+        "\(HomeHeadline.primaryTitle) \(headline.primaryValue), \(HomeHeadline.secondaryTitle) \(headline.secondaryValue)"
+    }
+
+// --- Original: Apps/SkillsWidgetSupport/SkillsWidgetView.swift:122-125 (each skill tile: label and value)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(row.skill.displayName), level \(row.level)")
+        .accessibilityValue(row.level == LevelCurve.maximumLevel
+            ? "Maximum level" : "\(Int(row.progress * 100)) per cent to the next level")
+
+// --- Original: Apps/SkillsWidgetSupport/SkillsWidgetView.swift:137-137 (the freshness line read as one element)
+            .accessibilityElement(children: .combine)
+
+// --- Original: Apps/SkillsWidgetSupport/SkillsWidgetData.swift:35-37 (SkillsWidgetPortrait.description)
+    var description: String {
+        self == .ironbound ? "Character holding the equipped Ironbound Barbell" : "Character with no weapon equipped"
+    }

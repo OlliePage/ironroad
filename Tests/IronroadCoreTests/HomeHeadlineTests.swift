@@ -61,7 +61,6 @@ struct HomeHeadlineTests {
         #expect(widgetView.contains("HomeHeadline.secondaryTitle"), "the widget must use the shared secondary title")
         #expect(!widgetView.contains("\"TOTAL LEVEL\""), "the widget must not lead with Total level")
         #expect(!widgetView.contains("snapshot.totalLevel"), "the widget must read the headline, not the bare total")
-        #expect(!widgetView.contains("\"Total level \\("), "the widget's VoiceOver label must follow the headline order")
         #expect(!widgetEntry.contains("total level with"), "the widget description must lead with Power level")
         #expect(complication.contains("headline.primaryValue"), "the complication's Power reading must come from HomeHeadline")
         #expect(complication.contains(".fitness: Self.headline(HomeHeadline("), "stats must build the Power reading with headline(HomeHeadline(...))")

@@ -535,7 +535,7 @@ private struct WorkoutDetailResultHost: View {
         }
         .fullScreenCover(item: $inbox.presentedDetail) { detail in
             PhoneWorkoutOutcomeScreen(detail: detail, inbox: inbox,
-                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true)
+                performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true)
         }
     }
 }

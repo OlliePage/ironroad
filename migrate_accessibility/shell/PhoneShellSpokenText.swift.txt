@@ -1,0 +1,123 @@
+// iPhone shell: tab rail labels, hints, values, focus, hidden flags, and the Reduce Motion banner and pause-curtain variants
+// Removed lines, grouped by original file and line (pre-removal numbering).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/PhoneRootScreen.swift (removed in 3b16991a) =====
+// --- Apps/iOS/PhoneRootScreen.swift:66-66
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+// --- Apps/iOS/PhoneRootScreen.swift:84-84
+    @AccessibilityFocusState private var focusedTab: ShellDestination?
+// --- Apps/iOS/PhoneRootScreen.swift:259-259
+                                                    .accessibilityHidden(true)
+// --- Apps/iOS/PhoneRootScreen.swift:296-296
+                                .accessibilityHidden(presentation.isClosed)
+// --- Apps/iOS/PhoneRootScreen.swift:303-304
+                        .accessibilityElement(children: .contain)
+                        .accessibilityHidden(!shell.isShowingJourney || shellOverlayVisible)
+// --- Apps/iOS/PhoneRootScreen.swift:318-318
+                            focusedTab = $0
+// --- Apps/iOS/PhoneRootScreen.swift:338-338
+                                focusedTab: $focusedTab,
+// --- Apps/iOS/PhoneRootScreen.swift:360-360
+                            focusedTab: $focusedTab,
+// --- Apps/iOS/PhoneRootScreen.swift:370-370
+                            .accessibilityLabel("Dismiss Power guide")
+// --- Apps/iOS/PhoneRootScreen.swift:392-392
+                        .accessibilityHidden(true)
+// --- Apps/iOS/PhoneRootScreen.swift:417-417
+                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+// --- Apps/iOS/PhoneRootScreen.swift:427-427
+                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+// --- Apps/iOS/PhoneRootScreen.swift:431-432
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
+                   value: outcomeInbox.banner?.id)
+// --- Apps/iOS/PhoneRootScreen.swift:498-500
+        .fullScreenCover(isPresented: $presentsRandomEvent, onDismiss: {
+            focusedTab = shell.openDestination
+        }) {
+// --- Apps/iOS/PhoneRootScreen.swift:753-753
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneRootScreen.swift:859-859
+                focusedTab = returnDestination
+// --- Apps/iOS/PhoneRootScreen.swift:949-950
+            .accessibilityElement(children: .contain)
+            .accessibilityHidden(shell.openDestination != destination)
+// --- Apps/iOS/PhoneRootScreen.swift:1093-1093
+                .accessibilityLabel("Opening the fight")
+// --- Apps/iOS/PhoneRootScreen.swift:1150-1150
+                .accessibilityLabel("Walking")
+// --- Apps/iOS/PhoneRootScreen.swift:1197-1197
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneRootScreen.swift:1423-1423
+    let focusedTab: AccessibilityFocusState<ShellDestination?>.Binding
+// --- Apps/iOS/PhoneRootScreen.swift:1441-1441
+                                        .accessibilityHidden(true)
+// --- Apps/iOS/PhoneRootScreen.swift:1468-1468
+                .accessibilityHint(mapLocked && item == .map ? "Locked" : "Tap to open; tap again to close")
+// --- Apps/iOS/PhoneRootScreen.swift:1476-1480
+                .accessibilityLabel(item.title)
+                .accessibilityValue([selected == item ? "Selected" : nil,
+                    item == .quests && hasActiveVisitor ? "Visitor waiting" : nil].compactMap { $0 }.joined(separator: ", "))
+                .accessibilityAddTraits(selected == item ? .isSelected : [])
+                .accessibilityHint(selected == item ? "Closes this panel" : "Opens \(item.title)")
+// --- Apps/iOS/PhoneRootScreen.swift:1482-1482
+                .accessibilityFocused(focusedTab, equals: item)
+// --- Apps/iOS/PhoneRootScreen.swift:1509-1509
+            .accessibilityLabel("\(count) unread notifications")
+// --- Apps/iOS/PhoneRootScreen.swift:1525-1525
+                .accessibilityHidden(true)
+// --- Apps/iOS/PhoneRootScreen.swift:1542-1542
+            .accessibilityLabel("Open notifications")
+// --- Apps/iOS/PhoneRootScreen.swift:1566-1566
+        .accessibilityHidden(true)
+// --- Apps/iOS/PhoneRootScreen.swift:1593-1594
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Closed iron gate. The world is not yet available.")
+// --- Apps/iOS/PhoneRootScreen.swift:1617-1617
+            .accessibilityHidden(true)
+// --- Apps/iOS/PhoneRootScreen.swift:1673-1673
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneRootScreen.swift:1704-1704
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneRootScreen.swift:1718-1718
+        .accessibilityLabel("\(title), \(value)")
+
+// ===== Apps/iOS/PhonePauseCurtain.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhonePauseCurtain.swift:18-18
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+// --- Apps/iOS/PhonePauseCurtain.swift:63-63
+              motionAllowed: allowsMotion && !reduceMotion && !lowPower && scenePhase == .active,
+// --- Apps/iOS/PhonePauseCurtain.swift:76-76
+                            .accessibilityHidden(true)
+// --- Apps/iOS/PhonePauseCurtain.swift:82-82
+                        .accessibilityHidden(true)
+// --- Apps/iOS/PhonePauseCurtain.swift:95-95
+                        .accessibilityHidden(!isClosed || tagOpacity < 0.9)
+// --- Apps/iOS/PhonePauseCurtain.swift:100-100
+                .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhonePauseCurtain.swift:118-118
+            .accessibilityHidden(true)
+// --- Apps/iOS/PhonePauseCurtain.swift:123-123
+                .accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/PhonePauseCurtain.swift:157-158
+            .accessibilityLabel(isSaving ? "Resuming" : "Resume")
+            .accessibilityHint("Ends your skill decay pause")
+
+// ===== Apps/iOS/PhonePauseCurtainProof.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhonePauseCurtainProof.swift:12-12
+    @Environment(\.dynamicTypeSize) private var systemTextSize
+// --- Apps/iOS/PhonePauseCurtainProof.swift:40-40
+                        .accessibilityHidden(true)
+// --- Apps/iOS/PhonePauseCurtainProof.swift:52-52
+                        .accessibilityHidden(isClosed)
+// --- Apps/iOS/PhonePauseCurtainProof.swift:58-58
+                        allowsMotion: !arguments.contains("--pause-curtain-reduce-motion"),
+// --- Apps/iOS/PhonePauseCurtainProof.swift:86-86
+                        .allowsHitTesting(false).accessibilityHidden(true)
+// --- Apps/iOS/PhonePauseCurtainProof.swift:94-95
+        .environment(\.dynamicTypeSize,
+                     arguments.contains("--pause-curtain-largest-text") ? .accessibility5 : systemTextSize)
+// --- Apps/iOS/PhonePauseCurtainProof.swift:138-138
+                        .accessibilityHidden(true)
+// --- Apps/iOS/PhonePauseCurtainProof.swift:147-147
+                .accessibilityLabel(destination.title)

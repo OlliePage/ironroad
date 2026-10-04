@@ -9,7 +9,6 @@ struct PhonePauseCurtainProof: View {
     static let launchArgument = "--ironroad-pause-curtain-proof"
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains(launchArgument) }
 
-    @Environment(\.dynamicTypeSize) private var systemTextSize
     @State private var isClosed: Bool
     @State private var animationID: UUID?
     @State private var isSaving = false
@@ -37,7 +36,6 @@ struct PhonePauseCurtainProof: View {
                         .resizable().interpolation(.none).scaledToFill()
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         .clipped()
-                        .accessibilityHidden(true)
                     if arguments.contains("--pause-curtain-interaction-test") {
                         Button {
                             worldTaps += 1
@@ -49,13 +47,11 @@ struct PhonePauseCurtainProof: View {
                                 .background(IronroadStyle.phoneRail.opacity(0.9))
                         }
                         .position(x: geometry.size.width * 0.5, y: geometry.size.height * 0.9)
-                        .accessibilityHidden(isClosed)
                         .accessibilityIdentifier("pause-curtain.proof.world")
                     }
 
                     PhonePauseCurtain(
                         isClosed: isClosed, animationID: animationID,
-                        allowsMotion: !arguments.contains("--pause-curtain-reduce-motion"),
                         isWorldVisible: selectedDestination == nil,
                         title: arguments.contains("--pause-curtain-error") ? "Pause status unconfirmed" : "Your place is kept",
                         pauseDescription: arguments.contains("--pause-curtain-error")
@@ -83,7 +79,7 @@ struct PhonePauseCurtainProof: View {
                 .clipped()
                 .overlay {
                     Rectangle().strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2)
-                        .allowsHitTesting(false).accessibilityHidden(true)
+                        .allowsHitTesting(false)
                 }
             }
             rail(ShellDestination.bottomRow, iconSize: 42)
@@ -91,8 +87,6 @@ struct PhonePauseCurtainProof: View {
         }
         .background(IronroadStyle.background)
         .preferredColorScheme(.dark)
-        .environment(\.dynamicTypeSize,
-                     arguments.contains("--pause-curtain-largest-text") ? .accessibility5 : systemTextSize)
         .task {
             if arguments.contains("--pause-curtain-reversal") {
                 do {
@@ -135,7 +129,6 @@ struct PhonePauseCurtainProof: View {
                             else { Image(destination.navigationAssetName).resizable().interpolation(.none).scaledToFit() }
                         }
                         .frame(width: iconSize, height: iconSize)
-                        .accessibilityHidden(true)
                         Text(destination.compactTitle)
                             .font(IronroadStyle.gameFont(size: 12))
                             .lineLimit(1).minimumScaleFactor(0.6)
@@ -144,7 +137,6 @@ struct PhonePauseCurtainProof: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(destination.title)
                 .accessibilityIdentifier("pause-curtain.proof.nav.\(destination.rawValue)")
             }
         }

@@ -21,16 +21,13 @@ struct PhoneSkillsWidgetPresentationTests {
             totalLevel: rows.reduce(0) { $0 + $1.level }, skills: rows,
             equipment: .init(generation: generation, updatedAt: now, portrait: .ironbound))
         for width: CGFloat in [329, 364] {
-            for typeSize in [DynamicTypeSize.large, .accessibility3] {
-                for large in [false, true] {
-                    let size = CGSize(width: width, height: large ? 345 : 155)
-                    let view = SkillsWidgetView(snapshot: snapshot, date: now, isLarge: large)
-                        .padding(16).frame(width: size.width, height: size.height)
-                        .background(IronroadStyle.background)
-                        .environment(\.dynamicTypeSize, typeSize)
-                    try render(view, size: size,
-                        name: "widget-\(large ? "large" : "medium")-\(Int(width))-\(typeSize).png")
-                }
+            for large in [false, true] {
+                let size = CGSize(width: width, height: large ? 345 : 155)
+                let view = SkillsWidgetView(snapshot: snapshot, date: now, isLarge: large)
+                    .padding(16).frame(width: size.width, height: size.height)
+                    .background(IronroadStyle.background)
+                try render(view, size: size,
+                    name: "widget-\(large ? "large" : "medium")-\(Int(width)).png")
             }
         }
     }
@@ -46,8 +43,7 @@ struct PhoneSkillsWidgetPresentationTests {
                 let size = CGSize(width: 329, height: large ? 345 : 155)
                 try render(SkillsWidgetView(snapshot: snapshot, date: now, isLarge: large)
                     .padding(16).frame(width: size.width, height: size.height)
-                    .background(IronroadStyle.background)
-                    .environment(\.dynamicTypeSize, .accessibility3), size: size,
+                    .background(IronroadStyle.background), size: size,
                     name: "widget-\(name)-\(large ? "large" : "medium").png")
             }
         }

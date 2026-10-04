@@ -22,13 +22,12 @@ extension View {
 struct PhoneFitnessGuide: View {
     let guide: FitnessLevelGuide
     let openWiki: () -> Void
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 10) {
                 Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
-                    .frame(width: 30, height: 37).accessibilityHidden(true)
+                    .frame(width: 30, height: 37)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(guide.nextLevel == nil ? "POWER LEVEL" : "NEXT POWER LEVEL")
                         .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.header)
@@ -54,7 +53,7 @@ struct PhoneFitnessGuide: View {
                     .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.muted)
                 ForEach(guide.routes.prefix(3)) { route in
                     HStack(spacing: 8) {
-                        SkillIcon(skill: route.skill).frame(width: 25, height: 25).accessibilityHidden(true)
+                        SkillIcon(skill: route.skill).frame(width: 25, height: 25)
                         Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
                         Spacer(minLength: 3)
                         Text("\(XPFormat.whole(route.xpNeeded)) XP")
@@ -64,8 +63,6 @@ struct PhoneFitnessGuide: View {
                             .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.muted)
                     }
                     .font(IronroadStyle.gameFont(size: 18)).frame(minHeight: 27)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(route.skill.displayName), gain \(route.gain) levels, from \(route.currentLevel) to \(route.targetLevel)")
                     .accessibilityIdentifier("phone.fitness.route.\(route.skill.rawValue)")
                 }
             }
@@ -79,7 +76,7 @@ struct PhoneFitnessGuide: View {
             .accessibilityIdentifier("phone.fitness.read-guide")
         }
         .padding(.horizontal, 16).padding(.top, 13).padding(.bottom, 6)
-        .frame(width: textSize.isAccessibilitySize ? 310 : 264)
+        .frame(width: 264)
         .background {
             Rectangle().fill(LinearGradient(colors: [Color(red: 0.235, green: 0.25, blue: 0.19),
                 Color(red: 0.145, green: 0.17, blue: 0.13)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -94,8 +91,7 @@ struct PhoneFitnessGuide: View {
                 }
                 .shadow(color: .black.opacity(0.65), radius: 9, y: 5)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("phone.fitness.guide")
+        .containerIdentifier("phone.fitness.guide")
     }
 
     private var rivet: some View {
@@ -124,6 +120,6 @@ struct PhoneWikiIcon: View {
                 rect(21, y, 5, 1, Color(red: 0.57, green: 0.47, blue: 0.27))
             }
             rect(19, 8, 2, 15, Color(red: 0.56, green: 0.22, blue: 0.16))
-        }.accessibilityHidden(true)
+        }
     }
 }

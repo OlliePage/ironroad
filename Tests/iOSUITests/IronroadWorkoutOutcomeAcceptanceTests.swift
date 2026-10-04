@@ -178,9 +178,8 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
                       "Saved workout detail must open its known canonical receipt, including after it was seen.")
         XCTAssertFalse(dialog.exists)
         XCTAssertFalse(app.staticTexts[outcome.presentation.title].exists)
-        XCTAssertTrue(reopenedResult.descendants(matching: .any).matching(NSPredicate(
-            format: "label CONTAINS %@ AND label CONTAINS %@", "TOTAL LEVEL",
-            "\(outcome.totalLevelBefore) → \(outcome.totalLevelAfter)")).firstMatch.exists)
+        XCTAssertTrue(reopenedResult.staticTexts["TOTAL LEVEL"].exists)
+        XCTAssertTrue(reopenedResult.staticTexts["\(outcome.totalLevelBefore) → \(outcome.totalLevelAfter)"].exists)
         for _ in 0..<8 where !actionIsVisible() { reopenedResult.swipeUp() }
         XCTAssertTrue(actionIsVisible())
         XCTAssertTrue(reopenedResult.staticTexts[outcome.workoutTitle].exists)

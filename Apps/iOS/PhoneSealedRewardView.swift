@@ -224,7 +224,7 @@ struct PhoneSealedRewardView: View {
                                                  center: .center, startRadius: 0, endRadius: chest * 0.75))
                             .frame(width: chest * 1.5, height: chest * 1.5)
                             .opacity(lid * (0.65 + 0.35 * glowPulse(c.tapAge)))
-                        RoadwardenCasketRig(progress: lid, reduceMotion: false)
+                        RoadwardenCasketRig(progress: lid)
                             .frame(width: chest, height: chest)
                     }
                     .frame(width: chest, height: chest)

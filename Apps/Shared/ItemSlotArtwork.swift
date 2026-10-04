@@ -88,7 +88,6 @@ struct ItemSlotArtwork: View {
                     .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
             }
         }
-        .accessibilityHidden(true)
     }
 }
 

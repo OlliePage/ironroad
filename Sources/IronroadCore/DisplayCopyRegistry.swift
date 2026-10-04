@@ -129,9 +129,6 @@ public enum DisplayCopyRegistry {
                 return [content.title, content.body, content.actionTitle]
             }
         }
-        registerLocked(context: "skillDecayForecast") {
-            [SkillDecayForecastContent.warning]
-        }
         registerLocked(context: "decayDigestContent") {
             let changes = Skill.allCases.map {
                 WorkoutOutcomeSkillProgression(skill: $0, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)

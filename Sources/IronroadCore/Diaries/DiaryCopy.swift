@@ -125,17 +125,6 @@ public enum DiaryCopy {
         isSession ? "Close all celebrations" : "Close celebration"
     }
 
-    /// VoiceOver sentence for a checklist row (Copy table, "Row, for VoiceOver").
-    public static func checklistRowAccessibilityLabel(
-        taskText: String, diaryName: String, tier: DiaryTier, state: String
-    ) -> String {
-        "\(taskText) \(diaryName) Diary, \(tierName(tier)). \(state)"
-    }
-
-    public static func claimedAccessibilityLine(rewardNames: [String]) -> String {
-        "Claimed. \(rewardNames.joined(separator: ", ")) added to your inventory."
-    }
-
     // MARK: - Push notification copy (nt-diary-notices)
 
     /// "Barbell Diary: Medium complete" — the lock-screen title for a tier
@@ -231,25 +220,6 @@ public enum DiaryCopy {
     /// The heading above a lift's "Counts towards" list on its record page.
     public static let countsTowardsHeading = "Counts towards"
 
-    /// VoiceOver label for the Log tab's Lifts-list scroll glyph
-    /// (`PhoneLiftRowContent`'s `diaryMark`).
-    public static let diaryMarkAccessibilityLabel = "Counts towards a diary task"
-
-    /// One tier's clause in a diary row's VoiceOver sentence: "Easy
-    /// complete", "Medium 3 of 5" or "Hard not started".
-    public static func tierPhrase(_ tier: DiaryTier, isComplete: Bool, completed: Int, total: Int) -> String {
-        if isComplete { return "\(tierName(tier)) complete" }
-        guard completed > 0 else { return "\(tierName(tier)) not started" }
-        return "\(tierName(tier)) \(completed) of \(total)"
-    }
-
-    /// "Barbell, 12 of 21 tasks; Easy complete, Medium 3 of 5, Hard 3 of 6,
-    /// Elite not started": the Achievements list row's whole VoiceOver
-    /// sentence, one clause per tier in `DiaryTier` order.
-    public static func diaryRowAccessibilityLabel(name: String, completed: Int, total: Int, tierPhrases: [String]) -> String {
-        "\(name), \(taskCount(completed: completed, of: total)); \(tierPhrases.joined(separator: ", "))"
-    }
-
     // MARK: - Registration
 
     /// Instruction-tier strings: names, mottoes, notices, rewards and chrome.
@@ -272,7 +242,7 @@ public enum DiaryCopy {
         strings += [collapsedNotice(count: 12), screenTitle, boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
                     taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage,
-                    taskChangedMessage, countsTowardsHeading, diaryMarkAccessibilityLabel,
+                    taskChangedMessage, countsTowardsHeading,
                     diaryCompleteHeadline, claimNow, claiming, openChest, openingChest, rewardChestLabel, rewardChestTitle(diaryName: "Hills"), claimedIntoInventory, rewardAwaits, inYourInventory,
                     inventoryLabel, claimOfflineMessage, continueAction, seeDiary, nextAction, skipAll,
                     claimAll, celebrationSoundsSetting, taskCardHint, workoutHeader("Lower Body A"),
@@ -314,16 +284,7 @@ public enum DiaryCopy {
             "620 m of 978 m", "best 2,100 m of 3,064 m inside 24 hours", "best 2 of 3 weeks in a row",
             countedLine(["Bench Press", "Deadlift", "Bent Over Row"]),
             countedLine(["Swim", "Row"]),
-            andMoreNote(3),
-            tierPhrase(.easy, isComplete: true, completed: 5, total: 5),
-            tierPhrase(.medium, isComplete: false, completed: 3, total: 5),
-            tierPhrase(.hard, isComplete: false, completed: 0, total: 6),
-            diaryRowAccessibilityLabel(name: "Barbell", completed: 12, total: 21, tierPhrases: [
-                tierPhrase(.easy, isComplete: true, completed: 5, total: 5),
-                tierPhrase(.medium, isComplete: false, completed: 3, total: 5),
-                tierPhrase(.hard, isComplete: false, completed: 3, total: 6),
-                tierPhrase(.elite, isComplete: false, completed: 0, total: 5)
-            ])
+            andMoreNote(3)
         ]
         return strings
     }

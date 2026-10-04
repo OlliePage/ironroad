@@ -146,6 +146,13 @@ extension Color {
 }
 
 extension View {
+    /// Names a container for UI tests as an empty element behind its content.
+    /// `.accessibilityIdentifier` on the container itself replaces the
+    /// identifier of every element inside it.
+    func containerIdentifier(_ identifier: String) -> some View {
+        background { Color.clear.allowsHitTesting(false).accessibilityIdentifier(identifier) }
+    }
+
     func stoneSurface(
         _ colour: Color,
         border: Color = IronroadStyle.tileEdge,
@@ -307,7 +314,6 @@ private struct SkillTileGrain: View {
             }
         }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

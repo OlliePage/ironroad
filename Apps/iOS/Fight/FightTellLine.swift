@@ -16,7 +16,6 @@ struct FightTellLine: View {
             .frame(height: 30)
             .background(IronroadStyle.cream)
             .overlay(Rectangle().stroke(IronroadStyle.phoneBevelDark, lineWidth: 1.5))
-            .accessibilityLabel(text.isEmpty ? "Your turn" : text)
             .accessibilityIdentifier("phone.fight.tell")
     }
 }

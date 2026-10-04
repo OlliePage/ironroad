@@ -38,22 +38,6 @@ final class PhonePauseCurtainUITests: XCTestCase {
         XCTAssertTrue(app.buttons["phone.pause-curtain.resume"].isHittable)
     }
 
-    func testLargestTextKeepsResumeReachableWithReducedMotion() {
-        let app = launch(["--pause-curtain-largest-text", "--pause-curtain-reduce-motion"])
-        defer { app.terminate() }
-        let resume = app.buttons["phone.pause-curtain.resume"]
-        XCTAssertTrue(resume.waitForExistence(timeout: 15))
-        for _ in 0..<8 where !resume.isHittable {
-            app.scrollViews.firstMatch.swipeUp()
-        }
-        XCTAssertTrue(resume.isHittable)
-        resume.tap()
-        let world = app.buttons["pause-curtain.proof.world"]
-        XCTAssertTrue(world.waitForExistence(timeout: 5))
-        world.tap()
-        XCTAssertEqual(app.staticTexts["pause-curtain.proof.tap-count"].label, "World taps: 1")
-    }
-
     func testOpeningCanReverseWithoutRemovingTheClosedCurtain() {
         let app = launch(["--pause-curtain-reversal"])
         defer { app.terminate() }
@@ -143,21 +127,6 @@ final class PhonePauseCurtainUITests: XCTestCase {
         attach(app, "shell-failed-resume")
         openPauseSettings(app)
         XCTAssertEqual(app.switches["phone.settings.decay.toggle"].value as? String, "1")
-    }
-
-    func testShellLargestTextKeepsPlacardReachable() {
-        let app = launchShell(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        defer { app.terminate() }
-        pauseFromSettings(app)
-        let resume = app.buttons["phone.pause-curtain.resume"]
-        XCTAssertTrue(resume.waitForExistence(timeout: 8))
-        for _ in 0..<8 where !resume.isHittable { app.scrollViews.firstMatch.swipeUp() }
-        XCTAssertTrue(resume.isHittable)
-        attach(app, "shell-largest-text")
-        resume.tap()
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
-                                             object: app.otherElements["phone.pause-curtain"])
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 6), .completed)
     }
 
     private func launchShell(_ flags: [String] = []) -> XCUIApplication {

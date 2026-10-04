@@ -56,11 +56,9 @@ struct FightCopyTests {
         #expect(unknown.name == "?")
         #expect(unknown.gloss == nil)
         #expect(unknown.tell == "The Anvil rears up.")
-        #expect(unknown.accessibilityLabel == "Intent: heavy attack. Move unknown. The Anvil rears up.")
 
         let quiet = FightCopy.intentText(for: .unknown(kind: .strike, tell: nil))
         #expect(quiet.kind == "Strike")
-        #expect(quiet.accessibilityLabel == "Intent: strike. Move unknown.")
         #expect(quiet.symbol != unknown.symbol)
 
         let revealed = FightCopy.intentText(for: .revealed(
@@ -70,23 +68,20 @@ struct FightCopyTests {
         #expect(revealed.name == "Hammerfall")
         #expect(revealed.gloss == "Big damage, unless blocked.")
         #expect(revealed.symbol == unknown.symbol)
-        #expect(revealed.accessibilityLabel
-            == "Intent: heavy attack. Hammerfall. Big damage, unless blocked. The Anvil rears up.")
 
         let staggered = FightCopy.intentText(for: .staggered)
         #expect(staggered.kind == nil)
         #expect(staggered.name == "Staggered")
-        #expect(staggered.accessibilityLabel == "Intent: staggered, it makes no move.")
     }
 
-    @Test("No intent the panel can show states a number, on screen or to VoiceOver")
+    @Test("No intent the panel can show states a number")
     func intentHasNoNumbers() throws {
         var panels: [FightSession.IntentPanel] = [.staggered]
         try FightSessionTests.everyPendingMove { _, _, _, session in panels.append(session.intentPanel) }
         #expect(panels.count > SpeciesRegistry.all.count * RevealState.allCases.count)
         for panel in panels {
             let text = FightCopy.intentText(for: panel)
-            for string in text.visibleText + [text.accessibilityLabel] {
+            for string in text.visibleText {
                 #expect(string.rangeOfCharacter(from: .decimalDigits) == nil, "\(panel): \(string)")
                 #expect(FightSurfaceStyle.violations(in: string).isEmpty, "\(panel): \(string)")
             }

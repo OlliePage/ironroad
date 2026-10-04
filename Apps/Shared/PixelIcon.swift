@@ -39,7 +39,6 @@ struct PixelIcon: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .accessibilityHidden(true)
     }
 }
 
@@ -341,13 +340,11 @@ struct StackedLevel: View {
             .font(IronroadStyle.gameFont(size: size))
             .foregroundStyle(IronroadStyle.figure)
         }
-        .accessibilityHidden(true)
     }
 }
 
 /// The within-level progress bar shared by the skill grid tile and the skill
-/// page, so the two cannot drift. It is a bare fill; the tile and the page each
-/// give it words (the tile as VoiceOver text only, the page as a visible label).
+/// page, so the two cannot drift. It is a bare fill; the page gives it a visible label.
 struct SkillProgressBar: View {
     let progress: Double
     let isDecaying: Bool
@@ -355,19 +352,6 @@ struct SkillProgressBar: View {
     /// Whether the empty part of the bar is drawn. The grid tile sits on its own
     /// stone and wants only the fill; the skill page wants the full track.
     let showsTrack: Bool
-
-    /// How a screen reader names a level: "level 61", or "level 58 of a base 61"
-    /// while a fight has the skill drained or boosted. Shared by phone and Watch.
-    static func levelDescription(current: Int, base: Int) -> String {
-        current == base ? "level \(base)" : "level \(current) of a base \(base)"
-    }
-
-    /// What a screen reader says for the bar. At the cap there is no next level.
-    static func accessibilityValue(progress: Double, level: Int) -> String {
-        guard level < LevelCurve.maximumLevel else { return "maximum level" }
-        let percent = Int((min(max(progress, 0), 1) * 100).rounded(.down))
-        return "\(percent) per cent to level \(level + 1)"
-    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -380,6 +364,5 @@ struct SkillProgressBar: View {
             }
         }
         .frame(height: height)
-        .accessibilityHidden(true)
     }
 }

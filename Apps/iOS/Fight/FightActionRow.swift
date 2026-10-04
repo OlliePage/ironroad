@@ -21,8 +21,6 @@ struct FightActionRow: View {
                     .skillTileSurface(colour: IronroadStyle.phoneSelectedTile, seed: 7_500, cornerCut: 7)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("End turn")
-            .accessibilityHint("The enemy makes its move")
             .accessibilityIdentifier("phone.fight.end-turn")
 
             Button(action: flee) {
@@ -50,20 +48,7 @@ struct FightActionRow: View {
             }
             .buttonStyle(.plain)
             .disabled(!session.canFlee)
-            .accessibilityLabel(
-                session.fleeLocked
-                    ? "Flee, locked, needs escape \(session.fleeLevel)"
-                    : "Flee, \(session.fleeChancePercent) percent"
-            )
-            .accessibilityHint(fleeHint)
             .accessibilityIdentifier("phone.fight.flee")
         }
-    }
-
-    private var fleeHint: String {
-        if session.fleeLocked { return "" }
-        if !session.canFlee { return "Needs \(session.fleeStaminaCost) Stamina before you can flee" }
-        let cost = session.fleeStaminaCost > 0 ? "Spends \(session.fleeStaminaCost) Stamina. " : ""
-        return cost + "Rolls to get away; a failed roll ends your turn"
     }
 }

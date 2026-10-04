@@ -1,0 +1,28 @@
+// Avatar Reduce Motion variants: jump to the idle, no walk, no chain, frame 0.
+// Stored for the VoiceOver-native app; nothing compiles this file.
+
+// --- Original: Apps/Shared/Avatar/AvatarDirector.swift:81-85 (legChanged: no walk)
+        guard !reduceMotion else {
+            queue = []
+            presentation.clip = presentation.campState.idleClip
+            return
+        }
+
+// --- Original: Apps/Shared/Avatar/AvatarDirector.swift:136-141 (idleDays: no transition chain)
+        if reduceMotion {
+            presentation.campState = newState
+            presentation.clip = newState.idleClip
+            queue = []
+            return
+        }
+
+// --- Original: Apps/Shared/Avatar/AvatarSpriteView.swift:148-151 (AvatarAnimator.tick: hold frame 0)
+        guard !reduceMotion else {
+            frameIndex = 0
+            return
+        }
+
+// --- Original: Apps/iOS/PhoneRootScreen.swift:712-714 (PhoneRootScreen: pushing the setting into the director)
+        .onChange(of: reduceMotion) { _, newValue in
+            avatarDirector.reduceMotion = newValue
+        }

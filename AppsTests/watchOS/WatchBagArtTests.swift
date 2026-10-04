@@ -99,7 +99,7 @@ struct WatchBagArtTests {
         let entry = try #require(WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: "lamp_lesser")))
         func pixels(quantity: Int?) throws -> Data {
             let renderer = ImageRenderer(content: WatchInventoryCell(item: nil, balance: nil, index: 0,
-                large: false, unownedArt: entry, stackQuantity: quantity).frame(width: 60))
+                unownedArt: entry, stackQuantity: quantity).frame(width: 60))
             let image = try #require(renderer.cgImage)
             let data = try #require(image.dataProvider?.data)
             return Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
@@ -113,7 +113,7 @@ struct WatchBagArtTests {
         let entry = try #require(WatchBagArt.entry(forUnownedBagID: ClueScrollBag.idPrefix + "abc123"))
         func pixels(unownedArt: WatchBagArt.Entry?) throws -> Data {
             let renderer = ImageRenderer(content: WatchInventoryCell(item: nil, balance: nil, index: 0,
-                large: false, reserved: true, unownedArt: unownedArt).frame(width: 60))
+                reserved: true, unownedArt: unownedArt).frame(width: 60))
             let image = try #require(renderer.cgImage)
             let data = try #require(image.dataProvider?.data)
             return Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))

@@ -77,6 +77,5 @@ struct ItemArtwork: View {
                     .foregroundStyle(IronroadStyle.phoneBronze).padding(8)
             }
         }
-        .accessibilityHidden(true)
     }
 }

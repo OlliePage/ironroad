@@ -89,7 +89,6 @@ struct PhoneBodyMassScreen: View {
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .focused($weightFocused)
-                    .accessibilityLabel("Weight (kg)")
                     .accessibilityIdentifier("phone.body-mass.kilograms")
                     .disabled(store.pending != nil)
             }
@@ -158,8 +157,7 @@ struct PhoneBodyMassScreen: View {
                         .foregroundStyle(IronroadStyle.muted)
                 }
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("phone.body-mass.pending")
+            .containerIdentifier("phone.body-mass.pending")
             .listRowBackground(IronroadStyle.inset)
         }
     }

@@ -40,7 +40,6 @@ struct RecoveryEnergyBootIcon: View {
             .interpolation(.none)
             .antialiased(false)
             .scaledToFit()
-            .accessibilityHidden(true)
     }
 }
 
@@ -52,7 +51,6 @@ struct RecoverySleepMoonIcon: View {
             .interpolation(.none)
             .antialiased(false)
             .scaledToFit()
-            .accessibilityHidden(true)
     }
 }
 

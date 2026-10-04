@@ -50,13 +50,12 @@ struct AvatarProofTests {
         #expect(sample.growthWeights.values.allSatisfy { $0 == 1 })
     }
 
-    @Test func lifecycleAndAccessibilityOverridePlayback() {
+    @Test func lifecycleOverridesPlayback() {
         var sample = AvatarProofConfiguration()
-        #expect(sample.shouldAnimate(active: true, reduceMotion: false))
-        #expect(!sample.shouldAnimate(active: false, reduceMotion: false))
-        #expect(!sample.shouldAnimate(active: true, reduceMotion: true))
+        #expect(sample.shouldAnimate(active: true))
+        #expect(!sample.shouldAnimate(active: false))
         sample.paused = true
-        #expect(!sample.shouldAnimate(active: true, reduceMotion: false))
+        #expect(!sample.shouldAnimate(active: true))
     }
 
     @Test func proofAndSmokeLaunchAreIsolatedEvenWithConflictingFlags() {

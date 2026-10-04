@@ -31,7 +31,7 @@ struct SkillsWidgetView: View {
                 .privacySensitive()
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("IRONROAD").font(IronroadStyle.gameFont(size: 24)).dynamicTypeSize(.large)
+                    Text("IRONROAD").font(IronroadStyle.gameFont(size: 24))
                         .foregroundStyle(IronroadStyle.levelUp)
                     Text("Your skills, at a glance.").font(.system(size: 14, weight: .semibold))
                     Text("Open Ironroad to load your character.").font(.system(size: 11))
@@ -46,17 +46,16 @@ struct SkillsWidgetView: View {
     private func largeHeader(_ snapshot: SkillsWidgetSnapshot) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text("IRONROAD").font(IronroadStyle.gameFont(size: 26))
-                .dynamicTypeSize(.large).foregroundStyle(IronroadStyle.levelUp)
+                .foregroundStyle(IronroadStyle.levelUp)
             Spacer(minLength: 6)
             let headline = snapshot.headline
             VStack(alignment: .trailing, spacing: 0) {
                 Text(HomeHeadline.primaryTitle.uppercased()).font(.system(size: 10, weight: .semibold)).foregroundStyle(IronroadStyle.muted)
                 Text(String(headline.primaryValue)).font(IronroadStyle.gameFont(size: 30))
-                    .dynamicTypeSize(.large).foregroundStyle(IronroadStyle.figure)
+                    .foregroundStyle(IronroadStyle.figure)
                 Text("\(HomeHeadline.secondaryTitle) \(headline.secondaryValue)").font(.system(size: 10))
                     .foregroundStyle(IronroadStyle.muted)
-            }.accessibilityElement(children: .ignore)
-                .accessibilityLabel(Self.label(headline))
+            }
         }
     }
 
@@ -64,7 +63,6 @@ struct SkillsWidgetView: View {
         Group {
             if let portrait = snapshot.portrait(at: date) {
                 Image(portrait.rawValue).resizable().interpolation(.none).scaledToFit()
-                    .accessibilityLabel(portrait.description)
             } else {
                 VStack(spacing: 8) {
                     Image(systemName: "person.crop.rectangle").font(.system(size: 30))
@@ -88,18 +86,12 @@ struct SkillsWidgetView: View {
     private func headlineTile(_ headline: HomeHeadline) -> some View {
         VStack(spacing: 0) {
             Text(HomeHeadline.primaryTitle.uppercased()).font(.system(size: 9, weight: .semibold)).foregroundStyle(IronroadStyle.muted)
-            Text(String(headline.primaryValue)).font(IronroadStyle.gameFont(size: 22)).dynamicTypeSize(.large)
+            Text(String(headline.primaryValue)).font(IronroadStyle.gameFont(size: 22))
                 .foregroundStyle(IronroadStyle.figure)
             Text("\(HomeHeadline.secondaryTitle) \(headline.secondaryValue)").font(.system(size: 8))
                 .lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(IronroadStyle.muted)
         }.frame(maxWidth: .infinity).frame(height: 46)
             .background(IronroadStyle.phoneRail, in: RoundedRectangle(cornerRadius: 4))
-            .accessibilityElement(children: .ignore).accessibilityLabel(Self.label(headline))
-    }
-
-    /// VoiceOver reads the same order the eye does: Power, then Total.
-    private static func label(_ headline: HomeHeadline) -> String {
-        "\(HomeHeadline.primaryTitle) \(headline.primaryValue), \(HomeHeadline.secondaryTitle) \(headline.secondaryValue)"
     }
 
     private func skillTile(_ row: SkillsWidgetRow, compact: Bool) -> some View {
@@ -107,7 +99,7 @@ struct SkillsWidgetView: View {
             HStack(spacing: 2) {
                 SkillIcon(skill: row.skill).frame(width: compact ? 20 : 24, height: compact ? 20 : 24)
                 Text(String(row.level)).font(IronroadStyle.gameFont(size: compact ? 23 : 25))
-                    .dynamicTypeSize(.large).foregroundStyle(IronroadStyle.figure)
+                    .foregroundStyle(IronroadStyle.figure)
             }
             if !compact {
                 Text(row.skill.displayName).font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.85)
@@ -119,10 +111,6 @@ struct SkillsWidgetView: View {
         .frame(maxWidth: .infinity).frame(height: compact ? 42 : 46)
         .background(IronroadStyle.skillStone, in: RoundedRectangle(cornerRadius: 3))
         .overlay(RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.skillBevelShade, lineWidth: 1))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.skill.displayName), level \(row.level)")
-        .accessibilityValue(row.level == LevelCurve.maximumLevel
-            ? "Maximum level" : "\(Int(row.progress * 100)) per cent to the next level")
     }
 
     private func freshness(_ snapshot: SkillsWidgetSnapshot) -> some View {
@@ -134,6 +122,5 @@ struct SkillsWidgetView: View {
             Text(snapshot.updatedAt, style: .relative)
             Spacer(minLength: 0)
         }.font(.system(size: 10)).foregroundStyle(IronroadStyle.muted)
-            .accessibilityElement(children: .combine)
     }
 }

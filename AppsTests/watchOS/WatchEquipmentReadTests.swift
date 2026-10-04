@@ -193,7 +193,7 @@ struct WatchEquipmentReadTests {
         #expect(await recorder.values().count == 2)
     }
 
-    @Test("Export actual server-backed item presentation for small, wide and large-text Watch review")
+    @Test("Export actual server-backed item presentation for small and wide Watch review")
     func exportEquipmentPresentation() async throws {
         let fixture = EquipmentReadFixture()
         defer { fixture.clean() }
@@ -202,14 +202,12 @@ struct WatchEquipmentReadTests {
             request: { _, _ in equipmentFixture(equipped: true) })
         await model.refresh()
         let item = try #require(model.item(copyID: equipmentFixtureCopyID))
-        for (name, width, size): (String, CGFloat, DynamicTypeSize) in [
-            ("small", 162, .medium), ("wide", 198, .medium), ("large-text", 162, .accessibility1)
-        ] {
-            try export(WatchEquipmentItemFacts(item: item).environment(\.dynamicTypeSize, size),
+        for (name, width): (String, CGFloat) in [("small", 162), ("wide", 198)] {
+            try export(WatchEquipmentItemFacts(item: item),
                        width: width, name: "watch-equipment-detail-\(name).png")
             try export(VStack(spacing: 7) {
                 WatchEquipmentCollectionContent(model: model, showsWorn: false, refresh: {})
-            }.environment(\.dynamicTypeSize, size), width: width, name: "watch-inventory-\(name).png")
+            }, width: width, name: "watch-inventory-\(name).png")
         }
     }
 

@@ -265,7 +265,7 @@ struct SettingsScreen: View {
         NavigationLink(destination: destination) {
             HStack(spacing: 13) {
                 Image(systemName: icon).font(.system(size: 21, weight: .regular))
-                    .foregroundStyle(IronroadStyle.header).frame(width: 29).accessibilityHidden(true)
+                    .foregroundStyle(IronroadStyle.header).frame(width: 29)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
                     Text(detail).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
@@ -431,7 +431,6 @@ struct SettingsScreen: View {
                 Button("Save connection") { saveConnection() }
                     .font(IronroadStyle.gameFont(size: 20))
                     .frame(maxWidth: .infinity, minHeight: 32)
-                    .accessibilityLabel("Save Settings")
                     .accessibilityIdentifier("phone.settings.save")
             }.listRowBackground(IronroadStyle.inset)
         }
@@ -675,7 +674,7 @@ struct CelebrationSoundsRow: View {
         Toggle(isOn: $soundsEnabled) {
             HStack(spacing: 13) {
                 Image(systemName: "sparkles").font(.system(size: 21, weight: .regular))
-                    .foregroundStyle(IronroadStyle.header).frame(width: 29).accessibilityHidden(true)
+                    .foregroundStyle(IronroadStyle.header).frame(width: 29)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(DiaryCopy.celebrationSoundsSetting).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
                     Text(DiaryCopy.celebrationSoundsSettingSubtitle).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
@@ -712,7 +711,6 @@ struct SettingsCardioSection: View {
                         .font(.system(size: 22))
                         .foregroundStyle(IronroadStyle.decayText)
                         .frame(width: 30, height: 30)
-                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Recorded workouts")
                             .foregroundStyle(IronroadStyle.cream)
@@ -915,8 +913,7 @@ struct PhoneSettingsPage<Content: View>: View {
         .tint(IronroadStyle.figure)
         .toolbar(.hidden, for: .navigationBar)
         .preference(key: PhoneShellNavigationDepthPreferenceKey.self, value: PhoneShellNavigationDepth.firstPush)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(identifier)
+        .containerIdentifier(identifier)
     }
 }
 

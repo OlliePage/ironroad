@@ -1,6 +1,7 @@
 import Foundation
 import IronroadCore
 import SwiftUI
+import UIKit
 
 @main
 struct IronroadApp: App {
@@ -279,6 +280,12 @@ struct IronroadApp: App {
             pauseStore: pauseReviewStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
+            // Ironroad is designed at one text size range (owner decision,
+            // 4 October 2026), so the whole app, and every sheet presented
+            // from inside it, is capped here. The VoiceOver note below is
+            // presented from outside this cap and carries its own.
+            .dynamicTypeSize(...DynamicTypeSize.large)
+            .modifier(ScreenReaderPointerSheet())
     }
 
     private var pauseReviewStore: (() -> PhoneDecayPauseStore)? {
@@ -290,4 +297,68 @@ struct IronroadApp: App {
         return nil
     }
 
+}
+
+/// Shows `ScreenReaderPointer` once, to a player who launches with VoiceOver running.
+/// A DEBUG build launched with `--force-voiceover-pointer` shows it regardless, so the
+/// sheet can be reviewed on a simulator; that path reads no accessibility setting and
+/// does not mark the note as shown.
+private struct ScreenReaderPointerSheet: ViewModifier {
+    @State private var isPresented = false
+    @State private var forced = false
+    private let pointer = ScreenReaderPointer()
+
+    func body(content: Content) -> some View {
+        content
+            .task {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("--force-voiceover-pointer") {
+                    forced = true
+                    isPresented = true
+                    return
+                }
+                #endif
+                let running = UIAccessibility.isVoiceOverRunning
+                if pointer.shouldShow(screenReaderActive: running) { isPresented = true }
+            }
+            .sheet(isPresented: $isPresented, onDismiss: { if !forced { pointer.markShown() } }) {
+                ScreenReaderPointerNote { isPresented = false }
+                    .presentationDetents([.height(340)])
+                    .presentationBackground(IronroadStyle.background)
+                    .preferredColorScheme(.dark)
+                    // The sheet's fixed 340 pt height holds the OK button only
+                    // at the app's capped text size.
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+            }
+    }
+}
+
+/// The note itself, on the same parchment as the level-up notice.
+private struct ScreenReaderPointerNote: View {
+    let dismiss: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(ScreenReaderPointer.title)
+                    .font(IronroadStyle.gameFont(size: 24))
+                    .foregroundStyle(LevelUpNotice.blue)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(ScreenReaderPointer.message)
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .foregroundStyle(LevelUpNotice.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 22)
+            .background { LevelUpParchment() }
+            EventAction(title: "OK", identifier: "phone.screen-reader-pointer.ok", action: dismiss)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 28)
+        .padding(.bottom, 12)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .accessibilityIdentifier("phone.screen-reader-pointer")
+    }
 }

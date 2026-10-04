@@ -46,7 +46,6 @@ struct PhoneEquipmentScreen: View {
                         }
                     }
                     .frame(height: gridHeight)
-                    .accessibilityElement(children: .contain)
 
                     PhoneEquipmentBonusSummary(
                         equippedWeapon: viewModel.equippedWeapon
@@ -79,16 +78,7 @@ struct PhoneEquipmentScreen: View {
             .refreshable { await viewModel.refresh() }
         }
         .background { PhoneDestinationBackground() }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(equipmentAccessibilityLabel)
-        .accessibilityIdentifier("phone.equipment.screen")
-    }
-
-    private var equipmentAccessibilityLabel: String {
-        guard let item = viewModel.equippedWeapon else {
-            return "Worn equipment. Zero of eleven slots equipped."
-        }
-        return "Worn equipment. One of eleven slots equipped. \(item.item.name), weapon."
+        .containerIdentifier("phone.equipment.screen")
     }
 }
 
@@ -224,12 +214,6 @@ struct PhoneAdventurerSummaryCard: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Open worn equipment")
-                .accessibilityValue(
-                    equippedWeapon.map { "\($0.item.name) equipped" }
-                        ?? "No drops equipped"
-                )
-                .accessibilityHint("Opens all worn equipment slots and active bonuses")
                 .accessibilityIdentifier("phone.skills.open-worn-equipment")
             }
             .padding(.vertical, 10)
@@ -244,7 +228,6 @@ struct PhoneAdventurerSummaryCard: View {
             seed: 5_200,
             shadow: true
         )
-        .accessibilityElement(children: .contain)
     }
 
     private func display(_ value: Int?) -> String {
@@ -286,7 +269,6 @@ struct PhoneAdventurerAvatar: View {
     @State private var yawIndex = 0
     @State private var yawIndexAtDragStart = 0
     @State private var animator = AvatarAnimator()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Metrics {
         static let pointsPerYawStep: CGFloat = 24
@@ -314,8 +296,6 @@ struct PhoneAdventurerAvatar: View {
             }
         }
         .aspectRatio(20.0 / 24.0, contentMode: .fit)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
     }
 
     private var pixelArtBody: some View {
@@ -364,7 +344,6 @@ struct PhoneAdventurerAvatar: View {
             .onChange(of: timeline.date) { _, date in animator.tick(now: date) }
         }
         .onAppear { configureAnimator(bake: bake) }
-        .onChange(of: reduceMotion) { _, _ in configureAnimator(bake: bake) }
         .gesture(
             DragGesture(minimumDistance: 4)
                 .onChanged { value in
@@ -374,12 +353,11 @@ struct PhoneAdventurerAvatar: View {
                 }
                 .onEnded { _ in yawIndexAtDragStart = yawIndex }
         )
-        .accessibilityAddTraits(.allowsDirectInteraction)
     }
 
     private func configureAnimator(bake: LoadedBake) {
         guard let clip = bake.atlas.clip(named: "idle_stand") else { return }
-        animator.play(clip: clip, reduceMotion: reduceMotion, onComplete: onClipComplete)
+        animator.play(clip: clip, onComplete: onClipComplete)
     }
 
     private func bakedSprite(
@@ -394,13 +372,6 @@ struct PhoneAdventurerAvatar: View {
               let image = try? bake.pageImage(rect.page)
         else { return nil }
         return (image, rect, ground)
-    }
-
-    private var accessibilityLabel: String {
-        if equipmentLayers.isEmpty, petLayer == nil {
-            return "Adventurer, no equipment or pet"
-        }
-        return "Adventurer"
     }
 }
 
@@ -436,7 +407,6 @@ private struct PhoneCompactAvatarStage: View {
                     .rotationEffect(.degrees(-18))
                     .frame(width: 90, height: 90)
                     .offset(x: 10, y: -20)
-                    .accessibilityHidden(true)
             }
         }
         .overlay {
@@ -459,7 +429,6 @@ private struct PhoneCompactAvatarStage: View {
                     .foregroundStyle(IronroadStyle.subdued.opacity(0.55))
             }
             .padding(5)
-            .accessibilityHidden(true)
         }
     }
 }
@@ -529,26 +498,12 @@ private struct PhoneWornSlotCard: View {
             guard item != nil, !isUpdating, let onUnequip else { return }
             onUnequip()
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityAddTraits(item != nil ? .isButton : [])
-        .accessibilityHint(item != nil ? "Unequips it and returns it to your inventory" : "")
-        .accessibilityAction {
-            guard item != nil, !isUpdating, let onUnequip else { return }
-            onUnequip()
-        }
         .accessibilityIdentifier("phone.equipment.slot.\(slot.rawValue)")
-    }
-
-    private var accessibilityLabel: String {
-        if let item { return "\(slot.fullName) slot, \(item.item.name) equipped" }
-        if let blockedByWeaponName { return "Shield slot, blocked by two-handed \(blockedByWeaponName)" }
-        return "\(slot.fullName) slot, empty"
     }
 }
 
 /// Whether a two-handed weapon blocks the shield slot, and its name for the
-/// accessibility label. Kept as a pure function so this is unit-testable
+/// slot's note. Kept as a pure function so this is unit-testable
 /// without constructing `PhoneWornSlotCard` or a view hierarchy.
 enum PhoneShieldSlotBlock {
     static func blockingWeaponName(equippedWeapon: OwnedEquipmentItemPayload?) -> String? {
@@ -594,8 +549,6 @@ private struct PhoneEquipmentBonusSummary: View {
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(bonusAccessibilityLabel)
     }
 
     private var bonusHeading: some View {
@@ -612,12 +565,6 @@ private struct PhoneEquipmentBonusSummary: View {
             .tracking(0.8)
             .foregroundStyle(EquipmentSurfacePalette.inscription)
             .lineLimit(1)
-    }
-
-    private var bonusAccessibilityLabel: String {
-        equippedWeapon == nil
-            ? "Equipment bonuses. No modifiers are active."
-            : "Equipment bonuses. Ironbound Barbell adds five percent Chest XP to barbell exercises."
     }
 }
 
@@ -656,14 +603,12 @@ private struct PhoneEquipmentSkillBonusGrid: View {
                         .frame(width: 1)
                         .offset(x: 1)
                 }
-                .accessibilityHidden(true)
 
             VStack(spacing: 0) {
                 skillColumn(rightColumn)
 
                 Color.clear
                     .frame(height: 20)
-                    .accessibilityHidden(true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -705,12 +650,6 @@ private struct PhoneEquipmentSkillBonusRow: View {
                 .frame(minWidth: 21, alignment: .trailing)
                 .lineLimit(1)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            percentage.map {
-                "\(skill.displayName) XP boost, plus \($0) percent on barbell exercises"
-            } ?? "\(skill.displayName) XP boost unavailable"
-        )
     }
 }
 
@@ -725,7 +664,6 @@ private struct PhoneEquipmentCarvedRule: View {
                     .frame(height: 1)
                     .offset(y: 1)
             }
-            .accessibilityHidden(true)
     }
 }
 
@@ -739,7 +677,6 @@ private struct PhoneEquipmentItemPanel: View {
                 .renderingMode(.original)
                 .scaledToFit()
                 .frame(width: 82, height: 82)
-                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -776,8 +713,7 @@ private struct PhoneEquipmentItemPanel: View {
             seed: 5_125,
             shadow: true
         )
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("phone.equipment.weapon.panel")
+        .containerIdentifier("phone.equipment.weapon.panel")
     }
 }
 

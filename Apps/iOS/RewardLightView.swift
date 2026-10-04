@@ -107,14 +107,14 @@ enum CasketLightLayer {
 /// shows through — with a gentle shimmer; light spills over the front rim;
 /// a wide, heavily blurred haze rises from the opening and has faded a
 /// quarter of the chest's height above the rim; gold motes rise out of it.
-/// There are no ray stripes and no disc behind the chest. Reduce Motion
-/// keeps the still fill, spill and haze, without shimmer or motes
-/// (`RewardLightState`).
+/// There are no ray stripes and no disc behind the chest. A `still`
+/// light keeps the fill, spill and haze, without shimmer or motes (list
+/// icons of past drops).
 struct RewardLightView: View {
     var opening: CasketOpening
     var layer: CasketLightLayer
     var isOpen: Bool
-    var reduceMotion: Bool
+    var still = false
     /// Keep shimmering and releasing motes for as long as the casket is on
     /// screen (the Roadwarden reveal); a list icon settles after its reveal
     /// so a column of opened caskets does not animate forever.
@@ -137,15 +137,15 @@ struct RewardLightView: View {
     var body: some View {
         GeometryReader { proxy in
             TimelineView(.animation(minimumInterval: 1.0 / 30.0,
-                                    paused: !isOpen || reduceMotion || settled || scenePhase != .active
+                                    paused: !isOpen || still || settled || scenePhase != .active
                                         || previewElapsedMS != nil)) { context in
                 let raw = elapsedMS(now: context.date)
                 let elapsed = animatesContinuously ? raw : min(raw, Self.settleAfterMS)
-                let stage = RewardLightState.stage(isOpen: isOpen, elapsedMS: Int(raw), reduceMotion: reduceMotion)
+                let stage = RewardLightState.stage(isOpen: isOpen, elapsedMS: Int(raw))
                 if stage != .sealed {
                     // The light floods in over the first quarter second.
-                    let strength = reduceMotion ? 1 : min(1, raw / 250)
-                    let animated = !reduceMotion && (animatesContinuously || raw < Self.settleAfterMS)
+                    let strength = still ? 1 : min(1, raw / 250)
+                    let animated = !still && (animatesContinuously || raw < Self.settleAfterMS)
                     ZStack {
                         if layer != .haze {
                             interior(size: proxy.size, elapsed: elapsed, strength: strength, animated: animated)
@@ -166,7 +166,6 @@ struct RewardLightView: View {
         }
         .onAppear { if isOpen && openedAt == nil { openedAt = Date() } }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     // MARK: Interior

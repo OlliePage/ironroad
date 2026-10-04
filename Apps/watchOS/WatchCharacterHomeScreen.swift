@@ -7,15 +7,11 @@ struct WatchCharacterHomeScreen: View {
     @ObservedObject var equipment: WatchEquipmentReadModel
     @ObservedObject var settings: ConnectionSettings
     let hub: WatchWorkoutHub
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ZStack(alignment: .bottom) {
-        WatchMasterScreen(title: "Home", bottomInset: typeSize <= .xLarge ? 54 : 0) {
-            let heroLayout = typeSize > .xLarge
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 0))
-            heroLayout {
+        WatchMasterScreen(title: "Home", bottomInset: 54) {
+            HStack(alignment: .center, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(HomeHeadline.primaryTitle.uppercased()).font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
                         .foregroundStyle(WatchMasterStyle.muted)
@@ -28,12 +24,12 @@ struct WatchCharacterHomeScreen: View {
                 NavigationLink(value: WatchOutcomeDestination.tab(.wornEquipment)) {
                     WatchCharacterPortrait(artwork: WatchCharacterArtwork.resolve(equipment.state), height: 86)
                         .frame(maxWidth: 65)
-                }.buttonStyle(.plain).accessibilityLabel("View equipped character")
+                }.buttonStyle(.plain)
             }
             .padding(.horizontal, 4)
             if !skills.snapshots.isEmpty {
                 Text("YOUR SKILLS").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(WatchMasterStyle.gold)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: typeSize > .xLarge ? 1 : 2), spacing: 6) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 6) {
                     ForEach(skills.snapshots.filter { $0.level > 1 }.prefix(4)) { snapshot in
                         NavigationLink { WatchSkillDetailScreen(snapshot: snapshot) } label: {
                             WatchMasterPanel {
@@ -41,9 +37,8 @@ struct WatchCharacterHomeScreen: View {
                                     SkillIcon(skill: snapshot.skill).frame(width: 29, height: 29)
                                     Text(String(snapshot.level)).font(IronroadStyle.gameFont(size: 23)).foregroundStyle(WatchMasterStyle.gold)
                                 }
-                                if typeSize > .xLarge { Text(snapshot.skill.displayName) }
                             }
-                        }.buttonStyle(.plain).accessibilityLabel("\(snapshot.skill.displayName), level \(snapshot.level)")
+                        }.buttonStyle(.plain)
                     }
                 }
                 NavigationLink(value: WatchOutcomeDestination.tab(.skills)) {
@@ -66,9 +61,6 @@ struct WatchCharacterHomeScreen: View {
             NavigationLink(value: WatchOutcomeDestination.results) {
                 WatchMasterRow(icon: "NavQuests", title: "Workout results")
             }.buttonStyle(.plain)
-            if typeSize > .xLarge {
-                WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills, expanded: true)
-            }
             if let message = skills.errorMessage { Text(message) }
             if let message = history.errorMessage { Text(message) }
             if let date = skills.lastSuccessfulUpdate {
@@ -76,10 +68,8 @@ struct WatchCharacterHomeScreen: View {
             }
         }
 
-            if typeSize <= .xLarge {
-                WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills)
-                    .padding(.horizontal, 4).padding(.bottom, 7)
-            }
+            WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills)
+                .padding(.horizontal, 4).padding(.bottom, 7)
         }
         .ignoresSafeArea(.container, edges: .bottom)
         .refreshable { await hub.refresh() }

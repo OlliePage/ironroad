@@ -1,0 +1,17 @@
+// pets: spoken text, grouping, hidden flags and text-size or Reduce Motion variants removed from the iPhone screens
+// Removed lines, grouped by original file and line (pre-removal numbering, at dfe677d4).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/PhonePetsScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhonePetsScreen.swift:19-20
+                                    .accessibilityElement(children: .ignore)
+                                    .accessibilityHint(card.owned ? "Opens this pet" : "")
+// --- Apps/iOS/PhonePetsScreen.swift:57-57
+                .accessibilityHidden(true)
+// --- Apps/iOS/PhonePetsScreen.swift:63-63
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhonePetsScreen.swift:106-106
+            .accessibilityHidden(true)
+// --- Apps/iOS/PhonePetsScreen.swift:182-183
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Active pet, \(skill.displayName) pet")

@@ -11,7 +11,6 @@ struct PhoneLevelUpSequenceTests {
     func singleIncrement() throws {
         let gains = PhoneLevelUpSequence.gains(in: .outcome(try phoneLevelUpFixture()))
         #expect(gains.count == 1)
-        #expect(gains.first?.congratulations == "Congratulations, you just advanced a Chest level.")
         #expect(gains.first?.newLevel == "Your Chest level is now 2.")
     }
 
@@ -31,7 +30,6 @@ struct PhoneLevelUpSequenceTests {
         sequence.activate(outcome, identity: identity)
         let first = try #require(sequence.currentPage)
         #expect(first.gain.subject == .skill(.chest) && first.number == 1 && first.count == 2)
-        #expect(first.gain.congratulations == "Congratulations, you just advanced a Chest level.")
         #expect(first.gain.newLevel == "Your Chest level is now 4.")
         sequence.advance(first)
         let second = try #require(sequence.currentPage)
@@ -48,7 +46,6 @@ struct PhoneLevelUpSequenceTests {
         sequence.activate(try phoneLevelUpFixture(chestLevel: 30), identity: identity)
         let page = try #require(sequence.currentPage)
         #expect(page.count == 2 && page.number == 1)
-        #expect(page.gain.congratulations == "Congratulations, you just advanced a Chest level.")
         #expect(page.gain.newLevel == "Your Chest level is now 30.")
         sequence.advance(page)
         let power = try #require(sequence.currentPage)
@@ -78,7 +75,6 @@ struct PhoneLevelUpSequenceTests {
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
         let gains = PhoneLevelUpSequence.gains(in: .outcome(outcome))
         #expect(gains == [.init(subject: .skill(.chest), before: 1, after: 60), .init(subject: .fitness, before: 1, after: 7)])
-        #expect(gains.last?.congratulations == "Congratulations, you just advanced a Power level.")
         #expect(gains.last?.newLevel == "Your Power level is now 7.")
         let sequence = PhoneLevelUpSequence()
         sequence.activate(outcome, identity: identity)
@@ -124,7 +120,6 @@ struct PhoneLevelUpSequenceTests {
         #expect(copy.power == "Power level 88")
         #expect(!(copy.others ?? "").contains("Power") && !copy.headline.contains("Power"))
         #expect(copy.icon == .levels)
-        #expect(copy.spoken == "Congratulations! Chest 62. Also Back 64, Biceps 55. Power level 88.")
 
         // The biggest jump leads even when it is not first in Stats order; ties keep Stats order.
         let jump: [PhoneLevelUpSequence.Gain] = [

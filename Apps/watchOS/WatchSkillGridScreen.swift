@@ -60,9 +60,8 @@ struct WatchSkillGridScreen: View {
     var refresh: (() async -> Void)? = nil
     @Environment(\.scenePhase) private var scenePhase
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     private var columnCount: Int {
-        typeSize > .xLarge || WKInterfaceDevice.current().screenBounds.width < 185 ? 2 : 3
+        WKInterfaceDevice.current().screenBounds.width < 185 ? 2 : 3
     }
 
     // Rows for an eager Grid. Fifteen tiles need no laziness, and an eager grid
@@ -91,9 +90,6 @@ struct WatchSkillGridScreen: View {
                                         WatchSkillTile(snapshot: snapshot)
                                     }
                                     .buttonStyle(.plain)
-                                    .accessibilityHint(
-                                        "Opens \(snapshot.skill.displayName) progress and XP history"
-                                    )
                                     .accessibilityIdentifier(
                                         "watch.skills.\(snapshot.skill.rawValue)"
                                     )
@@ -124,13 +120,10 @@ struct WatchSkillGridScreen: View {
     }
 
     private var header: some View {
-        let layout = typeSize > .xLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 4))
-        return layout {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(HomeHeadline.secondaryTitle.uppercased()).font(IronroadStyle.gameFont(size: 18))
                 .lineLimit(1).minimumScaleFactor(0.5)
-            if typeSize <= .xLarge { Spacer(minLength: 4) }
+            Spacer(minLength: 4)
             Text(viewModel.hasLoadedOnce ? String(viewModel.headline.secondaryValue) : "—")
                 .font(IronroadStyle.gameFont(size: 29))
                 .lineLimit(1).minimumScaleFactor(0.5)
@@ -180,14 +173,11 @@ private struct WatchSkillValueRow: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label), \(value) XP")
     }
 }
 
 struct WatchSkillTile: View {
     let snapshot: SkillSnapshot
-    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         VStack(spacing: 3) {
             HStack(alignment: .bottom, spacing: 1) {
@@ -198,14 +188,6 @@ struct WatchSkillTile: View {
                 Text(String(snapshot.displayedCurrentLevel)).font(IronroadStyle.gameFont(size: 21))
                     .lineLimit(1).minimumScaleFactor(0.6).layoutPriority(1)
                     .foregroundStyle(WatchMasterStyle.gold).shadow(color: .black, radius: 0, x: 1, y: 1)
-            }
-            if typeSize > .xLarge {
-                // Two lines held for every name, so "Ham-strings" is no taller
-                // than "Quads" and each row's tiles line up.
-                Text(snapshot.skill.displayName).font(.caption2)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2, reservesSpace: true)
-                    .minimumScaleFactor(0.8)
             }
         }
         .padding(5).frame(maxWidth: .infinity, minHeight: 50)
@@ -218,19 +200,9 @@ struct WatchSkillTile: View {
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(IronroadStyle.decayText)
                     .padding(3)
-                    .accessibilityHidden(true)
             }
         }
         .modifier(WatchPixelSnap())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName), "
-            + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level))
-        .accessibilityValue(accessibilityValue)
-    }
-
-    var accessibilityValue: String {
-        ([snapshot.isAtMaximumLevel ? "Mastered" : SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)]
-            + [snapshot.decayWarning?.accessibilityText].compactMap { $0 }).joined(separator: ", ")
     }
 }
 
@@ -359,10 +331,6 @@ private struct WatchWorkoutRow: View {
             border: WatchOSRSStyle.darkBronze,
             cornerRadius: 2,
             seed: WatchStableSeed.value(for: workout.id, base: 1_820)
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            "\(workout.title), \(XPFormat.whole(workout.totalXP)) XP"
         )
     }
 
@@ -587,7 +555,6 @@ private struct WatchExerciseRow: View {
             cornerRadius: 2,
             seed: UInt64(1_920 + max(0, exercise.index))
         )
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -686,7 +653,6 @@ private struct WatchSetRow: View {
             cornerRadius: 2,
             seed: UInt64(2_020 + max(0, set.index))
         )
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -844,7 +810,6 @@ private struct WatchLogHero: View {
             seed: seed,
             shadow: true
         )
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -878,8 +843,6 @@ private struct WatchXPBadge: View {
                 .tracking(0.45)
                 .foregroundStyle(IronroadStyle.header)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(isScored ? "\(XPFormat.whole(xp)) XP gained" : "Not scored")
     }
 }
 
@@ -951,7 +914,6 @@ private struct WatchLoadingPanel: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 15)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -982,7 +944,6 @@ private struct WatchLogMessagePanel: View {
             cornerRadius: 2,
             seed: seed
         )
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1051,7 +1012,6 @@ struct WatchDestinationScaffold<Content: View>: View {
     let headerAssetName: String?
     let showsHeader: Bool
     let content: Content
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
         title: String,
@@ -1119,10 +1079,7 @@ struct WatchDestinationScaffold<Content: View>: View {
     }
 
     private var workoutHeader: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 9))
-        return layout {
+        HStack(alignment: .center, spacing: 9) {
             if let headerAssetName {
                 Image(headerAssetName)
                     .resizable()
@@ -1131,11 +1088,9 @@ struct WatchDestinationScaffold<Content: View>: View {
                     .antialiased(false)
                     .scaledToFit()
                     .frame(width: 36, height: 36)
-                    .accessibilityHidden(true)
             } else {
                 PixelIcon(rows: iconRows)
                     .frame(width: 30, height: 30)
-                    .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -1207,7 +1162,6 @@ private struct WatchLockedCard: View {
             cornerRadius: 2,
             seed: seed
         )
-        .accessibilityElement(children: .combine)
     }
 }
 

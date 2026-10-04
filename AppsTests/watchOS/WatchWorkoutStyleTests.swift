@@ -8,17 +8,6 @@ import Testing
 @Suite("Watch workout style exports")
 @MainActor
 struct WatchWorkoutStyleTests {
-    @Test("Watch risk markers speak the registered warning without active decay")
-    func forecastMarkerAccessibility() {
-        var snapshot = PreviewSkillState.skills[0]
-        let at = Date(timeIntervalSince1970: 1_800_000_000)
-        snapshot.decayWarning = .init(generatedAt: at, validUntil: at.addingTimeInterval(300), forecastAt: at.addingTimeInterval(172_800))
-        #expect(WatchSkillTile(snapshot: snapshot).accessibilityValue.contains(SkillDecayForecastContent.warning))
-        #expect(!snapshot.isDecaying)
-        snapshot.decayWarning = nil
-        #expect(!WatchSkillTile(snapshot: snapshot).accessibilityValue.contains(SkillDecayForecastContent.warning))
-    }
-
     @Test("Empty exercise panel copy names Apple Health for a derived award and keeps the Hevy summary copy otherwise")
     func healthDetailCopy() {
         let healthCopy = WatchWorkoutDetailCopy.emptyExercisePanel(
@@ -33,21 +22,16 @@ struct WatchWorkoutStyleTests {
         #expect(hevyCopy.message == "This workout predates detailed set history. Its awarded XP is still included.")
     }
 
-    @Test("Export actual workout cards and launcher at small, wide and large-text sizes")
+    @Test("Export actual workout cards and launcher at small and wide sizes")
     func exportWorkoutComponents() throws {
-        for (name, width, size): (String, CGFloat, DynamicTypeSize) in [
-            ("small", 162, .medium), ("wide", 198, .medium),
-            ("large-text", 162, .accessibility1)
-        ] {
-            try export(workoutComponents.environment(\.dynamicTypeSize, size),
+        for (name, width): (String, CGFloat) in [("small", 162), ("wide", 198)] {
+            try export(workoutComponents,
                        width: width, name: "watch-workout-style-\(name).png")
             try export(WatchWorkoutDashboard(size: CGSize(width: width, height: width == 162 ? 197 : 242),
-                                             headline: HomeHeadline(power: 62, total: 151), unseenCount: 2)
-                .environment(\.dynamicTypeSize, size),
+                                             headline: HomeHeadline(power: 62, total: 151), unseenCount: 2),
                        width: width, name: "watch-dashboard-\(name).png")
             try export(WatchWorkoutDetailHeader(title: "Reintro - Full Body A (4 to 6 weeks)",
-                                               metadata: "9 SEP AT 12:31 | 55 MIN", xpText: "33,128")
-                .environment(\.dynamicTypeSize, size),
+                                               metadata: "9 SEP AT 12:31 | 55 MIN", xpText: "33,128"),
                        width: width, name: "watch-workout-detail-style-\(name).png")
         }
     }

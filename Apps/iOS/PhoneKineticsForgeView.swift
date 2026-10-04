@@ -9,8 +9,6 @@ struct PhoneKineticsForgeView: View {
     let receipt: KineticsForgeReceipt
     let onContinue: () -> Void
     var previewTime: Double? = nil
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicType
     @Environment(\.scenePhase) private var scenePhase
     @State private var began = Date()
     @State private var elapsed: Double = 0
@@ -28,8 +26,6 @@ struct PhoneKineticsForgeView: View {
         displayedStage == .banked || (previewTime.map { $0 >= 9.5 } ?? (stage == .forging && settled))
     }
 
-    private var staticPresentation: Bool { reduceMotion || dynamicType.isAccessibilitySize }
-
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
@@ -41,40 +37,36 @@ struct PhoneKineticsForgeView: View {
                     Text("+\(XPFormat.whole(totalXP)) workout XP")
                         .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
                 }
-                if staticPresentation {
-                    KineticsRewardView(receipt: receipt)
-                } else {
-                    TimelineView(.animation(minimumInterval: 1.0 / 60,
-                        paused: !visible || scenePhase != .active || settled || stage == .workout || previewTime != nil)) { timeline in
-                        let time = previewTime ?? stage.animationTime(elapsed: elapsed + timeline.date.timeIntervalSince(began))
-                        forgeScene(time: time)
-                            .onChange(of: time) { _, value in
-                                let count = ForgeMotion(time: value, makesCoins: receipt.forged > 0).completedStrikes
-                                if stage == .forging, previewTime == nil, receipt.forged > 0,
-                                   count > strikesPlayed {
-                                    strikesPlayed = count
-                                    UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.7)
-                                }
-                                if value >= stage.endTime { settled = true }
+                TimelineView(.animation(minimumInterval: 1.0 / 60,
+                    paused: !visible || scenePhase != .active || settled || stage == .workout || previewTime != nil)) { timeline in
+                    let time = previewTime ?? stage.animationTime(elapsed: elapsed + timeline.date.timeIntervalSince(began))
+                    forgeScene(time: time)
+                        .onChange(of: time) { _, value in
+                            let count = ForgeMotion(time: value, makesCoins: receipt.forged > 0).completedStrikes
+                            if stage == .forging, previewTime == nil, receipt.forged > 0,
+                               count > strikesPlayed {
+                                strikesPlayed = count
+                                UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.7)
                             }
-                    }
-                    VStack(spacing: 7) {
-                        Text(displayedStage == .workout ? "Your effort is ready" : !hasForged ? "Forging your effort"
-                            : receipt.forged > 0 ? "+\(receipt.forged.formatted()) Kinetics forged" : "Your effort carries forward")
-                            .font(IronroadStyle.gameFont(size: 25)).foregroundStyle(IronroadStyle.figure)
-                        Text(receipt.forged > 0 ? "Workout XP becomes Kinetics." : "Every spark counts towards your next Kinetic.")
-                            .font(.system(size: 13)).foregroundStyle(IronroadStyle.cream)
-                            .multilineTextAlignment(.center)
-                    }
-                    KineticsWalletView(wallet: displayedStage == .banked
-                        ? receipt.walletAfter : .init(balance: receipt.balanceAfter - receipt.forged,
-                                                     remainderUnits: receipt.remainderBefore))
+                            if value >= stage.endTime { settled = true }
+                        }
                 }
-                Button(staticPresentation ? "Continue" : displayedStage.actionTitle, action: advance)
+                VStack(spacing: 7) {
+                    Text(displayedStage == .workout ? "Your effort is ready" : !hasForged ? "Forging your effort"
+                        : receipt.forged > 0 ? "+\(receipt.forged.formatted()) Kinetics forged" : "Your effort carries forward")
+                        .font(IronroadStyle.gameFont(size: 25)).foregroundStyle(IronroadStyle.figure)
+                    Text(receipt.forged > 0 ? "Workout XP becomes Kinetics." : "Every spark counts towards your next Kinetic.")
+                        .font(.system(size: 13)).foregroundStyle(IronroadStyle.cream)
+                        .multilineTextAlignment(.center)
+                }
+                KineticsWalletView(wallet: displayedStage == .banked
+                    ? receipt.walletAfter : .init(balance: receipt.balanceAfter - receipt.forged,
+                                                 remainderUnits: receipt.remainderBefore))
+                Button(displayedStage.actionTitle, action: advance)
                     .font(IronroadStyle.gameFont(size: 23))
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .buttonStyle(.borderedProminent).tint(IronroadStyle.phoneBronze)
-                    .accessibilityIdentifier(staticPresentation ? "phone.forge.continue" : "phone.forge.advance")
+                    .accessibilityIdentifier("phone.forge.advance")
             }
             .padding(20).frame(maxWidth: 480).frame(maxWidth: .infinity)
         }
@@ -89,18 +81,17 @@ struct PhoneKineticsForgeView: View {
             if old == .active && visible { elapsed += Date().timeIntervalSince(began) }
             if new == .active && visible { began = Date() }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("phone.forge.screen")
+        .containerIdentifier("phone.forge.screen")
     }
 
     private func advance() {
-        guard !staticPresentation, let next = stage.next else { onContinue(); return }
+        guard let next = stage.next else { onContinue(); return }
         stage = next
         began = Date()
         elapsed = 0
         settled = false
         strikesPlayed = 0
-        if !reduceMotion { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
     }
 
     private func forgeScene(time: Double) -> some View {
@@ -154,7 +145,6 @@ struct PhoneKineticsForgeView: View {
         }
         .frame(height: 252).clipped()
         .overlay { Rectangle().stroke(IronroadStyle.phoneBronze.opacity(0.7), lineWidth: 1) }
-        .accessibilityHidden(true)
     }
 }
 
@@ -242,7 +232,7 @@ private struct ForgeMetal: View {
             .scaleEffect(x: (0.25 + motion.fill * 0.75) * (1 + motion.impact * 0.07),
                          y: (0.25 + motion.fill * 0.75) * (1 - motion.impact * 0.22),
                          anchor: UnitPoint(x: 0.5, y: 0.775))
-        }.allowsHitTesting(false).accessibilityHidden(true)
+        }.allowsHitTesting(false)
     }
 }
 
@@ -279,7 +269,7 @@ private struct ForgeEnergy: View {
                     glow.fill(rect, with: .color((i % 4 == 0 ? Color.white : IronroadStyle.figure).opacity(alpha)))
                 }
             }
-        }.allowsHitTesting(false).accessibilityHidden(true)
+        }.allowsHitTesting(false)
     }
 }
 
@@ -305,7 +295,7 @@ private struct ForgeImpact: View {
                 context.fill(Path(CGRect(x: x.rounded(), y: y.rounded(), width: 2, height: i % 3 == 0 ? 4 : 2)),
                              with: .color((i % 4 == 0 ? Color.white : .yellow).opacity(alpha)))
             }
-        }.allowsHitTesting(false).accessibilityHidden(true)
+        }.allowsHitTesting(false)
     }
 }
 

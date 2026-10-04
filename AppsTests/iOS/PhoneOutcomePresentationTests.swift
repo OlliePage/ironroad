@@ -42,11 +42,11 @@ final class PhoneOutcomePresentationTests: XCTestCase {
             if let scroll = view as? UIScrollView { return scroll }
             return view.subviews.lazy.compactMap { scrollView($0) }.first
         }
-        for (name, size): (String, DynamicTypeSize) in [("regular", .large), ("large-text", .accessibility1)] {
+        for name in ["regular"] {
             let host = try PhoneOutcomeTestHost(NavigationStack {
                 PhoneSkillGridScreen(viewModel: model, settings: settings)
                     .padding(.horizontal, 14).navigationTitle("Skills")
-            }.environment(\.dynamicTypeSize, size))
+            })
             defer { host.close() }
             try await settle()
             let top = try host.renderedText(test: self, name: "original-skills-\(name)-top")
@@ -64,7 +64,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         let outcome = try powerRewardReviewFixture()
         let inbox = PhoneOutcomeInbox(clientProvider: { nil })
         let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { host.close() }
         try await settle()
         let text = try host.renderedText(test: self, name: "power-rewards-top")
@@ -87,24 +87,10 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         let outcome = try phoneMuscleMemoryOutcomeFixture()
         let inbox = PhoneOutcomeInbox(clientProvider: { nil })
         let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { host.close() }
         try await settle()
-        // A plain (non-UI-test) XCTest process never gets a real accessibility
-        // tree for SwiftUI-hosted content: confirmed by walking the rendered
-        // hierarchy both via `accessibilityElements` and via the
-        // `UIAccessibilityContainer` index methods
-        // (`accessibilityElementCount()` / `accessibilityElement(at:)`) —
-        // every node reports zero children, even after an extra multi-second
-        // settle and a `.screenChanged` notification, and
-        // `UIAccessibility.isVoiceOverRunning` stays false throughout. So this
-        // test cannot read the row's `accessibilityLabel`/`accessibilityIdentifier`
-        // in-process, and nothing in this repo's XCUITest target
-        // (`Tests/iOSUITests`) reads `phone.outcome.skill-award.*` either —
-        // that label is covered separately, as a pure function, by
-        // `testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly` below.
-        // What *this* test pins is the pixel a person (or VoiceOver's own
-        // screen-reading, independent of the accessibility tree) actually
+        // What *this* test pins is the pixel a person actually
         // sees: the tag lands on the boosted skill's row and no other, the
         // same way every other test in this file already does, by OCRing the
         // rendered pixels, but keeping each recognized line's on-screen
@@ -149,45 +135,13 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         let unboosted = try phoneOutcomeFixture()
         let plainHost = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(
             detail: .canonical(unboosted), inbox: PhoneOutcomeInbox(clientProvider: { nil }),
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { plainHost.close() }
         try await settle()
         try await scrollToSkillRows(plainHost)
         let plainText = try plainHost.renderedText(test: self, name: "muscle-memory-tag-absent")
         XCTAssertFalse(plainText.contains("muscle memory"),
             "No skill in this outcome carries a bonus, so no tag should render: \(plainText)")
-    }
-
-    /// Covers the row's VoiceOver label directly, in-process, the way
-    /// `PhoneBagItemMenuTests` checks `rows.map(\.accessibilityLabel)` — no
-    /// rendering, no OCR, no dependence on this process ever building a real
-    /// accessibility tree.
-    func testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly() throws {
-        let boostedChest = WorkoutOutcomeSkillAward(
-            skill: .chest, xpAwarded: 374, totalXPBefore: 0, totalXPAfter: 374,
-            levelBefore: 0, levelAfter: 3, muscleMemoryBonusXP: 100)
-        let unboostedTriceps = WorkoutOutcomeSkillAward(
-            skill: .triceps, xpAwarded: 123, totalXPBefore: 0, totalXPAfter: 123,
-            levelBefore: 0, levelAfter: 1, muscleMemoryBonusXP: 0)
-
-        let chestLabel = PhoneWorkoutOutcomeScreen.skillAwardAccessibilityLabel(boostedChest)
-        let tricepsLabel = PhoneWorkoutOutcomeScreen.skillAwardAccessibilityLabel(unboostedTriceps)
-
-        XCTAssertTrue(chestLabel.contains("muscle memory"), chestLabel)
-        XCTAssertTrue(chestLabel.contains("Chest") && chestLabel.contains("374"), chestLabel)
-        XCTAssertFalse(tricepsLabel.contains("muscle memory"), tricepsLabel)
-        XCTAssertTrue(tricepsLabel.contains("Triceps") && tricepsLabel.contains("123"), tricepsLabel)
-    }
-
-    func testForgeLargeTextUsesStaticReward() async throws {
-        let outcome = try powerRewardReviewFixture()
-        let host = try PhoneOutcomeTestHost(PhoneKineticsForgeView(awards: outcome.skillAwards,
-            totalXP: outcome.totalXP, receipt: try XCTUnwrap(outcome.kinetics), onContinue: {})
-            .environment(\.dynamicTypeSize, .accessibility3))
-        defer { host.close() }
-        try await settle()
-        let text = try host.renderedText(test: self, name: "forge-accessibility")
-        XCTAssertTrue(text.contains("kinetics") && text.contains("forged"), text)
     }
 
     func testContainedForgeReview() async throws {
@@ -219,7 +173,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                      outcomes: [outcome.id: outcome])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, revealImmediately: true))
         defer { host.close() }
         try await settle()
         try await settle()
@@ -256,7 +210,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                          outcomes: [outcome.id: outcome])
             let inbox = PhoneOutcomeInbox(clientProvider: { api })
             await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-            let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+            let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, revealImmediately: true))
             try await settle()
             try await settle()
             let text = try host.renderedText(test: self, name: "canonical-variant-" + outcome.id)
@@ -406,7 +360,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                      outcomeErrors: [outcome.id: .transport])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, revealImmediately: true))
         defer { host.close() }
         try await settle()
         let before = await api.markedEventIDs()
@@ -564,12 +518,12 @@ final class PhoneOutcomePresentationTests: XCTestCase {
 
 private struct PhoneTestOutcomeDetail: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
-    var reduceMotion: Bool?
+    var revealImmediately = false
 
     var body: some View {
         if let detail = inbox.presentedDetail {
             PhoneWorkoutOutcomeScreen(detail: detail, inbox: inbox,
-                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: reduceMotion)
+                performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: revealImmediately)
         }
     }
 }

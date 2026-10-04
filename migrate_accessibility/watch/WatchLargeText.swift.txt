@@ -1,0 +1,55 @@
+// Apple Watch larger-text layouts. Stored for reference; nothing compiles this file.
+// Line numbers are in the files as they were at commit 9828b56c, before the removal.
+// Threshold everywhere: dynamicTypeSize > .xLarge (or isAccessibilitySize). The Watch root now caps text at .large.
+
+// --- Original: Apps/watchOS/WatchCharacterHomeScreen.swift:14-18, :33-37 (Home: stack the portrait under the numbers, one column of skills, names on tiles, resource island inside the scroll)
+            let heroLayout = typeSize > .xLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 0))
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: typeSize > .xLarge ? 1 : 2), spacing: 6) {
+                                if typeSize > .xLarge { Text(snapshot.skill.displayName) }
+            if typeSize > .xLarge {
+                WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills, expanded: true)
+            }
+// the bottom resource island was shown only when typeSize <= .xLarge, and bottomInset was 54 only then (0 otherwise)
+
+// --- Original: Apps/watchOS/WatchWorkoutDashboard.swift:74-90 (launcher: a plain vertical list of full-width links instead of the honeycomb)
+        if dynamicTypeSize > .xLarge {
+            VStack(spacing: 9) {
+                home(geometry: geometry, compact: false)
+                ForEach(WatchWorkoutDashboardDestination.allCases.filter { $0 != .tab(.home) }) { item in
+                    link(item, geometry: geometry, compact: false)
+                }
+            }
+        }
+// and the `compact: false` branch of WatchWorkoutLauncherCell (rounded rectangle, 44 pt minimum height)
+
+// --- Original: Apps/watchOS/WatchWorkoutsRootScreen.swift:13, :54, :77-84, :100-103 (root: scrolling layout; status line under the launcher instead of over it)
+
+// --- Original: Apps/watchOS/WatchEquipmentScreens.swift:103, :244, :351, :358, :362, :381 (inventory: two columns, 64 pt cells with item names under the art)
+            index: index, large: dynamicTypeSize > .xLarge,
+        dynamicTypeSize > .xLarge ? 2 : width < 185 ? 3 : 4
+                    if large { Text(item.item.name).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
+                                .frame(width: large ? 30 : 25, height: large ? 30 : 25)
+                        if large { Text(unownedArt.label).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
+        .frame(maxWidth: .infinity).frame(height: large ? 64 : 48)
+        .onChange(of: dynamicTypeSize) { _, _ in cancelMove() }
+
+// --- Original: Apps/watchOS/WatchResourceIsland.swift:40 (resource chips as a two-column grid of panels)
+        if expanded || typeSize > .xLarge {
+
+// --- Original: Apps/watchOS/WatchSkillGridScreen.swift:65-66, :127-131, :202, :1114 (skills screen: two columns, header stacked; tiles show the skill name; headers stack their icon over the text)
+        typeSize > .xLarge || WKInterfaceDevice.current().screenBounds.width < 185 ? 2 : 3
+            if typeSize > .xLarge {
+                Text(snapshot.skill.displayName).font(.caption2)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2, reservesSpace: true)
+                    .minimumScaleFactor(0.8)
+            }
+
+// --- Original: Apps/watchOS/WatchWorkoutStyle.swift:88 (navigation label stacks its icon over the text)
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 9))
+
+// --- Original: Apps/watchOS/WatchMasterProof.swift:134-153 (DEBUG proof helpers: the `--watch-proof-large-text` launch flag forced .xxxLarge, and WatchProofEnvironmentCapture wrote the effective size to watch-master-environment.txt)

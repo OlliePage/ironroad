@@ -1,0 +1,33 @@
+// Level-up notice layout for larger text sizes.
+// Stored for the VoiceOver-native app; nothing compiles this file.
+
+// --- Original: Apps/NotificationSupport/LevelUpNotice.swift:19-31 (LevelUpNotice.body: icon over copy at accessibility sizes)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: 12) {
+                    icon
+                    copy
+                }
+            } else {
+                HStack(spacing: 12) {
+                    icon
+                    copy
+                }
+            }
+        }
+
+// --- Original: Apps/NotificationSupport/LevelUpNotice.swift:51-52 (title: one line, scaled down)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 1 : nil)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.5 : 1)
+
+// --- Original: Apps/NotificationSupport/LevelUpNotice.swift:57-57 (body: unlimited lines)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : bodyLineLimit)
+
+// --- Original: Apps/NotificationSupport/LevelUpNotice.swift:37-37 (the notice read as one element)
+        .accessibilityElement(children: .combine)
+
+// --- Original: Apps/NotificationSupport/LevelUpNotificationContentController.swift:28-31 (re-fit the expanded notification when the text size changes)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
+            (controller: LevelUpNotificationContentController, _: UITraitCollection) in
+            controller.updatePreferredSize()
+        }

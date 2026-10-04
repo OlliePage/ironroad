@@ -41,7 +41,7 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         let old = PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true)
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true)
         inbox.configure(clientProvider: { api }, identityProvider: {
             .init(readScope: "different-progression-scope", configurationVersion: 1)
         })
@@ -88,7 +88,7 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true, detailsExpandedInitially: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true, detailsExpandedInitially: true))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(500))
         let text = try host.renderedText(test: self, name: "raw-award-and-current-stats")
@@ -111,7 +111,7 @@ private struct ProgressionDetailHost: View {
     var body: some View {
         if let detail = inbox.presentedDetail {
             PhoneWorkoutOutcomeScreen(detail: detail, inbox: inbox,
-                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false)
+                performStoredAction: { _ in }, openAdventureLog: {})
         }
     }
 }

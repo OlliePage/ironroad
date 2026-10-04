@@ -35,6 +35,22 @@ enum SwiftLiteralMask {
     /// UTF-8 offsets are preserved, so positions map back to lines. Code
     /// inside a string interpolation stays code.
     static func mask(_ source: String, keepingStrings: Bool = false) -> [UInt8] {
+        let both = masks(source)
+        return keepingStrings ? both.withStrings : both.code
+    }
+
+    private static let lineComment = Array("//".utf8)
+    private static let blockOpen = Array("/*".utf8)
+    private static let blockClose = Array("*/".utf8)
+    private static let rawOpen = Array("#\"".utf8)
+    private static let rawClose = Array("\"#".utf8)
+    private static let tripleQuote = Array("\"\"\"".utf8)
+
+    /// Both masks from one pass: `code` blanks comments and string contents,
+    /// `withStrings` blanks comments only. The scan guards read every app
+    /// file this way, so the pass compares against pre-built token bytes
+    /// rather than re-encoding a token at every position.
+    static func masks(_ source: String) -> (code: [UInt8], withStrings: [UInt8]) {
         let newline = UInt8(ascii: "\n")
         let space = UInt8(ascii: " ")
         let quote = UInt8(ascii: "\"")
@@ -44,22 +60,26 @@ enum SwiftLiteralMask {
 
         let src = Array(source.utf8)
         let n = src.count
-        var out = src
+        var code = src
+        var withStrings = src
         var i = 0
         var inString = false
         // One entry per open `\(`: the depth of ordinary parentheses inside it.
         var interpolations: [Int] = []
 
-        func starts(_ token: String, at j: Int) -> Bool {
-            let bytes = Array(token.utf8)
+        func starts(_ bytes: [UInt8], at j: Int) -> Bool {
             guard j + bytes.count <= n else { return false }
-            return src[j..<(j + bytes.count)].elementsEqual(bytes)
+            for k in bytes.indices where src[j + k] != bytes[k] { return false }
+            return true
         }
         func blankComment(_ j: Int) {
-            if j < n, out[j] != newline { out[j] = space }
+            if j < n, src[j] != newline {
+                code[j] = space
+                withStrings[j] = space
+            }
         }
         func blankLiteral(_ j: Int) {
-            if !keepingStrings { blankComment(j) }
+            if j < n, src[j] != newline { code[j] = space }
         }
 
         while i < n {
@@ -87,21 +107,21 @@ enum SwiftLiteralMask {
                 i += 1
                 continue
             }
-            if starts("//", at: i) {
+            if starts(lineComment, at: i) {
                 while i < n, src[i] != newline {
                     blankComment(i)
                     i += 1
                 }
                 continue
             }
-            if starts("/*", at: i) {
+            if starts(blockOpen, at: i) {
                 var depth = 0
                 while i < n {
-                    if starts("/*", at: i) {
+                    if starts(blockOpen, at: i) {
                         depth += 1
                         blankComment(i); blankComment(i + 1)
                         i += 2
-                    } else if starts("*/", at: i) {
+                    } else if starts(blockClose, at: i) {
                         depth -= 1
                         blankComment(i); blankComment(i + 1)
                         i += 2
@@ -113,10 +133,10 @@ enum SwiftLiteralMask {
                 }
                 continue
             }
-            if starts("#\"", at: i) {
+            if starts(rawOpen, at: i) {
                 blankLiteral(i); blankLiteral(i + 1)
                 i += 2
-                while i < n, !starts("\"#", at: i) {
+                while i < n, !starts(rawClose, at: i) {
                     blankLiteral(i)
                     i += 1
                 }
@@ -124,10 +144,10 @@ enum SwiftLiteralMask {
                 i += 2
                 continue
             }
-            if starts("\"\"\"", at: i) {
+            if starts(tripleQuote, at: i) {
                 blankLiteral(i); blankLiteral(i + 1); blankLiteral(i + 2)
                 i += 3
-                while i < n, !starts("\"\"\"", at: i) {
+                while i < n, !starts(tripleQuote, at: i) {
                     blankLiteral(i)
                     i += 1
                 }
@@ -157,12 +177,15 @@ enum SwiftLiteralMask {
             }
             i += 1
         }
-        return out
+        return (code, withStrings)
     }
 
     /// The masked source as text, one entry per line.
     static func maskedLines(_ source: String, keepingStrings: Bool = false) -> [String] {
-        String(decoding: mask(source, keepingStrings: keepingStrings), as: UTF8.self)
-            .components(separatedBy: "\n")
+        lines(mask(source, keepingStrings: keepingStrings))
+    }
+
+    static func lines(_ masked: [UInt8]) -> [String] {
+        String(decoding: masked, as: UTF8.self).components(separatedBy: "\n")
     }
 }

@@ -6,16 +6,8 @@ struct PhoneEquipmentDiscoveryScreen: View {
     let workoutID: String?
     var initialID: String? = nil
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.celebrationFeedback) private var feedback
     @State private var revealed = false
-    private var stillReveal: Bool {
-        #if DEBUG
-        return reduceMotion || ProcessInfo.processInfo.arguments.contains("--ironroad-equipment-discovery-reduce-motion")
-        #else
-        return reduceMotion
-        #endif
-    }
 
     var body: some View {
         NavigationStack {
@@ -58,11 +50,6 @@ struct PhoneEquipmentDiscoveryScreen: View {
             // A find already chosen on, or already revealed this run, is not
             // celebrated again.
             let isNewFind = find.seenAt == nil && store.claimFirstReveal(of: find.id)
-            if stillReveal {
-                revealed = true
-                if isNewFind { feedback.celebrate(.medium) }
-                return
-            }
             revealed = false
             try? await Task.sleep(for: .milliseconds(90))
             guard !Task.isCancelled else { return }
@@ -76,7 +63,6 @@ struct PhoneEquipmentDiscoveryScreen: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(workoutID == nil ? "Saved finds" : "Found in this workout")
                 .font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.figure)
-                .accessibilityAddTraits(.isHeader)
             if store.items.isEmpty && !store.isLoading {
                 Text("No equipment finds here yet.").foregroundStyle(IronroadStyle.muted)
             }
@@ -90,7 +76,7 @@ struct PhoneEquipmentDiscoveryScreen: View {
                                 .font(.subheadline).foregroundStyle(IronroadStyle.muted)
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").accessibilityHidden(true)
+                        Image(systemName: "chevron.right")
                     }.padding(12).background(IronroadStyle.inset, in: RoundedRectangle(cornerRadius: 9))
                 }
                 .buttonStyle(.plain)
@@ -106,12 +92,12 @@ struct PhoneEquipmentDiscoveryScreen: View {
             Text("EQUIPMENT FOUND").font(IronroadStyle.gameFont(size: 21))
                 .foregroundStyle(IronroadStyle.figure)
             ItemArtwork(itemID: find.item.id).frame(width: 210, height: 210)
-                .opacity(stillReveal || revealed ? 1 : 0)
+                .opacity(revealed ? 1 : 0)
                 .accessibilityIdentifier("equipment.discovery.art")
             Text(EquipmentDiscoveryPresentation.rarity(find.rarity).uppercased())
                 .font(.caption.bold()).tracking(2).foregroundStyle(IronroadStyle.figure)
             Text(find.item.name).font(.system(.title, design: .serif).bold())
-                .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                .multilineTextAlignment(.center)
             ForEach(EquipmentDiscoveryPresentation.benefits(find.item), id: \.self) { fact in
                 Text(fact).font(.body).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -147,8 +133,7 @@ struct PhoneEquipmentDiscoveryScreen: View {
         .padding(18)
         .frame(maxWidth: .infinity)
         .background(IronroadStyle.inset, in: RoundedRectangle(cornerRadius: 12))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("equipment.discovery.detail.\(find.item.id.rawValue)")
+        .containerIdentifier("equipment.discovery.detail.\(find.item.id.rawValue)")
     }
 
 }

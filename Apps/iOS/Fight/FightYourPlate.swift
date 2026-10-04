@@ -46,8 +46,6 @@ struct FightYourPlate: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 4, seed: 7_200)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier("phone.fight.you")
     }
 
@@ -66,17 +64,6 @@ struct FightYourPlate: View {
             .font(IronroadStyle.gameFont(size: 12))
             .foregroundStyle(IronroadStyle.cream)
             .monospacedDigit()
-    }
-
-    private var accessibilityLabel: String {
-        var parts = [
-            "You: \(session.hitPoints.current) of \(session.hitPoints.maximum) hit points",
-            "Stamina \(session.stamina.current) of \(session.stamina.maximum)",
-            "Chi \(session.chi.current) of \(session.chi.maximum)"
-        ]
-        if session.block > 0 { parts.append("Block \(session.block)") }
-        parts += session.conditions.map { $0.lowercased() }
-        return parts.joined(separator: ", ")
     }
 }
 
