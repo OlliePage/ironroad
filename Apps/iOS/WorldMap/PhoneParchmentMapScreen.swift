@@ -80,7 +80,7 @@ struct PhoneParchmentMapScreen: View {
                     Color.clear.frame(width: 1, height: 1)
                         .accessibilityIdentifier("phone.route-map.zoom-\(Int(zoom * 100))")
                 }
-                .accessibilityIdentifier("phone.route-map.chart")
+                .containerIdentifier("phone.route-map.chart")
                 .onChange(of: size) { _, new in pan = bounded(pan, in: new) }
             }
 
@@ -107,7 +107,7 @@ struct PhoneParchmentMapScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 26)
                 .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
         }
-        .accessibilityIdentifier("phone.route-map.screen")
+        .containerIdentifier("phone.route-map.screen")
         .onChange(of: avatarLegIndex) { _, _ in selectedNodeID = nil }
     }
 

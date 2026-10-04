@@ -21,6 +21,6 @@ struct PhoneReadStatusView: View {
         .font(.system(size: 12))
         .foregroundStyle(IronroadStyle.muted)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityIdentifier("phone.workout.read-status")
+        .containerIdentifier("phone.workout.read-status")
     }
 }

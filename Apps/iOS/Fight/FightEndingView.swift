@@ -70,7 +70,7 @@ struct FightEndingView: View {
         .padding(14)
         .frame(maxWidth: 320)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 6, seed: 7_902, shadow: true)
-        .accessibilityIdentifier("phone.fight.ending")
+        .containerIdentifier("phone.fight.ending")
         .onChange(of: winConfirmed, initial: true) { _, confirmed in
             if confirmed { feedback.celebrate(.medium) }
         }

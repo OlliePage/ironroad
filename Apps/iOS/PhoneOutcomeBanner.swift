@@ -113,7 +113,7 @@ struct PhoneOutcomeBanner: View {
             }
             .accessibilityIdentifier("phone.outcome.banner.dismiss")
         }
-        .accessibilityIdentifier("phone.outcome.banner")
+        .containerIdentifier("phone.outcome.banner")
         .onChange(of: levelUpKey, initial: true) { _, key in
             guard let key, celebratedLevelUps.insert(key).inserted else { return }
             feedback.celebrate(.medium)

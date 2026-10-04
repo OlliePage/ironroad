@@ -90,7 +90,7 @@ struct PhoneDiaryCelebrationView: View {
             // The `phone.root` pattern (PhoneRootScreen.swift): without
             // `.contain`, XCUITest could not find `phone.diary.celebration
             // .close`/`.next` by identifier even though the screen rendered.
-            .accessibilityIdentifier("phone.diary.celebration")
+            .containerIdentifier("phone.diary.celebration")
         }
     }
 

@@ -120,7 +120,7 @@ struct WorldMapView: View {
         }
         .background(IronroadStyle.background)
         .clipped()
-        .accessibilityIdentifier("phone.map.screen")
+        .containerIdentifier("phone.map.screen")
     }
 }
 

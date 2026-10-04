@@ -131,7 +131,7 @@ struct PhoneHomeScreen: View {
 
                 homeFitnessRoutes
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("phone.home.fitness-routes")
+                    .containerIdentifier("phone.home.fitness-routes")
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 12)

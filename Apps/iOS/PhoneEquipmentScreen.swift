@@ -78,7 +78,7 @@ struct PhoneEquipmentScreen: View {
             .refreshable { await viewModel.refresh() }
         }
         .background { PhoneDestinationBackground() }
-        .accessibilityIdentifier("phone.equipment.screen")
+        .containerIdentifier("phone.equipment.screen")
     }
 }
 
@@ -713,7 +713,7 @@ private struct PhoneEquipmentItemPanel: View {
             seed: 5_125,
             shadow: true
         )
-        .accessibilityIdentifier("phone.equipment.weapon.panel")
+        .containerIdentifier("phone.equipment.weapon.panel")
     }
 }
 

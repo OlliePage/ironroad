@@ -17,6 +17,6 @@ struct FightHandView: View {
         }
         .scrollIndicators(.hidden)
         .frame(height: 150)
-        .accessibilityIdentifier("phone.fight.hand")
+        .containerIdentifier("phone.fight.hand")
     }
 }

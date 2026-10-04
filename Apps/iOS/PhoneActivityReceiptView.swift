@@ -170,7 +170,7 @@ struct PhoneActivityReceiptView: View {
             cornerRadius: 4,
             seed: PhoneActivityReceiptSeed.value(for: receipt.activityID) &+ 3
         )
-        .accessibilityIdentifier("activity-question-card")
+        .containerIdentifier("activity-question-card")
     }
 
     private func respond(_ value: ActivityAnswer) {

@@ -78,7 +78,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
                 .padding(.top, 10)
                 .padding(.bottom, 6)
                 .background(IronroadStyle.background)
-                .accessibilityIdentifier("notice-board.tab-switch")
+                .containerIdentifier("notice-board.tab-switch")
             } else if !achievementsPath.isEmpty {
                 Button { achievementsPath = [] } label: {
                     Label(DiaryCopy.achievementsTab, systemImage: "chevron.left")
@@ -263,7 +263,7 @@ struct DiaryListRowView: View {
         .padding(.vertical, 6)
         .background(IronroadStyle.phoneTile)
         .clipShape(RoundedRectangle(cornerRadius: 6))
-        .accessibilityIdentifier("notice-board.diary-row.\(row.id.rawValue)")
+        .containerIdentifier("notice-board.diary-row.\(row.id.rawValue)")
     }
 }
 
@@ -538,7 +538,7 @@ struct DiaryTaskSwipeRow: View {
                 ))
         }
         .clipped()
-        .accessibilityIdentifier("notice-board.diary-task.\(task.id)")
+        .containerIdentifier("notice-board.diary-task.\(task.id)")
     }
 
     private func untickAndClose() {

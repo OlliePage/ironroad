@@ -133,7 +133,7 @@ struct PhoneEquipmentDiscoveryScreen: View {
         .padding(18)
         .frame(maxWidth: .infinity)
         .background(IronroadStyle.inset, in: RoundedRectangle(cornerRadius: 12))
-        .accessibilityIdentifier("equipment.discovery.detail.\(find.item.id.rawValue)")
+        .containerIdentifier("equipment.discovery.detail.\(find.item.id.rawValue)")
     }
 
 }

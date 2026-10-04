@@ -91,7 +91,7 @@ struct PhoneFitnessGuide: View {
                 }
                 .shadow(color: .black.opacity(0.65), radius: 9, y: 5)
         }
-        .accessibilityIdentifier("phone.fitness.guide")
+        .containerIdentifier("phone.fitness.guide")
     }
 
     private var rivet: some View {

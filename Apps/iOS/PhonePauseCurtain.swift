@@ -93,7 +93,7 @@ struct PhonePauseCurtain: View {
                     .frame(width: geometry.size.width, height: geometry.size.height)
                     .clipped()
                 }
-                .accessibilityIdentifier("phone.pause-curtain")
+                .containerIdentifier("phone.pause-curtain")
             }
         }
         .allowsHitTesting(isRendered)

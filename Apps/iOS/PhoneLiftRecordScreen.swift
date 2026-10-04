@@ -344,7 +344,7 @@ struct PhoneLiftRecordScreen: View {
         // `.contain`, not the default: an identifier on this container
         // would otherwise hide each row's own identifier beneath it (the
         // switch-container pattern every screen in this feature follows).
-        .accessibilityIdentifier("phone.lift.\(record.key).counts-towards")
+        .containerIdentifier("phone.lift.\(record.key).counts-towards")
     }
 
     private var milestonesCard: some View {

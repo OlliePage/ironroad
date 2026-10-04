@@ -81,7 +81,7 @@ struct PhoneKineticsForgeView: View {
             if old == .active && visible { elapsed += Date().timeIntervalSince(began) }
             if new == .active && visible { began = Date() }
         }
-        .accessibilityIdentifier("phone.forge.screen")
+        .containerIdentifier("phone.forge.screen")
     }
 
     private func advance() {

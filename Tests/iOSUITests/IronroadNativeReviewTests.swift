@@ -125,7 +125,7 @@ final class IronroadNativeReviewTests: XCTestCase {
         capture("10-quests-retained")
         open("inventory", screen: "phone.inventory.screen")
         let coinSlots = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'phone.inventory.slot.' AND identifier CONTAINS '.content.kinetics'"))
-        XCTAssertEqual(coinSlots.count, 1)
+        XCTAssertEqual(Set(coinSlots.allElementsBoundByIndex.map(\.identifier)).count, 1)
         capture("11-inventory")
         open("worn-equipment", screen: "phone.equipment.screen")
         XCTAssertFalse(app.buttons["phone.resources.EquipmentWeapon"].exists)

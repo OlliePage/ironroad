@@ -751,7 +751,7 @@ struct PhoneRootScreen: View {
             workoutCoordinator.progressionDidChange()
         }
         .preferredColorScheme(.dark)
-        .accessibilityIdentifier("phone.root")
+        .containerIdentifier("phone.root")
     }
 
     private var randomEventNotice: RandomEventNotice? {
@@ -1193,7 +1193,7 @@ struct PhoneRootScreen: View {
         .padding(14)
         .frame(maxWidth: 300)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 6, seed: 7_960)
-        .accessibilityIdentifier(id)
+        .containerIdentifier(id)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -1684,7 +1684,7 @@ private struct PhoneResourceIsland: View {
                 .overlay { Capsule().stroke(IronroadStyle.phoneBronze.opacity(0.85), lineWidth: 1) }
                 .shadow(color: .black.opacity(0.45), radius: 6, y: 3)
         }
-        .accessibilityIdentifier("phone.resources.island")
+        .containerIdentifier("phone.resources.island")
     }
 
     private func fact(_ title: String, icon: String, value: String, action: @escaping () -> Void) -> some View {

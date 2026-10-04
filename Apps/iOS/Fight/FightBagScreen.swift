@@ -39,6 +39,6 @@ struct FightBagScreen: View {
             }
             .padding(14)
         }
-        .accessibilityIdentifier("phone.fight.bag")
+        .containerIdentifier("phone.fight.bag")
     }
 }

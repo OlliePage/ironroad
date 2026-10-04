@@ -48,7 +48,7 @@ struct FightStageView: View {
             .animation(.easeOut(duration: 0.25), value: session.state.events.count)
         }
         .clipped()
-        .accessibilityIdentifier("phone.fight.stage")
+        .containerIdentifier("phone.fight.stage")
     }
 
     private var backdrop: some View {

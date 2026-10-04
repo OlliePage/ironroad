@@ -30,8 +30,9 @@ final class IronroadInventoryNotificationTests: XCTestCase {
     }
 
     private func contentID(at index: Int, in app: XCUIApplication) -> String {
-        app.descendants(matching: .any).matching(NSPredicate(
-            format: "identifier BEGINSWITH %@", "phone.inventory.slot.\(index).content.")).firstMatch.identifier
+        let held = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH %@", "phone.inventory.slot.\(index).content.")).firstMatch
+        return held.exists ? held.identifier : "empty"
     }
 
     private func slotIndex(of element: XCUIElement) -> Int {
@@ -70,7 +71,7 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         XCTAssertEqual(slot(0, in: app).frame.union(slot(27, in: app).frame), frame,
                        "A vertical item drag must not scroll or pull the panel down")
 
-        XCTAssertEqual(contents(containing: ".content.kinetics", in: app).count, 1,
+        XCTAssertEqual(Set(contents(containing: ".content.kinetics", in: app).allElementsBoundByIndex.map(\.identifier)).count, 1,
                        "Only the real currency stack occupies a slot")
         let weapon = content(containing: "barbell", in: app)
         XCTAssertTrue(weapon.exists)
@@ -142,7 +143,7 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         let app = app(balance: 250, equipped: true)
         defer { app.terminate() }
         XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
-        XCTAssertEqual(contents(containing: "barbell", in: app).count, 0)
+        XCTAssertFalse(content(containing: "barbell", in: app).exists)
         XCTAssertFalse(app.buttons["phone.notifications.bell"].exists)
         app.buttons["phone.navigation.home"].tap()
         let bell = app.buttons["phone.notifications.bell"]

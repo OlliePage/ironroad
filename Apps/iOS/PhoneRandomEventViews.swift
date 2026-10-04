@@ -104,7 +104,7 @@ struct PhoneRandomEventBoard: View {
                     .background(IronroadStyle.background)
             }
         }
-        .accessibilityIdentifier(notice == nil ? "event.quiet" : "event.board")
+        .containerIdentifier(notice == nil ? "event.quiet" : "event.board")
         .task(id: stage) {
             guard stage == .stamp else { stampLanded = false; return }
             guard scenePhase == .active else { stampLanded = true; return }
@@ -255,7 +255,7 @@ struct PhoneRandomEventEncounter: View {
             }
         }
         .background(IronroadStyle.background).foregroundStyle(IronroadStyle.cream)
-        .accessibilityIdentifier("event.\(stage.rawValue)")
+        .containerIdentifier("event.\(stage.rawValue)")
         .task(id: "\(stage.rawValue):\(scenePhase)") {
             guard scenePhase == .active, animatedStage != stage else { return }
             animatedStage = stage

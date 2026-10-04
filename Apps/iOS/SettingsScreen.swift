@@ -913,7 +913,7 @@ struct PhoneSettingsPage<Content: View>: View {
         .tint(IronroadStyle.figure)
         .toolbar(.hidden, for: .navigationBar)
         .preference(key: PhoneShellNavigationDepthPreferenceKey.self, value: PhoneShellNavigationDepth.firstPush)
-        .accessibilityIdentifier(identifier)
+        .containerIdentifier(identifier)
     }
 }
 

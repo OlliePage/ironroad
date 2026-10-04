@@ -28,7 +28,7 @@ final class IronroadDiariesPolishTests: XCTestCase {
         ]
         app.launch()
 
-        let row = app.descendants(matching: .any)["notice-board.diary-row.barbell"]
+        let row = app.descendants(matching: .any).matching(identifier: "notice-board.diary-row.barbell").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the Barbell diary row should be listed")
         XCTAssertTrue(app.staticTexts["Barbell"].exists, "the row should name the diary")
         let counts = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+/[0-9]+"))
@@ -51,7 +51,7 @@ final class IronroadDiariesPolishTests: XCTestCase {
         ]
         app.launch()
 
-        let task = app.descendants(matching: .any)["notice-board.diary-task.dumbbell.medium.four-one-side"]
+        let task = app.descendants(matching: .any).matching(identifier: "notice-board.diary-task.dumbbell.medium.four-one-side").firstMatch
         XCTAssertTrue(task.waitForExistence(timeout: 10), "the unilateral-lifts task should be on the Dumbbell page")
         let counted = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Counted:")).firstMatch
         XCTAssertTrue(counted.exists, "the task should show what already counts")
@@ -65,7 +65,7 @@ final class IronroadDiariesPolishTests: XCTestCase {
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-diaries-review-lifts"]
         app.launch()
 
-        let mark = app.descendants(matching: .any)["phone.log.lifts.lift.diary-mark"].firstMatch
+        let mark = app.descendants(matching: .any).matching(identifier: "phone.log.lifts.lift.diary-mark").firstMatch.firstMatch
         XCTAssertTrue(mark.waitForExistence(timeout: 10), "a lift that advances an open diary task should be marked")
     }
 
@@ -84,7 +84,7 @@ final class IronroadDiariesPolishTests: XCTestCase {
 
         let back = app.buttons["phone.panel.back"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["phone.lift.squat.record"].exists,
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "phone.lift.squat.record").firstMatch.exists,
                       "Only the tapped lift should open")
         back.tap()
         XCTAssertTrue(search.waitForExistence(timeout: 5), "One Back must return to the parent list, not a sibling lift")
@@ -96,7 +96,7 @@ final class IronroadDiariesPolishTests: XCTestCase {
         search.typeText("Bench")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Bench Press,")).firstMatch.tap()
         XCTAssertTrue(back.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["phone.lift.bench press.record"].exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "phone.lift.bench press.record").firstMatch.exists)
         back.tap()
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         XCTAssertEqual(search.value as? String, "Bench", "Back must preserve the parent search")
@@ -114,11 +114,11 @@ final class IronroadDiariesPolishTests: XCTestCase {
         app.launchEnvironment = ["IRONROAD_LIFTS_REVIEW_PUSH_KEY": "bench press"]
         app.launch()
 
-        let countsTowards = app.descendants(matching: .any)["phone.lift.bench press.counts-towards"]
+        let countsTowards = app.descendants(matching: .any).matching(identifier: "phone.lift.bench press.counts-towards").firstMatch
         XCTAssertTrue(countsTowards.waitForExistence(timeout: 10),
                       "pushing straight to the marked lift should show its Counts towards list")
 
-        let row = app.descendants(matching: .any)["phone.lift.bench press.counts-towards.barbell.hard.bench-150pc"]
+        let row = app.descendants(matching: .any).matching(identifier: "phone.lift.bench press.counts-towards.barbell.hard.bench-150pc").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the advancing task's own row should be in the list")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Barbell")).firstMatch.exists,
                       "the row should name the diary")

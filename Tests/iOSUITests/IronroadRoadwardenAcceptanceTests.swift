@@ -50,7 +50,7 @@ final class IronroadRoadwardenAcceptanceTests: XCTestCase {
         assertBeat("arrival")
         tap("event.skip")
         assertBeat("board")
-        XCTAssertEqual(element("event.proof-status").label, "Challenge in progress")
+        assertInProgress()
         XCTAssertFalse(app.staticTexts["event.reward-in-bag"].exists)
         backgroundAndReturn(to: "board")
         assertHittable(app.buttons["roadwarden.proof.next"])
@@ -111,7 +111,7 @@ final class IronroadRoadwardenAcceptanceTests: XCTestCase {
         case "challenge", "board":
             XCTAssertTrue(app.staticTexts["Cover 8 km in one outing"].exists)
         case "progress":
-            XCTAssertEqual(element("event.proof-status").label, "Challenge in progress")
+            assertInProgress()
             XCTAssertTrue(app.staticTexts["4.6 / 8 km"].exists)
         case "verified", "stamp":
             XCTAssertEqual(element("event.proof-status").label, "Challenge verified")
@@ -131,6 +131,13 @@ final class IronroadRoadwardenAcceptanceTests: XCTestCase {
             XCTAssertEqual(app.buttons["event.continue"].label, "Return")
         default: XCTFail("Missing landmark for \(beat)")
         }
+    }
+
+    /// The status line shows the time left while a challenge is open.
+    private func assertInProgress(file: StaticString = #filePath, line: UInt = #line) {
+        let label = element("event.proof-status").label
+        XCTAssertFalse(["Challenge verified", "Checking progress"].contains(label), label, file: file, line: line)
+        XCTAssertFalse(label.isEmpty, file: file, line: line)
     }
 
     private func assertHittable(_ target: XCUIElement) {

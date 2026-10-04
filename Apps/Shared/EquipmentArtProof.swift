@@ -68,7 +68,7 @@ struct EquipmentArtProof: View {
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 8).fill(IronroadStyle.inset))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(IronroadStyle.phoneBronze, lineWidth: 1))
-        .accessibilityIdentifier("equipment.art-proof.\(asset.id)")
+        .containerIdentifier("equipment.art-proof.\(asset.id)")
     }
 
     private func sample(_ asset: EquipmentArtAsset, size: CGFloat) -> some View {

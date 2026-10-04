@@ -200,8 +200,8 @@ struct PhoneShellOverlay<Content: View>: View {
                 .frame(width: max(0, panelFrame.width), height: max(0, panelFrame.height))
                 .clipped()
                 .contentShape(Rectangle())
+                .containerIdentifier(displayed == nil ? "phone.shell.overlay.hidden" : "phone.shell.overlay")
                 .position(x: panelFrame.midX, y: panelFrame.midY)
-                .accessibilityIdentifier(displayed == nil ? "phone.shell.overlay.hidden" : "phone.shell.overlay")
             }
             .mask(PhonePanelReveal(progress: reveal, source: source, panel: panelFrame))
             .opacity(displayed == nil ? 0 : 1)

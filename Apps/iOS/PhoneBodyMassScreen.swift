@@ -157,7 +157,7 @@ struct PhoneBodyMassScreen: View {
                         .foregroundStyle(IronroadStyle.muted)
                 }
             }
-            .accessibilityIdentifier("phone.body-mass.pending")
+            .containerIdentifier("phone.body-mass.pending")
             .listRowBackground(IronroadStyle.inset)
         }
     }

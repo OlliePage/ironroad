@@ -60,7 +60,7 @@ struct PhoneDiaryRewardChestScreen: View {
         }
         .background(IronroadStyle.background.ignoresSafeArea())
         .foregroundStyle(IronroadStyle.cream)
-        .accessibilityIdentifier("phone.diary.chest")
+        .containerIdentifier("phone.diary.chest")
         .onDisappear { onScreen = false }
         .onAppear {
             onScreen = true

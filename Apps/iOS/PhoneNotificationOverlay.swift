@@ -99,7 +99,7 @@ struct PhoneNotificationOverlay: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).stroke(IronroadStyle.phoneBronze, lineWidth: 1) }
         .shadow(color: .black.opacity(0.6), radius: 20, y: 12)
-        .accessibilityIdentifier("phone.notifications.panel")
+        .containerIdentifier("phone.notifications.panel")
     }
 
     /// A raised-level row shows the same congratulations as its banners and

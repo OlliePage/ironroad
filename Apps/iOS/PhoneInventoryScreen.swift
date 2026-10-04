@@ -267,7 +267,7 @@ struct PhoneInventoryScreen: View {
         }
         .background { PhoneDestinationBackground() }
         .containerBackground(.clear, for: .navigation)
-        .accessibilityIdentifier("phone.inventory.screen")
+        .containerIdentifier("phone.inventory.screen")
     }
 
     @ViewBuilder
@@ -323,7 +323,7 @@ struct PhoneInventoryScreen: View {
             }
             else if item != nil { menuIndex = index }
         }
-        .accessibilityIdentifier("phone.inventory.slot.\(index)")
+        .containerIdentifier("phone.inventory.slot.\(index)")
         if let id {
             let draggable = cell.highPriorityGesture(
                 DragGesture(minimumDistance: 4, coordinateSpace: .named("phone.inventory.bag"))

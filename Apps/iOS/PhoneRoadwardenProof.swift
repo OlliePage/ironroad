@@ -103,7 +103,7 @@ struct RoadwardenProof<Shell: View>: View {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) { controls }
             .preferredColorScheme(.dark)
-            .accessibilityIdentifier("roadwarden.proof.\(state.beat.rawValue)")
+            .containerIdentifier("roadwarden.proof.\(state.beat.rawValue)")
     }
 
     @ViewBuilder private var content: some View {

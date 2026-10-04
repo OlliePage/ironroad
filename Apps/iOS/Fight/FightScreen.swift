@@ -32,7 +32,7 @@ struct FightScreen: View {
         }
         .padding(6)
         .background(IronroadStyle.background)
-        .accessibilityIdentifier("phone.fight.screen")
+        .containerIdentifier("phone.fight.screen")
     }
 }
 
