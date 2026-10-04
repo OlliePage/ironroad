@@ -3909,10 +3909,11 @@
         "qa-watch-scheme-generated",
         "pl-testflight-ready-notice",
         "pl-apns-environment-key-reason",
-        "it-slot-art-proportions"
+        "it-slot-art-proportions",
+        "pl-testflight-workout-push"
       ],
       "evidence": [],
-      "updated": "2026-10-03"
+      "updated": "2026-10-04"
     },
     {
       "id": "qa-roadmap-pages",
