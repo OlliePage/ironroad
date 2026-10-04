@@ -3621,7 +3621,8 @@
         "pr-pause-repeat-fix",
         "sh-muscle-memory-tag",
         "sh-watch-muscle-memory-tag",
-        "pr-xp-forecast"
+        "pr-xp-forecast",
+        "pr-presession-best"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9021,6 +9022,21 @@
       "status": "designed",
       "size": "L",
       "summary": "Players pick saved Hevy routines for the days ahead and see the skill levels and Power those sessions would earn, against doing nothing over the same period. Planning never awards XP, spends Energy or resets Atrophy.",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [
+        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "pr-presession-best",
+      "area": "progression",
+      "title": "Score sets against the pre-session best",
+      "status": "designed",
+      "size": "M",
+      "summary": "Each working set is scored against the best estimated one-rep max from before the session, so more reps or weight never lowers XP; a new best becomes the yardstick from the next session. Exercises with no history keep using the session best. Decide whether stored sessions are re-scored on replay.",
       "depends": [
         "in-xp-engine"
       ],
