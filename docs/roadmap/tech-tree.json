@@ -3622,7 +3622,10 @@
         "sh-muscle-memory-tag",
         "sh-watch-muscle-memory-tag",
         "pr-xp-forecast",
-        "pr-presession-best"
+        "pr-presession-best",
+        "pr-xp-forecast-api",
+        "pr-xp-forecast-screens",
+        "pr-xp-forecast-nudges"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9025,17 +9028,20 @@
       "id": "pr-xp-forecast",
       "area": "progression",
       "title": "XP forecast and Hevy routine planner",
-      "status": "active",
+      "status": "branch",
       "size": "L",
-      "summary": "Players pick saved Hevy routines for the days ahead and see the skill levels and Power those sessions would earn, against doing nothing over the same period. Planning never awards XP, spends Energy or resets Atrophy.",
+      "summary": "The planner's engine and its Hevy input: planned sessions forecast through the live scoring path (levels, Power, Kinetics, Atrophy and Energy) beside no training over the same period, and saved routines and folders read from Hevy and turned into planned sessions with gaps marked not estimated. Planning never awards XP, spends Energy or resets Atrophy. The server API, screens and notifications are pr-xp-forecast-api, pr-xp-forecast-screens and pr-xp-forecast-nudges.",
       "depends": [
         "in-xp-engine"
       ],
       "evidence": [
+        "Sources/IronroadCore/XPForecast.swift",
+        "Tests/HevyKitTests/HevyRoutineTests.swift",
+        "Tests/IronroadCoreTests/XPForecastTests.swift",
         "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
       ],
       "updated": "2026-10-04",
-      "session": "claude/xp-forecast-engine — forecast engine in IronroadCore and Hevy routine reads in HevyKit; screens split to a child node"
+      "branch": "claude/xp-forecast-engine"
     },
     {
       "id": "pr-presession-best",
@@ -9052,6 +9058,45 @@
       ],
       "updated": "2026-10-04",
       "session": "claude/pr-presession-best — Score working sets against the pre-session best under a new scoring version; measure replay options"
+    },
+    {
+      "id": "pr-xp-forecast-api",
+      "area": "progression",
+      "title": "XP forecast server API and saved plans",
+      "status": "designed",
+      "size": "M",
+      "summary": "Server side of the planner: read the player's Hevy routine library through the server-held key (cached, with last-updated time and a refresh), save plans (routine snapshot, source revision, planned instant and display time zone, set overrides) scoped to the resolved user, flag newer or deleted routines, and serve forecasts built from the replayed stream, today's Energy tier, latest body mass and the Kinetics wallet. Never writes XP, Energy, Atrophy or notifications.",
+      "depends": [
+        "pr-xp-forecast"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "pr-xp-forecast-screens",
+      "area": "progression",
+      "title": "XP forecast screens on iPhone",
+      "status": "designed",
+      "size": "L",
+      "summary": "The Power forecast flow from the design canvas, behind a flag: Home's folding XP Forecast block and the changed Your progress, the week strip with the house button, planning a day with the routine picker and running tally, routine detail, the first-save reveal, plan against rest, the XP breakdown and set-by-set screens, the Month view with its end-of-month card, done days showing actuals and missed days moving the forecast. Needs Xcode and a simulator.",
+      "depends": [
+        "pr-xp-forecast-api"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "pr-xp-forecast-nudges",
+      "area": "progression",
+      "title": "XP forecast notifications and Watch",
+      "status": "designed",
+      "size": "S",
+      "summary": "Board 8 of the design canvas: planner nudges and their Watch presentation, each landing on the screen it names. Follows the screens.",
+      "depends": [
+        "pr-xp-forecast-screens"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
     }
   ],
   "branches": [
