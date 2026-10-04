@@ -778,7 +778,7 @@ struct SettingsCardioSection: View {
                 }
                 if let last = store.lastRecordedAward {
                     LabeledContent("Last recorded") {
-                        Text("\(last.skill.displayName) +\(Self.xp(last.xp)) base XP")
+                        Text("\(last.skill.displayName) +\(XPFormat.whole(last.xp)) base XP")
                             .foregroundStyle(IronroadStyle.cream)
                     }
                     .accessibilityIdentifier("phone.settings.cardio.last")
@@ -818,13 +818,6 @@ struct SettingsCardioSection: View {
             }
         }
         .listRowBackground(IronroadStyle.well)
-    }
-
-    private static func xp(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: value.rounded())) ?? "\(Int(value.rounded()))"
     }
 
     private static func maximumDescription(_ store: CardioAwardStore) -> String {

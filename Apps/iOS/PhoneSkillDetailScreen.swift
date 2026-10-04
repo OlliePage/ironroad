@@ -869,9 +869,9 @@ private struct PhoneSkillLedgerEntryRow: View {
     }
 
     /// A nightly Atrophy row (`nt-decay-warning-ux`, D3) carries `xp`
-    /// negative — the amount decay removed — so it must never go through
-    /// `PhoneSkillDetailFormat.text`, which floors at zero and would read every
-    /// decay night as "+0".
+    /// negative — the amount decay removed. `XPFormat.whole` writes the
+    /// magnitude (it once floored at zero and read every decay night as
+    /// "+0"), so the sign is added here, not left to the formatter.
     private var isDecayEntry: Bool {
         awardKind == SkillLedgerEntryKind.decay
     }

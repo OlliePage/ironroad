@@ -263,7 +263,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-            Text("+\(xp(outcome.totalXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")")
+            Text("+\(XPFormat.whole(outcome.totalXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")")
                 .font(IronroadStyle.gameFont(size: 21))
                 .foregroundStyle(IronroadStyle.levelUp)
             Text("Total level \(outcome.totalLevelAfter)")
@@ -388,7 +388,7 @@ struct WatchWorkoutOutcomeScreen: View {
                     }
                     Text(facts.forecastAt == nil
                         ? "\(signedXP(row.xpChange)) current XP"
-                        : "XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter))")
+                        : "XP \(XPFormat.whole(row.totalXPBefore)) → \(XPFormat.whole(row.totalXPAfter))")
                         .font(.system(size: 10, weight: .medium))
                 }
                 .foregroundStyle(IronroadStyle.cream)
@@ -398,7 +398,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(facts.forecastAt == nil
                     ? "\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), \(signedXP(row.xpChange)) current XP"
-                    : "\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), XP \(xp(row.totalXPBefore)) to \(xp(row.totalXPAfter))")
+                    : "\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), XP \(XPFormat.whole(row.totalXPBefore)) to \(XPFormat.whole(row.totalXPAfter))")
             }
         }
         .accessibilityIdentifier("watch.outcome.current-stats")
@@ -415,8 +415,8 @@ struct WatchWorkoutOutcomeScreen: View {
     }
 
     private func signedXP(_ value: Double) -> String {
-        if value > 0 { return "+\(xp(value))" }
-        if value < 0 { return "−\(xp(-value))" }
+        if value > 0 { return "+\(XPFormat.whole(value))" }
+        if value < 0 { return "−\(XPFormat.whole(-value))" }
         return "0"
     }
 
@@ -462,11 +462,6 @@ struct WatchWorkoutOutcomeScreen: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
         }
-    }
-
-    private func xp(_ value: Double) -> String {
-        if value.rounded() == value { return String(Int(value)) }
-        return value.formatted(.number.precision(.fractionLength(0...1)))
     }
 
     func fallbackIcon(_ envelope: WatchNotificationEnvelope?) -> some View {

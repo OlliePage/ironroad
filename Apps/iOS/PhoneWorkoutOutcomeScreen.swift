@@ -437,7 +437,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func outcomeTotals(_ outcome: WorkoutOutcomePayload) -> some View {
         let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
-            factTile(label: "WORKOUT XP", value: "+\(xp(outcome.totalXP))")
+            factTile(label: "WORKOUT XP", value: "+\(XPFormat.whole(outcome.totalXP))")
             factTile(
                 label: "TOTAL LEVEL",
                 value: outcome.totalLevelAfter == outcome.totalLevelBefore
@@ -481,7 +481,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                             }
                         }
                         Spacer()
-                        Text("+\(xp(award.xpAwarded)) XP")
+                        Text("+\(XPFormat.whole(award.xpAwarded)) XP")
                             .font(IronroadStyle.gameFont(size: 19))
                             .foregroundStyle(IronroadStyle.figure)
                     }
@@ -600,8 +600,8 @@ struct PhoneWorkoutOutcomeScreen: View {
                             .foregroundStyle(row.levelChange < 0 ? IronroadStyle.decayText : IronroadStyle.cream)
                     }
                     Text(isForecast
-                        ? "XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter))"
-                        : "Total XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter)) (\(signedXP(row.xpChange)))")
+                        ? "XP \(XPFormat.whole(row.totalXPBefore)) → \(XPFormat.whole(row.totalXPAfter))"
+                        : "Total XP \(XPFormat.whole(row.totalXPBefore)) → \(XPFormat.whole(row.totalXPAfter)) (\(signedXP(row.xpChange)))")
                         .font(.system(size: 12))
                         .foregroundStyle(IronroadStyle.muted)
                 }
@@ -614,7 +614,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func signedXP(_ value: Double) -> String {
-        (value > 0 ? "+" : value < 0 ? "−" : "") + xp(abs(value))
+        (value > 0 ? "+" : value < 0 ? "−" : "") + XPFormat.whole(abs(value))
     }
 
     private func factTile(label: String, value: String) -> some View {
@@ -679,10 +679,6 @@ struct PhoneWorkoutOutcomeScreen: View {
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
-    }
-
-    private func xp(_ value: Double) -> String {
-        XPFormat.whole(value)
     }
 
     /// The VoiceOver label for one skill-award row: a pure function so a
