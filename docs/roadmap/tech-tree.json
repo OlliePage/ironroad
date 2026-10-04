@@ -9093,8 +9093,10 @@
       "evidence": [
         ".superpowers/sdd/2026-10-03-app-audit-punchcards/release-fix-report.md",
         "design/reviews/2026-10-03-app-audit/after",
+        "design/reviews/2026-10-03-app-audit/after/routes/13-home-routes.jpg",
         "docs/product/2026-10-03-app-audit-register.json",
-        "teardown 2026-10-04: kept resources — the plan continues: later cards, the SDD ledger and captures live in this worktree"
+        "teardown 2026-10-04: kept resources — the plan continues: later cards, the SDD ledger and captures live in this worktree",
+        "teardown 2026-10-04: kept resources — docs-only capture; worktree removed after merge"
       ],
       "updated": "2026-10-04"
     },
