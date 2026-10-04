@@ -9159,8 +9159,8 @@
       ],
       "evidence": [],
       "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-screens",
-      "pauseReason": "SwiftUI screens, store, demo and capture UI test written on claude/xp-forecast-screens without Xcode; next: build on a Mac, fix compile errors, run IronroadXPForecastCaptureTests, compare captures with the canvas, then release to branch"
+      "branch": "master",
+      "pauseReason": "Screens, store, demo and capture test are on master (PR 301) but never compiled. Next: a Mac agent follows docs/product/2026-10-04-xp-forecast-xcode-handoff.md on a new branch from master, claims this node, builds, captures boards 1-8 and opens a draft PR"
     },
     {
       "id": "pr-xp-forecast-nudges",
