@@ -1,0 +1,9 @@
+origin: generated
+tool: Codex CLI built-in image_gen (codex exec --image)
+date: 2026-10-04
+subject: pixel traveller concept
+status: concept: widget seated pose at a biceps-40 build; superseded by the 3D-rendered proof once built
+reference 1: design/concepts/character/2026-10-04-pixel-traveller/51-ladder-v3.png
+reference 2: Apps/watchOS/WatchArt.xcassets/WatchCharacterIronbound.imageset/WatchCharacterIronbound@3x.png
+reference 3: design/items/ironbound-barbell-source.png
+prompt: Image 1 is the traveller at LEVEL 20 and image 2 the same man at LEVEL 40, from the approved body ladder. Copy his face, beard, bald head, skin, loincloth, bare feet and pixel style exactly. Draw his body between those two, matching these skill levels: biceps 40 (upper arms like image 2), back 30 and shoulders, chest, triceps and forearms about 25 (between image 1 and image 2), legs about 20 (like image 1). A lean beginner who has clearly started training his arms. Image 3 shows only the framing and black background of the widget portrait (about 381 x 540); keep that framing. Image 4 is his only weapon, the Ironbound Barbell, drawn as square-pixel art. He wears only the loincloth, barefoot. Pose: sitting cross-legged on the ground with a small travel pack beside him (scenery, not worn), the barbell mace laid across his knees, calm, not looking at the camera. No text. Use your image generation tool to create exactly one image. Then copy the generated PNG to ./out/53-widget-seated-ollie-v4.png in the current directory. Do not create, edit or delete any other file. Reply with the output path only.

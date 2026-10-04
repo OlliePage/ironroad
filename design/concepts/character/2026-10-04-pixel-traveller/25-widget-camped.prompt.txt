@@ -1,0 +1,8 @@
+origin: generated
+tool: Codex CLI built-in image_gen (codex exec --image)
+date: 2026-10-04
+subject: pixel traveller concept
+status: concept; poses approved by Ollie 2026-10-04 (AD-040), build superseded: redraw at account levels
+reference 1: design/concepts/character/2026-10-04-pixel-traveller/00-character-sheet.png
+reference 2: Apps/watchOS/WatchArt.xcassets/WatchCharacterIronbound.imageset/WatchCharacterIronbound@3x.png
+prompt: Image 1 is the canonical character sheet: copy that exact man, face, proportions, palette and kit. Image 2 shows the size, framing and plain black background of the CURRENT widget portrait; keep that portrait-format framing (about 381 x 540, the figure filling most of the height) but draw the traveller from image 1, not the man in image 2. Square-pixel art, dark outlines, plain black background, the figure and any small props only, no scenery beyond a little ground, no text. Pose: Day 21 and beyond, camped: asleep on a bedroll under a wool blanket beside glowing embers, pack and hammer propped against a log. He never looks at the camera; he is patient and content, never sad or reproachful. Use your image generation tool to create exactly one image. Then copy the generated PNG to ./out/25-widget-camped.png in the current directory. Do not create, edit or delete any other file. Reply with the output path only.

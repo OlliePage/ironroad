@@ -1,0 +1,7 @@
+origin: generated
+tool: Codex CLI built-in image_gen (codex exec --image)
+date: 2026-10-04
+subject: pixel traveller concept
+status: superseded level-1 anchor (still wore the old kit)
+reference 1: design/concepts/character/2026-10-04-pixel-traveller/00-character-sheet.png
+prompt: Image 1 shows ONLY the traveller's head from three angles: copy that exact face, bald head, short dark beard and skin tone. Draw his whole body for the first time as a COMPLETELY UNTRAINED new player at level 1 in every skill: an ordinary, slightly thin man of average height, narrow sloping shoulders, thin arms with no visible biceps or triceps, a flat soft chest, a slight softness at the waist, thin legs and calves, no muscle definition anywhere. He wears the same kit, now loose on him: sleeveless off-white linen tunic, dark iron scale cuirass with brown leather shoulder straps and brass buckles, wide brown leather belt with a brass buckle, dark grey knee breeches, brown leather bracers, brown lace-up boots, an iron war hammer held in the right hand. Old School RuneScape-inspired square-pixel art, dark outlines, stepped shading, warm palette. Single full-body front view, standing relaxed, plain warm near-black background, portrait 1024 x 1536. No text. Use your image generation tool to create exactly one image. Then copy the generated PNG to ./out/40-base-level1.png in the current directory. Do not create, edit or delete any other file. Reply with the output path only.

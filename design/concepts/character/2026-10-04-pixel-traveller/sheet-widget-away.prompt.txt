@@ -1,0 +1,4 @@
+origin: capture
+date: 2026-10-04
+source: design/concepts/character/2026-10-04-pixel-traveller/README.md
+prompt: Not image generated. Contact sheet assembled with Pillow from the six widget pose concepts in this folder.

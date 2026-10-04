@@ -1,0 +1,7 @@
+origin: generated
+tool: Codex CLI built-in image_gen (codex exec --image)
+date: 2026-10-04
+subject: pixel traveller concept
+status: superseded ladder (stages too similar, old kit); replaced by 51-ladder-v3
+reference 1: design/concepts/character/2026-10-04-pixel-traveller/40-base-level1.png
+prompt: Image 1 is the traveller at LEVEL 1, untrained: copy his face, height, head size, kit and pixel style exactly, and treat his thin body as the starting point. Muscle is only ever ADDED to that body, region by region, as the stated skills rise; nothing else changes. Image 2's FRONT view is the same man at LEVEL 99 in every lifting skill: that is the end point. Make a landscape 2400 x 1350 sheet of five full-body front views in a row at identical height, evenly spaced along the path from image 1 to image 2: "LEVEL 1" (exactly image 1), "LEVEL 25" (a quarter of the way: shoulders and arms just starting to fill out), "LEVEL 50" (halfway), "LEVEL 75" (three quarters), "LEVEL 99" (exactly image 2's front view). Labels in small pixel lettering under each. Plain warm near-black background. No other text. Use your image generation tool to create exactly one image. Then copy the generated PNG to ./out/41-ladder-anchored.png in the current directory. Do not create, edit or delete any other file. Reply with the output path only.
