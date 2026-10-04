@@ -1,7 +1,6 @@
 import Combine
 import IronroadCore
 import SwiftUI
-import Vision
 import XCTest
 @testable import Ironroad
 
@@ -570,24 +569,14 @@ private final class PhoneOutcomeTestHost {
     /// alongside its lowercased text, so a check can tell not just *whether*
     /// a string is visible but *where* — e.g. which row it renders under.
     func recognizedLines(test: XCTestCase, name: String) throws -> [(text: String, box: CGRect)] {
-        window.layoutIfNeeded()
-        let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
-        let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+        let (image, recognized) = try recognizedWindowLines(window)
         let screenshot = XCTAttachment(image: image)
         screenshot.name = name
         screenshot.lifetime = .keepAlways
         test.add(screenshot)
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        request.recognitionLanguages = ["en-GB"]
-        try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-        let lines: [(text: String, box: CGRect)] = (request.results ?? []).compactMap { observation in
-            guard let candidate = observation.topCandidates(1).first else { return nil }
-            let text = candidate.string.lowercased()
-                .replacingOccurrences(of: "w'orkout", with: "workout")
-                .trimmingCharacters(in: .whitespaces)
-            return (text, observation.boundingBox)
+        let lines: [(text: String, box: CGRect)] = recognized.map { line in
+            (line.text.replacingOccurrences(of: "w'orkout", with: "workout")
+                .trimmingCharacters(in: .whitespaces), line.box)
         }
         let attachment = XCTAttachment(string: lines.map(\.text).joined(separator: " "))
         attachment.name = name + "-recognized-text"
