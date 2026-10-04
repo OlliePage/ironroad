@@ -9253,6 +9253,7 @@
       ],
       "evidence": [
         "design/reviews/2026-10-04-traveller-reference-study/README.md",
+        "design/reviews/2026-10-04-traveller-reference-study/artifact-receipt.json",
         "design/reviews/2026-10-04-traveller-studio/README.md"
       ],
       "updated": "2026-10-04",
