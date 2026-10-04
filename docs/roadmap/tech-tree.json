@@ -8935,7 +8935,7 @@
       "id": "sh-audit-punchcards",
       "area": "shell",
       "title": "Audit punchcards: every finding fixed at its root and proven",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "The 3 October audit of every reachable screen found 50 faults and polish items. Each is traced to its cause in code; findings sharing a cause become one punchcard with a root fix, a guard test that fails on recurrence, and before/after simulator captures. The register is complete when no finding is open.",
       "depends": [
@@ -8945,10 +8945,10 @@
       "evidence": [
         ".superpowers/sdd/2026-10-03-app-audit-punchcards/release-fix-report.md",
         "design/reviews/2026-10-03-app-audit/after",
-        "docs/product/2026-10-03-app-audit-register.json"
+        "docs/product/2026-10-03-app-audit-register.json",
+        "teardown 2026-10-04: kept resources — the plan continues: later cards, the SDD ledger and captures live in this worktree"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/app-audit-punchcards"
+      "updated": "2026-10-04"
     },
     {
       "id": "nt-celebrations",
