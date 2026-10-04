@@ -313,3 +313,43 @@ actor ActivityFakeCounter {
         return value
     }
 }
+
+/// F39: the receipt tile's skill name was squeezed by the XP beside it and
+/// truncated. The name now has a line to itself, so every skill name must fit
+/// the width `TileLabelMetrics` gives it on a 402pt phone, two columns wide.
+final class SkillNameFitTests: XCTestCase {
+    private func nameWidth(of name: String, scale: CGFloat) -> CGFloat {
+        let base = UIFont.systemFont(ofSize: TileLabel<EmptyView>.nameSize, weight: .heavy)
+        let font = UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: base, compatibleWith: UITraitCollection(preferredContentSizeCategory: scale > 1 ? .extraExtraExtraLarge : .large))
+        return (name as NSString).size(withAttributes: [
+            .font: font, .kern: TileLabel<EmptyView>.nameTracking,
+        ]).width.rounded(.up)
+    }
+
+    func testEverySkillNameFitsTheTileAtDefaultAndLargestStandardType() {
+        let available = CGFloat(TileLabelMetrics.nameWidth(
+            tileWidth: TileLabelMetrics.tileWidth(screenWidth: 402)))
+        XCTAssertGreaterThan(available, 60)
+        XCTAssertEqual(Skill.allCases.count, 15)
+        for scale in [CGFloat(1), 2] {
+            for skill in Skill.allCases {
+                let width = nameWidth(of: skill.displayName.uppercased(), scale: scale)
+                XCTAssertLessThanOrEqual(width, available, "\(skill.displayName) at scale \(scale)")
+            }
+        }
+    }
+}
+
+/// Audit finding F18: the within-level bar has no words on the grid tile, so
+/// its spoken value names the level it is heading for.
+final class SkillProgressBarAccessibilityTests: XCTestCase {
+    func testValueNamesThePercentageAndTheNextLevel() {
+        XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0.42, level: 61), "42 per cent to level 62")
+        XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0, level: 1), "0 per cent to level 2")
+    }
+
+    func testValueAtTheCapSaysMaximumLevel() {
+        XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0.7, level: 99), "maximum level")
+    }
+}

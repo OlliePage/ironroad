@@ -357,7 +357,7 @@ struct WatchInventoryCell: View {
         ZStack {
             Color.clear
             if let balance {
-                KineticsInventoryIcon(balance: balance)
+                KineticsInventoryIcon(balance: balance, countFontSize: InventoryBadgeLayout.watchCountFontSize)
             } else if let item {
                 VStack(spacing: 2) {
                     ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)

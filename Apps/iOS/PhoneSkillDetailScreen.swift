@@ -97,7 +97,7 @@ struct PhoneSkillDetailScreen: View {
                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
         } label: {
             HStack {
-                Text(LiftRecordCopy.xpLedgerRow)
+                Text(LiftRecordCopy.xpHistoryRow)
                     .font(IronroadStyle.gameFont(size: 16))
                     .foregroundStyle(IronroadStyle.figure)
                 Spacer(minLength: 8)
@@ -116,6 +116,7 @@ struct PhoneSkillDetailScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.skill.\(snapshot.skill.rawValue).xp-ledger")
+        .phoneLinkIndicatorHidden()
     }
 
     private var snapshot: SkillSnapshot {
@@ -149,20 +150,10 @@ struct PhoneSkillDetailScreen: View {
                     .tracking(1)
                     .foregroundStyle(IronroadStyle.header)
 
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(snapshot.level, format: .number.grouping(.never))
-                        .foregroundStyle(IronroadStyle.figure)
-                    Text("/")
-                        .foregroundStyle(IronroadStyle.muted)
-                    Text(LevelCurve.maximumLevel, format: .number.grouping(.never))
-                        .foregroundStyle(IronroadStyle.figure)
-                }
-                .font(IronroadStyle.gameFont(size: 38))
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(
-                    "Level \(snapshot.level) of \(LevelCurve.maximumLevel)"
-                )
+                StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 28)
+                    .frame(width: 76, height: 56, alignment: .leading)
+
+                progressBlock
             }
 
             Spacer(minLength: 0)
@@ -178,11 +169,30 @@ struct PhoneSkillDetailScreen: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(snapshot.skill.displayName), level \(snapshot.level) of \(LevelCurve.maximumLevel)"
+            "\(snapshot.skill.displayName), "
+                + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level)
+                + (snapshot.xpToNextLevel.map { ", \(XPFormat.whole($0)) XP to level \(snapshot.level + 1)" } ?? "")
+        )
+        .accessibilityValue(
+            SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)
         )
         .accessibilityIdentifier(
             "phone.skill.\(snapshot.skill.rawValue).hero"
         )
+    }
+
+    @ViewBuilder
+    private var progressBlock: some View {
+        if let remaining = snapshot.xpToNextLevel, !snapshot.isAtMaximumLevel {
+            VStack(alignment: .leading, spacing: 4) {
+                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, height: 6, showsTrack: true)
+                Text("\(XPFormat.whole(remaining)) XP to level \(snapshot.level + 1)")
+                    .font(.system(size: 11, weight: .heavy))
+                    .foregroundStyle(IronroadStyle.header)
+                    .lineLimit(1)
+            }
+            .accessibilityHidden(true)
+        }
     }
 
     private var activeEffects: some View {
@@ -426,7 +436,7 @@ private struct PhoneSkillActiveEffectRow: View {
                 .frame(width: 42, height: 38)
                 .skillTileSurface(
                     colour: IronroadStyle.skillStone,
-                    seed: PhoneSkillXPFormat.seed(for: effect.id),
+                    seed: PhoneSkillDetailFormat.seed(for: effect.id),
                     cornerCut: 4
                 )
                 .accessibilityHidden(true)
@@ -434,6 +444,7 @@ private struct PhoneSkillActiveEffectRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(effect.title.uppercased())
                     .font(IronroadStyle.gameFont(size: 16))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.cream)
                 Text(effect.detail)
                     .font(.system(size: 11, weight: .medium))
@@ -462,7 +473,7 @@ private struct PhoneSkillActiveEffectRow: View {
     private var effectMetadata: String {
         var values = [effect.sourceKind.replacingOccurrences(of: "_", with: " ")]
         if let expiresAt = effect.expiresAt {
-            values.append("ENDS \(PhoneSkillXPFormat.shortDate(expiresAt))")
+            values.append("ENDS \(PhoneSkillDetailFormat.shortDate(expiresAt))")
         }
         return values.joined(separator: "  ·  ").uppercased()
     }
@@ -505,8 +516,9 @@ private struct PhoneSkillXPLedgerScreen: View {
                 .frame(width: 62, height: 62)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(snapshot.skill.displayName.uppercased()) XP LEDGER")
+                Text("\(snapshot.skill.displayName.uppercased()) XP HISTORY")
                     .font(IronroadStyle.gameFont(size: 22))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                 Text("TRAINING HISTORY")
@@ -518,7 +530,7 @@ private struct PhoneSkillXPLedgerScreen: View {
             Spacer(minLength: 6)
 
             VStack(alignment: .trailing, spacing: -2) {
-                Text(PhoneSkillXPFormat.text(snapshot.totalXP))
+                Text(XPFormat.whole(snapshot.totalXP))
                     .font(IronroadStyle.gameFont(size: 23))
                     .foregroundStyle(IronroadStyle.cream)
                     .lineLimit(1)
@@ -604,6 +616,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .phoneLinkIndicatorHidden()
                     } else if let parentWorkoutID = entry.parentWorkoutID {
                         // Stage 5, Task 3, owner decision 6: a Hevy-held
                         // activity's ledger entry names and opens the
@@ -631,6 +644,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .phoneLinkIndicatorHidden()
                     } else if entry.kind.lowercased() == "earned",
                               entry.exerciseIndex == nil,
                               DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [snapshot.skill]) == .mindfulSession,
@@ -684,7 +698,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                     .frame(width: 42, height: 42)
                     .skillTileSurface(
                         colour: IronroadStyle.skillStone,
-                        seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 1,
+                        seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 1,
                         cornerCut: 5
                     )
                     .accessibilityHidden(true)
@@ -692,17 +706,20 @@ private struct PhoneSkillLedgerEntryRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entryTitle.uppercased())
                         .font(IronroadStyle.gameFont(size: 18))
+                        .lineLimit(2)
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.leading)
 
                     Text(entrySubtitle.uppercased())
                         .font(.system(size: 9, weight: .heavy))
+                        .lineLimit(1)
                         .tracking(0.35)
                         .foregroundStyle(IronroadStyle.header)
                         .multilineTextAlignment(.leading)
 
-                    Text(PhoneSkillXPFormat.ledgerDate(entry.occurredAt))
+                    Text(PhoneSkillDetailFormat.ledgerDate(entry.occurredAt))
                         .font(.system(size: 10, weight: .semibold))
+                        .lineLimit(1)
                         .foregroundStyle(IronroadStyle.muted)
                 }
 
@@ -716,6 +733,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                         .minimumScaleFactor(0.65)
                     Text("\(skill.displayName.uppercased()) XP")
                         .font(.system(size: 8, weight: .heavy))
+                        .lineLimit(1)
                         .tracking(0.45)
                         .foregroundStyle(IronroadStyle.header)
                 }
@@ -724,6 +742,7 @@ private struct PhoneSkillLedgerEntryRow: View {
             HStack(spacing: 6) {
                 Text(kindLabel)
                     .font(.system(size: 8, weight: .heavy))
+                    .lineLimit(1)
                     .tracking(0.55)
                     .foregroundStyle(entryColour)
 
@@ -733,6 +752,7 @@ private struct PhoneSkillLedgerEntryRow: View {
 
                 Text(entryDetail)
                     .font(.system(size: 9, weight: .bold))
+                    .lineLimit(1)
                     .foregroundStyle(IronroadStyle.muted)
 
                 Spacer(minLength: 0)
@@ -740,6 +760,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                 if let statusLabel {
                     Text(statusLabel)
                         .font(.system(size: 8, weight: .heavy))
+                        .lineLimit(1)
                         .tracking(0.45)
                         .foregroundStyle(
                             (showsSetDisclosure || showsHealthDisclosure)
@@ -764,7 +785,7 @@ private struct PhoneSkillLedgerEntryRow: View {
             IronroadStyle.phoneRail,
             border: IronroadStyle.phoneBronze.opacity(0.82),
             cornerRadius: 4,
-            seed: PhoneSkillXPFormat.seed(for: entry.id)
+            seed: PhoneSkillDetailFormat.seed(for: entry.id)
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
@@ -832,7 +853,7 @@ private struct PhoneSkillLedgerEntryRow: View {
     private var accessibilityLabel: String {
         "\(kindLabel), \(entryTitle), \(accessibilityAmountText) "
             + "\(skill.displayName) XP, \(entrySubtitle), "
-            + "\(PhoneSkillXPFormat.ledgerDate(entry.occurredAt)), \(entryDetail)"
+            + "\(PhoneSkillDetailFormat.ledgerDate(entry.occurredAt)), \(entryDetail)"
     }
 
     /// Stage 5, Task 3: whether this row is any activity award, with or
@@ -851,23 +872,23 @@ private struct PhoneSkillLedgerEntryRow: View {
     }
 
     /// A nightly Atrophy row (`nt-decay-warning-ux`, D3) carries `xp`
-    /// negative — the amount decay removed — so it must never go through
-    /// `PhoneSkillXPFormat.text`, which floors at zero and would read every
-    /// decay night as "+0".
+    /// negative — the amount decay removed. `XPFormat.whole` writes the
+    /// magnitude (it once floored at zero and read every decay night as
+    /// "+0"), so the sign is added here, not left to the formatter.
     private var isDecayEntry: Bool {
         awardKind == SkillLedgerEntryKind.decay
     }
 
     private var signedAmountText: String {
         isDecayEntry
-            ? "−\(PhoneSkillXPFormat.text(abs(entry.xp)))"
-            : "+\(PhoneSkillXPFormat.text(entry.xp))"
+            ? "−\(XPFormat.whole(abs(entry.xp)))"
+            : "+\(XPFormat.whole(entry.xp))"
     }
 
     private var accessibilityAmountText: String {
         isDecayEntry
-            ? "minus \(PhoneSkillXPFormat.text(abs(entry.xp)))"
-            : PhoneSkillXPFormat.text(entry.xp)
+            ? "minus \(XPFormat.whole(abs(entry.xp)))"
+            : XPFormat.whole(entry.xp)
     }
 
     private var kindLabel: String {
@@ -903,10 +924,12 @@ private struct PhoneSkillLedgerEntryRow: View {
         if let picture = ExercisePicture.assetName(templateID: entry.exerciseTemplateID) {
             ExercisePictureImage(assetName: picture)
                 .padding(3)
-        } else if let index = entry.exerciseIndex {
-            Text("#\(index + 1)").font(IronroadStyle.gameFont(size: 15))
+        } else if entry.exerciseIndex != nil {
+            // No picture for this exercise: a generic lift, never a bare "#2",
+            // which reads as a rank. The row's text names the exercise.
+            PixelIcon(rows: InterfacePixelArt.lift).padding(5)
         } else if awardKind == "granted" {
-            Text("XP").font(IronroadStyle.gameFont(size: 15))
+            Text("XP").font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
         } else {
             Image(systemName: entryGlyph).font(.system(size: 18, weight: .bold))
         }
@@ -1008,9 +1031,9 @@ private struct PhoneSkillSetLedgerScreen: View {
         if viewModel.isLoading, viewModel.exercise == nil {
             PhoneSkillLedgerMessagePanel(
                 title: "READING THE SETS...",
-                message: "Loading the saved set-by-set XP evidence.",
+                message: "Loading the saved set-by-set XP history.",
                 isLoading: true,
-                seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 100
+                seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 100
             )
         } else if let exercise = viewModel.exercise {
             exerciseHero(exercise)
@@ -1020,7 +1043,7 @@ private struct PhoneSkillSetLedgerScreen: View {
                     title: "SHOWING LAST LOADED SETS",
                     message: errorMessage,
                     colour: IronroadStyle.lagging,
-                    seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 101,
+                    seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 101,
                     retry: { Task { await viewModel.refresh() } }
                 )
             }
@@ -1032,7 +1055,7 @@ private struct PhoneSkillSetLedgerScreen: View {
                 PhoneSkillLedgerMessagePanel(
                     title: "NO SET DETAIL",
                     message: "No recorded sets were found for this exercise.",
-                    seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 102
+                    seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 102
                 )
             } else {
                 ForEach(exercise.sets.sorted(by: { $0.index < $1.index })) { set in
@@ -1042,10 +1065,10 @@ private struct PhoneSkillSetLedgerScreen: View {
             }
         } else if let errorMessage = viewModel.errorMessage {
             PhoneSkillLedgerMessagePanel(
-                title: "SET LEDGER UNAVAILABLE",
+                title: "SET HISTORY UNAVAILABLE",
                 message: errorMessage,
                 colour: IronroadStyle.lagging,
-                seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 103,
+                seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 103,
                 retry: { Task { await viewModel.refresh() } }
             )
         }
@@ -1074,7 +1097,7 @@ private struct PhoneSkillSetLedgerScreen: View {
                         .tracking(0.45)
                         .foregroundStyle(IronroadStyle.header)
                     Spacer(minLength: 8)
-                    Text("+\(PhoneSkillXPFormat.text(entry.xp))")
+                    Text("+\(XPFormat.whole(entry.xp))")
                         .font(IronroadStyle.gameFont(size: 24))
                         .foregroundStyle(IronroadStyle.progress)
                         .lineLimit(1)
@@ -1087,7 +1110,7 @@ private struct PhoneSkillSetLedgerScreen: View {
             IronroadStyle.phoneRail,
             border: IronroadStyle.phoneBronze,
             cornerRadius: 5,
-            seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 105,
+            seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 105,
             shadow: true
         )
         .accessibilityElement(children: .combine)
@@ -1108,7 +1131,7 @@ private struct PhoneSkillSetLedgerScreen: View {
         .frame(width: 78, height: 78)
         .skillTileSurface(
             colour: IronroadStyle.skillStone,
-            seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 104,
+            seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 104,
             cornerCut: 6
         )
     }
@@ -1126,13 +1149,13 @@ private struct PhoneSkillSetLedgerScreen: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
 
-            Text(entry.workoutTitle.uppercased())
+            Text(entry.workoutTitle)
                 .font(.system(size: 8, weight: .heavy))
                 .tracking(0.35)
                 .foregroundStyle(IronroadStyle.muted)
                 .lineLimit(1)
 
-            Text(PhoneSkillXPFormat.ledgerDate(entry.occurredAt))
+            Text(PhoneSkillDetailFormat.ledgerDate(entry.occurredAt))
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(IronroadStyle.muted)
         }
@@ -1140,7 +1163,7 @@ private struct PhoneSkillSetLedgerScreen: View {
 
     private var exerciseXPColumn: some View {
         VStack(alignment: .trailing, spacing: -2) {
-            Text("+\(PhoneSkillXPFormat.text(entry.xp))")
+            Text("+\(XPFormat.whole(entry.xp))")
                 .font(IronroadStyle.gameFont(size: 24))
                 .foregroundStyle(IronroadStyle.progress)
                 .lineLimit(1)
@@ -1179,7 +1202,7 @@ private struct PhoneSkillSetLedgerScreen: View {
             IronroadStyle.phoneWell,
             border: IronroadStyle.phoneBronze.opacity(0.72),
             cornerRadius: 4,
-            seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 107
+            seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 107
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
@@ -1221,14 +1244,15 @@ private struct PhoneSkillSetLedgerScreen: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("TOTAL \(skill.displayName.uppercased()) XP")
                     .font(IronroadStyle.gameFont(size: 16))
+                    .lineLimit(1)
                     .foregroundStyle(IronroadStyle.cream)
-                Label("VERIFIED AGAINST LEDGER", systemImage: "checkmark.seal.fill")
+                Label("CHECKED AGAINST HISTORY", systemImage: "checkmark.seal.fill")
                     .font(.system(size: 8, weight: .heavy))
                     .tracking(0.45)
                     .foregroundStyle(IronroadStyle.progress)
             }
             Spacer(minLength: 8)
-            Text("+\(PhoneSkillXPFormat.text(selectedXP(in: exercise)))")
+            Text("+\(XPFormat.whole(selectedXP(in: exercise)))")
                 .font(IronroadStyle.gameFont(size: 22))
                 .foregroundStyle(IronroadStyle.progress)
                 .lineLimit(1)
@@ -1239,7 +1263,7 @@ private struct PhoneSkillSetLedgerScreen: View {
             IronroadStyle.phoneWell,
             border: IronroadStyle.progress.opacity(0.7),
             cornerRadius: 4,
-            seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 108
+            seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 108
         )
         .accessibilityElement(children: .combine)
     }
@@ -1397,7 +1421,7 @@ private struct PhoneSkillLedgerSetRow: View {
                 Spacer(minLength: 4)
 
                 if let rpe = set.rpe {
-                    Text("RPE \(PhoneSkillXPFormat.number(rpe))")
+                    Text("RPE \(PhoneSkillDetailFormat.number(rpe))")
                         .font(.system(size: 9, weight: .heavy))
                         .tracking(0.35)
                         .foregroundStyle(IronroadStyle.muted)
@@ -1444,13 +1468,13 @@ private struct PhoneSkillLedgerSetRow: View {
 
     private var setIdentity: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(PhoneSkillXPFormat.setMetric(set))
+            Text(PhoneSkillDetailFormat.setMetric(set))
                 .font(IronroadStyle.gameFont(size: 18))
                 .foregroundStyle(IronroadStyle.cream)
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
 
-            Text(PhoneSkillXPFormat.setType(set.type))
+            Text(PhoneSkillDetailFormat.setType(set.type))
                 .font(.system(size: 9, weight: .heavy))
                 .tracking(0.45)
                 .foregroundStyle(IronroadStyle.header)
@@ -1476,7 +1500,7 @@ private struct PhoneSkillLedgerSetRow: View {
     }
 
     private var xpValueText: String {
-        return set.isScored ? "+\(PhoneSkillXPFormat.text(skillXP))" : "—"
+        return set.isScored ? "+\(XPFormat.whole(skillXP))" : "—"
     }
 
     private var statusLabel: String {
@@ -1492,16 +1516,16 @@ private struct PhoneSkillLedgerSetRow: View {
     }
 
     private var accessibilityLabel: String {
-        var value = "Set \(set.index + 1), \(PhoneSkillXPFormat.setMetric(set)), "
-            + "\(PhoneSkillXPFormat.setType(set.type)), "
+        var value = "Set \(set.index + 1), \(PhoneSkillDetailFormat.setMetric(set)), "
+            + "\(PhoneSkillDetailFormat.setType(set.type)), "
         if set.isScored {
-            value += "\(PhoneSkillXPFormat.text(skillXP)) \(skill.displayName) XP, "
+            value += "\(XPFormat.whole(skillXP)) \(skill.displayName) XP, "
         } else {
             value += "no XP, "
         }
         value += statusLabel.lowercased()
         if let rpe = set.rpe {
-            value += ", RPE \(PhoneSkillXPFormat.number(rpe))"
+            value += ", RPE \(PhoneSkillDetailFormat.number(rpe))"
         }
         if !set.isScored, let message = set.message {
             value += ", \(message)"
@@ -1524,7 +1548,7 @@ private enum PhoneSkillSetLedgerError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .configurationChanged:
-            "Connection settings changed. Reopen the ledger from the refreshed account."
+            "Connection settings changed. Reopen the history from the refreshed account."
         }
     }
 }
@@ -1611,7 +1635,7 @@ private struct PhoneSkillXPFact: View {
             IronroadStyle.inset,
             border: IronroadStyle.phoneBevelDark,
             cornerRadius: 2,
-            seed: PhoneSkillXPFormat.seed(for: label)
+            seed: PhoneSkillDetailFormat.seed(for: label)
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label), \(value) XP")
@@ -1630,6 +1654,7 @@ private struct PhoneSkillLedgerRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title.uppercased())
                     .font(IronroadStyle.gameFont(size: emphasised ? 17 : 15))
+                    .lineLimit(2)
                     .foregroundStyle(emphasised ? IronroadStyle.cream : colour)
 
                 Text(explanation)
@@ -1640,7 +1665,7 @@ private struct PhoneSkillLedgerRow: View {
 
             Spacer(minLength: 8)
 
-            Text(PhoneSkillXPFormat.text(value))
+            Text(XPFormat.whole(value))
                 .font(IronroadStyle.gameFont(size: emphasised ? 21 : 18))
                 .foregroundStyle(colour)
                 .lineLimit(1)
@@ -1649,25 +1674,12 @@ private struct PhoneSkillLedgerRow: View {
         .padding(.vertical, 10)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(title), \(PhoneSkillXPFormat.text(value)) XP. \(explanation)"
+            "\(title), \(XPFormat.whole(value)) XP. \(explanation)"
         )
     }
 }
 
-private enum PhoneSkillXPFormat {
-    static func text(_ value: Double) -> String {
-        guard value.isFinite else { return "—" }
-        return max(0, value).formatted(
-            .number
-                .grouping(.automatic)
-                .precision(.fractionLength(0...2))
-        )
-    }
-
-    static func text(_ value: Int) -> String {
-        max(0, value).formatted(.number.grouping(.automatic))
-    }
-
+private enum PhoneSkillDetailFormat {
     static func ledgerDate(_ date: Date) -> String {
         date.formatted(
             .dateTime
@@ -1764,7 +1776,7 @@ private enum PhoneSkillXPFormat {
                         .fill(IronroadStyle.levelUp)
                         .frame(width: 8, height: 8)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("SET LEDGER · DEMO DATA")
+                        Text("SET HISTORY · DEMO DATA")
                             .font(IronroadStyle.gameFont(size: 15))
                             .foregroundStyle(IronroadStyle.figure)
                         Text("PRODUCTION XP IS UNCHANGED")
@@ -1949,6 +1961,7 @@ private struct PhoneMindfulLedgerLink: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.mindful.award.open")
+        .phoneLinkIndicatorHidden()
     }
 }
 

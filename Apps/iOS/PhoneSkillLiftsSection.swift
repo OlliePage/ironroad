@@ -82,6 +82,7 @@ struct PhoneSkillLiftsSection: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(rowIdentifier(row))
+        .phoneLinkIndicatorHidden()
     }
 
     private func liftRowContent(_ row: SkillLiftRow) -> some View {

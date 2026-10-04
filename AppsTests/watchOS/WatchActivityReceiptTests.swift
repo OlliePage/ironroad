@@ -12,23 +12,19 @@ import Testing
 @MainActor
 struct WatchActivityReceiptTests {
 
-    /// This target cannot see `PhoneLogFormat` — it is an iOS-only file, not
-    /// compiled into `IronroadWatch` — so "matches the phone" is pinned
-    /// against the exact numeric contract `PhoneLogFormat.xp` and
-    /// `WatchXPFormat.text` both implement identically
-    /// (`.number.grouping(.automatic).precision(.fractionLength(0))`,
-    /// clamped at zero): whole XP, thousands-grouped, never negative.
+    /// Phone and Watch both format XP with the shared `XPFormat.whole`: whole
+    /// XP, thousands-grouped, a negative shown as its magnitude.
     /// `AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift`'s
     /// `testRendersMethodEvidenceCreditedAndSources` pins the phone side of
     /// the same contract with the literal "701".
-    @Test("The Watch's formatted credited XP is whole, grouped and never negative — the phone's own contract")
+    @Test("The Watch's formatted credited XP is whole and grouped — the phone's own contract")
     func watchCreditsMatchThePhone() {
-        let cases: [(Double, String)] = [(0, "0"), (1.4, "1"), (700.6427, "701"), (12_345.0, "12,345"), (-5, "0")]
+        let cases: [(Double, String)] = [(0, "0"), (1.4, "1"), (700.6427, "701"), (12_345.0, "12,345"), (-5, "5")]
         for (xp, expected) in cases {
-            #expect(WatchXPFormat.text(xp) == expected)
+            #expect(XPFormat.whole(xp) == expected)
         }
         let receipt = Self.rowingReceipt(question: nil)
-        #expect(receipt.credited.map { WatchXPFormat.text($0.xp) } == ["701"])
+        #expect(receipt.credited.map { XPFormat.whole($0.xp) } == ["701"])
     }
 
     @Test("A pending question shows the waiting copy, with no answer control")

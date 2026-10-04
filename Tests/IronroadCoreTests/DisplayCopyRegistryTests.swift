@@ -42,6 +42,11 @@ struct DisplayCopyRegistryTests {
                 violations.isEmpty,
                 "\(entry.context): \"\(entry.text)\" contains \(violations)"
             )
+            let developerWords = DeveloperWords.found(in: entry.text)
+            #expect(
+                developerWords.isEmpty,
+                "\(entry.context): \"\(entry.text)\" uses developer words \(developerWords)"
+            )
         }
 
         let requiredContexts: Set<String> = [
@@ -59,6 +64,14 @@ struct DisplayCopyRegistryTests {
             let entriesInContext = all.filter { $0.context == context }
             #expect(!entriesInContext.isEmpty, "\(context) is registered but holds no strings")
         }
+    }
+
+    @Test("The developer-word check catches a table that carries one")
+    func developerWordsAreCaught() {
+        #expect(DeveloperWords.found(in: "XP LEDGER") == ["ledger"])
+        #expect(DeveloperWords.found(in: "Payload and snapshot") == ["payload", "snapshot"])
+        #expect(DeveloperWords.found(in: "Snapshots evidenced it").isEmpty)
+        #expect(DeveloperWords.found(in: "XP HISTORY").isEmpty)
     }
 
     @Test("Registering the same context twice replaces rather than duplicates")

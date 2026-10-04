@@ -42,7 +42,7 @@ struct WatchWorkoutStyleTests {
             try export(workoutComponents.environment(\.dynamicTypeSize, size),
                        width: width, name: "watch-workout-style-\(name).png")
             try export(WatchWorkoutDashboard(size: CGSize(width: width, height: width == 162 ? 197 : 242),
-                                             totalLevel: 151, unseenCount: 2)
+                                             headline: HomeHeadline(power: 62, total: 151), unseenCount: 2)
                 .environment(\.dynamicTypeSize, size),
                        width: width, name: "watch-dashboard-\(name).png")
             try export(WatchWorkoutDetailHeader(title: "Reintro - Full Body A (4 to 6 weeks)",

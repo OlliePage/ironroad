@@ -163,3 +163,32 @@ extension WorkoutOutcomeProgressionSnapshot {
         return change.after > change.before ? change : nil
     }
 }
+
+/// The two numbers the phone Home, the Watch Home and the complication lead
+/// with. One model, so the surfaces cannot disagree about which comes first:
+/// Power level is the headline (the OSRS combat-level analogue) and the total
+/// is the footnote (audit finding F03).
+public struct HomeHeadline: Equatable, Sendable {
+    public let power: Int
+    public let total: Int
+
+    public init(power: Int, total: Int) {
+        self.power = power
+        self.total = total
+    }
+
+    public init(levelsBySkill: [Skill: Int]) {
+        self.init(
+            power: HeadlineNumbers.powerLevel(levelsBySkill: levelsBySkill),
+            total: HeadlineNumbers.totalLevel(levelsBySkill: levelsBySkill)
+        )
+    }
+
+    public static let primaryTitle = "Power level"
+    public static let secondaryTitle = "Total level"
+    /// The word a cramped surface (a complication) uses for the lead number.
+    public static let primaryShortTitle = "Power"
+
+    public var primaryValue: Int { power }
+    public var secondaryValue: Int { total }
+}

@@ -95,8 +95,10 @@ struct QARoadwardenConfigurationTests {
             let newQuantity = after.stacks.first { $0.itemID.rawValue == reward.itemID }?.quantity ?? 0
             #expect(newQuantity - oldQuantity == reward.quantity)
         }
-        #expect(after.stacks.reduce(0) { $0 + $1.quantity } - before.stacks.reduce(0) { $0 + $1.quantity }
-            == event.reward.reduce(0) { $0 + $1.quantity })
+        // Named first: as one expression it exceeds the Linux type-checker's time limit.
+        let stackGain: Int = after.stacks.reduce(0) { $0 + $1.quantity } - before.stacks.reduce(0) { $0 + $1.quantity }
+        let rewardTotal: Int = event.reward.reduce(0) { $0 + $1.quantity }
+        #expect(stackGain == rewardTotal)
         #expect(after.coins == before.coins)
         #expect(after.worn == before.worn)
         // A fresh graph over the same ledger observes the same durable receipt.

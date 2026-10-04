@@ -14,6 +14,8 @@ final class SkillGridViewModel: ObservableObject {
     @Published private(set) var kinetics: KineticsWallet?
     @Published private(set) var totalLevel: Int
     @Published private(set) var fitnessLevel: Int
+    /// What every Home surface leads with; see `HomeHeadline`.
+    var headline: HomeHeadline { HomeHeadline(power: fitnessLevel, total: totalLevel) }
     @Published private(set) var errorMessage: String?
     @Published private(set) var isLoading = false
     @Published private(set) var hasLoadedOnce = false
