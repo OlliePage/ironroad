@@ -491,99 +491,6 @@ enum NoAccessibilityAllowlist {
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapView.swift	if !reduceMotion, avatarBake != nil, let avatarWalkDuration, avatarWalkDuration > 0 {
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapView.swift	reduceMotion
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapView.swift	reduceMotion ? nil : avatarMovementAnimation,
-    Permanent: the Watch root text-size cap	1	Apps/watchOS/IronroadWatchApp.swift	.dynamicTypeSize(...DynamicTypeSize.large)
-    Task 3: watchOS app	1	Apps/watchOS/WatchActivityReceiptView.swift	.accessibilityElement(children: .contain)
-    Task 3: watchOS app	1	Apps/watchOS/WatchCharacterHomeScreen.swift	@Environment(\.dynamicTypeSize) private var typeSize
-    Task 3: watchOS app	1	Apps/watchOS/WatchCharacterHomeScreen.swift	}.buttonStyle(.plain).accessibilityLabel("View equipped character")
-    Task 3: watchOS app	1	Apps/watchOS/WatchCharacterHomeScreen.swift	}.buttonStyle(.plain).accessibilityLabel("\(snapshot.skill.displayName), level \(snapshot.level)")
-    Task 3: watchOS app	1	Apps/watchOS/WatchEnergyDetailScreen.swift	.environment(\.accessibilityReduceMotion, true)
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentDiscovery.swift	.accessibilityAddTraits(.isHeader)
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentDiscovery.swift	.accessibilityElement(children: .contain)
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	.accessibilityAction(named: "Cancel move") { cancelMove() }
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	.accessibilityAction(named: "Pick up to move") { movingID = id }
-    Task 3: watchOS app	2	Apps/watchOS/WatchEquipmentScreens.swift	.accessibilityAction(named: "Place selected item here") {
-    Task 3: watchOS app	3	Apps/watchOS/WatchEquipmentScreens.swift	.accessibilityElement(children: .ignore)
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	.accessibilityHidden(true)
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	.accessibilityHint("Open Challenges")
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	.accessibilityHint("Tap to place selected item")
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	.accessibilityHint(movingID == nil ? "Drag to arrange" : "Tap to place selected item")
-    Task 3: watchOS app	3	Apps/watchOS/WatchEquipmentScreens.swift	.accessibilityLabel("Slot \(index + 1), \(label)")
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	.accessibilityLabel("\(position.title), \(item?.item.name ?? "empty")")
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	.allowsHitTesting(false).accessibilityHidden(true)
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	.onChange(of: dynamicTypeSize) { _, _ in cancelMove() }
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	dynamicTypeSize > .xLarge ? 2 : width < 185 ? 3 : 4
-    Task 3: watchOS app	1	Apps/watchOS/WatchEquipmentScreens.swift	index: index, large: dynamicTypeSize > .xLarge,
-    Task 3: watchOS app	1	Apps/watchOS/WatchHoneycombLauncher.swift	.accessibilityHint("Returns the Home tile to the middle")
-    Task 3: watchOS app	1	Apps/watchOS/WatchHoneycombLauncher.swift	.accessibilityLabel("Centre honeycomb")
-    Task 3: watchOS app	1	Apps/watchOS/WatchHoneycombLauncher.swift	.accessibilityLabel("Navigation grid")
-    Task 3: watchOS app	1	Apps/watchOS/WatchHoneycombLauncher.swift	@Environment(\.accessibilityReduceMotion) private var reduceMotion
-    Task 3: watchOS app	1	Apps/watchOS/WatchHoneycombLauncher.swift	withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
-    Task 3: watchOS app	1	Apps/watchOS/WatchLevelUpDialog.swift	.accessibilityAddTraits(.isHeader)
-    Task 3: watchOS app	1	Apps/watchOS/WatchLevelUpDialog.swift	.accessibilityElement(children: .ignore)
-    Task 3: watchOS app	1	Apps/watchOS/WatchLevelUpDialog.swift	.accessibilityHidden(true)
-    Task 3: watchOS app	1	Apps/watchOS/WatchLevelUpDialog.swift	.accessibilityLabel("\(gain.congratulations) \(gain.newLevel)")
-    Task 3: watchOS app	1	Apps/watchOS/WatchLevelUpDialog.swift	.opacity(reduceMotion || illuminated ? 1 : 0.15)
-    Task 3: watchOS app	1	Apps/watchOS/WatchLevelUpDialog.swift	@Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    Task 3: watchOS app	1	Apps/watchOS/WatchLevelUpDialog.swift	guard !reduceMotion else { illuminated = true; return }
-    Task 3: watchOS app	1	Apps/watchOS/WatchLevelUpDialog.swift	if WatchMasterProof.screen != nil && ProcessInfo.processInfo.arguments.contains("--watch-proof-reduce-motion") { return true }
-    Task 3: watchOS app	1	Apps/watchOS/WatchLevelUpDialog.swift	private var reduceMotion: Bool {
-    Task 3: watchOS app	1	Apps/watchOS/WatchLevelUpDialog.swift	return systemReduceMotion
-    Task 3: watchOS app	1	Apps/watchOS/WatchLevelUpNotification.swift	.accessibilityAddTraits(.isHeader)
-    Task 3: watchOS app	2	Apps/watchOS/WatchLevelUpNotification.swift	.accessibilityElement(children: .combine)
-    Task 3: watchOS app	1	Apps/watchOS/WatchMasterProof.swift	@Environment(\.dynamicTypeSize) private var typeSize
-    Task 3: watchOS app	1	Apps/watchOS/WatchMasterProof.swift	content.environment(\.dynamicTypeSize, .xxxLarge)
-    Task 3: watchOS app	1	Apps/watchOS/WatchMasterProof.swift	if WatchMasterProof.screen != nil && ProcessInfo.processInfo.arguments.contains("--watch-proof-large-text") {
-    Task 3: watchOS app	1	Apps/watchOS/WatchMasterStyle.swift	.accessibilityHidden(true)
-    Task 3: watchOS app	1	Apps/watchOS/WatchMasterStyle.swift	.accessibilityLabel(artwork.description)
-    Task 3: watchOS app	1	Apps/watchOS/WatchMasterStyle.swift	}.frame(height: 5).accessibilityHidden(true)
-    Task 3: watchOS app	1	Apps/watchOS/WatchResourceIsland.swift	.accessibilityHint("Opens resource details")
-    Task 3: watchOS app	1	Apps/watchOS/WatchResourceIsland.swift	.accessibilityLabel(facts.map { "\($0.title), \($0.value)" }.joined(separator: ". "))
-    Task 3: watchOS app	2	Apps/watchOS/WatchResourceIsland.swift	.buttonStyle(.plain).accessibilityLabel("\(fact.title), \(fact.value)")
-    Task 3: watchOS app	1	Apps/watchOS/WatchResourceIsland.swift	@Environment(\.dynamicTypeSize) private var typeSize
-    Task 3: watchOS app	1	Apps/watchOS/WatchResourceIsland.swift	}.buttonStyle(.plain).accessibilityElement(children: .ignore)
-    Task 3: watchOS app	8	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityElement(children: .combine)
-    Task 3: watchOS app	2	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityElement(children: .ignore)
-    Task 3: watchOS app	3	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityHidden(true)
-    Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityHint(
-    Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityLabel(
-    Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityLabel("\(label), \(value) XP")
-    Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityLabel(isScored ? "\(XPFormat.whole(xp)) XP gained" : "Not scored")
-    Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    Task 3: watchOS app	2	Apps/watchOS/WatchSkillGridScreen.swift	@Environment(\.dynamicTypeSize) private var typeSize
-    Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	let layout = dynamicTypeSize.isAccessibilitySize
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityElement(children: .ignore)
-    Task 3: watchOS app	3	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityHidden(true)
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityHint("Opens \(item.title)")
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityHint("Opens your progress and latest workout")
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityIdentifier(item.accessibilityID)
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityLabel("Home")
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityLabel(item.title)
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityValue(headline.map { "\(HomeHeadline.primaryTitle) \($0.primaryValue)" } ?? "Levels not loaded")
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityValue(item == .results
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	if dynamicTypeSize > .xLarge {
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	var accessibilityID: String {
-    Task 3: watchOS app	3	Apps/watchOS/WatchWorkoutOutcomeScreen.swift	.accessibilityAddTraits(.isHeader)
-    Task 3: watchOS app	2	Apps/watchOS/WatchWorkoutOutcomeScreen.swift	.accessibilityElement(children: .combine)
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutOutcomeScreen.swift	.accessibilityElement(children: .ignore)
-    Task 3: watchOS app	4	Apps/watchOS/WatchWorkoutOutcomeScreen.swift	.accessibilityHidden(true)
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutOutcomeScreen.swift	.accessibilityLabel("Close result")
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutOutcomeScreen.swift	.accessibilityLabel(facts.forecastAt == nil
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutOutcomeScreen.swift	.accessibilityLabel(spokenLabel)
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutStyle.swift	.accessibilityElement(children: .combine)
-    Task 3: watchOS app	3	Apps/watchOS/WatchWorkoutStyle.swift	.accessibilityHidden(true)
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutStyle.swift	.accessibilityLabel("Total level \(totalLevel)")
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutStyle.swift	.accessibilityLabel("\(xpText) XP gained")
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutStyle.swift	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutStyle.swift	let layout = dynamicTypeSize.isAccessibilitySize
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutsRootScreen.swift	.accessibilityLabel(status.full)
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutsRootScreen.swift	.frame(width: size.width, height: dynamicTypeSize <= .xLarge ? size.height : nil, alignment: .top)
-    Task 3: watchOS app	2	Apps/watchOS/WatchWorkoutsRootScreen.swift	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutsRootScreen.swift	edges: settings.configuration != nil && dynamicTypeSize <= .xLarge ? .all : .bottom)
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutsRootScreen.swift	height: size.height + (status == nil && dynamicTypeSize <= .xLarge
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutsRootScreen.swift	if dynamicTypeSize > .xLarge {
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutsRootScreen.swift	if settings.configuration != nil, dynamicTypeSize <= .xLarge {
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/AvatarProofTests.swift	#expect(!sample.shouldAnimate(active: false, reduceMotion: false))
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/AvatarProofTests.swift	#expect(!sample.shouldAnimate(active: true, reduceMotion: false))
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/AvatarProofTests.swift	#expect(!sample.shouldAnimate(active: true, reduceMotion: true))
@@ -623,20 +530,6 @@ enum NoAccessibilityAllowlist {
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneStrengthStandardsPresentationTests.swift	for (name, typeSize) in [("narrow", DynamicTypeSize.large), ("accessibility", .accessibility3)] {
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneStrengthStandardsPresentationTests.swift	renderer.scale = typeSize.isAccessibilitySize ? 1 : 2
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneWorkoutPresentationTests.swift	performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true)
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchEquipmentReadTests.swift	("small", 162, .medium), ("wide", 198, .medium), ("large-text", 162, .accessibility1)
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchEquipmentReadTests.swift	@Test("Export actual server-backed item presentation for small, wide and large-text Watch review")
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchEquipmentReadTests.swift	for (name, width, size): (String, CGFloat, DynamicTypeSize) in [
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchEquipmentReadTests.swift	try export(WatchEquipmentItemFacts(item: item).environment(\.dynamicTypeSize, size),
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchEquipmentReadTests.swift	}.environment(\.dynamicTypeSize, size), width: width, name: "watch-inventory-\(name).png")
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	.environment(\.dynamicTypeSize, .accessibility2), width: 162,
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	.environment(\.dynamicTypeSize, typeSize)
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	for (sizeName, typeSize) in [("default", DynamicTypeSize.large), ("large", .accessibility3)] {
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	name: "watch-notification-large-text.png")
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchWorkoutStyleTests.swift	("large-text", 162, .accessibility1)
-    Task 3: watchOS app	2	AppsTests/watchOS/WatchWorkoutStyleTests.swift	.environment(\.dynamicTypeSize, size),
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchWorkoutStyleTests.swift	@Test("Export actual workout cards and launcher at small, wide and large-text sizes")
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchWorkoutStyleTests.swift	for (name, width, size): (String, CGFloat, DynamicTypeSize) in [
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchWorkoutStyleTests.swift	try export(workoutComponents.environment(\.dynamicTypeSize, size),
     Task 6: UI tests and launch flags	1	Tests/iOSUITests/AvatarRuntimeProofUITests.swift	app.launchArguments = ["--ironroad-avatar-proof", "--ironroad-avatar-proof-reduce-motion"]
     Task 6: UI tests and launch flags	1	Tests/iOSUITests/AvatarRuntimeProofUITests.swift	capture("05-reduce-motion-asymmetric", app)
     Task 6: UI tests and launch flags	1	Tests/iOSUITests/AvatarRuntimeProofUITests.swift	func testReduceMotionKeepsGrowthInteractiveWithoutMovement() {
@@ -659,12 +552,7 @@ enum NoAccessibilityAllowlist {
     Task 6: UI tests and launch flags	1	Tests/iOSUITests/PhonePauseCurtainUITests.swift	let app = launch(["--pause-curtain-largest-text", "--pause-curtain-reduce-motion"])
     Task 6: UI tests and launch flags	1	Tests/iOSUITests/PhonePauseCurtainUITests.swift	let app = launchShell(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
     Task 5: iOS part B	1	Apps/iOS/PhoneLevelUpSequence.swift	var spoken: String {
-    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutOutcomeScreen.swift	var spokenLabel: String {
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift	for: base, compatibleWith: UITraitCollection(preferredContentSizeCategory: scale > 1 ? .extraExtraExtraLarge : .large))
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneLevelUpSequenceTests.swift	#expect(copy.spoken == "Congratulations! Chest 62. Also Back 64, Biceps 55. Power level 88.")
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	#expect(row.spokenLabel == "Chest, plus 374 XP")
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	#expect(row.spokenLabel == "Chest, plus 374 XP, boosted by muscle memory, times 2")
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	#expect(rows.allSatisfy { $0.spokenLabel.contains("boosted by muscle memory") })
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	#expect(rows.map(\.spokenLabel) == [
     """#
 }
