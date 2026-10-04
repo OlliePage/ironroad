@@ -8936,15 +8936,18 @@
       "id": "sh-headline-everywhere",
       "area": "shell",
       "title": "One headline everywhere, every stat a complication",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Power level leads every headline surface (phone and Watch Home, the iPhone Skills widget, the Watch complication) with Total level beneath, read from one shared model; every stat can be chosen as its own Watch complication, Total level included. Ollie, 4 Oct 2026.",
-      "session": "claude/sh-headline-everywhere — Power level leads the iPhone Skills widget; Total level becomes its own Watch complication",
       "depends": [
         "sh-audit-punchcards"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "AppsTests/iOS/PhoneSkillsWidgetPresentationTests.swift",
+        "Tests/IronroadCoreTests/HomeHeadlineTests.swift"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/sh-headline-everywhere"
     },
     {
       "id": "nt-celebrations",
