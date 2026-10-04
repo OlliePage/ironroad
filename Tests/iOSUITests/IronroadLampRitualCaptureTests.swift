@@ -51,7 +51,7 @@ final class IronroadLampRitualCaptureTests: XCTestCase {
     }
 
     // Timeline from the start of the press: the hold completes at 1.0 s, the review reply lands
-    // 0.4 s later, the reveal counts up for 1.6 s and moves on to the result at 2 s.
+    // 0.9 s later, the reveal counts up for 1.6 s and moves on to the result at 2 s.
     func testCaptureHoldPendingRevealAndResult() {
         let app = launch()
         XCTAssertTrue(app.buttons["phone.lamp.ritual.skill.quads"].waitForExistence(timeout: 5))
@@ -64,16 +64,18 @@ final class IronroadLampRitualCaptureTests: XCTestCase {
         attach("phone-drawer-selected", XCUIScreen.main.screenshot())
         let shots = TimedShots()
         shots.schedule("phone-hold-in-progress", after: 0.6)
-        shots.schedule("phone-pending", after: 1.15)
+        // Two tries at the pending panel, which is up from about 1.0 s to 1.9 s.
+        shots.schedule("phone-pending", after: 1.2)
+        shots.schedule("phone-pending-at-1500ms", after: 1.5)
         // Three tries at the settled count, because the reply's timing drifts with the simulator's
         // load; the README names the one kept.
-        let reveals = ["phone-reveal-at-3000ms", "phone-reveal-at-3150ms", "phone-reveal-at-3300ms"]
-        zip(reveals, [3.0, 3.15, 3.3]).forEach { shots.schedule($0, after: $1) }
+        let reveals = ["phone-reveal-at-3500ms", "phone-reveal-at-3650ms", "phone-reveal-at-3800ms"]
+        zip(reveals, [3.5, 3.65, 3.8]).forEach { shots.schedule($0, after: $1) }
         hold.press(forDuration: 1.5)
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
         sleep(1)
         attach("phone-result", XCUIScreen.main.screenshot())
-        for name in ["phone-hold-in-progress", "phone-pending"] + reveals {
+        for name in ["phone-hold-in-progress", "phone-pending", "phone-pending-at-1500ms"] + reveals {
             guard let shot = shots[name] else { return XCTFail("No \(name) capture") }
             attach(name, shot)
         }

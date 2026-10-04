@@ -293,7 +293,8 @@ final class PhoneLampSpendBook: ObservableObject {
         let losesFirstReply = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "1"
         let replies = ReviewReplies()
         return PhoneLampSpendBook(settings: settings, storage: .init(directory: directory)) { _, _, _, request in
-            try await Task.sleep(for: .milliseconds(400))
+            // Long enough for the review captures to catch the framed pending panel.
+            try await Task.sleep(for: .milliseconds(900))
             // The real server answers a repeated request ID with the stored reply flagged duplicate.
             if let stored = replies.stored[request.requestID] {
                 return LampSpendResponse(requestID: stored.requestID, itemID: stored.itemID, skill: stored.skill,

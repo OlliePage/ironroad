@@ -22,7 +22,7 @@ then gets the stored reply back flagged duplicate.
 | `phone-chooser.png` | Lesser Lamp, x1, skill grid on the stone plate, LEVEL UP on Quads |
 | `phone-drawer-selected.png` | Quads chosen, other tiles in its row dimmed, drawer with the exact gain and Hold to rub |
 | `phone-hold-in-progress.png` | About 0.6 s into the hold: gold fill part way across, lamp tipped and brighter |
-| `phone-pending.png` | Hold completed, request in flight: framed panel with "Waiting for the road to answer..." |
+| `phone-pending.png` | Hold completed, request in flight: framed panel with "Waiting for the road to answer..." over the dimmed grid, drawer closed (recaptured 2026-10-04, the 1.5 s shot) |
 | `phone-reveal.png` | The light reveal after the count-up: +22 XP, Quads card with the drawer's bar |
 | `phone-result.png` | Quads level 28!, +22 XP, level 28 bar in its panel, Rub another (2 left), Back to inventory |
 | `phone-failure-check-result.png` | Reply lost: the message in frame 6's bordered box and Check result as the primary button |
@@ -58,9 +58,12 @@ xcrun xcresulttool export attachments --path $S/cap.xcresult --output-path $S/at
 
 The class skips unless `TEST_RUNNER_IRONROAD_LAMP_CAPTURES=1` is set. Each attachment's `suggestedHumanReadableName` in
 `$S/attachments/manifest.json` starts with the file name above. Hold in progress, pending and the reveal are taken
-from a background thread at fixed times after the press starts (0.6 s, 1.15 s, and 3.0, 3.15 and 3.3 s for the
-reveal), so a slow simulator can shift them. The reveal is taken three times because one run caught the last digit
-mid-roll; `phone-reveal.png` is the 3.15 s shot (`phone-reveal-at-3150ms`). Run the captures on a simulator no other
+from a background thread at fixed times after the press starts (0.6 s; 1.2 and 1.5 s for pending; 3.5, 3.65 and 3.8 s
+for the reveal), so a slow simulator can shift them. The review reply waits 900 ms so the pending panel stays up from
+about 1.0 s to 1.9 s; the first run with a 400 ms reply missed it. `phone-pending.png` is the 1.5 s shot
+(`phone-pending-at-1500ms`); at 1.2 s the panel is up but the drawer is still closing. The reveal is taken three times
+because one run caught the last digit mid-roll. `phone-reveal.png` was kept from the earlier run with the 400 ms reply
+(its 3.15 s shot); with the 900 ms reply the same settled frame is the 3.65 s shot. Run the captures on a simulator no other
 session is driving: a shared simulator made the inventory menu miss its tap. `comparison.png` is built with Python and Pillow: each approved frame and capture scaled to 1000 px high,
 side by side, five pairs on one sheet.
 
