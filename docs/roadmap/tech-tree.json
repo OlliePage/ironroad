@@ -3804,7 +3804,8 @@
         "ch-pixel-traveller-proof",
         "sh-headline-everywhere",
         "sh-power-routes-by-xp",
-        "sh-remove-accessibility"
+        "sh-remove-accessibility",
+        "ch-traveller-model-polish"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9177,6 +9178,20 @@
         "https://github.com/OlliePage/ironroad/pull/301",
         "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "ch-traveller-model-polish",
+      "area": "character",
+      "title": "Traveller: editable Blender model and paired 3D/pixel polish",
+      "status": "active",
+      "size": "M",
+      "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
+      "session": "codex/ch-traveller-model-polish — Approved modelling refinement: face, anatomy, materials and matched 3D/pixel views.",
+      "depends": [
+        "ch-pixel-traveller-proof"
+      ],
+      "evidence": [],
       "updated": "2026-10-04"
     }
   ],
