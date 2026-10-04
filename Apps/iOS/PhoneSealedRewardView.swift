@@ -36,20 +36,38 @@ struct PhoneSealedRewardReviewScreen: View {
 }
 #endif
 
-/// The result's fourth beat: the workout's drop, still sealed, drawn in the
-/// log's casket language. Tapping it opens the bundle on the server (the
-/// same idempotent open as the log row) and the items appear in place. It
-/// never names what is inside until the server has answered.
+/// The workout's drop on its own screen: a sealed chest that, when tapped,
+/// presses down, lifts its lid in a flood of gold light and raises each item
+/// out of the opening to rest in a row above it (celebration concept
+/// `03-medium-casket`). The lid moves at once and holds open, light pulsing,
+/// until the server answers; the items start only after the answer, so
+/// nothing is named early. The medium haptic is fired by the screen when the
+/// answer arrives. Opening goes through the same idempotent open as the log
+/// row. `ChestOpeningTimeline` holds the clock; this view only draws it.
 struct PhoneSealedRewardView: View {
     let reveal: SealedRewardReveal
     let canOpen: Bool
     let open: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Item ids from `opened.items` never seen obtained before this drop
-    /// (`it-collection-log`'s new-entry banner, `PhoneItemLogStore
-    /// .newEntries`). Empty when no item log is wired in (previews, tests) —
-    /// the row then shows exactly as it always has.
+    /// (`it-collection-log`'s new-entry banner). Empty when no item log is
+    /// wired in (previews, tests).
     var newItemIDs: Set<String> = []
+    /// The single button that closes the screen, shown once the items have
+    /// landed. Nil when the caller supplies its own exit.
+    var takeAll: (() -> Void)?
+
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var tapAt: Date?
+    @State private var answeredAt: Date?
+    @State private var failedAt: Date?
+    @State private var settled = false
+    /// Seen already opened on arrival (a return to the screen, a replay):
+    /// show the finished chest rather than replaying the opening.
+    @State private var arrivedOpen = false
+
+    private static let itemWidth: CGFloat = 104
+    private static let rowHeight: CGFloat = 128
+    private static let itemsAreaHeight: CGFloat = rowHeight * 2
 
     private var isOpening: Bool { reveal.state == .opening }
 
@@ -75,48 +93,69 @@ struct PhoneSealedRewardView: View {
         }
     }
 
+    private var running: Bool {
+        guard scenePhase == .active, !arrivedOpen, !settled else { return false }
+        switch reveal.state {
+        case .sealed: return false
+        case .opening, .opened: return true
+        case .failed: return failedAt.map { Date().timeIntervalSince($0) * 1000 < ChestOpeningTimeline.shakeMS } ?? false
+        }
+    }
+
+    private struct Clock {
+        var tapAge: Double
+        var itemsAge: Double?
+        var failAge: Double?
+    }
+
+    private func clock(now: Date) -> Clock {
+        if arrivedOpen || settled || scenePhase != .active && opened != nil {
+            return Clock(tapAge: 100_000, itemsAge: opened == nil ? nil : 100_000, failAge: nil)
+        }
+        let tapAge = tapAt.map { max(0, now.timeIntervalSince($0) * 1000) } ?? 0
+        var itemsAge: Double?
+        if let tapAt, let answeredAt {
+            let start = ChestOpeningTimeline.itemsStart(answeredAtMS: answeredAt.timeIntervalSince(tapAt) * 1000)
+            itemsAge = tapAge - start
+        }
+        return Clock(tapAge: tapAge, itemsAge: itemsAge,
+                     failAge: failedAt.map { now.timeIntervalSince($0) * 1000 })
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button(action: open) {
-                HStack(spacing: 12) {
-                    PhoneDropCasketIcon(isOpen: opened != nil, reduceMotion: reduceMotion)
-                        .frame(width: 54, height: 54)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(SealedRewardRevealCopy.heading(reveal.casket))
-                            .font(.system(size: 9, weight: .heavy))
-                            .tracking(0.65)
-                            .foregroundStyle(IronroadStyle.header)
-                        Text(statusLine)
-                            .font(IronroadStyle.gameFont(size: 19))
-                            .foregroundStyle(IronroadStyle.levelUp)
-                            .fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: 10) {
+            Text(SealedRewardRevealCopy.heading(reveal.casket))
+                .font(.system(size: 11, weight: .heavy))
+                .tracking(0.9)
+                .foregroundStyle(IronroadStyle.header)
+
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !running)) { context in
+                let c = clock(now: context.date)
+                stage(c)
+                    .onChange(of: itemsLanded(c)) { _, landed in
+                        if landed { settled = true }
                     }
-                    Spacer(minLength: 6)
-                    if isOpening {
-                        ProgressView()
-                            .tint(IronroadStyle.figure)
-                    } else if isTappable {
-                        Text(SealedRewardRevealCopy.openAction)
-                            .font(IronroadStyle.gameFont(size: 16))
-                            .foregroundStyle(IronroadStyle.figure)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 5)
-                            .stoneSurface(IronroadStyle.phoneSelectedTile, border: IronroadStyle.phoneBronze,
-                                          cornerRadius: 3, seed: 9_611)
-                    }
-                }
-                .padding(12)
-                .frame(minHeight: 44)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze,
-                              cornerRadius: 6, seed: 9_610, shadow: true)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .disabled(!isTappable)
-            .accessibilityLabel(SealedRewardRevealCopy.accessibilityLabel(reveal))
-            .accessibilityHint(isTappable ? SealedRewardRevealCopy.accessibilityHint : "")
-            .accessibilityIdentifier("phone.outcome.sealed-reward")
+
+            Text(statusLine)
+                .font(IronroadStyle.gameFont(size: 19))
+                .foregroundStyle(IronroadStyle.levelUp)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if isTappable {
+                Button(action: open) {
+                    Text(SealedRewardRevealCopy.openAction)
+                        .font(IronroadStyle.gameFont(size: 16))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 8)
+                        .stoneSurface(IronroadStyle.phoneSelectedTile, border: IronroadStyle.phoneBronze,
+                                      cornerRadius: 3, seed: 9_611)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("phone.outcome.sealed-reward.open")
+            }
 
             if case .failed(let message) = reveal.state {
                 Text(message)
@@ -125,30 +164,131 @@ struct PhoneSealedRewardView: View {
                     .accessibilityIdentifier("phone.outcome.sealed-reward.error")
             }
 
-            if let opened {
-                ForEach(opened.items, id: \.itemID) { stack in
-                    PhoneDropItemRow(stack: stack)
-                        .overlay(alignment: .topTrailing) {
-                            if newItemIDs.contains(stack.itemID.rawValue) {
-                                Text("NEW")
-                                    .font(.system(size: 9, weight: .heavy))
-                                    .tracking(0.5)
-                                    .foregroundStyle(IronroadStyle.darkLabel)
-                                    .padding(.horizontal, 6).padding(.vertical, 2)
-                                    .background(IronroadStyle.levelUp, in: Capsule())
-                                    .offset(x: -4, y: 4)
-                                    .accessibilityLabel("New item in your collection log")
-                            }
-                        }
-                }
+            if let opened, itemsLandedNow(opened) {
                 Text(SealedRewardRevealCopy.result(for: opened))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(IronroadStyle.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 3)
+                    .multilineTextAlignment(.center)
                     .accessibilityIdentifier("phone.outcome.sealed-reward.result")
+                if let takeAll {
+                    Button(SealedRewardRevealCopy.takeAll, action: takeAll)
+                        .buttonStyle(.borderedProminent)
+                        .tint(IronroadStyle.phoneBronze)
+                        .font(IronroadStyle.gameFont(size: 19))
+                        .transition(.opacity)
+                        .accessibilityIdentifier("phone.outcome.reward-done")
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
+        .animation(.easeOut(duration: 0.3), value: settled)
+        .onAppear { if opened != nil { arrivedOpen = true } }
+        .onChange(of: reveal.state) { _, new in
+            switch new {
+            case .opening:
+                tapAt = Date(); answeredAt = nil; failedAt = nil; settled = false; arrivedOpen = false
+            case .opened:
+                if tapAt == nil { arrivedOpen = true } else { answeredAt = Date() }
+            case .failed:
+                failedAt = Date(); tapAt = nil; answeredAt = nil
+            case .sealed:
+                break
+            }
+        }
+    }
+
+    private func itemsLanded(_ c: Clock) -> Bool {
+        guard let opened, let age = c.itemsAge else { return false }
+        return ChestOpeningTimeline.isSettled(itemCount: opened.items.count, itemsAgeMS: age)
+    }
+
+    private func itemsLandedNow(_ opened: OpenedWorkoutDrop) -> Bool {
+        settled || arrivedOpen || opened.items.isEmpty
+    }
+
+    private func stage(_ c: Clock) -> some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let chest = min(width * 0.6, 260)
+            let chestY = Self.itemsAreaHeight
+            let waiting = reveal.state != .sealed && !(failedAt != nil && reveal.state != .opening)
+            let pressDip = CGFloat(ChestOpeningTimeline.press(at: waiting ? c.tapAge : 0)) * 8
+            let lid = waiting ? ChestOpeningTimeline.lid(at: c.tapAge) : 0
+            let shake = CGFloat(c.failAge.map(ChestOpeningTimeline.shake(at:)) ?? 0)
+            let from = CGPoint(x: width / 2 - chest * 0.02, y: chestY + chest * 0.5)
+            ZStack(alignment: .topLeading) {
+                Button(action: open) {
+                    ZStack {
+                        Circle()
+                            .fill(RadialGradient(colors: [IronroadStyle.levelUp.opacity(0.55), .clear],
+                                                 center: .center, startRadius: 0, endRadius: chest * 0.75))
+                            .frame(width: chest * 1.5, height: chest * 1.5)
+                            .opacity(lid * (0.65 + 0.35 * glowPulse(c.tapAge)))
+                        RoadwardenCasketRig(progress: lid, reduceMotion: false)
+                            .frame(width: chest, height: chest)
+                    }
+                    .frame(width: chest, height: chest)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!isTappable)
+                .offset(x: (width - chest) / 2 + shake, y: chestY + pressDip)
+                .accessibilityIdentifier("phone.outcome.sealed-reward")
+
+                if let opened, let age = c.itemsAge {
+                    ForEach(Array(opened.items.enumerated()), id: \.element.itemID) { index, stack in
+                        risingItem(stack, index: index, count: opened.items.count, age: age, from: from, width: width)
+                    }
+                }
+            }
+        }
+        .frame(height: Self.itemsAreaHeight + min(UIScreen.main.bounds.width * 0.6, 260))
+    }
+
+    private func glowPulse(_ ms: Double) -> Double { 0.5 + 0.5 * sin(ms / 260) }
+
+    @ViewBuilder
+    private func risingItem(_ stack: ItemStack, index: Int, count: Int, age: Double, from: CGPoint,
+                            width: CGFloat) -> some View {
+        let t = ChestOpeningTimeline.rise(item: index, itemsAgeMS: age)
+        if t > 0 {
+            let slot = ChestOpeningTimeline.restingSlot(index: index, count: count)
+            let target = CGPoint(x: width / 2 + CGFloat(slot.column) * Self.itemWidth,
+                                 y: Self.itemsAreaHeight - Self.rowHeight / 2 - CGFloat(slot.row) * Self.rowHeight)
+            let x = from.x + (target.x - from.x) * t
+            let y = from.y + (target.y - from.y) * t - CGFloat(sin(t * .pi)) * 28
+            let name = ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue
+            VStack(spacing: 3) {
+                PhoneBagItemArt(stack: ItemStack(itemID: stack.itemID, quantity: 1))
+                    .frame(width: 70, height: 70)
+                    .overlay(alignment: .topTrailing) {
+                        let pop = ChestOpeningTimeline.badgeScale(item: index, itemsAgeMS: age)
+                        if newItemIDs.contains(stack.itemID.rawValue), pop > 0 {
+                            Text("NEW")
+                                .font(.system(size: 9, weight: .heavy))
+                                .tracking(0.5)
+                                .foregroundStyle(IronroadStyle.darkLabel)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(IronroadStyle.levelUp, in: Capsule())
+                                .scaleEffect(pop)
+                                .offset(x: 10, y: -4)
+                        }
+                    }
+                Text(name.uppercased())
+                    .font(IronroadStyle.gameFont(size: 12))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .lineLimit(2).multilineTextAlignment(.center)
+                    .opacity(t)
+                Text("\u{00D7} \(stack.quantity)")
+                    .font(IronroadStyle.gameFont(size: 13))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .opacity(t)
+            }
+            .frame(width: Self.itemWidth)
+            .scaleEffect(0.4 + 0.6 * CGFloat(t))
+            .opacity(min(1, t * 4))
+            .position(x: x, y: y)
+            .accessibilityIdentifier("phone.outcome.sealed-reward.item.\(stack.itemID.rawValue)")
+        }
     }
 }

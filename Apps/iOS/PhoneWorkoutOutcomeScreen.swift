@@ -190,11 +190,12 @@ struct PhoneWorkoutOutcomeScreen: View {
                     PhoneSealedRewardView(
                         reveal: reveal, canOpen: openSealedReward != nil,
                         open: { openReward(of: outcome) },
-                        newItemIDs: newlyObtained?.eventID == outcome.id ? (newlyObtained?.itemIDs ?? []) : [])
+                        newItemIDs: newlyObtained?.eventID == outcome.id ? (newlyObtained?.itemIDs ?? []) : [],
+                        takeAll: openSealedReward != nil ? { dismiss() } : nil)
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .accessibilityIdentifier("phone.outcome.reward-screen")
-                if RewardScreenFlow.offersDone(reveal) || openSealedReward == nil {
+                if openSealedReward == nil {
                     Button(SealedRewardRevealCopy.done) { dismiss() }
                         .buttonStyle(.borderedProminent)
                         .tint(IronroadStyle.phoneBronze)
