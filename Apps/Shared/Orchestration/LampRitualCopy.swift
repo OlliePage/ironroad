@@ -20,9 +20,10 @@ public enum LampRitualCopy {
     public static let earlierRubConfirmed = "Your earlier rub had landed."
     public static let watchPhoneAway = "Bring your iPhone closer."
     public static let watchPhoneAwayDetail = "Your lamp is safe and hasn't been rubbed."
+    public static let watchPhoneBusy = "Your iPhone is finishing another lamp. Try again in a moment."
     public static let staticCopy = [prompt, holdToRub, rubbing, levelUpBadge, more, backToInventory, checkResult,
                                     tryAgain, reloadRecovery, pending, notSent, unconfirmed, recoveryBlocked, checkNeedsWriteKey, earlierRubConfirmed,
-                                    watchPhoneAway, watchPhoneAwayDetail, levelCaption(7)]
+                                    watchPhoneAway, watchPhoneAwayDetail, watchPhoneBusy, levelCaption(7)]
 
     public static func levelCaption(_ level: Int) -> String { "Level \(level)" }
 

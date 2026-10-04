@@ -200,6 +200,7 @@ final class WatchWorkoutHub: ObservableObject {
     let results: WatchResultStore
     let equipment: WatchEquipmentReadModel
     let bag: WatchBagReadModel
+    let lampRitual: WatchLampRitualStore
     let character: WatchScopedRead<WatchCharacterPayload>
     let journey: WatchScopedRead<JourneyStatePayload>
     let quests: WatchScopedRead<QuestsPayload>
@@ -236,6 +237,20 @@ final class WatchWorkoutHub: ObservableObject {
         self.results = results ?? WatchResultStore(settings: settings)
         self.equipment = equipment ?? WatchEquipmentReadModel(settings: settings)
         self.bag = bag ?? WatchBagReadModel(settings: settings)
+        #if DEBUG
+        if CommandLine.arguments.contains("--watch-lamp-ritual-review") {
+            self.lampRitual = WatchLampRitualStore(settings: settings, defaults: UserDefaults(suiteName: "lamp-ritual-review")!) { request in
+                try await Task.sleep(for: .milliseconds(500))
+                return .confirmed(LampSpendResponse(requestID: request.serverRequestID, itemID: request.itemID, skill: request.skill,
+                    quantity: 1, xpByLamp: [412], levelBefore: 27, levelAfter: request.skill == .quads ? 28 : 27,
+                    bag: .init(stacks: [], worn: [], coins: 0), duplicate: false))
+            }
+        } else {
+            self.lampRitual = WatchLampRitualStore(settings: settings)
+        }
+        #else
+        self.lampRitual = WatchLampRitualStore(settings: settings)
+        #endif
         self.character = character ?? WatchScopedRead(settings: settings,
             cache: .init(kind: "watch-character", validate: WatchResourceValidation.character),
             validate: WatchResourceValidation.character,
