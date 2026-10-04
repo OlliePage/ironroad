@@ -10,11 +10,39 @@ struct SkillIcon: View {
             .interpolation(.none)
             .antialiased(false)
             .aspectRatio(contentMode: .fit)
+            .scaleEffect(skill.iconScale)
             .accessibilityHidden(true)
     }
 }
 
 extension Skill {
+    /// Display scale that gives every skill icon the same drawn area as
+    /// Flexibility, so no single icon catches the eye. Flexibility is the
+    /// reference and stays at 1.0. Each value is
+    /// sqrt(opaque area of Flexibility / opaque area of the icon), capped at
+    /// 256 / the icon's longest visible side so it never leaves its canvas.
+    /// `SkillIconScaleTests` recomputes this from the committed PNGs, so
+    /// adding or redrawing an icon means updating this table.
+    var iconScale: CGFloat {
+        switch self {
+        case .chest: 0.90
+        case .back: 1.00
+        case .shoulders: 0.94
+        case .biceps: 0.92
+        case .triceps: 1.01
+        case .forearms: 1.03
+        case .quads: 0.91
+        case .hamstrings: 0.85
+        case .glutes: 0.87
+        case .calves: 1.14
+        case .core: 0.86
+        case .endurance: 1.02
+        case .conditioning: 0.89
+        case .flexibility: 1.00
+        case .prayer: 1.14
+        }
+    }
+
     var assetName: String {
         switch self {
         case .chest: "SkillChest"
@@ -48,11 +76,19 @@ struct LevelUpSubjectIcon: View {
             .interpolation(.none)
             .antialiased(false)
             .aspectRatio(contentMode: .fit)
+            .scaleEffect(subject.iconScale)
             .accessibilityHidden(true)
     }
 }
 
 extension LevelUpSubject {
+    var iconScale: CGFloat {
+        switch self {
+        case .skill(let skill): skill.iconScale
+        case .fitness: 1
+        }
+    }
+
     /// Lives in `SkillIcons.xcassets` so both notification extensions bundle it.
     var assetName: String {
         switch self {
