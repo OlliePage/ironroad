@@ -186,9 +186,10 @@ struct LiftingXPPreSessionBestTests {
         let v7 = try chestXP(Self.mixedSession, history: nil)
         let v6 = try chestXP(Self.mixedSession, history: nil, version: .v6)
         #expect(abs(v7 - v6) < 1e-9)
-        // The top set is scored at intensity 1 against itself.
+        // A lone set is measured against its own e1RM, 95 × 1.1 = 104.5 kg.
         let top = try chestXP([working(95, 3)], history: nil)
-        #expect(abs(top - 3 * 250 * (2.0 / 3)) < 1e-9)
+        let ownBest = 95 * (1 + 3.0 / 30)
+        #expect(abs(top - 3 * 250 * pow(95 / ownBest, 2.5) * (2.0 / 3)) < 1e-9)
     }
 
     @Test("A new best is recorded at once and becomes the yardstick from the next session")
