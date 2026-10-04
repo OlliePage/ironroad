@@ -9005,14 +9005,15 @@
       "id": "pr-xp-forecast",
       "area": "progression",
       "title": "XP forecast and Hevy routine planner",
-      "status": "active",
+      "status": "designed",
       "size": "L",
       "summary": "Players pick saved Hevy routines for the days ahead and see the skill levels and Power those sessions would earn, against doing nothing over the same period. Planning never awards XP, spends Energy or resets Atrophy.",
-      "session": "claude/quirky-hypatia-i0acrt — Saving the implementation brief and design canvas for the XP forecast planner",
       "depends": [
         "in-xp-engine"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
+      ],
       "updated": "2026-10-04"
     }
   ],
