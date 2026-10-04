@@ -126,6 +126,7 @@ struct XPForecastHomeBlock: View {
                     Text("XP FORECAST")
                         .font(.system(size: 10, weight: .bold)).tracking(1.6)
                         .foregroundStyle(IronroadStyle.muted)
+                        .lineLimit(1).fixedSize()
                     chevron(IronroadStyle.figure)
                 }
                 .frame(minHeight: 44)
