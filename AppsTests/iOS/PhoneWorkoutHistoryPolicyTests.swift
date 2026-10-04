@@ -39,6 +39,13 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertFalse(text.contains("energy") || text.contains("evidence"), text)
     }
 
+    func testAppliedEnergyLineShowsWholeGroupedXP() {
+        let outcome = RecoveryEnergyXPOutcomePayload(status: .applied, preWorkoutBalance: 80, tier: .normal,
+            multiplier: .init(numerator: 1, denominator: 1), formulaVersion: 1,
+            baseXP: 1234.5, awardedXP: 1543.2, finalizationPolicy: nil)
+        XCTAssertEqual(outcome.explanation, "Started at 80/100 Energy · 1,234 → 1,543 XP")
+    }
+
     private func renderedHistory(policy: WorkoutXPFinalizationPolicy?, status: RecoveryEnergyXPStatus,
                                  name: String) async throws -> String {
         let fixture = WorkoutReadFixture()
