@@ -17,6 +17,7 @@ Review: `design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md`.
 | `raster.py` | The shared deterministic rasteriser. |
 | `mpfb_blender_light.py` | The skin light pass: exports each posed figure with a camera matched to the pixel grid and renders it in Blender (EEVEE by default, or Workbench), for `mpfb_render.render(..., skin_light=...)`. `mpfb_sheets.py` runs it for every figure; `--numpy-light` skips it. |
 | `mpfb_fit99.py`, `fit99.json` | The level-99 fit: measures the approved outline band by band and solves each skill's smooth level-99 field (`mpfb_body.FIT_KNOTS`) so the every-skill-99 silhouette matches it; writes the magnitudes to `fit99.json`. |
+| `mpfb_demo.py` | The demo GIFs (growth, one-muscle sequences, widget size) from the current body and renderer. |
 | `relief.py` | Drawn muscle heads: per skill, a lit crown and a crease round each head, fading in with that skill and confined to its region (shading only). |
 | `subdiv.py` | Loop subdivision as a fixed linear map, applied to the posed body before rendering so the light bands follow forms rather than polygons. |
 | `levels.py`, `quantise.py` | Level to stage weight (20 stages), and the approved ladder's 16-colour palette. Shared with v1. |

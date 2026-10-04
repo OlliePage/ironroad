@@ -63,6 +63,25 @@ than one outline. I estimate three to five days of sculpting plus review.
   `poses/pose-standing.mpfb.json`), so it loads in MPFB's pose library too.
   MPFB 2.0.17 bundles only T-poses, so both were authored.
 
+## Demo animations (`demo/`)
+
+From the round-38 body, presentation only (`tools/character/pixel/mpfb_demo.py`):
+
+- `growth.gif` (420 x 669, 20 frames, 0.28 MB): every lifting skill rising
+  together through the 20 stages, labelled with the level at the start of
+  each stage (1, 6, 11 ... 96); 150 ms a frame, 1.2 s on the first and last.
+- `one-muscle.gif` (393 x 689, 67 frames, 0.81 MB): from Ollie's account,
+  LEG DAY (quads, hamstrings, glutes, calves 20 to 99 and back), ARMS
+  (biceps, triceps, forearms), CHEST & BACK (chest, back, shoulders), each
+  over 12 frames with a 1.2 s hold at 99; the small line under the title is
+  the first trained skill's level.
+- `widget.gif` (132 x 198, 20 frames, 0.05 MB): the growth sequence at true
+  widget size (150 px figure) in the large widget's dark portrait panel.
+
+Same EEVEE-lit pixel finish as the sheets, one fixed frame per GIF so the
+figure never jumps, nearest-neighbour scaling only, and the barbell and
+loincloth checked present in every frame.
+
 ## How it is built
 
 MakeHuman supplies the body: a male base at minimum muscle and low weight
