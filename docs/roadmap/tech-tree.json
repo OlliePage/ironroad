@@ -9496,7 +9496,7 @@
       "status": "active",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
-      "session": "claude/nt-watch-stat-complications — Backlog PR: brief written so this is built in due course (Watch complications for whichever stat the player wants)",
+      "session": "claude/nt-watch-stat-complications — Brief written 5 Oct 2026 (docs/superpowers/specs/2026-10-05-nt-watch-stat-complications.md); ready to build on this branch",
       "depends": [
         "sh-headline-everywhere"
       ],
