@@ -9,8 +9,10 @@ struct WatchSkillDetailScreen: View {
                 SkillIcon(skill: snapshot.skill).frame(width: 62, height: 62)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(snapshot.skill.displayName).font(IronroadStyle.gameFont(size: 19))
-                    // The level alone: a "/ 99" cap reads the same on every skill.
-                    Text(String(snapshot.level)).font(IronroadStyle.gameFont(size: 34))
+                    // Current over base, as on the phone, so a drain or boost shows;
+                    // never a "/ 99" cap, which reads the same on every skill.
+                    StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 20)
+                        .frame(width: 56, height: 40, alignment: .leading)
                 }.foregroundStyle(WatchMasterStyle.gold)
             }.accessibilityIdentifier("watch.skill.\(snapshot.skill.rawValue).hero")
             WatchMasterProgress(fraction: snapshot.isAtMaximumLevel ? 1 : snapshot.progress)
