@@ -1,6 +1,6 @@
 # Blender traveller authoring
 
-This adds a complete standing Blender study beside the existing pixel proof. It reuses the MakeHuman body and independent muscle contracts from `../pixel/` without changing those files.
+This adds a complete standing Blender study beside the existing pixel proof. It reuses the MakeHuman body and independent muscle contracts from `../pixel/` while preserving the earlier body and growth behaviour.
 
 To reproduce all seven builds, the saved model, reopen checks and gallery on this Mac, run this single command:
 
@@ -22,3 +22,7 @@ The script checks the mounted SSD UUID and writability before creating output. R
 | `tests/test_controls.py` | Independence, progression and mixed-body invariants. |
 
 The saved sliders keep the account pose and kit fixed. They are body-authoring controls, not a runtime character configurator. Each rebuilt case recalculates body, growth-aware pose and fitted kit. The 163-bone authoring rig, procedural shaders and static garment require further production work described in the [review](../../../design/reviews/2026-10-04-traveller-studio/README.md).
+
+## Reference modelling checkpoint
+
+`reference_rebuild.py` rebuilds the newer static level-one model, fixed-UV reference colours, all body and face cameras, neutral clay views and the same-model pixel variants. Its saved source is separate from the older growth proof above. See the [reference study source](../../../design/authoring/2026-10-04-traveller-reference-study/README.md) for the design contract, durable Blender location and qualification. Both rebuild entry points use the verified SSD; neither installs dependencies.

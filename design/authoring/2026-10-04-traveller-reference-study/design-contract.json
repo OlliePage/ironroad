@@ -1,0 +1,91 @@
+{
+  "status": "Working reference baseline; rendered model not yet accepted",
+  "user_direction": [
+    "Begin Blender modelling now",
+    "Healthy slender adult at level 1 in every skill",
+    "Show 3D and pixel finishes from the same improved model"
+  ],
+  "authorities": {
+    "R01": "level-one body proportions",
+    "R02": "body profile",
+    "R04": "face identity",
+    "R06": "undyed linen construction"
+  },
+  "constraints": {
+    "stature_metres": 1.8,
+    "age": "adult",
+    "hair": "bald with short dark beard",
+    "kit": "plain undyed linen, barefoot",
+    "weapon_checkpoint": "unarmed baseline; eventual weapon plain steel with believable weight",
+    "production_status": "not release ready"
+  },
+  "reference_root": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/GeneratedArt/2026-10-04/traveller-reference-pack-01a10792",
+  "references": {
+    "R01.png": {
+      "sha256": "9e6d6f882d7c13d274d7f33945b4d4ea47bc6c577ba0f6bdd812b2eeddf1b184",
+      "bytes": 1812351
+    },
+    "R02.png": {
+      "sha256": "e05a29ab81c93c08c17c8d704a4ee0583f4e5a98d88beb90d880fa856b0b5951",
+      "bytes": 1718861
+    },
+    "R03.png": {
+      "sha256": "5843a4f2fa719f09be5c4d49e9c267481abb2a31482705be95f16cc52ef1d134",
+      "bytes": 1782845
+    },
+    "R04.png": {
+      "sha256": "1b8f6e6aa7460776046d6bef624ddb1b770bc45c9fbd6c261aa75a9115ccd695",
+      "bytes": 2063922
+    },
+    "R05-rejected-handedness.png": {
+      "sha256": "6904b1805616927f7f4625e9e02f23a1bb078b9ff4da0db4a9b91a2875a71f50",
+      "bytes": 2024970
+    },
+    "R05.png": {
+      "sha256": "23e773d863b846a548057920fd9db6615dcc77afa9fbe0a2f1eb7b07a530a90f",
+      "bytes": 1882601
+    },
+    "R06.png": {
+      "sha256": "e7985f067ada141f2013a622bc94e31f6d6018a4c7277b9c14aa633a3071de6c",
+      "bytes": 2595469
+    },
+    "R07-rejected-surface-detail.png": {
+      "sha256": "bd983f34d5dfac4f6ec6a6e1fa8311ee5e164d1810bb552006f9bbd1b565da3b",
+      "bytes": 1627516
+    },
+    "R07.png": {
+      "sha256": "5f7b30535ae50776dac33fc496bc06485fbe80b3c74017e0b94f99c119d52917",
+      "bytes": 1437916
+    },
+    "R08-rejected-leverage.png": {
+      "sha256": "06c71ef2c4ffbbaa36efb19d78f965306f161e98efbfb2903fd9ea7c32d2cfe6",
+      "bytes": 1817303
+    },
+    "R08-rejected-prop-position.png": {
+      "sha256": "4be543dd849bfa5db45e92018e1e2c5735d6b378cb2c8d682336499300e4f8a9",
+      "bytes": 1826278
+    },
+    "R08-rejected-user-weight.png": {
+      "sha256": "9fde738e06e66b43833d83d90b8db36055217dbc26d2b1da59ca3497d998fdfe",
+      "bytes": 1782624
+    },
+    "R08.png": {
+      "sha256": "bd0a5cefe0d5a95b7429060c22ca3bd1272a52a546ff46968fcb170dc0aa5931",
+      "bytes": 1811312
+    },
+    "R09-rejected-too-subtle.png": {
+      "sha256": "f9e8dc3e7a5c4e97952a390ce2a3ef177e6c343fc0ff9f883bbd5568781e0ed9",
+      "bytes": 1816444
+    },
+    "R09.png": {
+      "sha256": "f07909a9ccb6b44f3a9aa4d398e6b2c6e88be367eeeb669ea371ae70ad5c68cc",
+      "bytes": 1805833
+    }
+  },
+  "limits": [
+    "R03, R07 and R08 muscle mass does not override the level-one body",
+    "R10 through R12 are not present in this pack",
+    "Texture projections contain image lighting; clay review is required for geometry"
+  ],
+  "prior_contract_draft": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/2026-10-04-traveller-reference-prompts/DESIGN-CONTRACT-DRAFT.txt"
+}

@@ -1,0 +1,19 @@
+{
+  "clay-face-front.png": "883c6af618f3852e422609de5dc3a0f396e7a41c165d0334496a9c0aac269593",
+  "clay-face-side.png": "a5b7f8daa336a9702b89be6b5361fe1e511da14fb796c7ae9898ca2b81f2d9ab",
+  "clay-front.png": "cecb52be55deaccef44600f170f288ef8f2166ace8ea36f24e510cd51a01b8f7",
+  "clay-portrait.png": "9047a80bce9bbb1fd8f753a17b1d6a93dcc7fe67f50c7840e854c64cb6dea500",
+  "clay-rear.png": "71556631af5a3972a41cd57e18ff20d28029ddadb6bf768bb357b11aebb7b475",
+  "clay-side.png": "b3a28d2dbd94fc417c6d75529ce491e2395e231c5f1cb2447fe2dc7b54d6cb9d",
+  "clay-three-quarter.png": "a58576cdbf63e97242bd768f421e3cfd1b9c94be356414332a2869155f863fd2",
+  "level01-face-front.png": "2412e99f4ea51d7b2243841dcfca23bcdea2677782dbceac1dcc2acc1c13d03f",
+  "level01-face-side.png": "fdfc3a69dcdc1adb90983a4869e81a528308187131437baf4a1222eebc86487d",
+  "level01-front-cutout.png": "3c8fb6c7d96726889ea785166b184c32f561d7c79e3c5f148052d1a5d23f5c9e",
+  "level01-front-material.png": "f91bebb0262197a60c489ffe068f90fac6d1b0b76aa38d0a283c8cdd6de4210f",
+  "level01-front.png": "f87da482a62aa1042704a03e7eca0b96abce49e0c819e0f5a3dfe577e8485687",
+  "level01-portrait.png": "c57af2d1fbdb2060a569a30c738b1339a662c0a0eff238f78c07daa8f2776505",
+  "level01-rear.png": "805eb305459745820ac1571b5aa4f3abe58487cdc6e55d2c0396821bc158e7b5",
+  "level01-side.png": "0938b283531d581543e90c718db2498e790a079dc11977bb00ae8a0530a79192",
+  "level01-three-quarter.png": "c15f1dc39044ca291031bdbcdef60955e4b3e651c5dbb529d4050d83c40071ea",
+  "reopened-source.png": "a3cfd4c889e7c307b645d9e7c472206f40acc3f177e7479d040fe78b56227845"
+}

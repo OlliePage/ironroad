@@ -1,0 +1,23 @@
+{
+  "source_base": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/authoring/2026-10-04-traveller-reference-study/reference-base.npz",
+  "references": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/GeneratedArt/2026-10-04/traveller-reference-pack-01a10792",
+  "stature_m": 1.8,
+  "source_vertices": 19158,
+  "surface_triangles": 26756,
+  "linen_objects": 6,
+  "views": [
+    "front",
+    "side",
+    "rear",
+    "three-quarter",
+    "portrait",
+    "face-front",
+    "face-side"
+  ],
+  "clay": true,
+  "geometry_is_3d": true,
+  "colour_method": "UV reference projections containing baked lighting",
+  "game_ready": false,
+  "growth_transferred": false,
+  "rig_transferred": false
+}

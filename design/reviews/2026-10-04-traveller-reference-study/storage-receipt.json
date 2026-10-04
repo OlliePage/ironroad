@@ -1,0 +1,17 @@
+{
+  "owner": "ch-traveller-model-polish",
+  "output": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round07",
+  "profile": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/blender-ironroad-mpfb",
+  "temporary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round07/tmp",
+  "estimated_peak_growth_bytes": 1073741824,
+  "free_before": {
+    "/Volumes/2TB_SSD_Storage": 422362251264,
+    "/": 40435269632
+  },
+  "free_after": {
+    "/Volumes/2TB_SSD_Storage": 535144361984,
+    "/": 40241315840
+  },
+  "output_bytes": 29398266,
+  "qualification": "Art checkpoint only; source, review and hashes must be preserved before scratch cleanup."
+}

@@ -1,0 +1,51 @@
+{
+  "owner": "codex/ch-traveller-model-polish",
+  "recorded_at": "2026-10-04T17:30:39.089389+00:00",
+  "purpose": "Actual Blender anatomy, face, linen and fixed reference projection iteration",
+  "inputs": [
+    "design/authoring/2026-10-04-traveller-reference-study/reference-base.npz",
+    "design/authoring/2026-10-04-traveller-reference-study/design-contract.json"
+  ],
+  "scratch_root": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1",
+  "retained_iterations": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round01",
+      "bytes": 10629939
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round02",
+      "bytes": 13995695
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round03",
+      "bytes": 10491571
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round04",
+      "bytes": 12182776
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round05",
+      "bytes": 34578024
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round06",
+      "bytes": 34571864
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round07",
+      "bytes": 29399027
+    }
+  ],
+  "durable_blend": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-level01.blend",
+  "hold": "Keep iterations until the user selects the checkpoint. No automatic deletion or acceptance inferred. Unique source preserved in the library; review renders and scripts travel in PR 303.",
+  "review_deadline": "2026-10-06",
+  "next_action": "Review remaining geometry and UV defects against the working contract before the next modelling pass.",
+  "deleted_originals": [],
+  "internal_free_bytes": 40267096064,
+  "external_free_bytes": 495962439680,
+  "backup_coverage": "Not requalified; no original removed.",
+  "repository_review_bytes": 19515724,
+  "final_rebuilt_round": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round07",
+  "verification": "Fresh-process source checks and rebuild completed with exit 0; rendered file hashes verified after copy."
+}

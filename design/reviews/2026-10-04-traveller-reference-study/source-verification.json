@@ -1,0 +1,73 @@
+{
+  "passed": true,
+  "blend": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v1/round07/traveller-reference-level01.blend",
+  "used_body_vertices": 13380,
+  "stature_m": 1.7999999523162842,
+  "packed_references": 4,
+  "cameras": 7,
+  "meshes": {
+    "Beard | 24000 short fibres": {
+      "vertices": 72000,
+      "polygons": 24000
+    },
+    "Eyeball | l": {
+      "vertices": 1106,
+      "polygons": 1152
+    },
+    "Eyeball | r": {
+      "vertices": 1106,
+      "polygons": 1152
+    },
+    "Iris | l": {
+      "vertices": 1106,
+      "polygons": 1152
+    },
+    "Iris | r": {
+      "vertices": 1106,
+      "polygons": 1152
+    },
+    "Linen | broad asymmetric front overlap": {
+      "vertices": 1806,
+      "polygons": 1722
+    },
+    "Linen | broad folded cloth end": {
+      "vertices": 525,
+      "polygons": 476
+    },
+    "Linen | compact cloth knot": {
+      "vertices": 405,
+      "polygons": 320
+    },
+    "Linen | continuous wrap and pointed rear hem": {
+      "vertices": 4816,
+      "polygons": 4704
+    },
+    "Linen | folded upper edge": {
+      "vertices": 1232,
+      "polygons": 1120
+    },
+    "Linen | knot crossing": {
+      "vertices": 245,
+      "polygons": 192
+    },
+    "Pupil | l": {
+      "vertices": 1106,
+      "polygons": 1152
+    },
+    "Pupil | r": {
+      "vertices": 1106,
+      "polygons": 1152
+    },
+    "Studio ground": {
+      "vertices": 4,
+      "polygons": 1
+    },
+    "Traveller | level 1 reference study": {
+      "vertices": 19158,
+      "polygons": 13378
+    }
+  },
+  "fresh_process_render": "reopened-source.png",
+  "rigged": false,
+  "production_ready": false
+}

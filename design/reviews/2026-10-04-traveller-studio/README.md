@@ -1,6 +1,6 @@
 # Traveller: Blender refinement, 4 October 2026
 
-[Open the review gallery](index.html) · [Editable Blender source](../../authoring/2026-10-04-traveller-studio/traveller.blend) · [Rebuild instructions](../../../tools/character/studio/README.md)
+[Open the review gallery](index.html) · [Editable Blender source and preserved location](../../authoring/2026-10-04-traveller-studio/README.md) · [Rebuild instructions](../../../tools/character/studio/README.md)
 
 This pass turns the handed-over body into a complete Blender character study and shows it in 3D and pixels from the same model. It is ready for visual review, with runtime production work still outstanding. No app assets, equipment records or approved-art manifest have been replaced.
 
