@@ -226,6 +226,12 @@ final class PhoneNotificationCoordinator: ObservableObject {
     private var pendingDeliveries: [PendingDelivery] = []
     private var isSynchronizing = false
     private var synchronizationRequested = false
+    /// Once per launch the report goes out even when the zone is unchanged:
+    /// it is the only round trip that tells this device whether the server
+    /// still holds an enabled registration for it (the server disables one
+    /// silently when Apple rejects its token).
+    private var hasProbedServerThisLaunch = false
+    private var hasRecoveredRegistrationThisLaunch = false
 
     private struct PendingDelivery {
         let userInfo: [AnyHashable: Any]
@@ -507,12 +513,30 @@ final class PhoneNotificationCoordinator: ObservableObject {
             guard snapshot.registeredRevision != nil,
                   snapshot.notificationsDesired,
                   snapshot.pendingAction == .none else { return }
-            guard snapshot.lastReportedTimeZoneIdentifier != identifier else { return }
+            guard snapshot.lastReportedTimeZoneIdentifier != identifier
+                    || !hasProbedServerThisLaunch else { return }
             guard try await client.updateTimeZone(
                 installationID: snapshot.installationID,
                 platform: .ios,
                 timeZone: identifier
-            ) else { return }
+            ) else {
+                // 404: the server has no enabled registration for this
+                // installation. Forget the registration locally so the next
+                // pass registers the current token again; at most once a
+                // launch, so a server that keeps answering 404 cannot loop.
+                hasProbedServerThisLaunch = true
+                if !hasRecoveredRegistrationThisLaunch,
+                   let token = snapshot.currentToken,
+                   let revision = snapshot.registeredRevision {
+                    hasRecoveredRegistrationThisLaunch = true
+                    _ = try await installation.markDisabled(
+                        token: token, expectedRevision: revision
+                    )
+                    synchronizationRequested = true
+                }
+                return
+            }
+            hasProbedServerThisLaunch = true
             try await installation.recordReportedTimeZone(identifier)
         } catch {
             // Best-effort and silent by design; see the doc comment above.

@@ -18,8 +18,8 @@ as it did on development-signed installs from 9 Sep.
 
 ## Status
 
-Diagnosis revised; diagnostic logging implemented on this branch; self-healing client change planned and
-gated on what the logging shows. Nothing deployed.
+Diagnosis revised; diagnostic logging and the self-healing client change are both implemented on this
+branch. Nothing deployed. Needs a server deploy, a TestFlight build, and one real workout to confirm.
 
 ## App and inspected commit
 
@@ -104,7 +104,13 @@ environment is wrong. The logging below separates all three on the next workout.
      Focus, quiet hours).
    - "rejected as an invalid token": the token is stale or sent to the wrong host; the line names the
      environment.
-3. If the registration is the problem, the phone must prove its registration is live. Change (needs an Xcode
+3. Implemented (4 Oct): the phone and the Watch (`PhoneNotificationCoordinator.reportTimeZoneIfNeeded`, and
+   its mirror in `WatchNotificationCoordinator`) now send the time-zone PUT once per launch even when the zone
+   is unchanged. A 404 means the server has no enabled row, so the installation forgets its registration
+   (`markDisabled`, the existing path) and the existing register pass runs with no revision; a disabled row
+   answers 409 with its revision, the retry then re-enables it (`register` upserts `enabled = 1`, so no server
+   change was needed; pinned by `disabledRowIsRevivedByReRegistration`). Recovery happens at most once per
+   launch. Original plan text follows. If the registration is the problem, the phone must prove its registration is live. Change (needs an Xcode
    test run, not done here): on each launch, when the phone believes it is registered, send the existing
    time-zone PUT once per launch regardless of the stored zone; on 404 mark the installation as needing
    registration (`requiresRegistration = true`) so the existing register and 409-retry path re-enables the

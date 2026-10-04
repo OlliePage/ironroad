@@ -1231,6 +1231,7 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     private var disableRequests: [DisableCall] = []
     private var timeZoneRequests: [TimeZoneCall] = []
     private var timeZoneFailuresRemaining = 0
+    private var timeZoneNotFoundRemaining = 0
     private var holdTimeZone = false
     private var heldTimeZone: CheckedContinuation<Void, Never>?
     private var timeZoneWaiters: [CheckedContinuation<Void, Never>] = []
@@ -1434,7 +1435,15 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
             timeZoneFailuresRemaining -= 1
             throw WorkoutOutcomeClientError.transport
         }
+        if timeZoneNotFoundRemaining > 0 {
+            timeZoneNotFoundRemaining -= 1
+            return false
+        }
         return true
+    }
+
+    func setTimeZoneNotFound(_ count: Int) {
+        timeZoneNotFoundRemaining = count
     }
 
     func setRegisterFailures(_ count: Int) {

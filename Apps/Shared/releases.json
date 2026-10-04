@@ -4,6 +4,7 @@
     {
       "date": "2026-10-04",
       "notes": [
+        "Workout notifications now recover on their own if your phone stops receiving them.",
         "Home now suggests the quickest skills to raise your Power level, and shows the XP each needs.",
         "The home-screen widget now leads with Power level, with Total level beneath.",
         "Skill icons are now sized evenly, so none stands out from the rest.",

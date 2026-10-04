@@ -417,6 +417,107 @@ struct PhoneNotificationCoordinatorTests {
         #expect(await api.timeZoneCalls().count == 1)
     }
 
+    @Test("A registered device probes the server once per launch even when its zone is unchanged")
+    func probesOncePerLaunchWithUnchangedZone() async throws {
+        let storage = CoordinatorMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x01, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 1)
+        _ = try await setup.recordReportedTimeZone(TimeZone.current.identifier)
+
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let coordinator = PhoneNotificationCoordinator(
+            center: PhoneNotificationCenterFake(state: .authorized),
+            application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(
+                platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+            ),
+            environmentProvider: { .production },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        await coordinator.refreshAuthorizationAndRegistration()
+
+        #expect(await api.timeZoneCalls().count == 1)
+        #expect(await api.registrationCalls().isEmpty)
+    }
+
+    @Test("A 404 from the probe means the server lost the registration: the phone registers its current token again")
+    func notFoundProbeReRegistersCurrentToken() async throws {
+        let storage = CoordinatorMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x01, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 4)
+
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        await api.setTimeZoneNotFound(1)
+        let coordinator = PhoneNotificationCoordinator(
+            center: PhoneNotificationCenterFake(state: .authorized),
+            application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(
+                platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+            ),
+            environmentProvider: { .production },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+
+        let registrations = await api.registrationCalls()
+        #expect(registrations.map(\.token) == [token])
+        #expect(registrations.map(\.expectedRevision) == [nil])
+        #expect(coordinator.registrationState == .registered)
+        // The fresh registration is probed again and this time answers 204.
+        #expect(await api.timeZoneCalls().count == 2)
+        let reread = NotificationInstallation(
+            platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+        )
+        let after = try await reread.snapshot()
+        #expect(after.pendingAction == .none)
+        #expect(after.lastReportedTimeZoneIdentifier == TimeZone.current.identifier)
+    }
+
+    @Test("A server that keeps answering 404 is recovered once per launch, not in a loop")
+    func repeatedNotFoundRecoversOnlyOnce() async throws {
+        let storage = CoordinatorMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x01, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 1)
+
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        await api.setTimeZoneNotFound(100)
+        let coordinator = PhoneNotificationCoordinator(
+            center: PhoneNotificationCenterFake(state: .authorized),
+            application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(
+                platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+            ),
+            environmentProvider: { .production },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        await coordinator.refreshAuthorizationAndRegistration()
+
+        #expect(await api.registrationCalls().count == 1)
+    }
+
     @Test("A token that finishes registering while the time-zone report is in flight is not dropped")
     func tokenRotationDuringTimeZoneReportIsNotDropped() async throws {
         // Start already registered, as in `alreadyRegisteredDeviceReportsTimeZone`,
