@@ -815,7 +815,7 @@ No imbalance tint. OSRS doesn't colour-code your weak skills and neither does th
 
 Icons should be approximate, characterful and fun rather than anatomically correct. Fifteen skills as tiny glyphs won't read literally at any size, so don't try.
 
-**Headline placement (decisions 14 and 19, amended 4 October 2026).** Power level leads every headline surface: the Home card on phone and Watch, the Watch complication and the iPhone Skills widget, with Total level beneath it. Each stat is also available as its own Watch complication, Total level included, so a face can show whichever the player wants (Ollie, 4 Oct 2026). Total level only ever rises. Power also appears on the character and fight screens as a headline that no mechanic reads.
+**Headline placement (decisions 14 and 19, amended 4 October 2026).** Power level leads every headline surface: the Home card on phone and Watch, the iPhone Skills widget and the Power Watch complication, with Total level beneath it on Home and the widget. The Watch's configurable "Skill" complication lets the player show Total level, the lowest skill or any one skill (Ollie, 4 Oct 2026). Total level only ever rises. Power also appears on the character and fight screens as a headline that no mechanic reads.
 
 **Skill detail.** Tap a tile: XP over time, current level and XP to next, earned vs granted XP split, and which exercises have fed it, ranked by contribution.
 

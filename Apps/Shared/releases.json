@@ -4,7 +4,7 @@
     {
       "date": "2026-10-04",
       "notes": [
-        "The home-screen widget leads with Power level, and Total level is now a Watch face complication.",
+        "The home-screen widget now leads with Power level, with Total level beneath.",
         "Level-up notices now lead with your biggest gain and show Power level on its own line.",
         "The Watch workout result and Energy line now show XP as whole numbers, like the phone.",
         "The Kinetics count in your inventory is smaller, so the pouch art can be bigger.",
