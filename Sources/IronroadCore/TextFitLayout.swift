@@ -53,9 +53,14 @@ public enum InventoryBadgeLayout {
 
     public static let gap = 2.0
 
-    /// The count's point size, before Dynamic Type; the view caps the badge at
-    /// the default size so the reserved box always holds it.
-    public static let countFontSize = 13.0
+    /// The count's point size on the phone, before Dynamic Type; the view caps
+    /// the badge at the default size so the reserved box always holds it.
+    /// 17pt is the size players already read; Ollie found 13pt hard to read
+    /// (4 Oct 2026), so the art gives way instead.
+    public static let countFontSize = 17.0
+    /// The Watch's slots are as narrow as 40pt, where a 17pt four-digit count
+    /// would not fit at all, so the Watch keeps a smaller count.
+    public static let watchCountFontSize = 13.0
     /// Widest glyph a count can use, as a fraction of the point size: "m" is
     /// 0.5625em in `runescape_uf.ttf`, digits at most 0.5em (read from the
     /// font's advance widths).
@@ -66,9 +71,9 @@ public enum InventoryBadgeLayout {
 
     /// The box a count needs, sized from the widest glyph so a count that
     /// fits the box fits on screen.
-    public static func badgeSize(characterCount: Int) -> (width: Double, height: Double) {
-        (Double(max(1, characterCount)) * glyphAdvance * countFontSize + padding * 2,
-         lineHeight * countFontSize + padding * 2)
+    public static func badgeSize(characterCount: Int, fontSize: Double = countFontSize) -> (width: Double, height: Double) {
+        (Double(max(1, characterCount)) * glyphAdvance * fontSize + padding * 2,
+         lineHeight * fontSize + padding * 2)
     }
 
     /// The art keeps its requested size when the badge leaves room for it.

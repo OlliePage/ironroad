@@ -1690,13 +1690,13 @@ private struct PhoneResourceIsland: View {
     let openInventory: () -> Void
     var body: some View {
         HStack(spacing: 0) {
-            fact("Hitpoints", icon: "WatchHitPoints", value: character?.currentHitPoints.map(String.init) ?? "—", action: openHome)
+            fact("Hitpoints", icon: "WatchHitPoints", value: character?.currentHitPoints.map(CountFormat.whole) ?? "—", action: openHome)
             if showsFitness {
-                fact("Power level", icon: "EquipmentWeapon", value: String(skills.fitnessLevel), action: showFitnessGuide)
+                fact("Power level", icon: "EquipmentWeapon", value: CountFormat.whole(skills.fitnessLevel), action: showFitnessGuide)
                     .fitnessAnchor("island")
             }
-            fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : String(settings.recoveryEnergySnapshot.balance), action: openHome)
-            fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { InventoryQuantity.text($0.balance) } ?? "—", action: openInventory)
+            fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : CountFormat.whole(settings.recoveryEnergySnapshot.balance), action: openHome)
+            fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { CountFormat.whole($0.balance) } ?? "—", action: openInventory)
         }
         .padding(.horizontal, 8)
         .background {
