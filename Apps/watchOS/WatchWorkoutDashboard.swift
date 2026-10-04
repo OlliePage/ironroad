@@ -41,7 +41,7 @@ enum WatchWorkoutDashboardDestination: Hashable, CaseIterable, Identifiable {
         case .energy: .energy
         }
     }
-    var accessibilityID: String {
+    var testID: String {
         switch self {
         case .tab(let tab): "watch.navigation.\(tab.accessibilityIDComponent)"
         case .results: "watch.workouts.results"
@@ -135,7 +135,7 @@ struct WatchWorkoutDashboard: View {
             }
         }
         .buttonStyle(WatchLauncherButtonStyle())
-        .accessibilityIdentifier(item.accessibilityID)
+        .accessibilityIdentifier(item.testID)
     }
 }
 
