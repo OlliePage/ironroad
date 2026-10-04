@@ -1,0 +1,14 @@
+// Pet card spoken label.
+// Stored for the VoiceOver-native app; nothing compiles this file.
+
+// --- Original: Apps/Shared/Orchestration/PetCollection.swift:24-30 (PetCollection.Card.accessibilityLabel(foundOn:))
+        public func accessibilityLabel(foundOn date: String?) -> String {
+            guard owned else { return "\(name), not found yet, \(PetCollection.chanceText(cumulativeProbability))" }
+            var parts = [name]
+            if let date { parts.append("found \(date)") }
+            if isActive { parts.append("active") }
+            return parts.joined(separator: ", ")
+        }
+
+// --- Original: Apps/iOS/PhonePetsScreen.swift:20-20 (the pet card)
+                                    .accessibilityLabel(card.accessibilityLabel(foundOn: card.acquiredAt.map(PhonePetDate.text)))

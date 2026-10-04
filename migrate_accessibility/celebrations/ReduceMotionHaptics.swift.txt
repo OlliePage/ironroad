@@ -1,0 +1,44 @@
+// The Reduce Motion halves of the celebration haptics and the reward light (default beats stay in the app).
+// Stored for the VoiceOver-native app; nothing compiles this file.
+
+// --- Original: Apps/Shared/Orchestration/CelebrationHaptics.swift:19-22 (CelebrationHaptics.beats(for:reduceMotion:) reduce branch)
+    public static func beats(for size: CelebrationSize, reduceMotion: Bool) -> [DiaryCelebrationHapticBeat] {
+        // Reduce Motion keeps one confirming tap and nothing else, as the
+        // diary celebration already does.
+        if reduceMotion { return [.init(atMS: 0, intensity: 0.7, sharpness: 0.5)] }
+
+// --- Original: Apps/Shared/Orchestration/DiaryCelebrationHaptics.swift:136-142 (DiaryCelebrationHaptics.reduceMotionBeats)
+    /// Reduce Motion: one success tap, nothing else (DESIGN.md §5). Native
+    /// playback fires this through `UINotificationFeedbackGenerator.success`
+    /// rather than a raw Core Haptics event; the beat still exists so the
+    /// same cancel-on-skip machinery applies to it.
+    public static func reduceMotionBeats() -> [DiaryCelebrationHapticBeat] {
+        [.init(atMS: 0, intensity: 0.8, sharpness: 0.5)]
+    }
+
+// --- Original: Apps/iOS/PhoneDiaryCelebrationView.swift:161-163 (startPage: the reduce-motion branch)
+        if reduceMotion {
+            beats = DiaryCelebrationHaptics.reduceMotionBeats()
+        } else {
+
+// --- Original: Apps/iOS/CelebrationFeedback.swift:16-19 (CelebrationFeedback.shared: the reduce closure)
+        reduceMotion: {
+            UIAccessibility.isReduceMotionEnabled
+                || UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory
+        })
+
+// --- Original: Apps/iOS/CelebrationFeedback.swift:34-37 (CelebrationFeedback.celebrate: one tap and no sound)
+        let reduced = reduceMotion()
+        haptics.play(CelebrationHaptics.beats(for: size, reduceMotion: reduced))
+        guard !reduced, defaults.bool(forKey: "diaryCelebrationSoundsEnabled"),
+              let id = CelebrationHaptics.systemSoundID(for: size) else { return }
+
+// --- Original: Apps/Shared/Orchestration/RewardLightState.swift:34-36 (RewardLightState.stage: static gold glow)
+    public static func stage(isOpen: Bool, elapsedMS: Int, reduceMotion: Bool) -> RewardLightStage {
+        guard isOpen else { return .sealed }
+        guard !reduceMotion else { return .settled } // a static gold glow, no rise or motes
+
+// --- Original: Apps/Shared/Orchestration/RewardLightState.swift:41-43 (RewardLightState.contentsHaveRisen)
+    public static func contentsHaveRisen(elapsedMS: Int, reduceMotion: Bool) -> Bool {
+        reduceMotion || elapsedMS >= RewardLightTiming.contentsRiseStartMS
+    }

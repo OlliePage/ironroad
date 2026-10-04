@@ -1,0 +1,22 @@
+// The fight intent panel spoken line.
+// Stored for the VoiceOver-native app; nothing compiles this file.
+
+// --- Original: Apps/Shared/Orchestration/FightCopy.swift:44-44 (IntentText.accessibilityLabel field)
+        public let accessibilityLabel: String
+
+// --- Original: Apps/Shared/Orchestration/FightCopy.swift:58-60 (FightCopy.intentText: the joiner)
+        func spoken(_ parts: [String?]) -> String {
+            parts.compactMap { $0 }.joined(separator: " ")
+        }
+
+// --- Original: Apps/Shared/Orchestration/FightCopy.swift:65-65 (staggered)
+                accessibilityLabel: "Intent: staggered, it makes no move."
+
+// --- Original: Apps/Shared/Orchestration/FightCopy.swift:71-71 (kind known, move not learned)
+                accessibilityLabel: spoken(["Intent: \(label.lowercased()).", "Move unknown.", tell])
+
+// --- Original: Apps/Shared/Orchestration/FightCopy.swift:77-77 (move learned)
+                accessibilityLabel: spoken(["Intent: \(label.lowercased()).", "\(move).", gloss, tell])
+
+// --- Original: Apps/iOS/Fight/FightIntentPanel.swift:48-48 (the intent panel modifier)
+        .accessibilityLabel(text.accessibilityLabel)
