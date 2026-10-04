@@ -706,11 +706,7 @@ struct PhoneRootScreen: View {
         // plain `.onChange` (which only fires on a transition) would never
         // fire at all and the override would be inert.
         .onChange(of: idleDays, initial: true) { _, newValue in
-            avatarDirector.reduceMotion = reduceMotion
             avatarDirector.idleDays(newValue)
-        }
-        .onChange(of: reduceMotion) { _, newValue in
-            avatarDirector.reduceMotion = newValue
         }
         // Drives AvatarDirector.walkDidFinish(): `.task(id:)` automatically
         // cancels and restarts this whenever walkDuration changes (a new
@@ -1346,7 +1342,6 @@ struct PhoneRootScreen: View {
               let to = WorldMapRegion.lowlands.node(atLegIndex: newLegIndex)?.position
         else { return }
         let walkClip = atlas.clip(named: "walk")
-        avatarDirector.reduceMotion = reduceMotion
         avatarDirector.legChanged(
             from: from,
             to: to,

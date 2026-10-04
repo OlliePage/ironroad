@@ -99,7 +99,7 @@ struct WorldMapAvatarMarker: View {
 
     private func configure(presentation: AvatarPresentation, bake: LoadedBake) {
         guard let clip = bake.atlas.clip(named: presentation.clip) else { return }
-        animator.play(clip: clip, reduceMotion: reduceMotion, onComplete: onClipComplete)
+        animator.play(clip: clip, onComplete: onClipComplete)
     }
 
     private var fallback: some View {

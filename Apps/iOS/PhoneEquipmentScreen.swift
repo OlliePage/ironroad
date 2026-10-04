@@ -379,7 +379,7 @@ struct PhoneAdventurerAvatar: View {
 
     private func configureAnimator(bake: LoadedBake) {
         guard let clip = bake.atlas.clip(named: "idle_stand") else { return }
-        animator.play(clip: clip, reduceMotion: reduceMotion, onComplete: onClipComplete)
+        animator.play(clip: clip, onComplete: onClipComplete)
     }
 
     private func bakedSprite(

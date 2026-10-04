@@ -130,25 +130,4 @@ struct AvatarDirectorTests {
         #expect(director.presentation.campState == .restless)
         #expect(director.presentation.clip == CampState.restless.idleClip)
     }
-
-    @Test("Reduce Motion yields only the destination's idle: no walk, no transition chain")
-    func reduceMotionSkipsWalkAndChain() {
-        let director = AvatarDirector(bakeID: "bake-1", initialCampState: .standing, reduceMotion: true)
-
-        director.legChanged(
-            from: MapPoint(x: 0, y: 0),
-            to: MapPoint(x: 100, y: 0),
-            yawsDeg: [0, 90, 180, 270],
-            rootMotionMetresPerCycle: 1.28,
-            cycleSeconds: 32.0 / 30.0,
-            pixelsPerMetre: 64,
-            spriteScale: 96.0 / 115.0
-        )
-        #expect(director.presentation.clip == CampState.standing.idleClip)
-        #expect(director.walkDuration == nil)
-
-        director.idleDays(14)
-        #expect(director.presentation.campState == .fire)
-        #expect(director.presentation.clip == CampState.fire.idleClip)
-    }
 }

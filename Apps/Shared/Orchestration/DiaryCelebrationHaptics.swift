@@ -133,14 +133,6 @@ public enum DiaryCelebrationHaptics {
         [.init(atMS: 0, intensity: 0.7, sharpness: 0.5)]
     }
 
-    /// Reduce Motion: one success tap, nothing else (DESIGN.md §5). Native
-    /// playback fires this through `UINotificationFeedbackGenerator.success`
-    /// rather than a raw Core Haptics event; the beat still exists so the
-    /// same cancel-on-skip machinery applies to it.
-    public static func reduceMotionBeats() -> [DiaryCelebrationHapticBeat] {
-        [.init(atMS: 0, intensity: 0.8, sharpness: 0.5)]
-    }
-
     /// Opening the reward chest: a firm tap as the lid swings, then a light
     /// tap as each reward lands in its well (`landingsMS` from the tap).
     public static func chestOpenBeats(landingsMS: [Int]) -> [DiaryCelebrationHapticBeat] {

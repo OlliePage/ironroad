@@ -16,10 +16,7 @@ public enum CelebrationSize: Sendable, CaseIterable {
 }
 
 public enum CelebrationHaptics {
-    public static func beats(for size: CelebrationSize, reduceMotion: Bool) -> [DiaryCelebrationHapticBeat] {
-        // Reduce Motion keeps one confirming tap and nothing else, as the
-        // diary celebration already does.
-        if reduceMotion { return [.init(atMS: 0, intensity: 0.7, sharpness: 0.5)] }
+    public static func beats(for size: CelebrationSize) -> [DiaryCelebrationHapticBeat] {
         switch size {
         case .small:
             return [.init(atMS: 0, intensity: 0.4, sharpness: 0.6)]

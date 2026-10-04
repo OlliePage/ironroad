@@ -31,14 +31,13 @@ public enum RewardLightTiming {
 public enum RewardLightState {
     /// `elapsedMS` is time since the container started opening (`isOpen`
     /// became true), never since the celebration or screen began.
-    public static func stage(isOpen: Bool, elapsedMS: Int, reduceMotion: Bool) -> RewardLightStage {
+    public static func stage(isOpen: Bool, elapsedMS: Int) -> RewardLightStage {
         guard isOpen else { return .sealed }
-        guard !reduceMotion else { return .settled } // a static gold glow, no rise or motes
         if elapsedMS < RewardLightTiming.settledAtMS { return .lit }
         return .settled
     }
 
-    public static func contentsHaveRisen(elapsedMS: Int, reduceMotion: Bool) -> Bool {
-        reduceMotion || elapsedMS >= RewardLightTiming.contentsRiseStartMS
+    public static func contentsHaveRisen(elapsedMS: Int) -> Bool {
+        elapsedMS >= RewardLightTiming.contentsRiseStartMS
     }
 }

@@ -141,7 +141,7 @@ struct RewardLightView: View {
                                         || previewElapsedMS != nil)) { context in
                 let raw = elapsedMS(now: context.date)
                 let elapsed = animatesContinuously ? raw : min(raw, Self.settleAfterMS)
-                let stage = RewardLightState.stage(isOpen: isOpen, elapsedMS: Int(raw), reduceMotion: reduceMotion)
+                let stage = RewardLightState.stage(isOpen: isOpen, elapsedMS: Int(raw))
                 if stage != .sealed {
                     // The light floods in over the first quarter second.
                     let strength = reduceMotion ? 1 : min(1, raw / 250)
