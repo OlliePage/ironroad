@@ -212,6 +212,7 @@ struct XPForecastWeekStrip: View {
     let model: XPForecastWeekModel
     let selected: Date?
     var compact = false
+    var identifier = "phone.forecast.day"
     let onSelect: (XPForecastWeekModel.Tile) -> Void
 
     var body: some View {
@@ -221,7 +222,7 @@ struct XPForecastWeekStrip: View {
                     XPForecastDayTile(tile: tile, isSelected: selected == tile.day.start, compact: compact)
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.forecast.day.\(tile.day.day)")
+                .accessibilityIdentifier("\(identifier).\(tile.day.day)")
             }
         }
     }
@@ -261,30 +262,22 @@ struct XPForecastLevelTile: View {
     }
 }
 
-/// A pushed XP Forecast screen: the parent-oriented Back button and the
-/// title in the game font, over the app's dark ground.
+/// A pushed XP Forecast screen: the title in the game font over the app's
+/// dark ground. Inside the phone shell the panel already draws Back above
+/// the page (`phoneShellNavigationDepth`), so this adds its own only when
+/// shown anywhere else.
 struct XPForecastScreen<Content: View>: View {
     let title: String
     var subtitle: String?
     let identifier: String
     @ViewBuilder let content: () -> Content
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPhoneShellOverlay) private var isOverlay
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 15, weight: .heavy))
-                        .foregroundStyle(IronroadStyle.figure)
-                        .frame(width: 36, height: 36)
-                        .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
-                        .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.forecast.back")
+                if !isOverlay { backButton }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title.uppercased())
                         .font(IronroadStyle.gameFont(size: 26))
@@ -314,14 +307,26 @@ struct XPForecastScreen<Content: View>: View {
             .scrollIndicators(.hidden)
             .background(IronroadStyle.inset)
         }
-        .background(IronroadStyle.well)
-        .overlay {
-            RoundedRectangle(cornerRadius: 18).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2).ignoresSafeArea(edges: .bottom)
-        }
+        .background(isOverlay ? Color.clear : IronroadStyle.well)
         .preferredColorScheme(.dark)
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier(identifier)
+    }
+
+    private var backButton: some View {
+        Button { dismiss() } label: {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 15, weight: .heavy))
+                .foregroundStyle(IronroadStyle.figure)
+                .frame(width: 36, height: 36)
+                .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+                .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("phone.forecast.back")
     }
 }
 

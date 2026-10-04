@@ -171,7 +171,7 @@ struct XPForecastSetScreen: View {
                 }
 
                 Button { addSet() } label: {
-                    Text("+ Add set  (\(signed(score(sets + [sets.last ?? .init(weightKilograms: 20, repetitions: 8, kind: "normal")]).exercise - scored.exercise)) XP)")
+                    Text("+ Add set  (\(addSetDelta(current: scored.exercise)) XP)")
                         .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .overlay {
@@ -341,8 +341,17 @@ struct XPForecastSetScreen: View {
         return (rows.reduce(0, +), rows)
     }
 
+    private var nextSet: XPForecastScoringContextPayload.SetInput {
+        sets.last ?? .init(weightKilograms: 20, repetitions: 8, kind: "normal")
+    }
+
+    private func addSetDelta(current: Double) -> String {
+        let withSet: [XPForecastScoringContextPayload.SetInput] = sets + [nextSet]
+        return signed(score(withSet).exercise - current)
+    }
+
     private func addSet() {
-        sets.append(sets.last ?? .init(weightKilograms: 20, repetitions: 8, kind: "normal"))
+        sets.append(nextSet)
         selected = sets.count - 1
         dirty = true
     }
@@ -368,7 +377,8 @@ struct XPForecastSetScreen: View {
                                    repetitions: set.repetitions, kind: set.kind))
         }
         let planID = session.planID
-        Task { await store.saveOverrides(planID: planID, overrides) }
+        let saved = overrides
+        Task { await store.saveOverrides(planID: planID, saved) }
     }
 
     // MARK: Copy and colours

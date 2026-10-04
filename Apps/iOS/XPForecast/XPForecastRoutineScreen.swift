@@ -82,10 +82,16 @@ struct XPForecastRoutineScreen: View {
         }
 
         if let add, let day {
-            XPForecastPrimaryButton(title: "Add to \(store.calendar.dayTitle(store.calendar.day(containing: day)).split(separator: " ").first.map(String.init) ?? "day")",
-                                    action: add)
+            XPForecastPrimaryButton(title: addTitle(day), action: add)
                 .accessibilityIdentifier("phone.forecast.routine.add")
         }
+    }
+
+    /// "Add to Wednesday".
+    private func addTitle(_ day: Date) -> String {
+        let title = store.calendar.dayTitle(store.calendar.day(containing: day))
+        let weekday = title.split(separator: " ").first.map(String.init) ?? "day"
+        return "Add to " + weekday
     }
 
     private func exerciseCard(_ exercise: XPForecastRoutineExercisePayload) -> some View {

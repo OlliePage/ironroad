@@ -79,7 +79,7 @@ struct PhoneHomeScreen: View {
         }
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("phone.home.screen")
-        .onAppear(perform: syncForecast)
+        .onAppear { syncForecast() }
         .onChange(of: settings.configurationVersion) { syncForecast() }
         .onChange(of: energyStore.balance) { forecast?.energy = RecoveryEnergyXPCalculator.tier(for: energyStore.balance) }
     }
@@ -175,7 +175,7 @@ struct PhoneHomeScreen: View {
             XPForecastProgressBar(earned: home.powerProgress, planned: home.powerPlannedGain)
             if let when = home.nextSessionWhen, let title = home.nextSessionTitle, let levels = home.nextSessionLevels,
                let planID = home.nextSessionPlanID,
-               let session = forecast.week?.sessions.first(where: { $0.planID == planID }) {
+               let session = forecast.thisWeek?.sessions.first(where: { $0.planID == planID }) {
                 NavigationLink {
                     XPForecastSessionScreen(store: forecast, session: session)
                         .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)

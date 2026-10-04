@@ -25,7 +25,7 @@ struct XPForecastPlanScreen: View {
                     forward: { Task { await store.showWeek(offset: store.weekOffset + 1) } },
                     home: { Task { await store.showWeek(offset: 0) } },
                     identifier: "phone.forecast.plan.week")
-                XPForecastWeekStrip(model: model, selected: store.selectedTile?.day.start) { tile in
+                XPForecastWeekStrip(model: model, selected: store.selectedTile?.day.start, identifier: "phone.forecast.plan.day") { tile in
                     store.selectedDay = tile.day.start
                 }
                 if let tile = store.selectedTile { day(tile) }
@@ -56,6 +56,12 @@ struct XPForecastPlanScreen: View {
                     showsReveal = false
                     dismiss()
                 }
+            } else {
+                XPForecastPrimaryButton(title: "Continue") {
+                    showsReveal = false
+                    dismiss()
+                }
+                .padding(20)
             }
         }
         .navigationDestination(item: $detailPlanID) { planID in
@@ -289,6 +295,7 @@ struct XPForecastRoutinePicker: View {
                 .accessibilityIdentifier("phone.forecast.picker.add")
             }
             .background(IronroadStyle.well)
+            .accessibilityIdentifier("phone.forecast.picker")
             .navigationDestination(item: $detailRoutineID) { id in
                 XPForecastRoutineScreen(store: store, routineID: id, planID: nil, day: day) {
                     store.pickedRoutineIDs.insert(id)
@@ -299,7 +306,6 @@ struct XPForecastRoutinePicker: View {
         }
         .preferredColorScheme(.dark)
         .task { await store.loadLibrary(for: day, refresh: false) }
-        .accessibilityIdentifier("phone.forecast.picker")
     }
 
     private var header: some View {
@@ -409,7 +415,7 @@ struct XPForecastRoutinePicker: View {
                         XPForecastStateView(title: "NO ROUTINES YET",
                                             message: "Save a routine in your workout app and refresh to see it here.")
                     }
-                    ForEach(library.folders, id: \.title) { folder in
+                    ForEach(Array(library.folders.enumerated()), id: \.offset) { _, folder in
                         let routines = folder.routines.filter {
                             search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)
                         }

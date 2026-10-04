@@ -51,6 +51,9 @@ final class XPForecastPhoneStore {
     var selectedDay: Date?
     private(set) var week: XPForecastPayload?
     private(set) var weekLoad: Load = .idle
+    /// The current week, kept while the strip pages elsewhere, so Your
+    /// progress always speaks about now.
+    private(set) var thisWeek: XPForecastPayload?
 
     // The Month view.
     var monthOffset = 0
@@ -90,6 +93,7 @@ final class XPForecastPhoneStore {
         self.connection = connection
         generation += 1
         week = nil
+        thisWeek = nil
         month = nil
         plans = []
         library = nil
@@ -130,8 +134,7 @@ final class XPForecastPhoneStore {
         week.map { XPForecastWeekModel(payload: $0, weekOffset: weekOffset, today: today, calendar: calendar) }
     }
     var homeModel: XPForecastHomeModel? {
-        guard weekOffset == 0 || week != nil else { return nil }
-        return week.map { XPForecastHomeModel(payload: $0, today: today, calendar: calendar) }
+        thisWeek.map { XPForecastHomeModel(payload: $0, today: today, calendar: calendar) }
     }
     var monthModel: XPForecastMonthModel? {
         month.map { XPForecastMonthModel(payload: $0, monthOffset: monthOffset, today: today, calendar: calendar) }
@@ -165,6 +168,7 @@ final class XPForecastPhoneStore {
         guard let first = days.first, let last = days.last else { return }
         await load(from: first.start, to: calendar.end(of: last), into: \.week, state: \.weekLoad,
                    current: { [weak self] in self?.weekDays.first?.start })
+        if weekOffset == 0, let week, week.from == first.start { thisWeek = week }
         await refreshPlans()
     }
 
