@@ -3829,7 +3829,8 @@
         "sh-detail-screens",
         "sh-energy-truth",
         "sh-connection-setup",
-        "it-catalogue-drops-and-art"
+        "it-catalogue-drops-and-art",
+        "it-wear-armour"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -8629,6 +8630,20 @@
       "session": "claude/it-catalogue-drops-and-art — Backlog PR: brief written so this is built in due course (All 48 approved items can drop, and every item shows its picture)",
       "depends": [
         "sh-audit-punchcards"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
+    },
+    {
+      "id": "it-wear-armour",
+      "area": "items",
+      "title": "Boots, shields and other owned kit can be worn",
+      "status": "active",
+      "size": "L",
+      "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; builds on it-progression-contracts.",
+      "session": "claude/it-wear-armour — Backlog PR: brief written so this is built in due course (Boots, shields and other owned kit can be worn)",
+      "depends": [
+        "it-catalogue-drops-and-art"
       ],
       "evidence": [],
       "updated": "2026-10-05"
