@@ -9097,16 +9097,17 @@
       "id": "sh-remove-accessibility",
       "area": "shell",
       "title": "Accessibility moved out to the VoiceOver app",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Ollie, 4 Oct 2026: a separate VoiceOver-native app serves players who need accessibility. Remove VoiceOver labels, values, hints, grouping, actions, traits and focus, Dynamic Type layout branches and Reduce Motion/Transparency variants from Ironroad; keep accessibilityIdentifier; cap text size at the root; show VoiceOver users a one-time pointer; extract the material to migrate_accessibility/ for the other app; a scan test keeps it out.",
       "depends": [],
       "evidence": [
         "Tests/IronroadCoreTests/NoAccessibilityScanTests.swift",
-        "migrate_accessibility/README.md"
+        "migrate_accessibility/README.md",
+        "teardown 2026-10-04: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
+        "teardown 2026-10-04: kept resources — teardown held: worktree reported in use; retried after the TestFlight upload"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/sh-remove-accessibility"
+      "updated": "2026-10-04"
     },
     {
       "id": "nt-celebrations",
