@@ -3,7 +3,7 @@ import bpy
 
 CLASSES = {
     'Skin': (1, 0, 0), 'Lips': (1, 0, 0),
-    'Beard': (1, 0, 1), 'Brows': (1, 0, 1),
+    'Beard': (1, 0, 1), 'Brows': (1, 0, 1), 'Body hair': (1, 0, 1),
     'Linen': (0, 1, 0),
     'Iron': (0, 0, 1), 'Steel': (0, 0, 1),
     'Leather': (1, 1, 0), 'Eyes': (0, 1, 1),

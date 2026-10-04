@@ -1,0 +1,16 @@
+{
+  "status": "Retained for intermediate v5 checkpoint after neutral and grown clay review; not user visual acceptance",
+  "source_model_commit": "3d829e07d02ee835a03fed929a7ec357b1231606",
+  "source_coordinates_sha256": "77460d38b651087598b1012f46d200f1017c17d168a836d204120e53b60a9a17",
+  "sculpt_sha256": "717f9c3cdfd30ad978883788aea1d52e5b7c315c067cfeb40817cf7c57580ac9",
+  "bytes": 31061,
+  "reference": "R01 neutral body; approximate crown-to-sole normalised landmark comparison",
+  "changes": [
+    "Lower shoulder/chest with neck, crown and waist endpoints retained",
+    "Increase neutral forearm, upper-arm, thigh and calf tissue modestly",
+    "Lower calf belly by up to8mm"
+  ],
+  "growth": "Static vertex correction, independent of ten skill controls",
+  "protected": "Existing identity mask: head, hands and feet are unchanged",
+  "review": "Independent review found neutral body-frame2 closer to R01. Reduced developed volume and local delta smoothing in growth-rounded substantially reduced the shoulder corners; a residual kink and schematic anatomical attachments remain."
+}

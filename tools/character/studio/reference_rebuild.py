@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild and reopen the level-one reference study on the approved SSD."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -38,6 +39,9 @@ def main():
     for p in (BLENDER, BASE, PROFILE, *(args.references / f'R{i:02d}.png' for i in (1, 2, 3, 4))):
         if not p.exists():
             raise SystemExit(f'Required existing input missing: {p}')
+    from reference_body_skin import TEXTURE_PATH, TEXTURE_SHA256
+    if not TEXTURE_PATH.is_file() or hashlib.sha256(TEXTURE_PATH.read_bytes()).hexdigest() != TEXTURE_SHA256:
+        raise SystemExit(f'Required pinned CC0 skin texture is missing or changed: {TEXTURE_PATH}')
     out.mkdir(parents=True, exist_ok=True)
     tmp = out / 'tmp'; tmp.mkdir(exist_ok=True)
     env = dict(os.environ, BLENDER_USER_RESOURCES=str(PROFILE), TMPDIR=str(tmp), PYTHONDONTWRITEBYTECODE='1')
@@ -52,11 +56,18 @@ def main():
         [str(BLENDER), '-b', str(out / 'traveller-reference-level01.blend'), '--python-exit-code', '1',
          '--python', str(HERE / 'reference_surface_verify.py'), '--', str(out)],
         [str(BLENDER), '-b', str(out / 'traveller-reference-level01.blend'), '--python-exit-code', '1',
+         '--python', str(HERE / 'reference_body_hair_verify.py'), '--', str(out)],
+        [str(BLENDER), '-b', str(out / 'traveller-reference-level01.blend'), '--python-exit-code', '1',
          '--python', str(HERE / 'reference_growth_preview.py'), '--', '--out', str(out/'growth-clay'),
          '--size', str(args.size), '--cases', 'level50,level99', '--views', 'front,three-quarter', '--clay'],
         [sys.executable, str(HERE / 'reference_review.py'), '--renders', str(out), '--references', str(args.references),
          '--out', str(out / 'review')],
     ]
+    # Preserve explicit startup safety for every source reopen as well as the
+    # initial build. All scripts in this sequence are repository-owned.
+    for command in commands:
+        if command[0] == str(BLENDER):
+            command.insert(1, '--disable-autoexec')
     for command in commands:
         print(' '.join(command), flush=True)
         subprocess.run(command, cwd=ROOT, env=env, check=True)

@@ -40,7 +40,7 @@ def main():
     if args.clay:
         bpy.context.view_layer.material_override = material('Growth review | neutral clay', (.52, .52, .52), .7)
         for obj in bpy.data.objects:
-            if obj.name.startswith('Beard |'):
+            if obj.name.startswith(('Beard |', 'Body hair |')):
                 obj.hide_render = True
     manifest = {'source': str(source), 'sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
                 'size': args.size, 'clay': args.clay, 'renders': []}

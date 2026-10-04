@@ -1,14 +1,24 @@
 {
   "passed": true,
-  "blend": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v4/final02/traveller-reference-level01.blend",
+  "blend": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final-tone/traveller-reference-level01.blend",
   "used_body_vertices": 13380,
   "stature_m": 1.7999999523162842,
   "packed_references": 4,
+  "packed_native_skin": 1,
+  "native_skin_uv_polygons_verified": 13378,
+  "native_skin_sha256": "3f94f3f6a5cab92dedf5cce392a87332312fc435f1cb44c6e7b897daef9a5fbb",
+  "head_shading_blend_preserved": true,
+  "native_skin_active_material_links_verified": true,
+  "regional_body_tone_mask_and_links_verified": true,
   "cameras": 7,
   "meshes": {
     "Beard | 28000 curved fibres": {
       "vertices": 224000,
       "polygons": 84000
+    },
+    "Body hair | 4200 attached fibres": {
+      "vertices": 33600,
+      "polygons": 12600
     },
     "Cornea | l": {
       "vertices": 1537,

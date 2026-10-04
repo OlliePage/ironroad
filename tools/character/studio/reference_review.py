@@ -61,10 +61,15 @@ def main():
           subtitle='The pixel view is reduced from the Blender render into the existing sixteen-colour palette.', nearest=[False,True])
     files=[('comparison.png','Before, target and current'),('face.png','Face and clay'),('turnaround.png','Turnaround'),('clay.png','Geometry'),('paired-study.png','Both finishes')]
     if args.previous_renders:
-        sheet('Facial refinement on the same growing body',
+        sheet('Starting body: previous checkpoint and current model',
+              ['PREVIOUS CHECKPOINT / V4', 'R01 / STARTING BODY', 'CURRENT BLENDER MODEL / V5'],
+              [Image.open(args.previous_renders/'level01-front-cutout.png').convert('RGBA'),reference,current],
+              args.out/'body-progress.png',subtitle='Revised neutral proportions and native-UV body skin. Face identity and growth controls retained.')
+        files.insert(1,('body-progress.png','This body refinement'))
+        sheet('Facial identity retained through the body refinement',
               ['PREVIOUS CHECKPOINT', 'CURRENT BLENDER MODEL', 'CURRENT SCULPT / CLAY'],
               [Image.open(args.previous_renders/'level01-face-front.png').convert('RGBA'),load('level01-face-front.png'),load('clay-face-front.png')],
-              args.out/'face-progress.png',subtitle='Raised orbital structure, refined lids and jaw, curved beard fibres and live corneal reflections.')
+              args.out/'face-progress.png',subtitle='No donor face transfer was adopted in v5. The existing face remains a separate sculpting and texture target.')
         files.insert(1,('face-progress.png','This refinement'))
     sheet('The face must also work in profile', ['R04 / PROFILE REFERENCE','BLENDER / PROFILE','CLAY / PROFILE'],
           [Image.open(args.references/'R04.png').convert('RGBA').crop((590,0,1180,887)),load('level01-face-side.png'),load('clay-face-side.png')],
@@ -102,7 +107,7 @@ def main():
                    Image.open(growth_clay/'level99-front.png').convert('RGBA')],
                   args.out/'growth-form-progress.png',subtitle='R09 guides muscle form; it does not define an approved numerical level99 endpoint.')
             files.insert(1,('growth-form-progress.png','Body refinement'))
-    html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Traveller reference study</title><style>body{background:#202122;color:#ebe2d1;font:18px system-ui;margin:32px}main{max-width:1700px;margin:auto}p{line-height:1.5;color:#bdc0be}img{width:100%;height:auto}a{color:#d3b980}nav{display:flex;gap:20px;flex-wrap:wrap}section{margin-top:48px}</style><main><h1>Traveller: reference-led Blender checkpoint</h1><p>A real 1.8 m body with ten independent muscle controls, twenty stages each, eyes, beard fibres and fitted linen that follows growth. The face and hand size stay fixed. Production textures, detailed sculpting, animation rig and runtime checks remain. Earlier sources are preserved separately.</p><nav>'
+    html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Traveller reference study</title><style>body{background:#202122;color:#ebe2d1;font:18px system-ui;margin:32px}main{max-width:1700px;margin:auto}p{line-height:1.5;color:#bdc0be}img{width:100%;height:auto}a{color:#d3b980}nav{display:flex;gap:20px;flex-wrap:wrap}section{margin-top:48px}</style><main><h1>Traveller: reference-led Blender checkpoint v5</h1><p>A real 1.8 m body with ten independent muscle controls, twenty stages each, native-UV body skin, fine body hair attached to the growing surface, retained facial identity and fitted linen. The face and hand size stay fixed. Visual proximity remains incomplete. Production texture bakes, detailed sculpting, animation rig and runtime checks remain. Earlier sources are preserved separately.</p><nav>'
     html+=''.join(f'<a href="#{file}">{title}</a>' for file,title in files)+'</nav>'
     html+=''.join(f'<section id="{file}"><h2>{title}</h2><img src="{file}" alt="{title}"></section>' for file,title in files)
     html+='</main>'

@@ -12,7 +12,7 @@ The new body retains low starting muscle mass, a fixed 1.8 m height and relaxed 
 
 The growth shapes are on this new body itself. Ten separate controls support balanced training, upper/lower-body differences and mixed builds. Fixed head and hand geometry prevent a new identity or inflated fingers. A two-bone standing adjustment moves the arms and hands outward as bulk increases; their shape stays fixed. This addresses the actual hand/skirt contact found in the fully grown standing build. The fitted garment has its own driven stages, preserving the hanging folds rather than pulling them into individual legs. The level50 and level99 forms remain candidates; they have not been visually calibrated or approved as exact progression endpoints.
 
-Four supplied images provide temporary colour projections on fixed mesh UVs. They never follow the camera, but they contain reference lighting. Material renders demonstrate a direction; clay renders are the evidence for actual shape. They must be reviewed together. Much of the fine facial likeness still comes from colour, not sculpted wrinkles.
+The body uses a CC0 MakeHuman diffuse on its original UV layout, with a mild regional balance for the pale torso and arms. The head still uses supplied reference colour on fixed mesh UVs and contains reference lighting. Material renders demonstrate a direction; clay renders are the evidence for actual shape. Much of the fine facial likeness still comes from colour, not sculpted wrinkles.
 
 The 190, 150 and 64 pixel variants come from the same Blender body and growth states, using the existing sixteen-colour palette and actual material-classification renders. They are review previews. No runtime character assets were replaced.
 
@@ -28,7 +28,7 @@ The orbital band and both complete eye helpers now sit 8.5 mm higher, reducing t
 
 The beard now uses 28,000 curved ribbons rooted on the evaluated face, with density and colour tapering at the cheek and jaw. Source ear vertices are excluded from the beard mask, and broad fibre sheen is reduced. Both eyes have radial iris detail and separate convex corneal interfaces. Rear scalp colour uses a clean swatch with object-space variation to remove the stretched ear/silhouette projection; its detail is still smoother than the front of the head.
 
-`face-progress.png` compares v2 and v3 through the same front camera. `face-profile.png` compares R04 and actual colour/clay side views. The profile camera now frames the entire nose. Independent visual review found v3 an improvement in orbital proportions, eye depth, beard coverage and the rear-ear projection. It did not find the head reference-equivalent: the clay cheek/brow/lid planes remain soft, and beard colour/detail and scalp continuity need more work.
+The historical v2-to-v3 face comparison remains in prior commits. The current `face-progress.png` compares the immediately previous and current checkpoints through the same front camera; v5 retains that facial geometry. `face-profile.png` compares R04 and actual colour/clay side views. The profile camera now frames the entire nose. Independent visual review found v3 an improvement in orbital proportions, eye depth, beard coverage and the rear-ear projection. It did not find the head reference-equivalent: the clay cheek/brow/lid planes remain soft, and beard colour/detail and scalp continuity need more work.
 
 `surface-verification.json` checks actual evaluated displacement against the authoring field, verifies that non-head surfaces are untouched, and compares the same head at balanced levels1 and99. It also checks render/viewport subdivision agreement and modifier order. `source-verification.json` checks the saved beard mask excludes source ear vertices and that both corneal meshes exist. The 202 growth and 202 standing-pose checks still run independently of this surface detail.
 
@@ -41,6 +41,18 @@ Quadriceps growth carries more volume towards the knee, with the inner mass endi
 `anatomy-comparison.json` compares the prior committed fields with v4. It verifies the unchanged baseline and increasing aggregate growth at every stage, and records the reduction in sampled thigh midline crossings. The saved Blender verification repeats the midline check on evaluated coordinates across all 202 tested states. This is a targeted check, not complete self-collision certification.
 
 `growth-form-progress.png` compares the previous and current developed clay forms against R09. `growth-clay.png` exposes level50 and level99 from the actual saved model. Both remain candidate progression endpoints. The chest boundary and shoulder/upper-arm attachments still look schematic, and the abdominal detail is too soft to match the reference. These are the next sculpting targets; this checkpoint is not visual approval or production qualification.
+
+## Best-effort checkpoint at midnight (v5)
+
+This is the selected source at the requested stop on 5 October 2026, 00:00 Europe/London. It is an intermediate checkpoint, not reference-quality acceptance. The immediate v4-to-v5 body comparison is `body-progress.png`; the older handed-over mannequin remains visible in `comparison.png`.
+
+The neutral frame has lower shoulders/chest and slightly fuller forearms, thighs and calves. Head, hands and feet are unchanged. A pinned static correction is applied equally to all trained states. Developed muscle expansion is smaller and locally smoother at the shoulders, reducing the shelves and abrupt upper-arm corners found in the earlier candidate. Attachments, abdominal planes and knee structure remain simplified.
+
+Native UV body skin replaces the stretched body projections. A local torso/arm colour correction was selected after global saturation/hue pilots made the legs too orange or red. The regional version is warmer without that regression, but pale feet and uneven skin detail remain. The face retains its previous appearance and projected reference lighting. Two donor-face trials were rejected; no donor geometry was adopted.
+
+There are 4,200 fine body-hair ribbons, rooted to the evaluated surface rather than a static standing position. They are subtle at full-body scale. The saved-source check verifies every root in three growth states and 256 nearest-surface samples per state, unchanged root data, body topology correspondence and a changed-subdivision guard. This does not certify every strand against clothing or animation.
+
+`final-visual-review.json` records the independent art review and accepted/rejected tone pilots. Its verdict is mixed progress versus v4 and a remaining substantial gap to the supplied reference. `code-review.json` records the texture preflight, active shader-graph and hair-topology findings and their resolution.
 
 ## Remaining gap
 
@@ -59,7 +71,7 @@ Quadriceps growth carries more volume towards the knee, with the inner mass endi
 
 `growth-verification.json` checks the actual saved body across 200 individual skill/stage states plus balanced99 and mixed training. It compares evaluated Blender coordinates to expected arrays, checks identity and stature, checks one active stage per trained skill, and verifies matching active garment drivers and fixed authored hem heights. Another 202 checks compare the actual standing armature against its expected transformation and check rigid hand shape. Six balanced, mixed and individual lower-body builds measure actual garment movement and reject sampled penetration deeper than 1 mm against the full subdivided body. Passing these samples is not complete collision certification across all poses and combinations.
 
-The seven NumPy tests cover distinct finite stages, independent regions, mixed additivity, level-one identity, fixed hands, invalid skill rejection and thigh midline crossings. The old and new sources remain separately recoverable. `render-hashes.json` pins the shown evidence. No verification result certifies artistic approval or production readiness.
+The ten NumPy tests cover distinct finite stages, independent regions, mixed additivity, level-one identity, fixed hands, invalid skill rejection, thigh midline crossings and pinned neutral-sculpt identity/correspondence. The old and new sources remain separately recoverable. `render-hashes.json` pins the shown evidence. No verification result certifies artistic approval or production readiness.
 
 ## Decisions from this iteration
 

@@ -1,0 +1,72 @@
+{
+  "owner": "ch-traveller-model-polish / traveller_audit",
+  "created_utc": "2026-10-04T22:28:51.208036+00:00",
+  "worktree": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish",
+  "base_commit": "5ed61e1411cfbe135fdcfdfb9c6d5202f105d8e5",
+  "scope": "Independent source review of working v5 body sculpt, native UV skin, growth integration, rebuild preflight and saved-source/hair verification. No Blender processes or broad test suites.",
+  "outcome": "No remaining concrete blocker in reviewed scope; actual fresh Blender runtime and rendered acceptance remain separate pending evidence.",
+  "findings": [
+    {
+      "id": "P2-native-material-verification",
+      "status": "resolved_in_code",
+      "original": "Texture and head mask could exist unused while source verifier reported success.",
+      "resolution": "Checks active output/BSDF, native UV/image/tone/body-colour links, head attribute and all three blend factors, body roughness/normal input and retained-head connections."
+    },
+    {
+      "id": "P2-new-texture-rebuild-dependency",
+      "status": "resolved_in_code",
+      "original": "New hardcoded external texture dependency was absent from rebuild preflight and authoring prerequisites.",
+      "resolution": "Diffuse, CC0 evidence and receipt vendored under authoring assets; repo-relative input is hash-checked before Blender launches; authoring README documents required inputs."
+    },
+    {
+      "id": "P2-hair-topology-verification",
+      "status": "resolved_in_code",
+      "original": "Root formula uses the same stored indices as live graph, without comparing evaluated connectivity to binding fingerprint.",
+      "resolution": "Every checked state now asserts expected vertex/polygon counts and int32 loop-index plus polygon-length SHA256 against stored binding fingerprint."
+    }
+  ],
+  "checks": {
+    "focused_body_sculpt_tests": "3 passed in 0.061s in preceding review",
+    "sculpt_source_and_manifest_hashes": "matched",
+    "protected_sculpt_displacement_m": 0.0,
+    "maximum_sculpt_displacement_m": 0.03492850065231323,
+    "native_uv_visible_polygons": 13378,
+    "native_uv_corners": 53512,
+    "native_uv_finite": true,
+    "duplicate_polygon_adversary_rejected": true,
+    "vendored_diffuse_hash_verified": true,
+    "python_syntax_modules_checked": 10,
+    "diff_check_passed": true
+  },
+  "limitations": [
+    "No new Blender process launched; parent rebuild owns fresh saved-source runtime qualification.",
+    "Hair topology guard is count-based at runtime; same-count edits require rebind and are now rejected by the verifier.",
+    "Sampled root clearance is not full strand/garment collision or animation certification.",
+    "Material links establish intended graph routing, not production albedo or aesthetic acceptance."
+  ],
+  "reviewed_sha256": {
+    "tools/character/studio/reference_body_skin.py": "9fdcce0f707fcbe7818c6b44ed7d48d20082f666821b02d22c0e64586e2b6d97",
+    "tools/character/studio/reference_body_sculpt.py": "faf2459f206ca90876589705387104ef98df9e0338965cbd09b4e6de53a098fe",
+    "tools/character/studio/reference_body_hair.py": "ffcc38a658070fd3ff4bb193345183c3d1d9a6a58c5512f02ab63b5bef5e57ea",
+    "tools/character/studio/reference_body_hair_verify.py": "50535ac6f0ab87219857e0954c573fb7bfdc00b46b2c839aab0d69e21f7d1cc2",
+    "tools/character/studio/reference_geometry.py": "13815ff8c7014e13a82a86b2feb18f73b4d0e019f1ce5b95cb70d886d9949e5a",
+    "tools/character/studio/reference_growth.py": "4fb651c811cbd02dde34dc94fd71f3ba13fa80a3e254c963de320c7127de7ae2",
+    "tools/character/studio/reference_study.py": "64f7e046ecbd7f78c0386cff6a8d706b43b807f1626cc2f6fe2017e01e479942",
+    "tools/character/studio/reference_verify.py": "9d9e53b31fc17c63a229cb63c0026c578b6d9a1dab093e6ad8de0d9b3b47a8b0",
+    "tools/character/studio/reference_rebuild.py": "4fa0c24b8031a9317494f60dfa18d1ecec576a3f421086622978a20d67f927e7",
+    "tools/character/studio/tests/test_reference_body_sculpt.py": "b6ae4e841bd053ac322ae28678bc4ce275ea5ee6c5304e76616db3335a173953"
+  },
+  "storage": {
+    "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/code-review.json",
+    "maximum_report_bytes": 10000,
+    "external_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "external_free_bytes_before": 342837182464,
+    "internal_free_bytes_before": 32756191232,
+    "unique_artifact": "Review receipt only; no diagnostic copies created."
+  },
+  "post_review_material_change": {
+    "change": "Regional torso/arm hue and saturation factors stored on neutral vertices; legs retain original values",
+    "verification": "Fresh source verifier checks mask against basis, math constants, all links and unchanged lower-body region. Final rebuild runs that check.",
+    "geometry_changed": false
+  }
+}

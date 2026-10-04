@@ -1,0 +1,17 @@
+{
+  "authoring_and_verification_sources": {
+    "tools/character/studio/reference_growth.py": "4fb651c811cbd02dde34dc94fd71f3ba13fa80a3e254c963de320c7127de7ae2",
+    "tools/character/studio/reference_geometry.py": "13815ff8c7014e13a82a86b2feb18f73b4d0e019f1ce5b95cb70d886d9949e5a",
+    "tools/character/studio/reference_body_sculpt.py": "faf2459f206ca90876589705387104ef98df9e0338965cbd09b4e6de53a098fe",
+    "tools/character/studio/reference_body_skin.py": "e25bf317e615fd6bbd8f71a81ea27f0ecce1b6494d3f2284e35b739a27e5b37b",
+    "tools/character/studio/reference_body_hair.py": "ffcc38a658070fd3ff4bb193345183c3d1d9a6a58c5512f02ab63b5bef5e57ea",
+    "tools/character/studio/reference_study.py": "64f7e046ecbd7f78c0386cff6a8d706b43b807f1626cc2f6fe2017e01e479942",
+    "tools/character/studio/reference_verify.py": "86b77171c4d2b1c48f2163863bec8e28a94ba2fa977f31b3f16796b3f63f0576",
+    "tools/character/studio/reference_growth_verify.py": "2271d0d14ef368b4de3e7fd8f92a3b668fa0e2fdde91735a38eb53aad39c338a",
+    "tools/character/studio/reference_surface_verify.py": "61f37d3103e5f16bcbee7e42d4a183288b317a3972b4583e2755d5dc03439187",
+    "tools/character/studio/reference_body_hair_verify.py": "50535ac6f0ab87219857e0954c573fb7bfdc00b46b2c839aab0d69e21f7d1cc2"
+  },
+  "source_base_sha256": "390ef016a11d563efd49ef269c3e366f208d914aa56c4ee234200df550aec1e0",
+  "body_frame_sha256": "717f9c3cdfd30ad978883788aea1d52e5b7c315c067cfeb40817cf7c57580ac9",
+  "intent": "Pin source scripts covered by final-tone rebuild; no further geometry or material edits after start"
+}

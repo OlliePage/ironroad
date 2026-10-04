@@ -1,0 +1,83 @@
+{
+  "owner": "codex/ch-traveller-model-polish",
+  "recorded_at": "2026-10-04T21:15:20.322449+00:00",
+  "purpose": "Anatomical growth refinement preserving the slender baseline and ten independent skills",
+  "inputs": [
+    "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/authoring/2026-10-04-traveller-reference-study/reference-base.npz",
+    "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/authoring/2026-10-04-traveller-reference-study/design-contract.json"
+  ],
+  "scratch_root": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v4",
+  "estimated_peak_growth_bytes": 1073741824,
+  "retained_iterations": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v4/before",
+      "bytes": 1432023
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v4/body01",
+      "bytes": 25380581
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v4/body02",
+      "bytes": 25419829
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v4/body03",
+      "bytes": 27277953
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v4/body04",
+      "bytes": 25598112
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v4/final",
+      "bytes": 36748834
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v4/final02",
+      "bytes": 80684043
+    }
+  ],
+  "temporary_diagnostics": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v4/preserve_checkpoint.py",
+      "bytes": 5553,
+      "purpose": "Preserve verified authoring source and review"
+    }
+  ],
+  "previous_receipt": "artifact-receipt-v3.json",
+  "durable_blend": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-growth-v4.blend",
+  "durable_blend_sha256": "0452b0c733f5c908900736703bfc37855b6259ff55ad90185c2ec173803d2946",
+  "verification": "Fresh Blender source, 202 growth states with thigh midline checks, 202 standing poses, six sampled garment builds and actual facial surface displacement at levels1/99 passed. Seven NumPy tests and art validator passed.",
+  "qualification": "Visual proximity still incomplete; photographic lighting and other body UV distortion, finer facial forms, growth anatomy, animation and runtime remain.",
+  "hold": "Preserve until user acceptance and backup qualification; no automatic deletion.",
+  "review_deadline": "2026-10-06",
+  "next_action": "Evaluate reusable anatomy assets, then local sculpt corrections and separate detail baking while preserving the verified growth bank; see researched workflow.",
+  "deleted_originals": [],
+  "backup_coverage": "Not requalified; no originals removed.",
+  "repository_review_bytes": 56841565,
+  "task_scratch_bytes": 222590714,
+  "free_bytes": {
+    "/": 27829891072,
+    "/Volumes/2TB_SSD_Storage": 461031702528
+  },
+  "internal_blender_cache_bytes": 456697,
+  "storage_note": "Output, Blender profile and temporary data are external. Volume-wide changes include other activity; they are not attributed to this task.",
+  "shared_git_store": {
+    "path": "/Users/olliepage/Developer/ironroad/.git",
+    "status": "Existing canonical shared Git store retained; worktree, generated media, source archive, profile and scratch are external.",
+    "migration_hold_owner": "ch-traveller-model-polish handover",
+    "next_action": "Coordinate Git-store migration with all active Ironroad worktree callers; do not move live shared state from this modelling task."
+  },
+  "final_storage_check": {
+    "recorded_at": "2026-10-04T21:22:23.412306+00:00",
+    "free_bytes": {
+      "/": 27353243648,
+      "/Volumes/2TB_SSD_Storage": 460815912960
+    },
+    "internal_warning": "Below the 30 GiB warning threshold; no new installs. Blender output, profile and temporary paths are external.",
+    "swap_observation": "vm.swapusage: total = 23552.00M  used = 22493.25M  free = 1058.75M  (encrypted)",
+    "attribution": "OS swap is substantial. Volume-wide growth cannot be attributed to this task alone; unrelated processes were not stopped and shared storage was not cleaned."
+  },
+  "research_report": "docs/art/2026-10-04-agentic-character-workflow-research.md"
+}

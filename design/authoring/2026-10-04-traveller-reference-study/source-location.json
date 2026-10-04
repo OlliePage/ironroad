@@ -1,7 +1,7 @@
 {
-  "editable_blend": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-growth-v4.blend",
-  "sha256": "0452b0c733f5c908900736703bfc37855b6259ff55ad90185c2ec173803d2946",
-  "bytes": 23875264,
+  "editable_blend": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-growth-v5.blend",
+  "sha256": "c2de3739b6924a07c1dcbc1068ac094a2fa309df6ddb0f095c9d761ca34e5589",
+  "bytes": 28678121,
   "saved_with": "Blender 5.2.0 LTS",
   "source_base": "reference-base.npz",
   "source_base_sha256": "390ef016a11d563efd49ef269c3e366f208d914aa56c4ee234200df550aec1e0",
@@ -22,10 +22,19 @@
   "production_ready": false,
   "previous_static_source": "source-location-v1.json",
   "preservation": "Byte-verified durable SSD copy. Earlier sources and run iterations retained; backup coverage not requalified.",
-  "previous_growth_source": "source-location-v3.json",
+  "previous_growth_source": "source-location-v4.json",
   "sculpted_face_surface": true,
   "curved_beard_strands": 28000,
   "corneal_interfaces": 2,
-  "skin_uv_layers": 6,
-  "qualification": "Closer authoring checkpoint. Image lighting remains in projected colour; full animation and runtime unqualified."
+  "skin_uv_layers": 7,
+  "qualification": "Best-effort v5 authoring checkpoint at requested midnight stop. Native body diffuse, regionally balanced torso/arms, retained projected face lighting. Visual proximity, full animation and runtime remain unqualified.",
+  "body_hair_strands": 4200,
+  "body_hair_attachment": "Live evaluated triangle IDs and barycentric roots; fixed subdivision2 and topology",
+  "packed_native_skin": {
+    "path": "assets/makehuman-skin/middleage_lightskinned_male_diffuse.png",
+    "sha256": "3f94f3f6a5cab92dedf5cce392a87332312fc435f1cb44c6e7b897daef9a5fbb",
+    "license": "CC0"
+  },
+  "neutral_sculpt": "body-frame-sculpt.npz",
+  "neutral_sculpt_sha256": "717f9c3cdfd30ad978883788aea1d52e5b7c315c067cfeb40817cf7c57580ac9"
 }

@@ -149,7 +149,8 @@ def refine(coords, data):
     p[:,1] -= .003*knee
     calf = np.exp(-((z-.36)/.105)**4)*leg
     p[:,1] += .0035*calf*np.clip((y+.04)/.08,0,1)
-    return p
+    from reference_body_sculpt import apply_body_sculpt
+    return apply_body_sculpt(p, data)
 
 
 def projection_points(coords, data):

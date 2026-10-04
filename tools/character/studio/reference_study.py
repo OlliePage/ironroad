@@ -227,7 +227,8 @@ def skin_material(obj, points, normals, data, refs):
 
 def setup(out):
     scene=bpy.context.scene
-    scene.render.engine='CYCLES';scene.cycles.samples=40;scene.cycles.use_denoising=True
+    scene.render.engine='CYCLES';scene.cycles.samples=32;scene.cycles.use_denoising=True
+    scene.render.threads_mode='FIXED';scene.render.threads=8
     scene.cycles.device='CPU'
     scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA'
     scene.render.film_transparent=False;scene.view_settings.view_transform='AgX'
@@ -282,6 +283,8 @@ def main():
     uv_points=projection_points(data['coords'],data)
     mat=skin_material(obj,uv_points,vertex_normals(uv_points,faces),data,args.references)
     obj.data.materials.append(mat)
+    from reference_body_skin import attach_body_skin
+    attach_body_skin(obj, data)
     sub=obj.modifiers.new('Anatomical surface | subdivision','SUBSURF')
     sub.levels=2;sub.render_levels=2
     from reference_eyes import eyes as detailed_eyes
@@ -297,12 +300,14 @@ def main():
     attach_face_surface(obj,float(p[data['group:helper-l-eye'],2].mean()),model.raw[:,2]>1.55)
     from reference_beard import beard as curved_beard
     beard_obj=curved_beard(obj)
+    from reference_body_hair import attach_body_hair
+    body_hair=attach_body_hair(obj)
     cameras=setup(args.out);scene=bpy.context.scene
     scene.render.resolution_x=int(args.size*2/3);scene.render.resolution_y=args.size
     scene.render.resolution_percentage=100
     if args.quick:scene.cycles.samples=16
     note=bpy.data.texts.new('READ ME | Reference study')
-    note.write('LEVEL 1 REFERENCE STUDY\n\nReal 3D mesh with UV reference colour projections and procedural linen.\nReference images are packed into this file. Render any supplied camera.\nSelect TRAVELLER | muscle levels to change ten independent skills.\nEach has twenty stages, and fitted linen follows the same driven mesh.\nHead identity and stature remain fixed. This is a standing authoring model.\nColour contains photographed lighting; production albedo and pose rig fitting\nremain outstanding. The earlier sources are preserved separately.\n')
+    note.write('LEVEL 1 REFERENCE STUDY\n\nReal 3D mesh with native-UV CC0 body skin, retained reference face colour,\ngrowth-attached body hair and fitted linen. Images are packed into this file.\nRender any supplied camera. Select TRAVELLER | muscle levels to change ten\nindependent skills. Each has twenty stages. Head identity and stature stay fixed.\nThis is a standing authoring model. Head colour retains reference lighting;\nbody diffuse contains residual creases. Production albedo, a full pose rig\nand runtime qualification remain outstanding. Body hair requires unchanged\nevaluated body topology at subdivision 2; rebind after topology edits.\nEarlier sources are preserved separately.\n')
     obj['qualification']='Reference body with independent growth and fitted cloth; standing pose only, production albedo and animation outstanding.'
     scene.camera=cameras['three-quarter']
     for screen in bpy.data.screens:
@@ -331,11 +336,13 @@ def main():
         clay=material('Diagnostic | neutral grey',(.52,.52,.52),.7)
         bpy.context.view_layer.material_override=clay
         if beard_obj:beard_obj.hide_render=True
+        body_hair.hide_render=True
         for view in args.views.split(','):
             scene.camera=cameras[view];scene.render.filepath=str(args.out/f'clay-{view}.png')
             print('RENDER',scene.render.filepath,flush=True);bpy.ops.render.render(write_still=True)
         bpy.context.view_layer.material_override=None
     if beard_obj:beard_obj.hide_render=False
+    body_hair.hide_render=False
     if args.growth_previews:
         cases={'level50':{s:50 for s in model.skills},'level99':{s:99 for s in model.skills},
                'upper':{s:70 for s in model.skills[:6]},'legs':{s:70 for s in model.skills[6:]},
@@ -358,7 +365,8 @@ def main():
         'source_base':str(args.base),'references':str(args.references),'stature_m':1.8,
         'source_vertices':len(p),'surface_triangles':len(faces),'linen_objects':len(cloth),
         'views':args.views.split(','),'clay':args.clay,
-        'geometry_is_3d':True,'colour_method':'UV reference projections containing baked lighting',
+        'geometry_is_3d':True,'colour_method':'Native-UV CC0 body diffuse, retained reference head projections',
+        'body_hair_strands':4200,'body_hair_attachment':'Live subdivided body triangles; fixed topology',
         'game_ready':False,'growth_transferred':True,'growth_controls':10,'growth_stages':20,
         'linen_bound_for_growth':True,'linen_growth_method':'Native radial shape keys, shared skill controls',
         'standing_arm_clearance':True,'full_animation_rig':False,'rig_transferred':False},indent=2)+'\n')

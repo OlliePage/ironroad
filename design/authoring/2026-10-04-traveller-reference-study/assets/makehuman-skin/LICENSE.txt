@@ -1,0 +1,22 @@
+MakeHuman middleage caucasian male skin — licence evidence
+
+Asset licence: CC0. The original material file explicitly records release
+to CC0 in September 2020; its header is reproduced verbatim below.
+The installed MakeHuman system asset-pack metadata independently lists CC0.
+CC0 legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+This file records the local licence evidence; it is not the full CC0 legal text.
+
+# This is a material file for MakeHuman
+#
+# This asset was explicitly released as CC0 in september 2020. The license
+# text for CC0 can be found in the root of this repository.
+#
+# The copyright holders at the point of the release to CC0 were:
+#
+# Copyright (C) 2020 Data Collection AB, https://www.datacollection.se
+# Copyright (C) 2020 Joel Palmius
+# Copyright (C) 2020 Jonas Hauquier
+#
+# The primary legal contact for MakeHuman is Data Collection AB.
+#
+# For more information, see homepage at http://www.makehumancommunity.org

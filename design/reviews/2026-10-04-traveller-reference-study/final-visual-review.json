@@ -1,0 +1,234 @@
+{
+  "schema_version": 1,
+  "reviewer": "Independent visual reviewer /root/review_model",
+  "reviewed_at_utc": "2026-10-04T22:28:59.368741+00:00",
+  "candidate_root": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final",
+  "comparison_root": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/reviews/2026-10-04-traveller-reference-study/renders",
+  "reference_root": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/GeneratedArt/2026-10-04/traveller-reference-pack-01a10792",
+  "scope": "Actual colour and clay render review only. No Blender execution or new source verification. Standing authoring checkpoint; no production, animation, runtime or exact level-99 physique approval.",
+  "verdict": {
+    "preserve_best_effort_checkpoint": true,
+    "reference_likeness_accepted": false,
+    "overall_vs_v4": "mixed progress; regional skin pilot selected as best current candidate",
+    "summary": "Neutral proportions and grown shoulder continuity improve; native body shading is a better editable foundation. Select the regional torso/arm tone correction: it reduces chalkiness beside the retained head without the global pilot\u2019s red-leg regression. Fine skin detail, anatomical attachments, face likeness and linen remain appreciably short of the references. Preserve as an intermediate authoring checkpoint, not a completed likeness."
+  },
+  "comparisons": [
+    {
+      "area": "Neutral proportions",
+      "direction": "improved",
+      "observation": "The shoulder/chest placement gives a less compressed neck than v4, and modest upper-arm/thigh fullness makes the slender adult frame less spindly. Head size and bald identity remain consistent. The baseline is still recognisably slender.",
+      "remaining_gap": "Clavicles, chest boundary and shoulder-to-arm transitions remain too soft or simplified relative to R01/R02. Do not try to recover these by shrinking the entire ribcage or scaling the head.",
+      "evidence": [
+        "final/level01-front.png",
+        "final/level01-side.png",
+        "final/clay-front.png",
+        "v4/level01-front.png",
+        "R01.png",
+        "R02.png"
+      ]
+    },
+    {
+      "area": "Native body skin",
+      "direction": "foundation improved, present visual resemblance regressed",
+      "observation": "Removing photographed chest/rib/abdominal shading makes visible shading correspond more closely to the current forms and avoids obvious enlargement of painted anatomy. The result is also much smoother, paler and more uniform than R01/R02 and the v4 body. Skin detail and body hair no longer supply the visual richness present in those references.",
+      "remaining_gap": "Original final torso/arms look cream-coloured beside the warm head and legs. The selected regional pilot reduces this mismatch without over-reddening legs. Pale feet and uneven head/body detail density remain. This is a bounded improvement, not a complete skin match.",
+      "evidence": [
+        "final/level01-front.png",
+        "final/level01-portrait.png",
+        "final/level99-three-quarter.png",
+        "v4/level01-front.png",
+        "R01.png",
+        "R02.png"
+      ]
+    },
+    {
+      "area": "Grown form and independent mixed preview",
+      "direction": "improved continuity, anatomy unresolved",
+      "observation": "The final level-99 clay has less severe shoulder shelving and fewer abrupt upper-arm corners than the prior grown body. Level-50 and the mixed preview retain a coherent overall silhouette. The final coloured and clay images agree on this broad improvement.",
+      "remaining_gap": "A shallow shoulder-to-upper-arm kink remains in three-quarter view. Pectorals remain broad, soft masses with simplified lower borders; clavicular/deltoid attachments and elbow transitions lack R09 structure. Thigh/calf bulges taper abruptly around the knee. Reduced bulk and smoothing do not establish anatomical likeness. R09 is form guidance, not approval of this endpoint mass.",
+      "evidence": [
+        "final/level50-three-quarter.png",
+        "final/level99-front.png",
+        "final/level99-three-quarter.png",
+        "final/growth-clay/level99-three-quarter.png",
+        "final/mixed-three-quarter.png",
+        "v4/level99-three-quarter.png",
+        "R09.png"
+      ]
+    },
+    {
+      "area": "Face and identity",
+      "direction": "largely preserved, no substantial new likeness gain",
+      "observation": "The bald, bearded adult identity is retained. The photographed forehead/eye detail carries much of the likeness; the softer underlying face is still visible in clay. Ears appear clean in the inspected profile, without the earlier duplicate-ear or fibre issue.",
+      "remaining_gap": "Brow/eye sockets, nose-to-mouth transition and jaw planes remain simpler than R04; the cool grey patch beside the moustache persists. The smoother scalp and body do not match the detail density of the forehead and beard. v5 should not be described as solving the face.",
+      "evidence": [
+        "final/level01-portrait.png",
+        "final/level01-face-side.png",
+        "final/clay-front.png",
+        "v4/level01-portrait.png",
+        "R04.png"
+      ]
+    },
+    {
+      "area": "Linen construction and drape",
+      "direction": "retained gap rather than new baseline regression",
+      "observation": "The garment keeps coverage and the intended plain linen family, and no obvious new exposed body hole appears in the reviewed baseline/grown views. Its main construction differences from R06 remain.",
+      "remaining_gap": "The waistband is a smooth rigid band with a small loop-like tie; R06 has a softer rolled tie and substantial knot. The front overlap is broad and blunt, with large stiff folds, where R06 has a longer irregular triangular fall, smaller wrinkles and frayed edges. In profile the front flap stands away as a separate panel; at level 99 the wrap becomes boxier. Visual inspection is not a clearance proof.",
+      "evidence": [
+        "final/level01-front.png",
+        "final/level01-side.png",
+        "final/level01-rear.png",
+        "final/level99-three-quarter.png",
+        "v4/level01-side.png",
+        "R06.png"
+      ]
+    }
+  ],
+  "correction_priorities": [
+    {
+      "rank": 1,
+      "action": "Rebuild with the selected regional torso/arm correction and unchanged geometry; inspect the resulting side/rear/portrait and grown views, then freeze this checkpoint.",
+      "reason": "The two front pilots improve warmth without the global red-leg regression, but other views of this material change are not yet reviewed.",
+      "acceptance": "Rebuilt output agrees with both selected pilots and shows no new visible regional seam. Retain pale feet, uneven detail and broader likeness gaps in the handover."
+    },
+    {
+      "rank": 2,
+      "action": "In the next geometry pass, shape clavicle/deltoid/pectoral attachments and knee transitions using front and three-quarter clay simultaneously.",
+      "reason": "These simplified connections, rather than missing microdetail, keep the body from R01/R09 anatomical quality.",
+      "acceptance": "Recognisable shallow landmarks at baseline and continuous attachments through growth; avoid reintroducing shoulder shelves or pinched elbows/knees."
+    },
+    {
+      "rank": 3,
+      "action": "Reshape the linen tie and hanging overlap to R06, then soften secondary folds and edge treatment.",
+      "reason": "The current rigid band, tiny tie and blunt flap differ visibly from the agreed garment family.",
+      "acceptance": "Credible hanging cloth from front/profile/rear at baseline and developed states; retain independent all-body clearance checking."
+    }
+  ],
+  "limitations": [
+    "Main geometry findings concern the original final folder. The selected material is the regional pilot reviewed at levels 1 and 99, detailed in tone_pilot_addendum. Its other views and full rebuild were not yet inspected.",
+    "R01/R02/R04 were directly inspected earlier in this continuing comparison; R06/R09 and the listed final/v4 images were inspected during this final audit.",
+    "Reference lighting, pose and exposure differ from the Blender renders; colour judgments are visual comparisons, not calibrated colourimetry.",
+    "No claim about mesh topology, rig quality, exact growth mathematics, all-view collision freedom or production suitability is inferred from images.",
+    "Technical verification and visual reference acceptance are separate gates. No fresh verification receipt is certified by this visual report."
+  ],
+  "inspected_files": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final/level01-front.png",
+      "sha256": "7376bac98d69219f9f4c22bdcd48f9c2a27e28cd6b9955c39e2f4afe9021baff"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final/level01-side.png",
+      "sha256": "2f52a4b608b0a1f3240650b7c7c8d18f80bb0db249450800b48f575cfc38aff7"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final/level01-rear.png",
+      "sha256": "4ef13579857428f26b6099530c1b48fd72f0906ec2cf10ad44b4dfd682d34aa4"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final/level01-portrait.png",
+      "sha256": "9026474a22254cbeb1e690457dc1fd272722e316305277c4978aaede25477f99"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final/level01-face-side.png",
+      "sha256": "efee7886a36e91db02f5d87acebdcdb5dc8406df7d959047280ccdea24d3d5bb"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final/clay-front.png",
+      "sha256": "01b83575434f3abf7867418d68ef2984c0b8e4df8f1304f7e648b8a29fc7ea1b"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final/level50-three-quarter.png",
+      "sha256": "be3bac8a3a30ef0275628f6399ac85ddaf40dac5651cf06cefb8cfa8f2981f4d"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final/level99-front.png",
+      "sha256": "69e3d2aad6391c5cb828c147b914763d2e1995d11dce3072037099735f24e656"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final/level99-three-quarter.png",
+      "sha256": "028b23af6b6c65df36c902c334da76e689dd8126e4409a7caed18c87f62308e4"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final/growth-clay/level99-three-quarter.png",
+      "sha256": "229ad0874dcb4a5191ea49239554fd6724f09371a12478959aef1795adcb7854"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final/mixed-three-quarter.png",
+      "sha256": "39df483d4bd7fdac8ef72602acbf2f8bb406eb43f15e008e5afc1fe32669a426"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/reviews/2026-10-04-traveller-reference-study/renders/level01-front.png",
+      "sha256": "32432a6ba1ab637f1c2ef35cd36b9ec9c4e611afad8184dd04636eb1fad0b408"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/reviews/2026-10-04-traveller-reference-study/renders/level01-side.png",
+      "sha256": "1804d54dfc066b25fb7b7cb33830cb06c03761ad12df9bfa818dfdf418939dd2"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/reviews/2026-10-04-traveller-reference-study/renders/level01-portrait.png",
+      "sha256": "d5b31ca3e4683359e674aa019893730b11930f4c543e92b727b92c124a99f592"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/reviews/2026-10-04-traveller-reference-study/renders/level99-three-quarter.png",
+      "sha256": "9e4fb576fe80df7cae2b6da0658761c14c025ee39e80341e99ec1ef75db453db"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/GeneratedArt/2026-10-04/traveller-reference-pack-01a10792/R01.png",
+      "sha256": "9e6d6f882d7c13d274d7f33945b4d4ea47bc6c577ba0f6bdd812b2eeddf1b184"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/GeneratedArt/2026-10-04/traveller-reference-pack-01a10792/R02.png",
+      "sha256": "e05a29ab81c93c08c17c8d704a4ee0583f4e5a98d88beb90d880fa856b0b5951"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/GeneratedArt/2026-10-04/traveller-reference-pack-01a10792/R04.png",
+      "sha256": "1b8f6e6aa7460776046d6bef624ddb1b770bc45c9fbd6c261aa75a9115ccd695"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/GeneratedArt/2026-10-04/traveller-reference-pack-01a10792/R06.png",
+      "sha256": "e7985f067ada141f2013a622bc94e31f6d6018a4c7277b9c14aa633a3071de6c"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/GeneratedArt/2026-10-04/traveller-reference-pack-01a10792/R09.png",
+      "sha256": "f07909a9ccb6b44f3a9aa4d398e6b2c6e88be367eeeb669ea371ae70ad5c68cc"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/skin-tone/regional-level01.png",
+      "sha256": "db19895abca9c5cbddcbf8d32e979bb1b1cbaa4664230922bcd0b558c039b78d"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/skin-tone/regional-level99.png",
+      "sha256": "8fdaa9555da08ee14b100c2a064bf8ef5db64508e1e0affd24e3812375b90827"
+    }
+  ],
+  "storage": {
+    "volume_uuid_verified": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "external_free_bytes_preflight": 386488135680,
+    "report_budget_bytes": 15000,
+    "temporary_copies": []
+  },
+  "tone_pilot_addendum": {
+    "rejected_global_pilot": "skin-tone/s108-h482-level01.png",
+    "rejected_global_reason": "Warmer torso, but conspicuously red knees/legs while feet stayed pale.",
+    "selected_candidate": "Regional torso/arm hue .482 and saturation 1.08; original lower-body treatment retained, as described by parent.",
+    "select_for_full_rebuild": true,
+    "observation": "Both regional front views are less chalky at torso/arms and fit the retained head better, while legs avoid the global red/orange regression. No obvious exposed neck or waist colour seam is visible at either size. Pale feet and differing detail density remain.",
+    "boundary": "Only these two regional front renders are accepted as a bounded material improvement. Rebuild unchanged geometry and inspect other final views before freezing; this is not full reference-likeness acceptance."
+  },
+  "updated_at_utc": "2026-10-04T22:34:52.104766+00:00",
+  "parent_final_turnaround_review": {
+    "reviewed_at": "2026-10-04T22:40:40.078687+00:00",
+    "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-model-polish/reference-v5/final-tone",
+    "views": [
+      "level01-three-quarter.png",
+      "level01-side.png",
+      "level01-rear.png"
+    ],
+    "findings": [
+      "No obvious new exposed seam from regional tone balance in these views.",
+      "Retained head/scalp shading is still darker and more detailed than body.",
+      "Side and rear cloth construction remains stiff and needs drapery work."
+    ],
+    "production_or_reference_acceptance": false
+  }
+}

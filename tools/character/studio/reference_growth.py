@@ -32,6 +32,7 @@ class ReferenceTraveller:
         self.identity |= hand>.999
         self.hand_fade=1-mb.smoothstep(.05,.95,hand)
         faces=self.data['faces'][self.visible[self.data['faces']].all(1)]
+        self.body_faces = faces
         self.rest_normals=vertex_normals(self.data['rest_coords'],faces)
         # Macro targets also translate joints as proportions change. Training
         # grows tissue around the existing skeleton; it must not raise a chest
@@ -60,6 +61,18 @@ class ReferenceTraveller:
         delta = refine(self.raw+posed, self.data)-self.base
         delta = self._shape_growth(skill, delta, w)
         delta = shape_leg_growth(self.base, delta, skill, w)
+        # Calibrate the visible tissue range against the developed reference.
+        # The earlier fourfold macro expansion made even smooth fields read
+        # as inflated blocks. Keep every independent stage, with less volume.
+        delta *= .65
+        if skill in ('shoulders', 'biceps', 'triceps', 'chest', 'back'):
+            x, _, z = self.base.T
+            transition = mb.smoothstep(.10, .16, abs(x))
+            transition *= mb.smoothstep(1.28, 1.35, z)*(1-mb.smoothstep(1.47, 1.53, z))
+            # A local smoothing pass is linear in the deltas, so the ten
+            # regional shapes still add independently in mixed builds.
+            rounded = mb.smooth_field(delta, self.body_faces, 6)
+            delta += .65*transition[:, None]*(rounded-delta)
         delta[self.support[:,self.skills.index(skill)] == 0] = 0
         delta[self.identity] = 0
         return delta
@@ -89,7 +102,7 @@ class ReferenceTraveller:
             # Tissue can thicken over the joint without raising a second
             # horizontal shoulder shelf above the fixed clavicle/neck.
             out[:, 2] = np.where(out[:, 2] > 0,
-                                  .010*np.tanh(out[:, 2]/.010), .65*out[:, 2])
+                                  .022*np.tanh(out[:, 2]/.022), .65*out[:, 2])
             out[:, 2] *= insertion
         elif skill == 'chest':
             # Pectoral tissue spreads across the rib cage rather than moving

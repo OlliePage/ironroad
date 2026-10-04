@@ -88,8 +88,20 @@ V3 evidence: fresh source, 202 growth states, 202 standing-pose states, six garm
 - [x] Reproduce and fix inward thigh crossings with a bounded allocation shared by quads and hamstrings. Seven NumPy tests pass, and the saved Blender checks cover 202 growth and 202 standing states.
 - [x] Review multiple clay candidates; soften the overly pinched elbow trial and widen knee sides before selecting v4. Preserve the v4 source with hash verification and a before/reference/after clay comparison.
 - [x] Research agentic editing and established character workflows from primary sources, with independent technical review. Record findings in `docs/art/2026-10-04-agentic-character-workflow-research.md`.
-- [ ] Evaluate a production anatomical donor against the current clay model; retain topology, identity and the growth bank unless a replacement is explicitly justified by comparison evidence.
-- [ ] Apply bounded local sculpt corrections with fixed-camera candidate review, beginning with shoulder/upper-arm and chest attachments.
+- [x] Evaluate a production anatomical donor against the current clay model; retain topology, identity and the growth bank unless a replacement is explicitly justified by comparison evidence.
+- [x] Apply bounded local sculpt corrections with fixed-camera candidate review, beginning with shoulder/upper-arm and chest attachments.
 - [ ] Build fine detail on a separate sculpt and bake it onto stable UVs, replacing the temporary skin projections' photographed lighting.
 
-V4 remains an intermediate checkpoint. Passing shape and growth checks does not establish reference proximity, animation readiness or production acceptance. R09 remains anatomical guidance rather than an approved exact level99 endpoint. The external source and all prior versions remain recoverable.
+V4 remains an intermediate checkpoint. Passing shape and growth checks does not establish reference proximity, animation readiness or production acceptance. R09 remains anatomical guidance rather than an approved exact level 99 endpoint. The external source and all prior versions remain recoverable.
+
+## Final time-bounded refinement on 4 October
+
+Ollie requested a hard stop at midnight Europe/London, preserving the best effort with a retro, handover, session documents and draft PR. This changes the stopping condition to a documented checkpoint; it does not waive the original visual or growth criteria.
+
+- [x] Evaluate the Blender Studio realistic-human base and reject both face-transfer strengths after fixed-camera comparison.
+- [x] Improve neutral shoulder/chest height and limb proportions using a pinned static vertex correction; protect head, hands and feet.
+- [x] Replace body photo projection with the existing MakeHuman CC0 native-UV diffuse, retaining the face. Preserve asset/licence/provenance in the repository.
+- [x] Calibrate excessive developed mass and smooth shoulder transitions after independent clay review.
+- [x] Add fine body hair rooted to the live evaluated mesh and a saved-source verifier for balanced/mixed growth.
+- [x] Rebuild, independently review and preserve v5; record verification and remaining visual gap in the review receipts.
+- [ ] Push the checkpoint and all session documentation to draft PR303. No merge, runtime integration or automatic continuation.
