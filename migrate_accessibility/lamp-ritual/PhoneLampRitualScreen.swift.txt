@@ -1,0 +1,17 @@
+// Removed from Apps/iOS/LampRitual/PhoneLampRitualScreen.swift (lines as at commit b065b44f)
+// Screen: Reduce Motion environment, rotation skip, drawer transition switch, .contain on the screen container, and the isSelected trait on the quantity chips.
+
+// --- original lines 13-13 ---
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+// --- original lines 53-53 ---
+        .accessibilityElement(children: .contain)
+
+// --- original lines 133-133 ---
+                        .rotationEffect(.degrees(reduceMotion ? 0 : -6 * holdProgress))
+
+// --- original lines 150-150 ---
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+
+// --- original lines 193-193 ---
+        .accessibilityAddTraits(selected ? .isSelected : [])

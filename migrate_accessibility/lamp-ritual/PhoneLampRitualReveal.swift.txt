@@ -1,0 +1,39 @@
+// Removed from Apps/iOS/LampRitual/PhoneLampRitualReveal.swift (lines as at commit b065b44f)
+// Reveal: the whole Reduce Motion path (static glow branch of PhoneLampRitualLight, reduceMotion parameter and environment, count-up skip, 1 s timer) and the VoiceOver element/label/button trait.
+
+// --- original lines 4-16 ---
+/// White-gold light with amber falloff, the colours of the approved casket
+/// reveal. Reduce Motion gets a separate static glow, not a frozen frame of
+/// the animated one.
+struct PhoneLampRitualLight: View {
+    let reduceMotion: Bool
+
+    var body: some View {
+        if reduceMotion {
+            RadialGradient(colors: [Color(red: 1, green: 0.96, blue: 0.84), Color(red: 1, green: 0.84, blue: 0.42),
+                                    Color(red: 0.69, green: 0.42, blue: 0.11), .clear],
+                           center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 520)
+        } else {
+            TimelineView(.animation) { context in
+
+// --- original lines 44-45 ---
+        }
+    }
+
+// --- original lines 52-52 ---
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+// --- original lines 65-65 ---
+            PhoneLampRitualLight(reduceMotion: reduceMotion).ignoresSafeArea()
+
+// --- original lines 68-68 ---
+                Text(LampRitualCopy.gain(reduceMotion ? outcome.xp : shownXP))
+
+// --- original lines 78-80 ---
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(outcome.skill.displayName) \(LampRitualCopy.gain(outcome.xp))")
+        .accessibilityAddTraits(.isButton)
+
+// --- original lines 85-86 ---
+            if !reduceMotion { withAnimation(.easeOut(duration: 1.6)) { shownXP = outcome.xp } }
+            try? await Task.sleep(for: .seconds(reduceMotion ? 1 : 2))

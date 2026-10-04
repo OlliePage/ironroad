@@ -200,6 +200,7 @@ final class WatchWorkoutHub: ObservableObject {
     let results: WatchResultStore
     let equipment: WatchEquipmentReadModel
     let bag: WatchBagReadModel
+    let lampRitual: WatchLampRitualStore
     let character: WatchScopedRead<WatchCharacterPayload>
     let journey: WatchScopedRead<JourneyStatePayload>
     let quests: WatchScopedRead<QuestsPayload>
@@ -221,6 +222,7 @@ final class WatchWorkoutHub: ObservableObject {
          source: WatchScopedRead<WorkoutSyncPayload>? = nil, results: WatchResultStore? = nil,
          equipment: WatchEquipmentReadModel? = nil,
          bag: WatchBagReadModel? = nil,
+         lampRitual: WatchLampRitualStore? = nil,
          character: WatchScopedRead<WatchCharacterPayload>? = nil,
          journey: WatchScopedRead<JourneyStatePayload>? = nil,
          quests: WatchScopedRead<QuestsPayload>? = nil,
@@ -228,7 +230,8 @@ final class WatchWorkoutHub: ObservableObject {
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
         self.notifications = notifications
-        self.skills = skills ?? SkillGridViewModel(settings: settings)
+        let skills = skills ?? SkillGridViewModel(settings: settings)
+        self.skills = skills
         self.history = history ?? WatchWorkoutListViewModel(settings: settings)
         self.source = source ?? WatchScopedRead(settings: settings, cache: .syncStatus(),
             validate: ReadPayloadValidation.syncStatus,
@@ -236,6 +239,24 @@ final class WatchWorkoutHub: ObservableObject {
         self.results = results ?? WatchResultStore(settings: settings)
         self.equipment = equipment ?? WatchEquipmentReadModel(settings: settings)
         self.bag = bag ?? WatchBagReadModel(settings: settings)
+        #if DEBUG
+        if let lampRitual {
+            self.lampRitual = lampRitual
+        } else if CommandLine.arguments.contains("--watch-lamp-ritual-review") {
+            // `--watch-lamp-ritual-review-away` stands in for an iPhone out of reach (W4).
+            let away = CommandLine.arguments.contains("--watch-lamp-ritual-review-away")
+            self.lampRitual = WatchLampRitualStore(settings: settings, defaults: UserDefaults(suiteName: "lamp-ritual-review")!) { request in
+                try await Task.sleep(for: .milliseconds(500))
+                if away { throw LampRelayTransportError.phoneUnavailable }
+                return Self.lampRitualReviewReply(request,
+                    totalXP: skills.snapshots.first { $0.skill == request.skill }?.totalXP)
+            }
+        } else {
+            self.lampRitual = WatchLampRitualStore(settings: settings)
+        }
+        #else
+        self.lampRitual = lampRitual ?? WatchLampRitualStore(settings: settings)
+        #endif
         self.character = character ?? WatchScopedRead(settings: settings,
             cache: .init(kind: "watch-character", validate: WatchResourceValidation.character),
             validate: WatchResourceValidation.character,
@@ -259,6 +280,19 @@ final class WatchWorkoutHub: ObservableObject {
             complicationPublisher = WatchComplicationPublisher(settings: settings, skills: self.skills)
         }
     }
+
+    #if DEBUG
+    /// The review fake's answer: the same Core rule the card previews, on the
+    /// demo totals the review shows, so the reward never contradicts the card.
+    static func lampRitualReviewReply(_ request: LampRelayRequest, totalXP: Double?) -> LampRelayReply {
+        guard let totalXP, let grade = LampGrade(itemID: ItemID(rawValue: request.itemID)),
+              case .success(let outcome) = LampSpend.spend(grade: grade, quantity: 1, atTotalXP: totalXP, rules: .default)
+        else { return .refused }
+        return .confirmed(LampSpendResponse(requestID: request.serverRequestID, itemID: request.itemID, skill: request.skill,
+            quantity: 1, xpByLamp: outcome.lamps.map(\.xp), levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter,
+            bag: .init(stacks: [], worn: [], coins: 0), duplicate: false))
+    }
+    #endif
 
     func setActive(_ active: Bool) {
         guard isActive != active else { return }

@@ -1,0 +1,7 @@
+// Removed from Apps/iOS/LampRitual/PhoneLampRitualTile.swift (lines as at commit b065b44f)
+// Tile: VoiceOver label, value and isSelected trait.
+
+// --- original lines 52-54 ---
+        .accessibilityLabel("\(option.skill.displayName), level \(option.level.map(String.init) ?? "unknown")")
+        .accessibilityValue(option.preview.map { LampRitualCopy.gain($0.xp) + ($0.levelAfter > $0.levelBefore ? ", reaches level \($0.levelAfter)" : "") } ?? option.detail)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])

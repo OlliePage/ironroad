@@ -1,0 +1,19 @@
+// Removed from Tests/iOSUITests/IronroadLampRitualTests.swift (as at commit b065b44f)
+    func testTileAndHoldButtonExposeWhatVoiceOverWouldRead() throws {
+        let app = launch()
+        openRitual(app)
+        let tile = app.buttons["phone.lamp.ritual.skill.quads"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        XCTAssertEqual(tile.label, "Quads, level 61")
+        XCTAssertEqual(tile.value as? String, "+631 XP")
+        XCTAssertFalse(tile.isSelected)
+        tile.tap()
+        XCTAssertTrue(tile.isSelected)
+        let hold = app.buttons["phone.lamp.ritual.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        XCTAssertEqual(hold.label, "Hold to rub")
+        XCTAssertTrue(hold.isHittable)
+        XCTAssertGreaterThanOrEqual(hold.frame.height, 44)
+        // elementDetection is left out: it reports two "potentially inaccessible text" issues with no element attached (see the review README).
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .trait])
+    }

@@ -1,0 +1,438 @@
+{
+  "lamp-ritual-iphone-1-inventory.png": {
+    "width": 1206,
+    "height": 2622,
+    "sha256": "b1d6bd98cd3ab836c4f8c9c27347e303bbff40131c91beb2e43fea61933a9351",
+    "assets": [
+      {
+        "key": "stone",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png",
+        "sha256": "ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5",
+        "bounds": null
+      },
+      {
+        "key": "inventory",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/it-slot-art-proportions/iphone-inventory.png",
+        "sha256": "f7cd7a28b88349692b34b5adca8b0099d9693ad9a5769b8510c13719c5312cee",
+        "bounds": null
+      }
+    ]
+  },
+  "lamp-ritual-iphone-2-choose.png": {
+    "width": 1206,
+    "height": 2622,
+    "sha256": "a3196af231f7d64ac591523c7a64a906944e4796d0c1043e680d00bb05593a76",
+    "assets": [
+      {
+        "key": "stone",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png",
+        "sha256": "ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5",
+        "bounds": null
+      },
+      {
+        "key": "lamp",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampLesser.imageset/RoadwardenLampLesser.png",
+        "sha256": "9c1b0dc75215c25dd9bd520a71fd616567c49561d05b7423625bae7eb9efd161",
+        "bounds": {
+          "left": 260,
+          "top": 416,
+          "width": 741,
+          "height": 444
+        }
+      },
+      {
+        "key": "Chest",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillChest.imageset/SkillChest.png",
+        "sha256": "d4eb4d5322e2236684a9e3f22e42047d029c8e95ee9e367720f0ff9057abb04f",
+        "bounds": {
+          "left": 23,
+          "top": 16,
+          "width": 210,
+          "height": 224
+        }
+      },
+      {
+        "key": "Back",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillBack.imageset/SkillBack.png",
+        "sha256": "31747ce7188950f2d6aa42e4a4ed5681644a6b061d16e46d6203214374f74dd5",
+        "bounds": {
+          "left": 16,
+          "top": 36,
+          "width": 224,
+          "height": 184
+        }
+      },
+      {
+        "key": "Quads",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png",
+        "sha256": "3f0cac50ad16811a4253126bce0741c9ad7c62252e6af6ef99cd034511757519",
+        "bounds": {
+          "left": 40,
+          "top": 16,
+          "width": 176,
+          "height": 224
+        }
+      },
+      {
+        "key": "Shoulders",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillShoulders.imageset/SkillShoulders.png",
+        "sha256": "37aac1304859276f8d05ccf0b4e74311d0d2930192f7fb34f197265f017b63f4",
+        "bounds": {
+          "left": 37,
+          "top": 16,
+          "width": 181,
+          "height": 224
+        }
+      },
+      {
+        "key": "Core",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillCore.imageset/SkillCore.png",
+        "sha256": "a14de4d881acdf3437e7de222883fe6d33e661b6d1edbad7f664f4e407d246ef",
+        "bounds": {
+          "left": 29,
+          "top": 16,
+          "width": 197,
+          "height": 224
+        }
+      },
+      {
+        "key": "Flexibility",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png",
+        "sha256": "ab2cdeac4e39ab9a402ccf559362b3787327d9f8e0bcb82f7bc8ee01edfec8ac",
+        "bounds": {
+          "left": 25,
+          "top": 16,
+          "width": 206,
+          "height": 224
+        }
+      },
+      {
+        "key": "Endurance",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillEndurance.imageset/SkillEndurance.png",
+        "sha256": "fe298e08150e88ec5ad94d19c11deeadcf8ff0725c1f46f1e52d5230542afb61",
+        "bounds": {
+          "left": 16,
+          "top": 29,
+          "width": 224,
+          "height": 198
+        }
+      },
+      {
+        "key": "Glutes",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillGlutes.imageset/SkillGlutes.png",
+        "sha256": "5205088853525982159c5d4ecfcb6b750239f07e7d6117d556e26cda330774c5",
+        "bounds": {
+          "left": 34,
+          "top": 16,
+          "width": 187,
+          "height": 224
+        }
+      },
+      {
+        "key": "Prayer",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillPrayer.imageset/SkillPrayer.png",
+        "sha256": "97b99931039bb33061c2d0042ad63e6a084bfdf0c6b300f79c7a31c7eccab6ca",
+        "bounds": {
+          "left": 25,
+          "top": 16,
+          "width": 205,
+          "height": 224
+        }
+      }
+    ]
+  },
+  "lamp-ritual-iphone-3-hold.png": {
+    "width": 1206,
+    "height": 2622,
+    "sha256": "59d8b7108c93a32a05567d552e64708f5abab97499642bf135deee5be1fc067f",
+    "assets": [
+      {
+        "key": "stone",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png",
+        "sha256": "ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5",
+        "bounds": null
+      },
+      {
+        "key": "lamp",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampLesser.imageset/RoadwardenLampLesser.png",
+        "sha256": "9c1b0dc75215c25dd9bd520a71fd616567c49561d05b7423625bae7eb9efd161",
+        "bounds": {
+          "left": 260,
+          "top": 416,
+          "width": 741,
+          "height": 444
+        }
+      },
+      {
+        "key": "Chest",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillChest.imageset/SkillChest.png",
+        "sha256": "d4eb4d5322e2236684a9e3f22e42047d029c8e95ee9e367720f0ff9057abb04f",
+        "bounds": {
+          "left": 23,
+          "top": 16,
+          "width": 210,
+          "height": 224
+        }
+      },
+      {
+        "key": "Back",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillBack.imageset/SkillBack.png",
+        "sha256": "31747ce7188950f2d6aa42e4a4ed5681644a6b061d16e46d6203214374f74dd5",
+        "bounds": {
+          "left": 16,
+          "top": 36,
+          "width": 224,
+          "height": 184
+        }
+      },
+      {
+        "key": "Quads",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png",
+        "sha256": "3f0cac50ad16811a4253126bce0741c9ad7c62252e6af6ef99cd034511757519",
+        "bounds": {
+          "left": 40,
+          "top": 16,
+          "width": 176,
+          "height": 224
+        }
+      }
+    ]
+  },
+  "lamp-ritual-iphone-4-light.png": {
+    "width": 1206,
+    "height": 2622,
+    "sha256": "2222070548670413249761696e5ccbf3b52961d429cff32940ad38e11899fe35",
+    "assets": [
+      {
+        "key": "stone",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png",
+        "sha256": "ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5",
+        "bounds": null
+      },
+      {
+        "key": "light",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/reward-light.png",
+        "sha256": "3f67cd201a9336b8e26814c103f8a44fae8082ce8b9b2133aabfdb726dc6faf1",
+        "bounds": null
+      },
+      {
+        "key": "lamp",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampLesser.imageset/RoadwardenLampLesser.png",
+        "sha256": "9c1b0dc75215c25dd9bd520a71fd616567c49561d05b7423625bae7eb9efd161",
+        "bounds": {
+          "left": 260,
+          "top": 416,
+          "width": 741,
+          "height": 444
+        }
+      },
+      {
+        "key": "Quads",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png",
+        "sha256": "3f0cac50ad16811a4253126bce0741c9ad7c62252e6af6ef99cd034511757519",
+        "bounds": {
+          "left": 40,
+          "top": 16,
+          "width": 176,
+          "height": 224
+        }
+      }
+    ]
+  },
+  "lamp-ritual-iphone-4-reduce-motion.png": {
+    "width": 1206,
+    "height": 2622,
+    "sha256": "bc74244e0f53fefffb6e7c615383bf92465a22c0e30199ed6a3c524fa183013f",
+    "assets": [
+      {
+        "key": "stone",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png",
+        "sha256": "ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5",
+        "bounds": null
+      },
+      {
+        "key": "lamp",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampLesser.imageset/RoadwardenLampLesser.png",
+        "sha256": "9c1b0dc75215c25dd9bd520a71fd616567c49561d05b7423625bae7eb9efd161",
+        "bounds": {
+          "left": 260,
+          "top": 416,
+          "width": 741,
+          "height": 444
+        }
+      },
+      {
+        "key": "Quads",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png",
+        "sha256": "3f0cac50ad16811a4253126bce0741c9ad7c62252e6af6ef99cd034511757519",
+        "bounds": {
+          "left": 40,
+          "top": 16,
+          "width": 176,
+          "height": 224
+        }
+      }
+    ]
+  },
+  "lamp-ritual-iphone-5-result.png": {
+    "width": 1206,
+    "height": 2622,
+    "sha256": "373bb5337b1d5b48421dc984460a140f3ed194b99b7f1c5a877bb798c43b2ae2",
+    "assets": [
+      {
+        "key": "stone",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png",
+        "sha256": "ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5",
+        "bounds": null
+      },
+      {
+        "key": "Quads",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png",
+        "sha256": "3f0cac50ad16811a4253126bce0741c9ad7c62252e6af6ef99cd034511757519",
+        "bounds": {
+          "left": 40,
+          "top": 16,
+          "width": 176,
+          "height": 224
+        }
+      }
+    ]
+  },
+  "lamp-ritual-iphone-6-edge.png": {
+    "width": 1206,
+    "height": 2622,
+    "sha256": "a350192957eefb3a5e0957b54b884f1c503036423f99aee6f4068c030205a10b",
+    "assets": [
+      {
+        "key": "stone",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png",
+        "sha256": "ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5",
+        "bounds": null
+      },
+      {
+        "key": "Flexibility",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png",
+        "sha256": "ab2cdeac4e39ab9a402ccf559362b3787327d9f8e0bcb82f7bc8ee01edfec8ac",
+        "bounds": {
+          "left": 25,
+          "top": 16,
+          "width": 206,
+          "height": 224
+        }
+      }
+    ]
+  },
+  "lamp-ritual-watch-W1-choose.png": {
+    "width": 410,
+    "height": 502,
+    "sha256": "e0767e9d02462c2f14ed43ce9150c70ae55acee29da21289083f78c57871b865",
+    "assets": [
+      {
+        "key": "stone",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png",
+        "sha256": "ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5",
+        "bounds": null
+      },
+      {
+        "key": "watchLamp",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampLesserIcon.imageset/RoadwardenLampLesserIcon@3x.png",
+        "sha256": "354e02fc023185745fbf2b7963761260730ff696acd226cc612302ba1937e759",
+        "bounds": {
+          "left": 12,
+          "top": 38,
+          "width": 120,
+          "height": 72
+        }
+      },
+      {
+        "key": "Quads",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png",
+        "sha256": "3f0cac50ad16811a4253126bce0741c9ad7c62252e6af6ef99cd034511757519",
+        "bounds": {
+          "left": 40,
+          "top": 16,
+          "width": 176,
+          "height": 224
+        }
+      }
+    ]
+  },
+  "lamp-ritual-watch-W2-hold.png": {
+    "width": 410,
+    "height": 502,
+    "sha256": "432db2865caac00064c721f74b411e91344f7c23bbd1a80561e8a70e2a7515c8",
+    "assets": [
+      {
+        "key": "stone",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png",
+        "sha256": "ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5",
+        "bounds": null
+      },
+      {
+        "key": "watchLamp",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampLesserIcon.imageset/RoadwardenLampLesserIcon@3x.png",
+        "sha256": "354e02fc023185745fbf2b7963761260730ff696acd226cc612302ba1937e759",
+        "bounds": {
+          "left": 12,
+          "top": 38,
+          "width": 120,
+          "height": 72
+        }
+      },
+      {
+        "key": "Quads",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png",
+        "sha256": "3f0cac50ad16811a4253126bce0741c9ad7c62252e6af6ef99cd034511757519",
+        "bounds": {
+          "left": 40,
+          "top": 16,
+          "width": 176,
+          "height": 224
+        }
+      }
+    ]
+  },
+  "lamp-ritual-watch-W3-light.png": {
+    "width": 410,
+    "height": 502,
+    "sha256": "768cefc04e906af1d301fca0c5c9d1e756badadf582455f8dc30ff489aed0eb3",
+    "assets": [
+      {
+        "key": "stone",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png",
+        "sha256": "ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5",
+        "bounds": null
+      },
+      {
+        "key": "light",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/reward-light.png",
+        "sha256": "3f67cd201a9336b8e26814c103f8a44fae8082ce8b9b2133aabfdb726dc6faf1",
+        "bounds": null
+      },
+      {
+        "key": "Quads",
+        "path": "/Users/olliepage/Developer/ironroad/Apps/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png",
+        "sha256": "3f0cac50ad16811a4253126bce0741c9ad7c62252e6af6ef99cd034511757519",
+        "bounds": {
+          "left": 40,
+          "top": 16,
+          "width": 176,
+          "height": 224
+        }
+      }
+    ]
+  },
+  "lamp-ritual-watch-W4-unreachable.png": {
+    "width": 410,
+    "height": 502,
+    "sha256": "ef58a16f6cfa64d0c923fd3e884f28e70f06dff463c68ce71fec6b7e62aaf164",
+    "assets": [
+      {
+        "key": "stone",
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png",
+        "sha256": "ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5",
+        "bounds": null
+      }
+    ]
+  }
+}
