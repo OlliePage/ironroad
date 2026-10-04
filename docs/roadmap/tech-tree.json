@@ -9080,14 +9080,15 @@
       "id": "pr-xp-forecast-api",
       "area": "progression",
       "title": "XP forecast server API and saved plans",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Server side of the planner: read the player's Hevy routine library through the server-held key (cached, with last-updated time and a refresh), save plans (routine snapshot, source revision, planned instant and display time zone, set overrides) scoped to the resolved user, flag newer or deleted routines, and serve forecasts built from the replayed stream, today's Energy tier, latest body mass and the Kinetics wallet. Never writes XP, Energy, Atrophy or notifications.",
       "depends": [
         "pr-xp-forecast"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-04",
+      "session": "claude/xp-forecast-api — server routine library cache, saved plans and forecast endpoint"
     },
     {
       "id": "pr-xp-forecast-screens",
@@ -9111,6 +9112,20 @@
       "summary": "Board 8 of the design canvas: planner nudges and their Watch presentation, each landing on the screen it names. Follows the screens.",
       "depends": [
         "pr-xp-forecast-screens"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "ch-icon-equal-area",
+      "area": "character",
+      "title": "Skill icons at equal drawn area",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie, 4 Oct 2026: every skill icon carries the same amount of drawing, with the new Flexibility icon as the unchanged reference. A per-skill display scale, computed from each icon's opaque area and checked by a test, so no single icon catches the eye.",
+      "session": "claude/ch-icon-equal-area — Size every skill icon to the same drawn area as Flexibility",
+      "depends": [
+        "ch-flexibility-icon"
       ],
       "evidence": [],
       "updated": "2026-10-04"
