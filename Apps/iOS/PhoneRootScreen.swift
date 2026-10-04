@@ -33,6 +33,7 @@ struct PhoneRootScreen: View {
     private let activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)?
     @StateObject private var diaryCelebration: PhoneDiaryCelebrationQueue
     @ObservedObject private var diaryPushRouter = PhoneDiaryPushRouter.shared
+    @ObservedObject private var forecastNudgeRouter = PhoneForecastNudgeRouter.shared
     /// Set by `handlePushTap`'s `.openDiary` outcome (the tapped tier is
     /// already acknowledged): switches the Notice Board tab to Achievements
     /// and pushes this diary's own page, consumed by `PhoneNoticeBoardScreen`.
@@ -44,6 +45,9 @@ struct PhoneRootScreen: View {
     /// (coordinator review 28 Sep, should-fix 11).
     @State private var lastWorkoutName = "Today"
     @StateObject private var strengthStandards: PhoneStrengthStandardsStore
+    /// The XP Forecast (`pr-xp-forecast-screens`); shown only while
+    /// `XPForecastFeature` is on.
+    @State private var xpForecast = XPForecastDemo.makeStore() ?? XPForecastPhoneStore()
     @State private var presentsRandomEvent = false
     @State private var challengesPresentation = ChallengesPresentation()
     @State private var widgetDefersRandomEvent = false
@@ -75,7 +79,9 @@ struct PhoneRootScreen: View {
     @State private var wikiTopic: PhoneWikiTopic?
     private var showsResourceIsland: Bool { !fight.isInFight && shell.openDestination != .skills }
     private var fitnessGuide: FitnessLevelGuide {
-        FitnessLevelGuide(levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }))
+        FitnessLevelGuide(
+            levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }),
+            totalXPBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.totalXP) }))
     }
     @State private var tabFrames: [ShellDestination: CGRect] = [:]
     @State private var settingsPresentationID = UUID()
@@ -557,6 +563,17 @@ struct PhoneRootScreen: View {
             }
             diaryPushRouter.pendingPush = nil
         }
+        // pr-xp-forecast-nudges: a tapped planner nudge opens Home's
+        // forecast on the week, day and screen it names. Cleared only after
+        // the open finishes, since it is this task's own id.
+        .task(id: forecastNudgeRouter.pending) {
+            guard let nudge = forecastNudgeRouter.pending else { return }
+            if XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled {
+                openDestination(.home)
+                await xpForecast.open(nudge)
+            }
+            forecastNudgeRouter.pending = nil
+        }
         .overlay(alignment: .top) {
             if announcesRandomEvent {
                 PhoneRandomEventArrivalBanner()
@@ -932,6 +949,9 @@ struct PhoneRootScreen: View {
         case .viewDiary:
             // Achievement diaries live on the Challenges tab (nt-diary-notices).
             destination = .quests
+        case .viewPlan:
+            // Planner nudges never enter the inbox; Home holds the forecast.
+            destination = .home
         }
         // A stored destination action opens its panel; tab-button taps keep
         // their existing toggle behavior when that panel is already selected.
@@ -999,7 +1019,8 @@ struct PhoneRootScreen: View {
                     xpFinalizationRevision: workoutProgressRevision,
                     outcomeSyncMessage: outcomeSyncMessage,
                     outcomeInbox: outcomeInbox,
-                    openFitnessWiki: { wikiTopic = .fitness; openDestination(.wiki) }
+                    openFitnessWiki: { wikiTopic = .fitness; openDestination(.wiki) },
+                    forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }

@@ -3542,10 +3542,11 @@
         "sh-watch-clue-scroll-art",
         "sh-watch-bag-stack-art",
         "sh-skill-history-refresh",
-        "sh-release-log"
+        "sh-release-log",
+        "nt-push-registration-recovery"
       ],
       "evidence": [],
-      "updated": "2026-09-27"
+      "updated": "2026-10-04"
     },
     {
       "id": "go-master-truth",
@@ -3573,7 +3574,8 @@
         "qa-linux-test-image-data",
         "qa-python-pin",
         "qa-ui-suite-green-sep28",
-        "qa-project-name-drift"
+        "qa-project-name-drift",
+        "qa-watch-viewplan-build"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -3803,7 +3805,9 @@
         "sh-first-run-truth",
         "ch-pixel-traveller-proof",
         "sh-headline-everywhere",
-        "sh-power-routes-by-xp"
+        "sh-power-routes-by-xp",
+        "sh-remove-accessibility",
+        "ch-traveller-model-polish"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -7469,6 +7473,20 @@
       "updated": "2026-10-04"
     },
     {
+      "id": "qa-watch-viewplan-build",
+      "area": "quality",
+      "title": "Watch app builds again after the View plan action",
+      "status": "merged",
+      "size": "S",
+      "summary": "df55128f added WorkoutOutcomeActionIdentifier.viewPlan and handled it on iPhone but not in the Watch outcome switch, so the Watch app stopped compiling and every TestFlight archive from master failed. The Watch now opens Home for it, as the iPhone does.",
+      "depends": [],
+      "evidence": [
+        "Apps/watchOS/IronroadWatchApp.swift",
+        "teardown 2026-10-04: kept resources — small fix; checkout cleared by the nightly teardown"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
@@ -8433,7 +8451,9 @@
       ],
       "evidence": [
         "design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md",
-        "design/reviews/2026-10-04-pixel-traveller-proof-v2/demo/growth.gif"
+        "design/reviews/2026-10-04-pixel-traveller-proof-v2/demo/growth.gif",
+        "design/reviews/2026-10-04-pixel-traveller-proof-v2/mixed-accounts.png",
+        "docs/retros/2026-10-04-design-review-celebrations-pixel-traveller.md"
       ],
       "updated": "2026-10-04",
       "branch": "claude/ch-pixel-traveller-proof"
@@ -8995,13 +9015,13 @@
       "status": "active",
       "size": "M",
       "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
-      "session": "claude/sh-first-run-truth — Spec and plan written; building on this branch",
+      "session": "claude/sh-first-run-truth — Tasks 1-8 built and pushed; welcome to be redone as visual frames, accessibility code to be removed before merge",
       "depends": [
         "sh-iphone",
         "sh-connection"
       ],
       "evidence": [],
-      "updated": "2026-10-03"
+      "updated": "2026-10-04"
     },
     {
       "id": "sh-in-frame-standards-collections",
@@ -9059,10 +9079,24 @@
       "id": "sh-power-routes-by-xp",
       "area": "shell",
       "title": "Power level suggestions ranked by least training",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Ollie, 4 Oct 2026: Home's suggested routes to the next Power level rank by the experience each needs, not by fewest levels, and show that experience. In the sample history Endurance needs 388 XP while today's top pick, Chest, needs about 266,000.",
-      "session": "claude/sh-power-routes-by-xp — Rank Power level suggestions by least training",
+      "depends": [],
+      "evidence": [
+        "Tests/IronroadCoreTests/FitnessLevelGuideTests.swift",
+        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-remove-accessibility",
+      "area": "shell",
+      "title": "Accessibility moved out to the VoiceOver app",
+      "status": "active",
+      "size": "L",
+      "summary": "Ollie, 4 Oct 2026: a separate VoiceOver-native app serves players who need accessibility. Remove VoiceOver labels, values, hints, grouping, actions, traits and focus, Dynamic Type layout branches and Reduce Motion/Transparency variants from Ironroad; keep accessibilityIdentifier; cap text size at the root; show VoiceOver users a one-time pointer; extract the material to migrate_accessibility/ for the other app; a scan test keeps it out.",
+      "session": "claude/sh-remove-accessibility — Remove accessibility from Ironroad into migrate_accessibility/",
       "depends": [],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9102,10 +9136,25 @@
       "updated": "2026-10-04"
     },
     {
+      "id": "nt-push-registration-recovery",
+      "area": "outcomes",
+      "title": "iPhone re-registers for notifications the server dropped",
+      "status": "active",
+      "size": "M",
+      "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
+      "session": "claude/push-registration-recovery — Draft fix plan from TestFlight feedback: iPhone stops getting workout notifications",
+      "depends": [
+        "nt-apns",
+        "nt-outbox"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
+    },
+    {
       "id": "pr-xp-forecast",
       "area": "progression",
       "title": "XP forecast and Hevy routine planner",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "The planner's engine and its Hevy input: planned sessions forecast through the live scoring path (levels, Power, Kinetics, Atrophy and Energy) beside no training over the same period, and saved routines and folders read from Hevy and turned into planned sessions with gaps marked not estimated. Planning never awards XP, spends Energy or resets Atrophy. The server API, screens and notifications are pr-xp-forecast-api, pr-xp-forecast-screens and pr-xp-forecast-nudges.",
       "depends": [
@@ -9115,10 +9164,11 @@
         "Sources/IronroadCore/XPForecast.swift",
         "Tests/HevyKitTests/HevyRoutineTests.swift",
         "Tests/IronroadCoreTests/XPForecastTests.swift",
-        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
+        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-engine"
+      "updated": "2026-10-04"
     },
     {
       "id": "pr-presession-best",
@@ -9143,7 +9193,7 @@
       "id": "pr-xp-forecast-api",
       "area": "progression",
       "title": "XP forecast server API and saved plans",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Server side of the planner: read the player's Hevy routine library through the server-held key (cached, with last-updated time and a refresh), save plans (routine snapshot, source revision, planned instant and display time zone, set overrides) scoped to the resolved user, flag newer or deleted routines, and serve forecasts built from the replayed stream, today's Energy tier, latest body mass and the Kinetics wallet. Never writes XP, Energy, Atrophy or notifications.",
       "depends": [
@@ -9151,38 +9201,79 @@
       ],
       "evidence": [
         "Sources/IronroadServer/XPForecastService.swift",
-        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift"
+        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-api"
+      "updated": "2026-10-04"
     },
     {
       "id": "pr-xp-forecast-screens",
       "area": "progression",
       "title": "XP forecast screens on iPhone",
-      "status": "paused",
+      "status": "branch",
       "size": "L",
       "summary": "The Power forecast flow from the design canvas, behind a flag: Home's folding XP Forecast block and the changed Your progress, the week strip with the house button, planning a day with the routine picker and running tally, routine detail, the first-save reveal, plan against rest, the XP breakdown and set-by-set screens, the Month view with its end-of-month card, done days showing actuals and missed days moving the forecast. Needs Xcode and a simulator.",
       "depends": [
         "pr-xp-forecast-api"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/iOSUITests/IronroadXPForecastCaptureTests.swift",
+        "design/reviews/2026-10-04-xp-forecast-screens"
+      ],
       "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-screens",
-      "pauseReason": "SwiftUI screens, store, demo and capture UI test written on claude/xp-forecast-screens without Xcode; next: build on a Mac, fix compile errors, run IronroadXPForecastCaptureTests, compare captures with the canvas, then release to branch"
+      "branch": "claude/iphone-watch-xcode-build-bc0492"
     },
     {
       "id": "pr-xp-forecast-nudges",
       "area": "progression",
       "title": "XP forecast notifications and Watch",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
       "summary": "Board 8 of the design canvas: planner nudges and their Watch presentation, each landing on the screen it names. Follows the screens.",
       "depends": [
         "pr-xp-forecast-screens"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/XPForecastNudgeServiceTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
+      ],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "ch-traveller-model-polish",
+      "area": "character",
+      "title": "Traveller: editable Blender model and paired 3D/pixel polish",
+      "status": "active",
+      "size": "M",
+      "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
+      "depends": [
+        "ch-pixel-traveller-proof"
+      ],
+      "evidence": [
+        "design/reviews/2026-10-04-traveller-studio/README.md"
+      ],
+      "updated": "2026-10-04",
+      "branch": "codex/ch-traveller-model-polish",
+      "session": "codex/ch-traveller-model-polish — Rebuild level-1 body, face and linen against R01/R02/R04; render actual Blender comparisons"
+    },
+    {
+      "id": "ch-traveller-reference-pack",
+      "area": "character",
+      "title": "Store traveller design reference pack",
+      "status": "merged",
+      "size": "S",
+      "summary": "Preserve R01-R09, original identity/equipment inputs, rejected variants, exact prompts and review provenance as a portable repository design artefact. Record plain-steel and believable-weight correction; growth selections and model acceptance remain pending.",
+      "depends": [],
+      "evidence": [
+        "design/character/reference-pack/2026-10-04/README.md",
+        "design/character/reference-pack/2026-10-04/VERIFICATION.md",
+        "https://github.com/OlliePage/ironroad/pull/304",
+        "teardown 2026-10-04: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-10-04",
+      "releaseExemption": "Design-reference preservation only; no runtime asset, model acceptance or production release gate is changed."
     }
   ],
   "branches": [

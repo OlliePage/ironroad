@@ -55,6 +55,38 @@ struct RemoteNotificationRoutingTests {
         #expect(RemoteNotificationRouting.route(userInfo: ["aps": [String: Any]()]) == .outcome)
     }
 
+    // MARK: - Planner nudges (pr-xp-forecast-nudges)
+
+    private static var planNudgeInfo: [AnyHashable: Any] {
+        [
+            "schema_version": 1,
+            "event_id": eventID,
+            "route": "plan_nudge",
+            "aps": ["category": WorkoutOutcomeCategoryIdentifier.planNudge.rawValue],
+            "plan_nudge": ["nudge": "sessionSlipped", "day": "2026-10-07", "planID": "plan-02"]
+        ]
+    }
+
+    @Test("A planner nudge never reaches the outcome path, which would look up an event that is not one")
+    func planNudgeSkipsOutcome() {
+        #expect(RemoteNotificationRouting.route(userInfo: Self.planNudgeInfo) == .planNudge)
+    }
+
+    @Test("A tapped planner nudge carries the screen it names")
+    func tappedPlanNudge() {
+        #expect(RemoteNotificationRouting.tapRoute(
+            categoryIdentifier: WorkoutOutcomeCategoryIdentifier.planNudge.rawValue, userInfo: Self.planNudgeInfo)
+            == .planNudge(.init(nudge: .sessionSlipped, day: "2026-10-07", planID: "plan-02")))
+    }
+
+    @Test("A tapped planner nudge whose payload cannot be read opens the app and nothing else")
+    func unreadablePlanNudge() {
+        var userInfo = Self.planNudgeInfo
+        userInfo["plan_nudge"] = ["nudge": "somethingNew", "day": "2026-10-07"]
+        #expect(RemoteNotificationRouting.tapRoute(
+            categoryIdentifier: WorkoutOutcomeCategoryIdentifier.planNudge.rawValue, userInfo: userInfo) == .ignoredUpdate)
+    }
+
     // MARK: - Tap routing (nt-diary-celebration / nt-diary-notices)
 
     @Test("A tapped diaryTier push routes to the diary path, ahead of the outcome route")

@@ -88,6 +88,32 @@ click-through screen; the decisions below come from Ollie's comments on it.
 - **Rep ranges** are estimated from the bottom of the range, shown as one
   number.
 
+## Implementation status (4 October 2026)
+
+The work is split into four roadmap nodes, built in order:
+
+1. `pr-xp-forecast`: the forecast engine (`Sources/IronroadCore/XPForecast.swift`,
+   `XPForecastCalendar.swift`) and the Hevy routine and folder reads with the
+   routine-to-plan adapter (`Sources/HevyKit/HevyRoutines.swift`,
+   `RoutinePlanAdapter.swift`). Tested on Linux under Swift 6.2.4.
+2. `pr-xp-forecast-api`: the server's library cache, saved plans and forecast
+   endpoint, scoped to the resolved user.
+3. `pr-xp-forecast-screens`: the "Power forecast flow" screens, behind a flag.
+4. `pr-xp-forecast-nudges`: board 8, notifications and the Watch. The server
+   decides and queues the four nudges behind `IRONROAD_XP_FORECAST_NUDGES`;
+   a tap opens the forecast screen the nudge names, and the Watch shows the
+   Today card. Nudges ride the level-ups notification switch.
+
+How the engine meets the brief: the forecast appends planned sessions to a
+copy of the replayed projection, so both scenarios come from the same state
+and the same final instant, sessions carry state forward in chronological
+order, and decay pauses, equipment boosts, body mass and muscle memory apply
+as they do for real workouts. Energy is a labelled assumption per session
+(today's tier, or normal when unknown). Kinetics forge per award from the
+same credited XP the outcome finaliser uses. Live verification against an
+authenticated Hevy account is still outstanding: the session had no key, and
+the fixtures follow the documented schema.
+
 ## The brief
 
 Implement Hevy routines and XP forecasts in Iron Road's workout planner

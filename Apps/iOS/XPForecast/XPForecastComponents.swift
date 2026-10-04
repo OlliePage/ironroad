@@ -1,0 +1,435 @@
+import IronroadCore
+import SwiftUI
+
+// Pieces shared by every XP Forecast screen, in the app's own chrome:
+// IronroadStyle colours, the game font, skill icons and stone surfaces.
+
+/// An estimate: "≈ 9,738" in a dashed gold box. Never used for earned XP.
+struct XPForecastEstimateBadge: View {
+    let xp: Double
+    var size: CGFloat = 17
+
+    var body: some View {
+        Text(XPForecastText.estimate(xp))
+            .font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(IronroadStyle.levelUp)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .overlay {
+                RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(IronroadStyle.phoneBronze, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+            }
+    }
+}
+
+/// XP already earned: "+9,214" in a solid green box.
+struct XPForecastEarnedBadge: View {
+    let xp: Double
+    var size: CGFloat = 17
+
+    var body: some View {
+        Text(XPForecastText.earned(xp))
+            .font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(IronroadStyle.progress)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .overlay {
+                RoundedRectangle(cornerRadius: 4).strokeBorder(Color(hex: 0x2F7A4D), lineWidth: 1)
+            }
+    }
+}
+
+/// The Kinetics coin and a count: "+7".
+struct XPForecastKinetics: View {
+    let text: String
+    var size: CGFloat = 17
+
+    var body: some View {
+        HStack(spacing: 3) {
+            KineticCoin().frame(width: size + 1, height: size + 1)
+            Text(text).font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.levelUp)
+        }
+        .fixedSize()
+    }
+}
+
+/// Earned progress in green, planned gain in a plain muted gold; no
+/// stripes or dotted outlines.
+struct XPForecastProgressBar: View {
+    let earned: Double
+    var planned: Double = 0
+    var height: CGFloat = 6
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let earnedWidth = width * min(1, max(0, earned))
+            let plannedWidth = width * min(1, max(0, earned + planned)) - earnedWidth
+            ZStack(alignment: .leading) {
+                Capsule().fill(.black.opacity(0.48))
+                HStack(spacing: 0) {
+                    Rectangle().fill(IronroadStyle.progress).frame(width: earnedWidth)
+                    Rectangle().fill(IronroadStyle.levelUp.opacity(0.45)).frame(width: max(0, plannedWidth))
+                }
+                .clipShape(Capsule())
+            }
+        }
+        .frame(height: height)
+    }
+}
+
+/// ‹  This week · 5–11 Oct  (house)  ›. The house returns to today and
+/// dims when already there.
+struct XPForecastPeriodNavigator: View {
+    let label: String
+    let isCurrent: Bool
+    let canGoBack: Bool
+    let back: () -> Void
+    let forward: () -> Void
+    let home: () -> Void
+    var identifier = "phone.forecast.period"
+
+    var body: some View {
+        HStack(spacing: 8) {
+            pageButton("‹", enabled: canGoBack, action: back).accessibilityIdentifier("\(identifier).previous")
+            Text(label)
+                .font(IronroadStyle.gameFont(size: 16))
+                .foregroundStyle(IronroadStyle.cream)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+            Button(action: home) {
+                Image(systemName: "house")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color(hex: 0xE2C27A))
+                    .frame(width: 28, height: 28)
+                    .overlay { Circle().stroke(IronroadStyle.phoneBronze, lineWidth: 1) }
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .opacity(isCurrent ? 0.35 : 1)
+            .disabled(isCurrent)
+            .accessibilityIdentifier("\(identifier).today")
+            pageButton("›", enabled: true, action: forward).accessibilityIdentifier("\(identifier).next")
+        }
+    }
+
+    private func pageButton(_ glyph: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(glyph)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(IronroadStyle.figure)
+                .frame(width: 36, height: 36)
+                .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+                .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(enabled ? 1 : 0.35)
+        .disabled(!enabled)
+    }
+}
+
+/// One day of the strip. Gold border marks today only; a tapped day takes a
+/// bronze fill; a done day is green and shows what was earned.
+struct XPForecastDayTile: View {
+    let tile: XPForecastWeekModel.Tile
+    let isSelected: Bool
+    var compact = false
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(compact ? String(tile.weekday.prefix(1)) : tile.weekday)
+                .font(.system(size: 10, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(isSelected || tile.isToday ? IronroadStyle.figure : IronroadStyle.muted)
+            Spacer(minLength: 0)
+            icon
+            Spacer(minLength: 0)
+            if tile.levels > 0 {
+                Text("+\(tile.levels)")
+                    .font(IronroadStyle.gameFont(size: 13))
+                    .foregroundStyle(IronroadStyle.progress)
+            } else if !compact {
+                Text("\(tile.day.day)")
+                    .font(IronroadStyle.gameFont(size: 15))
+                    .foregroundStyle(tile.isToday ? IronroadStyle.figure : IronroadStyle.cream)
+            }
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 2)
+        .frame(maxWidth: .infinity)
+        .frame(height: compact ? 70 : 84)
+        .background(fill, in: RoundedRectangle(cornerRadius: 5))
+        .overlay {
+            RoundedRectangle(cornerRadius: 5).strokeBorder(edge, lineWidth: tile.isToday ? 2 : (isTraining ? 2 : 1))
+        }
+        .overlay(alignment: .topTrailing) {
+            if tile.raisesPower {
+                Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                    .frame(width: 12, height: 14).padding(3)
+            }
+        }
+        .opacity(tile.state == .past ? 0.55 : 1)
+    }
+
+    private var isTraining: Bool { !tile.sessions.isEmpty || tile.actual != nil }
+
+    @ViewBuilder
+    private var icon: some View {
+        if let skill = tile.topSkill {
+            SkillIcon(skill: skill).frame(width: compact ? 26 : 30, height: compact ? 26 : 30)
+        } else if tile.canPlan {
+            Text("+").font(.system(size: 22)).foregroundStyle(tile.isToday ? IronroadStyle.phoneBronze : Color(hex: 0x55524A))
+        } else {
+            Color.clear.frame(height: compact ? 26 : 30)
+        }
+    }
+
+    private var fill: Color {
+        if isSelected { return Color(hex: 0x5A4A2A) }
+        if tile.state == .done { return Color(hex: 0x1E3A27) }
+        if tile.isToday { return Color(hex: 0x3A2F1A) }
+        return isTraining ? IronroadStyle.skillStone : IronroadStyle.well
+    }
+
+    private var edge: Color {
+        if tile.isToday { return IronroadStyle.figure }
+        if isSelected { return Color(hex: 0xC8A060) }
+        if tile.state == .done { return Color(hex: 0x2F7A4D) }
+        return isTraining ? IronroadStyle.skillEdge : IronroadStyle.frame
+    }
+}
+
+/// Seven tiles, Monday to Sunday.
+struct XPForecastWeekStrip: View {
+    let model: XPForecastWeekModel
+    let selected: Date?
+    var compact = false
+    var identifier = "phone.forecast.day"
+    let onSelect: (XPForecastWeekModel.Tile) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(model.tiles) { tile in
+                Button { onSelect(tile) } label: {
+                    XPForecastDayTile(tile: tile, isSelected: selected == tile.day.start, compact: compact)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("\(identifier).\(tile.day.day)")
+            }
+        }
+    }
+}
+
+/// A skill's level in a workout: the level reached, a small gold "+n" for
+/// levels gained, and "43 in 2 workouts" for the next one.
+struct XPForecastLevelTile: View {
+    let skill: Skill
+    let level: Int
+    let gained: Int
+    let next: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                SkillIcon(skill: skill).frame(width: 28, height: 28)
+                Text(skill.displayName)
+                    .font(IronroadStyle.gameFont(size: 14))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(level)").font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+                if gained > 0 {
+                    Text("+\(gained)").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.levelUp)
+                }
+            }
+            if let next {
+                Text(next).font(.system(size: 10, weight: .semibold)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
+            }
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .skillTileSurface(colour: IronroadStyle.skillStone, seed: skill.designSeed &+ 9_100, cornerCut: 6)
+    }
+}
+
+/// A pushed XP Forecast screen: the title in the game font over the app's
+/// dark ground. Inside the phone shell the panel already draws Back above
+/// the page (`phoneShellNavigationDepth`), so this adds its own only when
+/// shown anywhere else.
+struct XPForecastScreen<Content: View>: View {
+    let title: String
+    var subtitle: String?
+    let identifier: String
+    @ViewBuilder let content: () -> Content
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPhoneShellOverlay) private var isOverlay
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                if !isOverlay { backButton }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title.uppercased())
+                        .font(IronroadStyle.gameFont(size: 26))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    if let subtitle {
+                        Text(subtitle.uppercased())
+                            .font(.system(size: 11, weight: .semibold))
+                            .tracking(1.4)
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 8)
+            .padding(.bottom, 10)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) { content() }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 14)
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+            .background(IronroadStyle.inset)
+        }
+        .background(isOverlay ? Color.clear : IronroadStyle.well)
+        .preferredColorScheme(.dark)
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var backButton: some View {
+        Button { dismiss() } label: {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 15, weight: .heavy))
+                .foregroundStyle(IronroadStyle.figure)
+                .frame(width: 36, height: 36)
+                .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+                .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("phone.forecast.back")
+    }
+}
+
+/// A small heading: "SKILL BY SKILL" with a caption on the right.
+struct XPForecastHeading: View {
+    let title: String
+    var detail: String?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.cream)
+            Spacer(minLength: 4)
+            if let detail {
+                Text(detail).font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+            }
+        }
+        .padding(.horizontal, 2)
+    }
+}
+
+/// The primary bronze button: "Add to day", "Add", "Continue".
+struct XPForecastPrimaryButton: View {
+    let title: String
+    var systemImage: String?
+    var enabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                if let systemImage { Image(systemName: systemImage).font(.system(size: 18, weight: .bold)) }
+                Text(title).font(IronroadStyle.gameFont(size: 21))
+            }
+            .foregroundStyle(enabled ? IronroadStyle.figure : IronroadStyle.muted)
+            .shadow(color: .black, radius: 0, x: 1, y: 1)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(enabled ? IronroadStyle.phoneSelectedTile : IronroadStyle.frame, in: RoundedRectangle(cornerRadius: 8))
+            .overlay {
+                RoundedRectangle(cornerRadius: 8).strokeBorder(enabled ? IronroadStyle.figure : Color(hex: 0x55524A), lineWidth: 2)
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+}
+
+/// The quieter outlined button: "Save", "Add another".
+struct XPForecastSecondaryButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(IronroadStyle.figure)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2) }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Loading, failure and empty states inside the forecast's panels.
+struct XPForecastStateView: View {
+    let title: String
+    let message: String
+    var showsProgress = false
+    var retry: (() -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                if showsProgress { ProgressView().tint(IronroadStyle.progress) }
+                Text(title).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
+            }
+            Text(message).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted).fixedSize(horizontal: false, vertical: true)
+            if let retry {
+                Button("Try again", action: retry)
+                    .font(IronroadStyle.gameFont(size: 14))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .buttonStyle(.plain)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("phone.forecast.retry")
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBevelDark, cornerRadius: 6, seed: 9_200)
+    }
+}
+
+extension XPForecastPhoneStore.Load {
+    var failureMessage: String? {
+        if case .failed(let message) = self { return message }
+        return nil
+    }
+}
+
+extension Skill {
+    init?(forecastRaw raw: String?) {
+        guard let raw, let skill = Skill(rawValue: raw) else { return nil }
+        self = skill
+    }
+}

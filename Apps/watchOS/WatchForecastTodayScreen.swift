@@ -1,0 +1,101 @@
+import IronroadCore
+import SwiftUI
+
+/// Board 8's Watch card, opened by tapping a planner nudge: today's planned
+/// session, the skills it levels, its XP, and where Power stands and lands
+/// next. It reads the same week forecast the iPhone shows; the server's
+/// own switch decides whether there is one.
+struct WatchForecastTodayScreen: View {
+    @ObservedObject var settings: ConnectionSettings
+    @State private var model: XPForecastWatchTodayModel?
+    @State private var failed = false
+    private let calendar = XPForecastCalendar(timeZone: .current)
+
+    var body: some View {
+        WatchMasterScreen(title: "Forecast") {
+            if let model {
+                session(model)
+                power(model)
+            } else {
+                Text(failed ? "The forecast is unavailable." : "Working it out…")
+                    .foregroundStyle(WatchMasterStyle.muted)
+            }
+        }
+        .task(id: ReadRequestIdentity.current(settings).scope) { await load() }
+        .accessibilityIdentifier("watch.forecast.today")
+    }
+
+    private func session(_ model: XPForecastWatchTodayModel) -> some View {
+        WatchMasterPanel {
+            Text(model.heading)
+                .font(.system(size: 11, weight: .bold)).tracking(1.2)
+                .foregroundStyle(WatchMasterStyle.muted)
+            Text(model.title)
+                .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(WatchMasterStyle.gold)
+                .lineLimit(1)
+            if !model.levelUps.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(model.levelUps, id: \.skill) { up in
+                        if let skill = Skill(rawValue: up.skill) {
+                            VStack(spacing: 2) {
+                                SkillIcon(skill: skill).frame(width: 26, height: 26)
+                                Text("\(up.to)").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(WatchMasterStyle.cream)
+                            }
+                        }
+                    }
+                }
+            }
+            if let xp = model.xp {
+                Text(xp).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.progress)
+            }
+        }
+        .accessibilityIdentifier("watch.forecast.today.session")
+    }
+
+    private func power(_ model: XPForecastWatchTodayModel) -> some View {
+        WatchMasterPanel {
+            Text("POWER")
+                .font(.system(size: 11, weight: .bold)).tracking(1.2)
+                .foregroundStyle(WatchMasterStyle.muted)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("\(model.power)").font(IronroadStyle.gameFont(size: 24)).foregroundStyle(WatchMasterStyle.gold)
+                if let next = model.nextPower {
+                    Text(next).foregroundStyle(WatchMasterStyle.cream).lineLimit(1)
+                }
+            }
+        }
+        .accessibilityIdentifier("watch.forecast.today.power")
+    }
+
+    private func load() async {
+        guard let configuration = settings.configuration,
+              let first = calendar.week(containing: Date()).first,
+              let last = calendar.week(containing: Date()).last else {
+            failed = true
+            return
+        }
+        let now = Date()
+        do {
+            let payload = try await SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
+                .xpForecast(from: first.start, to: calendar.end(of: last), timeZone: TimeZone.current.identifier, energy: nil)
+            model = XPForecastWatchTodayModel(forecast: payload, now: now, calendar: calendar)
+            failed = false
+        } catch {
+            failed = model == nil
+        }
+    }
+}
+
+/// Hands a tapped planner nudge from the app delegate, outside the view
+/// tree, to the Watch app, which opens the Today card.
+@MainActor
+final class WatchForecastNudgeSelection: ObservableObject {
+    static let shared = WatchForecastNudgeSelection()
+
+    @Published private(set) var tappedAt: Date?
+
+    private init() {}
+
+    func receive() { tappedAt = Date() }
+    func clear() { tappedAt = nil }
+}

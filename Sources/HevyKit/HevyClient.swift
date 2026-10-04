@@ -132,6 +132,46 @@ public actor HevyClient {
         return all
     }
 
+    // MARK: - Routines
+
+    /// One page of saved routines. `pageSize` is capped at 10 by the API.
+    /// The envelope is strict: an unreadable page throws rather than
+    /// reading as an empty one.
+    public func routines(page: Int = 1, pageSize: Int = 10) async throws -> HevyPage<HevyRoutine> {
+        try await get(
+            HevyRoutinesPage.self,
+            path: "/v1/routines",
+            query: ["page": "\(page)", "pageSize": "\(min(pageSize, 10))"]
+        ).value
+    }
+
+    public func routine(id: String) async throws -> HevyRoutine {
+        try await get(HevyRoutineEnvelope.self, path: "/v1/routines/\(id)").routine
+    }
+
+    /// One page of routine folders. `pageSize` is capped at 10 by the API.
+    public func routineFolders(page: Int = 1, pageSize: Int = 10) async throws -> HevyPage<HevyRoutineFolder> {
+        try await get(
+            HevyRoutineFoldersPage.self,
+            path: "/v1/routine_folders",
+            query: ["page": "\(page)", "pageSize": "\(min(pageSize, 10))"]
+        ).value
+    }
+
+    public func routineFolder(id: Int) async throws -> HevyRoutineFolder {
+        try await get(HevyRoutineFolder.self, path: "/v1/routine_folders/\(id)")
+    }
+
+    /// Every routine and folder, every page, or a thrown error. Never a
+    /// partial library.
+    public func routineLibrary(fetchedAt: Date) async throws -> HevyRoutineLibrary {
+        try await HevyRoutineLibrary.fetch(
+            fetchedAt: fetchedAt,
+            routinesPage: { try await self.routines(page: $0) },
+            foldersPage: { try await self.routineFolders(page: $0) }
+        )
+    }
+
     // MARK: - Transport
 
     private func get<T: Decodable & Sendable>(

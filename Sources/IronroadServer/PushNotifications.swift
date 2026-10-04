@@ -252,6 +252,9 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
     /// The `"ironroad"` custom payload for a diary tier or whole-diary
     /// completion push (`nt-diary-notices`). Nil for every other kind.
     public let diaryTierNotification: DiaryTierPushPayload?
+    /// The `"plan_nudge"` custom payload for a planner nudge
+    /// (`pr-xp-forecast-nudges`). Nil for every other kind.
+    public let planNudge: XPForecastNudgePushPayload?
     public let terminalAt: Date
     public let expiresAt: Date
     public let leaseID: UUID
@@ -276,6 +279,7 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         attempt: Int,
         levelUpNotification: LevelUpNotificationPreview? = nil,
         diaryTierNotification: DiaryTierPushPayload? = nil,
+        planNudge: XPForecastNudgePushPayload? = nil,
         intent: PushDeliveryIntent = .alert
     ) {
         self.deliveryID = deliveryID
@@ -291,6 +295,7 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         self.presentation = presentation
         self.levelUpNotification = levelUpNotification
         self.diaryTierNotification = diaryTierNotification
+        self.planNudge = planNudge
         self.terminalAt = terminalAt
         self.expiresAt = expiresAt
         self.leaseID = leaseID

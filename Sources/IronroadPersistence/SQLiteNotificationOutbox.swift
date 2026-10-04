@@ -4,7 +4,7 @@ import IronroadCore
 import IronroadServer
 
 enum SQLiteNotificationEventKind: Sendable {
-    case workout, correction, levelUp, decayDigest, visitorArrival, equipmentFound, diaryTier
+    case workout, correction, levelUp, decayDigest, visitorArrival, equipmentFound, diaryTier, planNudge
     var deliveryTable: String {
         switch self {
         case .workout: "push_delivery"
@@ -14,6 +14,7 @@ enum SQLiteNotificationEventKind: Sendable {
         case .visitorArrival: "random_event_push_delivery"
         case .equipmentFound: "equipment_discovery_push_delivery"
         case .diaryTier: "diary_tier_push_delivery"
+        case .planNudge: "xp_forecast_nudge_push_delivery"
         }
     }
     var eventTable: String {
@@ -24,6 +25,7 @@ enum SQLiteNotificationEventKind: Sendable {
         case .equipmentFound: "equipment_discovery_notice"
         case .workout, .levelUp: "game_event"
         case .diaryTier: "diary_tier_notice"
+        case .planNudge: "xp_forecast_nudge"
         }
     }
     /// The switch whose opt-out cancels this kind's queued deliveries before
@@ -38,6 +40,9 @@ enum SQLiteNotificationEventKind: Sendable {
         // tier rides the existing level-ups preference — a progress
         // milestone of the same kind.
         case .diaryTier: "level_ups"
+        // `pr-xp-forecast-nudges`: planner nudges ride level-ups too, for
+        // the same reason (no seventh switch without breaking clients).
+        case .planNudge: "level_ups"
         case .workout, .correction, .levelUp: nil
         }
     }
@@ -490,6 +495,7 @@ private func loadClaim(
     let presentation: WorkoutOutcomePresentationPayload
     let levelUpNotification: LevelUpNotificationPreview?
     let diaryTierNotification: DiaryTierPushPayload?
+    var planNudge: XPForecastNudgePushPayload?
     if kind == .levelUp {
         guard let notificationID: String = row["notification_id"],
               let stored = try readStoredWorkoutLevelUpNotice(eventID: row["event_id"],
@@ -502,6 +508,13 @@ private func loadClaim(
         presentation = stored.presentation
         diaryTierNotification = stored.payload
         levelUpNotification = nil
+    } else if kind == .planNudge {
+        guard let stored = try readStoredXPForecastNudge(eventID: row["event_id"], for: owner, from: db)
+        else { throw PushContractError.unavailable }
+        presentation = stored.presentation
+        planNudge = stored.payload
+        levelUpNotification = nil
+        diaryTierNotification = nil
     } else {
         guard let stored = try readNotificationPresentation(kind: kind, eventID: row["event_id"],
             for: owner, from: db) else { throw PushContractError.unavailable }
@@ -531,6 +544,7 @@ private func loadClaim(
         attempt: row["attempts"],
         levelUpNotification: levelUpNotification,
         diaryTierNotification: diaryTierNotification,
+        planNudge: planNudge,
         intent: intent
     )
 }
@@ -623,6 +637,6 @@ private func readNotificationPresentation(kind: SQLiteNotificationEventKind, eve
     // Handled specially in `loadClaim`, which also needs the `"ironroad"`
     // custom payload `readStoredDiaryTierNotice` returns alongside the
     // presentation; never reached in practice.
-    case .diaryTier: throw PushContractError.unavailable
+    case .diaryTier, .planNudge: throw PushContractError.unavailable
     }
 }

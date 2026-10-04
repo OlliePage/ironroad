@@ -18,6 +18,16 @@ extension DiaryTierPushPayload {
     }
 }
 
+/// Decodes a planner nudge's `"plan_nudge"` push dictionary
+/// (`pr-xp-forecast-nudges`): which forecast screen a tap opens.
+extension XPForecastNudgePushPayload {
+    static func from(userInfo: [AnyHashable: Any]) -> Self? {
+        guard let raw = userInfo["plan_nudge"] as? [String: Any],
+              let data = try? JSONSerialization.data(withJSONObject: raw) else { return nil }
+        return try? JSONDecoder().decode(Self.self, from: data)
+    }
+}
+
 /// The decision made from a remote notification's payload alone: which of
 /// the three things `IronroadAppDelegate.application(_:didReceiveRemoteNotification:)`
 /// and `IronroadWatchAppDelegate.didReceiveRemoteNotification(_:)` do next.
@@ -38,6 +48,8 @@ enum RemoteNotificationRoute: Equatable {
     /// the equipment nor the outcome path below.
     case ignoredUpdate
     case equipmentFound(categoryIdentifier: String)
+    /// A planner nudge has no outcome to fetch; nothing happens until a tap.
+    case planNudge
     case outcome
 }
 
@@ -51,6 +63,7 @@ enum RemoteNotificationRoute: Equatable {
 enum RemoteNotificationTapRoute: Equatable {
     case ignoredUpdate
     case diaryPush(DiaryTierPushPayload)
+    case planNudge(XPForecastNudgePushPayload)
     case equipmentFound(categoryIdentifier: String)
     case outcome
 }
@@ -69,6 +82,9 @@ enum RemoteNotificationRouting {
         if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
             return .equipmentFound(categoryIdentifier: categoryIdentifier ?? "")
         }
+        if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
+            return .planNudge
+        }
         return .outcome
     }
 
@@ -82,6 +98,11 @@ enum RemoteNotificationRouting {
         }
         if let diaryPush = DiaryTierPushPayload.from(userInfo: userInfo) {
             return .diaryPush(diaryPush)
+        }
+        if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
+            // A nudge whose payload cannot be read still never reaches the
+            // outcome path, which would look up an event that is not one.
+            return XPForecastNudgePushPayload.from(userInfo: userInfo).map { .planNudge($0) } ?? .ignoredUpdate
         }
         if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
             return .equipmentFound(categoryIdentifier: categoryIdentifier ?? "")
