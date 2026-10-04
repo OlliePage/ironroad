@@ -15,6 +15,9 @@ final class WatchLampRitualStore: ObservableObject {
 
     @Published private(set) var status: Status = .idle
     @Published private var saved: [String: LampRelayRequest]
+    /// Saved bytes per account, kept as written so an unreadable entry is preserved rather than dropped.
+    private var raw: [String: Data]
+    private var inFlight: Set<String> = []
     private var statusScope: String
     private let settings: ConnectionSettings
     private let defaults: UserDefaults
@@ -34,12 +37,9 @@ final class WatchLampRitualStore: ObservableObject {
             guard let settings else { throw LampRelayTransportError.phoneUnavailable }
             return try await settings.relayLampSpend(request)
         }
-        if let data = defaults.data(forKey: Self.key),
-           let records = try? JSONDecoder().decode([String: LampRelayRequest].self, from: data) {
-            saved = records
-        } else {
-            saved = [:]
-        }
+        let stored = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([String: Data].self, from: $0) } ?? [:]
+        raw = stored
+        saved = stored.compactMapValues { try? JSONDecoder().decode(LampRelayRequest.self, from: $0) }
         statusScope = ReadRequestIdentity.current(settings).scope
         status = saved[statusScope] == nil ? .idle : .pending
         observation = settings.$configurationVersion
@@ -53,7 +53,11 @@ final class WatchLampRitualStore: ObservableObject {
         let scope = currentScope
         guard scope != statusScope else { return }
         statusScope = scope
-        status = saved[scope] == nil ? .idle : .pending
+        status = restingStatus(scope)
+    }
+
+    private func restingStatus(_ scope: String) -> Status {
+        inFlight.contains(scope) ? .sending : (saved[scope] == nil ? .idle : .pending)
     }
 
     func rub(grade: LampGrade, skill: Skill) async {
@@ -83,6 +87,7 @@ final class WatchLampRitualStore: ObservableObject {
     private func deliver(_ request: LampRelayRequest, isRetry: Bool) async {
         let scope = request.readScope
         let identity = ReadRequestIdentity.current(settings)
+        inFlight.insert(scope)
         status = .sending
         let reply: LampRelayReply
         do {
@@ -115,20 +120,22 @@ final class WatchLampRitualStore: ObservableObject {
         }
     }
 
-    /// Shows the outcome only if the screen is still on the account that sent.
+    /// Ends this account's send. The screen changes only if it is still on that
+    /// account; otherwise it is re-read, so another account's send in flight keeps showing.
     private func finish(_ outcome: Status, scope: String) {
+        inFlight.remove(scope)
         if currentScope == scope {
             statusScope = scope
             status = outcome
         } else {
             refresh()
-            if status == .sending { status = saved[currentScope] == nil ? .idle : .pending }
         }
     }
 
     private func save(_ request: LampRelayRequest?, scope: String) {
         saved[scope] = request
-        if let data = try? JSONEncoder().encode(saved) {
+        raw[scope] = request.flatMap { try? JSONEncoder().encode($0) }
+        if let data = try? JSONEncoder().encode(raw) {
             defaults.set(data, forKey: Self.key)
         }
     }

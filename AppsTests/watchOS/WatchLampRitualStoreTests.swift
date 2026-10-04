@@ -157,4 +157,64 @@ struct WatchLampRitualStoreTests {
         await store.rub(grade: .lesser, skill: .quads)
         #expect(box.statusInside == .sending)
     }
+
+    @MainActor
+    private final class Gate {
+        var continuation: CheckedContinuation<LampRelayReply, Never>?
+        func wait() async -> LampRelayReply { await withCheckedContinuation { continuation = $0 } }
+    }
+
+    @Test("An earlier account's reply does not change the screen of the account now sending")
+    func replyForAnotherAccountLeavesSendingAlone() async {
+        defer { cleanUp() }
+        let settings = makeSettings()
+        let gateA = Gate()
+        let gateB = Gate()
+        let scopeA = ReadRequestIdentity.current(settings).scope
+        let store = WatchLampRitualStore(settings: settings, defaults: defaults) { request in
+            request.readScope == scopeA ? await gateA.wait() : await gateB.wait()
+        }
+        let a = Task { await store.rub(grade: .lesser, skill: .quads) }
+        while gateA.continuation == nil { await Task.yield() }
+
+        settings.readKey = "account-b"
+        store.refresh()
+        #expect(store.status == .idle)
+        let b = Task { await store.rub(grade: .lesser, skill: .chest) }
+        while gateB.continuation == nil { await Task.yield() }
+        #expect(store.status == .sending)
+
+        gateA.continuation?.resume(returning: .pending)
+        await a.value
+        #expect(store.status == .sending)
+
+        guard let requestB = store.outstanding else { Issue.record("B rub not saved"); return }
+        gateB.continuation?.resume(returning: .confirmed(response(for: requestB)))
+        await b.value
+        guard case .confirmed = store.status else { Issue.record("B not confirmed"); return }
+    }
+
+    @Test("One unreadable saved entry does not wipe another account's rub")
+    func corruptEntryIsIsolated() async {
+        defer { cleanUp() }
+        let settings = makeSettings()
+        let first = WatchLampRitualStore(settings: settings, defaults: defaults) { _ in .pending }
+        await first.rub(grade: .lesser, skill: .quads)
+        let operationA = first.outstanding?.operationID
+        let key = "ironroad.lampRelay.outstandingByScope.v1"
+        let store = defaults
+        var raw = (try? JSONDecoder().decode([String: Data].self, from: store.data(forKey: key) ?? Data())) ?? [:]
+        raw["corrupt-scope"] = Data("not json".utf8)
+        store.set(try? JSONEncoder().encode(raw), forKey: key)
+
+        settings.readKey = "account-b"
+        let second = WatchLampRitualStore(settings: settings, defaults: defaults) { _ in .pending }
+        await second.rub(grade: .lesser, skill: .chest)
+
+        settings.readKey = "secret-read"
+        let third = WatchLampRitualStore(settings: settings, defaults: defaults) { _ in .pending }
+        #expect(third.outstanding?.operationID == operationA)
+        let kept = (try? JSONDecoder().decode([String: Data].self, from: store.data(forKey: key) ?? Data())) ?? [:]
+        #expect(kept["corrupt-scope"] != nil)
+    }
 }
