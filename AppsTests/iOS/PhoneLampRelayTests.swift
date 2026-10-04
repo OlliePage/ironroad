@@ -127,6 +127,7 @@ struct PhoneLampRelayTests {
     func accountChangesMidFlight() async throws {
         let fixture = try LampRecoveryFixture()
         let server = FakeLampServer()
+        let originalScope = fixture.scope
         let book = fixture.book { request in
             let response = try server.send(request)
             fixture.settings.readKey = "account-b"
@@ -140,7 +141,7 @@ struct PhoneLampRelayTests {
         #expect(await book.relay(relayRequest(fixture)) == .pending)
         #expect(server.sends == 1)
         // The scope change must have happened before the send returned, or the .pending above proves nothing.
-        #expect(ReadRequestIdentity.current(fixture.settings).scope != fixture.scope)
+        #expect(ReadRequestIdentity.current(fixture.settings).scope != originalScope)
         #expect(book.pendingRequest == nil)
     }
 
