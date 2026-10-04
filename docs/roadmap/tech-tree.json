@@ -3803,7 +3803,8 @@
         "sh-first-run-truth",
         "ch-pixel-traveller-proof",
         "sh-headline-everywhere",
-        "sh-power-routes-by-xp"
+        "sh-power-routes-by-xp",
+        "sh-remove-accessibility"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9039,6 +9040,18 @@
         "Tests/IronroadCoreTests/FitnessLevelGuideTests.swift",
         "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
       ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-remove-accessibility",
+      "area": "shell",
+      "title": "Accessibility moved out to the VoiceOver app",
+      "status": "active",
+      "size": "L",
+      "summary": "Ollie, 4 Oct 2026: a separate VoiceOver-native app serves players who need accessibility. Remove VoiceOver labels, values, hints, grouping, actions, traits and focus, Dynamic Type layout branches and Reduce Motion/Transparency variants from Ironroad; keep accessibilityIdentifier; cap text size at the root; show VoiceOver users a one-time pointer; extract the material to migrate_accessibility/ for the other app; a scan test keeps it out.",
+      "session": "claude/sh-remove-accessibility — Remove accessibility from Ironroad into migrate_accessibility/",
+      "depends": [],
+      "evidence": [],
       "updated": "2026-10-04"
     },
     {
