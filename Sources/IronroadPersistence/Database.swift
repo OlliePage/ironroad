@@ -2388,6 +2388,10 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+        // `pr-xp-forecast-nudges`: planner nudges and their deliveries.
+        migrator.registerMigration("v67-xp-forecast-nudges") { db in
+            try migrateXPForecastNudges(in: db)
+        }
         return migrator
     }
 }

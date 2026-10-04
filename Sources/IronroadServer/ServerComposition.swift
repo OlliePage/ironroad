@@ -203,6 +203,9 @@ public struct ServerComposition {
         // Hevy client); nil, or the flag off, serves `/forecast` as 503.
         xpForecast: XPForecastService? = nil,
         xpForecastEnabled: Bool = false,
+        // `pr-xp-forecast-nudges`: where planner nudges are recorded; nil
+        // (the default, and the flag off) runs no nudge service.
+        xpForecastNudges: (any XPForecastNudgeStore)? = nil,
         logger: Logger
     ) async throws -> ServerComposition {
         // `ShopRules.validate()` had no caller anywhere in production before
@@ -450,6 +453,13 @@ public struct ServerComposition {
                 logger: logger
             )
             services.append(skillDecayService)
+        }
+
+        // Planner nudges need the forecast itself to be on.
+        if xpForecastEnabled, let xpForecast, let xpForecastNudges {
+            services.append(XPForecastNudgeService(
+                planner: XPForecastNudgePlanner(forecasts: xpForecast), store: xpForecastNudges,
+                user: try currentUser.user(origin: .backgroundService), now: now, logger: logger))
         }
 
         // Both a store and a fetch closure are required, and the interval

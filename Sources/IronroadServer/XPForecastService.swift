@@ -342,6 +342,14 @@ public struct XPForecastService: Sendable {
 
     public func forecast(from: Date, to: Date, timeZone: String, energy: RecoveryEnergyXPTier?,
                          for user: UserID) async throws -> XPForecastPayload {
+        try await forecast(from: from, to: to, timeZone: timeZone, energy: energy, moving: nil, for: user)
+    }
+
+    /// The same forecast with one saved plan moved to another instant, for
+    /// the slipped-session nudge's "what if it happens today". Nothing is
+    /// saved.
+    public func forecast(from: Date, to: Date, timeZone: String, energy: RecoveryEnergyXPTier?,
+                         moving: (planID: String, to: Date)?, for user: UserID) async throws -> XPForecastPayload {
         let zone = try Self.zone(timeZone)
         guard to > from, to.timeIntervalSince(from) <= 62 * 86_400 else {
             throw XPForecastServiceError.invalidRequest("period")
@@ -358,7 +366,12 @@ public struct XPForecastService: Sendable {
         }
         let context = try await planningContext(energy: energy, for: user,
                                                 checkpoints: boundaries + [from, to], creditsFrom: from)
-        let plans = try await store.plans(for: user)
+        let plans = try await store.plans(for: user).map { plan in
+            guard let moving, plan.id == moving.planID else { return plan }
+            return XPForecastPlanRecord(id: plan.id, routineID: plan.routineID, folderTitle: plan.folderTitle,
+                                        snapshot: plan.snapshot, plannedAt: moving.to, timeZone: plan.timeZone,
+                                        overrides: plan.overrides, createdAt: plan.createdAt, updatedAt: plan.updatedAt)
+        }.sorted { $0.plannedAt < $1.plannedAt }
         let sessions = try await plannedSessions(plans, context: context)
         let period = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: max(to, asOf))
         let lastPlanned = sessions.map(\.plannedAt).max() ?? to

@@ -212,6 +212,10 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// `IRONROAD_XP_FORECAST` (`pr-xp-forecast-api`). Off by default: the
     /// forecast routes answer 503 until the phone's screens ship.
     public let xpForecastEnabled: Bool
+    /// `IRONROAD_XP_FORECAST_NUDGES` (`pr-xp-forecast-nudges`). Off by
+    /// default; only acts when the forecast itself is on. Nudges are queued
+    /// as pushes only when `PUSH_ENABLED` is also on.
+    public let xpForecastNudgesEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
@@ -287,6 +291,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         liftingVisitorsEnabled: Bool = false,
         liftHistoryImportEnabled: Bool = true,
         xpForecastEnabled: Bool = false,
+        xpForecastNudgesEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
         apnsTeamID: String?,
@@ -326,6 +331,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
         self.xpForecastEnabled = xpForecastEnabled
+        self.xpForecastNudgesEnabled = xpForecastNudgesEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.activityScoringEnabled = activityScoringEnabled
         self.apnsTeamID = apnsTeamID
@@ -555,6 +561,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": xpForecastEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "IRONROAD_XP_FORECAST", reason: "Use true, false, 1 or 0.")
+        }
+        let xpForecastNudgesEnabled: Bool
+        switch environment["IRONROAD_XP_FORECAST_NUDGES"]?.lowercased() ?? "false" {
+        case "true", "1": xpForecastNudgesEnabled = true
+        case "false", "0": xpForecastNudgesEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "IRONROAD_XP_FORECAST_NUDGES", reason: "Use true, false, 1 or 0.")
         }
         let pushEnabled: Bool
         switch environment["PUSH_ENABLED"]?.lowercased() ?? "false" {
@@ -817,6 +830,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             liftingVisitorsEnabled: liftingVisitorsEnabled,
             liftHistoryImportEnabled: liftHistoryImportEnabled,
             xpForecastEnabled: xpForecastEnabled,
+            xpForecastNudgesEnabled: xpForecastNudgesEnabled,
             roadwardenEnabled: roadwardenEnabled,
             activityScoringEnabled: activityScoringEnabled,
             apnsTeamID: apnsTeamID,

@@ -930,6 +930,9 @@ struct PhoneRootScreen: View {
         case .viewDiary:
             // Achievement diaries live on the Challenges tab (nt-diary-notices).
             destination = .quests
+        case .viewPlan:
+            // Planner nudges never enter the inbox; Home holds the forecast.
+            destination = .home
         }
         // A stored destination action opens its panel; tab-button taps keep
         // their existing toggle behavior when that panel is already selected.
