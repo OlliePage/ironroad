@@ -186,6 +186,8 @@ public struct HomeHeadline: Equatable, Sendable {
 
     public static let primaryTitle = "Power level"
     public static let secondaryTitle = "Total level"
+    /// The word a cramped surface (a complication) uses for the lead number.
+    public static let primaryShortTitle = "Power"
 
     public var primaryValue: Int { power }
     public var secondaryValue: Int { total }

@@ -43,6 +43,17 @@ struct HomeHeadlineTests {
         let watchSkills = try Self.appSource("Apps/watchOS/WatchSkillGridScreen.swift")
         // The Watch launcher's Home tile (WatchWorkoutsRootScreen passes it the headline).
         let launcher = try Self.appSource("Apps/watchOS/WatchWorkoutDashboard.swift")
+        // The complication reads its value and title through the headline too,
+        // both when the Watch publishes it and when the widget reads it itself.
+        let complication = SwiftLiteralMask.maskedLines(
+            try Self.appSource("Apps/WatchComplicationSupport/WatchComplicationData.swift")).joined(separator: "\n")
+        let publisher = SwiftLiteralMask.maskedLines(
+            try Self.appSource("Apps/watchOS/WatchComplicationPublisher.swift")).joined(separator: "\n")
+        #expect(complication.contains("headline.primaryValue"), "the complication's Power reading must come from HomeHeadline")
+        #expect(complication.contains("HomeHeadline.primaryShortTitle"), "the complication's title must come from HomeHeadline")
+        #expect(!complication.contains("powerLevel(levelsBySkill"), "the complication must not compute Power itself")
+        #expect(publisher.contains(".headline(skills.headline"), "the published reading must be built from the headline")
+        #expect(!publisher.contains("fitnessLevel"), "the publisher must not read Power around the headline")
         #expect(!launcher.contains("\"Total level"), "Watch launcher Home tile must lead with Power level")
         #expect(!launcher.contains("totalLevel"), "Watch launcher Home tile must take the headline, not a bare total")
         for source in [watch, watchSkills] {
