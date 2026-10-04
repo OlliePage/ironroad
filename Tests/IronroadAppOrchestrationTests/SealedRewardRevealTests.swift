@@ -83,4 +83,20 @@ struct SealedRewardRevealTests {
             #expect(DisplayCopyPolicy.violations(in: text).isEmpty, "\(text)")
         }
     }
+
+    @Test func theResultLeadsToTheRewardScreenUntilTheDropIsOpen() throws {
+        #expect(RewardScreenFlow.resultAction(for: nil) == .storedAction)
+        var reveal = try #require(SealedRewardReveal(reward: .sealed(dropID: "w1")))
+        #expect(RewardScreenFlow.resultAction(for: reveal) == .continueToReward)
+        #expect(!RewardScreenFlow.offersDone(reveal))
+        _ = reveal.beginOpening()
+        #expect(RewardScreenFlow.resultAction(for: reveal) == .continueToReward)
+        reveal.fail(message: "again")
+        #expect(RewardScreenFlow.resultAction(for: reveal) == .continueToReward)
+        #expect(!RewardScreenFlow.offersDone(reveal))
+        _ = reveal.beginOpening()
+        reveal.finish(.init(workoutID: "w1", items: [lamp], opened: true, duplicate: false))
+        #expect(RewardScreenFlow.resultAction(for: reveal) == .storedAction)
+        #expect(RewardScreenFlow.offersDone(reveal))
+    }
 }

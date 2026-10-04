@@ -44,6 +44,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     @State private var revealIdentity: PhoneOutcomeRenderTaskIdentity?
     @State private var sealedReward: (eventID: String, reveal: SealedRewardReveal)?
     @State private var newlyObtained: (eventID: String, itemIDs: Set<String>)?
+    @State private var rewardScreenEventID: String?
 
     init(
         detail: PhoneOutcomeDetail,
@@ -104,6 +105,11 @@ struct PhoneWorkoutOutcomeScreen: View {
             }
             .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
+            .navigationDestination(isPresented: rewardScreenPresented) {
+                if case .canonical(let outcome) = detail, let reveal = rewardReveal(for: outcome) {
+                    rewardScreen(outcome: outcome, reveal: reveal)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
@@ -167,6 +173,41 @@ struct PhoneWorkoutOutcomeScreen: View {
         }
         .onDisappear { inbox.finishForge(detail.id, identity: renderIdentity) }
         .accessibilityIdentifier("phone.outcome.detail")
+    }
+
+    private var rewardScreenPresented: Binding<Bool> {
+        Binding(get: { rewardScreenEventID == detail.id },
+                set: { rewardScreenEventID = $0 ? detail.id : nil })
+    }
+
+    /// The workout's drop on a screen of its own, the last step of the flow.
+    private func rewardScreen(outcome: WorkoutOutcomePayload, reveal: SealedRewardReveal) -> some View {
+        ZStack {
+            IronroadStyle.background.ignoresSafeArea()
+            VStack(spacing: 18) {
+                Spacer(minLength: 0)
+                ScrollView {
+                    PhoneSealedRewardView(
+                        reveal: reveal, canOpen: openSealedReward != nil,
+                        open: { openReward(of: outcome) },
+                        newItemIDs: newlyObtained?.eventID == outcome.id ? (newlyObtained?.itemIDs ?? []) : [])
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .accessibilityIdentifier("phone.outcome.reward-screen")
+                if RewardScreenFlow.offersDone(reveal) || openSealedReward == nil {
+                    Button(SealedRewardRevealCopy.done) { dismiss() }
+                        .buttonStyle(.borderedProminent)
+                        .tint(IronroadStyle.phoneBronze)
+                        .font(IronroadStyle.gameFont(size: 19))
+                        .accessibilityIdentifier("phone.outcome.reward-done")
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: 620)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
+        }
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func finishForge() {
@@ -243,18 +284,6 @@ struct PhoneWorkoutOutcomeScreen: View {
                 }
 
                 if displayedPhase >= 3 {
-                    // The fourth beat of the design's reveal: the sealed
-                    // drop, with the final facts so the sequence stays inside
-                    // its four seconds and Reduce Motion shows it at once.
-                    if let reveal = rewardReveal(for: outcome) {
-                        PhoneSealedRewardView(
-                            reveal: reveal, canOpen: openSealedReward != nil,
-                            open: { openReward(of: outcome) },
-                            newItemIDs: newlyObtained?.eventID == outcome.id ? (newlyObtained?.itemIDs ?? []) : []
-                        )
-                        .transition(.opacity)
-                    }
-
                     finalFacts(outcome)
                         .transition(.opacity)
 
@@ -325,17 +354,9 @@ struct PhoneWorkoutOutcomeScreen: View {
         return SealedRewardReveal(reward: outcome.reward)
     }
 
-    /// While the drop is still shut here, the stored "Open loot" action opens
-    /// it in place rather than leaving for the bag; once it is open, the
-    /// action goes to the bag as before.
-    private func opensRewardInPlace(_ item: ProgressionInboxItem) -> Bool {
-        guard openSealedReward != nil, case .outcome(let outcome) = item,
-              item.presentation.actionIdentifier == .openLoot,
-              let reveal = rewardReveal(for: outcome) else { return false }
-        switch reveal.state {
-        case .sealed, .failed, .opening: return true
-        case .opened: return false
-        }
+    private func leadsToRewardScreen(_ item: ProgressionInboxItem) -> Bool {
+        guard case .outcome(let outcome) = item, outcome.id == detail.id else { return false }
+        return RewardScreenFlow.resultAction(for: rewardReveal(for: outcome)) == .continueToReward
     }
 
     private func openReward(of outcome: WorkoutOutcomePayload) {
@@ -374,9 +395,9 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     private func outcomeActions(_ item: ProgressionInboxItem) -> some View {
         HStack(spacing: 10) {
-            Button(item.presentation.actionTitle) {
-                if opensRewardInPlace(item), case .outcome(let outcome) = item {
-                    openReward(of: outcome)
+            Button(leadsToRewardScreen(item) ? SealedRewardRevealCopy.continueToReward : item.presentation.actionTitle) {
+                if leadsToRewardScreen(item) {
+                    rewardScreenEventID = detail.id
                     return
                 }
                 performStoredAction(item)
