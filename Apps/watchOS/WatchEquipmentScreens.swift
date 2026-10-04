@@ -6,6 +6,7 @@ struct WatchInventoryScreen: View {
     @ObservedObject var skills: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var bag: WatchBagReadModel
+    @ObservedObject var lampRitual: WatchLampRitualStore
     let refresh: () async -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
@@ -15,6 +16,7 @@ struct WatchInventoryScreen: View {
     @State private var targetedSlot: Int?
     @State private var selectedItem: String?
     @State private var movingID: String?
+    @State private var rubbingLamp: LampGrade?
 
     private var balance: Int64 { skills.kinetics?.balance ?? 0 }
     private var bagItems: [OwnedEquipmentItemPayload] { model.items.filter { !$0.isEquipped } }
@@ -95,6 +97,9 @@ struct WatchInventoryScreen: View {
         .navigationDestination(item: $selectedItem) { id in
             WatchEquipmentItemScreen(model: model, itemID: id, refresh: refresh)
         }
+        .navigationDestination(item: $rubbingLamp) { grade in
+            WatchLampRitualScreen(grade: grade, skills: skills, bag: bag, store: lampRitual, refresh: refresh)
+        }
     }
 
     private func cell(id: String?, index: Int) -> some View {
@@ -104,6 +109,13 @@ struct WatchInventoryScreen: View {
             reserved: id.map { !availableIDs.contains($0) } ?? false,
             unownedArt: id.flatMap(WatchBagArt.entry(forUnownedBagID:)),
             stackQuantity: id.flatMap(stackQuantity(forBagID:)))
+    }
+
+    /// A held lamp stack opens the lamp ritual; an empty or unread stack has nothing to rub.
+    private func lampGrade(forBagID id: String?) -> LampGrade? {
+        guard let id, let itemID = BagInventoryProjection.stackItemID(fromBagID: id),
+              (bag.quantity(for: itemID) ?? 0) > 0 else { return nil }
+        return LampGrade(itemID: itemID)
     }
 
     /// The Watch's own read of a canonical bag stack's held count
@@ -183,6 +195,7 @@ struct WatchInventoryScreen: View {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     if let movingID { move(movingID, to: index); self.movingID = nil }
+                    else if let grade = lampGrade(forBagID: id) { rubbingLamp = grade }
                     else { selectedItem = item?.id }
                 }
                 .accessibilityElement(children: .ignore)

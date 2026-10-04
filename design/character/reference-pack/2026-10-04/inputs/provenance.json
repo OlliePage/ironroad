@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/GeneratedArt/2026-10-04/hero-01a10792/level-one/level-one-protagonist.png",
+    "sha256": "a5eccce87f5a775b5f14794ff848202691f04f346dfbf664f58e916d282f3c57"
+  },
+  "B": {
+    "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/GeneratedArt/2026-10-04/hero-01a10792/level-one/level-one-first-pass.png",
+    "sha256": "3c8ff82d803ee58eed2d8fea24557f9631ce4efa0b29932eb547b8ee7bbc65dd"
+  },
+  "C": {
+    "source": "/Users/olliepage/Developer/ironroad/design/items/ironbound-barbell-source.png",
+    "sha256": "ecdd99833efb62cb599db15c4fdb50c08b177c78146d4d7c00494643e9a8012f"
+  }
+}
