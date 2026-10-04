@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import Testing
 
 /// Validates the content of `Apps/Shared/releases.json` by reading it
@@ -97,6 +98,10 @@ struct ReleaseLogFileTests {
                     releases.json: \(entry.date) note is \(trimmed.count) characters, over the \
                     \(Self.maxNoteLength) limit: "\(note)"
                     """
+                )
+                #expect(
+                    DeveloperWords.found(in: trimmed).isEmpty,
+                    "releases.json: \(entry.date) note uses developer words \(DeveloperWords.found(in: trimmed)): \"\(note)\""
                 )
                 let range = NSRange(trimmed.startIndex..., in: trimmed)
                 #expect(
