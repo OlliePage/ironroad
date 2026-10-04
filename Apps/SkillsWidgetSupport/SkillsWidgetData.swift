@@ -60,7 +60,7 @@ struct SkillsWidgetSnapshot: Codable, Equatable, Sendable {
     }
     /// Power leads and the total follows, as on Home; both come from the rows.
     var headline: HomeHeadline {
-        HomeHeadline(levelsBySkill: Dictionary(uniqueKeysWithValues: skills.map { ($0.skill, $0.level) }))
+        HomeHeadline(levelsBySkill: Dictionary(skills.map { ($0.skill, $0.level) }, uniquingKeysWith: { first, _ in first }))
     }
     var lowestSkills: [SkillsWidgetRow] {
         let order = Dictionary(uniqueKeysWithValues: Skill.allCases.enumerated().map { ($1, $0) })
