@@ -16,13 +16,13 @@ public enum LampRitualCopy {
     public static let notSent = "The light didn't reach the road. Your lamp is safe; try again."
     public static let unconfirmed = "The earlier rub is not confirmed. Check its result before rubbing more lamps."
     public static let recoveryBlocked = "Lamp recovery could not be saved or read. No new lamps will be rubbed. Try loading recovery again."
-    public static let checkNeedsWriteKey = "The earlier rub is not confirmed. Add the app write key in Settings to check its result."
+    public static let checkNeedsWriteKey = "The earlier rub is not confirmed. " + ConnectionCopy.needsFullAccess(to: "check its result")
     public static let earlierRubConfirmed = "Your earlier rub had landed."
     public static let watchPhoneAway = "Bring your iPhone closer."
     public static let watchPhoneAwayDetail = "Your lamp is safe and hasn't been rubbed."
     public static let watchPhoneBusy = "Your iPhone has an earlier lamp to finish. Check it on your iPhone."
     public static let watchPhoneRecoveryBlocked = "Your iPhone needs to check an earlier lamp. Open Iron Road on your iPhone."
-    public static let watchPhoneNeedsWriteKey = "Add the app write key on your iPhone to rub lamps."
+    public static let watchPhoneNeedsWriteKey = "To rub lamps, reconnect your iPhone with a full setup code in Settings → Connection."
     public static let watchPhoneNotReady = "Open Iron Road on your iPhone, then try again."
     public static let watchPhoneAccountChanged = "Your iPhone's account changed. Try again."
     /// Shown on the waiting rub's card while Check result asks the iPhone.

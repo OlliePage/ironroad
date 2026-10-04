@@ -185,8 +185,8 @@ struct SettingsScreen: View {
                             settingsDivider
                         }
                         if let decayPauseStore {
-                            settingsLink("Atrophy", detail: "Pause decay", icon: "pause.circle", id: "decay") {
-                                PhoneSettingsPage(title: "Atrophy", identifier: "phone.settings.decay.screen") {
+                            settingsLink("Decay", detail: "Pause decay", icon: "pause.circle", id: "decay") {
+                                PhoneSettingsPage(title: "Decay", identifier: "phone.settings.decay.screen") {
                                     SettingsDecayPauseSection(store: decayPauseStore)
                                         .task { await decayPauseStore.refresh() }
                                 }
@@ -824,7 +824,7 @@ struct SettingsCardioSection: View {
                     "A workout recorded in Apple Health earns Endurance or Conditioning XP, scored on this iPhone from its heart rate."
                 )
                 Text(
-                    "Effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five are Fitness's zones two to five."
+                    "Effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five match the Apple Fitness app's zones two to five."
                 )
                 if let error = store.errorMessage {
                     Text(error)

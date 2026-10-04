@@ -1,7 +1,9 @@
 /// What the phone says about connecting: the one-paste setup code in
-/// Settings › Connection and the prompt every unconnected screen shows.
-/// Kept in one place so the vocabulary test can hold all of it to the rule
-/// that no screen names a training action.
+/// Settings › Connection, the prompt every unconnected screen shows, and the
+/// one sentence for every action a read-only setup code cannot take (in
+/// place of a dozen variations naming the "app write key"). Kept in one
+/// place so the vocabulary test can hold all of it to the rule that no
+/// screen names a training action.
 public enum ConnectionCopy {
     public static let setupCodeHeader = "Setup code"
     public static let setupCodeHint = "Paste the setup code you were given. It starts with IRONROAD1."
@@ -18,4 +20,8 @@ public enum ConnectionCopy {
     public static let staticCopy = [setupCodeHeader, setupCodeHint, setupCodeField, setupCodeConnect,
                                     connectedProduction, connectedTest, connectedOther, readOnlyCode,
                                     promptTitle, promptAction]
+
+    public static func needsFullAccess(to action: String) -> String {
+        "To \(action), reconnect with a full setup code in Settings → Connection."
+    }
 }
