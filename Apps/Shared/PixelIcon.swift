@@ -240,11 +240,14 @@ enum InterfacePixelArt {
         "...kkkkkkk..", "............", "............", "............"
     ]
 
-    /// A generic dumbbell, for a lift with no exercise picture.
+    /// The generic lift: a 16 x 16 pixel dumbbell drawn for any exercise that
+    /// has no picture of its own, in the Log and in a skill's XP history.
     static let lift = [
-        "............", ".kk......kk.", "kGGk....kGGk", "kgGkkkkkkGgk",
-        "kgGkggggkGgk", "kgGkkkkkkGgk", "kGGk....kGGk", ".kk......kk.",
-        "............", "............", "............", "............"
+        "................", "................", "...kk......kk...",
+        "..kGGk....kGGk..", ".kGGGkkkkkkGGGk.", "kGGGGkGGGGkGGGGk",
+        "kGGGGkGGGGkGGGGk", ".kGGGkkkkkkGGGk.", "..kGGk....kGGk..",
+        "...kk......kk...", "................", "................",
+        "................", "................", "................", "................"
     ]
 
     static let gear = [
@@ -349,6 +352,9 @@ struct SkillProgressBar: View {
     let progress: Double
     let isDecaying: Bool
     var height: CGFloat = 2
+    /// Whether the empty part of the bar is drawn. The grid tile sits on its own
+    /// stone and wants only the fill; the skill page wants the full track.
+    let showsTrack: Bool
 
     /// How a screen reader names a level: "level 61", or "level 58 of a base 61"
     /// while a fight has the skill drained or boosted. Shared by phone and Watch.
@@ -366,7 +372,7 @@ struct SkillProgressBar: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                if height > 2 {
+                if showsTrack {
                     Rectangle().fill(IronroadStyle.inset)
                 }
                 Rectangle().fill(isDecaying ? IronroadStyle.decay : IronroadStyle.phoneProgress)

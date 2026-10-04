@@ -185,7 +185,7 @@ struct PhoneSkillDetailScreen: View {
     private var progressBlock: some View {
         if let remaining = snapshot.xpToNextLevel, !snapshot.isAtMaximumLevel {
             VStack(alignment: .leading, spacing: 4) {
-                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, height: 6)
+                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, height: 6, showsTrack: true)
                 Text("\(XPFormat.whole(remaining)) XP to level \(snapshot.level + 1)")
                     .font(.system(size: 11, weight: .heavy))
                     .foregroundStyle(IronroadStyle.header)
@@ -927,7 +927,7 @@ private struct PhoneSkillLedgerEntryRow: View {
         } else if entry.exerciseIndex != nil {
             // No picture for this exercise: a generic lift, never a bare "#2",
             // which reads as a rank. The row's text names the exercise.
-            PixelIcon(rows: InterfacePixelArt.lift).padding(6)
+            PixelIcon(rows: InterfacePixelArt.lift).padding(5)
         } else if awardKind == "granted" {
             Text("XP").font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
         } else {

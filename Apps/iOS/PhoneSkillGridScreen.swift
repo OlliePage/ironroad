@@ -99,7 +99,7 @@ struct PhoneSkillTile: View {
         .frame(height: height)
         .modifier(PhonePanelCell())
         .overlay(alignment: .bottom) {
-            SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying)
+            SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, showsTrack: false)
                 .padding(.horizontal, 5).padding(.bottom, 3)
         }
         .overlay(alignment: .bottomTrailing) {

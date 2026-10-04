@@ -1374,7 +1374,7 @@ private enum PhoneLogIcon: View {
 
     static func exercise(templateID: String?) -> PhoneLogIcon {
         ExercisePicture.assetName(templateID: templateID).map(PhoneLogIcon.asset)
-            ?? .pixels(PhoneLogPixelArt.weight)
+            ?? .pixels(InterfacePixelArt.lift)
     }
 
     @ViewBuilder
@@ -1864,14 +1864,6 @@ private enum PhoneLogPixelArt {
         "..kstkkkkkkktsk.", "..kstttttttttsk.", "..kstkkkkkkktsk.",
         "..kstttttttttsk.", ".kkstttttttttsk..", "ksttttttttttsk..",
         ".kkkkkkkkkkkkk...", "................", "................", "................"
-    ]
-
-    static let weight = [
-        "................", "................", "...kk......kk...",
-        "..kGGk....kGGk..", ".kGGGkkkkkkGGGk.", "kGGGGkGGGGkGGGGk",
-        "kGGGGkGGGGkGGGGk", ".kGGGkkkkkkGGGk.", "..kGGk....kGGk..",
-        "...kk......kk...", "................", "................",
-        "................", "................", "................", "................"
     ]
 
     static let lock = [
