@@ -8465,7 +8465,7 @@
       "status": "active",
       "size": "M",
       "summary": "The Watch rubs lamps by asking the iPhone, which spends through the same spend book; stable operation IDs make lost replies and duplicates safe; crown chooser, hold, ring reward and phone-away screens.",
-      "session": "claude/lamp-ritual-watch — Watch lamp screens match the approved frames",
+      "session": "claude/lamp-ritual-watch — Watch lamp screens match the approved frames; review fix round 1 done",
       "depends": [
         "it-lamp-ritual"
       ],
