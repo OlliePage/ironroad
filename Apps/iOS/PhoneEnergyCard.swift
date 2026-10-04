@@ -89,9 +89,6 @@ struct PhoneEnergyCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
-        .accessibilityHint("Opens Energy history and explanation")
         .accessibilityIdentifier("phone.energy.card")
         .phoneLinkIndicatorHidden()
     }
@@ -112,26 +109,6 @@ struct PhoneEnergyCard: View {
         case .passiveRest:
             "\(entry.signedAppliedChange) from rest"
         }
-    }
-
-    private var accessibilityText: String {
-        var value = "Energy, \(store.balance) of 100, \(store.band.displayName). \(xpTier.nextWorkoutHeadline)."
-        if let latest = latestMaterialEntry {
-            let amount = abs(latest.appliedDelta)
-            switch latest.kind {
-            case .sleep:
-                if latest.isDeepSleepBonus {
-                    value += " \(amount) bonus Energy restored for Deep sleep."
-                } else {
-                    value += " \(amount) Energy restored from sleep."
-                }
-            case .workout:
-                value += " \(amount) Energy spent by \(latest.title)."
-            case .passiveRest:
-                value += " \(amount) Energy restored by rest."
-            }
-        }
-        return value
     }
 
     private var xpTier: RecoveryEnergyXPTier {

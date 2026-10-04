@@ -262,7 +262,7 @@ struct PhoneAdventureLogScreen: View {
 
     private func collectionRow(_ title: String, detail: String, icon: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).font(.title2).accessibilityHidden(true)
+            Image(systemName: icon).font(.title2)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).font(IronroadStyle.gameFont(size: 17))
                 Text(detail).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
@@ -431,10 +431,6 @@ private struct PhoneAdventureLogHero: View {
             seed: 3_000,
             shadow: true
         )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            "\(title), \(workoutCount) \(workoutCount == 1 ? "entry" : "entries")"
-        )
     }
 }
 
@@ -503,9 +499,6 @@ private struct PhoneWorkoutRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityHint("Opens exercises and set XP")
     }
 
     private var metadata: String {
@@ -529,20 +522,6 @@ private struct PhoneWorkoutRow: View {
             parts.append(duration)
         }
         return parts.joined(separator: "  ·  ")
-    }
-
-    private var accessibilityLabel: String {
-        var value = "\(workout.title), \(XPFormat.whole(workout.totalXP)) XP, \(metadata)"
-        if let outcome = workout.recoveryEnergyXP, outcome.finalizationPolicy == .immediateNeutral {
-            value += ", \(outcome.headline), \(outcome.explanation)"
-        } else if let debit = workout.recoveryEnergyDebit {
-            value += ", Energy cost \(debit.cost)"
-            if let outcome = workout.recoveryEnergyXP {
-                value += ", \(outcome.headline), \(outcome.explanation)"
-            }
-        }
-        if !workout.detailsAvailable { value += ", summary only" }
-        return value
     }
 }
 
@@ -604,7 +583,6 @@ struct PhoneWorkoutDetailScreen: View {
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 12, weight: .bold))
-                                .accessibilityHidden(true)
                         }
                         .foregroundStyle(IronroadStyle.figure)
                         .padding(.horizontal, 14)
@@ -832,7 +810,6 @@ private struct PhoneWorkoutResultButton: View {
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .bold))
-                        .accessibilityHidden(true)
                 }
                 .foregroundStyle(IronroadStyle.figure)
                 .padding(.horizontal, 14)
@@ -841,7 +818,6 @@ private struct PhoneWorkoutResultButton: View {
                     border: IronroadStyle.phoneBronze, seed: 3_409)
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Opens the stored workout result")
             .accessibilityIdentifier("phone.workout.view-result")
         }
     }
@@ -868,7 +844,6 @@ struct PhoneWorkoutXPContext: View {
             .padding(10)
             .phoneLogSurface(colour: IronroadStyle.well,
                              border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_399)
-            .accessibilityElement(children: .combine)
         } else if let debit {
             PhoneWorkoutEnergyCost(debit: debit, outcome: outcome)
         }
@@ -919,10 +894,6 @@ private struct PhoneWorkoutEnergyCost: View {
             colour: IronroadStyle.well,
             border: IronroadStyle.phoneBronze.opacity(0.62),
             seed: 3_399
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Workout Energy cost \(debit.cost). \(resolvedOutcome.map { "\($0.headline). \($0.explanation)" } ?? "This earlier workout has no Energy XP outcome.")"
         )
     }
 
@@ -1089,11 +1060,6 @@ private struct PhoneExerciseRow: View {
             seed: UInt64(3_500 + max(0, exercise.index))
         )
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            "\(exercise.title), \(exercise.sets.count) sets, \(XPFormat.whole(displayXP)) XP"
-        )
-        .accessibilityHint("Opens set-by-set XP")
     }
 }
 
@@ -1228,16 +1194,6 @@ private struct PhoneSetRow: View {
             seed: UInt64(3_700 + max(0, set.index))
         )
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityHint("Opens metrics and skill XP")
-    }
-
-    private var accessibilityLabel: String {
-        let result = set.isScored
-            ? "\(XPFormat.whole(set.totalXP)) XP"
-            : "not scored"
-        return "Set \(set.index + 1), \(PhoneLogFormat.primaryMetric(set)), \(result)"
     }
 }
 
@@ -1386,7 +1342,6 @@ private enum PhoneLogIcon: View {
                 .resizable()
                 .interpolation(.none)
                 .scaledToFit()
-                .accessibilityHidden(true)
         case .pixels(let rows):
             PixelIcon(rows: rows)
         case .asset(let name):
@@ -1394,7 +1349,6 @@ private enum PhoneLogIcon: View {
                 .resizable()
                 .interpolation(.none)
                 .scaledToFit()
-                .accessibilityHidden(true)
         }
     }
 }
@@ -1445,7 +1399,6 @@ private struct PhoneLogHeroCard: View {
             seed: seed,
             shadow: true
         )
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1476,8 +1429,6 @@ private struct PhoneXPBadge: View {
                 .tracking(0.55)
                 .foregroundStyle(IronroadStyle.header)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
     }
 
     private var primaryText: String {
@@ -1504,15 +1455,6 @@ private struct PhoneXPBadge: View {
         case .noAward: IronroadStyle.lagging
         case .notScored: IronroadStyle.subdued
         case .pending: IronroadStyle.subdued
-        }
-    }
-
-    private var accessibilityLabel: String {
-        switch state {
-        case .awarded: "\(XPFormat.whole(xp)) XP gained"
-        case .noAward: "No XP awarded"
-        case .notScored: "Not scored"
-        case .pending: "XP pending"
         }
     }
 }
@@ -1546,7 +1488,6 @@ private struct PhoneAttributionGrid: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(IronroadStyle.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityLabel(emptyMessage)
         } else {
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: CGFloat(TileLabelMetrics.gridMinimum)),
@@ -1592,10 +1533,6 @@ private struct PhoneAttributionTile: View {
             seed: PhoneLogSeed.value(for: attribution.skill, base: 4_000),
             cornerCut: 5
         )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(attribution.displayName), \(XPFormat.whole(attribution.xp)) XP"
-        )
     }
 }
 
@@ -1617,7 +1554,6 @@ private struct PhoneLogSectionTitle: View {
         }
         .padding(.horizontal, 3)
         .padding(.top, 4)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1660,7 +1596,6 @@ private struct PhoneLogLoadingPanel: View {
             border: IronroadStyle.phoneBronze.opacity(0.65),
             seed: 4_100
         )
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1687,7 +1622,6 @@ private struct PhoneLogStatusBanner: View {
             border: colour.opacity(0.7),
             seed: seed
         )
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1753,7 +1687,6 @@ private struct PhoneLogMessagePanel: View {
             border: IronroadStyle.phoneBronze.opacity(0.7),
             seed: seed
         )
-        .accessibilityElement(children: .contain)
     }
 }
 
@@ -1928,8 +1861,6 @@ private struct PhoneWorkoutDropButton: View {
         }
         .buttonStyle(.plain)
         .disabled(isOpening)
-        .accessibilityLabel(isOpening ? "Opening session drop" : "Unopened session drop")
-        .accessibilityHint("Opens this workout's drop and adds it to your inventory")
         .accessibilityIdentifier("phone.workout.drop.\(workoutID)")
     }
 }
@@ -1960,7 +1891,6 @@ struct PhoneDropCasketIcon: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .accessibilityHidden(true)
     }
 }
 
@@ -2064,7 +1994,6 @@ struct PhoneWorkoutDropResultSheet: View {
             seed: 3_394,
             shadow: true
         )
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -2102,8 +2031,6 @@ struct PhoneDropItemRow: View {
             border: IronroadStyle.phoneBronze.opacity(0.82),
             seed: PhoneLogSeed.value(for: stack.itemID.rawValue, base: 3_390)
         )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(stack.quantity)")
     }
 }
 

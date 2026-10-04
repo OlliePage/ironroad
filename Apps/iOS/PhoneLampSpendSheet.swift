@@ -121,7 +121,6 @@ struct PhoneLampSpendSheet: View {
         }
         .frame(minHeight: 44)
         .opacity(option.isAvailable ? 1 : 0.6)
-        .accessibilityElement(children: .combine)
     }
 
     private func spend(on skill: Skill) async {

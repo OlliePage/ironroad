@@ -29,7 +29,6 @@ struct SettingsPrayerSection: View {
                         .font(.system(size: 22))
                         .foregroundStyle(IronroadStyle.progress)
                         .frame(width: 30, height: 30)
-                        .accessibilityHidden(true)
                     Text("Mindful minutes from Health")
                         .foregroundStyle(IronroadStyle.cream)
                 }

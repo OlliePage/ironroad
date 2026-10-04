@@ -74,7 +74,6 @@ struct EquipmentRailLayer: View {
             }
         }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private func draw(
@@ -212,7 +211,6 @@ struct PhoneEquipmentCabinetPillar: View {
             }
         }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private var pillarStops: [Gradient.Stop] {
@@ -365,7 +363,6 @@ private struct EquipmentHardBevel: View {
             }
         }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private func vertices(in rect: CGRect, cut: CGFloat) -> [CGPoint] {
@@ -440,7 +437,6 @@ private struct EquipmentStoneMottle: View {
             }
         }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

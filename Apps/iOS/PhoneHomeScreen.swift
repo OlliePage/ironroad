@@ -119,21 +119,18 @@ struct PhoneHomeScreen: View {
                     Text(HomeHeadline.primaryTitle.uppercased()).font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
                     HStack(spacing: 6) {
                         Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
-                            .frame(width: 26, height: 34).accessibilityHidden(true)
+                            .frame(width: 26, height: 34)
                         Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 40))
                     }
                 }
                 .foregroundStyle(IronroadStyle.figure)
                 .frame(width: 106)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(HomeHeadline.primaryTitle) \(viewModel.headline.primaryValue)")
                 .accessibilityIdentifier("phone.home.fitness")
 
                 Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.45)).frame(width: 1)
 
                 homeFitnessRoutes
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("phone.home.fitness-routes")
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -219,7 +216,7 @@ struct PhoneHomeScreen: View {
                     }
                     ForEach(fitnessGuide.routes.prefix(3)) { route in
                         HStack(spacing: 5) {
-                            SkillIcon(skill: route.skill).frame(width: 19, height: 19).accessibilityHidden(true)
+                            SkillIcon(skill: route.skill).frame(width: 19, height: 19)
                             Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
                                 .lineLimit(1).layoutPriority(2)
                             Spacer(minLength: 2)
@@ -230,8 +227,6 @@ struct PhoneHomeScreen: View {
                                 .lineLimit(1).layoutPriority(3)
                         }
                         .font(IronroadStyle.gameFont(size: 15))
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(route.skill.displayName), gain \(route.gain) levels")
                     }
                 }
             } else {
@@ -287,7 +282,6 @@ struct PhoneHomeScreen: View {
                     PhoneHomeLatestWorkoutCard(workout: latestWorkout)
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint("Opens the stored workout and set history")
                 .accessibilityIdentifier("phone.home.latest-workout")
                 .phoneLinkIndicatorHidden()
             } else if history.isLoading || (history.lastSuccessfulUpdate == nil && history.errorMessage == nil) {
@@ -380,7 +374,6 @@ struct PhoneHomeScreen: View {
 private struct PhoneHomeHeadlineNumber: View {
     let label: String
     let value: Int
-    let accessibilityLabel: String
 
     var body: some View {
         VStack(spacing: 3) {
@@ -395,8 +388,6 @@ private struct PhoneHomeHeadlineNumber: View {
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(accessibilityLabel) \(value)")
     }
 }
 
@@ -533,16 +524,6 @@ private struct PhoneHomeSkillPreview: View {
             .padding(.horizontal, 4)
             .padding(.bottom, 4)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
-    }
-
-    private var accessibilityText: String {
-        var text = "\(item.snapshot.skill.displayName), level \(item.snapshot.level)"
-        if let recentXP = item.recentXP {
-            text += ", gained \(XPFormat.whole(recentXP)) XP in the latest workout"
-        }
-        return text
     }
 }
 
@@ -630,10 +611,6 @@ private struct PhoneHomeLatestWorkoutCard: View {
                             .foregroundStyle(IronroadStyle.muted)
                     }
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(
-                    "Workout Energy cost \(debit.cost). \(workout.recoveryEnergyXP.map { "\($0.headline). \($0.explanation)" } ?? "This earlier workout has no Energy XP outcome.")"
-                )
             }
 
             if workout.recoveryEnergyXP?.status == .pending {
@@ -672,7 +649,6 @@ private struct PhoneHomeLatestWorkoutCard: View {
             seed: PhoneHomeStableSeed.value(for: workout.id, base: 4_300),
             shadow: true
         )
-        .accessibilityElement(children: .contain)
     }
 
     private var dominantSkill: Skill? {
@@ -756,10 +732,6 @@ private struct PhoneHomeAttributionRow: View {
                 .frame(height: 3)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(attribution.displayName), \(XPFormat.whole(attribution.xp)) XP"
-        )
     }
 
     private var share: Double {
@@ -857,8 +829,6 @@ private struct PhoneHomeConnectionBadge: View {
         .overlay {
             Capsule().stroke(colour.opacity(0.55), lineWidth: 1)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
     }
 
     private var label: String {
@@ -876,21 +846,6 @@ private struct PhoneHomeConnectionBadge: View {
         case .updated: IronroadStyle.progress
         case .loading, .cached: IronroadStyle.lagging
         case .offline, .notConfigured: IronroadStyle.decay
-        }
-    }
-
-    private var accessibilityText: String {
-        switch state {
-        case .loading:
-            "Refreshing your progress"
-        case .updated(let date):
-            "Last successful workout update, \(date.formatted(.relative(presentation: .named)))"
-        case .cached(let date):
-            "Cached data, saved \(date.formatted(.relative(presentation: .named)))"
-        case .offline:
-            "Server offline"
-        case .notConfigured:
-            "Connection setup required"
         }
     }
 }

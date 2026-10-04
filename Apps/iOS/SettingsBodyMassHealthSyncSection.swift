@@ -25,7 +25,6 @@ struct SettingsBodyMassHealthSyncSection: View {
                         .font(.system(size: 22))
                         .foregroundStyle(IronroadStyle.progress)
                         .frame(width: 30, height: 30)
-                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Weigh-ins from Health")
                             .foregroundStyle(IronroadStyle.cream)

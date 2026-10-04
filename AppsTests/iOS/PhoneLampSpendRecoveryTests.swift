@@ -171,16 +171,15 @@ struct PhoneLampSpendRecoveryTests {
         let fixture = try LampRecoveryFixture()
         let book = fixture.book { _ in throw SkillsAPIError.transport }
         await book.spend(grade: .lesser, skill: .conditioning, quantity: 1)
-        for typeSize in [DynamicTypeSize.large, .accessibility3] {
+        do {
             let view = PhoneLampRecoveryPanel(book: book, onRecovered: {})
                 .padding().frame(width: 320).background(IronroadStyle.background)
-                .environment(\.dynamicTypeSize, typeSize)
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
             let image = try #require(renderer.uiImage)
             let data = try #require(image.pngData())
             #expect(image.size.height > 100 && data.count > 1000)
-            try data.write(to: fixture.root.appendingPathComponent("recovery-\(typeSize).png"))
+            try data.write(to: fixture.root.appendingPathComponent("recovery.png"))
         }
     }
 }

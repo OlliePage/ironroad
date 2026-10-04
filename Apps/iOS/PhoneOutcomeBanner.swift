@@ -111,10 +111,8 @@ struct PhoneOutcomeBanner: View {
                     .foregroundStyle(levelUpSubject == nil ? IronroadStyle.muted : LevelUpNotice.ink)
                     .frame(width: 30, height: 30)
             }
-            .accessibilityLabel("Dismiss notification")
             .accessibilityIdentifier("phone.outcome.banner.dismiss")
         }
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.outcome.banner")
         .onChange(of: levelUpKey, initial: true) { _, key in
             guard let key, celebratedLevelUps.insert(key).inserted else { return }
@@ -232,7 +230,6 @@ struct PhoneOutcomeFallbackIcon: View {
                     .accessibilityIdentifier("phone.outcome.fallback.icon.generic")
             }
         }
-        .accessibilityHidden(true)
     }
 }
 
@@ -246,7 +243,6 @@ struct PhoneOutcomeIcon: View {
                 .resizable()
                 .interpolation(.none)
                 .scaledToFit()
-                .accessibilityHidden(true)
         case .skill(let skill):
             SkillIcon(skill: skill)
         case .fitness:

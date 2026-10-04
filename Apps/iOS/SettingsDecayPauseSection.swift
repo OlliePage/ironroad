@@ -22,7 +22,6 @@ struct SettingsDecayPauseSection: View {
                         .font(.system(size: 22))
                         .foregroundStyle(IronroadStyle.decayText)
                         .frame(width: 30, height: 30)
-                        .accessibilityHidden(true)
                     Text("Pause decay")
                         .foregroundStyle(IronroadStyle.cream)
                 }

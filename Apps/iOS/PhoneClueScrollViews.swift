@@ -17,7 +17,6 @@ struct PhoneClueScrollArt: View {
                     .resizable()
                     .interpolation(.none)
                     .scaledToFit()
-                    .accessibilityHidden(true)
             }
         case .casket:
             PhoneDropCasketIcon(isOpen: false)
@@ -53,7 +52,6 @@ struct PhoneClueScrollParchment: View {
                 Text("Clue scroll")
                     .font(IronroadStyle.gameFont(size: 21))
                     .foregroundStyle(LevelUpNotice.blue)
-                    .accessibilityAddTraits(.isHeader)
 
                 Text(scroll.conditionText)
                     .font(IronroadStyle.gameFont(size: 22))
@@ -80,7 +78,6 @@ struct PhoneClueScrollParchment: View {
                         }
                     }
                     .frame(height: 8)
-                    .accessibilityHidden(true)
                 }
 
                 Text("Judged on your next qualifying session.")
@@ -96,11 +93,6 @@ struct PhoneClueScrollParchment: View {
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: close)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isModal)
-        .accessibilityHint("Tap to close")
-        .accessibilityAction(.escape, close)
-        .accessibilityAction(named: "Close", close)
         .accessibilityIdentifier("phone.inventory.clue-scroll")
     }
 }

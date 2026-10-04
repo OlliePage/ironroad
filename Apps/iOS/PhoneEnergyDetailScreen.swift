@@ -27,7 +27,6 @@ struct PhoneEnergyDetailScreen: View {
                                 cornerRadius: 4,
                                 seed: 4_590
                             )
-                            .accessibilityLabel("Energy refresh error. \(error)")
                             .accessibilityIdentifier("phone.energy.error")
                     }
                 }
@@ -89,10 +88,6 @@ struct PhoneEnergyDetailScreen: View {
             seed: 4_500,
             shadow: true
         )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Energy, \(store.balance) of 100, \(store.band.displayName), \(xpTier.nextWorkoutHeadline)"
-        )
         .accessibilityIdentifier("phone.energy.balance")
     }
 
@@ -112,9 +107,6 @@ struct PhoneEnergyDetailScreen: View {
                         border: IronroadStyle.phoneBevelDark,
                         cornerRadius: 4,
                         seed: 4_510
-                    )
-                    .accessibilityLabel(
-                        "No recent Energy changes. Workouts, elapsed rest and connected sleep will appear here."
                     )
                     .accessibilityIdentifier("phone.energy.history.empty")
             } else {
@@ -161,10 +153,6 @@ struct PhoneEnergyDetailScreen: View {
         }
         .padding(11)
         .background(IronroadStyle.well)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(entry.sourceDescription), \(entry.title), change \(entry.signedAppliedChange), Energy \(entry.balanceBefore) to \(entry.balanceAfter)"
-        )
         .accessibilityIdentifier("phone.energy.history.\(entry.id)")
     }
 
@@ -185,7 +173,6 @@ struct PhoneEnergyDetailScreen: View {
             cornerRadius: 4,
             seed: 4_550
         )
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("phone.energy.explanation")
     }
 
@@ -212,10 +199,6 @@ struct PhoneEnergyDetailScreen: View {
             border: IronroadStyle.phoneBevelDark,
             cornerRadius: 4,
             seed: 4_570
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Sleep recovery. \(store.sleepState.title). Manage this optional connection in Settings."
         )
         .accessibilityIdentifier("phone.energy.sleep")
     }

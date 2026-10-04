@@ -15,7 +15,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(350))
         let text = try renderedText(host, name: "level-up-single-skill-receipt")
@@ -38,7 +38,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         await api.holdNextSeen()
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
+            performStoredAction: { _ in }, openAdventureLog: {}))
         defer { host.close(); Task { await api.releaseSeen() } }
         await api.waitForSeenRequest()
         try await Task.sleep(for: .milliseconds(200))
@@ -62,7 +62,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(350))
         let text = try renderedText(host, name: "level-up-fitness-tile")
@@ -79,7 +79,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(200))
         let text = try renderedText(host, name: "signed-current-stats-receipt")
@@ -96,7 +96,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
+            performStoredAction: { _ in }, openAdventureLog: {}))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(150))
         let initial = try renderedText(host, name: "no-level-initial-timed-reveal")

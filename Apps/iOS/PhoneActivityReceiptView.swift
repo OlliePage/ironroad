@@ -56,7 +56,6 @@ struct PhoneActivityReceiptView: View {
             cornerRadius: 4,
             seed: PhoneActivityReceiptSeed.value(for: receipt.activityID)
         )
-        .accessibilityElement(children: .contain)
     }
 
     private var creditedSection: some View {
@@ -111,7 +110,6 @@ struct PhoneActivityReceiptView: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("activity-receipt-finds")
     }
 
@@ -172,7 +170,6 @@ struct PhoneActivityReceiptView: View {
             cornerRadius: 4,
             seed: PhoneActivityReceiptSeed.value(for: receipt.activityID) &+ 3
         )
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("activity-question-card")
     }
 

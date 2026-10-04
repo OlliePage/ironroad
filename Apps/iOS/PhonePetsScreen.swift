@@ -16,8 +16,6 @@ struct PhonePetsScreen: View {
                                 Button { if card.owned { detail = card } } label: { PhonePetCard(card: card) }
                                     .buttonStyle(.plain)
                                     .disabled(!card.owned)
-                                    .accessibilityElement(children: .ignore)
-                                    .accessibilityHint(card.owned ? "Opens this pet" : "")
                                     .accessibilityIdentifier("phone.pets.\(card.skill.rawValue)")
                             }
                         }
@@ -54,13 +52,11 @@ struct PhonePetsScreen: View {
             Text(collection.collectedText).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
             ProgressView(value: Double(collection.ownedSkills.count), total: Double(collection.cards.count))
                 .tint(IronroadStyle.levelUp)
-                .accessibilityHidden(true)
             Text(collection.active.map { "Showing \($0.displayName) pet on the Skills screen" }
                  ?? "Tap a pet you have found to show it on the Skills screen.")
                 .font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
                 .multilineTextAlignment(.center)
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("phone.pets.summary")
     }
 
@@ -103,7 +99,6 @@ struct PhonePetArt: View {
                     PixelIcon(rows: InterfacePixelArt.pet).frame(width: 14, height: 14)
                 }
             }
-            .accessibilityHidden(true)
     }
 }
 
@@ -179,8 +174,6 @@ struct PhoneActivePetBadge: View {
     var body: some View {
         PhonePetArt(skill: skill, owned: true)
             .frame(width: 28, height: 28)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Active pet, \(skill.displayName) pet")
             .accessibilityIdentifier("phone.skills.active-pet")
     }
 }

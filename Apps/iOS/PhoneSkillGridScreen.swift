@@ -7,13 +7,12 @@ struct PhoneSkillGridScreen: View {
     var xpFinalizationRevision = 0
     var showFitnessGuide: () -> Void = {}
     var refreshAction: (@MainActor () async -> Void)? = nil
-    @Environment(\.dynamicTypeSize) private var dynamicType
 
     var body: some View {
         GeometryReader { proxy in
-            let columnCount = dynamicType.isAccessibilitySize ? 2 : 3
+            let columnCount = 3
             let rowCount = max(1, (viewModel.snapshots.count + columnCount - 1) / columnCount)
-            let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 64,
+            let rowHeight = max(64,
                 (proxy.size.height - 72 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
@@ -24,7 +23,6 @@ struct PhoneSkillGridScreen: View {
                                 .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
                                 .frame(maxWidth: .infinity, minHeight: 32)
                         }.buttonStyle(.plain).fitnessAnchor("skills")
-                            .accessibilityHint("Shows the levels needed for your next Power level")
                             .accessibilityIdentifier("phone.skills.fitness")
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
@@ -40,7 +38,6 @@ struct PhoneSkillGridScreen: View {
                                 PhoneSkillTile(snapshot: snapshot, height: rowHeight)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityHint("Opens \(snapshot.skill.displayName) training history")
                             .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
                             .phoneLinkIndicatorHidden()
                         }
@@ -113,10 +110,8 @@ struct PhoneSkillTile: View {
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(IronroadStyle.decayText)
                     .padding(4)
-                    .accessibilityHidden(true)
             }
         }
-        .accessibilityElement(children: .ignore)
     }
 }
 

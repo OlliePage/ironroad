@@ -267,7 +267,6 @@ struct PhoneLogLiftsSection: View {
                         .foregroundStyle(IronroadStyle.muted)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
             }
         }
         .padding(.horizontal, 10)

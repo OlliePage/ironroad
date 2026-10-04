@@ -145,7 +145,6 @@ struct PhoneLiftRecordScreen: View {
         }
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
     private var hero: some View {
@@ -185,7 +184,6 @@ struct PhoneLiftRecordScreen: View {
             seed: skill.designSeed &+ 2_800,
             shadow: true
         )
-        .accessibilityElement(children: .combine)
     }
 
     private var picture: some View {
@@ -336,7 +334,6 @@ struct PhoneLiftRecordScreen: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
                 }
-                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("phone.lift.\(record.key).counts-towards.\(row.id)")
             }
         }
@@ -347,7 +344,6 @@ struct PhoneLiftRecordScreen: View {
         // `.contain`, not the default: an identifier on this container
         // would otherwise hide each row's own identifier beneath it (the
         // switch-container pattern every screen in this feature follows).
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.lift.\(record.key).counts-towards")
     }
 

@@ -266,7 +266,6 @@ struct PixelSpriteView: View {
             Self.draw(layers, scale: scale, into: &context)
         }
         .frame(width: CGFloat(sprite.width) * scale, height: CGFloat(sprite.height) * scale)
-        .accessibilityHidden(true)
     }
 
     static func draw(_ layers: [PixelLayer], scale: CGFloat, into context: inout GraphicsContext) {
@@ -348,7 +347,6 @@ struct DiaryCrestView: View {
             PixelSpriteView.draw(layers, scale: scale, into: &context)
         }
         .frame(width: CGFloat(DiaryCrest.size) * scale, height: CGFloat(DiaryCrest.size) * scale)
-        .accessibilityHidden(true)
     }
 }
 
@@ -429,6 +427,5 @@ struct PixelStar: View {
             context.fill(Path(CGRect(x: 0, y: 4, width: 12, height: 4)), with: .color(CelebrationPalette.gold))
         }
         .frame(width: 12, height: 12)
-        .accessibilityHidden(true)
     }
 }

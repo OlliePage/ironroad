@@ -16,7 +16,7 @@ struct PhoneBagItemArt: View {
                 Text(stack.quantity.formatted()).font(.caption.bold().monospacedDigit())
                     .padding(3).foregroundStyle(IronroadStyle.cream).background(IronroadStyle.background)
             }
-        }.accessibilityHidden(true)
+        }
     }
 }
 
@@ -37,7 +37,7 @@ struct PhoneBagItemDetail: View {
         ScrollView {
             VStack(spacing: 24) {
                 Text(ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue)
-                    .font(.system(.title, design: .serif).bold()).accessibilityAddTraits(.isHeader)
+                    .font(.system(.title, design: .serif).bold())
                 PhoneBagItemArt(stack: stack).frame(height: 240)
                 Text("Quantity: \(stack.quantity)").font(.headline)
                 Text(ItemExamine.text(for: stack.itemID)).font(.body)

@@ -78,7 +78,6 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
                 .padding(.top, 10)
                 .padding(.bottom, 6)
                 .background(IronroadStyle.background)
-                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("notice-board.tab-switch")
             } else if !achievementsPath.isEmpty {
                 Button { achievementsPath = [] } label: {
@@ -163,7 +162,6 @@ struct PhoneAchievementsScreen: View {
                             .textCase(.uppercase)
                             .lineLimit(2)
                             .foregroundStyle(IronroadStyle.header)
-                            .accessibilityAddTraits(.isHeader)
                         ForEach(DiariesPresentation.listRows(book)) { row in
                             NavigationLink(value: row.id) {
                                 DiaryListRowView(row: row)
@@ -265,17 +263,13 @@ struct DiaryListRowView: View {
         .padding(.vertical, 6)
         .background(IronroadStyle.phoneTile)
         .clipShape(RoundedRectangle(cornerRadius: 6))
-        .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("notice-board.diary-row.\(row.id.rawValue)")
     }
 }
 
 /// The four-segment OSRS bar, one segment per `DiaryTier`: a finished tier
 /// is solid green, a started one is dark with an orange fill in proportion
-/// to its own fraction, an untouched one stays dark and empty. Hidden from
-/// VoiceOver — the row above already speaks every tier's standing in its
-/// own accessibility label, so the bar would only repeat it silently (it
-/// carries no text of its own to read).
+/// to its own fraction, an untouched one stays dark and empty.
 struct DiaryProgressBarView: View {
     let markers: [DiaryTierMarker]
     var height: CGFloat = 7
@@ -287,7 +281,6 @@ struct DiaryProgressBarView: View {
             }
         }
         .frame(height: height)
-        .accessibilityHidden(true)
     }
 }
 
@@ -535,12 +528,7 @@ struct DiaryTaskSwipeRow: View {
     var body: some View {
         ZStack(alignment: task.swipeAction == .restore ? .leading : .trailing) {
             if task.swipeAction != .none {
-                // Hidden from accessibility (review finding 5): VoiceOver
-                // cannot drag to reveal it, so it would otherwise read as a
-                // stray, unlabelled "Untick"/"Restore" button after every
-                // row. The equivalent action is the named
-                // `.accessibilityAction` below, on the row as a whole.
-                actionButton.frame(width: actionWidth).accessibilityHidden(true)
+                actionButton.frame(width: actionWidth)
             }
             DiaryTaskContentView(task: task, isPending: isPending)
                 .background(IronroadStyle.cream)
@@ -550,10 +538,7 @@ struct DiaryTaskSwipeRow: View {
                 ))
         }
         .clipped()
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("notice-board.diary-task.\(task.id)")
-        .modifier(DiaryTaskAccessibilityActions(swipeAction: task.swipeAction, taskText: task.text,
-                                                untick: untickAndClose, restore: restoreAndClose))
     }
 
     private func untickAndClose() {
@@ -597,28 +582,6 @@ struct DiaryTaskSwipeRow: View {
             .buttonStyle(.plain)
         case .none:
             EmptyView()
-        }
-    }
-}
-
-/// Named accessibility actions naming the task itself (review finding 5),
-/// so VoiceOver reads "Untick: Log a working set…" rather than a bare
-/// "Untick" with no idea which row it belongs to.
-private struct DiaryTaskAccessibilityActions: ViewModifier {
-    let swipeAction: DiaryTaskSwipeAction
-    let taskText: String
-    let untick: () -> Void
-    let restore: () -> Void
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        switch swipeAction {
-        case .untick:
-            content.accessibilityAction(named: Text("\(DiaryCopy.untick): \(taskText)"), untick)
-        case .restore:
-            content.accessibilityAction(named: Text("\(DiaryCopy.restore): \(taskText)"), restore)
-        case .none:
-            content
         }
     }
 }

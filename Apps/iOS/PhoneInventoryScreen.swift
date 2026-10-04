@@ -26,7 +26,6 @@ struct PhoneInventoryScreen: View {
     @GestureState private var fingerIsDown = false
     @State private var targetedSlot: Int?
     @State private var examinedCopyID: String?
-    @State private var accessibleMoveID: String?
     @State private var menuIndex: Int?
     @State private var pendingDrop: OwnedEquipmentItemPayload?
     @State private var readingClueID: String?
@@ -101,7 +100,6 @@ struct PhoneInventoryScreen: View {
                         .shadow(color: .black.opacity(0.6), radius: 5, y: 3)
                         .position(x: drag.location.x + drag.offset.width, y: drag.location.y + drag.offset.height)
                         .allowsHitTesting(false)
-                        .accessibilityHidden(true)
                 }
             }
             .overlay(alignment: .topLeading) {
@@ -112,7 +110,6 @@ struct PhoneInventoryScreen: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .contentShape(Rectangle())
                             .onTapGesture { self.menuIndex = nil }
-                            .accessibilityHidden(true)
                         BagItemContextMenuView(
                             title: menu.title,
                             rows: menu.rows,
@@ -124,7 +121,6 @@ struct PhoneInventoryScreen: View {
                             .frame(width: placement.pointer.width, height: placement.pointer.height)
                             .position(x: placement.pointer.midX, y: placement.pointer.midY)
                             .allowsHitTesting(false)
-                            .accessibilityHidden(true)
                     }
                 }
             }
@@ -218,7 +214,6 @@ struct PhoneInventoryScreen: View {
         }
         .onChange(of: settings.inventoryArrangementRevision) { _, _ in
             cancelDrag()
-            accessibleMoveID = nil
             // Companion order can be newer than this screen's last item read.
             // Applying it must not infer deletions from older local facts.
             arrangement = settings.inventoryArrangement
@@ -237,7 +232,7 @@ struct PhoneInventoryScreen: View {
         .onChange(of: viewModel.isUpdating) { _, updating in if !updating { reconcile() } }
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
         .onChange(of: isActive) { _, active in
-            if !active { cancelDrag(); accessibleMoveID = nil; menuIndex = nil; pendingDrop = nil; readingClueID = nil }
+            if !active { cancelDrag(); menuIndex = nil; pendingDrop = nil; readingClueID = nil }
         }
         .onChange(of: settings.configurationVersion) { _, _ in
             examinedCopyID = nil
@@ -246,7 +241,6 @@ struct PhoneInventoryScreen: View {
             rubbingLamp = nil
             readingClueID = nil
             showsOverflow = false
-            accessibleMoveID = nil
             menuIndex = nil
             cancelDrag()
             reconcile()
@@ -296,9 +290,6 @@ struct PhoneInventoryScreen: View {
         let item = equipmentItem(at: index)
         let bagItem = bagItems.first { "bag:\($0.itemID.rawValue)" == id }
         let clue = id.flatMap { clueScrolls.bag.entry(for: $0) }
-        let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
-            : item?.item.name ?? bagItem.map { "\(ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue), \($0.quantity)" }
-            ?? clue.map(PhoneClueScrollArt.label(for:)) ?? "Empty"
         let hasMenuOpen = menuIndex == index
         let cell = ZStack {
             RoundedRectangle(cornerRadius: 6).fill(IronroadStyle.figure.opacity(hasMenuOpen ? 0.16 : 0))
@@ -317,22 +308,14 @@ struct PhoneInventoryScreen: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            if let moving = accessibleMoveID { move(moving, to: index); accessibleMoveID = nil }
-            else if let clue { use(clue) }
+            if let clue { use(clue) }
             else if let bagItem {
                 if LampGrade(itemID: bagItem.itemID) != nil { menuIndex = index }
                 else { selectedBagItem = .init(stack: bagItem) }
             }
             else if item != nil { menuIndex = index }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Slot \(index + 1), \(label)")
-        .accessibilityAddTraits(hasMenuOpen ? .isSelected : [])
-        .accessibilityHint(id == nil ? "Drop an item here" : "Drag to arrange")
         .accessibilityIdentifier("phone.inventory.slot.\(index)")
-        .accessibilityAction(named: "Place selected item here") {
-            if let moving = accessibleMoveID { move(moving, to: index); accessibleMoveID = nil }
-        }
         if let id {
             let draggable = cell.highPriorityGesture(
                 DragGesture(minimumDistance: 4, coordinateSpace: .named("phone.inventory.bag"))
@@ -354,23 +337,7 @@ struct PhoneInventoryScreen: View {
                         cancelDrag()
                     }
             )
-            .accessibilityAction(named: "Pick up to move") { accessibleMoveID = id }
-            .accessibilityAction(named: "Cancel move") { accessibleMoveID = nil }
-            if item != nil {
-                draggable
-                    .accessibilityAction(named: "Equip") { equipFromMenu(index: index) }
-                    .accessibilityAction(named: "Drop") { dropFromMenu(index: index) }
-                    .accessibilityAction(named: "Examine") { examineFromMenu(index: index) }
-            } else if let clue {
-                draggable
-                    .accessibilityAction(named: clue.kind == .scroll ? "Read" : "Open") { use(clue) }
-            } else if bagItem.flatMap({ LampGrade(itemID: $0.itemID) }) != nil {
-                draggable
-                    .accessibilityAction(named: "Rub") { rubFromMenu(index: index) }
-                    .accessibilityAction(named: "Examine") { examineFromMenu(index: index) }
-            } else {
-                draggable
-            }
+            draggable
         } else { cell }
     }
 
@@ -606,7 +573,6 @@ private struct BagItemContextMenuView: View {
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: PhoneBagItemMenu.headingHeight)
-                .accessibilityAddTraits(.isHeader)
             ForEach(rows) { row in
                 Rectangle().fill(IronroadStyle.phoneBevelDark).frame(height: 1).padding(.horizontal, 6)
                 menuRow(row)
@@ -614,7 +580,6 @@ private struct BagItemContextMenuView: View {
         }
         .padding(.vertical, PhoneBagItemMenu.verticalPadding)
         .stoneSurface(IronroadStyle.phoneWell, border: IronroadStyle.phoneBronze, cornerRadius: 5, seed: 5_180, shadow: true)
-        .accessibilityElement(children: .contain)
     }
 
     private func menuRow(_ row: PhoneBagItemMenu.Row) -> some View {

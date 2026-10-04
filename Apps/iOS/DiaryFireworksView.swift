@@ -26,7 +26,6 @@ struct DiaryFireworksLayer: View {
             draw(into: &context)
         }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private static func snap(_ v: Double) -> Double { (v / 2).rounded() * 2 }

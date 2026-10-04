@@ -46,9 +46,7 @@ struct PhoneItemLogScreen: View {
                 .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
             ProgressView(value: Double(payload.obtainedCount), total: Double(max(payload.totalCount, 1)))
                 .tint(IronroadStyle.levelUp)
-                .accessibilityHidden(true)
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("phone.item-log.summary")
     }
 
@@ -68,10 +66,6 @@ struct PhoneItemLogScreen: View {
                     Button { if entry.obtained { detail = entry } } label: { PhoneItemLogCard(entry: entry) }
                         .buttonStyle(.plain)
                         .disabled(!entry.obtained)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(entry.obtained
-                            ? "\(entry.name), obtained \(entry.timesFound) time\(entry.timesFound == 1 ? "" : "s")"
-                            : "\(entry.name), not yet obtained")
                         .accessibilityIdentifier("phone.item-log.\(entry.id)")
                 }
             }
@@ -123,7 +117,6 @@ struct PhoneItemLogArt: View {
         }
         .colorMultiply(entry.obtained ? .white : .black)
         .opacity(entry.obtained ? 1 : 0.55)
-        .accessibilityHidden(true)
     }
 }
 
