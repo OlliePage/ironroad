@@ -1,0 +1,121 @@
+import XCTest
+
+/// Walks the XP Forecast through the design canvas's boards on the
+/// server-free demo (`--ironroad-xp-forecast-demo`, computed payloads) and
+/// attaches a screenshot of each, named after its board. Identifiers only.
+///
+///   xcodebuild test -scheme Ironroad -destination 'platform=iOS Simulator,name=iPhone 16' \
+///     -only-testing:IronroadUITests/IronroadXPForecastCaptureTests
+@MainActor
+final class IronroadXPForecastCaptureTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    override func tearDownWithError() throws {
+        app?.terminate()
+        app = nil
+    }
+
+    private func launch(_ scenario: String) {
+        app = XCUIApplication()
+        app.launchArguments = [
+            "--ironroad-ui-smoke", "--ironroad-demo-world",
+            "--ironroad-xp-forecast-demo=\(scenario)"
+        ]
+        app.launch()
+        tap("phone.navigation.home")
+        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 10))
+    }
+
+    func testFirstUseAndPlanningADay() {
+        launch("new")
+        capture("1 · Home, first time (closed)")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.set-up").waitForExistence(timeout: 10))
+        capture("1 · Home, first time: the way in")
+        tap("phone.home.forecast.set-up")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        capture("2 · Plan: a day with nothing on it")
+        tap("phone.forecast.plan.add")
+        XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        tap("phone.forecast.picker.routine.r-hills")
+        capture("2a · Pick from your routines")
+        tap("phone.forecast.picker.detail.r-legs-a")
+        XCTAssertTrue(element("phone.forecast.routine").waitForExistence(timeout: 10))
+        capture("2d · A routine (from the picker's ›)")
+    }
+
+    func testAPlannedWeek() {
+        launch("start")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        capture("4 · Home, with a plan saved")
+        tap("phone.home.forecast.breakdown")
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+        capture("5 · The session and its XP")
+        tapFirst(prefix: "phone.forecast.session.exercise.")
+        XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
+        tap("phone.forecast.sets.reps.1")
+        capture("6 · Bench press, set by set")
+        tap("phone.panel.back")
+        tap("phone.panel.back")
+        tap("phone.home.forecast.compare")
+        XCTAssertTrue(element("phone.forecast.compare").waitForExistence(timeout: 10))
+        capture("4a · Plan against rest")
+        tap("phone.panel.back")
+        tap("phone.home.forecast.month")
+        XCTAssertTrue(element("phone.forecast.month").waitForExistence(timeout: 10))
+        capture("7 · Month view")
+        tap("phone.panel.back")
+        tap("phone.home.forecast.edit")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        capture("2b · Back on the day, routine added")
+        tap("phone.forecast.plan.day.10")
+        capture("2c · More than one on a day")
+        tap("phone.forecast.plan.save")
+        XCTAssertTrue(element("phone.forecast.reveal").waitForExistence(timeout: 10))
+        sleep(6)
+        capture("3 · The reveal (first time only)")
+    }
+
+    func testMidWeekAndAMissedDay() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        capture("4b · Home, mid-week")
+        app.terminate()
+        launch("missed")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        capture("4c · Home, Thursday missed")
+    }
+
+    // MARK: Helpers
+
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any)[identifier].firstMatch
+    }
+
+    private func tap(_ identifier: String) {
+        let target = element(identifier)
+        XCTAssertTrue(target.waitForExistence(timeout: 10), "Missing \(identifier)")
+        if !target.isHittable { app.swipeUp() }
+        target.tap()
+    }
+
+    private func tapFirst(prefix: String) {
+        let match = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: 10), "Missing \(prefix)…")
+        match.tap()
+    }
+
+    private func capture(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

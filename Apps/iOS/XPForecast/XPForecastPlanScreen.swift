@@ -1,0 +1,514 @@
+import IronroadCore
+import SwiftUI
+
+/// "Plan your week": the week strip, the chosen day, and Add to day or Add
+/// another. Any day from today on can be planned; past days cannot.
+struct XPForecastPlanScreen: View {
+    @Bindable var store: XPForecastPhoneStore
+    let initialDay: Date
+    @State private var pickerDay: PickerDay?
+    @State private var showsReveal = false
+    @State private var detailPlanID: String?
+    @Environment(\.dismiss) private var dismiss
+
+    private struct PickerDay: Identifiable {
+        let start: Date
+        var id: Date { start }
+    }
+
+    var body: some View {
+        XPForecastScreen(title: "Plan your week", identifier: "phone.forecast.plan") {
+            if let model = store.weekModel {
+                XPForecastPeriodNavigator(
+                    label: model.label, isCurrent: store.weekOffset == 0, canGoBack: store.weekOffset > 0,
+                    back: { Task { await store.showWeek(offset: store.weekOffset - 1) } },
+                    forward: { Task { await store.showWeek(offset: store.weekOffset + 1) } },
+                    home: { Task { await store.showWeek(offset: 0) } },
+                    identifier: "phone.forecast.plan.week")
+                XPForecastWeekStrip(model: model, selected: store.selectedTile?.day.start, identifier: "phone.forecast.plan.day") { tile in
+                    store.selectedDay = tile.day.start
+                }
+                if let tile = store.selectedTile { day(tile) }
+                footer
+            } else if let message = store.weekLoad.failureMessage {
+                XPForecastStateView(title: "FORECAST UNAVAILABLE", message: message,
+                                    retry: { Task { await store.refreshWeek() } })
+            } else {
+                XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your week.", showsProgress: true)
+            }
+        }
+        .task {
+            let offset = store.calendar.weekOffset(of: initialDay, from: store.today)
+            if offset != store.weekOffset || store.week == nil {
+                await store.showWeek(offset: max(0, offset))
+            }
+            store.selectedDay = initialDay
+        }
+        .sheet(item: $pickerDay) { day in
+            XPForecastRoutinePicker(store: store, day: day.start) { pickerDay = nil }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(isPresented: $showsReveal) {
+            if let week = store.week {
+                XPForecastRevealScreen(payload: week, calendar: store.calendar) {
+                    store.hasSeenReveal = true
+                    showsReveal = false
+                    dismiss()
+                }
+            } else {
+                XPForecastPrimaryButton(title: "Continue") {
+                    showsReveal = false
+                    dismiss()
+                }
+                .padding(20)
+            }
+        }
+        .navigationDestination(item: $detailPlanID) { planID in
+            if let session = store.week?.sessions.first(where: { $0.planID == planID }) {
+                XPForecastSessionScreen(store: store, session: session)
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+            }
+        }
+        .alert(store.actionMessage ?? "", isPresented: Binding(
+            get: { store.actionMessage != nil }, set: { if !$0 { store.actionMessage = nil } }
+        )) { Button("OK", role: .cancel) {} }
+    }
+
+    @ViewBuilder
+    private func day(_ tile: XPForecastWeekModel.Tile) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(store.calendar.dayTitle(tile.day).uppercased())
+                .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if tile.sessions.isEmpty && tile.actual == nil {
+                Text(tile.canPlan ? "NOTHING PLANNED" : "REST DAY")
+                    .font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+            } else if let actual = tile.actual {
+                XPForecastEarnedBadge(xp: actual.xp)
+            } else {
+                XPForecastEstimateBadge(xp: tile.xp)
+            }
+        }
+
+        if let actual = tile.actual {
+            XPForecastStateView(title: actual.titles.joined(separator: " · "),
+                                message: "Done. This day shows what was earned.")
+        } else if tile.sessions.isEmpty {
+            emptyDay(tile)
+        } else {
+            ForEach(tile.sessions, id: \.planID) { session in sessionCard(session, tile: tile) }
+            if tile.canPlan {
+                Button { pickerDay = PickerDay(start: tile.day.start) } label: {
+                    Label("Add another", systemImage: "plus")
+                        .font(IronroadStyle.gameFont(size: 19))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8)
+                                .strokeBorder(IronroadStyle.phoneBronze, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("phone.forecast.plan.add-another")
+            }
+        }
+    }
+
+    private func emptyDay(_ tile: XPForecastWeekModel.Tile) -> some View {
+        VStack(spacing: 14) {
+            SkillIcon(skill: .flexibility)
+                .frame(width: 40, height: 40)
+                .opacity(0.6)
+                .frame(width: 72, height: 72)
+                .background(IronroadStyle.well, in: Circle())
+                .overlay { Circle().stroke(IronroadStyle.frame, lineWidth: 2) }
+            Text(tile.canPlan ? "A rest day, for now" : "A rest day")
+                .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(Color(hex: 0xC9BFA0))
+            if tile.canPlan {
+                XPForecastPrimaryButton(title: "Add to day", systemImage: "plus") {
+                    pickerDay = PickerDay(start: tile.day.start)
+                }
+                .accessibilityIdentifier("phone.forecast.plan.add")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 26)
+        .padding(.bottom, 18)
+        .frame(maxWidth: .infinity)
+        .background(Color(hex: 0x1B160E), in: RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0x55524A), style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+        }
+    }
+
+    private func sessionCard(_ session: XPForecastSessionPayload, tile: XPForecastWeekModel.Tile) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                if let skill = Skill(forecastRaw: session.topSkill) {
+                    SkillIcon(skill: skill).frame(width: 34, height: 34)
+                        .frame(width: 42, height: 42)
+                        .background(Color(hex: 0x1B160E))
+                        .overlay { Rectangle().stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(session.title).font(.system(size: 17)).foregroundStyle(IronroadStyle.cream)
+                        .lineLimit(1).truncationMode(.tail)
+                    Text(meta(session))
+                        .font(.system(size: 12))
+                        .foregroundStyle(session.coverage.isComplete ? IronroadStyle.muted : IronroadStyle.lagging)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                if session.coverage.estimatedExerciseCount == 0 {
+                    Text("Not estimated").font(.system(size: 12, weight: .semibold)).foregroundStyle(IronroadStyle.lagging)
+                } else {
+                    XPForecastEstimateBadge(xp: session.xp, size: 15)
+                }
+            }
+            if let top = topSkillProgress(session) {
+                HStack(spacing: 6) {
+                    Text(top.name).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
+                    Spacer(minLength: 2)
+                    Text("to \(top.nextLevel)").font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                }
+                XPForecastProgressBar(earned: top.from, planned: max(0, top.to - top.from))
+            }
+            HStack(spacing: 14) {
+                Button { detailPlanID = session.planID } label: {
+                    Text("XP breakdown ›").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.figure)
+                        .frame(minHeight: 40)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("phone.forecast.plan.breakdown")
+                Spacer(minLength: 0)
+                if tile.canPlan {
+                    Button(role: .destructive) { Task { await store.remove(planID: session.planID) } } label: {
+                        Text("Remove").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.decayText)
+                            .frame(minHeight: 40)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("phone.forecast.plan.remove")
+                }
+            }
+            if let plan = store.plan(id: session.planID), plan.source != .current {
+                Text(plan.source == .deleted ? "This routine was deleted; the saved copy still counts."
+                                              : "This routine has changed since you planned it.")
+                    .font(.system(size: 11)).foregroundStyle(IronroadStyle.lagging)
+            }
+        }
+        .padding(10)
+        .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8).strokeBorder(session.raisesPower ? IronroadStyle.figure : Color(hex: 0x4A3D2A), lineWidth: 2)
+        }
+    }
+
+    private func meta(_ session: XPForecastSessionPayload) -> String {
+        let count = session.coverage.exerciseCount
+        var parts = ["\(count) exercise\(count == 1 ? "" : "s")"]
+        if !session.coverage.isComplete {
+            parts.append(session.coverage.estimatedExerciseCount == 0 ? "not estimated"
+                         : "\(session.coverage.notEstimatedExerciseCount) not estimated")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The top skill's bar: progress through its level now, and after the
+    /// session ("13% › 69% to 34").
+    private func topSkillProgress(_ session: XPForecastSessionPayload) -> (name: String, from: Double, to: Double, nextLevel: Int)? {
+        guard let skill = Skill(forecastRaw: session.topSkill),
+              let next = session.nextLevels.first(where: { $0.skill == skill.rawValue }),
+              let gained = session.skills.first(where: { $0.skill == skill.rawValue })?.xp else { return nil }
+        let levelSpan = Double(LevelCurve.xp(forLevel: next.level) - LevelCurve.xp(forLevel: max(1, next.level - 1)))
+        guard levelSpan > 0 else { return nil }
+        let after = 1 - next.xpRemaining / levelSpan
+        let before = session.levelUps.contains { $0.skill == skill.rawValue } ? 0 : max(0, after - gained / levelSpan)
+        return (skill.displayName, before, after, next.level)
+    }
+
+    private var footer: some View {
+        VStack(spacing: 10) {
+            if let week = store.week {
+                NavigationLink {
+                    XPForecastCompareScreen(payload: week, calendar: store.calendar)
+                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+                } label: {
+                    HStack(spacing: 10) {
+                        Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 24, height: 30)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(store.weekOffset == 0 ? "THIS WEEK" : "THAT WEEK")
+                                .font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                            HStack(spacing: 4) {
+                                Text("Power \(week.now.power) ›").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
+                                Text("\(week.plan.end.power)").font(IronroadStyle.gameFont(size: 18))
+                                    .foregroundStyle(week.plan.end.power > week.now.power ? IronroadStyle.progress : IronroadStyle.cream)
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        XPForecastEstimateBadge(xp: week.plan.xpEarned)
+                        XPForecastKinetics(text: "+\(week.plan.kineticsForged)", size: 16)
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundStyle(IronroadStyle.header)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+                }
+                .buttonStyle(.plain)
+                .phoneLinkIndicatorHidden()
+                .accessibilityIdentifier("phone.forecast.plan.compare")
+            }
+            XPForecastSecondaryButton(title: "Save") {
+                if store.hasSeenReveal || store.plans.isEmpty { dismiss() } else { showsReveal = true }
+            }
+            .accessibilityIdentifier("phone.forecast.plan.save")
+        }
+    }
+}
+
+/// "Your routines" for one day: the routines in their folders, a running
+/// tally of what the ticked ones add, search and refresh, then Add.
+struct XPForecastRoutinePicker: View {
+    @Bindable var store: XPForecastPhoneStore
+    let day: Date
+    let close: () -> Void
+    @State private var search = ""
+    @State private var detailRoutineID: String?
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 10) {
+                header
+                tally
+                searchRow
+                content
+                XPForecastPrimaryButton(title: "Add", enabled: !store.pickedRoutineIDs.isEmpty && !store.isSaving) {
+                    Task {
+                        await store.addPicked(to: day)
+                        close()
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 12)
+                .accessibilityIdentifier("phone.forecast.picker.add")
+            }
+            .background(IronroadStyle.well)
+            .accessibilityIdentifier("phone.forecast.picker")
+            .navigationDestination(item: $detailRoutineID) { id in
+                XPForecastRoutineScreen(store: store, routineID: id, planID: nil, day: day) {
+                    store.pickedRoutineIDs.insert(id)
+                    detailRoutineID = nil
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .preferredColorScheme(.dark)
+        .task { await store.loadLibrary(for: day, refresh: false) }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("ADD TO \(store.calendar.dayTitle(store.calendar.day(containing: day)).uppercased())")
+                    .font(.system(size: 11, weight: .semibold)).tracking(1.4).foregroundStyle(IronroadStyle.muted)
+                Text("Your routines").font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+            }
+            Spacer(minLength: 0)
+            Button(action: close) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 14, weight: .heavy))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .frame(width: 40, height: 40)
+                    .background(IronroadStyle.frame, in: Circle())
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.forecast.picker.close")
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 14)
+    }
+
+    private var tally: some View {
+        let estimate = store.pickedEstimate
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("SELECTED").font(.system(size: 10, weight: .bold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(XPForecastText.estimate(estimate.xp))
+                        .font(IronroadStyle.gameFont(size: 32)).foregroundStyle(IronroadStyle.levelUp)
+                        .contentTransition(.numericText())
+                        .animation(.easeOut(duration: 0.4), value: estimate.xp)
+                    Text("XP").font(.system(size: 11, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+                }
+                if estimate.notEstimated > 0 {
+                    Text("+ \(estimate.notEstimated) routine\(estimate.notEstimated == 1 ? "" : "s") not estimated")
+                        .font(.system(size: 12)).foregroundStyle(IronroadStyle.lagging)
+                }
+            }
+            Spacer(minLength: 4)
+            if let weekXP = estimate.weekXP {
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("THIS WEEK").font(.system(size: 10, weight: .bold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                    Text(XPForecastText.estimate(weekXP)).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.cream)
+                    if let kinetics = estimate.weekKinetics { XPForecastKinetics(text: "+\(kinetics)", size: 16) }
+                }
+                .padding(.leading, 12)
+                .overlay(alignment: .leading) { Rectangle().fill(Color(hex: 0x4A3D2A)).frame(width: 1) }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(store.pickedRoutineIDs.isEmpty ? IronroadStyle.phoneBronze : IronroadStyle.figure, lineWidth: 2)
+        }
+        .padding(.horizontal, 14)
+    }
+
+    private var searchRow: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(IronroadStyle.header)
+                TextField("Search routines", text: $search)
+                    .font(.system(size: 15))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .textInputAutocapitalization(.never)
+                    .accessibilityIdentifier("phone.forecast.picker.search")
+            }
+            .padding(.horizontal, 10)
+            .frame(minHeight: 40)
+            .background(Color(hex: 0x1B160E), in: RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
+            Button { Task { await store.loadLibrary(for: day, refresh: true) } } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .heavy))
+                    if let fetchedAt = store.library?.fetchedAt {
+                        Text(fetchedAt.formatted(date: .omitted, time: .shortened)).font(.system(size: 11, weight: .bold))
+                    }
+                }
+                .foregroundStyle(IronroadStyle.muted)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 40)
+                .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+                .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.forecast.picker.refresh")
+        }
+        .padding(.horizontal, 14)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let library = store.library {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let problem = library.problem {
+                        XPForecastStateView(title: library.fetchedAt == nil ? "ROUTINES UNAVAILABLE" : "SHOWING THE LAST COPY",
+                                            message: XPForecastText.problem(problem))
+                    }
+                    if library.fetchedAt != nil && library.isEmpty {
+                        XPForecastStateView(title: "NO ROUTINES YET",
+                                            message: "Save a routine in your workout app and refresh to see it here.")
+                    }
+                    ForEach(Array(library.folders.enumerated()), id: \.offset) { _, folder in
+                        let routines = folder.routines.filter {
+                            search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)
+                        }
+                        if !routines.isEmpty {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(Color(hex: 0xC8A060))
+                                    Text(folder.title).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
+                                }
+                                ForEach(routines) { routine in row(routine) }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 12)
+            }
+        } else if let message = store.libraryLoad.failureMessage {
+            XPForecastStateView(title: "ROUTINES UNAVAILABLE", message: message,
+                                retry: { Task { await store.loadLibrary(for: day, refresh: true) } })
+                .padding(.horizontal, 14)
+            Spacer()
+        } else {
+            XPForecastStateView(title: "READING YOUR ROUTINES...", message: "This can take a moment the first time.",
+                                showsProgress: true)
+                .padding(.horizontal, 14)
+            Spacer()
+        }
+    }
+
+    private func row(_ routine: XPForecastRoutineSummaryPayload) -> some View {
+        let picked = store.pickedRoutineIDs.contains(routine.id)
+        let complete = routine.estimate?.coverage.isComplete ?? false
+        return HStack(spacing: 0) {
+            Button {
+                if picked { store.pickedRoutineIDs.remove(routine.id) } else { store.pickedRoutineIDs.insert(routine.id) }
+            } label: {
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 5).fill(picked ? IronroadStyle.figure : Color(hex: 0x1B160E))
+                        RoundedRectangle(cornerRadius: 5).strokeBorder(picked ? IronroadStyle.figure : Color(hex: 0x55524A), lineWidth: 2)
+                        if picked {
+                            Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(IronroadStyle.background)
+                        }
+                    }
+                    .frame(width: 26, height: 26)
+                    Group {
+                        if let skill = Skill(forecastRaw: routine.estimate?.topSkill) {
+                            SkillIcon(skill: skill).frame(width: 34, height: 34)
+                        } else {
+                            Image(systemName: "list.bullet").foregroundStyle(IronroadStyle.muted)
+                        }
+                    }
+                    .frame(width: 42, height: 42)
+                    .background(Color(hex: 0x1B160E))
+                    .overlay { Rectangle().stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(routine.title).font(.system(size: 17)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
+                        Text(meta(routine)).font(.system(size: 12))
+                            .foregroundStyle(complete || routine.estimate == nil ? IronroadStyle.muted : IronroadStyle.lagging)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    if let estimate = routine.estimate {
+                        Text(estimate.coverage.estimatedExerciseCount == 0 ? "?" : XPForecastText.estimate(estimate.xp))
+                            .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.levelUp)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .frame(minHeight: 62)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.forecast.picker.routine.\(routine.id)")
+            Button { detailRoutineID = routine.id } label: {
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .heavy)).foregroundStyle(IronroadStyle.header)
+                    .frame(width: 44)
+                    .frame(maxHeight: .infinity)
+                    .overlay(alignment: .leading) { Rectangle().fill(IronroadStyle.frame).frame(width: 1) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.forecast.picker.detail.\(routine.id)")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .background(picked ? Color(hex: 0x3A2F1A) : IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(picked ? IronroadStyle.figure : Color(hex: 0x4A3D2A), lineWidth: 2) }
+    }
+
+    private func meta(_ routine: XPForecastRoutineSummaryPayload) -> String {
+        var parts = ["\(routine.exerciseCount) exercise\(routine.exerciseCount == 1 ? "" : "s")"]
+        if let coverage = routine.estimate?.coverage, !coverage.isComplete {
+            parts.append(coverage.estimatedExerciseCount == 0 ? "not estimated" : "\(coverage.notEstimatedExerciseCount) not estimated")
+        }
+        return parts.joined(separator: " · ")
+    }
+}

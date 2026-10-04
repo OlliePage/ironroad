@@ -3573,7 +3573,8 @@
         "qa-linux-test-image-data",
         "qa-python-pin",
         "qa-ui-suite-green-sep28",
-        "qa-project-name-drift"
+        "qa-project-name-drift",
+        "qa-watch-viewplan-build"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -3804,7 +3805,8 @@
         "ch-pixel-traveller-proof",
         "sh-headline-everywhere",
         "sh-power-routes-by-xp",
-        "sh-remove-accessibility"
+        "sh-remove-accessibility",
+        "ch-traveller-model-polish"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -7468,6 +7470,20 @@
       "updated": "2026-10-04"
     },
     {
+      "id": "qa-watch-viewplan-build",
+      "area": "quality",
+      "title": "Watch app builds again after the View plan action",
+      "status": "merged",
+      "size": "S",
+      "summary": "df55128f added WorkoutOutcomeActionIdentifier.viewPlan and handled it on iPhone but not in the Watch outcome switch, so the Watch app stopped compiling and every TestFlight archive from master failed. The Watch now opens Home for it, as the iPhone does.",
+      "depends": [],
+      "evidence": [
+        "Apps/watchOS/IronroadWatchApp.swift",
+        "teardown 2026-10-04: kept resources — small fix; checkout cleared by the nightly teardown"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
@@ -8432,7 +8448,9 @@
       ],
       "evidence": [
         "design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md",
-        "design/reviews/2026-10-04-pixel-traveller-proof-v2/demo/growth.gif"
+        "design/reviews/2026-10-04-pixel-traveller-proof-v2/demo/growth.gif",
+        "design/reviews/2026-10-04-pixel-traveller-proof-v2/mixed-accounts.png",
+        "docs/retros/2026-10-04-design-review-celebrations-pixel-traveller.md"
       ],
       "updated": "2026-10-04",
       "branch": "claude/ch-pixel-traveller-proof"
@@ -8968,13 +8986,13 @@
       "status": "active",
       "size": "M",
       "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
-      "session": "claude/sh-first-run-truth — Spec and plan written; building on this branch",
+      "session": "claude/sh-first-run-truth — Tasks 1-8 built and pushed; welcome to be redone as visual frames, accessibility code to be removed before merge",
       "depends": [
         "sh-iphone",
         "sh-connection"
       ],
       "evidence": [],
-      "updated": "2026-10-03"
+      "updated": "2026-10-04"
     },
     {
       "id": "sh-in-frame-standards-collections",
@@ -9092,7 +9110,7 @@
       "id": "pr-xp-forecast",
       "area": "progression",
       "title": "XP forecast and Hevy routine planner",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "The planner's engine and its Hevy input: planned sessions forecast through the live scoring path (levels, Power, Kinetics, Atrophy and Energy) beside no training over the same period, and saved routines and folders read from Hevy and turned into planned sessions with gaps marked not estimated. Planning never awards XP, spends Energy or resets Atrophy. The server API, screens and notifications are pr-xp-forecast-api, pr-xp-forecast-screens and pr-xp-forecast-nudges.",
       "depends": [
@@ -9102,10 +9120,11 @@
         "Sources/IronroadCore/XPForecast.swift",
         "Tests/HevyKitTests/HevyRoutineTests.swift",
         "Tests/IronroadCoreTests/XPForecastTests.swift",
-        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
+        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-engine"
+      "updated": "2026-10-04"
     },
     {
       "id": "pr-presession-best",
@@ -9130,7 +9149,7 @@
       "id": "pr-xp-forecast-api",
       "area": "progression",
       "title": "XP forecast server API and saved plans",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Server side of the planner: read the player's Hevy routine library through the server-held key (cached, with last-updated time and a refresh), save plans (routine snapshot, source revision, planned instant and display time zone, set overrides) scoped to the resolved user, flag newer or deleted routines, and serve forecasts built from the replayed stream, today's Energy tier, latest body mass and the Kinetics wallet. Never writes XP, Energy, Atrophy or notifications.",
       "depends": [
@@ -9138,16 +9157,17 @@
       ],
       "evidence": [
         "Sources/IronroadServer/XPForecastService.swift",
-        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift"
+        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-api"
+      "updated": "2026-10-04"
     },
     {
       "id": "pr-xp-forecast-screens",
       "area": "progression",
       "title": "XP forecast screens on iPhone",
-      "status": "paused",
+      "status": "active",
       "size": "L",
       "summary": "The Power forecast flow from the design canvas, behind a flag: Home's folding XP Forecast block and the changed Your progress, the week strip with the house button, planning a day with the routine picker and running tally, routine detail, the first-save reveal, plan against rest, the XP breakdown and set-by-set screens, the Month view with its end-of-month card, done days showing actuals and missed days moving the forecast. Needs Xcode and a simulator.",
       "depends": [
@@ -9155,22 +9175,39 @@
       ],
       "evidence": [],
       "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-screens",
-      "pauseReason": "SwiftUI screens, store, demo and capture UI test written on claude/xp-forecast-screens without Xcode; next: build on a Mac, fix compile errors, run IronroadXPForecastCaptureTests, compare captures with the canvas, then release to branch"
+      "branch": "claude/iphone-watch-xcode-build-bc0492",
+      "session": "claude/iphone-watch-xcode-build-bc0492 — Build the forecast screens in Xcode, fix compile errors, capture boards"
     },
     {
       "id": "pr-xp-forecast-nudges",
       "area": "progression",
       "title": "XP forecast notifications and Watch",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Board 8 of the design canvas: planner nudges and their Watch presentation, each landing on the screen it names. Follows the screens.",
       "depends": [
         "pr-xp-forecast-screens"
       ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/XPForecastNudgeServiceTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "ch-traveller-model-polish",
+      "area": "character",
+      "title": "Traveller: editable Blender model and paired 3D/pixel polish",
+      "status": "active",
+      "size": "M",
+      "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
+      "session": "codex/ch-traveller-model-polish — Approved modelling refinement: face, anatomy, materials and matched 3D/pixel views.",
+      "depends": [
+        "ch-pixel-traveller-proof"
+      ],
       "evidence": [],
-      "updated": "2026-10-04",
-      "session": "claude/xp-forecast-nudges — Board 8: forecast nudges (week ahead, training day, slipped session, Power tonight) and the Watch Today card, behind a flag"
+      "updated": "2026-10-04"
     }
   ],
   "branches": [

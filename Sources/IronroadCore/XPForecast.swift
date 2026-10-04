@@ -1,0 +1,720 @@
+import Foundation
+
+/// What planned sessions would earn, worked out by the same code that scores
+/// real ones.
+///
+/// The forecast never has formulas of its own. It takes the player's
+/// authoritative running state, a `Projection.Accumulator` the caller has
+/// already folded through `asOf` from the raw stream, and appends the planned
+/// sessions to a copy of it, exactly as ingest would append real ones. Lifting
+/// goes through `WorkoutScoring.calculate` (and so `LiftingXP.calculate`, its
+/// rolling bests, warm-up cap, failure multiplier and secondary shares), the
+/// level multiplier and muscle memory; Atrophy runs between and after the
+/// sessions in chronological order; the Energy multiplier is applied where
+/// the fold applies it; Kinetics forge through `Kinetics.forge`. When the
+/// engine's scoring rules change (`pr-presession-best`), the forecast changes
+/// with them.
+///
+/// Planning writes nothing. The accumulator is a value: the caller's copy is
+/// never touched, and nothing here reaches a store, the Energy ledger or a
+/// notification queue. Drops, pets, clue scrolls and random events are never
+/// predicted: `SessionRewardDraws` is not called.
+public enum XPForecast {
+
+    public enum Error: Swift.Error, Sendable, Equatable {
+        /// A planned session sits before the state it is forecast from. A
+        /// past day cannot be planned, and a session already in the history
+        /// is an actual, not a plan.
+        case sessionBeforeState(sessionID: String)
+        case horizonBeforeState
+        case duplicateSessionID(String)
+        case invalidEnergyMultiplier(sessionID: String)
+        case invalidBodyMass(sessionID: String)
+        case invalidActivityXP(sessionID: String)
+        /// Ids must be non-empty and free of control characters, which the
+        /// projection's entry ordering relies on.
+        case invalidSessionID(String)
+        case duplicateExerciseID(sessionID: String, exerciseID: String)
+    }
+
+    // MARK: - Inputs
+
+    /// The authoritative state both scenarios start from.
+    public struct State {
+        /// Folded through `asOf` from the player's raw stream, decay pauses
+        /// already set. Appending to it is the caller's business only.
+        public var accumulator: Projection.Accumulator
+        public var asOf: Date
+        public var kineticsWallet: KineticsWallet
+        /// True when a real session whose Energy was still pending was
+        /// counted at an assumed tier rather than as nothing.
+        public var assumedPendingEnergy: Bool
+
+        public init(accumulator: Projection.Accumulator, asOf: Date, kineticsWallet: KineticsWallet,
+                    assumedPendingEnergy: Bool = false) {
+            self.accumulator = accumulator
+            self.asOf = asOf
+            self.kineticsWallet = kineticsWallet
+            self.assumedPendingEnergy = assumedPendingEnergy
+        }
+    }
+
+    /// Why part of a session could not be estimated, in the words the
+    /// planner shows. Built from the same skip reasons ingest records.
+    public struct NotEstimated: Sendable, Equatable, Codable {
+        public let exerciseTitle: String
+        public let reason: String
+        public let sourceExerciseIndex: Int?
+        public let sourceSetIndex: Int?
+
+        public init(exerciseTitle: String, reason: String, sourceExerciseIndex: Int? = nil, sourceSetIndex: Int? = nil) {
+            self.exerciseTitle = exerciseTitle
+            self.reason = reason
+            self.sourceExerciseIndex = sourceExerciseIndex
+            self.sourceSetIndex = sourceSetIndex
+        }
+    }
+
+    /// How much of a session the estimate covers. A partly estimated
+    /// session must never look complete, so the planner reads `isComplete`
+    /// rather than inferring it from a non-zero XP figure.
+    public struct Coverage: Sendable, Equatable, Codable {
+        public let exerciseCount: Int
+        /// Exercises with at least one estimated set.
+        public let estimatedExerciseCount: Int
+        /// Whole exercises and single sets left out, in source order.
+        public let notEstimated: [NotEstimated]
+
+        public init(exerciseCount: Int, estimatedExerciseCount: Int, notEstimated: [NotEstimated]) {
+            self.exerciseCount = exerciseCount
+            self.estimatedExerciseCount = estimatedExerciseCount
+            self.notEstimated = notEstimated
+        }
+
+        public var isComplete: Bool {
+            exerciseCount > 0 && estimatedExerciseCount == exerciseCount && notEstimated.isEmpty
+        }
+        public var isEstimatedAtAll: Bool { estimatedExerciseCount > 0 }
+        /// Exercises with nothing estimated, for "1 not estimated".
+        public var notEstimatedExerciseCount: Int { max(0, exerciseCount - estimatedExerciseCount) }
+    }
+
+    /// A labelled assumption behind an estimate. The planner may show the
+    /// copy; it never shows the arithmetic.
+    public enum Assumption: String, Sendable, Equatable, Codable, CaseIterable {
+        /// A rep range was estimated from its bottom (Ollie, 4 Oct 2026).
+        case repRangeFromBottom
+        /// A failure set was estimated at its planned reps.
+        case failureSetAtPlannedReps
+        /// Energy is assumed to stay at today's tier.
+        case energyAtTodaysTier
+        /// No Energy reading was available, so the normal tier is assumed.
+        case energyUnknown
+        /// The player's latest body mass is assumed for bodyweight loads.
+        case latestBodyMass
+        /// A planned weight or rep count was changed for this plan only.
+        case plannedOverride
+        /// A bodyweight set with no added or assisting weight planned.
+        case noAddedWeightPlanned
+        /// Flexibility work counts as the first of its day.
+        case flexibilityFirstOfDay
+        /// A recent session still waiting on Energy counts at today's tier.
+        case pendingEnergyAtTodaysTier
+        /// An Atrophy pause that is on stays on through the forecast.
+        case pauseStaysOn
+
+        public var copy: String {
+            switch self {
+            case .repRangeFromBottom: "Rep ranges count from the bottom of the range."
+            case .failureSetAtPlannedReps: "Sets to failure count at their planned reps."
+            case .energyAtTodaysTier: "Assumes your Energy stays where it is today."
+            case .energyUnknown: "Assumes normal Energy."
+            case .latestBodyMass: "Uses your latest body weight."
+            case .plannedOverride: "Includes changes made for this plan."
+            case .noAddedWeightPlanned: "Sets with no added or assisting weight count at body weight."
+            case .flexibilityFirstOfDay: "Counts flexibility as your first of the day."
+            case .pendingEnergyAtTodaysTier: "Recent sessions still settling count at today's Energy."
+            case .pauseStaysOn: "Assumes your Atrophy pause stays on."
+            }
+        }
+    }
+
+    /// Cardio or flexibility work inside a planned session, already priced
+    /// by `ActivityScoring.score` (base XP per skill, before P and Energy).
+    public struct PlannedActivity: Sendable, Equatable {
+        /// Distinguishes several activities in one session.
+        public let key: String
+        public let title: String
+        public let baseXPBySkill: [Skill: Double]
+
+        public init(key: String, title: String, baseXPBySkill: [Skill: Double]) {
+            self.key = key
+            self.title = title
+            self.baseXPBySkill = baseXPBySkill
+        }
+    }
+
+    /// One planned session, in the scorer's own input shape.
+    public struct PlannedSession: Sendable, Equatable {
+        public let id: String
+        public let title: String
+        public let plannedAt: Date
+        public let scoringVersion: Int
+        /// Adapted lifting input, without rolling bests: the fold attaches
+        /// the projected ones, so a second planned session sees the first.
+        public let exercises: [LiftingXP.Exercise]
+        public let bodyMassKilograms: Double
+        public let modifiersByExerciseID: [String: [Skill: Double]]
+        public let activities: [PlannedActivity]
+        /// The terminal multiplier this plan assumes, applied as the fold
+        /// applies a real one.
+        public let energyMultiplier: Double
+        public let coverage: Coverage
+        public let assumptions: [Assumption]
+        /// Exercise titles by adapted id, for the breakdown.
+        public let exerciseTitles: [String: String]
+        /// Each adapted set's position in the source routine, in the same
+        /// order as the exercise's sets, so a row maps back to the set a
+        /// player would change.
+        public let sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]]
+        /// Exercises whose load includes body mass.
+        public let bodyMassExerciseIDs: Set<String>
+
+        public init(
+            id: String, title: String, plannedAt: Date, scoringVersion: Int,
+            exercises: [LiftingXP.Exercise], bodyMassKilograms: Double,
+            modifiersByExerciseID: [String: [Skill: Double]] = [:],
+            activities: [PlannedActivity] = [], energyMultiplier: Double,
+            coverage: Coverage, assumptions: [Assumption] = [], exerciseTitles: [String: String] = [:],
+            sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:],
+            bodyMassExerciseIDs: Set<String> = []
+        ) {
+            self.id = id
+            self.title = title
+            self.plannedAt = plannedAt
+            self.scoringVersion = scoringVersion
+            self.exercises = exercises
+            self.bodyMassKilograms = bodyMassKilograms
+            self.modifiersByExerciseID = modifiersByExerciseID
+            self.activities = activities
+            self.energyMultiplier = energyMultiplier
+            self.coverage = coverage
+            self.assumptions = assumptions
+            self.exerciseTitles = exerciseTitles
+            self.sourceCoordinatesByExerciseID = sourceCoordinatesByExerciseID
+            self.bodyMassExerciseIDs = bodyMassExerciseIDs
+        }
+
+        /// The same session on another day, for reschedules and repeats.
+        public func moved(to date: Date, id newID: String? = nil) -> PlannedSession {
+            PlannedSession(
+                id: newID ?? id, title: title, plannedAt: date, scoringVersion: scoringVersion,
+                exercises: exercises, bodyMassKilograms: bodyMassKilograms,
+                modifiersByExerciseID: modifiersByExerciseID, activities: activities,
+                energyMultiplier: energyMultiplier, coverage: coverage, assumptions: assumptions,
+                exerciseTitles: exerciseTitles, sourceCoordinatesByExerciseID: sourceCoordinatesByExerciseID,
+                bodyMassExerciseIDs: bodyMassExerciseIDs
+            )
+        }
+    }
+
+    // MARK: - Outputs
+
+    /// Levels and XP at one instant.
+    public struct Standing: Sendable, Equatable {
+        public let xpBySkill: [Skill: Double]
+        public let levelsBySkill: [Skill: Int]
+        public let decayedBySkill: [Skill: Double]
+        public let power: Int
+        public let totalLevel: Int
+
+        public init(totals: [Skill: SkillTotals]) {
+            var xp: [Skill: Double] = [:]
+            var levels: [Skill: Int] = [:]
+            var decayed: [Skill: Double] = [:]
+            for skill in Skill.allCases {
+                let row = totals[skill] ?? SkillTotals(skill: skill, earned: 0, granted: 0)
+                xp[skill] = row.total
+                levels[skill] = row.level
+                decayed[skill] = row.decayed
+            }
+            xpBySkill = xp
+            levelsBySkill = levels
+            decayedBySkill = decayed
+            power = HeadlineNumbers.powerLevel(levelsBySkill: levels)
+            totalLevel = HeadlineNumbers.totalLevel(levelsBySkill: levels)
+        }
+
+        /// XP still needed for each skill's next level; nil at the cap.
+        public func xpToNextLevel(_ skill: Skill) -> Double? {
+            let level = levelsBySkill[skill] ?? LevelCurve.minimumLevel
+            guard level < LevelCurve.maximumLevel else { return nil }
+            return max(0, Double(LevelCurve.xp(forLevel: level + 1)) - (xpBySkill[skill] ?? 0))
+        }
+    }
+
+    /// One scenario over the whole period.
+    public struct Scenario: Sendable, Equatable {
+        public let end: Standing
+        /// Credited XP: progression and muscle memory after Energy.
+        public let xpEarnedBySkill: [Skill: Double]
+        public let atrophyBySkill: [Skill: Double]
+        public let kineticsForged: Int64
+        public let kineticsWallet: KineticsWallet
+
+        public var xpEarned: Double { xpEarnedBySkill.values.reduce(0, +) }
+        public var atrophy: Double { atrophyBySkill.values.reduce(0, +) }
+    }
+
+    /// One exercise's share of a session, for the breakdown screens.
+    public struct ExerciseForecast: Sendable, Equatable {
+        public let exerciseID: String
+        public let title: String
+        /// Credited XP per skill, before muscle memory.
+        public let xpBySkill: [Skill: Double]
+        /// Set rows in the exercise's adapted order, credited XP per skill.
+        public let sets: [LiftingXP.SetResult]
+
+        public var xp: Double { xpBySkill.values.reduce(0, +) }
+    }
+
+    /// The next level of one skill, counted in repeats of this session.
+    public struct NextLevel: Sendable, Equatable {
+        public let level: Int
+        public let xpRemaining: Double
+        /// Repeats of this session needed, as a plain count at this
+        /// session's rate. Nil when the session earns nothing for the skill.
+        public let repeats: Int?
+    }
+
+    public struct SessionForecast: Sendable, Equatable {
+        public let id: String
+        public let title: String
+        public let plannedAt: Date
+        public let before: Standing
+        public let after: Standing
+        /// Credited XP (progression plus muscle memory, after Energy).
+        public let xpBySkill: [Skill: Double]
+        /// Of which muscle memory, after Energy.
+        public let muscleMemoryBySkill: [Skill: Double]
+        public let exercises: [ExerciseForecast]
+        public let activities: [PlannedActivity]
+        public let kineticsForged: Int64
+        public let kineticsWalletAfter: KineticsWallet
+        public let coverage: Coverage
+        public let assumptions: [Assumption]
+        public let nextLevels: [Skill: NextLevel]
+        /// The projected totals and rolling bests just before the session,
+        /// so a client can re-score it with `WorkoutScoring.calculate`.
+        public let totalsBefore: [Skill: SkillTotals]
+        public let rollingBestsBefore: [String: LiftingXP.RollingBest]
+
+        public var xp: Double { xpBySkill.values.reduce(0, +) }
+        public var levelsGained: Int { max(0, after.totalLevel - before.totalLevel) }
+        public var powerGained: Int { max(0, after.power - before.power) }
+
+        /// The skill that gains the most XP, for the day tile's one icon.
+        /// Ties fall to the skill's declaration order.
+        public var topSkill: Skill? {
+            Skill.allCases.filter { (xpBySkill[$0] ?? 0) > 0 }
+                .max { (xpBySkill[$0] ?? 0) < (xpBySkill[$1] ?? 0) }
+        }
+
+        public func levelsGained(_ skill: Skill) -> Int {
+            max(0, (after.levelsBySkill[skill] ?? 1) - (before.levelsBySkill[skill] ?? 1))
+        }
+    }
+
+    public struct Forecast: Sendable, Equatable {
+        public let asOf: Date
+        public let horizon: Date
+        public let start: Standing
+        /// No further training through `horizon`.
+        public let rest: Scenario
+        /// The planned sessions through `horizon`.
+        public let plan: Scenario
+        public let sessions: [SessionForecast]
+
+        public var levelDifference: Int { plan.end.totalLevel - rest.end.totalLevel }
+        public var powerDifference: Int { plan.end.power - rest.end.power }
+        public var kineticsDifference: Int64 { plan.kineticsForged - rest.kineticsForged }
+
+        /// The first session after which Power rises, and the level reached.
+        public var nextPowerLevel: (session: SessionForecast, power: Int)? {
+            sessions.first { $0.after.power > $0.before.power }.map { ($0, $0.after.power) }
+        }
+
+        /// The first session that levels any skill.
+        public var nextLevellingSession: SessionForecast? {
+            sessions.first { $0.levelsGained > 0 }
+        }
+
+        /// Per-skill difference between the two scenarios' end XP. This is
+        /// not workout XP: it also holds the Atrophy the plan prevents.
+        public var xpDifferenceBySkill: [Skill: Double] {
+            Dictionary(uniqueKeysWithValues: Skill.allCases.map {
+                ($0, (plan.end.xpBySkill[$0] ?? 0) - (rest.end.xpBySkill[$0] ?? 0))
+            })
+        }
+    }
+
+    // MARK: - The calculation
+
+    /// Forecasts `sessions` from `state` through `horizon`, beside no
+    /// training over the same period. Sessions after `horizon` are ignored,
+    /// so one plan serves the week, the month and the comparison screen.
+    public static func forecast(
+        state: State,
+        sessions: [PlannedSession],
+        horizon: Date
+    ) throws -> Forecast {
+        guard horizon >= state.asOf else { throw Error.horizonBeforeState }
+        try validate(sessions, asOf: state.asOf)
+
+        let startTotals = try state.accumulator.totals(evaluateDecayThrough: state.asOf)
+        let start = Standing(totals: startTotals)
+        let restTotals = try state.accumulator.totals(evaluateDecayThrough: horizon)
+        let rest = Scenario(
+            end: Standing(totals: restTotals),
+            xpEarnedBySkill: [:],
+            atrophyBySkill: atrophy(from: startTotals, to: restTotals),
+            kineticsForged: 0,
+            kineticsWallet: state.kineticsWallet
+        )
+
+        let ordered = Self.ordered(sessions.filter { $0.plannedAt <= horizon })
+
+        var accumulator = state.accumulator
+        var bankedUnits = state.kineticsWallet.balance * Kinetics.unitsPerCoin + state.kineticsWallet.remainderUnits
+        var earned: [Skill: Double] = [:]
+        var forged: Int64 = 0
+        var results: [SessionForecast] = []
+
+        for session in ordered {
+            let before = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
+            let bestsBefore = accumulator.rollingBests
+            var lifting: WorkoutScoring.Result?
+            var xp: [Skill: Double] = [:]
+            var memory: [Skill: Double] = [:]
+            var receipt: KineticsForgeReceipt?
+            for entry in entries(for: session) {
+                let creditedBefore = credited(accumulator.currentTotals)
+                try accumulator.append(entry)
+                if case .workout = entry { lifting = accumulator.lastWorkoutScoringResult }
+                let creditedAfter = credited(accumulator.currentTotals)
+                var entryXP = 0.0
+                for skill in Skill.allCases {
+                    let gained = (creditedAfter.earned[skill] ?? 0) - (creditedBefore.earned[skill] ?? 0)
+                    let bonus = (creditedAfter.memory[skill] ?? 0) - (creditedBefore.memory[skill] ?? 0)
+                    if gained + bonus > 0 { xp[skill, default: 0] += gained + bonus }
+                    if bonus > 0 { memory[skill, default: 0] += bonus }
+                    entryXP += gained + bonus
+                }
+                // Production forges once per award (a workout, or each
+                // activity in it), from the same credited figure.
+                let forge = try Kinetics.forge(xp: max(0, entryXP), bankedUnits: bankedUnits)
+                bankedUnits += forge.eligibleUnits
+                forged += forge.forged
+                receipt = KineticsForgeReceipt(
+                    eligibleUnits: (receipt?.eligibleUnits ?? 0) + forge.eligibleUnits,
+                    forged: (receipt?.forged ?? 0) + forge.forged,
+                    remainderBefore: receipt?.remainderBefore ?? forge.remainderBefore,
+                    remainderAfter: forge.remainderAfter, balanceAfter: forge.balanceAfter
+                )
+            }
+            let after = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
+            for (skill, amount) in xp { earned[skill, default: 0] += amount }
+            let wallet = receipt?.walletAfter ?? KineticsWallet(
+                balance: bankedUnits / Kinetics.unitsPerCoin, remainderUnits: bankedUnits % Kinetics.unitsPerCoin)
+
+            let beforeStanding = Standing(totals: before)
+            let afterStanding = Standing(totals: after)
+            results.append(SessionForecast(
+                id: session.id, title: session.title, plannedAt: session.plannedAt,
+                before: beforeStanding, after: afterStanding,
+                xpBySkill: xp, muscleMemoryBySkill: memory,
+                exercises: exerciseForecasts(lifting, session: session),
+                activities: session.activities,
+                kineticsForged: receipt?.forged ?? 0, kineticsWalletAfter: wallet,
+                coverage: session.coverage, assumptions: session.assumptions,
+                nextLevels: nextLevels(after: afterStanding, xp: xp),
+                totalsBefore: before, rollingBestsBefore: bestsBefore
+            ))
+        }
+
+        let planTotals = try accumulator.totals(evaluateDecayThrough: horizon)
+        let plan = Scenario(
+            end: Standing(totals: planTotals),
+            xpEarnedBySkill: earned,
+            atrophyBySkill: atrophy(from: startTotals, to: planTotals),
+            kineticsForged: forged,
+            kineticsWallet: KineticsWallet(balance: bankedUnits / Kinetics.unitsPerCoin,
+                                           remainderUnits: bankedUnits % Kinetics.unitsPerCoin)
+        )
+        return Forecast(asOf: state.asOf, horizon: horizon, start: start, rest: rest, plan: plan, sessions: results)
+    }
+
+    /// The day the plan, repeated cycle after cycle, first reaches `power`.
+    ///
+    /// "If the plan holds": `cycle` repeats every `cycleDays` local days of
+    /// `calendar` (7 for a week), keeping each session's local time across
+    /// clock changes, for at most `maximumCycles` cycles. Nil when the
+    /// target is not reached inside that bound, or the cycle is empty.
+    public static func dateReaching(
+        power target: Int,
+        state: State,
+        cycle: [PlannedSession],
+        cycleDays: Int,
+        calendar: Calendar,
+        maximumCycles: Int
+    ) throws -> Date? {
+        guard !cycle.isEmpty, cycleDays > 0, maximumCycles > 0 else { return nil }
+        try validate(cycle, asOf: state.asOf)
+        let startPower = Standing(totals: try state.accumulator.totals(evaluateDecayThrough: state.asOf)).power
+        if startPower >= target { return state.asOf }
+        var accumulator = state.accumulator
+        let repeats = ordered((0..<maximumCycles).flatMap { index in
+            cycle.compactMap { session -> PlannedSession? in
+                guard let date = calendar.date(byAdding: .day, value: index * cycleDays, to: session.plannedAt),
+                      date >= state.asOf else { return nil }
+                return session.moved(to: date, id: "\(session.id)#\(index)")
+            }
+        })
+        for session in repeats {
+            for entry in entries(for: session) { try accumulator.append(entry) }
+            let totals = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
+            if Standing(totals: totals).power >= target { return session.plannedAt }
+        }
+        return nil
+    }
+
+    /// The next round Power milestone above `power`: the next multiple of 5.
+    public static func nextPowerMilestone(above power: Int) -> Int {
+        (power / 5 + 1) * 5
+    }
+
+    /// The pause intervals a forecast through `horizon` uses: the raw
+    /// pauses made effective as at `horizon`, so a pause that is on now
+    /// stays on in both scenarios (label it `.pauseStaysOn`), still within
+    /// the yearly allowance. Pass the result to `fold`.
+    public static func decayPauses(
+        raw: [SkillDecay.PauseInterval], rules: SkillDecay.PauseRules, through horizon: Date
+    ) -> [SkillDecay.PauseInterval] {
+        SkillDecay.effectiveIntervals(raw, rules: rules, now: horizon)
+    }
+
+    /// Folds a raw stream into the forecast's starting state, and reads the
+    /// standing at each checkpoint on the way (the start of the week for
+    /// "so far", the start of a month). Checkpoints after `asOf` read as at
+    /// `asOf`'s fold; pass only past instants.
+    ///
+    /// A real session whose Energy is still pending would fold as nothing,
+    /// so the forecast would price the plan against totals that are too
+    /// low. `pendingEnergyMultiplier` counts such sessions at an assumed
+    /// tier instead and marks the state (`.pendingEnergyAtTodaysTier`); nil
+    /// keeps the projection's own pending rule.
+    /// What one real entry credited, read from the fold (progression and
+    /// muscle memory after Energy), for days already done.
+    public struct Credit: Sendable, Equatable {
+        public let entryID: String
+        public let occurredAt: Date
+        public let xpBySkill: [Skill: Double]
+    }
+
+    public static func fold(
+        stream: [ProjectionEntry],
+        versions: [Int: ScoringVersion],
+        decayPauses: [SkillDecay.PauseInterval] = [],
+        asOf: Date,
+        kineticsWallet: KineticsWallet,
+        pendingEnergyMultiplier: Double? = nil,
+        checkpoints: [Date] = []
+    ) throws -> (state: State, standings: [Date: Standing]) {
+        let result = try foldRecordingCredits(
+            stream: stream, versions: versions, decayPauses: decayPauses, asOf: asOf,
+            kineticsWallet: kineticsWallet, pendingEnergyMultiplier: pendingEnergyMultiplier,
+            checkpoints: checkpoints, creditsFrom: nil)
+        return (result.state, result.standings)
+    }
+
+    /// `fold`, also returning what each workout or derived award at or
+    /// after `creditsFrom` credited.
+    public static func foldRecordingCredits(
+        stream: [ProjectionEntry],
+        versions: [Int: ScoringVersion],
+        decayPauses: [SkillDecay.PauseInterval] = [],
+        asOf: Date,
+        kineticsWallet: KineticsWallet,
+        pendingEnergyMultiplier: Double? = nil,
+        checkpoints: [Date] = [],
+        creditsFrom: Date?
+    ) throws -> (state: State, standings: [Date: Standing], credits: [Credit]) {
+        var credits: [Credit] = []
+        var accumulator = Projection.Accumulator(versions: versions)
+        accumulator.decayPauses = decayPauses
+        var pending = checkpoints.sorted()
+        var standings: [Date: Standing] = [:]
+        var assumed = false
+        let settled = stream.filter { $0.occurredAt <= asOf }.map { entry -> ProjectionEntry in
+            guard let multiplier = pendingEnergyMultiplier else { return entry }
+            switch entry {
+            case .workout(let w) where w.energyMultiplier == nil && !w.deleted:
+                assumed = true
+                return .workout(WorkoutEntry(
+                    id: w.id, occurredAt: w.occurredAt, scoringVersion: w.scoringVersion, exercises: w.exercises,
+                    energyMultiplier: multiplier, bodyMassKilograms: w.bodyMassKilograms, deleted: w.deleted,
+                    frozen: w.frozen, modifiersByExerciseID: w.modifiersByExerciseID,
+                    sourceCoordinatesByExerciseID: w.sourceCoordinatesByExerciseID))
+            case .derivedAward(let a) where a.energyMultiplier == nil:
+                assumed = true
+                return .derivedAward(DerivedAwardEntry(
+                    id: a.id, occurredAt: a.occurredAt, scoringVersion: a.scoringVersion,
+                    xpBySkill: a.xpBySkill, source: a.source, energyMultiplier: multiplier))
+            default:
+                return entry
+            }
+        }
+        for entry in settled.sorted(by: { $0.precedes($1) }) {
+            while let next = pending.first, next < entry.occurredAt {
+                standings[next] = Standing(totals: try accumulator.totals(evaluateDecayThrough: next))
+                pending.removeFirst()
+            }
+            let recording: Bool
+            switch entry {
+            case .grant: recording = false
+            default: recording = creditsFrom.map { entry.occurredAt >= $0 } ?? false
+            }
+            let before: (earned: [Skill: Double], memory: [Skill: Double]) = recording ? credited(accumulator.currentTotals) : ([:], [:])
+            try accumulator.append(entry)
+            if recording {
+                let after = credited(accumulator.currentTotals)
+                var xp: [Skill: Double] = [:]
+                for skill in Skill.allCases {
+                    let earned: Double = (after.earned[skill] ?? 0) - (before.earned[skill] ?? 0)
+                    let memory: Double = (after.memory[skill] ?? 0) - (before.memory[skill] ?? 0)
+                    if earned + memory > 0 { xp[skill] = earned + memory }
+                }
+                if !xp.isEmpty { credits.append(Credit(entryID: entry.id, occurredAt: entry.occurredAt, xpBySkill: xp)) }
+            }
+        }
+        for next in pending {
+            standings[next] = Standing(totals: try accumulator.totals(evaluateDecayThrough: min(next, asOf)))
+        }
+        return (State(accumulator: accumulator, asOf: asOf, kineticsWallet: kineticsWallet,
+                      assumedPendingEnergy: assumed), standings, credits)
+    }
+
+    // MARK: - Private
+
+    static func validate(_ sessions: [PlannedSession], asOf: Date) throws {
+        var seen: Set<String> = []
+        for session in sessions {
+            guard !session.id.isEmpty,
+                  !session.id.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }),
+                  session.activities.allSatisfy({ !$0.key.isEmpty }) else {
+                throw Error.invalidSessionID(session.id)
+            }
+            guard seen.insert(session.id).inserted else { throw Error.duplicateSessionID(session.id) }
+            guard session.plannedAt >= asOf else { throw Error.sessionBeforeState(sessionID: session.id) }
+            guard session.energyMultiplier.isFinite, session.energyMultiplier >= 0 else {
+                throw Error.invalidEnergyMultiplier(sessionID: session.id)
+            }
+            guard session.bodyMassKilograms.isFinite, session.bodyMassKilograms > 0 else {
+                throw Error.invalidBodyMass(sessionID: session.id)
+            }
+            var exerciseIDs: Set<String> = []
+            for exercise in session.exercises where !exerciseIDs.insert(exercise.id).inserted {
+                throw Error.duplicateExerciseID(sessionID: session.id, exerciseID: exercise.id)
+            }
+            for activity in session.activities {
+                guard activity.baseXPBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }) else {
+                    throw Error.invalidActivityXP(sessionID: session.id)
+                }
+            }
+        }
+    }
+
+    /// Orders sessions the way their projection entries order: by instant,
+    /// then entry id. Activity entry ids join the session id with U+0001,
+    /// below every character an id may hold, so one session's entries never
+    /// straddle another's (`s1`'s run before `s10`).
+    static func ordered(_ sessions: [PlannedSession]) -> [PlannedSession] {
+        sessions.sorted { ($0.plannedAt, entryID($0.id)) < ($1.plannedAt, entryID($1.id)) }
+    }
+
+    static func entryID(_ sessionID: String, activity key: String? = nil) -> String {
+        key.map { "plan:\(sessionID)\u{1}\($0)" } ?? "plan:\(sessionID)"
+    }
+
+    static func entries(for session: PlannedSession) -> [ProjectionEntry] {
+        var entries: [ProjectionEntry] = []
+        if !session.exercises.isEmpty {
+            entries.append(.workout(WorkoutEntry(
+                id: entryID(session.id), occurredAt: session.plannedAt,
+                scoringVersion: session.scoringVersion, exercises: session.exercises,
+                energyMultiplier: session.energyMultiplier, bodyMassKilograms: session.bodyMassKilograms,
+                deleted: false, modifiersByExerciseID: session.modifiersByExerciseID
+            )))
+        }
+        for activity in session.activities where !activity.baseXPBySkill.isEmpty {
+            // A Hevy-founded activity takes its workout's Energy tier.
+            entries.append(.derivedAward(DerivedAwardEntry(
+                id: entryID(session.id, activity: activity.key), occurredAt: session.plannedAt,
+                scoringVersion: session.scoringVersion, xpBySkill: activity.baseXPBySkill,
+                source: "plan", energyMultiplier: session.energyMultiplier
+            )))
+        }
+        return entries.sorted { $0.precedes($1) }
+    }
+
+    private static func credited(_ totals: [Skill: SkillTotals]) -> (earned: [Skill: Double], memory: [Skill: Double]) {
+        var earned: [Skill: Double] = [:]
+        var memory: [Skill: Double] = [:]
+        for (skill, row) in totals {
+            earned[skill] = row.earned
+            memory[skill] = row.muscleMemory
+        }
+        return (earned, memory)
+    }
+
+    private static func atrophy(from start: [Skill: SkillTotals], to end: [Skill: SkillTotals]) -> [Skill: Double] {
+        var result: [Skill: Double] = [:]
+        for skill in Skill.allCases {
+            let lost = (end[skill]?.decayed ?? 0) - (start[skill]?.decayed ?? 0)
+            if lost > 0 { result[skill] = lost }
+        }
+        return result
+    }
+
+    private static func exerciseForecasts(_ result: WorkoutScoring.Result?, session: PlannedSession) -> [ExerciseForecast] {
+        guard let result else { return [] }
+        let rows = Dictionary(grouping: result.progressionBeforeEnergy.setResults, by: \.exerciseID)
+        return session.exercises.map { exercise in
+            let sets = (rows[exercise.id] ?? []).map { row in
+                LiftingXP.SetResult(
+                    exerciseID: row.exerciseID, setIndex: row.setIndex,
+                    xpBySkill: row.xpBySkill.mapValues { $0 * session.energyMultiplier },
+                    isScored: row.isScored, message: row.message
+                )
+            }
+            var xp: [Skill: Double] = [:]
+            for row in sets { for (skill, amount) in row.xpBySkill { xp[skill, default: 0] += amount } }
+            return ExerciseForecast(exerciseID: exercise.id, title: session.exerciseTitles[exercise.id] ?? exercise.id,
+                                    xpBySkill: xp, sets: sets)
+        }
+    }
+
+    private static func nextLevels(after: Standing, xp: [Skill: Double]) -> [Skill: NextLevel] {
+        var result: [Skill: NextLevel] = [:]
+        for skill in Skill.allCases {
+            guard let remaining = after.xpToNextLevel(skill) else { continue }
+            let rate = xp[skill] ?? 0
+            result[skill] = NextLevel(
+                level: (after.levelsBySkill[skill] ?? 1) + 1,
+                xpRemaining: remaining,
+                repeats: rate > 0 ? max(1, Int((remaining / rate).rounded(.up))) : nil
+            )
+        }
+        return result
+    }
+}

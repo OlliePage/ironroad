@@ -71,6 +71,8 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
                 userInfo, categoryIdentifier: categoryIdentifier
             )
             return handled ? .newData : .noData
+        case .planNudge:
+            return .noData
         case .outcome:
             let isForeground = WKApplication.shared().applicationState == .active
             await WatchNotificationCoordinator.shared.receive(userInfo: userInfo, isForeground: isForeground)
@@ -88,7 +90,8 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         #if DEBUG
         guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler([]); return }
         #endif
-        if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
+        if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
+            || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
             completionHandler([.banner, .list])
             return
         }
@@ -126,6 +129,12 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             return
         }
         let userInfo = response.notification.request.content.userInfo
+        if response.notification.request.content.categoryIdentifier
+            == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
+            completionHandler()
+            Task { @MainActor in WatchForecastNudgeSelection.shared.receive() }
+            return
+        }
         if response.notification.request.content.categoryIdentifier
             == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
             completionHandler()
