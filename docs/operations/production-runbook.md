@@ -221,6 +221,28 @@ different target is refused. The name allows 1–128 ASCII letters, digits, `.`,
 migration. Missing historical adaptation data refuses the operation; do not
 repair that refusal by inventing present-day inputs or directly editing XP.
 
+## Operator item grants (developer testing)
+
+**PRODUCTION MUTATION**, for testing only (lamps, caskets, stacking, newly
+drawn item art). Run `python3 scripts/grant_item.py` from the repository
+root. It asks for every value, prints each `fly ssh console` command before it
+runs, and asks for a typed `yes` before a grant. It runs the server binary as
+the server's own user (`setpriv --reuid=10001 ...`) so nothing on the volume
+becomes root-owned. Underneath:
+
+```sh
+ironroad-server list-users                      # READ-ONLY
+ironroad-server list-items [filter]             # READ-ONLY, no database
+ironroad-server grant-item --user <id> --item <item-id> --quantity <1-1000> --operation <name>
+```
+
+An unknown item is refused with close matches and nothing written (exit 65).
+A grant credits the bag through the shared bag writer and records one row in
+`operator_item_grant` (migration `v68-operator-item-grant`) in the same
+transaction. Repeating a grant adds again, by owner direction on 4 October
+2026, so stacking can be tested; the operation name labels the audit row and
+never blocks a repeat. Grant only to the owner's own account.
+
 ## 1. Release preflight
 
 Do this from the repository root. Stop if any gate fails.

@@ -42,6 +42,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.forecast.plan.add")
         XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
         tap("phone.forecast.picker.routine.r-hills")
+        sleep(1) // let the running tally finish counting
         capture("2a · Pick from your routines")
         tap("phone.forecast.picker.detail.r-legs-a")
         XCTAssertTrue(element("phone.forecast.routine").waitForExistence(timeout: 10))
@@ -91,6 +92,32 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.home.forecast.toggle")
         XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
         capture("4c · Home, Thursday missed")
+    }
+
+    /// Board 8: where a tapped planner nudge lands. The debug launch switch
+    /// stands in for the tap, which a UI test cannot reach on the system
+    /// banner.
+    func testNudgeTaps() {
+        launchTapped("start", nudge: "trainingDay:2026-10-05:plan-01")
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+        capture("8 · Training day nudge: the session's XP")
+        app.terminate()
+        launchTapped("missed", nudge: "sessionSlipped:2026-10-08")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        capture("8 · Slipped session nudge: the week, that day chosen")
+        app.terminate()
+        launchTapped("start", nudge: "weekAhead:2026-10-12")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        capture("8 · Week ahead nudge: Home on that week")
+    }
+
+    private func launchTapped(_ scenario: String, nudge: String) {
+        app = XCUIApplication()
+        app.launchArguments = [
+            "--ironroad-ui-smoke", "--ironroad-demo-world",
+            "--ironroad-xp-forecast-demo=\(scenario)", "--ironroad-xp-forecast-nudge=\(nudge)"
+        ]
+        app.launch()
     }
 
     // MARK: Helpers
