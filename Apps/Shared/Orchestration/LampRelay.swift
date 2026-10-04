@@ -43,6 +43,15 @@ public struct LampRelayRequest: Codable, Sendable, Equatable {
     }
 }
 
+/// Why the iPhone sent nothing. The reply keeps the reason as a plain string,
+/// so an iPhone with a reason this Watch does not know still decodes; any
+/// unknown reason is treated as the account having changed.
+public enum LampRelayNotAccepted: String, Sendable, Equatable, CaseIterable {
+    case busy, recoveryBlocked, writeNotConfigured, phoneNotReady, connectionChanged
+
+    public init(reason: String) { self = Self(rawValue: reason) ?? .connectionChanged }
+}
+
 /// What the iPhone knows after handling a relay request. `notAccepted` is
 /// sent only when nothing reached the server; anything uncertain is
 /// `pending`, including a reply the Watch cannot read.
@@ -52,6 +61,8 @@ public enum LampRelayReply: Codable, Sendable, Equatable {
     case pending
     case refused
     case confirmed(LampSpendResponse)
+
+    public static func notAccepted(_ reason: LampRelayNotAccepted) -> LampRelayReply { .notAccepted(reason.rawValue) }
 
     public var message: [String: Any] {
         guard let data = try? JSONEncoder().encode(self) else { return [:] }

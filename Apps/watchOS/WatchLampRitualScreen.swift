@@ -48,16 +48,18 @@ struct WatchLampRitualScreen: View {
     var body: some View {
         LampCanvas {
             switch store.status {
+            case .sending where store.isChecking: checking
             case .idle, .sending: chooser
             case .confirmed(let response): reward(response)
             case .phoneAway:
                 message(LampRitualCopy.watchPhoneAway, detail: LampRitualCopy.watchPhoneAwayDetail, phone: true,
                         button: LampRitualCopy.tryAgain, id: "watch.lamp.phone-away") { store.acknowledgeAway() }
             case .pending:
-                message(LampRitualCopy.unconfirmed, detail: nil, phone: false, button: LampRitualCopy.checkResult,
+                message(LampRitualCopy.unconfirmed, detail: store.checkNeedsPhone ? LampRitualCopy.watchCheckNeedsPhone : nil,
+                        phone: false, button: LampRitualCopy.checkResult,
                         id: "watch.lamp.check-result") { Task { await store.checkResult() } }
-            case .busy:
-                message(LampRitualCopy.watchPhoneBusy, detail: nil, phone: true, button: LampRitualCopy.tryAgain,
+            case .notAccepted(let reason):
+                message(LampRitualCopy.watchNotAccepted(reason), detail: nil, phone: true, button: LampRitualCopy.tryAgain,
                         id: "watch.lamp.try-again") { store.acknowledgeAway() }
             case .refused:
                 message(LampSpendPresentation.failureNotApplied, detail: nil, phone: false, button: LampRitualCopy.tryAgain,
@@ -181,7 +183,9 @@ struct WatchLampRitualScreen: View {
         }
         .opacity(option.isAvailable ? 1 : 0.45)
         .onLongPressGesture(minimumDuration: LampHoldGate.duration, maximumDistance: 20, perform: {
-            guard option.isAvailable, store.status != .sending, gate.startedAt != nil || gate.hasSubmitted else { return }
+            // SwiftUI calls this only after a complete hold, even when the release
+            // reached onPressingChanged first and cleared the timed start.
+            guard option.isAvailable, store.status != .sending else { return }
             if gate.confirm() { submit(option) }
         }, onPressingChanged: { pressing in
             guard option.isAvailable, store.status != .sending else { return }
@@ -190,6 +194,9 @@ struct WatchLampRitualScreen: View {
                 heldSkill = option.skill
                 gate.begin(at: ProcessInfo.processInfo.systemUptime)
                 WKInterfaceDevice.current().play(.start)
+            } else if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) {
+                // A full hold released before a frame tick saw it cross the line.
+                submit(option)
             } else {
                 gate.cancel()
                 if !gate.hasSubmitted { heldSkill = nil }
@@ -223,7 +230,7 @@ struct WatchLampRitualScreen: View {
             heldSkill = nil
             switch store.status {
             case .confirmed: WKInterfaceDevice.current().play(.success)
-            case .phoneAway, .busy, .refused, .pending: WKInterfaceDevice.current().play(.failure)
+            case .phoneAway, .notAccepted, .refused, .pending: WKInterfaceDevice.current().play(.failure)
             default: break
             }
             levelsNeededSince = Date()
@@ -234,6 +241,35 @@ struct WatchLampRitualScreen: View {
             _ = await (stock, levels)
             stockFresh = !bag.isLoading && bag.failure == nil
         }
+    }
+
+    /// Check result in flight: the waiting rub's own skill, never the chooser's
+    /// current one, so the screen never suggests a different skill is being rubbed.
+    @ViewBuilder private var checking: some View {
+        LampTitle(text: title)
+        LampGlow(color: Color(hex: 0xD49E38), radius: 68, strength: 0.55).position(x: 102, y: 83)
+        lampImage.position(x: 103.4, y: 77.6)
+        if let skill = store.outstanding?.skill {
+            ZStack(alignment: .topLeading) {
+                LampPanel(selected: true, radius: 8).frame(width: 175, height: 65)
+                SkillIcon(skill: skill).frame(width: 39, height: 39).position(x: 30, y: 32.5)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(skill.displayName)
+                        .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(LampStyle.cream)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(width: 106, height: 19, alignment: .leading)
+                    Text(LampRitualCopy.checking)
+                        .font(.system(size: 11.3, weight: .heavy)).foregroundStyle(LampStyle.muted)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(width: 106, height: 19, alignment: .leading)
+                }
+                .offset(x: 62, y: 13)
+            }
+            .frame(width: 175, height: 65)
+            .position(x: 102.5, y: 152.5)
+            .accessibilityIdentifier("watch.lamp.checking")
+        }
+        ProgressView().tint(LampStyle.cream).position(x: 102.5, y: 224.5)
     }
 
     // MARK: W3 reward
@@ -277,7 +313,7 @@ struct WatchLampRitualScreen: View {
         }
     }
 
-    // MARK: W4 phone away, and the busy, refused and pending states
+    // MARK: W4 phone away, and the not-accepted, refused and pending states
 
     @ViewBuilder private func message(_ text: String, detail: String?, phone: Bool, button: String, id: String,
                                       action: @escaping () -> Void) -> some View {

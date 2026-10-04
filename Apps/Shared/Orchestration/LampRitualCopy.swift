@@ -20,12 +20,32 @@ public enum LampRitualCopy {
     public static let earlierRubConfirmed = "Your earlier rub had landed."
     public static let watchPhoneAway = "Bring your iPhone closer."
     public static let watchPhoneAwayDetail = "Your lamp is safe and hasn't been rubbed."
-    public static let watchPhoneBusy = "Your iPhone is finishing another lamp. Try again in a moment."
+    public static let watchPhoneBusy = "Your iPhone has an earlier lamp to finish. Check it on your iPhone."
+    public static let watchPhoneRecoveryBlocked = "Your iPhone needs to check an earlier lamp. Open Iron Road on your iPhone."
+    public static let watchPhoneNeedsWriteKey = "Add the app write key on your iPhone to rub lamps."
+    public static let watchPhoneNotReady = "Open Iron Road on your iPhone, then try again."
+    public static let watchPhoneAccountChanged = "Your iPhone's account changed. Try again."
+    /// Shown on the waiting rub's card while Check result asks the iPhone.
+    public static let checking = "Checking…"
+    /// A Check result that could not reach the iPhone: the rub is still unknown, never "safe".
+    public static let watchCheckNeedsPhone = "Bring your iPhone closer to check."
     /// The Watch's reward button: the count stays in the title, as the approved W3 frame draws it.
     public static let watchRubAnother = "Rub another"
     public static let staticCopy = [prompt, holdToRub, rubbing, levelUpBadge, more, backToInventory, checkResult,
                                     tryAgain, reloadRecovery, pending, notSent, unconfirmed, recoveryBlocked, checkNeedsWriteKey, earlierRubConfirmed,
-                                    watchPhoneAway, watchPhoneAwayDetail, watchPhoneBusy, watchRubAnother, levelCaption(7)]
+                                    watchPhoneAway, watchPhoneAwayDetail, watchPhoneBusy, watchPhoneRecoveryBlocked,
+                                    watchPhoneNeedsWriteKey, watchPhoneNotReady, watchPhoneAccountChanged, checking,
+                                    watchCheckNeedsPhone, watchRubAnother, levelCaption(7)]
+
+    public static func watchNotAccepted(_ reason: LampRelayNotAccepted) -> String {
+        switch reason {
+        case .busy: watchPhoneBusy
+        case .recoveryBlocked: watchPhoneRecoveryBlocked
+        case .writeNotConfigured: watchPhoneNeedsWriteKey
+        case .phoneNotReady: watchPhoneNotReady
+        case .connectionChanged: watchPhoneAccountChanged
+        }
+    }
 
     public static func levelCaption(_ level: Int) -> String { "Level \(level)" }
 
@@ -41,7 +61,7 @@ public enum LampRitualCopy {
         return outcome.levelAfter > outcome.levelBefore ? "\(line), enough to reach level \(outcome.levelAfter)" : line
     }
 
-    public static func gain(_ xp: Int) -> String { "+\(LampSpendPresentation.number(xp)) XP" }
+    public static func gain(_ xp: Int) -> String { "+\(XPFormat.whole(xp)) XP" }
 
     public static func resultHeadline(skill: Skill, levelBefore: Int, levelAfter: Int, duplicate: Bool) -> String {
         guard levelAfter > levelBefore else { return skill.displayName }

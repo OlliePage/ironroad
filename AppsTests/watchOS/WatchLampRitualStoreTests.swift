@@ -66,8 +66,54 @@ struct WatchLampRitualStoreTests {
         defer { cleanUp() }
         let store = WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { _ in .notAccepted("busy") }
         await store.rub(grade: .lesser, skill: .quads)
-        #expect(store.status == .busy)
+        #expect(store.status == .notAccepted(.busy))
         #expect(store.outstanding == nil)
+    }
+
+    @Test("Each reason the iPhone sent nothing reaches the screen, and an unknown one reads as an account change")
+    func notAcceptedReasons() async {
+        defer { cleanUp() }
+        let cases = LampRelayNotAccepted.allCases.map { ($0.rawValue, $0) } + [("somethingNew", .connectionChanged)]
+        for (reason, expected) in cases {
+            let suite = "lamp-ritual-\(UUID().uuidString)"
+            defer { UserDefaults(suiteName: suite)!.removePersistentDomain(forName: suite) }
+            let store = WatchLampRitualStore(settings: makeSettings(), defaults: UserDefaults(suiteName: suite)!) { _ in
+                .notAccepted(reason)
+            }
+            await store.rub(grade: .lesser, skill: .quads)
+            #expect(store.status == .notAccepted(expected), "\(reason)")
+            #expect(store.outstanding == nil)
+            store.acknowledgeAway()
+            #expect(store.status == .idle)
+        }
+    }
+
+    @Test("Check result says it is checking, and says when the iPhone was out of reach")
+    func checkingAndOutOfReach() async {
+        defer { cleanUp() }
+        var calls = 0
+        var checkingDuringSend: [Bool] = []
+        var holder: WatchLampRitualStore?
+        let store = WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { request in
+            calls += 1
+            checkingDuringSend.append(holder?.isChecking ?? false)
+            switch calls {
+            case 1: return .pending
+            case 2: throw LampRelayTransportError.phoneUnavailable
+            default: return .confirmed(response(for: request))
+            }
+        }
+        holder = store
+        await store.rub(grade: .lesser, skill: .quads)
+        #expect(!store.checkNeedsPhone)
+        await store.checkResult()
+        #expect(store.status == .pending)
+        #expect(store.checkNeedsPhone)
+        #expect(!store.isChecking)
+        await store.checkResult()
+        guard case .confirmed = store.status else { Issue.record("not confirmed"); return }
+        #expect(!store.checkNeedsPhone)
+        #expect(checkingDuringSend == [false, true, true])
     }
 
     @Test("A sent rub that then cannot reach the iPhone stays pending on Check result")
@@ -228,7 +274,7 @@ struct WatchLampRitualStoreTests {
         #expect(away.status == .idle)
         let busy = WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { _ in .notAccepted("busy") }
         await busy.rub(grade: .lesser, skill: .quads)
-        #expect(busy.status == .busy)
+        #expect(busy.status == .notAccepted(.busy))
         busy.acknowledgeAway()
         #expect(busy.status == .idle)
         let pendingSuite = "lamp-ritual-\(UUID().uuidString)"

@@ -10,14 +10,21 @@ import SwiftUI
 /// record is never read, replaced or deleted.
 @MainActor
 final class WatchLampRitualStore: ObservableObject {
-    enum Status: Equatable { case idle, sending, confirmed(LampSpendResponse), refused, phoneAway, pending, busy }
+    enum Status: Equatable {
+        case idle, sending, confirmed(LampSpendResponse), refused, phoneAway, pending
+        /// The iPhone sent nothing, and why, so the Watch can say what to do about it.
+        case notAccepted(LampRelayNotAccepted)
+    }
     typealias Send = @MainActor (LampRelayRequest) async throws -> LampRelayReply
 
     @Published private(set) var status: Status = .idle
+    /// The last Check result could not reach the iPhone; the rub is still unknown.
+    @Published private(set) var checkNeedsPhone = false
     @Published private var saved: [String: LampRelayRequest]
     /// Saved bytes per account, kept as written so an unreadable entry is preserved rather than dropped.
     private var raw: [String: Data]
     private var inFlight: Set<String> = []
+    private var checking: Set<String> = []
     private var statusScope: String
     private let settings: ConnectionSettings
     private let defaults: UserDefaults
@@ -29,6 +36,9 @@ final class WatchLampRitualStore: ObservableObject {
 
     /// The current account's waiting rub, if any.
     var outstanding: LampRelayRequest? { saved[currentScope] }
+
+    /// Check result is asking the iPhone about the waiting rub, as opposed to a new rub being sent.
+    var isChecking: Bool { status == .sending && checking.contains(currentScope) }
 
     init(settings: ConnectionSettings, defaults: UserDefaults = .standard, send: Send? = nil) {
         self.settings = settings
@@ -53,6 +63,7 @@ final class WatchLampRitualStore: ObservableObject {
         let scope = currentScope
         guard scope != statusScope else { return }
         statusScope = scope
+        checkNeedsPhone = false
         status = restingStatus(scope)
     }
 
@@ -89,19 +100,30 @@ final class WatchLampRitualStore: ObservableObject {
     func acknowledgeAway() {
         refresh()
         guard outstanding == nil else { return }
-        if status == .phoneAway || status == .busy || status == .refused { status = .idle }
+        switch status {
+        case .phoneAway, .notAccepted, .refused: status = .idle
+        default: break
+        }
     }
 
     private func deliver(_ request: LampRelayRequest, isRetry: Bool) async {
         let scope = request.readScope
         let identity = ReadRequestIdentity.current(settings)
         inFlight.insert(scope)
+        if isRetry { checking.insert(scope) }
+        checkNeedsPhone = false
         status = .sending
         let reply: LampRelayReply
         do {
             reply = try await send(request)
         } catch LampRelayTransportError.phoneUnavailable {
-            if isRetry { finish(.pending, scope: scope) } else { save(nil, scope: scope); finish(.phoneAway, scope: scope) }
+            if isRetry {
+                finish(.pending, scope: scope)
+                if currentScope == scope { checkNeedsPhone = true }
+            } else {
+                save(nil, scope: scope)
+                finish(.phoneAway, scope: scope)
+            }
             return
         } catch {
             finish(.pending, scope: scope)
@@ -117,13 +139,13 @@ final class WatchLampRitualStore: ObservableObject {
         case .refused:
             save(nil, scope: scope)
             finish(.refused, scope: scope)
-        case .notAccepted:
+        case .notAccepted(let reason):
             // A retry may follow a first send that did reach the server, so only a first send is proven unsent.
             if isRetry {
                 finish(.pending, scope: scope)
             } else {
                 save(nil, scope: scope)
-                finish(.busy, scope: scope)
+                finish(.notAccepted(LampRelayNotAccepted(reason: reason)), scope: scope)
             }
         }
     }
@@ -132,6 +154,7 @@ final class WatchLampRitualStore: ObservableObject {
     /// account; otherwise it is re-read, so another account's send in flight keeps showing.
     private func finish(_ outcome: Status, scope: String) {
         inFlight.remove(scope)
+        checking.remove(scope)
         if currentScope == scope {
             statusScope = scope
             status = outcome

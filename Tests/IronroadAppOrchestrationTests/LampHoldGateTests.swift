@@ -65,4 +65,16 @@ struct LampHoldGateTests {
         #expect(held)
         #expect(!late)
     }
+
+    @Test("A release check at the threshold submits even with no frame tick in between")
+    func releaseWithoutTick() {
+        var gate = LampHoldGate()
+        gate.begin(at: 30)
+        let atRelease = gate.shouldSubmit(at: 31.0)
+        let again = gate.shouldSubmit(at: 31.0)
+        let confirmed = gate.confirm()
+        #expect(atRelease)
+        #expect(!again)
+        #expect(!confirmed)
+    }
 }

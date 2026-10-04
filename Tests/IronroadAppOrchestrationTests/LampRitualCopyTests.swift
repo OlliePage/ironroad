@@ -11,11 +11,11 @@ struct LampRitualCopyTests {
     func drawer() throws {
         let crossing = try LampSpend.spend(grade: .lesser, quantity: 1, atTotalXP: start(of: 28) - 1, rules: .default).get()
         #expect(LampRitualCopy.drawerLine(grade: .lesser, quantity: 1, outcome: crossing)
-            == "One Lesser Lamp: +\(LampSpendPresentation.number(crossing.xp)) XP, enough to reach level 28")
+            == "One Lesser Lamp: +\(XPFormat.whole(crossing.xp)) XP, enough to reach level 28")
         let small = try LampSpend.spend(grade: .lesser, quantity: 3, atTotalXP: start(of: 1), rules: .default).get()
         #expect(small.levelAfter == small.levelBefore)
         #expect(LampRitualCopy.drawerLine(grade: .lesser, quantity: 3, outcome: small)
-            == "3 Lesser Lamps: +\(LampSpendPresentation.number(small.xp)) XP")
+            == "3 Lesser Lamps: +\(XPFormat.whole(small.xp)) XP")
     }
 
     @Test("Prompt detail follows the quantity")
@@ -39,7 +39,7 @@ struct LampRitualCopyTests {
     @Test("Watch card and reward lines")
     func watchLines() throws {
         let crossing = try LampSpend.spend(grade: .lesser, quantity: 1, atTotalXP: start(of: 28) - 1, rules: .default).get()
-        #expect(LampRitualCopy.watchCardDetail(crossing) == "+\(LampSpendPresentation.number(crossing.xp)) XP · level up!")
+        #expect(LampRitualCopy.watchCardDetail(crossing) == "+\(XPFormat.whole(crossing.xp)) XP · level up!")
         #expect(LampRitualCopy.watchReached(skill: .quads, xp: 412, levelBefore: 27, levelAfter: 28) == "Quads reached level 28")
         #expect(LampRitualCopy.watchReached(skill: .quads, xp: 412, levelBefore: 27, levelAfter: 27) == "Quads +412 XP")
     }
@@ -66,6 +66,25 @@ struct LampRitualCopyTests {
     @Test("The level caption keeps its wording")
     func levelCaption() {
         #expect(LampRitualCopy.levelCaption(61) == "Level 61")
+    }
+
+    @Test("The Watch names why the iPhone sent nothing")
+    func notAcceptedReasons() {
+        #expect(LampRitualCopy.watchNotAccepted(.busy)
+            == "Your iPhone has an earlier lamp to finish. Check it on your iPhone.")
+        #expect(LampRitualCopy.watchNotAccepted(.recoveryBlocked)
+            == "Your iPhone needs to check an earlier lamp. Open Iron Road on your iPhone.")
+        #expect(LampRitualCopy.watchNotAccepted(.writeNotConfigured) == "Add the app write key on your iPhone to rub lamps.")
+        #expect(LampRitualCopy.watchNotAccepted(.phoneNotReady) == "Open Iron Road on your iPhone, then try again.")
+        #expect(LampRitualCopy.watchNotAccepted(.connectionChanged) == "Your iPhone's account changed. Try again.")
+        #expect(LampRelayNotAccepted(reason: "busy") == .busy)
+        #expect(LampRelayNotAccepted(reason: "somethingNew") == .connectionChanged)
+        for reason in LampRelayNotAccepted.allCases {
+            #expect(LampRitualCopy.staticCopy.contains(LampRitualCopy.watchNotAccepted(reason)))
+        }
+        #expect(LampRitualCopy.staticCopy.contains(LampRitualCopy.checking))
+        #expect(LampRitualCopy.staticCopy.contains(LampRitualCopy.watchCheckNeedsPhone))
+        #expect(LampRitualCopy.watchCheckNeedsPhone == "Bring your iPhone closer to check.")
     }
 
     @Test("Every fixed line passes the display copy policy")
