@@ -3619,10 +3619,11 @@
         "nt-source-plugins",
         "pr-pause-repeat-fix",
         "sh-muscle-memory-tag",
-        "sh-watch-muscle-memory-tag"
+        "sh-watch-muscle-memory-tag",
+        "pr-xp-forecast"
       ],
       "evidence": [],
-      "updated": "2026-09-28"
+      "updated": "2026-10-04"
     },
     {
       "id": "go-game-loop",
@@ -6857,6 +6858,20 @@
         "teardown 2026-10-01: kept resources — Retain physical-device result bundles, failure diagnostics and reproducibility helpers through 15 October review; passing summaries and screenshots for 90 days. Root task owns cleanup after active-user checks; preserve this clean review worktree pending receipt merge."
       ],
       "updated": "2026-10-01"
+    },
+    {
+      "id": "pr-xp-forecast",
+      "area": "progression",
+      "title": "XP forecast and Hevy routine planner",
+      "status": "active",
+      "size": "L",
+      "summary": "Players pick saved Hevy routines for the days ahead and see the skill levels and Power those sessions would earn, against doing nothing over the same period. Planning never awards XP, spends Energy or resets Atrophy.",
+      "session": "claude/quirky-hypatia-i0acrt — Saving the implementation brief and design canvas for the XP forecast planner",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
     },
     {
       "id": "in-activity-identity",

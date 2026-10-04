@@ -1,0 +1,124 @@
+# XP forecast and Hevy routine planner: implementation brief
+
+Status: brief saved 4 October 2026. Roadmap node `pr-xp-forecast`.
+Design: the "Ironroad XP Forecast" canvas, page "Power forecast flow"
+(https://claude.ai/artifact/7n5zbB6sY8BsK8JX9oWm3k). It is private until
+shared from the canvas's Share menu.
+
+## Notes before implementation
+
+- **Accessibility conflict.** The brief below asks for VoiceOver and Dynamic
+  Type (acceptance item 7) and to "preserve accessibility". `CLAUDE.md`
+  (Ollie, 4 October 2026) rules out all accessibility work in Ironroad apart
+  from `.accessibilityIdentifier` for UI tests. Until Ollie says otherwise,
+  the `CLAUDE.md` rule wins: no VoiceOver labels, Dynamic Type layouts or
+  Reduce Motion variants for this feature.
+- **No existing planner.** At the time of saving, the repository had no
+  planning implementation, branch or open PR to extend. The design canvas
+  above is the "supplied planning design".
+- **Design decisions so far** (from comments on the canvas):
+  - The feature is called "XP Forecast" everywhere it appears.
+  - Power level leads; skill levels follow.
+  - Day tiles show one icon: the skill that gains the most XP from that session.
+  - Copy stays generic ("XP breakdown", not "workout"), because a planned
+    session can be a run, a meditation or prayer as well as lifting.
+  - Players do not see how the forecast is worked out.
+  - Screens use the app's real chrome, fonts and art.
+
+## The brief
+
+Implement Hevy routines and XP forecasts in Iron Road's workout planner
+
+I want users to see their saved Hevy routines in Iron Road, add them to the future-workout planning feature we are designing, and understand how choosing a routine affects their projected skill XP. Pair this brief with the supplied planning-page design. Implement the feature through a reviewable PR; do not deploy or merge it as part of this task.
+
+### Start with the existing work
+
+Read HANDOVER.md, AGENTS.md, the current visual authority and the supplied design. Inspect the existing planning implementation, its branch and any relevant open PR before changing code. Extend that feature and reuse its navigation, date selection, persistence and components. Do not create a competing planner or invent a replacement visual direction. If the design or branch is missing, ask for its location while continuing independent API and scoring work. Do not overwrite another agent's work.
+
+Follow the current repository roadmap, claim, worktree, verification and PR rules. On the SSD machine, use the verified 2 TB SSD and current global storage policy; resolve older conflicting paths before writes. Choose a fitting roadmap node or create one through the supported tooling. Keep this feature independently reviewable; explicitly document any dependency on the design/planner PR.
+
+### What the player should be able to do
+
+- Browse their saved Hevy routines, organised into their existing folders, including routines without a folder.
+- Open a routine and see ordered exercises, sets, weights, reps or rep ranges, rest periods, supersets and relevant notes. Use existing exercise art and fallback rules.
+- Select a routine and a future training time through the supplied planner, then save, reschedule or remove that planned session using its established persistence model.
+- See estimated XP per skill and for the session, with understandable assumptions and explicit gaps where some exercises cannot be scored.
+- Compare the plan with no further training over the same period: XP earned, Atrophy losses, resulting XP/levels and the difference between scenarios.
+- Change planning inputs, such as intended weights or reps, without altering the saved routine in Hevy. Keep these as overrides on the planned session and make their origin clear.
+
+Scheduling a workout must not award XP, spend Energy, reset Atrophy or imply that the workout happened. Completing a real workout continues through the existing ingestion and reconciliation paths.
+
+### Verified API starting point
+
+The official API was inspected on 4 October 2026. Recheck it before implementation:
+
+- Documentation: https://api.hevyapp.com/docs/
+- Official Swagger schema embedded in: https://api.hevyapp.com/docs/swagger-ui-init.js
+- GET /v1/routines lists routines; GET /v1/routines/{routineId} reads one.
+- GET /v1/routine_folders lists folders; GET /v1/routine_folders/{folderId} reads one.
+- Both list endpoints use page and pageSize, return page_count, and document a maximum pageSize of 10.
+- Authentication uses the api-key header. Public API access currently requires Hevy Pro.
+
+Routine reads expose identifiers, folder membership, timestamps, ordered exercises and sets, including exercise template IDs, supersets, rest, notes, weight, reps/rep ranges, distance and duration. Fields can be absent or null. The schema's rest_seconds field declares a string but shows a numeric example: verify real payloads and decode supported variants deliberately.
+
+No authenticated library was fetched during the investigation: HEVY_API_KEY was unavailable in the local environment and .env. Documentation verification is not proof of this account's data. If an authorised credential is available, perform bounded GET-only verification without printing credentials or retaining unnecessary private payloads. Otherwise use sanitised fixtures and report live verification as outstanding.
+
+### API and app integration
+
+Extend Sources/HevyKit/HevyClient.swift and the HevyKit models with routine/folder reads. Reuse the existing transport, authentication and retry conventions. Preserve ordering and stable IDs, traverse all pages, and handle malformed or unknown fields without inventing training values.
+
+Fetch through Iron Road's authenticated backend. Keep the Hevy key server-side. Inspect Sources/IronroadServer/CurrentUser.swift and use the existing user resolver; scope library caches, plans and forecasts to the resolved user and connection. The inspected deployment uses a single-owner resolver, so do not claim this work supplies multi-user Hevy onboarding. Do not accept arbitrary client user IDs or reuse one account's library for another.
+
+Reuse planner storage where it exists. Otherwise propose the smallest persistent plan model that supports the supplied design: a stable plan ID, routine ID and source revision, routine snapshot, planned instant and display timezone, and explicit overrides. Keep planned entries distinguishable from completed workouts. A later Hevy edit must not silently rewrite a saved plan: surface that a newer version is available and let the user refresh deliberately. A deleted source routine should leave the saved snapshot usable with clear provenance.
+
+Provide refresh and cached-library behaviour with a last-updated time. Do not depend on workout webhooks for routine changes: the inspected public schema lists workout events, but no routine event feed. Handle empty libraries, expired credentials/Pro access, offline use, throttling, partial pagination failure and stale responses. Never present an incomplete fetch as a complete empty library. Clear or partition sensitive state when the connection changes.
+
+### Forecast calculations
+
+Inspect and reuse these current implementation points; follow moved equivalents if the branch has changed:
+
+- Sources/HevyKit/WorkoutAdapter.swift, HevyActivityAdapter.swift and HevyExerciseType.swift for exercise interpretation and supported inputs.
+- Sources/IronroadCore/WorkoutScoring.swift and ScoringVersion.swift for lifting, progression and muscle-memory rules.
+- Sources/IronroadCore/Projection.swift and SkillDecay.swift for replay and time-based Atrophy.
+- Sources/IronroadCore/RecoveryEnergy.swift and RecoveryEnergyXP.swift for Energy semantics.
+- Sources/IronroadCore/SkillDecayForecast.swift for the existing warning contract. It is a fixed-horizon warning payload; do not stretch it into a general planner response and break existing clients.
+- Sources/IronroadServer/ScoringWorkoutProcessor.swift for production orchestration and the distinction between pre-Energy and credited XP.
+
+Build a pure forecast service around the production calculation functions. Do not duplicate formulas in SwiftUI or run hypothetical workouts through a mutating ingest path. Return estimates with the scoring version, source routine revision, state timestamp, training time, comparison horizon and assumptions needed to explain or invalidate them.
+
+Evaluate both scenarios from the same authoritative player-state snapshot and at the same final instant. The baseline assumes no additional training; the planned scenario includes the selected future sessions. Apply time-based decay, progression and muscle memory in their actual chronological order. Multiple planned sessions must carry projected state forward rather than independently calculating each from today's totals. Honour decay pauses, relevant equipment effects, body-mass rules and the existing definition of a qualifying skill feed.
+
+Keep these quantities distinct:
+
+- Estimated workout XP credited under the chosen assumptions.
+- Atrophy deducted over the forecast period.
+- Net change from now to the comparison horizon in each scenario.
+- Difference between the two resulting scenarios. Do not label this entire difference as workout XP.
+
+Low Energy reduces new XP earnings; it does not subtract previously earned XP. Apply Energy at the correct pre-workout instant. Future sleep, activity, duration and intensity are uncertain: use explicit scenarios or labelled assumptions and never treat missing evidence as a guaranteed zero or an authoritative neutral outcome. Show an Energy-cost estimate only when supported by sufficient inputs. A forecast must never enter the real Energy ledger or its finalisation queues.
+
+Treat rep ranges as ranges or ask for intended reps. Missing load/reps must not silently become zero, a maximum, or a made-up average. If historical performance is offered as a suggestion, label its source/date and make it editable. Do not promise precise estimates for failure sets. Mark unsupported and custom exercises as unestimated, respecting production eligibility. For cardio or timed work, use the actual activity-scoring path when sufficient inputs exist; otherwise show the missing-input reason. A partially scored routine must not look fully estimated.
+
+For example, comparing a saved leg routine tomorrow with no training through the same end-of-week instant should reveal the routine's estimated skill gains and any continuing decay elsewhere. Moving it to another day must recalculate the timing-dependent outcome. Use computed fixture values in tests and previews; do not invent XP figures for production UI.
+
+### Design and scope
+
+The supplied planning design controls layout and interaction. Integrate loading, empty, stale, error, unsupported-exercise and forecast states into that design. Preserve Iron Road's existing typography, art, accessibility, UK English and parent-oriented Back navigation. Make estimates visually distinguishable from awarded XP without filling the screen with technical details.
+
+This feature reads Hevy and stores planning intent in Iron Road. Hevy routine creation/editing, workout logging, automatic completion matching, notifications, new account onboarding and Watch expansion are outside scope unless the supplied design explicitly requires them. Do not predict random loot or change game balance. If the existing planner already handles completion reconciliation, reuse it without duplicating awards.
+
+### Acceptance and delivery
+
+Prove the following with focused tests and relevant app verification:
+
+1. Every page of a foldered/unfoldered library is represented once, in stable order, with correct exercise/set detail and tolerant decoding of documented nulls and verified wire variants.
+2. Plans survive restart, retain source provenance and overrides, reschedule correctly across timezone/DST boundaries, and respond clearly to source edits/deletion.
+3. Forecasts match production calculations for equivalent supported inputs, including bodyweight/assisted exercises, set kinds, equipment, muscle memory and Energy boundaries.
+4. Baseline and planned outcomes share a horizon; decay pauses, grace boundaries and sequential plans behave correctly. Missing inputs and partial coverage are visible.
+5. Browsing, refreshing, forecasting and saving/removing plans leave XP, Energy, last-fed timestamps, workout history, inventory and notifications unchanged. Assert this against real storage boundaries, not just mocked functions.
+6. User/connection changes cannot leak library, plan or forecast data; obsolete asynchronous results cannot overwrite a newer selection or account.
+7. The supplied design works on iPhone with loading/error states, VoiceOver, Dynamic Type and correct Back behaviour. Keep existing clients compatible with backend changes.
+
+Run the repository's required gates with explicit external build/cache paths. Add the player-facing release note if the feature becomes visible, and validate art when applicable. Obtain an independent review of account isolation, forecast parity and absence of ledger mutation. Fix findings, push the feature branch and open a PR linked to any planner dependency. Stop before merge or deployment.
+
+Deliver a concise summary, changed-file map, verification evidence, UI captures, assumptions and remaining qualification gaps. State separately what was tested with fixtures, checked against live Hevy, built, exercised in the simulator and verified on a device. If design integration or authorised live access is unavailable, report that exact gap and complete the independent work without claiming the feature is fully qualified.
