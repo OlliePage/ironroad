@@ -112,16 +112,15 @@ struct PhoneNotificationOverlay: View {
     }
 
     /// A raised-level row shows the same congratulations as its banners and
-    /// pushes, naming each recorded final level. The stored aggregate title
-    /// counts levels, which Ollie rejected as noise; other rows keep their
-    /// stored copy.
-    private func rowCopy(_ item: ProgressionInboxItem) -> (icon: WorkoutOutcomeIconToken, title: String, body: String) {
+    /// pushes, led by the biggest gain. The stored aggregate title counts
+    /// levels, which Ollie rejected as noise; other rows keep their stored copy.
+    private func rowCopy(_ item: ProgressionInboxItem) -> PhoneLevelUpSequence.HistoryCopy {
         let gains = PhoneLevelUpSequence.gains(in: item)
-        if item.presentation.category == .levelUp, let first = gains.first,
-           let copy = PhoneLevelUpSequence.historyCopy(for: gains) {
-            return (first.subject.iconToken, copy.title, copy.body)
+        if item.presentation.category == .levelUp, let copy = PhoneLevelUpSequence.historyCopy(for: gains) {
+            return copy
         }
-        return (item.presentation.iconToken, item.presentation.title, item.presentation.body)
+        return .init(title: item.presentation.title, headline: item.presentation.body, others: nil, power: nil,
+                     icon: .token(item.presentation.iconToken))
     }
 
     private func notificationRow(_ item: ProgressionInboxItem) -> some View {
@@ -129,13 +128,21 @@ struct PhoneNotificationOverlay: View {
         let copy = rowCopy(item)
         return Button { inbox.openNotification(item) } label: {
             HStack(spacing: 12) {
-                PhoneOutcomeIcon(token: copy.icon).frame(width: 40, height: 40)
+                rowIcon(copy.icon).frame(width: 40, height: 40)
                     .opacity(isRead ? 0.7 : 1).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(copy.title).font(IronroadStyle.gameFont(size: 19))
                         .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
-                    Text(copy.body).font(.system(size: 12))
+                    Text(copy.headline).font(.system(size: 12))
                         .foregroundStyle(IronroadStyle.cream).fixedSize(horizontal: false, vertical: true)
+                    if let others = copy.others {
+                        Text(others).font(.system(size: 12)).lineLimit(2)
+                            .foregroundStyle(IronroadStyle.cream).fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let power = copy.power {
+                        Text(power).font(.system(size: 12))
+                            .foregroundStyle(IronroadStyle.cream).fixedSize(horizontal: false, vertical: true)
+                    }
                     Text(item.finalizedAt, format: .dateTime.month(.abbreviated).day().hour().minute())
                         .font(.system(size: 10)).foregroundStyle(IronroadStyle.muted)
                 }
@@ -148,7 +155,18 @@ struct PhoneNotificationOverlay: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(copy.spoken + " " + item.finalizedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
         .accessibilityValue(isRead ? "Read" : "Unread")
         .accessibilityIdentifier("phone.notifications.entry." + item.id)
+    }
+
+    @ViewBuilder
+    private func rowIcon(_ icon: PhoneLevelUpSequence.HistoryIcon) -> some View {
+        switch icon {
+        case .token(let token):
+            PhoneOutcomeIcon(token: token)
+        case .levels:
+            Image("NavSkills").resizable().interpolation(.none).scaledToFit()
+        }
     }
 }

@@ -42,7 +42,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("levels gained") || text.contains("stored workout result"),
                        "The stored level-count aggregate is not shown in the tray: \(text)")
         XCTAssertTrue(text.contains("congratulations!"), text)
-        XCTAssertTrue(text.contains("new levels: chest 4") && text.contains("triceps 2"), text)
+        XCTAssertTrue(text.contains("chest 4") && text.contains("triceps 2") && !text.contains("new levels"), text)
         XCTAssertTrue(text.contains("notifications"), text)
         let marked = await api.markedEventIDs()
         XCTAssertTrue(marked.isEmpty, "A list row must not acknowledge a receipt.")
@@ -185,7 +185,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(250))
         let text = try host.renderedText(test: self, name: "phone-tray-row-fitness")
         XCTAssertTrue(text.contains("congratulations!"), text)
-        XCTAssertTrue(text.contains("new levels: chest 60") && text.contains("power 7"), text)
+        XCTAssertTrue(text.contains("chest 60") && text.contains("power level 7") && !text.contains("new levels"), text)
         XCTAssertFalse(text.contains("levels gained") || text.contains("level up!"), text)
         let marked = await api.markedEventIDs()
         XCTAssertTrue(marked.isEmpty, "A list row must not acknowledge a receipt.")

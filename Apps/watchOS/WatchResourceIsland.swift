@@ -25,13 +25,13 @@ struct WatchResourceIsland: View {
             .init(id: "hp", title: "Hitpoints", icon: "WatchHitPoints", value: hp,
                   detail: state.map { "\(hp) / \($0.maximumHitPoints)" } ?? "Unavailable"),
             .init(id: "combat", title: "Power level", icon: "EquipmentWeapon",
-                  value: skills.hasLoadedOnce ? String(skills.fitnessLevel) : "—",
+                  value: skills.hasLoadedOnce ? CountFormat.whole(skills.fitnessLevel) : "—",
                   detail: "70% primary skills and 30% ancillary skills"),
             .init(id: "energy", title: "Energy", icon: "RecoveryEnergyBoot",
-                  value: energy.storeInstanceID == "uninitialised" ? "—" : String(energy.balance),
+                  value: energy.storeInstanceID == "uninitialised" ? "—" : CountFormat.whole(energy.balance),
                   detail: "Latest Energy from iPhone"),
             .init(id: "moves", title: "Kinetics", icon: "KineticCoin",
-                  value: skills.kinetics.map { InventoryQuantity.text($0.balance) } ?? "—",
+                  value: skills.kinetics.map { CountFormat.whole($0.balance) } ?? "—",
                   detail: "Energy forged from workout XP")
         ]
     }
@@ -135,7 +135,7 @@ struct WatchJourneyScreen: View {
                         .font(IronroadStyle.gameFont(size: 32)).foregroundStyle(WatchMasterStyle.gold)
                     Text("Stored effort").font(.system(size: 12)).foregroundStyle(WatchMasterStyle.cream)
                     ProgressView(value: wallet.progress).tint(WatchMasterStyle.gold)
-                    Text("\(Int(wallet.progressXP).formatted()) / 4,000 XP")
+                    Text("\(XPFormat.whole(wallet.progressXP)) / 4,000 XP")
                         .font(.system(size: 10)).foregroundStyle(WatchMasterStyle.cream)
                 } else { Text("Kinetics balance unavailable") }
             }.frame(maxWidth: .infinity)

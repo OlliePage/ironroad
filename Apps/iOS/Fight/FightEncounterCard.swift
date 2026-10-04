@@ -20,9 +20,11 @@ struct FightEncounterCard: View {
         VStack(spacing: 10) {
             Text(species.name.uppercased())
                 .font(IronroadStyle.gameFont(size: 22))
+                .lineLimit(2)
                 .foregroundStyle(IronroadStyle.levelUp)
             Text("\(species.kind.uppercased()) • TIER \(species.tier)")
                 .font(IronroadStyle.gameFont(size: 11))
+                .lineLimit(1)
                 .tracking(1)
                 .foregroundStyle(IronroadStyle.header)
             PixelIcon(rows: FightPixelArt.enemySilhouette)

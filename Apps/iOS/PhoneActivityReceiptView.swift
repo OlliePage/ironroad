@@ -16,6 +16,7 @@ struct PhoneActivityReceiptView: View {
         VStack(alignment: .leading, spacing: 9) {
             Text(receipt.title.uppercased())
                 .font(IronroadStyle.gameFont(size: 17))
+                .lineLimit(2)
                 .foregroundStyle(IronroadStyle.figure)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
 
@@ -70,7 +71,7 @@ struct PhoneActivityReceiptView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 6)
-                    Text("+\(PhoneLogFormat.xp(attribution.xp)) XP")
+                    Text("+\(XPFormat.whole(attribution.xp)) XP")
                         .font(IronroadStyle.gameFont(size: 14))
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("activity-receipt-credited-\(attribution.skill)")

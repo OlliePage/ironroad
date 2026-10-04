@@ -116,7 +116,7 @@ public enum LiftRecordCopy {
         case (nil, nil): return "1 set"
         }
     }
-    public static let xpLedgerRow = "XP LEDGER"
+    public static let xpHistoryRow = "XP HISTORY"
     public static let loading = "Reading your lifts…"
     public static let unavailableTitle = "LIFTS UNAVAILABLE"
     public static let unavailableMessage = "Your lifts couldn't be loaded. Try again shortly."
@@ -203,7 +203,7 @@ public enum LiftRecordCopy {
             historySet(kilograms: nil, loadKind: .load, reps: "12"),
             historySet(kilograms: "24 kg", loadKind: .load, reps: nil),
             historySet(kilograms: nil, loadKind: .load, reps: nil),
-            xpLedgerRow,
+            xpHistoryRow,
             loading,
             unavailableTitle,
             unavailableMessage,

@@ -134,10 +134,10 @@ extension RecoveryEnergyXPOutcomePayload {
         case .pending:
             return "Base XP is safe while the iPhone verifies pre-workout Energy."
         case .neutralUnavailable:
-            return "Recovery evidence was incomplete, so no bonus or reduction was applied."
+            return "Recovery details were incomplete, so no bonus or reduction was applied."
         case .applied:
             let balance = preWorkoutBalance ?? 0
-            return "Started at \(balance)/100 Energy · \(Self.xp(baseXP)) → \(Self.xp(awardedXP)) XP"
+            return "Started at \(balance)/100 Energy · \(XPFormat.whole(baseXP)) → \(XPFormat.whole(awardedXP)) XP"
         }
     }
 
@@ -146,12 +146,6 @@ extension RecoveryEnergyXPOutcomePayload {
         return finalizationPolicy == .immediateNeutral
             ? "Your workout is being processed."
             : "Base XP is recorded while Energy finalisation is pending."
-    }
-
-    private static func xp(_ value: Double) -> String {
-        value.formatted(
-            .number.precision(.fractionLength(0...1))
-        )
     }
 }
 

@@ -17,16 +17,12 @@ struct WatchCharacterHomeScreen: View {
                 : AnyLayout(HStackLayout(alignment: .center, spacing: 0))
             heroLayout {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("TOTAL LEVEL").font(IronroadStyle.gameFont(size: 15))
+                    Text(HomeHeadline.primaryTitle.uppercased()).font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
                         .foregroundStyle(WatchMasterStyle.muted)
-                    HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(skills.hasLoadedOnce ? String(skills.totalLevel) : "—")
-                            .font(IronroadStyle.gameFont(size: 37)).foregroundStyle(WatchMasterStyle.gold)
-                            .fixedSize(horizontal: true, vertical: false)
-                        Text("/ \(Skill.allCases.count * LevelCurve.maximumLevel)")
-                            .font(.system(size: 9)).foregroundStyle(WatchMasterStyle.muted)
-                    }
-                    Text("Power \(skills.hasLoadedOnce ? String(skills.fitnessLevel) : "—")")
+                    Text(skills.hasLoadedOnce ? String(skills.headline.primaryValue) : "—")
+                        .font(IronroadStyle.gameFont(size: 37)).foregroundStyle(WatchMasterStyle.gold)
+                        .fixedSize(horizontal: true, vertical: false)
+                    Text("\(HomeHeadline.secondaryTitle) \(skills.hasLoadedOnce ? String(skills.headline.secondaryValue) : "—")")
                         .font(.footnote).foregroundStyle(WatchMasterStyle.cream)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 NavigationLink(value: WatchOutcomeDestination.tab(.wornEquipment)) {
@@ -59,7 +55,7 @@ struct WatchCharacterHomeScreen: View {
                 NavigationLink(value: WatchOutcomeDestination.workout(workout.id)) {
                     WatchMasterPanel {
                         HStack { WatchMasterIcon(name: "NavLog"); Text(workout.title) }
-                        Text("\(WatchSkillXPFormat.text(workout.totalXP)) workout XP").foregroundStyle(WatchMasterStyle.gold)
+                        Text("\(XPFormat.whole(workout.totalXP)) workout XP").foregroundStyle(WatchMasterStyle.gold)
                         Text(workout.endedAt.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(WatchMasterStyle.muted)
                     }
                 }.buttonStyle(.plain).accessibilityIdentifier("watch.home.latest-workout")

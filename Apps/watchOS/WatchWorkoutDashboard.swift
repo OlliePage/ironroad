@@ -1,3 +1,4 @@
+import IronroadCore
 import SwiftUI
 
 enum WatchWorkoutDashboardDestination: Hashable, CaseIterable, Identifiable {
@@ -68,7 +69,7 @@ enum WatchWorkoutDashboardDestination: Hashable, CaseIterable, Identifiable {
 /// Navigation leaves all reads and receipt ownership with the existing hub.
 struct WatchWorkoutDashboard: View {
     let size: CGSize
-    let totalLevel: Int?
+    let headline: HomeHeadline?
     let unseenCount: Int?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -100,10 +101,11 @@ struct WatchWorkoutDashboard: View {
                 Image("NavHome").resizable().interpolation(.none).scaledToFit()
                     .frame(width: geometry.avatarWidth, height: geometry.avatarHeight)
                     .accessibilityHidden(true)
-                Text(compact ? "TOTAL LEVEL" : "Total level")
+                Text(compact ? HomeHeadline.primaryTitle.uppercased() : HomeHeadline.primaryTitle)
                     .font(compact ? IronroadStyle.gameFont(size: geometry.destinationLabelSize) : .headline)
                     .foregroundStyle(WatchWorkoutStyle.cream)
-                Text(totalLevel.map(String.init) ?? "—")
+                    .lineLimit(1)
+                Text(headline?.primaryValue.description ?? "—")
                     .font(IronroadStyle.gameFont(size: compact ? geometry.levelSize : 30))
                     .foregroundStyle(WatchWorkoutStyle.gold)
                     .lineLimit(1).minimumScaleFactor(0.65)
@@ -113,7 +115,7 @@ struct WatchWorkoutDashboard: View {
         .buttonStyle(WatchLauncherButtonStyle(pressedScale: 0.95))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Home")
-        .accessibilityValue(totalLevel.map { "Total level \($0)" } ?? "Levels not loaded")
+        .accessibilityValue(headline.map { "\(HomeHeadline.primaryTitle) \($0.primaryValue)" } ?? "Levels not loaded")
         .accessibilityHint("Opens your progress and latest workout")
         .accessibilityIdentifier("watch.navigation.home")
     }
