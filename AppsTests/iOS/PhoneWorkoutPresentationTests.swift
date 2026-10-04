@@ -672,7 +672,9 @@ func recognizedWindowLines(_ window: UIWindow) throws -> (image: UIImage, lines:
     let fine = try textLines(in: screen)
     let lines = try textLines(in: windowSnapshot(window, scale: 1)).map { line in
         guard line.box.height * window.bounds.height < 15 else { return line }
-        let sharper = fine.filter { line.box.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
+        // Only lines that fit inside this one, so a screen-scale line spanning
+        // several 1x lines (a row of tab labels) never repeats its neighbours.
+        let sharper = fine.filter { line.box.insetBy(dx: -0.01, dy: -0.01).contains($0.box) }
             .sorted { $0.box.minX < $1.box.minX }
         return sharper.isEmpty ? line : (sharper.map(\.text).joined(separator: " "), line.box)
     }
