@@ -8460,7 +8460,8 @@
         "ch-flexibility-icon"
       ],
       "evidence": [
-        "Apps/Shared/SkillIcon.swift"
+        "Apps/Shared/SkillIcon.swift",
+        "Tests/IronroadAppOrchestrationTests/SkillIconScaleTests.swift"
       ],
       "updated": "2026-10-04",
       "branch": "claude/ch-icon-equal-area"
@@ -9112,20 +9113,6 @@
       "summary": "Board 8 of the design canvas: planner nudges and their Watch presentation, each landing on the screen it names. Follows the screens.",
       "depends": [
         "pr-xp-forecast-screens"
-      ],
-      "evidence": [],
-      "updated": "2026-10-04"
-    },
-    {
-      "id": "ch-icon-equal-area",
-      "area": "character",
-      "title": "Skill icons at equal drawn area",
-      "status": "active",
-      "size": "S",
-      "summary": "Ollie, 4 Oct 2026: every skill icon carries the same amount of drawing, with the new Flexibility icon as the unchanged reference. A per-skill display scale, computed from each icon's opaque area and checked by a test, so no single icon catches the eye.",
-      "session": "claude/ch-icon-equal-area — Size every skill icon to the same drawn area as Flexibility",
-      "depends": [
-        "ch-flexibility-icon"
       ],
       "evidence": [],
       "updated": "2026-10-04"
