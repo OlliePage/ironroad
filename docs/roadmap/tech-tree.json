@@ -3917,7 +3917,8 @@
         "sh-settled-xp-card",
         "nt-reward-own-screen",
         "nt-reward-opening-animation",
-        "pl-testflight-workout-push"
+        "pl-testflight-workout-push",
+        "it-fragment-art"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -8570,6 +8571,22 @@
       ],
       "evidence": [],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "it-fragment-art",
+      "area": "items",
+      "title": "Fragments get real artwork, not a cardboard box",
+      "status": "branch",
+      "size": "S",
+      "summary": "Integrate the owner-selected Iron Frame, Ash Icon and Moor Palette fragment pictures so the bag shows them instead of the cardboard-box fallback.",
+      "depends": [
+        "ch-asset-inspiration"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-10-04-tf-fragment-placeholder-art.md"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/tf-fragment-art"
     },
     {
       "id": "sh-lift-badges-removed",
