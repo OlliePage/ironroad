@@ -274,26 +274,62 @@ struct IronroadApp: App {
 }
 
 /// Shows `ScreenReaderPointer` once, to a player who launches with VoiceOver running.
+/// A DEBUG build launched with `--force-voiceover-pointer` shows it regardless, so the
+/// sheet can be reviewed on a simulator; that path reads no accessibility setting and
+/// does not mark the note as shown.
 private struct ScreenReaderPointerSheet: ViewModifier {
     @State private var isPresented = false
+    @State private var forced = false
     private let pointer = ScreenReaderPointer()
 
     func body(content: Content) -> some View {
         content
             .task {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("--force-voiceover-pointer") {
+                    forced = true
+                    isPresented = true
+                    return
+                }
+                #endif
                 let running = UIAccessibility.isVoiceOverRunning
                 if pointer.shouldShow(screenReaderActive: running) { isPresented = true }
             }
-            .sheet(isPresented: $isPresented, onDismiss: { pointer.markShown() }) {
-                VStack(spacing: 16) {
-                    Text(ScreenReaderPointer.title).font(.title2.bold())
-                    Text(ScreenReaderPointer.message).multilineTextAlignment(.center)
-                    Button("OK") { isPresented = false }
-                        .buttonStyle(.borderedProminent)
-                }
-                .padding(24)
-                .presentationDetents([.medium])
-                .preferredColorScheme(.dark)
+            .sheet(isPresented: $isPresented, onDismiss: { if !forced { pointer.markShown() } }) {
+                ScreenReaderPointerNote { isPresented = false }
+                    .presentationDetents([.height(340)])
+                    .presentationBackground(IronroadStyle.background)
+                    .preferredColorScheme(.dark)
             }
+    }
+}
+
+/// The note itself, on the same parchment as the level-up notice.
+private struct ScreenReaderPointerNote: View {
+    let dismiss: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(ScreenReaderPointer.title)
+                    .font(IronroadStyle.gameFont(size: 24))
+                    .foregroundStyle(LevelUpNotice.blue)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(ScreenReaderPointer.message)
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .foregroundStyle(LevelUpNotice.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 22)
+            .background { LevelUpParchment() }
+            EventAction(title: "OK", identifier: "phone.screen-reader-pointer.ok", action: dismiss)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 28)
+        .padding(.bottom, 12)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .accessibilityIdentifier("phone.screen-reader-pointer")
     }
 }
