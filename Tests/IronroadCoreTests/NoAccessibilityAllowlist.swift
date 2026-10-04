@@ -14,85 +14,6 @@ enum NoAccessibilityAllowlist {
     private static let table = #"""
     Permanent: the iOS root text-size cap	1	Apps/iOS/IronroadApp.swift	.dynamicTypeSize(...DynamicTypeSize.large)
     Permanent: the one VoiceOver-running read behind the one-time pointer	1	Apps/iOS/IronroadApp.swift	let running = UIAccessibility.isVoiceOverRunning
-    Task 2: Shared, widgets, complications, notification support	1	Apps/NotificationSupport/LevelUpNotice.swift	.accessibilityElement(children: .combine)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/NotificationSupport/LevelUpNotice.swift	.lineLimit(dynamicTypeSize.isAccessibilitySize ? 1 : nil)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/NotificationSupport/LevelUpNotice.swift	.lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : bodyLineLimit)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/NotificationSupport/LevelUpNotice.swift	.minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.5 : 1)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/NotificationSupport/LevelUpNotice.swift	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    Task 2: Shared, widgets, complications, notification support	1	Apps/NotificationSupport/LevelUpNotice.swift	if dynamicTypeSize.isAccessibilitySize {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Avatar/AvatarDirector.swift	guard !reduceMotion else {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Avatar/AvatarDirector.swift	if reduceMotion {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Avatar/AvatarDirector.swift	public var reduceMotion: Bool
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Avatar/AvatarDirector.swift	reduceMotion: Bool = false
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Avatar/AvatarDirector.swift	self.reduceMotion = reduceMotion
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Avatar/AvatarSpriteView.swift	.accessibilityHidden(true)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Avatar/AvatarSpriteView.swift	guard !reduceMotion else {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Avatar/AvatarSpriteView.swift	private var reduceMotion = false
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Avatar/AvatarSpriteView.swift	public func play(clip: BakeAtlas.Clip, reduceMotion: Bool, onComplete: (() -> Void)? = nil) {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Avatar/AvatarSpriteView.swift	self.reduceMotion = reduceMotion
-    Task 2: Shared, widgets, complications, notification support	2	Apps/Shared/EquipmentArtProof.swift	.accessibilityAddTraits(.isHeader)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/EquipmentArtProof.swift	.accessibilityElement(children: .contain)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/ExercisePicture.swift	.accessibilityHidden(true)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/IronroadStyle.swift	.accessibilityHidden(true)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/ItemArtwork.swift	.accessibilityHidden(true)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/ItemSlotArtwork.swift	.accessibilityHidden(true)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/KineticsInventoryIcon.swift	.accessibilityElement(children: .ignore)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/KineticsInventoryIcon.swift	.accessibilityLabel("\(balance) Kinetics")
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/KineticsInventoryIcon.swift	.dynamicTypeSize(...DynamicTypeSize.large)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/KineticsViews.swift	.accessibilityElement(children: .ignore)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/KineticsViews.swift	.accessibilityHidden(true)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/KineticsViews.swift	.accessibilityLabel("\(wallet.balance) Kinetics. \(XPFormat.whole(wallet.progressXP)) of 4,000 XP toward the next Kinetic.")
-    Task 2: Shared, widgets, complications, notification support	2	Apps/Shared/KineticsViews.swift	.scaleEffect(arrived || !animate || reduceMotion ? 1 : 0.6)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/KineticsViews.swift	@Environment(\.accessibilityReduceMotion) private var reduceMotion
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/KineticsViews.swift	guard !reduceMotion else { arrived = true; return }
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/LevelUpParchment.swift	.accessibilityHidden(true)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/CelebrationHaptics.swift	if reduceMotion { return [.init(atMS: 0, intensity: 0.7, sharpness: 0.5)] }
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/CelebrationHaptics.swift	public static func beats(for size: CelebrationSize, reduceMotion: Bool) -> [DiaryCelebrationHapticBeat] {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/DiariesPresentation.swift	accessibilityLabel: DiaryCopy.diaryRowAccessibilityLabel(
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/DiariesPresentation.swift	markers: [DiaryTierMarker], isComplete: Bool, accessibilityLabel: String) {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/DiariesPresentation.swift	public let accessibilityLabel: String
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/DiariesPresentation.swift	self.accessibilityLabel = accessibilityLabel
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/DiaryCelebrationHaptics.swift	public static func reduceMotionBeats() -> [DiaryCelebrationHapticBeat] {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/DiaryCelebrationPlan.swift	public func accessibilityLabel(justTicked: Bool) -> String {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/DiaryCelebrationPlan.swift	return DiaryCopy.checklistRowAccessibilityLabel(taskText: taskText, diaryName: diaryName, tier: tier, state: stateWord)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/FightCopy.swift	accessibilityLabel: "Intent: staggered, it makes no move."
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/FightCopy.swift	accessibilityLabel: spoken(["Intent: \(label.lowercased()).", "Move unknown.", tell])
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/FightCopy.swift	accessibilityLabel: spoken(["Intent: \(label.lowercased()).", "\(move).", gloss, tell])
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/FightCopy.swift	public let accessibilityLabel: String
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/FightCopy.swift	samples += text.visibleText.filter { $0 != text.tell } + [text.accessibilityLabel]
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/PetCollection.swift	public func accessibilityLabel(foundOn date: String?) -> String {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/RewardLightState.swift	guard !reduceMotion else { return .settled } // a static gold glow, no rise or motes
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/RewardLightState.swift	public static func contentsHaveRisen(elapsedMS: Int, reduceMotion: Bool) -> Bool {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/RewardLightState.swift	public static func stage(isOpen: Bool, elapsedMS: Int, reduceMotion: Bool) -> RewardLightStage {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/RewardLightState.swift	reduceMotion || elapsedMS >= RewardLightTiming.contentsRiseStartMS
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/SealedRewardReveal.swift	empty, unreadable, openOnPhone, accessibilityHint]
-    Task 2: Shared, widgets, complications, notification support	2	Apps/Shared/Orchestration/SealedRewardReveal.swift	labels.append(accessibilityLabel(reveal))
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/SealedRewardReveal.swift	public static func accessibilityLabel(_ reveal: SealedRewardReveal) -> String {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/SealedRewardReveal.swift	public static let accessibilityHint = "Opens this drop and adds it to your inventory"
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/Orchestration/SealedRewardReveal.swift	var labels = [heading(reveal.casket), accessibilityLabel(reveal)]
-    Task 2: Shared, widgets, complications, notification support	3	Apps/Shared/PixelIcon.swift	.accessibilityHidden(true)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/PixelIcon.swift	static func accessibilityValue(progress: Double, level: Int) -> String {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/Shared/PreviewSkillState.swift	var accessibilityText: String { SkillDecayForecastContent.warning }
-    Task 2: Shared, widgets, complications, notification support	2	Apps/Shared/RecoveryEnergyPresentation.swift	.accessibilityHidden(true)
-    Task 2: Shared, widgets, complications, notification support	2	Apps/Shared/SkillIcon.swift	.accessibilityHidden(true)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	.accessibilityElement(children: .combine)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	.accessibilityElement(children: .ignore)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	.accessibilityElement(children: .ignore).accessibilityLabel(Self.label(headline))
-    Task 2: Shared, widgets, complications, notification support	1	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	.accessibilityLabel("\(row.skill.displayName), level \(row.level)")
-    Task 2: Shared, widgets, complications, notification support	1	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	.accessibilityLabel(Self.label(headline))
-    Task 2: Shared, widgets, complications, notification support	1	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	.accessibilityLabel(portrait.description)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	.accessibilityValue(row.level == LevelCurve.maximumLevel
-    Task 2: Shared, widgets, complications, notification support	2	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	.dynamicTypeSize(.large).foregroundStyle(IronroadStyle.figure)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	.dynamicTypeSize(.large).foregroundStyle(IronroadStyle.levelUp)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	Text("IRONROAD").font(IronroadStyle.gameFont(size: 24)).dynamicTypeSize(.large)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	Text(String(headline.primaryValue)).font(IronroadStyle.gameFont(size: 22)).dynamicTypeSize(.large)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/SkillsWidgetSupport/SkillsWidgetView.swift	}.accessibilityElement(children: .ignore)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/WatchComplicationSupport/WatchComplicationView.swift	.accessibilityElement(children: .ignore)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/WatchComplicationSupport/WatchComplicationView.swift	.accessibilityLabel(accessibilityText)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/WatchComplicationSupport/WatchComplicationView.swift	private var accessibilityText: String {
-    Task 2: Shared, widgets, complications, notification support	1	Apps/WatchComplicationSupport/WatchSkillComplicationView.swift	.accessibilityElement(children: .ignore)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/WatchComplicationSupport/WatchSkillComplicationView.swift	.accessibilityLabel(accessibilityText)
-    Task 2: Shared, widgets, complications, notification support	1	Apps/WatchComplicationSupport/WatchSkillComplicationView.swift	private var accessibilityText: String {
     Task 4: iOS part A	1	Apps/iOS/AvatarProof/AvatarProofConfiguration.swift	active && !reduceMotion && !paused
     Task 4: iOS part A	1	Apps/iOS/AvatarProof/AvatarProofConfiguration.swift	func shouldAnimate(active: Bool, reduceMotion: Bool) -> Bool {
     Task 4: iOS part A	1	Apps/iOS/AvatarProof/AvatarProofRenderer.swift	func update(_ configuration: AvatarProofConfiguration, active: Bool, reduceMotion: Bool) {
@@ -110,14 +31,6 @@ enum NoAccessibilityAllowlist {
     Task 4: iOS part A	1	Apps/iOS/AvatarProof/AvatarRuntimeProofScreen.swift	active: visible && scenePhase == .active, reduceMotion: stillPresentation
     Task 4: iOS part A	1	Apps/iOS/AvatarProof/AvatarRuntimeProofScreen.swift	reduceMotion || ProcessInfo.processInfo.arguments.contains("--ironroad-avatar-proof-reduce-motion")
     Task 4: iOS part A	1	Apps/iOS/AvatarProof/AvatarRuntimeProofScreen.swift	renderer.update(configuration, active: false, reduceMotion: stillPresentation)
-    Task 4: iOS part A	1	Apps/iOS/CelebrationFeedback.swift	UIAccessibility.isReduceMotionEnabled
-    Task 4: iOS part A	1	Apps/iOS/CelebrationFeedback.swift	haptics.play(CelebrationHaptics.beats(for: size, reduceMotion: reduced))
-    Task 4: iOS part A	1	Apps/iOS/CelebrationFeedback.swift	init(haptics: HapticBeatPlaying, sounds: SystemSoundPlaying, defaults: UserDefaults, reduceMotion: @escaping () -> Bool) {
-    Task 4: iOS part A	1	Apps/iOS/CelebrationFeedback.swift	let reduced = reduceMotion()
-    Task 4: iOS part A	1	Apps/iOS/CelebrationFeedback.swift	private let reduceMotion: () -> Bool
-    Task 4: iOS part A	1	Apps/iOS/CelebrationFeedback.swift	reduceMotion: {
-    Task 4: iOS part A	1	Apps/iOS/CelebrationFeedback.swift	self.reduceMotion = reduceMotion
-    Task 4: iOS part A	1	Apps/iOS/CelebrationFeedback.swift	|| UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory
     Task 5: iOS part B	3	Apps/iOS/DiaryCelebrationPixelArt.swift	.accessibilityHidden(true)
     Task 5: iOS part B	1	Apps/iOS/DiaryFireworksView.swift	.accessibilityHidden(true)
     Task 5: iOS part B	4	Apps/iOS/EquipmentSurfacePrimitives.swift	.accessibilityHidden(true)
@@ -140,7 +53,6 @@ enum NoAccessibilityAllowlist {
     Task 4: iOS part A	1	Apps/iOS/Fight/FightHandView.swift	.accessibilityElement(children: .contain)
     Task 4: iOS part A	1	Apps/iOS/Fight/FightHandView.swift	.accessibilityLabel("Your hand")
     Task 4: iOS part A	1	Apps/iOS/Fight/FightIntentPanel.swift	.accessibilityElement(children: .ignore)
-    Task 4: iOS part A	1	Apps/iOS/Fight/FightIntentPanel.swift	.accessibilityLabel(text.accessibilityLabel)
     Task 4: iOS part A	1	Apps/iOS/Fight/FightLoadoutStrip.swift	.accessibilityAddTraits(entry.isLit ? .isSelected : [])
     Task 4: iOS part A	2	Apps/iOS/Fight/FightLoadoutStrip.swift	.accessibilityElement(children: .ignore)
     Task 4: iOS part A	1	Apps/iOS/Fight/FightLoadoutStrip.swift	.accessibilityLabel("Equipped: \(weaponName), armour \(session.state.input.armourDefence)")
@@ -201,12 +113,9 @@ enum NoAccessibilityAllowlist {
     Task 4: iOS part A	2	Apps/iOS/PhoneDiaryCelebrationView.swift	.accessibilityHidden(!live)
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	.accessibilityHidden(opacity == 0)
     Task 4: iOS part A	2	Apps/iOS/PhoneDiaryCelebrationView.swift	.accessibilityHidden(true)
-    Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	.accessibilityLabel("\(page.diaryName) Diary progress: " + spoken.joined(separator: ", "))
-    Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	.accessibilityLabel("\(row.diaryName) Diary progress: " + markers.map {
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	.accessibilityLabel(DiaryCopy.closeCelebration(isSession: queue.isSession))
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	.accessibilityLabel(DiaryCopy.rewardChestLabel)
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	.accessibilityLabel(lines.map(\.0).joined(separator: " "))
-    Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	.accessibilityLabel(row.accessibilityLabel(justTicked: isTarget))
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	.opacity(later || !reduceMotion ? 1 : fade(elapsed, group: 0))
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	.overlay { if reduceMotion { staticStars(wrap: 72).opacity(fade(elapsed, group: 0)) } }
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	.overlay { if reduceMotion { staticStars(wrap: wrap).opacity(fade(elapsed, group: 0)) } }
@@ -214,7 +123,6 @@ enum NoAccessibilityAllowlist {
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	@Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	@Environment(\.dynamicTypeSize) private var dynamicType
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	CelebrationPalette.dim.opacity(target * Motion.linear(elapsed, from: 0, duration: reduceMotion ? 100 : 220))
-    Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	beats = DiaryCelebrationHaptics.reduceMotionBeats()
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	diaryName: page.diaryName, tier: page.tier, items: page.rewardItems, reduceMotion: reduceMotion,
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	guard previewElapsedMS == nil, !reduceMotion else { return false }
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	guard soundsEnabled, !reduceMotion else { return }
@@ -223,7 +131,7 @@ enum NoAccessibilityAllowlist {
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	if !reduceMotion, !skipped, let script = heroScript(page, size: size) {
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	if !reduceMotion, !skipped, let script = taskScript(page, size: size) {
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	if page.isDiaryComplete, !reduceMotion {
-    Task 4: iOS part A	2	Apps/iOS/PhoneDiaryCelebrationView.swift	if reduceMotion {
+    Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	if reduceMotion {
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	if reduceMotion { return (fade(elapsed, group: 0), 0) }
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	if reduceMotion { return (fade(elapsed, group: group), 0) }
     Task 4: iOS part A	1	Apps/iOS/PhoneDiaryCelebrationView.swift	if reduceMotion { return 400 }
@@ -260,7 +168,6 @@ enum NoAccessibilityAllowlist {
     Task 5: iOS part B	1	Apps/iOS/PhoneDiaryViews.swift	.accessibilityElement(children: .contain)
     Task 5: iOS part B	1	Apps/iOS/PhoneDiaryViews.swift	.accessibilityElement(children: .ignore)
     Task 5: iOS part B	1	Apps/iOS/PhoneDiaryViews.swift	.accessibilityHidden(true)
-    Task 5: iOS part B	1	Apps/iOS/PhoneDiaryViews.swift	.accessibilityLabel(row.accessibilityLabel)
     Task 5: iOS part B	1	Apps/iOS/PhoneDiaryViews.swift	.modifier(DiaryTaskAccessibilityActions(swipeAction: task.swipeAction, taskText: task.text,
     Task 5: iOS part B	1	Apps/iOS/PhoneDiaryViews.swift	actionButton.frame(width: actionWidth).accessibilityHidden(true)
     Task 5: iOS part B	1	Apps/iOS/PhoneDiaryViews.swift	content.accessibilityAction(named: Text("\(DiaryCopy.restore): \(taskText)"), restore)
@@ -297,7 +204,6 @@ enum NoAccessibilityAllowlist {
     Task 5: iOS part B	1	Apps/iOS/PhoneEquipmentScreen.swift	.accessibilityValue(
     Task 5: iOS part B	1	Apps/iOS/PhoneEquipmentScreen.swift	.onChange(of: reduceMotion) { _, _ in configureAnimator(bake: bake) }
     Task 5: iOS part B	1	Apps/iOS/PhoneEquipmentScreen.swift	@Environment(\.accessibilityReduceMotion) private var reduceMotion
-    Task 5: iOS part B	1	Apps/iOS/PhoneEquipmentScreen.swift	animator.play(clip: clip, reduceMotion: reduceMotion, onComplete: onClipComplete)
     Task 5: iOS part B	2	Apps/iOS/PhoneEquipmentScreen.swift	private var accessibilityLabel: String {
     Task 5: iOS part B	1	Apps/iOS/PhoneEquipmentScreen.swift	private var bonusAccessibilityLabel: String {
     Task 5: iOS part B	1	Apps/iOS/PhoneEquipmentScreen.swift	private var equipmentAccessibilityLabel: String {
@@ -336,8 +242,6 @@ enum NoAccessibilityAllowlist {
     Task 5: iOS part B	3	Apps/iOS/PhoneInventoryScreen.swift	.accessibilityHidden(true)
     Task 5: iOS part B	1	Apps/iOS/PhoneInventoryScreen.swift	.accessibilityHint(id == nil ? "Drop an item here" : "Drag to arrange")
     Task 5: iOS part B	1	Apps/iOS/PhoneInventoryScreen.swift	.accessibilityLabel("Slot \(index + 1), \(label)")
-    Task 5: iOS part B	1	Apps/iOS/PhoneInventoryScreen.swift	.accessibilityLabel(row.accessibilityLabel)
-    Task 5: iOS part B	1	Apps/iOS/PhoneInventoryScreen.swift	var accessibilityLabel: String { [verb, itemName].compactMap { $0 }.joined(separator: " ") }
     Task 5: iOS part B	1	Apps/iOS/PhoneItemLogScreen.swift	.accessibilityElement(children: .combine)
     Task 5: iOS part B	1	Apps/iOS/PhoneItemLogScreen.swift	.accessibilityElement(children: .ignore)
     Task 5: iOS part B	2	Apps/iOS/PhoneItemLogScreen.swift	.accessibilityHidden(true)
@@ -391,7 +295,6 @@ enum NoAccessibilityAllowlist {
     Task 5: iOS part B	2	Apps/iOS/PhonePetsScreen.swift	.accessibilityHidden(true)
     Task 5: iOS part B	1	Apps/iOS/PhonePetsScreen.swift	.accessibilityHint(card.owned ? "Opens this pet" : "")
     Task 5: iOS part B	1	Apps/iOS/PhonePetsScreen.swift	.accessibilityLabel("Active pet, \(skill.displayName) pet")
-    Task 5: iOS part B	1	Apps/iOS/PhonePetsScreen.swift	.accessibilityLabel(card.accessibilityLabel(foundOn: card.acquiredAt.map(PhonePetDate.text)))
     Task 4: iOS part A	2	Apps/iOS/PhoneRandomEventViews.swift	.accessibilityAddTraits(.isHeader)
     Task 4: iOS part A	1	Apps/iOS/PhoneRandomEventViews.swift	.accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
     Task 4: iOS part A	1	Apps/iOS/PhoneRandomEventViews.swift	.accessibilityElement(children: .contain)
@@ -482,16 +385,11 @@ enum NoAccessibilityAllowlist {
     Task 4: iOS part A	1	Apps/iOS/PhoneRootScreen.swift	.accessibilityLabel(item.title)
     Task 4: iOS part A	1	Apps/iOS/PhoneRootScreen.swift	.accessibilityValue([selected == item ? "Selected" : nil,
     Task 4: iOS part A	1	Apps/iOS/PhoneRootScreen.swift	.animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
-    Task 4: iOS part A	1	Apps/iOS/PhoneRootScreen.swift	.onChange(of: reduceMotion) { _, newValue in
     Task 4: iOS part A	2	Apps/iOS/PhoneRootScreen.swift	.transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
     Task 4: iOS part A	1	Apps/iOS/PhoneRootScreen.swift	@AccessibilityFocusState private var focusedTab: ShellDestination?
     Task 4: iOS part A	1	Apps/iOS/PhoneRootScreen.swift	@Environment(\.accessibilityReduceMotion) private var reduceMotion
-    Task 4: iOS part A	1	Apps/iOS/PhoneRootScreen.swift	avatarDirector.reduceMotion = newValue
-    Task 4: iOS part A	2	Apps/iOS/PhoneRootScreen.swift	avatarDirector.reduceMotion = reduceMotion
     Task 4: iOS part A	1	Apps/iOS/PhoneRootScreen.swift	let focusedTab: AccessibilityFocusState<ShellDestination?>.Binding
-    Task 4: iOS part A	1	Apps/iOS/PhoneSealedRewardView.swift	.accessibilityHint(isTappable ? SealedRewardRevealCopy.accessibilityHint : "")
     Task 4: iOS part A	1	Apps/iOS/PhoneSealedRewardView.swift	.accessibilityLabel("New item in your collection log")
-    Task 4: iOS part A	1	Apps/iOS/PhoneSealedRewardView.swift	.accessibilityLabel(SealedRewardRevealCopy.accessibilityLabel(reveal))
     Task 4: iOS part A	1	Apps/iOS/PhoneSealedRewardView.swift	@Environment(\.accessibilityReduceMotion) private var reduceMotion
     Task 4: iOS part A	1	Apps/iOS/PhoneSealedRewardView.swift	PhoneDropCasketIcon(isOpen: opened != nil, reduceMotion: reduceMotion)
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillDetailScreen.swift	"\(kindLabel), \(entryTitle), \(accessibilityAmountText) "
@@ -500,29 +398,21 @@ enum NoAccessibilityAllowlist {
     Task 5: iOS part B	5	Apps/iOS/PhoneSkillDetailScreen.swift	.accessibilityElement(children: .ignore)
     Task 5: iOS part B	5	Apps/iOS/PhoneSkillDetailScreen.swift	.accessibilityHidden(true)
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillDetailScreen.swift	.accessibilityHint(
-    Task 5: iOS part B	3	Apps/iOS/PhoneSkillDetailScreen.swift	.accessibilityLabel(
+    Task 5: iOS part B	2	Apps/iOS/PhoneSkillDetailScreen.swift	.accessibilityLabel(
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillDetailScreen.swift	.accessibilityLabel("Try again")
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillDetailScreen.swift	.accessibilityLabel("Try loading active effects again")
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillDetailScreen.swift	.accessibilityLabel("\(label), \(value) XP")
     Task 5: iOS part B	2	Apps/iOS/PhoneSkillDetailScreen.swift	.accessibilityLabel(accessibilityLabel)
-    Task 5: iOS part B	1	Apps/iOS/PhoneSkillDetailScreen.swift	.accessibilityValue(
-    Task 5: iOS part B	1	Apps/iOS/PhoneSkillDetailScreen.swift	SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillDetailScreen.swift	private var accessibilityAmountText: String {
     Task 5: iOS part B	2	Apps/iOS/PhoneSkillDetailScreen.swift	private var accessibilityLabel: String {
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	.accessibilityElement(children: .ignore)
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	.accessibilityHidden(true)
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	.accessibilityHint("Opens \(snapshot.skill.displayName) training history")
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	.accessibilityHint("Shows the levels needed for your next Power level")
-    Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	.accessibilityLabel("\(snapshot.skill.displayName), "
-    Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	.accessibilityValue(accessibilityValue)
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	@Environment(\.dynamicTypeSize) private var dynamicType
-    Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	if let warning = snapshot.decayWarning { parts.append(warning.accessibilityText) }
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	let columnCount = dynamicType.isAccessibilitySize ? 2 : 3
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 64,
-    Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	var accessibilityValue: String {
-    Task 5: iOS part B	1	Apps/iOS/PhoneSkillGridScreen.swift	var parts = [SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)]
     Task 5: iOS part B	1	Apps/iOS/PhoneSkillLiftsSection.swift	.accessibilityElement(children: .combine)
-    Task 5: iOS part B	1	Apps/iOS/PhoneSkillLiftsSection.swift	.accessibilityLabel(DiaryCopy.diaryMarkAccessibilityLabel)
     Task 5: iOS part B	2	Apps/iOS/PhoneStrengthStandardsView.swift	.accessibilityAddTraits(.isHeader)
     Task 5: iOS part B	1	Apps/iOS/PhoneStrengthStandardsView.swift	.accessibilityElement(children: .combine)
     Task 5: iOS part B	1	Apps/iOS/PhoneStrengthStandardsView.swift	.accessibilityHidden(true)
@@ -550,7 +440,6 @@ enum NoAccessibilityAllowlist {
     Task 5: iOS part B	1	Apps/iOS/PhoneWorkoutSyncStatusView.swift	.accessibilityElement(children: .contain)
     Task 4: iOS part A	1	Apps/iOS/RewardLightView.swift	.accessibilityHidden(true)
     Task 4: iOS part A	1	Apps/iOS/RewardLightView.swift	let animated = !reduceMotion && (animatesContinuously || raw < Self.settleAfterMS)
-    Task 4: iOS part A	1	Apps/iOS/RewardLightView.swift	let stage = RewardLightState.stage(isOpen: isOpen, elapsedMS: Int(raw), reduceMotion: reduceMotion)
     Task 4: iOS part A	1	Apps/iOS/RewardLightView.swift	let strength = reduceMotion ? 1 : min(1, raw / 250)
     Task 4: iOS part A	1	Apps/iOS/RewardLightView.swift	paused: !isOpen || reduceMotion || settled || scenePhase != .active
     Task 4: iOS part A	1	Apps/iOS/RewardLightView.swift	var reduceMotion: Bool
@@ -590,7 +479,6 @@ enum NoAccessibilityAllowlist {
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapAvatarMarker.swift	.accessibilityLabel("You are here")
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapAvatarMarker.swift	.onChange(of: reduceMotion) { _, _ in configure(presentation: presentation, bake: bake) }
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapAvatarMarker.swift	@Environment(\.accessibilityReduceMotion) private var reduceMotion
-    Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapAvatarMarker.swift	animator.play(clip: clip, reduceMotion: reduceMotion, onComplete: onClipComplete)
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapNodeMarker.swift	.accessibilityAddTraits(onTap != nil ? .isButton : [])
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapNodeMarker.swift	.accessibilityElement(children: .ignore)
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapNodeMarker.swift	.accessibilityHidden(true)
@@ -654,21 +542,16 @@ enum NoAccessibilityAllowlist {
     Task 3: watchOS app	2	Apps/watchOS/WatchResourceIsland.swift	.buttonStyle(.plain).accessibilityLabel("\(fact.title), \(fact.value)")
     Task 3: watchOS app	1	Apps/watchOS/WatchResourceIsland.swift	@Environment(\.dynamicTypeSize) private var typeSize
     Task 3: watchOS app	1	Apps/watchOS/WatchResourceIsland.swift	}.buttonStyle(.plain).accessibilityElement(children: .ignore)
-    Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	([snapshot.isAtMaximumLevel ? "Mastered" : SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)]
-    Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	+ [snapshot.decayWarning?.accessibilityText].compactMap { $0 }).joined(separator: ", ")
     Task 3: watchOS app	8	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityElement(children: .combine)
     Task 3: watchOS app	2	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityElement(children: .ignore)
     Task 3: watchOS app	3	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityHidden(true)
     Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityHint(
     Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityLabel(
     Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityLabel("\(label), \(value) XP")
-    Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityLabel("\(snapshot.skill.displayName), "
     Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityLabel(isScored ? "\(XPFormat.whole(xp)) XP gained" : "Not scored")
-    Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	.accessibilityValue(accessibilityValue)
     Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
     Task 3: watchOS app	2	Apps/watchOS/WatchSkillGridScreen.swift	@Environment(\.dynamicTypeSize) private var typeSize
     Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	let layout = dynamicTypeSize.isAccessibilitySize
-    Task 3: watchOS app	1	Apps/watchOS/WatchSkillGridScreen.swift	var accessibilityValue: String {
     Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityElement(children: .ignore)
     Task 3: watchOS app	3	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityHidden(true)
     Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutDashboard.swift	.accessibilityHint("Opens \(item.title)")
@@ -701,35 +584,11 @@ enum NoAccessibilityAllowlist {
     Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutsRootScreen.swift	height: size.height + (status == nil && dynamicTypeSize <= .xLarge
     Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutsRootScreen.swift	if dynamicTypeSize > .xLarge {
     Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutsRootScreen.swift	if settings.configuration != nil, dynamicTypeSize <= .xLarge {
-    Task 2: Shared tests	3	AppsTests/Shared/AvatarAnimatorTests.swift	animator.play(clip: clip, reduceMotion: false)
-    Task 2: Shared tests	1	AppsTests/Shared/AvatarAnimatorTests.swift	animator.play(clip: clip, reduceMotion: false, onComplete: { completions += 1 })
-    Task 2: Shared tests	1	AppsTests/Shared/AvatarAnimatorTests.swift	animator.play(clip: clip, reduceMotion: true)
-    Task 2: Shared tests	1	AppsTests/Shared/AvatarAnimatorTests.swift	func reduceMotionHoldsFrameZero() throws {
-    Task 2: Shared tests	1	AppsTests/Shared/AvatarDirectorTests.swift	func reduceMotionSkipsWalkAndChain() {
-    Task 2: Shared tests	1	AppsTests/Shared/AvatarDirectorTests.swift	let director = AvatarDirector(bakeID: "bake-1", initialCampState: .standing, reduceMotion: true)
-    Task 2: Shared tests	1	AppsTests/Shared/AvatarQueueIntegrationTests.swift	animator.play(clip: clip, reduceMotion: false, onComplete: { [director] in
-    Task 2: Shared tests	1	AppsTests/Shared/SkillPanelLevelTests.swift	#expect(!PhoneSkillTile(snapshot: value, height: 64).accessibilityValue.contains(SkillDecayForecastContent.warning))
-    Task 2: Shared tests	1	AppsTests/Shared/SkillPanelLevelTests.swift	#expect(DisplayCopyPolicy.violations(in: value.decayWarning!.accessibilityText).isEmpty)
-    Task 2: Shared tests	1	AppsTests/Shared/SkillPanelLevelTests.swift	#expect(PhoneSkillTile(snapshot: value, height: 64).accessibilityValue.contains(SkillDecayForecastContent.warning))
-    Task 2: Shared tests	1	AppsTests/Shared/SkillPanelLevelTests.swift	func forecastMarkerAccessibility() {
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/AvatarProofTests.swift	#expect(!sample.shouldAnimate(active: false, reduceMotion: false))
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/AvatarProofTests.swift	#expect(!sample.shouldAnimate(active: true, reduceMotion: false))
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/AvatarProofTests.swift	#expect(!sample.shouldAnimate(active: true, reduceMotion: true))
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/AvatarProofTests.swift	#expect(sample.shouldAnimate(active: true, reduceMotion: false))
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/AvatarProofTests.swift	@Test func lifecycleAndAccessibilityOverridePlayback() {
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/CelebrationFeedbackTests.swift	#expect(haptics.played == [CelebrationHaptics.beats(for: .large, reduceMotion: false)])
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/CelebrationFeedbackTests.swift	#expect(haptics.played == [CelebrationHaptics.beats(for: .large, reduceMotion: true)])
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/CelebrationFeedbackTests.swift	let (feedback, _, sounds) = try make(soundOn: true, reduceMotion: false)
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/CelebrationFeedbackTests.swift	let (feedback, haptics, sounds) = try make(soundOn: false, reduceMotion: false)
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/CelebrationFeedbackTests.swift	let (feedback, haptics, sounds) = try make(soundOn: true, reduceMotion: true)
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/CelebrationFeedbackTests.swift	private func make(soundOn: Bool, reduceMotion: Bool) throws -> (CelebrationFeedback, Haptics, Sounds) {
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/CelebrationFeedbackTests.swift	return (CelebrationFeedback(haptics: haptics, sounds: sounds, defaults: defaults, reduceMotion: { reduceMotion }), haptics, sounds)
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/LevelUpNotificationContentTests.swift	controller.traitOverrides.preferredContentSizeCategory = .accessibilityExtraLarge
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift	XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0, level: 1), "0 per cent to level 2")
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift	XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0.42, level: 61), "42 per cent to level 62")
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift	XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0.7, level: 99), "maximum level")
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift	final class SkillProgressBarAccessibilityTests: XCTestCase {
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneBagItemMenuTests.swift	#expect(rows.map(\.accessibilityLabel) == ["Rub Greater Lamp", "Examine Greater Lamp", "Cancel"])
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneCorrectionPresentationTests.swift	performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false)
     Tasks 4-5: iOS tests, removed with their screens	2	AppsTests/iOS/PhoneCorrectionPresentationTests.swift	performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneLampSpendRecoveryTests.swift	.environment(\.dynamicTypeSize, typeSize)
@@ -760,31 +619,23 @@ enum NoAccessibilityAllowlist {
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneRoadwardenPresentationTests.swift	reduceMotionOverride: true).environment(\.scenePhase, .background))
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneRoadwardenPresentationTests.swift	reduceMotionOverride: true, referenceDate: configuration.now)
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneRoadwardenPresentationTests.swift	stage: .cosmetic, advance: {}, skip: {}, reduceMotionOverride: true))
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneSkillsWidgetPresentationTests.swift	.environment(\.dynamicTypeSize, .accessibility3), size: size,
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneSkillsWidgetPresentationTests.swift	.environment(\.dynamicTypeSize, typeSize)
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneSkillsWidgetPresentationTests.swift	for typeSize in [DynamicTypeSize.large, .accessibility3] {
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneStrengthStandardsPresentationTests.swift	.environment(\.dynamicTypeSize, typeSize)
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneStrengthStandardsPresentationTests.swift	for (name, typeSize) in [("narrow", DynamicTypeSize.large), ("accessibility", .accessibility3)] {
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneStrengthStandardsPresentationTests.swift	renderer.scale = typeSize.isAccessibilitySize ? 1 : 2
     Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneWorkoutPresentationTests.swift	performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true)
-    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/WorkoutReadModelTests.swift	#expect(chest.decayWarning?.accessibilityText == SkillDecayForecastContent.warning)
     Task 3: watchOS app	1	AppsTests/watchOS/WatchEquipmentReadTests.swift	("small", 162, .medium), ("wide", 198, .medium), ("large-text", 162, .accessibility1)
     Task 3: watchOS app	1	AppsTests/watchOS/WatchEquipmentReadTests.swift	@Test("Export actual server-backed item presentation for small, wide and large-text Watch review")
     Task 3: watchOS app	1	AppsTests/watchOS/WatchEquipmentReadTests.swift	for (name, width, size): (String, CGFloat, DynamicTypeSize) in [
     Task 3: watchOS app	1	AppsTests/watchOS/WatchEquipmentReadTests.swift	try export(WatchEquipmentItemFacts(item: item).environment(\.dynamicTypeSize, size),
     Task 3: watchOS app	1	AppsTests/watchOS/WatchEquipmentReadTests.swift	}.environment(\.dynamicTypeSize, size), width: width, name: "watch-inventory-\(name).png")
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	#expect(skills.snapshots.first { $0.skill == .chest }?.decayWarning?.accessibilityText
     Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	.environment(\.dynamicTypeSize, .accessibility2), width: 162,
     Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	.environment(\.dynamicTypeSize, typeSize)
     Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	for (sizeName, typeSize) in [("default", DynamicTypeSize.large), ("large", .accessibility3)] {
     Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	name: "watch-notification-large-text.png")
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchWorkoutStyleTests.swift	#expect(!WatchSkillTile(snapshot: snapshot).accessibilityValue.contains(SkillDecayForecastContent.warning))
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchWorkoutStyleTests.swift	#expect(WatchSkillTile(snapshot: snapshot).accessibilityValue.contains(SkillDecayForecastContent.warning))
     Task 3: watchOS app	1	AppsTests/watchOS/WatchWorkoutStyleTests.swift	("large-text", 162, .accessibility1)
     Task 3: watchOS app	2	AppsTests/watchOS/WatchWorkoutStyleTests.swift	.environment(\.dynamicTypeSize, size),
     Task 3: watchOS app	1	AppsTests/watchOS/WatchWorkoutStyleTests.swift	@Test("Export actual workout cards and launcher at small, wide and large-text sizes")
     Task 3: watchOS app	1	AppsTests/watchOS/WatchWorkoutStyleTests.swift	for (name, width, size): (String, CGFloat, DynamicTypeSize) in [
-    Task 3: watchOS app	1	AppsTests/watchOS/WatchWorkoutStyleTests.swift	func forecastMarkerAccessibility() {
     Task 3: watchOS app	1	AppsTests/watchOS/WatchWorkoutStyleTests.swift	try export(workoutComponents.environment(\.dynamicTypeSize, size),
     Task 6: UI tests and launch flags	1	Tests/iOSUITests/AvatarRuntimeProofUITests.swift	app.launchArguments = ["--ironroad-avatar-proof", "--ironroad-avatar-proof-reduce-motion"]
     Task 6: UI tests and launch flags	1	Tests/iOSUITests/AvatarRuntimeProofUITests.swift	capture("05-reduce-motion-asymmetric", app)
@@ -807,5 +658,13 @@ enum NoAccessibilityAllowlist {
     Task 6: UI tests and launch flags	1	Tests/iOSUITests/PhonePauseCurtainUITests.swift	attach(app, "shell-largest-text")
     Task 6: UI tests and launch flags	1	Tests/iOSUITests/PhonePauseCurtainUITests.swift	let app = launch(["--pause-curtain-largest-text", "--pause-curtain-reduce-motion"])
     Task 6: UI tests and launch flags	1	Tests/iOSUITests/PhonePauseCurtainUITests.swift	let app = launchShell(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    Task 5: iOS part B	1	Apps/iOS/PhoneLevelUpSequence.swift	var spoken: String {
+    Task 3: watchOS app	1	Apps/watchOS/WatchWorkoutOutcomeScreen.swift	var spokenLabel: String {
+    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift	for: base, compatibleWith: UITraitCollection(preferredContentSizeCategory: scale > 1 ? .extraExtraExtraLarge : .large))
+    Tasks 4-5: iOS tests, removed with their screens	1	AppsTests/iOS/PhoneLevelUpSequenceTests.swift	#expect(copy.spoken == "Congratulations! Chest 62. Also Back 64, Biceps 55. Power level 88.")
+    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	#expect(row.spokenLabel == "Chest, plus 374 XP")
+    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	#expect(row.spokenLabel == "Chest, plus 374 XP, boosted by muscle memory, times 2")
+    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	#expect(rows.allSatisfy { $0.spokenLabel.contains("boosted by muscle memory") })
+    Task 3: watchOS app	1	AppsTests/watchOS/WatchOutcomeReducerTests.swift	#expect(rows.map(\.spokenLabel) == [
     """#
 }

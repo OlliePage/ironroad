@@ -3,19 +3,21 @@ import Testing
 
 /// Ironroad carries no accessibility code (owner decision, 4 October 2026: a
 /// separate VoiceOver-native app will serve that audience). This scan fails on
-/// any accessibility API under `Apps/`, `AppsTests/` and `Tests/iOSUITests/`
-/// except `.accessibilityIdentifier` / `accessibilityIDComponent`, which the UI
+/// any accessibility API under `Apps/`, `AppsTests/`, `Tests/iOSUITests/` and the
+/// `Sources/IronroadCore` copy helpers, except `.accessibilityIdentifier` / `accessibilityIDComponent`, which the UI
 /// tests need.
 ///
 /// It reads comments and string literals through `SwiftLiteralMask`, so a comment
 /// that says "VoiceOver" is not a finding. Anything with "accessibility" in its
 /// name is a finding (a modifier, an environment value, a helper such as
-/// `accessibilityText`), as are `dynamicTypeSize`, reduce motion/transparency and
-/// VoiceOver names. A second pass over the unmasked strings catches the
-/// `*-reduce-motion` / `*-largest-text` launch flags.
+/// `accessibilityText`), as are `dynamicTypeSize`, reduce motion/transparency,
+/// VoiceOver names, the preferred content size category (`UITraitPreferred
+/// ContentSizeCategory`) and spoken-text helpers (`spoken`, `spokenLabel`). A second
+/// pass over the unmasked strings catches the `*-reduce-motion` /
+/// `*-largest-text` launch flags.
 ///
-/// Limits: line-based. A helper with a spoken-text name that avoids all of those
-/// words (`spokenLabel`) is not seen; the removal tasks delete those by hand.
+/// Limits: line-based. A spoken-text helper under a name that avoids all of those
+/// words is not seen; the removal tasks delete those by hand.
 ///
 /// The allowlist (`NoAccessibilityAllowlist.swift`) holds every hit that has not
 /// been removed yet, with the task that removes it. It may only shrink; a stale
@@ -30,10 +32,10 @@ struct NoAccessibilityScanTests {
         static func < (a: Key, b: Key) -> Bool { (a.path, a.line) < (b.path, b.line) }
     }
 
-    static let scannedDirectories = ["Apps", "AppsTests", "Tests/iOSUITests"]
+    static let scannedDirectories = ["Apps", "AppsTests", "Tests/iOSUITests", "Sources/IronroadCore"]
 
     private static let codePattern = try! NSRegularExpression(
-        pattern: #"(?i)accessibility(?!identifier|idcomponent)|dynamicTypeSize|reduce(motion|transparency)|voiceover"#)
+        pattern: #"(?i)accessibility(?!identifier|idcomponent)|dynamicTypeSize|reduce(motion|transparency)|voiceover|PreferredContentSizeCategory|\bspoken"#)
     private static let stringPattern = try! NSRegularExpression(
         pattern: #"(?i)reduce-motion|largest-text|large-text|UIPreferredContentSizeCategoryName"#)
 
@@ -130,6 +132,9 @@ struct NoAccessibilityScanTests {
             "@Environment(\\.accessibilityReduceTransparency) var rt",
             "UIAccessibility.isReduceMotionEnabled", "reduceMotionOverride: Bool?",
             "UIAccessibility.isVoiceOverRunning", "var accessibilityText: String",
+            "registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { }",
+            "traitOverrides.preferredContentSizeCategory = .large", "var spokenLabel: String", "copy.spoken",
+            "static func AccessibilityLabel(for x: X) -> String { \"\" }",
             #"app.launchArguments += ["--roadwarden-reduce-motion"]"#,
             #"app.launchArguments += ["--pause-curtain-largest-text"]"#,
             #"["-UIPreferredContentSizeCategoryName", "x"]"#,
@@ -138,7 +143,7 @@ struct NoAccessibilityScanTests {
         let clear = [
             ".accessibilityIdentifier(\"phone.forge.advance\")", "accessibilityIDComponent(skill)",
             "// the old .accessibilityLabel spoke the level", "/* .accessibilityHidden(true) */",
-            "Text(\"Use VoiceOver to hear it\")",
+            "Text(\"Use VoiceOver to hear it\")", "Text(\"Nothing was spoken\")", "let unspoken = 1",
         ]
         for line in clear { #expect(Self.offendingLines(inSource: line).isEmpty, "should not match: \(line)") }
     }
