@@ -162,7 +162,7 @@ def ellipsoid(centre, radii, axes=np.eye(3), sides=14, rings=9):
 
 
 CRISP_FULL_M = 0.012  # a head this high (metres) is fully crisp
-UNSHARP, UNSHARP_SIGMA = 2.0, 3.0  # local-contrast gain and radius (native pixels)
+UNSHARP, UNSHARP_SIGMA = 0.8, 3.0  # local-contrast gain and radius (native pixels)
 # Cumulative share of skin in each band (dark to light) on a carved body,
 # measured from the approved level-99 figure, and the n.L each maps to.
 TONE_SHARES = (0.0, 0.05, 0.17, 0.35, 0.60, 1.0)

@@ -2,6 +2,7 @@
 # out: design/reviews/2026-10-04-pixel-traveller-proof-v2/comparison-widget-size.png
 # out: design/reviews/2026-10-04-pixel-traveller-proof-v2/ladder.png
 # out: design/reviews/2026-10-04-pixel-traveller-proof-v2/pose.png
+# out: design/reviews/2026-10-04-pixel-traveller-proof-v2/skills-alone.png
 """Review sheets for the MakeHuman pixel traveller proof (AD-040).
 
 - comparison.png: approved level 1 | all level 1 | biceps 99 | legs 99 |
@@ -13,6 +14,9 @@
 - ladder.png: levels 1/20/40/60/80/99 with every skill at that level, laid
   out on the same canvas and positions as 51-ladder-v3.png.
 - pose.png: Ollie's account seated cross-legged, the same body re-posed.
+- skills-alone.png: each lifting skill alone at level 99 (every other skill
+  at level 1), large and at widget size, to check that a lone top-stage
+  muscle still reads as a body.
 
     python3 tools/character/pixel/mpfb_sheets.py [--out DIR] [--only NAME]
 """
@@ -94,6 +98,8 @@ def requests():
         out += [(lv, LARGE_PX, "standing"), (lv, WIDGET_PX, "standing")]
     for pose in ("standing", "seated"):
         out += [(OLLIE, LARGE_PX, pose), (OLLIE, WIDGET_PX, pose)]
+    for skill in mb.SKILLS:
+        out += [({skill: 99}, LARGE_PX, "standing"), ({skill: 99}, WIDGET_PX, "standing")]
     return out
 
 
@@ -223,10 +229,21 @@ def pose_sheet(out):
     ).convert("RGB").save(out / "pose.png", optimize=False, compress_level=9)
 
 
+def skills_alone_sheet(out):
+    large = [(skill.capitalize(), figure({skill: 99}, LARGE_PX, 2)[0], "99 alone") for skill in mb.SKILLS]
+    top = sheet(large, 18, 16, "Each lifting skill alone at level 99 (the rest at level 1), 190 px enlarged x2")
+    small = [(skill.capitalize(), figure({skill: 99}, WIDGET_PX)[0], "") for skill in mb.SKILLS]
+    bottom = sheet(small, 13, 14, "The same at widget size, true pixels (150 px)")
+    both = Image.new("RGBA", (max(top.width, bottom.width), top.height + bottom.height), BG)
+    both.alpha_composite(top, (0, 0))
+    both.alpha_composite(bottom, (0, top.height))
+    both.convert("RGB").save(out / "skills-alone.png", optimize=False, compress_level=9)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, default=OUT)
-    p.add_argument("--only", choices=("comparison", "ladder", "pose"))
+    p.add_argument("--only", choices=("comparison", "ladder", "pose", "skills-alone"))
     p.add_argument("--light-dir", type=Path, help="scratch folder for the Blender light pass")
     p.add_argument("--numpy-light", action="store_true", help="skip Blender; numpy shading only")
     a = p.parse_args(argv)
@@ -242,6 +259,7 @@ def main(argv=None):
         ("comparison", comparison),
         ("ladder", ladder_sheet),
         ("pose", pose_sheet),
+        ("skills-alone", skills_alone_sheet),
     ):
         if a.only in (None, name):
             fn(a.out)

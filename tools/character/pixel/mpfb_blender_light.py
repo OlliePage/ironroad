@@ -32,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 
 def export(cases, out_dir, height_px, width_px=None, pose_name="standing"):
     sys.path.insert(0, str(HERE))
+    import mpfb_body as mb
     import mpfb_render as R
 
     out_dir = Path(out_dir)
@@ -59,13 +60,19 @@ def export(cases, out_dir, height_px, width_px=None, pose_name="standing"):
         used = np.unique(f)
         remap = -np.ones(len(pts), dtype=np.int64)
         remap[used] = np.arange(len(used))
-        np.savez(out_dir / f"{name}.npz", pts=pts[used], faces=remap[f], camera=json.dumps(cam))
+        # Figures carrying grown muscle heads (above level 60) take the
+        # unclipped exposure; levels 1-60 keep the light they were approved in.
+        weights = mb.skill_weights(levels)
+        info = dict(cam, carved=bool(max(weights.values()) > mb.MH_KNEE))
+        np.savez(out_dir / f"{name}.npz", pts=pts[used], faces=remap[f], camera=json.dumps(info))
 
 
 # Exposure: the key light was bright enough to clip about a tenth of the
 # body to white, where the rank match then had no order to follow; at these
 # energies nothing clips. 64 samples keep the shadows free of speckle.
 KEY_ENERGY, RIM_ENERGY, LIGHT_SAMPLES = 2.4, 1.8, 64
+# The light levels 1-60 were approved in (about a tenth of the body clips).
+APPROVED_KEY, APPROVED_RIM, APPROVED_SAMPLES = 4.0, 3.0, 16
 
 BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
 PROFILE = "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/blender-ironroad-mpfb"
@@ -129,6 +136,7 @@ def _blender_main():
         rot = Matrix((cam_info["x"], cam_info["y"], cam_info["z"])).transposed()
         cam.matrix_world = Matrix.Translation(Vector(cam_info["location"])) @ rot.to_4x4()
 
+    lights = {}
     if engine == "WORKBENCH":
         scene.render.engine = "BLENDER_WORKBENCH"
         sh = scene.display.shading
@@ -156,17 +164,18 @@ def _blender_main():
             else "BLENDER_EEVEE"
         )
         ee = scene.eevee
-        ee.taa_render_samples = LIGHT_SAMPLES
+        ee.taa_render_samples = APPROVED_SAMPLES
         if hasattr(ee, "use_gtao"):
             ee.use_gtao = True
         world = bpy.data.worlds.new("w")
         world.color = (0.05, 0.05, 0.05)
         scene.world = world
         for name, direction, energy, colour in (
-            ("key", (-0.55, -0.55, 0.62), KEY_ENERGY, (1.0, 0.96, 0.9)),
-            ("rim", (-0.85, 0.35, 0.40), RIM_ENERGY, (1.0, 0.75, 0.5)),
+            ("key", (-0.55, -0.55, 0.62), APPROVED_KEY, (1.0, 0.96, 0.9)),
+            ("rim", (-0.85, 0.35, 0.40), APPROVED_RIM, (1.0, 0.75, 0.5)),
         ):
             ld = bpy.data.lights.new(name, "SUN")
+            lights[name] = ld
             ld.energy = energy
             ld.color = colour
             lo = bpy.data.objects.new(name, ld)
@@ -180,8 +189,20 @@ def _blender_main():
         bsdf.inputs["Roughness"].default_value = 0.55
 
     for npz in sorted(d.glob("*.npz")):
+        tag = engine + (
+            "-" + argv[argv.index("--studio") + 1].split(".")[0] if "--studio" in argv else ""
+        )
+        scene.render.filepath = str(d / f"{npz.stem}.{tag}.png")
+        if Path(scene.render.filepath).exists():
+            continue
         data = np.load(npz)
-        set_camera(json.loads(str(data["camera"])))
+        info = json.loads(str(data["camera"]))
+        set_camera(info)
+        if engine != "WORKBENCH":
+            carved = info.get("carved", False)
+            lights["key"].energy = KEY_ENERGY if carved else APPROVED_KEY
+            lights["rim"].energy = RIM_ENERGY if carved else APPROVED_RIM
+            scene.eevee.taa_render_samples = LIGHT_SAMPLES if carved else APPROVED_SAMPLES
         mesh = bpy.data.meshes.new(npz.stem)
         mesh.from_pydata(data["pts"].tolist(), [], data["faces"].tolist())
         mesh.shade_smooth()
@@ -190,12 +211,6 @@ def _blender_main():
         mod = obj.modifiers.new("sub", "SUBSURF")
         mod.levels = mod.render_levels = 1
         scene.collection.objects.link(obj)
-        tag = engine + (
-            "-" + argv[argv.index("--studio") + 1].split(".")[0] if "--studio" in argv else ""
-        )
-        scene.render.filepath = str(d / f"{npz.stem}.{tag}.png")
-        if Path(scene.render.filepath).exists():
-            continue
         bpy.ops.render.render(write_still=True)
         scene.collection.objects.unlink(obj)
         print("rendered", npz.stem, engine)

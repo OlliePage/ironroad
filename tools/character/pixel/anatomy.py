@@ -48,6 +48,9 @@ FADE_FROM, FADE_FULL = 11 / 19, 1.0  # level 60 is stage weight 11/19
 # of a vertex, and not at all where the skill owns none of it.
 MEMBER_FULL = 0.35
 CREASE = 0.9  # how far the surface dips where two heads of one skill overlap
+# The thigh's heads are long and close together; full creases there read as
+# stripes at pixel size, so they dip less.
+SKILL_CREASE = {"quads": 0.55, "hamstrings": 0.55}
 
 
 @dataclass(frozen=True)
@@ -198,7 +201,7 @@ def skill_heights(place: Placement, membership: np.ndarray, skill: str) -> np.nd
     top = stack.max(0)
     if len(domes) > 1:
         second = np.sort(stack, axis=0)[-2]
-        top = top - CREASE * np.minimum(second, top)
+        top = top - SKILL_CREASE.get(skill, CREASE) * np.minimum(second, top)
     i = mb.SKILLS.index(skill)
     own = np.where(
         membership[:, i] > 0, mb.smoothstep(0.0, MEMBER_FULL, membership[:, i]), 0.0
