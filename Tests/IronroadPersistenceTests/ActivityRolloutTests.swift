@@ -9,8 +9,9 @@ import Testing
 @Suite("Activity rollout: what switching on changes and what it does not")
 struct ActivityRolloutTests {
 
-    @Test func v6IsCurrentAndIngestStampsIt() {
-        #expect(ScoringVersion.current == .v6)
+    @Test func currentCarriesTheV6ActivityRules() {
+        // v7 (pre-session best) replaced v6 as current and keeps its rules.
+        #expect(ScoringVersion.current == .v7)
         #expect(ScoringVersion.current.activity == .v6)
     }
 
@@ -52,7 +53,7 @@ struct ActivityRolloutTests {
 
     /// Ingest one workout under `.v5` explicitly (its historical stamp),
     /// then, without flipping anything else, ingest a second under
-    /// `.current` (now `.v6`) and replay from scratch. The first workout
+    /// `.current` (now `.v7`, which carries v6's activity rules) and replay from scratch. The first workout
     /// must keep its stamp, have no activity, and its `xp_event` rows must
     /// be byte-identical to before the replay; the second must found its
     /// row's activity (`historicalVersionsRemainStable`).
