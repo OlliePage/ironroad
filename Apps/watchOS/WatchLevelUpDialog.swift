@@ -26,27 +26,17 @@ struct WatchLevelUpDialog: View {
             Text("Level Up!")
                 .font(IronroadStyle.gameFont(size: compact ? 21 : 23))
                 .foregroundStyle(WatchMasterStyle.gold)
-                .accessibilityAddTraits(.isHeader)
             Text("You are now level \(gain.after).")
                 .font(IronroadStyle.gameFont(size: compact ? 13 : 15))
                 .foregroundStyle(WatchMasterStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(gain.congratulations) \(gain.newLevel)")
     }
 }
 
 struct WatchLevelUpIllustration: View {
     let subject: LevelUpSubject
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    private var reduceMotion: Bool {
-        #if DEBUG
-        if WatchMasterProof.screen != nil && ProcessInfo.processInfo.arguments.contains("--watch-proof-reduce-motion") { return true }
-        #endif
-        return systemReduceMotion
-    }
     @ScaledMetric(relativeTo: .title2) private var iconSide: CGFloat = 65
     @State private var illuminated = false
     private var compact: Bool { WKInterfaceDevice.current().screenBounds.width < 185 }
@@ -58,7 +48,7 @@ struct WatchLevelUpIllustration: View {
                     .blur(radius: 1.4)
                     .mask(RadialGradient(colors: [.white, .white.opacity(0.8), .clear],
                                         center: .center, startRadius: 9, endRadius: 77))
-                    .opacity(reduceMotion || illuminated ? 1 : 0.15)
+                    .opacity(illuminated ? 1 : 0.15)
                 Circle().fill(RadialGradient(colors: [WatchMasterStyle.gold.opacity(0.32), .clear],
                                             center: .center, startRadius: 0, endRadius: compact ? 31.5 : 43))
                 LevelUpSubjectIcon(subject: subject)
@@ -66,9 +56,7 @@ struct WatchLevelUpIllustration: View {
                     .shadow(color: WatchMasterStyle.gold.opacity(0.3), radius: 8)
             }
             .frame(height: min(iconSide, compact ? 48 : 60) + (compact ? 15 : 26))
-            .accessibilityHidden(true)
             .onAppear {
-                guard !reduceMotion else { illuminated = true; return }
                 withAnimation(.easeOut(duration: 0.9)) { illuminated = true }
             }
     }

@@ -130,26 +130,3 @@ enum WatchMasterProof {
     }
 }
 #endif
-#if DEBUG
-struct WatchProofEnvironmentCapture: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-    var body: some View {
-        Color.clear.frame(width: 0, height: 0).onAppear {
-            guard WatchMasterProof.screen != nil else { return }
-            let file = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("watch-master-environment.txt")
-            try? String(describing: typeSize).write(to: file, atomically: true, encoding: .utf8)
-        }
-    }
-}
-#endif
-
-#if DEBUG
-struct WatchProofDisplayOptions: ViewModifier {
-    @ViewBuilder func body(content: Content) -> some View {
-        if WatchMasterProof.screen != nil && ProcessInfo.processInfo.arguments.contains("--watch-proof-large-text") {
-            content.environment(\.dynamicTypeSize, .xxxLarge)
-        } else { content }
-    }
-}
-#endif

@@ -17,11 +17,6 @@ struct WatchOutcomeSkillAwardRow: View {
         award.muscleMemoryBonusXP > 0 ? "MUSCLE MEMORY ×\(Self.multiplierText)" : nil
     }
 
-    var spokenLabel: String {
-        let label = "\(award.skill.displayName), plus \(xpText) XP"
-        return bonusLabel == nil ? label : "\(label), boosted by muscle memory, times \(Self.multiplierText)"
-    }
-
     private static var multiplierText: String {
         let multiplier = MuscleMemory.Rules.default.multiplier
         if multiplier.truncatingRemainder(dividingBy: 1) == 0 { return String(Int(multiplier)) }
@@ -83,15 +78,12 @@ struct WatchOutcomeSkillAwardRow: View {
                     .overlay {
                         Capsule().stroke(IronroadStyle.progress.opacity(0.55), lineWidth: 1)
                     }
-                    .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 4)
         .background(IronroadStyle.well)
         .clipShape(RoundedRectangle(cornerRadius: 4))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(spokenLabel)
         .accessibilityIdentifier("watch.outcome.skill-award.\(award.skill.rawValue)")
     }
 }
@@ -200,7 +192,6 @@ struct WatchWorkoutOutcomeScreen: View {
                 } label: {
                     Image(systemName: "xmark")
                 }
-                .accessibilityLabel("Close result")
             }
         }
         .task(id: presentation) {
@@ -290,7 +281,6 @@ struct WatchWorkoutOutcomeScreen: View {
                 .interpolation(.none)
                 .scaledToFit()
                 .frame(width: 34, height: 34)
-                .accessibilityHidden(true)
             Text(SealedRewardRevealCopy.heading(reveal.casket))
                 .font(IronroadStyle.gameFont(size: 16))
                 .foregroundStyle(IronroadStyle.levelUp)
@@ -303,7 +293,6 @@ struct WatchWorkoutOutcomeScreen: View {
         .padding(7)
         .background(IronroadStyle.well)
         .clipShape(RoundedRectangle(cornerRadius: 4))
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("watch.outcome.sealed-reward")
     }
 
@@ -315,7 +304,6 @@ struct WatchWorkoutOutcomeScreen: View {
                 Text(correction.presentation.title)
                     .font(IronroadStyle.gameFont(size: 19))
                     .foregroundStyle(IronroadStyle.cream)
-                    .accessibilityAddTraits(.isHeader)
                 Text(correction.presentation.body)
                     .font(.system(size: 11))
                     .foregroundStyle(IronroadStyle.cream)
@@ -338,7 +326,6 @@ struct WatchWorkoutOutcomeScreen: View {
                 Text(digest.presentation.title)
                     .font(IronroadStyle.gameFont(size: 19))
                     .foregroundStyle(IronroadStyle.decayText)
-                    .accessibilityAddTraits(.isHeader)
                 Text(digest.presentation.body).font(.system(size: 11))
                 Text(DecayDigestContentV1.forecastAssumption(forecastAt: digest.forecastAt)).font(.system(size: 11))
                 currentStats(WatchProgressionFacts(item: .decayDigest(digest)))
@@ -361,7 +348,6 @@ struct WatchWorkoutOutcomeScreen: View {
             Text(forecastHeading ?? "STATS AT SYNC")
                 .font(IronroadStyle.gameFont(size: 16))
                 .foregroundStyle(IronroadStyle.cream)
-                .accessibilityAddTraits(.isHeader)
             if let date = facts.snapshotAt {
                 Text(date.formatted(date: .abbreviated, time: .shortened))
                     .font(.system(size: 9))
@@ -395,10 +381,6 @@ struct WatchWorkoutOutcomeScreen: View {
                 .padding(5)
                 .background(IronroadStyle.well)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(facts.forecastAt == nil
-                    ? "\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), \(signedXP(row.xpChange)) current XP"
-                    : "\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), XP \(XPFormat.whole(row.totalXPBefore)) to \(XPFormat.whole(row.totalXPAfter))")
             }
         }
         .accessibilityIdentifier("watch.outcome.current-stats")
@@ -467,7 +449,6 @@ struct WatchWorkoutOutcomeScreen: View {
     func fallbackIcon(_ envelope: WatchNotificationEnvelope?) -> some View {
         WatchOutcomeIcon(token: envelope?.fallbackIconToken ?? .adventureLog)
             .frame(width: 42, height: 42)
-            .accessibilityHidden(true)
     }
 }
 
@@ -481,7 +462,6 @@ private struct WatchOutcomeIcon: View {
                 .resizable()
                 .interpolation(.none)
                 .scaledToFit()
-                .accessibilityHidden(true)
         case .skill(let skill):
             WatchOutcomeSkillIcon(skill: skill)
         case .fitness:

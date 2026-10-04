@@ -123,7 +123,6 @@ struct WatchRecoveryScreen: View {
         WatchEnergyDetailPreview(
             snapshot: RecoveryEnergyPreviewFixtures.moonRestoration
         )
-        .environment(\.accessibilityReduceMotion, true)
         .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 11 (46mm)"))
     }
 #endif

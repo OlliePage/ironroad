@@ -195,10 +195,6 @@ struct IronroadWatchApp: App {
                     )
                 }
             }
-            #if DEBUG
-            .background { WatchProofEnvironmentCapture() }
-            .modifier(WatchProofDisplayOptions())
-            #endif
             // Ironroad is designed at one text size range (owner decision,
             // 4 October 2026); capped here so pushed destinations and the
             // outcome sheet hold their layouts too.

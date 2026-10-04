@@ -47,7 +47,6 @@ struct WatchLevelUpNotificationView: View {
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
         }
     }
 }
@@ -63,7 +62,6 @@ struct WatchLevelUpNotificationCard: View {
             Text(preview.title)
                 .font(IronroadStyle.gameFont(size: 17))
                 .foregroundStyle(WatchMasterStyle.cream)
-                .accessibilityAddTraits(.isHeader)
             Text(preview.body)
                 .font(IronroadStyle.gameFont(size: 16))
                 .foregroundStyle(WatchMasterStyle.gold)
@@ -74,7 +72,6 @@ struct WatchLevelUpNotificationCard: View {
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity)
         .background(Color.black)
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("watch.notification.level-up.preview")
     }
 }

@@ -7,7 +7,6 @@ struct WatchInventoryScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var bag: WatchBagReadModel
     let refresh: () async -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var slotFrames: [Int: CGRect] = [:]
     @State private var drag: WatchInventoryDrag?
@@ -67,7 +66,7 @@ struct WatchInventoryScreen: View {
                             .shadow(color: .black.opacity(0.6), radius: 5, y: 3)
                             .position(x: drag.location.x + drag.offset.width,
                                       y: drag.location.y + drag.offset.height)
-                            .allowsHitTesting(false).accessibilityHidden(true)
+                            .allowsHitTesting(false)
                     }
                 }
                 Text("Drag items to arrange. Hold an item for Move item, then scroll to any slot.")
@@ -89,7 +88,6 @@ struct WatchInventoryScreen: View {
         .onChange(of: scope) { _, _ in cancelMove(); selectedItem = nil }
         .onChange(of: availableIDs) { _, _ in cancelMove() }
         .onChange(of: settings.inventoryArrangementRevision) { _, _ in cancelMove() }
-        .onChange(of: dynamicTypeSize) { _, _ in cancelMove() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { cancelMove() } }
         .onDisappear { cancelMove() }
         .navigationDestination(item: $selectedItem) { id in
@@ -100,7 +98,7 @@ struct WatchInventoryScreen: View {
     private func cell(id: String?, index: Int) -> some View {
         WatchInventoryCell(item: bagItems.first { $0.id == id },
             balance: id == InventoryArrangement.currencyID ? balance : nil,
-            index: index, large: dynamicTypeSize > .xLarge,
+            index: index,
             reserved: id.map { !availableIDs.contains($0) } ?? false,
             unownedArt: id.flatMap(WatchBagArt.entry(forUnownedBagID:)),
             stackQuantity: id.flatMap(stackQuantity(forBagID:)))
@@ -117,8 +115,6 @@ struct WatchInventoryScreen: View {
     @ViewBuilder private func slot(_ index: Int) -> some View {
         let id = arrangement.slots[index]
         let item = bagItems.first { $0.id == id }
-        let unownedArt = id.flatMap(WatchBagArt.entry(forUnownedBagID:))
-        let heldQuantity = id.flatMap(stackQuantity(forBagID:))
         // The clue scroll (and its casket) live in the bag without an owned
         // equipment record (PR #149, `it-quests-ui`), so `item` above is
         // always nil for them; `isClue` is what tells that apart from any
@@ -129,11 +125,6 @@ struct WatchInventoryScreen: View {
         // never join `availableIDs`, since the Watch still cannot establish
         // that one is gone (only that its count changed).
         let isClue = id.map(ClueScrollBag.isClueID) ?? false
-        let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
-            : item?.item.name ?? unownedArt.map { entry in
-                heldQuantity.map { "\(entry.label), \($0)" } ?? entry.label
-              }
-            ?? (id == nil ? "Empty" : "Item available on iPhone")
         let framed = cell(id: id, index: index)
             .opacity(drag?.id == id && id != nil ? 0.25 : 1)
             .overlay { RoundedRectangle(cornerRadius: 5).stroke(WatchMasterStyle.gold,
@@ -156,9 +147,6 @@ struct WatchInventoryScreen: View {
             // pending tap to race against.
             NavigationLink(value: WatchOutcomeDestination.tab(.quests)) { framed }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Slot \(index + 1), \(label)")
-                .accessibilityHint("Open Challenges")
                 .accessibilityIdentifier("watch.inventory.slot.\(index)")
         } else if isClue {
             // A move is pending: place the moved item here, the same swap
@@ -171,13 +159,7 @@ struct WatchInventoryScreen: View {
                 .onTapGesture {
                     if let movingID { move(movingID, to: index); self.movingID = nil }
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Slot \(index + 1), \(label)")
-                .accessibilityHint("Tap to place selected item")
                 .accessibilityIdentifier("watch.inventory.slot.\(index)")
-                .accessibilityAction(named: "Place selected item here") {
-                    if let movingID { move(movingID, to: index); self.movingID = nil }
-                }
         } else {
             let content = framed
                 .contentShape(Rectangle())
@@ -185,13 +167,7 @@ struct WatchInventoryScreen: View {
                     if let movingID { move(movingID, to: index); self.movingID = nil }
                     else { selectedItem = item?.id }
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Slot \(index + 1), \(label)")
-                .accessibilityHint(movingID == nil ? "Drag to arrange" : "Tap to place selected item")
                 .accessibilityIdentifier("watch.inventory.slot.\(index)")
-                .accessibilityAction(named: "Place selected item here") {
-                    if let movingID { move(movingID, to: index); self.movingID = nil }
-                }
             if let id, availableIDs.contains(id) {
                 content.highPriorityGesture(
                     DragGesture(minimumDistance: 4, coordinateSpace: .named("watch.inventory.grid"))
@@ -220,8 +196,6 @@ struct WatchInventoryScreen: View {
                     Button("Move item") { cancelDrag(); movingID = id }
                     if let item { Button("Inspect item") { selectedItem = item.id } }
                 }
-                .accessibilityAction(named: "Pick up to move") { movingID = id }
-                .accessibilityAction(named: "Cancel move") { cancelMove() }
             } else { content }
         }
     }
@@ -241,7 +215,7 @@ struct WatchInventoryScreen: View {
     private func cancelDrag() { drag = nil; targetedSlot = nil }
     private func cancelMove() { cancelDrag(); movingID = nil }
     private func columnCount(width: CGFloat) -> Int {
-        dynamicTypeSize > .xLarge ? 2 : width < 185 ? 3 : 4
+        width < 185 ? 3 : 4
     }
 }
 
@@ -332,7 +306,6 @@ struct WatchInventoryCell: View {
     let item: OwnedEquipmentItemPayload?
     let balance: Int64?
     let index: Int
-    let large: Bool
     var reserved = false
     var unownedArt: WatchBagArt.Entry? = nil
     /// The stack's held count, when the Watch has read one
@@ -348,18 +321,16 @@ struct WatchInventoryCell: View {
             } else if let item {
                 VStack(spacing: 2) {
                     ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
-                    if large { Text(item.item.name).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
                 }
             } else if let unownedArt {
                 ZStack(alignment: .topLeading) {
                     VStack(spacing: 2) {
                         if unownedArt.isSystemImage {
                             Image(systemName: unownedArt.assetName).resizable().scaledToFit()
-                                .frame(width: large ? 30 : 25, height: large ? 30 : 25)
+                                .frame(width: 25, height: 25)
                         } else {
                             ItemSlotArtwork(assetName: unownedArt.assetName, interpolation: .none)
                         }
-                        if large { Text(unownedArt.label).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     // Same top-leading placement and style the Kinetics pouch
@@ -378,7 +349,7 @@ struct WatchInventoryCell: View {
                 Image(systemName: "shippingbox").foregroundStyle(WatchMasterStyle.muted)
             }
         }
-        .frame(maxWidth: .infinity).frame(height: large ? 64 : 48)
+        .frame(maxWidth: .infinity).frame(height: 48)
         .clipped()
         .background(RoundedRectangle(cornerRadius: 5).fill(LinearGradient(
             colors: [WatchMasterStyle.raised.opacity(occupied ? 1 : 0.5), WatchMasterStyle.panel],
@@ -469,7 +440,6 @@ struct WatchEquipmentScreen: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(position.title), \(item?.item.name ?? "empty")")
                 .accessibilityIdentifier("watch.equipment.slot.\(position.rawValue)")
             }
         }.frame(width: 36)
@@ -585,7 +555,6 @@ struct WatchEquipmentItemFacts: View {
                 Image(item.item.assetName)
                     .resizable().renderingMode(.original).interpolation(.none).antialiased(false)
                     .scaledToFit().frame(maxWidth: .infinity).frame(height: 76)
-                    .accessibilityHidden(true)
                 Text(item.isEquipped ? "Equipped · Weapon" : "Owned · Not equipped")
                     .foregroundStyle(WatchWorkoutStyle.gold)
                     .accessibilityIdentifier("watch.equipment.detail.state")

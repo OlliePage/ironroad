@@ -82,13 +82,9 @@ struct WatchWorkoutNavigationLabel<Content: View>: View {
     let assetName: String
     let title: String
     @ViewBuilder let content: Content
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 9))
-        layout {
+        HStack(alignment: .center, spacing: 9) {
             Image(assetName)
                 .resizable()
                 .renderingMode(.original)
@@ -96,7 +92,6 @@ struct WatchWorkoutNavigationLabel<Content: View>: View {
                 .antialiased(false)
                 .scaledToFit()
                 .frame(width: 42, height: 42)
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(IronroadStyle.gameFont(size: 17))
@@ -126,10 +121,8 @@ struct WatchWorkoutStatsCard: View {
                 Text("\(totalLevel)")
                     .font(IronroadStyle.gameFont(size: 31))
                     .foregroundStyle(WatchWorkoutStyle.gold)
-                    .accessibilityLabel("Total level \(totalLevel)")
                 Text("Total level")
                     .foregroundStyle(WatchWorkoutStyle.muted)
-                    .accessibilityHidden(true)
             } else {
                 Text("Open your skill levels")
             }
@@ -181,7 +174,6 @@ struct WatchWorkoutDetailHeader: View {
                     .antialiased(false)
                     .scaledToFit()
                     .frame(width: 32, height: 32)
-                    .accessibilityHidden(true)
                 Text("WORKOUT")
                     .font(IronroadStyle.gameFont(size: 15))
                     .foregroundStyle(WatchWorkoutStyle.gold)
@@ -196,13 +188,11 @@ struct WatchWorkoutDetailHeader: View {
             Text("+\(xpText) XP")
                 .font(IronroadStyle.gameFont(size: 22))
                 .foregroundStyle(WatchWorkoutStyle.gold)
-                .accessibilityLabel("\(xpText) XP gained")
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(9)
         .frame(maxWidth: .infinity, alignment: .leading)
         .stoneSurface(WatchWorkoutStyle.panel, border: WatchWorkoutStyle.bronze,
                       cornerRadius: 8, seed: 1_900)
-        .accessibilityElement(children: .combine)
     }
 }

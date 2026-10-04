@@ -68,7 +68,6 @@ struct WatchActivityReceiptView: View {
             cornerRadius: 2,
             seed: WatchActivityReceiptSeed.value(for: receipt.activityID)
         )
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("watch-activity-receipt")
     }
 }
