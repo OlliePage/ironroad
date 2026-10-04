@@ -4,6 +4,7 @@
     {
       "date": "2026-10-04",
       "notes": [
+        "The home-screen widget now leads with Power level, with Total level beneath.",
         "Skill icons are now sized evenly, so none stands out from the rest.",
         "Flexibility has a new stretching icon that matches the other skills.",
         "The Kinetics count in your inventory no longer covers its pouch.",
