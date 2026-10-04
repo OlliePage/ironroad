@@ -167,4 +167,21 @@ struct PhoneLampRelayTests {
         #expect(await book.relay(request) == .pending)
         #expect(server.sends == 1)
     }
+
+    @Test("A Watch rub celebrates on the Watch, never with the iPhone's haptic")
+    func relayDoesNotCelebrateOnPhone() async throws {
+        let fixture = try LampRecoveryFixture()
+        let server = FakeLampServer()
+        server.losesNextReply = true
+        let recorder = CelebrationFeedbackRecorder()
+        let book = PhoneLampSpendBook(settings: fixture.settings, storage: fixture.storage,
+                                      send: { _, _, _, request in try server.send(request) }, feedback: recorder)
+        let lost = relayRequest(fixture)
+        #expect(await book.relay(lost) == .pending)
+        guard case .confirmed = await book.relay(lost) else { Issue.record("retry not confirmed"); return }
+        guard case .confirmed = await book.relay(relayRequest(fixture)) else { Issue.record("not confirmed"); return }
+        #expect(recorder.sizes.isEmpty)
+        await book.spend(grade: .lesser, skill: .chest, quantity: 1)
+        #expect(recorder.sizes == [.small])
+    }
 }

@@ -146,7 +146,7 @@ final class PhoneLampSpendBook: ObservableObject {
     /// leaves whatever the screen is already showing.
     @discardableResult
     func spend(grade: LampGrade, skill: Skill, quantity: Int,
-               requestID: String = LampSpendPendingRequests.newRequestID()) async -> Bool {
+               requestID: String = LampSpendPendingRequests.newRequestID(), relayed: Bool = false) async -> Bool {
         synchronize()
         guard canStartNewSpend, !Task.isCancelled, let identity else { return false }
         storedError = nil
@@ -165,7 +165,7 @@ final class PhoneLampSpendBook: ObservableObject {
             try storage.save(request, identity.scope)
             storedRequest = request
         } catch { blockStorage(); return true }
-        await perform(request, identity: identity)
+        await perform(request, identity: identity, relayed: relayed)
         return true
     }
 
@@ -176,36 +176,36 @@ final class PhoneLampSpendBook: ObservableObject {
     func relay(_ request: LampRelayRequest) async -> LampRelayReply {
         synchronize()
         guard let identity, isCurrent, request.isValid(expectedScope: identity.scope),
-              let grade = LampGrade(itemID: ItemID(rawValue: request.itemID)) else { return .notAccepted("connectionChanged") }
+              let grade = LampGrade(itemID: ItemID(rawValue: request.itemID)) else { return .notAccepted(.connectionChanged) }
         let entry = identity
         let requestID = request.serverRequestID
         if let pending = storedRequest {
-            guard pending.requestID == requestID else { return .notAccepted("busy") }
-            guard await retry() else { return .pending }
+            guard pending.requestID == requestID else { return .notAccepted(.busy) }
+            guard await retry(relayed: true) else { return .pending }
             guard self.identity == entry else { return .pending }
         } else {
-            if storageBlocked { return .notAccepted("recoveryBlocked") }
-            if isSpending { return .notAccepted("busy") }
-            guard await spend(grade: grade, skill: request.skill, quantity: 1, requestID: requestID) else {
-                return .notAccepted("busy")
+            if storageBlocked { return .notAccepted(.recoveryBlocked) }
+            if isSpending { return .notAccepted(.busy) }
+            guard await spend(grade: grade, skill: request.skill, quantity: 1, requestID: requestID, relayed: true) else {
+                return .notAccepted(.busy)
             }
             guard self.identity == entry else { return .pending }
         }
         if let response = storedResponse, response.requestID == requestID { return .confirmed(response) }
         switch storedFailure {
         case .refused: return .refused
-        case .writeKeyMissing: return .notAccepted("writeNotConfigured")
-        case .recoveryBlocked where storedRequest?.requestID != requestID: return .notAccepted("recoveryBlocked")
+        case .writeKeyMissing: return .notAccepted(.writeNotConfigured)
+        case .recoveryBlocked where storedRequest?.requestID != requestID: return .notAccepted(.recoveryBlocked)
         default: return .pending
         }
     }
 
     /// True only when the call passed its guards and re-sent the pending request.
     @discardableResult
-    func retry() async -> Bool {
+    func retry(relayed: Bool = false) async -> Bool {
         synchronize()
         guard !isSpending, !storageBlocked, let request = pendingRequest, let identity else { return false }
-        await perform(request, identity: identity)
+        await perform(request, identity: identity, relayed: relayed)
         return true
     }
 
@@ -215,7 +215,9 @@ final class PhoneLampSpendBook: ObservableObject {
         return (read.url, read.key, write.key)
     }
 
-    private func perform(_ request: LampSpendRequest, identity: ReadRequestIdentity) async {
+    /// `relayed` marks a Watch's rub: the Watch plays its own success tap, and
+    /// the iPhone may be in a pocket, so it stays still.
+    private func perform(_ request: LampSpendRequest, identity: ReadRequestIdentity, relayed: Bool = false) async {
         guard let connection = validWriteConnection else {
             storedError = LampRitualCopy.checkNeedsWriteKey
             storedResult = nil
@@ -243,7 +245,7 @@ final class PhoneLampSpendBook: ObservableObject {
             storedResponse = response
             // A replayed answer confirms a rub the player already felt (or
             // whose reply was lost); it is not a new reward.
-            if !response.duplicate, let grade = LampGrade(itemID: ItemID(rawValue: response.itemID)) {
+            if !relayed, !response.duplicate, let grade = LampGrade(itemID: ItemID(rawValue: response.itemID)) {
                 feedback.celebrate(CelebrationSize.forLamp(grade))
             }
         } catch is LampSpendRefusal {

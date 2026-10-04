@@ -13,6 +13,7 @@ struct IronroadApp: App {
     @StateObject private var prayerStore: PrayerAwardStore
     @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var notifications: PhoneNotificationCoordinator
+    @StateObject private var lampSpends: PhoneLampSpendBook
     private let runsLiveRefreshes: Bool
     #if DEBUG
     @State private var activityReceiptFixture = PhoneActivityReceiptDemoFixture()
@@ -115,6 +116,27 @@ struct IronroadApp: App {
             notifications.configure(settings: settings)
         }
         _notifications = StateObject(wrappedValue: notifications)
+
+        // The Watch can wake Iron Road in the background to rub a lamp, with no
+        // scene and so no shell. The book that spends it, and the handler the
+        // Watch's message reaches, are therefore set up here at launch; until
+        // this line runs the iPhone answers "not ready" and nothing is spent.
+        // The handler holds the book strongly: both live as long as the app.
+        #if DEBUG
+        let lampSpends: PhoneLampSpendBook
+        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-lamp-ritual-review") {
+            lampSpends = PhoneLampSpendBook.review(settings: settings)
+            // The review account now set, its slots start from the default
+            // layout, so the UI tests' slot index is always the Lesser Lamp.
+            settings.forgetInventoryArrangementForReview()
+        } else {
+            lampSpends = PhoneLampSpendBook(settings: settings)
+        }
+        #else
+        let lampSpends = PhoneLampSpendBook(settings: settings)
+        #endif
+        settings.lampRelayHandler = { request in await lampSpends.relay(request) }
+        _lampSpends = StateObject(wrappedValue: lampSpends)
     }
 
     var body: some Scene {
@@ -170,7 +192,7 @@ struct IronroadApp: App {
                     let fixture = activityReceiptFixture
                     PhoneRootScreen(
                         viewModel: viewModel, settings: settings, energyStore: energyStore,
-                        notifications: notifications,
+                        notifications: notifications, lampSpends: lampSpends,
                         // `--ironroad-ui-smoke`'s own `runsLiveRefreshes`
                         // would leave `workoutCoordinator` never `setActive`,
                         // so the Adventure Log would never read even this
@@ -216,7 +238,7 @@ struct IronroadApp: App {
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-visitor-qualification") {
                     PhoneVisitorQualificationScreen(settings: settings, cardio: cardioStore) { events in
                         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
-                            notifications: notifications, runsLiveRefreshes: true, initialDestination: .quests,
+                            notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: true, initialDestination: .quests,
                             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
                             diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date())),
                             randomEvents: events)
@@ -234,7 +256,7 @@ struct IronroadApp: App {
                     // isolated screen `--ironroad-diaries-review` shows.
                     PhoneRootScreen(
                         viewModel: viewModel, settings: settings, energyStore: energyStore,
-                        notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
+                        notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
                         initialDestination: .quests, cardioStore: cardioStore, prayerStore: prayerStore,
                         bodyMassHealthSync: bodyMassHealthSync,
                         diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date()))
@@ -252,7 +274,7 @@ struct IronroadApp: App {
 
     private var rootScreen: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
-            notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
+            notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
             pauseStore: pauseReviewStore)
             .environmentObject(settings)

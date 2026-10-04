@@ -138,6 +138,9 @@ struct PhoneLampRitualScreen: View {
                     .padding(.vertical, 5).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // Leaving mid-rub would hide the answer; the button returns once it settles.
+            .opacity(phase.isSubmitting ? 0 : 1)
+            .disabled(phase.isSubmitting)
             .accessibilityIdentifier("phone.lamp.ritual.done")
         }
         .padding(.leading, 25).padding(.trailing, 22).padding(.top, 1)

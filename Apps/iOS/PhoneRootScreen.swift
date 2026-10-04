@@ -21,7 +21,8 @@ struct PhoneRootScreen: View {
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
     @StateObject private var itemLogStore: PhoneItemLogStore
-    @StateObject private var lampSpends: PhoneLampSpendBook
+    /// Owned by the app, which installs the Watch relay on it at launch.
+    @ObservedObject private var lampSpends: PhoneLampSpendBook
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
@@ -106,6 +107,7 @@ struct PhoneRootScreen: View {
         settings: ConnectionSettings,
         energyStore: RecoveryEnergyStore,
         notifications: PhoneNotificationCoordinator,
+        lampSpends: PhoneLampSpendBook,
         runsLiveRefreshes: Bool = true,
         workoutCoordinator: PhoneWorkoutRefreshCoordinator? = nil,
         initialDestination: ShellDestination? = nil,
@@ -146,15 +148,7 @@ struct PhoneRootScreen: View {
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
-        #if DEBUG
-        if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-lamp-ritual-review") {
-            _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook.review(settings: settings))
-        } else {
-            _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook(settings: settings))
-        }
-        #else
-        _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook(settings: settings))
-        #endif
+        _lampSpends = ObservedObject(wrappedValue: lampSpends)
         let clueStore = PhoneClueScrollStore(settings: settings)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-review-art-slots") {
@@ -608,11 +602,6 @@ struct PhoneRootScreen: View {
     // remains tractable for the SwiftUI type checker as services are added.
     var body: some View {
         shellPresentation
-        .task {
-            settings.lampRelayHandler = { [weak lampSpends] request in
-                await lampSpends?.relay(request) ?? .notAccepted("phoneNotReady")
-            }
-        }
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.
         .task(id: "\(settings.configurationVersion)-\(scenePhase)") {

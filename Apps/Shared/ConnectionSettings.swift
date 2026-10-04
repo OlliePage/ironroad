@@ -958,6 +958,15 @@ final class ConnectionSettings: NSObject, ObservableObject {
         #endif
     }
 
+    #if DEBUG
+        /// Review launches only: forget the current account's saved slot order,
+        /// so a review inventory opens in its default positions on every launch.
+        func forgetInventoryArrangementForReview() {
+            defaults.removeObject(forKey: inventoryStorageKey)
+            inventoryArrangementRevision &+= 1
+        }
+    #endif
+
     private func storeInventoryTransfer(_ transfer: InventoryArrangementTransfer, forKey key: String? = nil) {
         guard transfer.isValid, let data = try? JSONEncoder().encode(transfer) else { return }
         defaults.set(data, forKey: key ?? inventoryStorageKey)
@@ -1829,7 +1838,7 @@ extension ConnectionSettings: WCSessionDelegate {
             if let lampRequest = LampRelayRequest.decode(message: message) {
                 Task { @MainActor [weak self] in
                     guard let handler = self?.lampRelayHandler else {
-                        reply.send(LampRelayReply.notAccepted("phoneNotReady").message)
+                        reply.send(LampRelayReply.notAccepted(.phoneNotReady).message)
                         return
                     }
                     reply.send(await handler(lampRequest).message)

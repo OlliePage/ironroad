@@ -9,12 +9,27 @@ final class IronroadLampRitualTests: XCTestCase {
         return app
     }
 
-    private func openRitual(_ app: XCUIApplication) {
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+    }
+
+    /// Review launches clear the saved slot order, so the review inventory's
+    /// Lesser Lamp is always slot 2.
+    private func lesserLampSlot(_ app: XCUIApplication) -> XCUIElement {
         let slot = app.descendants(matching: .any).matching(identifier: "phone.inventory.slot.2").firstMatch
         XCTAssertTrue(slot.waitForExistence(timeout: 10))
-        slot.tap()
+        return slot
+    }
+
+    /// Opens the ritual from slot 2 and stops the test unless it is the Lesser
+    /// Lamp's, so a moved slot can never rub a different lamp.
+    private func openRitual(_ app: XCUIApplication) {
+        lesserLampSlot(app).tap()
         app.buttons["phone.inventory.menu.rub"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Lesser Lamp"].waitForExistence(timeout: 2),
+                      "Slot 2 opened another item's ritual, not the Lesser Lamp: the review slot order was not reset")
     }
 
     func testEarlyReleaseSpendsNothingAndAFullHoldShowsTheResult() {
@@ -33,9 +48,7 @@ final class IronroadLampRitualTests: XCTestCase {
 
     func testMenuKeepsRubExamineCancel() {
         let app = launch()
-        let slot = app.descendants(matching: .any).matching(identifier: "phone.inventory.slot.2").firstMatch
-        XCTAssertTrue(slot.waitForExistence(timeout: 10))
-        slot.tap()
+        lesserLampSlot(app).tap()
         XCTAssertTrue(app.buttons["phone.inventory.menu.rub"].exists)
         XCTAssertTrue(app.buttons["phone.inventory.menu.examine"].exists)
         XCTAssertTrue(app.buttons["phone.inventory.menu.cancel"].exists)
