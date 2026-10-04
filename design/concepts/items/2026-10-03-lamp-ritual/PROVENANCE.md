@@ -120,6 +120,8 @@ The stone generation used this visual reference: /Volumes/2TB_SSD_Storage/MacOff
 
 ### lamp-ritual-iphone-4-reduce-motion.png
 
+Moved on 4 October 2026 to `migrate_accessibility/lamp-ritual/` (no-accessibility rule); the hash below is for the moved file. The overview board still shows its panel.
+
 - /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lamp-ritual-design/renders/source/stone-background.png
   SHA-256: ba0d3f784322bb11eee12b5bfb48f68da395a0a85eb16d51ad58895ea6d654c5
 - /Users/olliepage/Developer/ironroad/Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampLesser.imageset/RoadwardenLampLesser.png

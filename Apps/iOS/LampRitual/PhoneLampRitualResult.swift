@@ -39,7 +39,6 @@ struct PhoneLampRitualResult: View {
                 .accessibilityIdentifier("phone.lamp.ritual.back")
         }
         .padding(.horizontal, 16).padding(.bottom, 24)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.lamp.ritual.result")
     }
 }

@@ -30,7 +30,6 @@ struct PhoneLampRitualFailureView: View {
             if isWorking { ProgressView(LampRitualCopy.pending) }
         }
         .padding(.horizontal, 24).padding(.top, 160)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.lamp.ritual.failure")
     }
 }

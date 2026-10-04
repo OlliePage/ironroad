@@ -1,0 +1,10 @@
+// Removed from Tests/IronroadAppOrchestrationTests/LampRitualCopyTests.swift (as at commit b065b44f).
+// The test was named "The hold hint, confirmation title and level caption keep their wording"; only the
+// levelCaption line stays, in a renamed test.
+    @Test("The hold hint, confirmation title and level caption keep their wording")
+    func holdCopy() {
+        #expect(LampRitualCopy.holdHint(quantity: 1, skillName: "Quads") == "Rubs one lamp on Quads")
+        #expect(LampRitualCopy.holdHint(quantity: 3, skillName: "Quads") == "Rubs 3 lamps on Quads")
+        #expect(LampRitualCopy.accessibleConfirmTitle(quantity: 1, skillName: "Core") == "Rub one lamp on Core?")
+        #expect(LampRitualCopy.accessibleConfirmTitle(quantity: 2, skillName: "Core") == "Rub 2 lamps on Core?")
+    }

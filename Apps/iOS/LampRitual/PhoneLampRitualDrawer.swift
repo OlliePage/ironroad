@@ -11,14 +11,12 @@ struct PhoneLampHoldButton: View {
     @State private var gate = LampHoldGate()
     @State private var pressing = false
     @State private var haptics: Task<Void, Never>?
-    @State private var confirmsAccessibly = false
     @State private var player = DiaryCelebrationHapticPlayer()
 
     private func holdLabel(_ colour: Color) -> some View {
         Text(LampRitualCopy.holdToRub).font(IronroadStyle.gameFont(size: 20))
             .foregroundStyle(colour)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityHidden(true)
     }
 
     var body: some View {
@@ -66,17 +64,6 @@ struct PhoneLampHoldButton: View {
                 onProgress(0)
             }
         })
-        .accessibilityElement()
-        .accessibilityLabel(LampRitualCopy.holdToRub)
-        .accessibilityHint(LampRitualCopy.holdHint(quantity: quantity, skillName: skillName))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { confirmsAccessibly = true }
-        .accessibilityAction(named: LampRitualCopy.accessibleRub) { confirmsAccessibly = true }
-        .confirmationDialog(LampRitualCopy.accessibleConfirmTitle(quantity: quantity, skillName: skillName),
-                            isPresented: $confirmsAccessibly, titleVisibility: .visible) {
-            Button(LampRitualCopy.accessibleRub) { if gate.confirm() { finish() } }
-            Button("Cancel", role: .cancel) {}
-        }
         .accessibilityIdentifier("phone.lamp.ritual.hold")
         .onDisappear { haptics?.cancel(); gate.cancel(); onProgress(0); player.shutdown() }
     }
@@ -120,7 +107,6 @@ struct PhoneLampRitualDrawer: View {
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 20).fill(Color(red: 0.13, green: 0.11, blue: 0.07).opacity(0.97)))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(IronroadStyle.phoneBronze))
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.lamp.ritual.drawer")
     }
 }

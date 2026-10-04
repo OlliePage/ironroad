@@ -18,22 +18,11 @@ public enum LampRitualCopy {
     public static let recoveryBlocked = "Lamp recovery could not be saved or read. No new lamps will be rubbed. Try loading recovery again."
     public static let checkNeedsWriteKey = "The earlier rub is not confirmed. Add the app write key in Settings to check its result."
     public static let earlierRubConfirmed = "Your earlier rub had landed."
-    public static let accessibleRub = "Rub"
     public static let watchPhoneAway = "Bring your iPhone closer."
     public static let watchPhoneAwayDetail = "Your lamp is safe and hasn't been rubbed."
     public static let staticCopy = [prompt, holdToRub, rubbing, levelUpBadge, more, backToInventory, checkResult,
                                     tryAgain, reloadRecovery, pending, notSent, unconfirmed, recoveryBlocked, checkNeedsWriteKey, earlierRubConfirmed,
-                                    accessibleRub, watchPhoneAway, watchPhoneAwayDetail,
-                                    holdHint(quantity: 1, skillName: "Quads"), holdHint(quantity: 3, skillName: "Quads"),
-                                    accessibleConfirmTitle(quantity: 2, skillName: "Quads"), levelCaption(7)]
-
-    public static func holdHint(quantity: Int, skillName: String) -> String {
-        "Rubs \(quantity == 1 ? "one lamp" : "\(quantity) lamps") on \(skillName)"
-    }
-
-    public static func accessibleConfirmTitle(quantity: Int, skillName: String) -> String {
-        "\(accessibleRub) \(quantity == 1 ? "one lamp" : "\(quantity) lamps") on \(skillName)?"
-    }
+                                    watchPhoneAway, watchPhoneAwayDetail, levelCaption(7)]
 
     public static func levelCaption(_ level: Int) -> String { "Level \(level)" }
 

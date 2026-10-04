@@ -47,7 +47,6 @@ cd $W && TEST_RUNNER_IRONROAD_LAMP_RECOVERY_TEST_ROOT=$S/lamp-fixtures xcodebuil
 - The gold contribution always ends in a glowing marker at least 3 pt wide. The bar's numeric proportion is never exaggerated.
 - Quantity chips are ×1 ×2 ×3, limited to the lamps held, plus More when more than three are held. The range stays 1 to min(held, 1,000).
 - "Rub another" resets the quantity to 1 and keeps the skill if it is still eligible.
-- An accessible Rub action with one confirmation exists alongside the hold, on the same spend path.
 - Copy is UK English and must pass `DisplayCopyPolicy` (no exercise names).
 - Previews show only from a skills read started after the ritual opened (`LampSpendPresentation.levelsAreLive`).
 
@@ -289,12 +288,11 @@ public enum LampRitualCopy {
     public static let unconfirmed = "The earlier rub is not confirmed. Check its result before rubbing more lamps."
     public static let recoveryBlocked = "Lamp recovery could not be saved or read. No new lamps will be rubbed. Try loading recovery again."
     public static let earlierRubConfirmed = "Your earlier rub had landed."
-    public static let accessibleRub = "Rub"
     public static let watchPhoneAway = "Bring your iPhone closer."
     public static let watchPhoneAwayDetail = "Your lamp is safe and hasn't been rubbed."
     public static let staticCopy = [prompt, holdToRub, rubbing, levelUpBadge, more, backToInventory, checkResult,
                                     tryAgain, pending, notSent, unconfirmed, recoveryBlocked, earlierRubConfirmed,
-                                    accessibleRub, watchPhoneAway, watchPhoneAwayDetail]
+                                    watchPhoneAway, watchPhoneAwayDetail]
 
     public static func promptDetail(quantity: Int) -> String {
         quantity == 1 ? "Gold shows how far one lamp carries each skill"
@@ -912,12 +910,11 @@ git commit -m "Add the lamp ritual flow reducer" -m "Co-Authored-By: Claude Opus
 
 - [ ] **Step 0: Add `LampHoldGate.confirm()` (amendment from the review of Tasks 1-5)**
 
-The accessible Rub and the long-press gesture's own completion both need a latch that does not depend on the gate's clock. The gesture can report completion a few milliseconds before `systemUptime` reaches 1.0, and the accessible path has no hold at all. Add this to `Apps/Shared/Orchestration/LampHoldGate.swift`, with tests in `LampHoldGateTests`:
+The long-press gesture's own completion needs a latch that does not depend on the gate's clock. The gesture can report completion a few milliseconds before `systemUptime` reaches 1.0. Add this to `Apps/Shared/Orchestration/LampHoldGate.swift`, with tests in `LampHoldGateTests`:
 
 ```swift
-    /// Submission without a timed hold: the accessible Rub after its
-    /// confirmation dialog, or the gesture system reporting a completed long
-    /// press. Latches like `shouldSubmit`, so whichever path comes first wins.
+    /// Submission without a timed hold: the gesture system reporting a completed
+    /// long press. Latches like `shouldSubmit`, so whichever path comes first wins.
     public mutating func confirm() -> Bool {
         guard !hasSubmitted else { return false }
         hasSubmitted = true
@@ -1106,7 +1103,6 @@ struct PhoneLampRitualBarView: View {
             .clipShape(Capsule())
         }
         .frame(height: height)
-        .accessibilityHidden(true)
     }
 }
 
@@ -1147,9 +1143,6 @@ struct PhoneLampRitualTile: View {
         }
         .buttonStyle(.plain)
         .disabled(!option.isAvailable)
-        .accessibilityLabel("\(option.skill.displayName), level \(option.level.map(String.init) ?? "unknown")")
-        .accessibilityValue(option.preview.map { LampRitualCopy.gain($0.xp) + ($0.levelAfter > $0.levelBefore ? ", reaches level \($0.levelAfter)" : "") } ?? option.detail)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("phone.lamp.ritual.skill.\(option.skill.rawValue)")
     }
 }
@@ -1170,7 +1163,6 @@ struct PhoneLampHoldButton: View {
     @State private var gate = LampHoldGate()
     @State private var pressing = false
     @State private var haptics: Task<Void, Never>?
-    @State private var confirmsAccessibly = false
     private let player = DiaryCelebrationHapticPlayer()
 
     var body: some View {
@@ -1213,17 +1205,6 @@ struct PhoneLampHoldButton: View {
                 gate.cancel()
             }
         })
-        .accessibilityElement()
-        .accessibilityLabel(LampRitualCopy.holdToRub)
-        .accessibilityHint("Rubs \(quantity == 1 ? "one lamp" : "\(quantity) lamps") on \(skillName)")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { confirmsAccessibly = true }
-        .accessibilityAction(named: LampRitualCopy.accessibleRub) { confirmsAccessibly = true }
-        .confirmationDialog("\(LampRitualCopy.accessibleRub) \(quantity == 1 ? "one lamp" : "\(quantity) lamps") on \(skillName)?",
-                            isPresented: $confirmsAccessibly, titleVisibility: .visible) {
-            Button(LampRitualCopy.accessibleRub) { if gate.confirm() { finish() } }
-            Button("Cancel", role: .cancel) {}
-        }
         .accessibilityIdentifier("phone.lamp.ritual.hold")
         .onDisappear { haptics?.cancel(); gate.cancel(); player.shutdown() }
     }
@@ -1286,7 +1267,6 @@ struct PhoneLampRitualScreen: View {
     @ObservedObject var book: PhoneLampSpendBook
     let onSpent: @MainActor () async -> Void
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase: LampRitualPhase = .choosing
     @State private var quantity = 1
     @State private var showsMore = false
@@ -1323,7 +1303,6 @@ struct PhoneLampRitualScreen: View {
                 .accessibilityIdentifier("phone.lamp.ritual.done")
         }
         .foregroundStyle(IronroadStyle.cream)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.lamp.ritual")
         .task {
             book.reload()
@@ -1405,7 +1384,6 @@ struct PhoneLampRitualScreen: View {
                 .overlay(Capsule().stroke(IronroadStyle.phoneBronze))
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder private var grid: some View {
@@ -1487,7 +1465,7 @@ git commit -m "Replace the lamp sheet with the ritual chooser and hold to rub" -
 ### Task 7: Light reveal, result card and Rub another
 
 **Files:**
-- Create: `Apps/iOS/LampRitual/PhoneLampRitualReveal.swift`, with `PhoneLampRitualLight` (rays, motes, static Reduce Motion glow) and `PhoneLampRitualReveal`.
+- Create: `Apps/iOS/LampRitual/PhoneLampRitualReveal.swift`, with `PhoneLampRitualLight` (rays and motes) and `PhoneLampRitualReveal`.
 - Create: `Apps/iOS/LampRitual/PhoneLampRitualResult.swift`
 - Modify: `Apps/iOS/LampRitual/PhoneLampRitualScreen.swift`, the `content` switch.
 - Test: `Tests/iOSUITests/IronroadLampRitualTests.swift`, which gets a new test.
@@ -1534,43 +1512,34 @@ import IronroadCore
 import SwiftUI
 
 /// White-gold light with amber falloff, the colours of the approved casket
-/// reveal. Reduce Motion gets a separate static glow, not a frozen frame of
-/// the animated one.
+/// reveal.
 struct PhoneLampRitualLight: View {
-    let reduceMotion: Bool
-
     var body: some View {
-        if reduceMotion {
-            RadialGradient(colors: [Color(red: 1, green: 0.96, blue: 0.84), Color(red: 1, green: 0.84, blue: 0.42),
-                                    Color(red: 0.69, green: 0.42, blue: 0.11), .clear],
-                           center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 520)
-        } else {
-            TimelineView(.animation) { context in
-                let t = context.date.timeIntervalSinceReferenceDate
-                Canvas { canvas, size in
-                    let source = CGPoint(x: size.width / 2, y: size.height * 0.29)
-                    let target = CGPoint(x: size.width / 2, y: size.height * 0.78)
-                    canvas.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
-                        Gradient(colors: [Color(red: 1, green: 0.96, blue: 0.84), Color(red: 1, green: 0.84, blue: 0.42),
-                                          Color(red: 0.69, green: 0.42, blue: 0.11).opacity(0.8), .clear]),
-                        center: source, startRadius: 0, endRadius: size.height * 0.6))
-                    for ray in 0..<14 {
-                        let angle = Double(ray) / 14 * 2 * .pi + t * 0.15
-                        var path = Path()
-                        path.move(to: source)
-                        path.addLine(to: CGPoint(x: source.x + cos(angle - 0.05) * 700, y: source.y + sin(angle - 0.05) * 700))
-                        path.addLine(to: CGPoint(x: source.x + cos(angle + 0.05) * 700, y: source.y + sin(angle + 0.05) * 700))
-                        canvas.fill(path, with: .color(Color(red: 1, green: 0.96, blue: 0.84).opacity(0.12)))
-                    }
-                    for mote in 0..<24 {
-                        let phase = (t * 0.45 + Double(mote) / 24).truncatingRemainder(dividingBy: 1)
-                        let sway = sin(Double(mote) * 1.7 + t) * 30 * (1 - phase)
-                        let point = CGPoint(x: source.x + (target.x - source.x) * phase + sway,
-                                            y: source.y + (target.y - source.y) * phase)
-                        let radius = 4 * (1 - phase * 0.6)
-                        canvas.fill(Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2)),
-                                    with: .color(Color(red: 1, green: 0.97, blue: 0.86).opacity(1 - phase * 0.7)))
-                    }
+        TimelineView(.animation) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            Canvas { canvas, size in
+                let source = CGPoint(x: size.width / 2, y: size.height * 0.29)
+                let target = CGPoint(x: size.width / 2, y: size.height * 0.78)
+                canvas.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
+                    Gradient(colors: [Color(red: 1, green: 0.96, blue: 0.84), Color(red: 1, green: 0.84, blue: 0.42),
+                                      Color(red: 0.69, green: 0.42, blue: 0.11).opacity(0.8), .clear]),
+                    center: source, startRadius: 0, endRadius: size.height * 0.6))
+                for ray in 0..<14 {
+                    let angle = Double(ray) / 14 * 2 * .pi + t * 0.15
+                    var path = Path()
+                    path.move(to: source)
+                    path.addLine(to: CGPoint(x: source.x + cos(angle - 0.05) * 700, y: source.y + sin(angle - 0.05) * 700))
+                    path.addLine(to: CGPoint(x: source.x + cos(angle + 0.05) * 700, y: source.y + sin(angle + 0.05) * 700))
+                    canvas.fill(path, with: .color(Color(red: 1, green: 0.96, blue: 0.84).opacity(0.12)))
+                }
+                for mote in 0..<24 {
+                    let phase = (t * 0.45 + Double(mote) / 24).truncatingRemainder(dividingBy: 1)
+                    let sway = sin(Double(mote) * 1.7 + t) * 30 * (1 - phase)
+                    let point = CGPoint(x: source.x + (target.x - source.x) * phase + sway,
+                                        y: source.y + (target.y - source.y) * phase)
+                    let radius = 4 * (1 - phase * 0.6)
+                    canvas.fill(Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2)),
+                                with: .color(Color(red: 1, green: 0.97, blue: 0.86).opacity(1 - phase * 0.7)))
                 }
             }
         }
@@ -1581,16 +1550,15 @@ struct PhoneLampRitualReveal: View {
     let outcome: LampRitualOutcome
     let grade: LampGrade
     let finish: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shownXP = 0
     private let player = DiaryCelebrationHapticPlayer()
 
     var body: some View {
         ZStack {
-            PhoneLampRitualLight(reduceMotion: reduceMotion).ignoresSafeArea()
+            PhoneLampRitualLight().ignoresSafeArea()
             VStack(spacing: 24) {
                 ItemArtwork(itemID: grade.itemID, fit: .slot).frame(width: 220, height: 150).padding(.top, 120)
-                Text(LampRitualCopy.gain(reduceMotion ? outcome.xp : shownXP))
+                Text(LampRitualCopy.gain(shownXP))
                     .font(IronroadStyle.gameFont(size: 48)).foregroundStyle(Color(red: 1, green: 0.97, blue: 0.86))
                     .shadow(color: IronroadStyle.figure, radius: 12)
                     .contentTransition(.numericText(value: Double(shownXP)))
@@ -1600,15 +1568,12 @@ struct PhoneLampRitualReveal: View {
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: finish)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(outcome.skill.displayName) \(LampRitualCopy.gain(outcome.xp))")
-        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("phone.lamp.ritual.reveal")
         .task {
             player.start()
             player.playSingleTap(intensity: 1)
-            if !reduceMotion { withAnimation(.easeOut(duration: 1.6)) { shownXP = outcome.xp } }
-            try? await Task.sleep(for: .seconds(reduceMotion ? 1 : 2))
+            withAnimation(.easeOut(duration: 1.6)) { shownXP = outcome.xp }
+            try? await Task.sleep(for: .seconds(2))
             finish()
         }
         .onDisappear { player.shutdown() }
@@ -1661,7 +1626,6 @@ struct PhoneLampRitualResult: View {
                 .accessibilityIdentifier("phone.lamp.ritual.back")
         }
         .padding(.horizontal, 16).padding(.bottom, 24)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.lamp.ritual.result")
     }
 }
@@ -1817,7 +1781,6 @@ struct PhoneLampRitualFailureView: View {
             if isWorking { ProgressView(LampRitualCopy.pending) }
         }
         .padding(.horizontal, 24).padding(.top, 160)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.lamp.ritual.failure")
     }
 }
@@ -1897,7 +1860,7 @@ It must be 100 characters or fewer. Count them, and shorten the line if it is ov
 
 - [ ] **Step 2: Capture every state natively**
 
-Launch the review mode in the simulator. Capture the chooser, the selected drawer, the hold in progress, the pending state, the reveal, the result, the failure with Check result, and Reduce Motion (Settings → Accessibility → Motion) on the reveal. Save the PNGs and a README listing each one in the review folder.
+Launch the review mode in the simulator. Capture the chooser, the selected drawer, the hold in progress, the pending state, the reveal, the result, the failure with Check result. Save the PNGs and a README listing each one in the review folder.
 
 ```bash
 xcrun simctl launch booted uk.co.ollie.ironroad --ironroad-ui-smoke --ironroad-inventory-review --ironroad-lamp-ritual-review --ironroad-demo-inventory
@@ -1906,11 +1869,7 @@ xcrun simctl io booted screenshot $W/design/reviews/<London date>-lamp-ritual-na
 
 Use an XCUITest-driven capture if timing the hold by hand is impractical. Compare the captures against `design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-board.png`. Check that the menu and skill order follow the spec, not the board, and that each gold slice has its visible marker. The captures are review evidence, not device acceptance.
 
-- [ ] **Step 3: Check VoiceOver and the accessible Rub manually**
-
-In the simulator, turn on VoiceOver with the Accessibility Inspector. Focus a tile and confirm it reads the skill, level and gain. Activate the hold button and confirm the confirmation dialog appears, and that Rub in it spends once. Record the result in the review README.
-
-- [ ] **Step 4: Run all gates**
+- [ ] **Step 3: Run all gates**
 
 ```bash
 cd $W && ./scripts/test.sh --scratch-path $S/swift-scratch

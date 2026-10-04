@@ -16,7 +16,6 @@ chooser preview (+631 XP) but the stubbed server reply says 412 XP and level 27 
 | `phone-result.png` | Quads level 28! with +412 XP, fresh bar, Rub another and Back to inventory |
 | `phone-failure-check-result.png` | Reply lost: unconfirmed message and Check result |
 | `phone-result-duplicate.png` | After Check result: "Your earlier rub had landed.", "Quads, now level 28", no celebration |
-| `phone-reveal-reduce-motion.png` | Reveal with system Reduce Motion on: static glow, full +412 XP, no rays or counting |
 
 ## Comparison with the board
 
@@ -32,29 +31,12 @@ line the board omits.
 ## Method notes
 
 - Regenerate with `TEST_RUNNER_IRONROAD_LAMP_CAPTURES=1 xcodebuild test ... -only-testing:IronroadUITests/IronroadLampRitualCaptureTests`
-  (the class skips without it). The Reduce Motion capture also needs `TEST_RUNNER_IRONROAD_LAMP_CAPTURES_REDUCE_MOTION=1`
-  and the simulator's Reduce Motion setting turned on beforehand (Settings > Accessibility > Motion).
+  (the class skips without it).
 - The hold label is drawn twice (cream over the whole button, dark clipped to the filled width), so it reads in two
   colours during a hold.
 - Hold in progress and pending were captured from a background thread while `press(forDuration:)` held the button.
-- Reduce Motion: a launch argument cannot set it (the earlier one was removed). The capture
-  was taken after setting `ReduceMotionEnabled` in the simulator's `com.apple.Accessibility` defaults and rebooting it;
-  the setting was set back to false afterwards.
 - Before the pending capture was retaken, the "Waiting for the road to answer..." text printed straight over the
   prompt text. The pending overlay now sits on a dark rounded panel (the capture shows the fixed version).
 
-## Accessibility
-
-No manual VoiceOver pass was done: VoiceOver cannot be driven from this environment, and XCUITest has no API to read
-or invoke custom accessibility actions.
-
-Verified by `testTileAndHoldButtonExposeWhatVoiceOverWouldRead`: the Quads tile's accessibility label is
-"Quads, level 61" and its value is "+631 XP"; it reports selected after a tap; the hold button's label is
-"Hold to rub", it is hittable and at least 44 pt tall; and `performAccessibilityAudit` for element description, hit
-region and traits reports nothing on the selected-drawer screen.
-
-Not verified: spoken output, that the hold button's "Rub" custom action opens the confirmation dialog, and that the
-dialog's Rub spends once (the gate behaviour behind it is covered by the `LampHoldGate.confirm()` unit tests).
-The audit's element-detection category reports two "potentially inaccessible text" issues with no element
-attached; it is excluded from the test and not investigated further. Likely cause: pixel-font text inside tiles
-that is covered by the tile's combined label.
+The Reduce Motion reveal capture, its method notes and the VoiceOver verification notes were removed under the
+4 October 2026 no-accessibility rule. They are kept in `migrate_accessibility/lamp-ritual/`.

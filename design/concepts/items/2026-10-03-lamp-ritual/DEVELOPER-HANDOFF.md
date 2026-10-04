@@ -92,7 +92,7 @@ The Watch keeps its own native navigation and safe areas. The 410 × 502 PNGs ar
 
 | Frame | Interaction |
 |---|---|
-| [W1 Choose](lamp-ritual-watch-W1-choose.png) | Tap a lamp stack in Inventory to open the ritual. Show its grade and held count, lamp art, one large skill card, predicted XP and progress. Turn the Digital Crown to change skill; provide accessible previous/next actions as an alternative. The storyboard puts skills that would level up first; keep stable canonical order within each group. Dots indicate position without implying there are only seven skills. |
+| [W1 Choose](lamp-ritual-watch-W1-choose.png) | Tap a lamp stack in Inventory to open the ritual. Show its grade and held count, lamp art, one large skill card, predicted XP and progress. Turn the Digital Crown to change skill; The storyboard puts skills that would level up first; keep stable canonical order within each group. Dots indicate position without implying there are only seven skills. |
 | [W2 Hold](lamp-ritual-watch-W2-hold.png) | Hold the button, show **Rubbing…**, fill it and increase the halo. Freeze crown selection during the hold. Early release cancels before submission. [ASSUMPTION] Watch spends one lamp per deliberate hold; batch selection remains on iPhone for this version. |
 | [W3 Reward](lamp-ritual-watch-W3-light.png) | After the iPhone confirms the spend, show the returned XP and actual reached level. Animate the skill ring from green current progress through the gold contribution. **Rub another** returns to W1 after refreshed eligibility; hide it when exhausted or unresolved. If no level was gained, use gain copy without “reached level”. |
 | [W4 Phone unavailable](lamp-ritual-watch-W4-unreachable.png) | Before any request is dispatched, show a drawn phone glyph, “Bring your iPhone closer.”, “Your lamp is safe and hasn't been rubbed.” and **Try again**. Retry checks connectivity and returns to the chooser; it must not silently spend. |
@@ -137,7 +137,7 @@ The used Lesser Lamp trim is `left: 260, top: 416, width: 741, height: 444` at a
 
 **Importing the new art:** these two generated plates currently exist only outside the repository. An implementation PR must copy selected sources into a durable repository art location, add appropriate asset-catalog exports and target membership, and retain provenance/hashes. [ASSUMPTION] Suggested new asset names are `LampRitualStone` and `LampRitualRewardLight`; they do not exist yet. Ship only necessary sizes. Runtime must never load absolute paths from this workstation or depend on the localhost gallery.
 
-For animated motes, build a lightweight native Canvas/particle layer or derive explicitly reviewed component assets. A single static light PNG cannot independently animate its rays and particles. For Reduce Motion, use a separate static radial illumination with no baked motes/rays; do not reuse the complete reward-light overlay and merely stop its transform.
+For animated motes, build a lightweight native Canvas/particle layer or derive explicitly reviewed component assets. A single static light PNG cannot independently animate its rays and particles.
 
 ### Native presentation guidance
 
@@ -184,13 +184,10 @@ The existing endpoint is `POST /bag/lamps/spend`, with `{requestID, itemID, skil
 
 Only the client's explicitly classified no-write refusals settle as rejected. Transport loss, malformed results, unknown server errors and authentication errors are not proof of no spend. Retain the request and use `retry()`; do not generate a new request ID for **Check result**.
 
-## 6. Accessibility and motion
+## 6. Accessibility and motion (removed)
 
-- VoiceOver tile labels include skill, current level, current progress, predicted XP and any level gain. Quantity chips expose selected state. The hold action announces which skill and quantity it will spend.
-- [ASSUMPTION] Provide an accessible Rub action that presents the same concrete preview and a deliberate native confirmation for users unable to sustain a hold. Do not make a timed gesture the only way to spend. It must use the same coordinator and idempotency path.
-- Reduce Motion uses the [static reward reference](lamp-ritual-iphone-4-reduce-motion.png): no lamp wobble, travelling particles, rays or count-up dependency. Show confirmed XP and final progress directly. Haptics respect the user's settings and supported hardware.
-- Dimming unselected tiles must not make the selected preview or active control hard to read. Reduce Transparency should produce an opaque readable drawer.
-- Watch Crown navigation must coexist with scrolling and offer accessible adjustment actions. At larger text sizes, grow or scroll the card instead of shrinking essential copy beyond readability.
+Ironroad carries no accessibility work (rule of 4 October 2026, top of `CLAUDE.md`). The original section is kept for the separate VoiceOver app in `migrate_accessibility/lamp-ritual/DEVELOPER-HANDOFF-section-6.md`. One bullet in it was not accessibility work and stays:
+
 - Cancel decorative work on disappear/background. Account changes remove the previous account's visible outcome. None of these actions may erase an unresolved spend.
 
 ## 7. Acceptance checks
@@ -205,7 +202,6 @@ Preserve existing tests in `Tests/IronroadCoreTests/LampSpendTests.swift`, `Test
 | Recovery | Persist-before-send, lost response, restart, zero remaining stock, corrupt journal, settlement-write failure and account-switched late response retain existing guarantees. |
 | Watch relay | Phone unavailable before send; reply loss after commit; duplicate relay delivery; both apps restarting; simultaneous phone/Watch holds; changed account; exhausted stack; no delayed fresh spend after reconnection. Retries retain identical server intent. |
 | Navigation | Done/Back returns to the existing Inventory. Reopening a pending spend exposes Check result. No sibling destination stacking or accidentally reset coordinator. |
-| Accessibility | VoiceOver, accessible commit alternative, large text, Reduce Motion, Reduce Transparency, unavailable haptics, Crown and finger input on the Watch. |
 | Visual proof | Native phone and Watch captures covering all references plus pending/recovery states. Verify real safe areas, legibility, all grades and target sizes. Do not submit the concept PNGs as runtime proof. |
 
 Use focused automated tests for state transitions and recovery, and native UI/device checks for hold cancellation, touch targets, haptics and Crown behaviour. The current document was produced from read-only source inspection; no app build or runtime acceptance was performed for it.
@@ -214,7 +210,7 @@ Use focused automated tests for state transitions and recovery, and native UI/de
 
 1. Add the pure presentation state and scoped structured response to the existing phone coordinator. Prove that existing persistence/retry tests still hold.
 2. Build the iPhone chooser, drawer and hold interaction around it, including loading, known refusal and unknown-result recovery states before adding celebration effects.
-3. Integrate actual asset catalogs, typography and motion. Implement the static accessibility state separately from animated reward light.
+3. Integrate actual asset catalogs, typography and motion.
 4. Add the Watch destination and durable, scope-checked relay through that same coordinator. Prove duplicate delivery and lost-reply recovery before enabling Watch spending.
 5. Validate the player-visible flow against native captures and the acceptance table. Refresh this handoff if the agreed assumptions or endpoint shape change.
 

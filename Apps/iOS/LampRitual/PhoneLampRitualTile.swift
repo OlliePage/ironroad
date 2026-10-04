@@ -49,9 +49,6 @@ struct PhoneLampRitualTile: View {
         }
         .buttonStyle(.plain)
         .disabled(!option.isAvailable)
-        .accessibilityLabel("\(option.skill.displayName), level \(option.level.map(String.init) ?? "unknown")")
-        .accessibilityValue(option.preview.map { LampRitualCopy.gain($0.xp) + ($0.levelAfter > $0.levelBefore ? ", reaches level \($0.levelAfter)" : "") } ?? option.detail)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("phone.lamp.ritual.skill.\(option.skill.rawValue)")
     }
 }

@@ -19,7 +19,7 @@ These were agreed with the owner on 3 October 2026.
 4. **The lamp menu keeps Rub, Examine and Cancel.** This is the current `PhoneBagItemMenu.lampRows`. Dropping lamps is not part of this work. The concept renders show "Drop" because of an error in the storyboard.
 5. **More than three lamps.** For a stack of more than three, the quantity chips gain a "More" control, so the existing range of 1 to min(held, 1,000) is kept.
 6. **The hold to rub lasts one second.**
-7. **There is an accessible alternative to holding.** An accessible Rub action shows the same preview and asks for one ordinary confirmation. It uses the same coordinator and safety path as the hold. A timed gesture is never the only way to spend.
+7. **[Withdrawn by the 4 October 2026 rule: Ironroad carries no accessibility work. The text below is kept for the separate VoiceOver app; see `migrate_accessibility/lamp-ritual/`.] There is an accessible alternative to holding.** An accessible Rub action shows the same preview and asks for one ordinary confirmation. It uses the same coordinator and safety path as the hold. A timed gesture is never the only way to spend.
 8. **The Watch rubs one lamp per hold.** Batch rubbing stays on the iPhone for this version.
 9. **"Rub another" resets the quantity to one.** It keeps the chosen skill if that skill is still eligible.
 10. **The reveal runs about two seconds after the server confirms the rub.** A tap skips to the same confirmed result. Skipping never cancels or repeats a spend.
@@ -45,7 +45,7 @@ The concept renders in [`design/concepts/items/2026-10-03-lamp-ritual/`](../../.
 
 ### Watch
 
-- **W1, choose.** Tap a lamp in the Watch inventory. One large skill card shows the predicted XP and its progress bar. The Digital Crown, or accessible previous and next actions, moves between skills, with level-up skills first.
+- **W1, choose.** Tap a lamp in the Watch inventory. One large skill card shows the predicted XP and its progress bar. The Digital Crown moves between skills, with level-up skills first.
 - **W2, hold.** Press and hold to rub; the button reads "Rubbing…". The crown is frozen during the hold, and an early release cancels.
 - **W3, reward.** After the iPhone confirms the rub, a skill ring fills through the gold contribution and the frame shows the returned XP and the actual level. "Rub another" appears only when eligible.
 - **W4, iPhone out of reach.** If the iPhone is unreachable before anything is sent, the Watch says "Bring your iPhone closer. Your lamp is safe and hasn't been rubbed." with a Try again button. Once a request has been sent, a missing reply shows a pending state with Check result, never this screen.
@@ -78,7 +78,6 @@ Acceptance follows section 7 of the handover document. The checks that matter mo
 - **Confirmed values.** The reveal and result show the server's returned values.
 - **Lost replies.** A lost reply on either device ends in Check result, never in a second spend.
 - **Watch reach.** The Watch spends only when the iPhone is reachable at the moment of the hold.
-- **Accessibility.** The accessible Rub alternative and Reduce Motion both work.
 - **Evidence.** Native captures of every screen are taken on a phone and a Watch Ultra. The concept PNGs are not evidence.
 
 The tester's complaint is resolved only when the owner has rubbed a lamp in a TestFlight build and agrees it no longer feels like a form.

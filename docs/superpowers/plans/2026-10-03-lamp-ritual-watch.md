@@ -798,7 +798,6 @@ struct WatchLampRitualScreen: View {
     @ObservedObject var bag: WatchBagReadModel
     @ObservedObject var store: WatchLampRitualStore
     let refresh: () async -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var crown = 0.0
     @State private var gate = LampHoldGate()
     @State private var holding = false
@@ -847,13 +846,6 @@ struct WatchLampRitualScreen: View {
             }
             .focusable(!holding)
             .digitalCrownRotation($crown, from: 0, through: Double(ordered.count - 1), by: 1, sensitivity: .low, isContinuous: false)
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: crown = min(Double(ordered.count - 1), crown + 1)
-                case .decrement: crown = max(0, crown - 1)
-                @unknown default: break
-                }
-            }
         }
     }
 
@@ -869,7 +861,6 @@ struct WatchLampRitualScreen: View {
         }
         .padding(8)
         .background(RoundedRectangle(cornerRadius: 10).stroke(IronroadStyle.figure))
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("watch.lamp.card")
     }
 
@@ -895,10 +886,6 @@ struct WatchLampRitualScreen: View {
             if pressing { gate.begin(at: ProcessInfo.processInfo.systemUptime); WKInterfaceDevice.current().play(.start) }
             else { gate.cancel() }
         })
-        .accessibilityElement()
-        .accessibilityLabel(LampRitualCopy.holdToRub)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: LampRitualCopy.accessibleRub) { if gate.confirm() { submit(option) } }
         .accessibilityIdentifier("watch.lamp.hold")
     }
 
@@ -918,7 +905,7 @@ struct WatchLampRitualScreen: View {
         VStack(spacing: 6) {
             ZStack {
                 Circle().stroke(Color(white: 0.15), lineWidth: 8)
-                Circle().trim(from: 0, to: reduceMotion ? 1 : 1).stroke(IronroadStyle.figure, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                Circle().trim(from: 0, to: 1).stroke(IronroadStyle.figure, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 SkillIcon(skill: response.skill).frame(width: 40, height: 40)
             }
@@ -932,7 +919,6 @@ struct WatchLampRitualScreen: View {
             }
         }
         .background(RadialGradient(colors: [Color(red: 1, green: 0.96, blue: 0.84).opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: 140))
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("watch.lamp.reward")
     }
 
@@ -964,7 +950,6 @@ private struct LampRitualWatchBar: View {
             }
         }
         .frame(height: 5)
-        .accessibilityHidden(true)
     }
 }
 ```

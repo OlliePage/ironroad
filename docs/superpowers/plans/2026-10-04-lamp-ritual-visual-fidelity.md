@@ -29,7 +29,7 @@ The spec's decisions still override the renders in two places: the skill grid ke
   - Drawer panel 364 pt wide with corner radius 19.
   - Result panel 334 × 107 pt.
   - Reveal: a framed skill card 212 × 145 pt near the bottom, the lamp about 272 pt wide high on the screen, and the XP number in the centre at about 59 pt.
-  These are starting proportions. Adapt them to the device and to larger text.
+  These are starting proportions. Adapt them to the device.
 - **Legibility fixes stay:** dark reveal XP ink with a halo, and Done hidden during the reveal. Where a render conflicts with a legibility fix already made, keep the fix and note it.
 
 ## Review focus
@@ -61,7 +61,7 @@ The spec's decisions still override the renders in two places: the skill grid ke
 - [ ] Capture the chooser and the drawer in the simulator. Compare them side by side with frames 2 and 3, and fix differences.
 - [ ] Run the lamp UI tests and commit.
 
-### Task R3: Reveal and result to match frames 4, 4 (Reduce Motion) and 5
+### Task R3: Reveal and result to match frames 4 and 5
 
 **Files:** modify `PhoneLampRitualReveal.swift` and `PhoneLampRitualResult.swift`.
 
@@ -70,7 +70,6 @@ The spec's decisions still override the renders in two places: the skill grid ke
   - The lamp is about 272 pt wide, slightly rotated, high on the screen.
   - The XP number is centred at about 59 pt with the legibility treatment kept.
   - The framed skill card (panel selected, 212 × 145) sits near the bottom, holding the icon, the skill name, the level and a bar.
-- [ ] **Reduce Motion.** Static glows only, as in frame 4's Reduce Motion version, with no plate and no motes.
 - [ ] **Result.**
   - The stone background stays, under a darkening.
   - The skill icon is about 130 pt with a glow.
@@ -78,7 +77,7 @@ The spec's decisions still override the renders in two places: the skill grid ke
   - The progress bar and level captions sit inside a 334 × 107 panel.
   - Primary "Rub another" and secondary "Back to inventory" buttons are at the bottom, as in frame 5.
   - Duplicate and small-gain variants use the same layout.
-- [ ] Capture the reveal, the Reduce Motion reveal (simulator Reduce Motion setting on, `TEST_RUNNER_IRONROAD_LAMP_CAPTURES=1`) and the result. Compare them side by side with frames 4, 4 Reduce Motion and 5, and fix differences.
+- [ ] Capture the reveal and the result (`TEST_RUNNER_IRONROAD_LAMP_CAPTURES=1`). Compare them side by side with frames 4 and 5, and fix differences.
 - [ ] Run the lamp UI tests and commit.
 
 ### Task R4: Pending and failure states in the same style, then full verification

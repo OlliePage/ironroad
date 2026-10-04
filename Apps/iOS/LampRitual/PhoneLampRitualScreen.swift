@@ -10,7 +10,6 @@ struct PhoneLampRitualScreen: View {
     let bagReadStartedAt: Date?
     let onSpent: @MainActor () async -> Void
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase: LampRitualPhase = .choosing
     @State private var quantity = 1
     @State private var showsMore = false
@@ -50,7 +49,6 @@ struct PhoneLampRitualScreen: View {
                 .accessibilityIdentifier("phone.lamp.ritual.done") }
         }
         .foregroundStyle(IronroadStyle.cream)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.lamp.ritual")
         .onChange(of: held) { _, value in
             quantity = min(quantity, max(1, value))
@@ -130,7 +128,7 @@ struct PhoneLampRitualScreen: View {
                         .frame(width: 260, height: 260)
                         .brightness(0.15 * holdProgress)
                         .shadow(color: IronroadStyle.figure.opacity(0.6 * holdProgress), radius: 18)
-                        .rotationEffect(.degrees(reduceMotion ? 0 : -6 * holdProgress))
+                        .rotationEffect(.degrees(-6 * holdProgress))
                 }
                 .frame(height: 260)
                 quantityChips
@@ -147,7 +145,7 @@ struct PhoneLampRitualScreen: View {
                     submit(skill)
                 }, onProgress: { holdProgress = $0 })
                 .padding(12)
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                .transition(.move(edge: .bottom))
             }
         }
         .overlay {
@@ -190,7 +188,6 @@ struct PhoneLampRitualScreen: View {
                 .overlay(Capsule().stroke(IronroadStyle.phoneBronze))
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder private var grid: some View {
