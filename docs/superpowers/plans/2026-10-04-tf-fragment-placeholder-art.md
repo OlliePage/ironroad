@@ -1,6 +1,7 @@
 # Fragments get real artwork, not a cardboard box
 
-Status: proposed, plan only. The picture itself needs a choice from Ollie before any code can ship; no implementation or device verification is claimed.
+Status: implemented on this branch (4 October 2026); simulator builds and tests are recorded in the pull request. Not merged; Ollie merges.
+Decision: on 4 October 2026 Ollie chose Iron Frame Fragment = iron-frame-c (stepped corner), Ash Icon Fragment = ash-icon-a (square tablet), Moor Palette Fragment = moor-palette-a (pigment tile). Recorded as AD-040 in `docs/art/decision-log.md`.
 App: Iron Road, App Store Connect app 6817876444, bundle `uk.co.ollie.ironroad`; inspected source: `master` at `d6588b896` (4 October 2026).
 Roadmap node: `it-fragment-art`.
 Related: audit finding F31 in `docs/product/2026-10-03-app-audit-register.json` (same cause, still open); candidates saved on open draft PR #153; nothing on master fixes it.
@@ -23,13 +24,13 @@ Reported 1 October 2026, iPhone on iOS 27.0.1. Comment: "Poor image placeholder 
 - The artwork exists only as candidates: nine 1254 px RGBA sources (three per fragment, with exact prompts, hashes and alpha manifest) under `design/concepts/items/2026-09-24-reward-fragments-v1/` on draft PR #153 (branch `codex/asset-inspiration`, not on master). `docs/product/2026-09-24-owner-answers.md:341` and that branch's `review-notes.md` state none is selected or approved, and that no image may be regenerated before a specific selection or revision direction.
 - Scope note: every other catalogue item without a picture (the three draughts, cosmetics, and the other consumables) falls back the same way. This plan covers fragments, the reported item; the guard test below makes the wider gap visible.
 
-## Why this is plan-only
+## Why this was held, and what changed
 
-The artwork is AI-generated and selection is Ollie's decision (AD-038 candidates unselected). Choosing for him, or generating new images, would break the recorded hold. Wiring code to pictures that do not exist would ship the same box.
+The artwork is AI-generated and selection was Ollie's decision. He made it on 4 October 2026 (above), so the hold is lifted for exactly these three masters; no image was regenerated.
 
 ## Change steps
 
-1. Ollie selects one candidate per fragment (A, B or C for Iron Frame, Ash Icon, Moor Palette) or gives revision direction. Record the choice as a new decision-log row in `docs/art/decision-log.md` and `design/style/approved-visuals.json`.
+1. (Done: AD-040.) Ollie selects one candidate per fragment (A, B or C for Iron Frame, Ash Icon, Moor Palette) or gives revision direction. Record the choice as a new decision-log row in `docs/art/decision-log.md` and `design/style/approved-visuals.json`.
 2. Land PR #153's candidate folder on master (or cherry-pick only the three chosen sources plus their manifest entries) so the masters and prompts are preserved.
 3. Export each chosen 1254 px master into `Apps/Shared/SkillAssets.xcassets/Items/Item_fragment_<id>.imageset/` with `Contents.json` and @1x/@2x/@3x PNGs, following the lamp icon sets. Keep transparency and check edges at slot size.
 4. No Swift change is needed for the phone: `ItemArtworkAsset.name` already resolves `Item_fragment_*` through the catalogue. Check the Watch inventory (`Apps/watchOS/WatchEquipmentScreens.swift:326`, which names `shippingbox.fill` for items without art) and add the same asset name there.
@@ -43,7 +44,14 @@ The artwork is AI-generated and selection is Ollie's decision (AD-038 candidates
 - Simulator screenshots of the Bag detail for all three fragments and the inventory grid, attached to the pull request; none shows the bronze box.
 - `python3 tools/art/validate_art.py` passes.
 
+## What was built
+
+- The three chosen masters and exact prompts, byte-identical, in `design/items/approved/reward-fragments-v1/` (read with `git show` from PR #153's branch, which was not touched), pinned in `design/style/approved-visuals.json`.
+- `tools/design/export_fragment_art.swift` (a copy of the equipment pilot exporter) writes `Item_fragment_*.imageset` at 256/512/768 px with the 76% safe area.
+- Watch: `WatchBagArt` maps `.fragment` to the catalogue asset name.
+- Guard: `AppsTests/Shared/FragmentArtTests.swift`. Release note added to `Apps/Shared/releases.json`.
+
 ## Open questions
 
-- Which candidate for each of the three fragments, or what revision direction? (Ollie's decision; the candidates are in the PR #153 gallery.)
+- Resolved: candidate choice (see Decision).
 - Should the remaining art-less items (draughts, cosmetics) be scheduled as the next art pass? Suggested: yes, one node per kind, once the guard test lists them.

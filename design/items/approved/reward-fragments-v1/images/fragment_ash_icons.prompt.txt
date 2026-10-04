@@ -1,0 +1,17 @@
+Prompt:
+Use case: stylized-concept
+Asset type: one transparent source master for an Ironroad inventory/reward icon.
+Input images: image 1 is the approved equipment painting style and material finish reference (plate cuirass, AD-033). Image 2 is selected Preservation Potion A; image 3 is selected Bonus XP Potion C (AD-037). Use their shared clean softly illustrated finish, broad shading, decisive silhouette and restrained material detail. These are STYLE REFERENCES only; do not reproduce armour or bottles.
+Primary request: Ash Icon A, existing item identity fragment_ash_icons.
+Subject: One chipped nearly square ash-grey slate tablet, with one corner missing. A single broad carved flame silhouette is recessed in the front face and filled in pale ash grey, no glow. Thick clean bevels, calm matte charcoal-grey stone with only two purposeful chips. A tangible fragment of a carved icon, not a screen, game card or floating UI symbol.
+Style/medium: softly stylised painted game object matching the approved references; broad light and shadow shapes, calm surfaces, minimal grain, clear material boundaries. No granular pixel clusters. Deliberate readable detail, never gritty photoreal texture.
+Camera and composition: inventory object camera, gentle three-quarter view with most of the front face visible, close to orthographic with very slight elevation. Entire single object centred in a square canvas, 15 percent clear margin on ALL edges. Intended for 32-64 pixel Bag, reward and Watch icon display; use a substantial silhouette and no tiny details.
+Lighting: soft upper-left key, broad midtones, readable dark edges, restrained highlights appropriate to the material. No external light rays or glow.
+Background: genuine transparent alpha. No opaque backdrop, no checkerboard graphic, no floor, no external drop shadow or pedestal. Internal object shading only.
+Text: none.
+Avoid: frames surrounding the icon, decorative UI, labels, lettering, numbers, rarity colours, sparkles, particles, realistic dirt, excessive scratches, fantasy neon, extra objects, detached debris, cropped edges. Keep one isolated fragment. Generate one square PNG.
+
+Reference paths (in order):
+design/items/approved/equipment-pilot-v2/images/plate_cuirass.png
+design/concepts/items/2026-09-24-reward-potions-v2/preservation-a.png
+design/concepts/items/2026-09-24-reward-potions-v2/bonus-xp-c.png
