@@ -3792,10 +3792,11 @@
         "sh-cardio-workout-details",
         "sh-health-award-history",
         "sh-widget-identity-guard",
-        "sh-first-run-truth"
+        "sh-first-run-truth",
+        "ch-pixel-traveller-proof"
       ],
       "evidence": [],
-      "updated": "2026-10-03"
+      "updated": "2026-10-04"
     },
     {
       "id": "go-living-world",
@@ -8392,6 +8393,20 @@
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "ch-pixel-traveller-proof",
+      "area": "character",
+      "title": "Proof: a pixel traveller whose muscles follow their own skills",
+      "status": "active",
+      "size": "M",
+      "summary": "Before building the 20-stage, per-muscle traveller (Ollie, 4 Oct: the physique must mirror what was trained, muscle by muscle), prove that a 3D body with one growth control per muscle, rendered through the bake with toon bands, ink outline and pixel quantisation, matches the approved pixel ladder at widget size. Shows level 1, biceps alone grown, legs alone grown and everything at 99 beside the approved art.",
+      "session": "claude/ch-pixel-traveller-proof — Proof: one 3D traveller with independent muscle controls rendered in the approved pixel style",
+      "depends": [
+        "ch-bake"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
     },
     {
       "id": "it-loot-casket-art",
