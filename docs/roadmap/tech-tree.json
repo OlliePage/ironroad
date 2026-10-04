@@ -3811,7 +3811,8 @@
         "ch-traveller-model-polish",
         "sh-house-face",
         "sh-first-run-truth-core",
-        "sh-shell-floating-bar"
+        "sh-shell-floating-bar",
+        "sh-detail-screens"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9496,6 +9497,20 @@
       "size": "L",
       "summary": "Audit card PC5: the four-number bar floats on every tab, fixed while content scrolls beneath, draggable between the two tab rows; headings no longer clipped by the panel; keyboard no longer squashes the panel; no dashes before connecting.",
       "session": "claude/sh-shell-floating-bar — Backlog PR: brief written so this is built in due course (A floating resource bar on every screen, and a shell that never clips or squashes)",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
+    },
+    {
+      "id": "sh-detail-screens",
+      "area": "shell",
+      "title": "Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries",
+      "status": "active",
+      "size": "L",
+      "summary": "Audit card PC6: a casket opened from the bag uses the loot-box screen and reveal, Collections becomes more than two links, strength standards fold into the diaries' tiers.",
+      "session": "claude/sh-detail-screens — Backlog PR: brief written so this is built in due course (Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries)",
       "depends": [
         "sh-audit-punchcards"
       ],
