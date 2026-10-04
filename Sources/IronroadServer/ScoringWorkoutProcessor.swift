@@ -1020,15 +1020,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private func taggedExerciseIDs(
         templatesByID: [String: HevyExerciseTemplate]
     ) -> [String: Set<String>] {
-        let barbell = templatesByID.compactMap { templateID, template -> String? in
-            guard template.isCustom == false,
-                  template.primaryMuscleGroup == .chest,
-                  HevyExerciseType(rawValue: template.type) == .weightAndReps,
-                  template.title?.localizedCaseInsensitiveContains("barbell") == true
-            else { return nil }
-            return templateID
-        }
-        return ["barbell": Set(barbell)]
+        EquipmentExerciseTags.taggedExerciseIDs(templatesByID: templatesByID)
     }
 
     private func makeWorkoutHistory(

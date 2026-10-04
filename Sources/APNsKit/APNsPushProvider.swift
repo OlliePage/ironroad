@@ -74,6 +74,8 @@ struct APNsWireMessage: APNSMessage, Equatable {
     /// than flattening onto the envelope's top level, because the phone
     /// builder relies on exactly this shape.
     let ironroad: DiaryTierPushPayload?
+    /// `pr-xp-forecast-nudges`: which forecast screen a planner nudge opens.
+    let planNudge: XPForecastNudgePushPayload?
 
     enum CodingKeys: String, CodingKey {
         case aps
@@ -85,6 +87,7 @@ struct APNsWireMessage: APNSMessage, Equatable {
         case notificationID = "notification_id"
         case finalLevel = "final_level"
         case ironroad
+        case planNudge = "plan_nudge"
     }
 }
 
@@ -195,6 +198,9 @@ public struct APNsPushProvider: PushProvider, Sendable {
                 throw APNsProviderRequestError.invalidDelivery
             }
         }
+        guard (delivery.planNudge != nil) == (delivery.presentation.category == .planNudge) else {
+            throw APNsProviderRequestError.invalidDelivery
+        }
         // D4 follow-up (Ollie, 25 Sep): a `.silentBackground` delivery drops
         // `alert`/`mutable-content` and sets `content-available` instead, so
         // nothing is ever shown — it only wakes an open or backgrounded app
@@ -218,7 +224,8 @@ public struct APNsPushProvider: PushProvider, Sendable {
             levelUpVersion: delivery.levelUpNotification == nil ? nil : 1,
             notificationID: delivery.levelUpNotification?.notificationID,
             finalLevel: delivery.levelUpNotification?.finalLevel,
-            ironroad: delivery.diaryTierNotification
+            ironroad: delivery.diaryTierNotification,
+            planNudge: delivery.planNudge
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

@@ -486,6 +486,82 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    // MARK: - XP Forecast
+
+    /// `GET /forecast`: one period's plan beside no training. `energy` is
+    /// today's tier as the phone knows it, sent only as an assumption.
+    func xpForecast(from: Date, to: Date, timeZone: String, energy: RecoveryEnergyXPTier?) async throws -> XPForecastPayload {
+        var items = [URLQueryItem(name: "from", value: Self.forecastDate(from)),
+                     URLQueryItem(name: "to", value: Self.forecastDate(to)),
+                     URLQueryItem(name: "timeZone", value: timeZone)]
+        if let energy { items.append(URLQueryItem(name: "energy", value: energy.rawValue)) }
+        var request = readRequest(path: ["forecast"])
+        request.url = request.url?.appending(queryItems: items)
+        return try await sendAPI(request, as: XPForecastPayload.self)
+    }
+
+    /// `GET /forecast/routines`, or with `refresh` the write-scoped
+    /// `POST /forecast/routines/refresh` that reads every page again.
+    func xpForecastRoutines(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
+                            energy: RecoveryEnergyXPTier?, refresh: Bool) async throws -> XPForecastRoutineLibraryPayload {
+        var items = [URLQueryItem(name: "timeZone", value: timeZone)]
+        if let plannedAt { items.append(URLQueryItem(name: "plannedAt", value: Self.forecastDate(plannedAt))) }
+        if let weekStart { items.append(URLQueryItem(name: "weekStart", value: Self.forecastDate(weekStart))) }
+        if let weekEnd { items.append(URLQueryItem(name: "weekEnd", value: Self.forecastDate(weekEnd))) }
+        if let energy { items.append(URLQueryItem(name: "energy", value: energy.rawValue)) }
+        var request = refresh
+            ? try writeRequest(path: ["forecast", "routines", "refresh"], method: "POST", body: nil as XPForecastPlanCreateRequest?)
+            : readRequest(path: ["forecast", "routines"])
+        request.url = request.url?.appending(queryItems: items)
+        return try await sendAPI(request, as: XPForecastRoutineLibraryPayload.self)
+    }
+
+    /// One routine in full: from the library by `routineID`, or a saved
+    /// plan's own copy by `planID`.
+    func xpForecastRoutine(routineID: String?, planID: String?, plannedAt: Date?, timeZone: String,
+                           energy: RecoveryEnergyXPTier?) async throws -> XPForecastRoutineDetailPayload {
+        let path = planID.map { ["forecast", "plans", $0, "routine"] } ?? ["forecast", "routines", routineID ?? ""]
+        var items = [URLQueryItem(name: "timeZone", value: timeZone)]
+        if let plannedAt { items.append(URLQueryItem(name: "plannedAt", value: Self.forecastDate(plannedAt))) }
+        if let energy { items.append(URLQueryItem(name: "energy", value: energy.rawValue)) }
+        var request = readRequest(path: path)
+        request.url = request.url?.appending(queryItems: items)
+        return try await sendAPI(request, as: XPForecastRoutineDetailPayload.self)
+    }
+
+    func xpForecastPlans() async throws -> XPForecastPlanListPayload {
+        try await sendAPI(readRequest(path: ["forecast", "plans"]), as: XPForecastPlanListPayload.self)
+    }
+
+    func createXPForecastPlan(_ body: XPForecastPlanCreateRequest) async throws -> XPForecastPlanPayload {
+        try await sendAPI(try writeRequest(path: ["forecast", "plans"], method: "POST", body: body),
+                          as: XPForecastPlanPayload.self)
+    }
+
+    func updateXPForecastPlan(id: String, _ body: XPForecastPlanUpdateRequest) async throws -> XPForecastPlanPayload {
+        try await sendAPI(try writeRequest(path: ["forecast", "plans", id], method: "PUT", body: body),
+                          as: XPForecastPlanPayload.self)
+    }
+
+    func deleteXPForecastPlan(id: String) async throws {
+        let request = try writeRequest(path: ["forecast", "plans", id], method: "DELETE", body: nil as XPForecastPlanCreateRequest?)
+        let response: URLResponse
+        do { (_, response) = try await transport(request) }
+        catch { throw SkillsAPIError.transport }
+        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
+        switch http.statusCode {
+        case 204, 404: return
+        case 401, 403: throw SkillsAPIError.unauthorised
+        default: throw SkillsAPIError.server(status: http.statusCode)
+        }
+    }
+
+    private static func forecastDate(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.string(from: date)
+    }
+
     private func readRequest(path: [String]) -> URLRequest {
         var request = URLRequest(url: path.reduce(baseURL) { $0.appendingPathComponent($1) })
         request.cachePolicy = .reloadIgnoringLocalCacheData

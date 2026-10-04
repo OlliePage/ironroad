@@ -1,5 +1,92 @@
 # Ironroad — handover
 
+**XP FORECAST, NUDGES AND THE WATCH CARD, 2026-10-04 (`pr-xp-forecast-nudges`,
+branch `claude/xp-forecast-nudges`, stacked on `claude/xp-forecast-screens`).
+Board 8.** `Sources/IronroadCore/XPForecastNudges.swift` holds the rules and
+wording: the week ahead (Sunday 19:00), a training day (07:30, or an hour
+before an earlier session, never before 06:00), a slipped session (08:00 the
+next day, same week only, not when today has its own session) and the Power
+day (17:00 for a session from 18:00, otherwise in place of the training-day
+nudge), plus `XPForecastWatchTodayModel`. `XPForecastNudgeService` asks
+`XPForecastNudgePlanner` every five minutes; each nudge is due for two hours
+from its send time, recorded once per kind and local day in
+`xp_forecast_nudge` (`v67-xp-forecast-nudges`) and queued as a `planNudge`
+outbox kind with a `plan_nudge` APNs payload (`nudge`, `day`, `planID`).
+Off unless `IRONROAD_XP_FORECAST_NUDGES` and `IRONROAD_XP_FORECAST` are both
+on; pushes only with `PUSH_ENABLED`; rides the level-ups switch because the
+preference set rejects a seventh key. The server has no Energy tier, so
+nudges assume Normal; the time zone is the one the player last planned in.
+A tap opens Home's forecast on the named week, day and screen
+(`PhoneForecastNudgeRouter`, `XPForecastPhoneStore.open`); on Watch it opens
+`WatchForecastTodayScreen`. Like the screens, the app code awaits its first
+Xcode build.
+
+**XP FORECAST, IPHONE SCREENS, 2026-10-04 (`pr-xp-forecast-screens`, branch
+`claude/xp-forecast-screens`, stacked on `claude/xp-forecast-api`). Written
+on Linux without Xcode: the SwiftUI has not been compiled yet.** Behind
+`XPForecastFeature` (launch argument `--ironroad-xp-forecast` or the
+`ironroad.xpForecastEnabled` default; the server also needs
+`IRONROAD_XP_FORECAST=true`). The screens are in `Apps/iOS/XPForecast/`: the
+Home block (`XPForecastHomeBlock`, between Your progress and Energy; Your
+progress changes once a plan exists and drops the routes' caption and wiki
+link while the flag is on), Plan your week with the routine picker, routine
+detail, the first-save reveal, plan against rest, the XP breakdown, set by
+set (what-ifs re-scored on the phone by `WorkoutScoring.calculate` from the
+forecast's scoring context) and the Month view. Their logic is in
+`Sources/IronroadCore/XPForecastPresentation.swift` and the phone store
+`XPForecastPhoneStore`, both compiled and tested on Linux. **Next step, on a
+Mac:** build the Ironroad scheme and fix any compile errors in
+`Apps/iOS/XPForecast/*.swift`, then run
+`-only-testing:IronroadUITests/IronroadXPForecastCaptureTests`; it walks
+every canvas board on the server-free demo (`--ironroad-xp-forecast-demo=new|start|mid|missed`,
+payloads in `Apps/iOS/XPForecast/DemoFixtures/` computed by
+`XPForecastDemoFixtureTests`) and attaches a named screenshot of each.
+Compare them with the canvas, adjust, then release the node. Notifications
+(board 8) are `pr-xp-forecast-nudges`, not started.
+
+**XP FORECAST, SERVER API, 2026-10-04 (`pr-xp-forecast-api`, branch
+`claude/xp-forecast-api`, stacked on `claude/xp-forecast-engine`).** Off by
+default: every `/forecast` route answers 503 until `IRONROAD_XP_FORECAST=true`.
+`XPForecastService` (`Sources/IronroadServer/XPForecastService.swift`) serves
+`GET /forecast` (a period's plan beside no training, its sessions with set
+rows and an on-phone scoring context, done days as actuals, the next Power
+level and the next round Power milestone), `GET /forecast/routines` (the
+cached library with per-routine estimates for a day), `POST
+/forecast/routines/refresh` (write key; a failed read keeps the last complete
+library and names the problem), `GET /forecast/routines/{id}`, `GET
+/forecast/plans/{id}/routine`, and plan create, update (reschedule,
+overrides, deliberate source refresh) and delete. `SQLiteXPForecastStore`
+writes only `xp_forecast_plan` and `xp_forecast_library` (migration
+`v66-xp-forecast`); `XPForecastServiceTests` proves every other table is
+unchanged after browsing, refreshing, forecasting and planning, and that a
+planned session credits what ingest credits for the same workout. The cached
+library is tied to the Hevy key by a non-reversible tag, so a new
+connection never sees the old library. The phone sends today's Energy tier
+as a labelled assumption; nothing is written for it.
+
+**XP FORECAST, ENGINE AND ROUTINE READS, 2026-10-04 (`pr-xp-forecast`,
+branch `claude/xp-forecast-engine`, stacked on PR #290).** The planner's
+maths and its Hevy input exist; nothing a player sees has changed yet.
+`Sources/IronroadCore/XPForecast.swift` forecasts planned sessions by
+appending them to a copy of the player's replayed `Projection.Accumulator`,
+so lifting, the level multiplier, muscle memory, Atrophy, the Energy
+multiplier and Kinetics all come from the code that scores real workouts;
+when `pr-presession-best` changes set scoring the forecast follows. It
+returns both scenarios (the plan, and no training to the same instant), each
+session's levels, Power, credited XP and set rows, the first session that
+raises Power, repeats to each next level and the date a repeated plan
+reaches a Power milestone. `XPForecastCalendar.swift` holds the week and
+month rules for the screens. `Sources/HevyKit/HevyRoutines.swift` reads
+routines and folders with strict pages (an unreadable page throws, so a
+partial fetch never reads as an empty library) and
+`RoutinePlanAdapter.swift` turns a routine into a planned session through
+`WorkoutAdapter` and `HevyActivityAdapter`, so refused work is "not
+estimated" with ingest's own reason. Rep ranges count from the bottom.
+Still to build, each its own designed node: `pr-xp-forecast-api` (server
+library cache, saved plans, the forecast endpoint), `pr-xp-forecast-screens`
+(needs Xcode) and `pr-xp-forecast-nudges`. The routine fixtures follow the
+documented schema; no live Hevy routine payload has been checked yet.
+
 **LIFTING SETS SCORE AGAINST THE PRE-SESSION BEST, 2026-10-04 (`pr-presession-best`).**
 `ScoringVersion.v7` is v6 with `LiftingXP.Constants.scoresAgainstPreSessionBest`
 on: in an exercise with history, every working set is scored against the

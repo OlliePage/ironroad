@@ -1,0 +1,677 @@
+import Foundation
+import HevyKit
+import IronroadCore
+
+// MARK: - Storage contract
+
+/// Everything a forecast reads about the player, from one consistent read.
+public struct XPForecastInputs: Sendable {
+    /// The same raw stream `Projection.replay` folds for this player.
+    public let stream: [ProjectionEntry]
+    public let rawDecayPauses: [SkillDecay.PauseInterval]
+    public let kineticsWallet: KineticsWallet
+    /// The latest dated body mass, when one exists.
+    public let bodyMassKilograms: Double?
+    public let equippedItemIDs: [EquipmentItemID]
+    /// Titles of real workouts and activities by id, for days already done.
+    public let titlesByEntryID: [String: String]
+    /// Kinetics each real award forged, by id, read from its receipt.
+    public let kineticsForgedByEntryID: [String: Int64]
+
+    public init(stream: [ProjectionEntry], rawDecayPauses: [SkillDecay.PauseInterval], kineticsWallet: KineticsWallet,
+                bodyMassKilograms: Double?, equippedItemIDs: [EquipmentItemID], titlesByEntryID: [String: String],
+                kineticsForgedByEntryID: [String: Int64] = [:]) {
+        self.kineticsForgedByEntryID = kineticsForgedByEntryID
+        self.stream = stream
+        self.rawDecayPauses = rawDecayPauses
+        self.kineticsWallet = kineticsWallet
+        self.bodyMassKilograms = bodyMassKilograms
+        self.equippedItemIDs = equippedItemIDs
+        self.titlesByEntryID = titlesByEntryID
+    }
+}
+
+/// A saved plan: planning intent only, never a workout. It keeps its own
+/// copy of the routine, so a later Hevy edit or deletion cannot rewrite it.
+public struct XPForecastPlanRecord: Codable, Sendable, Equatable {
+    public let id: String
+    public let routineID: String
+    public let folderTitle: String?
+    public let snapshot: HevyRoutine
+    public let plannedAt: Date
+    public let timeZone: String
+    public let overrides: [RoutinePlanOverride]
+    public let createdAt: Date
+    public let updatedAt: Date
+
+    public init(id: String, routineID: String, folderTitle: String?, snapshot: HevyRoutine, plannedAt: Date,
+                timeZone: String, overrides: [RoutinePlanOverride], createdAt: Date, updatedAt: Date) {
+        self.id = id
+        self.routineID = routineID
+        self.folderTitle = folderTitle
+        self.snapshot = snapshot
+        self.plannedAt = plannedAt
+        self.timeZone = timeZone
+        self.overrides = overrides
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+}
+
+/// The last complete routine library read for one Hevy connection.
+public struct XPForecastCachedLibrary: Codable, Sendable, Equatable {
+    public let connection: String
+    public let fetchedAt: Date
+    public let routines: [HevyRoutine]
+    public let folders: [HevyRoutineFolder]
+
+    public init(connection: String, fetchedAt: Date, routines: [HevyRoutine], folders: [HevyRoutineFolder]) {
+        self.connection = connection
+        self.fetchedAt = fetchedAt
+        self.routines = routines
+        self.folders = folders
+    }
+
+    public var library: HevyRoutineLibrary {
+        HevyRoutineLibrary(routines: routines, folders: folders, fetchedAt: fetchedAt)
+    }
+}
+
+/// Every method is scoped to the resolved user. Nothing here touches XP,
+/// Energy, Atrophy, Kinetics, workouts, the bag or notifications: the only
+/// writes are plans and the library cache.
+public protocol XPForecastStore: Sendable {
+    func inputs(at date: Date, for user: UserID) async throws -> XPForecastInputs
+    func plans(for user: UserID) async throws -> [XPForecastPlanRecord]
+    func insertPlan(_ plan: XPForecastPlanRecord, for user: UserID) async throws
+    /// False when no plan has that id for this user.
+    func replacePlan(_ plan: XPForecastPlanRecord, for user: UserID) async throws -> Bool
+    func deletePlan(id: String, for user: UserID) async throws -> Bool
+    func cachedLibrary(for user: UserID) async throws -> XPForecastCachedLibrary?
+    func storeLibrary(_ library: XPForecastCachedLibrary, for user: UserID) async throws
+}
+
+public enum XPForecastServiceError: Error, Equatable, Sendable {
+    case invalidRequest(String)
+    case planNotFound
+    case routineNotFound
+    /// No complete library has been read yet, so a routine cannot be found.
+    case libraryUnavailable(XPForecastLibraryProblem?)
+    case tooManyPlans
+}
+
+// MARK: - The service
+
+/// The XP Forecast's server side. Reads go through `XPForecast`, which
+/// appends planned sessions to a copy of the replayed projection; writes are
+/// plans and the routine library cache only.
+public struct XPForecastService: Sendable {
+    public typealias FetchLibrary = @Sendable (Date) async throws -> HevyRoutineLibrary
+
+    public static let maximumPlans = 500
+    public static let maximumOverridesPerPlan = 200
+    /// How far ahead a session can be planned.
+    public static let maximumPlanningHorizon: TimeInterval = 400 * 86_400
+    /// How many weeks a repeated plan is followed to find a milestone.
+    public static let milestoneWeeks = 52
+
+    private let store: any XPForecastStore
+    private let templates: any ExerciseTemplateProviding
+    private let fetchLibrary: FetchLibrary
+    private let connection: String
+    private let configuredBodyMassKilograms: Double
+    private let versions: [Int: ScoringVersion]
+    private let scoringVersion: ScoringVersion
+    private let now: @Sendable () -> Date
+    private let makeID: @Sendable () -> String
+
+    /// `connection` identifies the Hevy connection the library came from;
+    /// a cached library from another connection is never served.
+    public init(store: any XPForecastStore, templates: any ExerciseTemplateProviding, fetchLibrary: @escaping FetchLibrary,
+                connection: String, configuredBodyMassKilograms: Double,
+                versions: [Int: ScoringVersion] = ScoringVersion.registry, scoringVersion: ScoringVersion = .current,
+                now: @escaping @Sendable () -> Date = Date.init,
+                makeID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }) {
+        self.store = store
+        self.templates = templates
+        self.fetchLibrary = fetchLibrary
+        self.connection = connection
+        self.configuredBodyMassKilograms = configuredBodyMassKilograms
+        self.versions = versions
+        self.scoringVersion = scoringVersion
+        self.now = now
+        self.makeID = makeID
+    }
+
+    /// A stable, non-reversible tag for a Hevy key, so a cached library is
+    /// tied to the connection that read it without storing the key.
+    public static func connectionTag(apiKey: String) -> String {
+        var hash: UInt64 = 0xcbf29ce484222325
+        for byte in apiKey.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100000001b3
+        }
+        return String(hash, radix: 16)
+    }
+
+    // MARK: Library
+
+    public func library(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
+                        energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> XPForecastRoutineLibraryPayload {
+        try await libraryPayload(cached: try await currentLibrary(for: user), problem: nil, plannedAt: plannedAt,
+                                 weekStart: weekStart, weekEnd: weekEnd, timeZone: timeZone, energy: energy, for: user)
+    }
+
+    /// Reads every page again. On any failure the last complete library is
+    /// served with the problem named; a partial read is never stored.
+    public func refreshLibrary(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
+                               energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> XPForecastRoutineLibraryPayload {
+        let fetchedAt = now()
+        do {
+            let fresh = try await fetchLibrary(fetchedAt)
+            let cached = XPForecastCachedLibrary(
+                connection: connection, fetchedAt: fetchedAt,
+                routines: fresh.folders.flatMap(\.routines),
+                folders: fresh.folders.compactMap { folder in
+                    folder.id.map { id in HevyRoutineFolder(id: id, index: Double(fresh.folders.firstIndex(of: folder) ?? 0), title: folder.title) }
+                })
+            try await store.storeLibrary(cached, for: user)
+            return try await libraryPayload(cached: cached, problem: nil, plannedAt: plannedAt, weekStart: weekStart,
+                                            weekEnd: weekEnd, timeZone: timeZone, energy: energy, for: user)
+        } catch let error as HevyError {
+            return try await libraryPayload(cached: try await currentLibrary(for: user), problem: Self.problem(error),
+                                            plannedAt: plannedAt, weekStart: weekStart, weekEnd: weekEnd,
+                                            timeZone: timeZone, energy: energy, for: user)
+        } catch is HevyRoutineLibrary.FetchError {
+            return try await libraryPayload(cached: try await currentLibrary(for: user), problem: .unavailable,
+                                            plannedAt: plannedAt, weekStart: weekStart, weekEnd: weekEnd,
+                                            timeZone: timeZone, energy: energy, for: user)
+        }
+    }
+
+    public func routineDetail(routineID: String?, planID: String?, plannedAt: Date?, timeZone: String,
+                              energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> XPForecastRoutineDetailPayload {
+        let zone = try Self.zone(timeZone)
+        let cached = try await currentLibrary(for: user)
+        let plans = try await store.plans(for: user)
+        var routine: HevyRoutine
+        var folderTitle: String?
+        var overrides: [RoutinePlanOverride] = []
+        var source: XPForecastPlanSource?
+        var sessionID = "candidate"
+        var date = plannedAt
+        if let planID {
+            guard let plan = plans.first(where: { $0.id == planID }) else { throw XPForecastServiceError.planNotFound }
+            routine = plan.snapshot
+            folderTitle = plan.folderTitle
+            overrides = plan.overrides
+            source = Self.source(of: plan, in: cached?.library)
+            sessionID = plan.id
+            date = date ?? plan.plannedAt
+        } else {
+            guard let routineID, !routineID.isEmpty else { throw XPForecastServiceError.invalidRequest("routineID") }
+            guard let library = cached?.library else { throw XPForecastServiceError.libraryUnavailable(nil) }
+            guard let match = library.routine(id: routineID) else { throw XPForecastServiceError.routineNotFound }
+            routine = match
+            folderTitle = library.folders.first { $0.routines.contains { $0.id == routineID } }.flatMap {
+                $0.id == nil ? nil : $0.title
+            }
+        }
+
+        var session: XPForecastSessionPayload?
+        var exerciseXP: [Int: Double] = [:]
+        if let date, date >= now() {
+            let context = try await planningContext(energy: energy, for: user)
+            let others = try await plannedSessions(plans.filter { $0.id != sessionID }, context: context)
+            let candidate = RoutinePlanAdapter.plannedSession(
+                routine: routine, templates: try await templatesFor([routine]), overrides: overrides,
+                context: context.adapterContext(sessionID: sessionID, plannedAt: date))
+            let forecast = try XPForecast.forecast(state: context.state, sessions: others + [candidate], horizon: date)
+            if let result = forecast.sessions.first(where: { $0.id == sessionID }) {
+                session = sessionPayload(result, planned: candidate, routineID: routine.id, zone: zone, previous: context.previous)
+                for exercise in result.exercises {
+                    let coordinates = candidate.sourceCoordinatesByExerciseID[exercise.exerciseID] ?? []
+                    for (row, coordinate) in zip(exercise.sets, coordinates) {
+                        exerciseXP[coordinate.exerciseIndex, default: 0] += row.xpBySkill.values.reduce(0, +)
+                    }
+                }
+                for activity in result.activities {
+                    if let index = Int(activity.key.dropFirst()) {
+                        exerciseXP[index, default: 0] += Self.credited(activity.baseXPBySkill, from: result)
+                    }
+                }
+            }
+        }
+        let reasons = Dictionary(grouping: session?.coverage.notEstimated.filter { $0.setIndex == nil } ?? [],
+                                 by: { $0.exerciseIndex ?? -1 })
+        return XPForecastRoutineDetailPayload(
+            id: routine.id ?? routineID ?? "",
+            title: routine.title ?? "Routine",
+            folderTitle: folderTitle,
+            revision: routine.revision,
+            exercises: (routine.exercises ?? []).enumerated().map { index, exercise in
+                XPForecastRoutineExercisePayload(
+                    index: index, title: exercise.title ?? "Untitled exercise", templateID: exercise.exerciseTemplateID,
+                    notes: exercise.notes, restSeconds: exercise.restSeconds,
+                    supersetID: exercise.supersetID.flatMap { $0.isFinite ? Int(exactly: $0.rounded()) : nil },
+                    sets: (exercise.sets ?? []).enumerated().map { setIndex, set in
+                        XPForecastRoutineSetPayload(
+                            index: setIndex, kind: set.type?.rawValue, weightKilograms: set.weightKg,
+                            repetitions: set.plannedRepetitions, repRangeStart: set.repRange?.start,
+                            repRangeEnd: set.repRange?.end, distanceMetres: set.distanceMeters,
+                            durationSeconds: set.durationSeconds)
+                    },
+                    xp: reasons[index] == nil ? exerciseXP[index] : nil,
+                    notEstimatedReason: reasons[index]?.first?.reason)
+            },
+            session: session,
+            source: source)
+    }
+
+    // MARK: Plans
+
+    public func plans(timeZone: String?, for user: UserID) async throws -> XPForecastPlanListPayload {
+        let cached = try await currentLibrary(for: user)
+        let plans = try await store.plans(for: user)
+        return XPForecastPlanListPayload(plans: try plans.map { try planPayload($0, library: cached?.library) })
+    }
+
+    public func createPlan(_ request: XPForecastPlanCreateRequest, for user: UserID) async throws -> XPForecastPlanPayload {
+        let zone = try Self.zone(request.timeZone)
+        try validatePlannable(request.plannedAt, zone: zone)
+        guard !request.routineID.isEmpty, request.routineID.count <= 128 else {
+            throw XPForecastServiceError.invalidRequest("routineID")
+        }
+        guard let library = try await currentLibrary(for: user)?.library else {
+            throw XPForecastServiceError.libraryUnavailable(nil)
+        }
+        guard let routine = library.routine(id: request.routineID) else { throw XPForecastServiceError.routineNotFound }
+        let existing = try await store.plans(for: user)
+        guard existing.count < Self.maximumPlans else { throw XPForecastServiceError.tooManyPlans }
+        let stamp = now()
+        let plan = XPForecastPlanRecord(
+            id: makeID(), routineID: request.routineID,
+            folderTitle: library.folders.first { $0.routines.contains { $0.id == request.routineID } }.flatMap {
+                $0.id == nil ? nil : $0.title
+            },
+            snapshot: routine, plannedAt: request.plannedAt, timeZone: request.timeZone, overrides: [],
+            createdAt: stamp, updatedAt: stamp)
+        try await store.insertPlan(plan, for: user)
+        return try planPayload(plan, library: library)
+    }
+
+    public func updatePlan(id: String, _ request: XPForecastPlanUpdateRequest, for user: UserID) async throws -> XPForecastPlanPayload {
+        let zone = try Self.zone(request.timeZone)
+        try validatePlannable(request.plannedAt, zone: zone)
+        guard request.overrides.count <= Self.maximumOverridesPerPlan,
+              Set(request.overrides.map { [$0.exerciseIndex, $0.setIndex] }).count == request.overrides.count,
+              request.overrides.allSatisfy(Self.isValid) else {
+            throw XPForecastServiceError.invalidRequest("overrides")
+        }
+        guard let plan = try await store.plans(for: user).first(where: { $0.id == id }) else {
+            throw XPForecastServiceError.planNotFound
+        }
+        let library = try await currentLibrary(for: user)?.library
+        var snapshot = plan.snapshot
+        var folderTitle = plan.folderTitle
+        if request.refreshSource {
+            guard let library else { throw XPForecastServiceError.libraryUnavailable(nil) }
+            guard let fresh = library.routine(id: plan.routineID) else { throw XPForecastServiceError.routineNotFound }
+            snapshot = fresh
+            folderTitle = library.folders.first { $0.routines.contains { $0.id == plan.routineID } }.flatMap {
+                $0.id == nil ? nil : $0.title
+            }
+        }
+        let updated = XPForecastPlanRecord(
+            id: plan.id, routineID: plan.routineID, folderTitle: folderTitle, snapshot: snapshot,
+            plannedAt: request.plannedAt, timeZone: request.timeZone,
+            overrides: request.overrides.map {
+                RoutinePlanOverride(exerciseIndex: $0.exerciseIndex, setIndex: $0.setIndex,
+                                    weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, kind: $0.kind)
+            },
+            createdAt: plan.createdAt, updatedAt: now())
+        guard try await store.replacePlan(updated, for: user) else { throw XPForecastServiceError.planNotFound }
+        return try planPayload(updated, library: library)
+    }
+
+    public func deletePlan(id: String, for user: UserID) async throws {
+        guard try await store.deletePlan(id: id, for: user) else { throw XPForecastServiceError.planNotFound }
+    }
+
+    // MARK: Forecast
+
+    public func forecast(from: Date, to: Date, timeZone: String, energy: RecoveryEnergyXPTier?,
+                         for user: UserID) async throws -> XPForecastPayload {
+        try await forecast(from: from, to: to, timeZone: timeZone, energy: energy, moving: nil, for: user)
+    }
+
+    /// The same forecast with one saved plan moved to another instant, for
+    /// the slipped-session nudge's "what if it happens today". Nothing is
+    /// saved.
+    public func forecast(from: Date, to: Date, timeZone: String, energy: RecoveryEnergyXPTier?,
+                         moving: (planID: String, to: Date)?, for user: UserID) async throws -> XPForecastPayload {
+        let zone = try Self.zone(timeZone)
+        guard to > from, to.timeIntervalSince(from) <= 62 * 86_400 else {
+            throw XPForecastServiceError.invalidRequest("period")
+        }
+        let calendar = XPForecastCalendar(timeZone: zone)
+        let asOf = now()
+        // Day boundaries in the period that have already begun, for the
+        // done days' level-ups.
+        var boundaries: [Date] = []
+        var day = calendar.day(containing: from)
+        while day.start < min(to, asOf) {
+            boundaries.append(day.start)
+            day = calendar.day(containing: calendar.end(of: day))
+        }
+        let context = try await planningContext(energy: energy, for: user,
+                                                checkpoints: boundaries + [from, to], creditsFrom: from)
+        let plans = try await store.plans(for: user).map { plan in
+            guard let moving, plan.id == moving.planID else { return plan }
+            return XPForecastPlanRecord(id: plan.id, routineID: plan.routineID, folderTitle: plan.folderTitle,
+                                        snapshot: plan.snapshot, plannedAt: moving.to, timeZone: plan.timeZone,
+                                        overrides: plan.overrides, createdAt: plan.createdAt, updatedAt: plan.updatedAt)
+        }.sorted { $0.plannedAt < $1.plannedAt }
+        let sessions = try await plannedSessions(plans, context: context)
+        let period = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: max(to, asOf))
+        let lastPlanned = sessions.map(\.plannedAt).max() ?? to
+        let ahead = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: max(to, lastPlanned, asOf))
+
+        let periodStart: XPForecast.Standing
+        if from <= asOf {
+            periodStart = context.standings[from] ?? period.start
+        } else {
+            periodStart = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: from).plan.end
+        }
+
+        let byID = Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, $0) })
+        let routineIDs = Dictionary(uniqueKeysWithValues: plans.map { ($0.id, $0.routineID) })
+        let sessionPayloads = period.sessions.filter { $0.plannedAt >= from && $0.plannedAt < to }.map {
+            sessionPayload($0, planned: byID[$0.id]!, routineID: routineIDs[$0.id], zone: zone, previous: context.previous)
+        }
+
+        // Done days: what the history credited, grouped by local day.
+        var actualDays: [XPForecastActualDayPayload] = []
+        let creditsByDay = Dictionary(grouping: context.credits, by: { calendar.day(containing: $0.occurredAt).start })
+        for start in boundaries {
+            guard let credits = creditsByDay[start], !credits.isEmpty else { continue }
+            var xp: [Skill: Double] = [:]
+            for credit in credits { for (skill, amount) in credit.xpBySkill { xp[skill, default: 0] += amount } }
+            let dayStart = context.standings[start] ?? period.start
+            let next = calendar.end(of: calendar.day(containing: start))
+            let dayEnd = next <= asOf ? (context.standings[next] ?? period.start) : period.start
+            let top = Skill.allCases.filter { (xp[$0] ?? 0) > 0 }.max { (xp[$0] ?? 0) < (xp[$1] ?? 0) }
+            actualDays.append(XPForecastActualDayPayload(
+                day: Self.dayString(start, zone: zone),
+                titles: credits.compactMap { context.titles[$0.entryID] },
+                xp: xp.values.reduce(0, +), skills: XPForecastSkillAmountPayload.rows(xp),
+                levelUps: XPForecastLevelUpPayload.rows(before: dayStart.levelsBySkill, after: dayEnd.levelsBySkill),
+                powerBefore: dayStart.power, powerAfter: dayEnd.power, topSkill: top?.rawValue,
+                kineticsForged: credits.reduce(0) { $0 + (context.kineticsForged[$1.entryID] ?? 0) }))
+        }
+
+        let nextPower = ahead.nextPowerLevel.map {
+            XPForecastPowerDatePayload(power: $0.power, reachedAt: $0.session.plannedAt, planID: $0.session.id)
+        }
+        let milestoneTarget = XPForecast.nextPowerMilestone(above: period.start.power)
+        let weekCycle = sessions.filter { $0.plannedAt < asOf.addingTimeInterval(7 * 86_400) }
+        let cycle = weekCycle.isEmpty ? Array(sessions.prefix(while: { $0.plannedAt < (sessions.first?.plannedAt ?? asOf).addingTimeInterval(7 * 86_400) })) : weekCycle
+        let milestoneDate = try XPForecast.dateReaching(
+            power: milestoneTarget, state: context.state, cycle: cycle, cycleDays: 7,
+            calendar: calendar.calendar, maximumCycles: Self.milestoneWeeks)
+        var assumptions = context.assumptions
+        for session in sessionPayloads { assumptions.append(contentsOf: session.assumptions) }
+        return XPForecastPayload(
+            asOf: asOf, from: from, to: to, timeZone: timeZone,
+            periodStart: .init(periodStart), now: .init(period.start),
+            rest: .init(period.rest), plan: .init(period.plan),
+            sessions: sessionPayloads, actualDays: actualDays,
+            nextPower: nextPower, nextLevellingPlanID: ahead.nextLevellingSession?.id,
+            milestone: cycle.isEmpty ? nil : .init(power: milestoneTarget, reachedAt: milestoneDate, planID: nil),
+            assumptions: Self.unique(assumptions),
+            kineticsBalance: context.state.kineticsWallet.balance,
+            kineticsRemainderXP: context.state.kineticsWallet.progressXP)
+    }
+
+    // MARK: - Internals
+
+    struct PlanningContext {
+        let state: XPForecast.State
+        let standings: [Date: XPForecast.Standing]
+        let credits: [XPForecast.Credit]
+        let titles: [String: String]
+        let kineticsForged: [String: Int64]
+        let bodyMass: Double
+        let energyMultiplier: Double
+        let energyAssumption: XPForecast.Assumption
+        let boosts: [EquipmentXPBoost]
+        let version: ScoringVersion
+        let assumptions: [String]
+        /// The latest real sets per exercise id, for "previous".
+        let previous: [String: XPForecastPreviousPayload]
+
+        func adapterContext(sessionID: String, plannedAt: Date) -> RoutinePlanAdapter.Context {
+            .init(sessionID: sessionID, plannedAt: plannedAt, version: version, bodyMassKilograms: bodyMass,
+                  energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts)
+        }
+    }
+
+    func planningContext(energy: RecoveryEnergyXPTier?, for user: UserID, checkpoints: [Date] = [],
+                         creditsFrom: Date? = nil) async throws -> PlanningContext {
+        let asOf = now()
+        let inputs = try await store.inputs(at: asOf, for: user)
+        let multiplier = RecoveryEnergyXPCalculator.multiplier(for: energy ?? .normal).value
+        // Pauses are made effective through the farthest instant any part
+        // of the forecast reaches, so a pause that is on stays on.
+        let farHorizon = asOf.addingTimeInterval(Self.maximumPlanningHorizon + Double(Self.milestoneWeeks) * 7 * 86_400)
+        let pauses = XPForecast.decayPauses(raw: inputs.rawDecayPauses, rules: .default, through: farHorizon)
+        let folded = try XPForecast.foldRecordingCredits(
+            stream: inputs.stream, versions: versions, decayPauses: pauses, asOf: asOf,
+            kineticsWallet: inputs.kineticsWallet, pendingEnergyMultiplier: multiplier,
+            checkpoints: checkpoints, creditsFrom: creditsFrom)
+        var assumptions: [String] = []
+        if folded.state.assumedPendingEnergy { assumptions.append(XPForecast.Assumption.pendingEnergyAtTodaysTier.copy) }
+        if inputs.rawDecayPauses.contains(where: { $0.end == nil }) { assumptions.append(XPForecast.Assumption.pauseStaysOn.copy) }
+        var previous: [String: XPForecastPreviousPayload] = [:]
+        for entry in inputs.stream.reversed() {
+            guard case .workout(let workout) = entry, !workout.deleted, workout.occurredAt <= asOf else { continue }
+            for exercise in workout.exercises where previous[exercise.id] == nil && !exercise.sets.isEmpty {
+                previous[exercise.id] = XPForecastPreviousPayload(
+                    occurredAt: workout.occurredAt,
+                    sets: exercise.sets.map { .init(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions,
+                                                    kind: XPForecastScoringContextPayload.kindName($0.kind)) })
+            }
+        }
+        return PlanningContext(
+            state: folded.state, standings: folded.standings, credits: folded.credits, titles: inputs.titlesByEntryID,
+            kineticsForged: inputs.kineticsForgedByEntryID,
+            bodyMass: inputs.bodyMassKilograms ?? configuredBodyMassKilograms,
+            energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
+            boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts },
+            version: scoringVersion, assumptions: assumptions, previous: previous)
+    }
+
+    /// Plans from now on. A plan whose day has passed is a plain past day:
+    /// it is neither forecast nor counted.
+    func plannedSessions(_ plans: [XPForecastPlanRecord], context: PlanningContext) async throws -> [XPForecast.PlannedSession] {
+        let upcoming = plans.filter { $0.plannedAt >= context.state.asOf }
+        let templates = try await templatesFor(upcoming.map(\.snapshot))
+        return upcoming.map { plan in
+            RoutinePlanAdapter.plannedSession(routine: plan.snapshot, templates: templates, overrides: plan.overrides,
+                                              context: context.adapterContext(sessionID: plan.id, plannedAt: plan.plannedAt))
+        }
+    }
+
+    private func templatesFor(_ routines: [HevyRoutine]) async throws -> [String: HevyExerciseTemplate] {
+        let ids = Set(routines.flatMap { ($0.exercises ?? []).compactMap(\.exerciseTemplateID) })
+        guard !ids.isEmpty else { return [:] }
+        return try await templates.templates(forIDs: ids.sorted())
+    }
+
+    private func currentLibrary(for user: UserID) async throws -> XPForecastCachedLibrary? {
+        guard let cached = try await store.cachedLibrary(for: user), cached.connection == connection else { return nil }
+        return cached
+    }
+
+    private func libraryPayload(cached: XPForecastCachedLibrary?, problem: XPForecastLibraryProblem?, plannedAt: Date?,
+                                weekStart: Date?, weekEnd: Date?, timeZone: String, energy: RecoveryEnergyXPTier?,
+                                for user: UserID) async throws -> XPForecastRoutineLibraryPayload {
+        guard let cached else {
+            return XPForecastRoutineLibraryPayload(fetchedAt: nil, problem: problem, folders: [], weekXP: nil, weekKinetics: nil)
+        }
+        let library = cached.library
+        var estimates: [String: XPForecastRoutineEstimatePayload] = [:]
+        var weekXP: Double?
+        var weekKinetics: Int64?
+        if let plannedAt, plannedAt >= now() {
+            _ = try Self.zone(timeZone)
+            let context = try await planningContext(energy: energy, for: user, creditsFrom: weekStart)
+            let sessions = try await plannedSessions(try await store.plans(for: user), context: context)
+            let horizon = max(weekEnd ?? plannedAt, plannedAt)
+            let base = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: horizon)
+            let actual = context.credits.reduce(0) { $0 + $1.xpBySkill.values.reduce(0, +) }
+            weekXP = actual + base.plan.xpEarned
+            weekKinetics = base.plan.kineticsForged
+            let routines = library.folders.flatMap(\.routines)
+            let templates = try await templatesFor(routines)
+            for routine in routines {
+                guard let id = routine.id else { continue }
+                let candidate = RoutinePlanAdapter.plannedSession(
+                    routine: routine, templates: templates,
+                    context: context.adapterContext(sessionID: "candidate", plannedAt: plannedAt))
+                let result = try XPForecast.forecast(state: context.state, sessions: sessions + [candidate], horizon: plannedAt)
+                guard let session = result.sessions.first(where: { $0.id == "candidate" }) else { continue }
+                estimates[id] = XPForecastRoutineEstimatePayload(
+                    xp: session.xp, coverage: .init(session.coverage), topSkill: session.topSkill?.rawValue)
+            }
+        }
+        return XPForecastRoutineLibraryPayload(
+            fetchedAt: cached.fetchedAt, problem: problem,
+            folders: library.folders.map { folder in
+                XPForecastRoutineFolderPayload(folderID: folder.id, title: folder.title, routines: folder.routines.compactMap { routine in
+                    guard let id = routine.id else { return nil }
+                    return XPForecastRoutineSummaryPayload(
+                        id: id, title: routine.title ?? "Routine", revision: routine.revision,
+                        exerciseCount: routine.exercises?.count ?? 0, estimate: estimates[id])
+                })
+            },
+            weekXP: weekXP, weekKinetics: weekKinetics)
+    }
+
+    func sessionPayload(_ result: XPForecast.SessionForecast, planned: XPForecast.PlannedSession, routineID: String?,
+                        zone: TimeZone, previous: [String: XPForecastPreviousPayload]) -> XPForecastSessionPayload {
+        XPForecastSessionPayload(
+            planID: result.id, routineID: routineID, title: result.title, plannedAt: result.plannedAt,
+            day: Self.dayString(result.plannedAt, zone: zone),
+            xp: result.xp, skills: XPForecastSkillAmountPayload.rows(result.xpBySkill),
+            muscleMemoryXP: result.muscleMemoryBySkill.values.reduce(0, +),
+            powerBefore: result.before.power, powerAfter: result.after.power,
+            totalLevelBefore: result.before.totalLevel, totalLevelAfter: result.after.totalLevel,
+            levelUps: XPForecastLevelUpPayload.rows(before: result.before.levelsBySkill, after: result.after.levelsBySkill),
+            nextLevels: Skill.allCases.compactMap { skill in
+                guard let next = result.nextLevels[skill], (result.xpBySkill[skill] ?? 0) > 0 else { return nil }
+                return .init(skill: skill.rawValue, level: next.level, xpRemaining: next.xpRemaining, repeats: next.repeats)
+            },
+            kineticsForged: result.kineticsForged, topSkill: result.topSkill?.rawValue,
+            coverage: .init(result.coverage), assumptions: result.assumptions.map(\.copy),
+            exercises: result.exercises.map { exercise in
+                let coordinates = planned.sourceCoordinatesByExerciseID[exercise.exerciseID] ?? []
+                let inputs = planned.exercises.first { $0.id == exercise.exerciseID }?.sets ?? []
+                return XPForecastExercisePayload(
+                    exerciseID: exercise.exerciseID, title: exercise.title, xp: exercise.xp,
+                    skills: XPForecastSkillAmountPayload.rows(exercise.xpBySkill),
+                    sets: exercise.sets.enumerated().map { index, row in
+                        let input = inputs.indices.contains(row.setIndex) ? inputs[row.setIndex] : nil
+                        let coordinate = coordinates.indices.contains(index) ? coordinates[index] : nil
+                        return XPForecastPlannedSetPayload(
+                            exerciseIndex: coordinate?.exerciseIndex, setIndex: coordinate?.setIndex ?? row.setIndex,
+                            weightKilograms: input?.weightKilograms ?? 0, repetitions: input?.repetitions ?? 0,
+                            kind: input.map { XPForecastScoringContextPayload.kindName($0.kind) } ?? "normal",
+                            xp: row.xpBySkill.values.reduce(0, +), isScored: row.isScored, message: row.message)
+                    },
+                    previous: previous[exercise.exerciseID],
+                    usesBodyMass: planned.bodyMassExerciseIDs.contains(exercise.exerciseID))
+            },
+            activities: result.activities.map {
+                XPForecastActivityPayload(title: $0.title, xp: Self.credited($0.baseXPBySkill, from: result),
+                                          skills: XPForecastSkillAmountPayload.rows($0.baseXPBySkill))
+            },
+            scoringContext: planned.exercises.isEmpty ? nil : XPForecastScoringContextPayload(
+                session: planned, totalsBefore: result.totalsBefore, rollingBests: result.rollingBestsBefore))
+    }
+
+    /// An activity's share of the session's credited XP: its skills' credit
+    /// split by base XP where lifting shares a skill.
+    static func credited(_ base: [Skill: Double], from result: XPForecast.SessionForecast) -> Double {
+        var liftingBySkill: [Skill: Double] = [:]
+        for exercise in result.exercises { for (skill, xp) in exercise.xpBySkill { liftingBySkill[skill, default: 0] += xp } }
+        return base.keys.reduce(0) { total, skill in
+            total + max(0, (result.xpBySkill[skill] ?? 0) - (liftingBySkill[skill] ?? 0))
+        }
+    }
+
+    private func planPayload(_ plan: XPForecastPlanRecord, library: HevyRoutineLibrary?) throws -> XPForecastPlanPayload {
+        let zone = try Self.zone(plan.timeZone)
+        return XPForecastPlanPayload(
+            id: plan.id, routineID: plan.routineID, routineTitle: plan.snapshot.title ?? "Routine",
+            folderTitle: plan.folderTitle, sourceRevision: plan.snapshot.revision,
+            plannedAt: plan.plannedAt, timeZone: plan.timeZone, day: Self.dayString(plan.plannedAt, zone: zone),
+            overrides: plan.overrides.map {
+                XPForecastOverridePayload(exerciseIndex: $0.exerciseIndex, setIndex: $0.setIndex,
+                                          weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, kind: $0.kind)
+            },
+            source: Self.source(of: plan, in: library), createdAt: plan.createdAt, updatedAt: plan.updatedAt)
+    }
+
+    static func source(of plan: XPForecastPlanRecord, in library: HevyRoutineLibrary?) -> XPForecastPlanSource {
+        guard let library else { return .current }
+        guard let current = library.routine(id: plan.routineID) else { return .deleted }
+        return current.revision == plan.snapshot.revision && current == plan.snapshot ? .current : .newerAvailable
+    }
+
+    private func validatePlannable(_ date: Date, zone: TimeZone) throws {
+        let calendar = XPForecastCalendar(timeZone: zone)
+        guard date.timeIntervalSince1970.isFinite,
+              calendar.canPlan(calendar.day(containing: date), today: now()) else {
+            throw XPForecastServiceError.invalidRequest("plannedAt")
+        }
+        guard date.timeIntervalSince(now()) <= Self.maximumPlanningHorizon else {
+            throw XPForecastServiceError.invalidRequest("plannedAt")
+        }
+    }
+
+    private static func isValid(_ override: XPForecastOverridePayload) -> Bool {
+        guard override.exerciseIndex >= 0, override.exerciseIndex < 100, override.setIndex >= 0, override.setIndex < 100 else {
+            return false
+        }
+        if let weight = override.weightKilograms, !(weight.isFinite && weight >= 0 && weight <= 1_000) { return false }
+        if let reps = override.repetitions, !(reps.isFinite && reps > 0 && reps <= 1_000) { return false }
+        if let kind = override.kind, !["normal", "warmup", "dropset", "failure"].contains(kind) { return false }
+        return true
+    }
+
+    static func zone(_ identifier: String) throws -> TimeZone {
+        guard !identifier.isEmpty, let zone = TimeZone(identifier: identifier) else {
+            throw XPForecastServiceError.invalidRequest("timeZone")
+        }
+        return zone
+    }
+
+    static func dayString(_ date: Date, zone: TimeZone) -> String {
+        let day = XPForecastCalendar(timeZone: zone).day(containing: date)
+        return String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
+    }
+
+    static func problem(_ error: HevyError) -> XPForecastLibraryProblem {
+        switch error {
+        case .unauthorised: .unauthorised
+        case .rateLimited: .throttled
+        default: .unavailable
+        }
+    }
+
+    private static func unique(_ items: [String]) -> [String] {
+        var seen: Set<String> = []
+        return items.filter { seen.insert($0).inserted }
+    }
+}

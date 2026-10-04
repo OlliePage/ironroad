@@ -1,0 +1,98 @@
+import Foundation
+import IronroadCore
+
+/// A server-free XP Forecast for review and screen captures:
+/// `--ironroad-xp-forecast-demo` (or `=start`, `=mid`, `=missed`) serves the
+/// payloads in `DemoFixtures/<scenario>/`, which
+/// `XPForecastDemoFixtureTests` computes with the real engine and server
+/// service. Debug builds only; saving a plan answers as the server would but
+/// keeps nothing.
+enum XPForecastDemo {
+    static let launchArgument = "--ironroad-xp-forecast-demo"
+    static let connection = XPForecastPhoneStore.Connection(
+        baseURL: URL(string: "https://xp-forecast-demo.invalid")!, readKey: "demo", writeKey: "demo",
+        scope: "xp-forecast-demo")
+
+    /// Wednesday 7 October 2026 with nothing planned, Monday 5 before
+    /// training, Wednesday 7 with Monday and Tuesday done, and Friday 9 with
+    /// Thursday missed.
+    private static let scenarios: [String: String] = [
+        "new": "2026-10-07T08:00:00Z",
+        "start": "2026-10-05T06:00:00Z",
+        "mid": "2026-10-07T08:00:00Z",
+        "missed": "2026-10-09T08:00:00Z"
+    ]
+
+    static func scenario(arguments: [String] = ProcessInfo.processInfo.arguments) -> String? {
+        #if DEBUG
+        guard let argument = arguments.first(where: { $0.hasPrefix(launchArgument) }) else { return nil }
+        let name = argument.split(separator: "=").dropFirst().first.map(String.init) ?? "start"
+        return scenarios[name] == nil ? "start" : name
+        #else
+        return nil
+        #endif
+    }
+
+    static var isEnabled: Bool { scenario() != nil }
+
+    @MainActor
+    static func makeStore() -> XPForecastPhoneStore? {
+        guard let name = scenario(), let instant = scenarios[name],
+              let now = ISO8601DateFormatter().date(from: instant) else { return nil }
+        // A fresh demo every launch: the block starts closed and the reveal
+        // has not been seen.
+        UserDefaults.standard.removePersistentDomain(forName: "xp-forecast-demo")
+        let store = XPForecastPhoneStore(
+            timeZone: TimeZone(identifier: "Europe/London")!, defaults: UserDefaults(suiteName: "xp-forecast-demo") ?? .standard,
+            now: { now },
+            makeClient: { connection in
+                SkillsAPIClient(baseURL: connection.baseURL, readKey: connection.readKey, appWriteKey: connection.writeKey,
+                                transport: { try respond(to: $0, scenario: name) })
+            })
+        store.configure(connection)
+        return store
+    }
+
+    private static func respond(to request: URLRequest, scenario: String) throws -> (Data, URLResponse) {
+        guard let url = request.url, let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            throw URLError(.badURL)
+        }
+        let parts = components.path.split(separator: "/").map(String.init)
+        let query = Dictionary((components.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { first, _ in first }
+        let method = request.httpMethod ?? "GET"
+        func file(_ name: String) -> Data? {
+            Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "DemoFixtures/\(scenario)")
+                .flatMap { try? Data(contentsOf: $0) }
+        }
+        func reply(_ status: Int, _ data: Data = Data()) -> (Data, URLResponse) {
+            (data, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+        let path = parts.joined(separator: "/")
+        if method == "GET", path == "forecast" {
+            return file("forecast-\(query["from"] ?? "")").map { reply(200, $0) } ?? reply(404)
+        }
+        if path == "forecast/routines" || path == "forecast/routines/refresh" {
+            return file("routines").map { reply(200, $0) } ?? reply(404)
+        }
+        if method == "GET", parts.count == 3, parts[0] == "forecast", parts[1] == "routines" {
+            return file("routine-\(parts[2])").map { reply(200, $0) } ?? reply(404)
+        }
+        if method == "GET", parts.count == 4, parts[0] == "forecast", parts[1] == "plans", parts[3] == "routine" {
+            return file("plan-routine-\(parts[2])").map { reply(200, $0) } ?? reply(404)
+        }
+        if method == "GET", path == "forecast/plans" {
+            return file("plans").map { reply(200, $0) } ?? reply(404)
+        }
+        if (method == "POST" && path == "forecast/plans") || (method == "PUT" && parts.count == 3 && parts[1] == "plans") {
+            // Answers with a saved plan's shape; the demo keeps nothing.
+            guard let data = file("plans"),
+                  let list = try? APIJSONCoding.decode(XPForecastPlanListPayload.self, from: data),
+                  let first = list.plans.first else { return reply(404) }
+            return reply(method == "POST" ? 201 : 200, try APIJSONCoding.encode(first))
+        }
+        if method == "DELETE", parts.count == 3, parts[1] == "plans" {
+            return reply(204)
+        }
+        return reply(404)
+    }
+}

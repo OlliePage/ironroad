@@ -28,6 +28,7 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
     private let visitorArrivals: SQLiteNotificationOutbox
     private let equipmentFinds: SQLiteNotificationOutbox
     private let diaryTiers: SQLiteNotificationOutbox
+    private let planNudges: SQLiteNotificationOutbox
 
     public init(database: IronroadDatabase) {
         equipmentFinds = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .equipmentFound)
@@ -37,6 +38,7 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
         corrections = SQLiteCorrectionNotificationOutbox(database: database)
         levelUps = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .levelUp)
         diaryTiers = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .diaryTier)
+        planNudges = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .planNudge)
     }
 
     public func claimDue(at: Date, limit: Int, leaseTTL: TimeInterval) async throws -> [ClaimedPushDelivery] {
@@ -53,7 +55,9 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
         guard claimed.count < limit else { return claimed }
         claimed += try await equipmentFinds.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
         guard claimed.count < limit else { return claimed }
-        return try await claimed + diaryTiers.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
+        claimed += try await diaryTiers.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
+        guard claimed.count < limit else { return claimed }
+        return try await claimed + planNudges.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
     }
 
     public func complete(_ claim: ClaimedPushDelivery, result: PushDeliveryResult, at: Date, retryAt: Date?) async throws -> PushDeliveryCompletionResult {
@@ -62,6 +66,9 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
         }
         if claim.diaryTierNotification != nil {
             return try await diaryTiers.complete(claim, result: result, at: at, retryAt: retryAt)
+        }
+        if claim.planNudge != nil {
+            return try await planNudges.complete(claim, result: result, at: at, retryAt: retryAt)
         }
         let completed = try await workouts.complete(claim, result: result, at: at, retryAt: retryAt)
         guard completed == .staleLease else { return completed }

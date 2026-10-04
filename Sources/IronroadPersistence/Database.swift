@@ -2365,6 +2365,33 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+        // XP Forecast (`pr-xp-forecast-api`): planning intent and the last
+        // complete routine library, per user. Neither is part of the raw
+        // stream: a plan is never a workout, and replay never reads these.
+        migrator.registerMigration("v66-xp-forecast") { db in
+            try db.execute(sql: """
+                CREATE TABLE xp_forecast_plan (
+                    user_id TEXT NOT NULL,
+                    plan_id TEXT NOT NULL,
+                    routine_id TEXT NOT NULL,
+                    planned_at DOUBLE NOT NULL,
+                    body_json TEXT NOT NULL,
+                    PRIMARY KEY (user_id, plan_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE xp_forecast_library (
+                    user_id TEXT PRIMARY KEY NOT NULL,
+                    connection TEXT NOT NULL,
+                    fetched_at DOUBLE NOT NULL,
+                    body_json TEXT NOT NULL
+                )
+                """)
+        }
+        // `pr-xp-forecast-nudges`: planner nudges and their deliveries.
+        migrator.registerMigration("v67-xp-forecast-nudges") { db in
+            try migrateXPForecastNudges(in: db)
+        }
         return migrator
     }
 }

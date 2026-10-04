@@ -104,6 +104,55 @@ struct APNsPushProviderTests {
         await pool.shutdown()
     }
 
+    @Test("A planner nudge carries the screen to open under plan_nudge, beside the ordinary alert")
+    func planNudgeRequestMapping() async throws {
+        let sandbox = ScriptedAPNsTransport(steps: [.response(.init(status: 200))])
+        let pool = APNsProviderPool(
+            sandbox: sandbox,
+            production: ScriptedAPNsTransport(),
+            refreshFactory: { _ in ScriptedAPNsTransport() }
+        )
+        let presentation = WorkoutOutcomePresentationPayload(
+            contentVersion: 1, category: .planNudge, categoryIdentifier: .planNudge, title: "Push A today",
+            body: "Three skills are ready to level.", iconToken: .skill(.chest), actionIdentifier: .viewPlan,
+            actionTitle: "View plan", route: .planNudge)
+        let nudge = XPForecastNudgePushPayload(nudge: .trainingDay, day: "2026-10-05", planID: "plan-01")
+        let result = await APNsPushProvider(pool: pool).send(Self.claim(presentation: presentation, planNudge: nudge))
+        #expect(result == .accepted)
+
+        let request = try #require(await sandbox.recordedRequests().first)
+        let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
+        #expect(Set(root.keys) == ["aps", "schema_version", "event_id", "route", "plan_nudge"])
+        #expect(root["route"] as? String == "plan_nudge")
+        let aps = try #require(root["aps"] as? [String: Any])
+        #expect(aps["category"] as? String == "IRONROAD_PLAN_NUDGE_V1")
+        let payload = try #require(root["plan_nudge"] as? [String: Any])
+        #expect(payload["nudge"] as? String == "trainingDay")
+        #expect(payload["day"] as? String == "2026-10-05")
+        #expect(payload["planID"] as? String == "plan-01")
+        await pool.shutdown()
+    }
+
+    @Test("A planner nudge without its payload, or a payload on another kind, never reaches transport")
+    func planNudgeMismatchRejected() async throws {
+        let sandbox = ScriptedAPNsTransport()
+        let pool = APNsProviderPool(
+            sandbox: sandbox,
+            production: ScriptedAPNsTransport(),
+            refreshFactory: { _ in ScriptedAPNsTransport() }
+        )
+        let provider = APNsPushProvider(pool: pool)
+        let presentation = WorkoutOutcomePresentationPayload(
+            contentVersion: 1, category: .planNudge, categoryIdentifier: .planNudge, title: "Push A today",
+            body: "Three skills are ready to level.", iconToken: .adventureLog, actionIdentifier: .viewPlan,
+            actionTitle: "View plan", route: .planNudge)
+        let nudge = XPForecastNudgePushPayload(nudge: .trainingDay, day: "2026-10-05", planID: nil)
+        #expect(await provider.send(Self.claim(presentation: presentation)) != .accepted)
+        #expect(await provider.send(Self.claim(planNudge: nudge)) != .accepted)
+        #expect(await sandbox.recordedRequests().isEmpty)
+        await pool.shutdown()
+    }
+
     @Test("An ordinary (non-diary) claim never carries the ironroad key")
     func nonDiaryClaimOmitsIronroadKey() async throws {
         let sandbox = ScriptedAPNsTransport(steps: [.response(.init(status: 200))])
@@ -575,6 +624,7 @@ struct APNsPushProviderTests {
         presentation: WorkoutOutcomePresentationPayload = presentation(),
         notice: LevelUpNotificationPreview? = nil,
         diaryTierNotification: DiaryTierPushPayload? = nil,
+        planNudge: XPForecastNudgePushPayload? = nil,
         apnsID: UUID = UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!,
         intent: PushDeliveryIntent = .alert
     ) -> ClaimedPushDelivery {
@@ -596,6 +646,7 @@ struct APNsPushProviderTests {
             attempt: 1,
             levelUpNotification: notice,
             diaryTierNotification: diaryTierNotification,
+            planNudge: planNudge,
             intent: intent
         )
     }
