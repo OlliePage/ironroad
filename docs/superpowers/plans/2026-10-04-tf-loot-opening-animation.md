@@ -1,6 +1,6 @@
 # Plan: the loot box opening animation is worth watching
 
-**Status:** plan only. Not to be implemented on this branch and not to be started until the loot-box own-screen pull request (branch `claude/tf-loot-screen`, roadmap node `nt-reward-own-screen`) has merged; the animation is built on top of that screen.
+**Status:** implemented on branch `claude/tf-loot-animation`, stacked on `claude/tf-loot-screen` (draft PR 310); retarget to `master` once that merges. Clock in `Apps/Shared/Orchestration/ChestOpeningTimeline.swift`, view in `Apps/iOS/PhoneSealedRewardView.swift`.
 **Roadmap:** `nt-reward-opening-animation`.
 **App and inspected commit:** Iron Road (App Store Connect app 6817876444), `master` at `d6588b896`.
 
@@ -41,8 +41,10 @@ Intended: when the player taps the sealed chest on its own end-of-result screen,
 - Tests: a pure timeline function (lid progress, item rise offsets, stagger) is unit tested for monotonic progress, correct stagger and end state; a UI test taps `phone.outcome.sealed-reward` and sees the item rows and the Take all button. These fail without the change.
 - Verification: the repo's stated build and test commands, plus a simulator capture of the opening frames at 0, 0.5, 1.0 and 2.4 s added to the PR.
 
-## Open questions
+## Open questions (answered, 4 Oct 2026)
 
-- Should the chest open before the server answers (anticipation, recommended) or only once it has? Assumed: before, with the light pulsing until the answer.
-- The celebrations concept uses a bulldog pup on the large stage only; none is planned here. Assumed: not wanted on this screen.
-- Clue caskets share the screen; the same animation is assumed, with the clue scroll art in place of items where the loot screen defines one.
+- Open before the server answers: yes. The lid lifts at once and holds open with the light pulsing; items start only after the answer and never before the lid is up.
+- Bulldog pup: not on this screen (large stage only).
+- Clue caskets: same animation with the same casket art; no clue-scroll variant exists on the loot screen, so none is added.
+- Take all: button reads TAKE ALL, replaces the earlier Done once the drop is open, appears after the last item lands (immediately for an empty or already-opened drop, which also skips the animation).
+- Not done: the UI test and the 0/0.5/1.0/2.4 s device capture from Acceptance; no UI test harness drives the outcome screen today, so the timeline is covered by unit tests only.
