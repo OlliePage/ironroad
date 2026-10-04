@@ -78,7 +78,9 @@ struct PhoneRootScreen: View {
     @State private var wikiTopic: PhoneWikiTopic?
     private var showsResourceIsland: Bool { !fight.isInFight && shell.openDestination != .skills }
     private var fitnessGuide: FitnessLevelGuide {
-        FitnessLevelGuide(levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }))
+        FitnessLevelGuide(
+            levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }),
+            totalXPBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.totalXP) }))
     }
     @State private var tabFrames: [ShellDestination: CGRect] = [:]
     @State private var settingsPresentationID = UUID()
