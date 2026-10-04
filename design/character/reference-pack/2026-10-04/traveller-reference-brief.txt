@@ -1,0 +1,302 @@
+
+
+
+
+TRAVELLER REFERENCE PROMPTS — 4 OCTOBER 2026
+
+Purpose: build a consistent visual reference pack for a much stronger Blender character. These prompts and returned images will support a design contract after review. They are not a declaration that the current Blender character, a generated image or a runtime asset is approved.
+
+START HERE
+1. Use A, the slender first image, as the working identity and level-1 anchor. B is the fuller comparison only; it has no assigned numerical level. C is the existing Ironbound Barbell source.
+2. Generate R01 first. Check that it is still the same slender adult, then use that checked front view alongside A for R02 and R03. Do not use the previous Blender render as a visual target.
+3. Generate the remaining starting-character studies R04–R08 from the checked body views. Each prompt is self-contained and says which attachments to supply. Keep attachment A available even in a continuing image conversation; a new generated view must not replace the identity source silently.
+4. R09–R12 are the later growth anchors. They are included now so the eventual contract covers progression, but the level-1 Blender rebuild can start after the starting-character references are reviewed. Do not delay fixing the baseline while waiting for every growth image.
+5. Save the original image outputs at their highest native resolution, named R01.png through R12.png. Keep rejected variants separately with a suffix. Preserve the original files, including any tool-added provenance or watermark. Do not copy a UI screenshot if the original export is available.
+6. For multi-panel prompts, all panels must depict the same person and physical garment. If one generation cannot keep them consistent, generate each requested panel separately with the same prompt and view changed, then compare before accepting. Do not average contradictions into a new design.
+7. There is no separate pixel-character prompt. The pixel finish must be derived from the same improved Blender asset and reviewed at its native display sizes. The already-approved away poses remain separate motion references; these prompts do not replace them.
+
+WHEN WE STORE THE DESIGN CONTRACT
+Keep original images, exact prompts, model/version and seed when available, file hashes, selection status, written corrections and explicit acceptance evidence together. The current archive preserves inputs and prompt text; final image selections are still pending.
+
+The contract should fix: the selected face and apparent age; level-1 proportions; unchanged stature, head, hands, feet and bone lengths through growth; the agreed linen construction; the existing equipped barbell; the selected material finish; and the chosen growth anchors. Ten skills and twenty stages per skill remain the progression rule. The existing 1.8 m reference stature is a modelling calibration, not a promise that generated pixels contain exact measurements. Images do not change the runtime rig schema or reward/equipment rules.
+
+Still to settle from returned references: the final front/profile agreement, unseen rear anatomy and cloth construction, neutral-light skin appearance, equipped prop scale, exact balanced-50 physique and degree of level-99 exaggeration. A good-looking incidental detail is not automatically a requirement. Written requirements and explicit user corrections take precedence over generated pixels. Any face or garment drift is rejected or resolved explicitly.
+
+BLENDER ACCEPTANCE CHECKLIST — DRAFT
+A. Shape: neutral grey front, side, rear and three-quarter renders match the selected silhouette, face and anatomical transitions. Check collarbones, chest-to-shoulder joins, waist/pelvis, elbows, knees, wrists and ankles. Do not use texture or dramatic lighting to conceal structural problems.
+B. Identity: the same face, apparent age and proportions survive every view and growth state. Bald scalp and beard design remain stable. Look closely at eyes, eyelids, mouth corners, ears and jaw.
+C. Surfaces: skin has controlled regional colour and roughness; beard growth has direction and varied density; linen shows weave, thickness and knot-led tension; metal and leather are distinct. Avoid waxy skin, beard masks, repeated tube folds and perfectly uniform prop surfaces.
+D. Presentation: compare at matched camera, character height, pose and light. Also show neutral lighting and the actual intended game camera. Shadows establish ground contact. A cinematic render alone cannot pass the model.
+E. Growth: the selected baseline, balanced and mixed cases remain the same person. Verify each skill's isolation on the mesh, all twenty stages, and behaviour at joints. Generated progression images set visual intent, not numerical correctness.
+F. Equipment and movement: inspect the fitted garment and grip on the actual rig through standing, sitting and the required motions at growth extremes. Static image approval does not pass deformation, penetration or attachment checks.
+G. Delivery: separately verify game mesh, UVs, texture bakes, rig compatibility, animation, export, memory and performance on the intended devices. No triangle or texture budget is invented in this image brief.
+H. Pixel finish: derive from the same accepted body and kit, then inspect face, silhouette and trained-region differences at native sizes. Detailed 3D skin does not automatically become readable pixel art.
+
+ITERATION RULE
+Each Blender revision should state the visual defect it addresses, show the same comparison views before and after, and record remaining defects. A pass stays unaccepted while a major anatomy, identity, material or clothing defect remains. Technical test counts are evidence of implementation behaviour, not a substitute for the user's visual judgement. Once a reference is accepted, preserve it as the fixed benchmark until an explicit revision is agreed.
+
+
+R01 — Level 1 front
+Batch: Starting character
+Attach: A only.
+Save as: R01.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model.
+
+BODY STATE: every strength skill is level 1. Match attachment A's slender, healthy, physically untrained body: narrow shoulders, modest chest, thin upper arms and forearms, small thighs and calves, and a relaxed abdomen. Retain subtle collarbones, elbows, kneecaps and ankle tendons. Keep continuous ribcage-to-waist-to-pelvis transitions. Avoid developed pecs, capped deltoids, thick traps, bulging biceps, a six-pack or a bodybuilder V-shape. He must remain a healthy adult, with neither childlike proportions nor emaciation.
+
+CLOTHING: retain the same simple undyed linen loincloth shown in attachment A. Match its waist height, overlap, knot placement and asymmetric hem. Keep the cloth securely wrapped and fully covering the pelvis. Show realistic weave, thickness, seams and tension-led folds. Add no belt, buckle, armour, boots, jewellery, tattoos or extra equipment.
+
+Use a relaxed, symmetrical A-pose: head upright, torso untwisted, shoulders level, arms about 15 degrees clear of the torso, elbows straight but unlocked, palms facing the thighs, fingers naturally separated, feet approximately hip-width apart and flat on the ground. Hands are empty. Use a parallel/orthographic-style camera with minimal perspective distortion, framing the entire body from scalp to soles. Leave an even margin and keep the figure about 85 percent of the image height.
+
+VIEW: exact straight-on front view. Both sides of the torso and both limbs must be equally visible. Look directly forward with a calm, quietly determined expression. Preserve the shoulder, chest, waist, pelvis and limb proportions of attachment A even though its original stance is different.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
+
+CHECK BEFORE ACCEPTING
+Same person and slender mass as A; healthy adult anatomy; no accidental athletic upgrade.
+
+
+R02 — Level 1 left side
+Batch: Starting character
+Attach: A and the reviewed R01 front.
+Save as: R02.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model.
+
+BODY STATE: every strength skill is level 1. Match attachment A's slender, healthy, physically untrained body: narrow shoulders, modest chest, thin upper arms and forearms, small thighs and calves, and a relaxed abdomen. Retain subtle collarbones, elbows, kneecaps and ankle tendons. Keep continuous ribcage-to-waist-to-pelvis transitions. Avoid developed pecs, capped deltoids, thick traps, bulging biceps, a six-pack or a bodybuilder V-shape. He must remain a healthy adult, with neither childlike proportions nor emaciation.
+
+CLOTHING: retain the same simple undyed linen loincloth shown in attachment A. Match its waist height, overlap, knot placement and asymmetric hem. Keep the cloth securely wrapped and fully covering the pelvis. Show realistic weave, thickness, seams and tension-led folds. Add no belt, buckle, armour, boots, jewellery, tattoos or extra equipment.
+
+Use a relaxed, symmetrical A-pose: head upright, torso untwisted, shoulders level, arms about 15 degrees clear of the torso, elbows straight but unlocked, palms facing the thighs, fingers naturally separated, feet approximately hip-width apart and flat on the ground. Hands are empty. Use a parallel/orthographic-style camera with minimal perspective distortion, framing the entire body from scalp to soles. Leave an even margin and keep the figure about 85 percent of the image height.
+
+VIEW: true left-side profile, looking at the traveller's anatomical left side. His nose points towards the left edge of the image. Keep exactly the same A-pose, height, body mass, head shape and garment construction as the supplied front view. Reveal the real chest, abdomen, back, pelvis, knee and ankle profile without twisting the torso or turning the face towards the camera. Do not mirror the garment knot.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
+
+CHECK BEFORE ACCEPTING
+No changed head shape, deeper chest, arched-back glamour pose or moved knot; profile must agree with R01.
+
+
+R03 — Level 1 rear
+Batch: Starting character
+Attach: A and reviewed R01 and R02.
+Save as: R03.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model.
+
+BODY STATE: every strength skill is level 1. Match attachment A's slender, healthy, physically untrained body: narrow shoulders, modest chest, thin upper arms and forearms, small thighs and calves, and a relaxed abdomen. Retain subtle collarbones, elbows, kneecaps and ankle tendons. Keep continuous ribcage-to-waist-to-pelvis transitions. Avoid developed pecs, capped deltoids, thick traps, bulging biceps, a six-pack or a bodybuilder V-shape. He must remain a healthy adult, with neither childlike proportions nor emaciation.
+
+CLOTHING: retain the same simple undyed linen loincloth shown in attachment A. Match its waist height, overlap, knot placement and asymmetric hem. Keep the cloth securely wrapped and fully covering the pelvis. Show realistic weave, thickness, seams and tension-led folds. Add no belt, buckle, armour, boots, jewellery, tattoos or extra equipment.
+
+Use a relaxed, symmetrical A-pose: head upright, torso untwisted, shoulders level, arms about 15 degrees clear of the torso, elbows straight but unlocked, palms facing the thighs, fingers naturally separated, feet approximately hip-width apart and flat on the ground. Hands are empty. Use a parallel/orthographic-style camera with minimal perspective distortion, framing the entire body from scalp to soles. Leave an even margin and keep the figure about 85 percent of the image height.
+
+VIEW: exact straight-on rear view. Keep the same A-pose and body proportions as the supplied front and side. The head faces away from the camera. Show believable shoulder blades, spine region, elbows, calves and Achilles tendons at this untrained level. Continue the same linen wrap around the back with plausible overlap, waist height and secure coverage. No new seams, ties or decorative construction unrelated to the visible front.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
+
+CHECK BEFORE ACCEPTING
+Rear shoulder width, pelvis, legs and garment agree with the front and side. Hidden garment construction is a proposal to review.
+
+
+R04 — Face and head identity
+Batch: Starting character
+Attach: A and reviewed R01; add R02 if its profile has passed review.
+Save as: R04.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model.
+
+Create one high-resolution three-panel head study of the same person: straight front, true left profile, and the original three-quarter angle. Each panel shows the complete bald scalp, both visible ears as appropriate, beard, neck and a little shoulder. Keep head scale consistent and separate the panels with plain gutters.
+
+Use the same neutral, quietly determined expression in every panel. Concentrate on the brow and cheek planes, eyelid thickness, tear-duct area, eye focus, nose, mouth corners, lip volume, jaw and ear structure. Preserve natural asymmetry without changing expression between panels. Beard growth must have plausible direction, density variation and a soft transition into skin. Retain the existing beard length. Do not make him younger, older, more handsome, more scarred or more muscular.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
+
+CHECK BEFORE ACCEPTING
+All three heads must be the same individual. Reject changing ear position, jaw width, eye spacing or beard boundary between panels.
+
+
+R05 — Hands and feet
+Batch: Starting character
+Attach: A and reviewed R01.
+Save as: R05.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model.
+
+BODY STATE: every strength skill is level 1. Match attachment A's slender, healthy, physically untrained body: narrow shoulders, modest chest, thin upper arms and forearms, small thighs and calves, and a relaxed abdomen. Retain subtle collarbones, elbows, kneecaps and ankle tendons. Keep continuous ribcage-to-waist-to-pelvis transitions. Avoid developed pecs, capped deltoids, thick traps, bulging biceps, a six-pack or a bodybuilder V-shape. He must remain a healthy adult, with neither childlike proportions nor emaciation.
+
+Create one high-resolution anatomical detail sheet with four clearly separated panels of this same adult traveller: the relaxed back of one hand; the palm of that same hand; one bare foot seen from above at a shallow angle with the ankle visible; and that same foot in side profile resting flat on a floor. Use the traveller's anatomical right hand and right foot throughout, without mirroring. Do not include a full body.
+
+Match the hand and foot proportions in the body reference. Show five correctly connected fingers per hand and five toes per foot, realistic nails, knuckles, joint creases, subtle tendons, the ankle bones, heel and foot arch. Keep the skin, body hair and age consistent. Hands should feel slender and untrained, with normal relaxed tension. Avoid swollen veins, bony exaggeration, fused digits, additional digits or stylised oversized hands and feet.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
+
+CHECK BEFORE ACCEPTING
+Digit anatomy, nail placement, wrist and ankle transitions are coherent. These close-ups do not authorise resizing the hands or feet.
+
+
+R06 — Linen construction
+Batch: Starting character
+Attach: A and reviewed R01, R02 and R03.
+Save as: R06.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model.
+
+CLOTHING: retain the same simple undyed linen loincloth shown in attachment A. Match its waist height, overlap, knot placement and asymmetric hem. Keep the cloth securely wrapped and fully covering the pelvis. Show realistic weave, thickness, seams and tension-led folds. Add no belt, buckle, armour, boots, jewellery, tattoos or extra equipment.
+
+Create one high-resolution three-panel garment study, showing front, anatomical left side, and rear of the SAME worn linen wrap. Crop each panel from just above the navel to mid-thigh. Keep the body at the slender level-1 proportions and retain secure coverage in every view.
+
+Show how one simple wrap is secured: folds converge and pull towards the existing knot; the overlapping layers and hem have believable thickness; broad hanging folds follow gravity; small wrinkles collect where fabric is compressed. Make the cloth read as woven linen with a restrained, irregular weave and modest edge wear. Keep front, side and rear physically compatible. Preserve the original length, colour and asymmetric cut. Avoid evenly spaced tubular ridges, foam-like folds, an added leather belt, a skirt redesign, dramatic rags or excessive dirt.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
+
+CHECK BEFORE ACCEPTING
+Knot, overlap, hem and fabric weight agree across panels. Choose one consistent rear construction rather than silently combining conflicting generations.
+
+
+R07 — Plain grey anatomy check
+Batch: Starting character
+Attach: A and reviewed R01, R02 and R03.
+Save as: R07.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model.
+
+BODY STATE: every strength skill is level 1. Match attachment A's slender, healthy, physically untrained body: narrow shoulders, modest chest, thin upper arms and forearms, small thighs and calves, and a relaxed abdomen. Retain subtle collarbones, elbows, kneecaps and ankle tendons. Keep continuous ribcage-to-waist-to-pelvis transitions. Avoid developed pecs, capped deltoids, thick traps, bulging biceps, a six-pack or a bodybuilder V-shape. He must remain a healthy adult, with neither childlike proportions nor emaciation.
+
+CLOTHING: retain the same simple undyed linen loincloth shown in attachment A. Match its waist height, overlap, knot placement and asymmetric hem. Keep the cloth securely wrapped and fully covering the pelvis. Show realistic weave, thickness, seams and tension-led folds. Add no belt, buckle, armour, boots, jewellery, tattoos or extra equipment.
+
+Create one three-panel full-body clay-style modelling reference: front, true left profile and rear, all in the SAME relaxed A-pose as the attached reviewed views. Render body, beard and linen in one neutral matte grey material. Remove skin colour, hair colour, freckles, pores, cloth weave, painted shadows and all decorative surface textures, while retaining the actual anatomical volumes, facial planes, beard volume and garment folds.
+
+Keep all three figures exactly the same height and on the same baseline. Use parallel/orthographic-style views, soft neutral lighting and enough shadow to read the forms. Reveal the collarbones, shoulder attachments, ribcage, relaxed abdomen, pelvis, elbows, knees and ankles as connected adult anatomy. Do not invent six-pack ridges, muscle grooves or carved lines to make the clay look detailed. This is the existing level-1 person with materials removed, not a new sculpture or a stronger physique. No text or labels.
+
+CHECK BEFORE ACCEPTING
+Anatomy still looks convincing without skin texture, pores or colour contrast. This is a visual diagnostic, not proof that the generator reconstructed consistent geometry.
+
+
+R08 — Equipped level 1 hero and grip
+Batch: Starting character
+Attach: A, reviewed R01, and C, the existing Ironbound Barbell reference.
+Save as: R08.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model.
+
+BODY STATE: every strength skill is level 1. Match attachment A's slender, healthy, physically untrained body: narrow shoulders, modest chest, thin upper arms and forearms, small thighs and calves, and a relaxed abdomen. Retain subtle collarbones, elbows, kneecaps and ankle tendons. Keep continuous ribcage-to-waist-to-pelvis transitions. Avoid developed pecs, capped deltoids, thick traps, bulging biceps, a six-pack or a bodybuilder V-shape. He must remain a healthy adult, with neither childlike proportions nor emaciation.
+
+CLOTHING: retain the same simple undyed linen loincloth shown in attachment A. Match its waist height, overlap, knot placement and asymmetric hem. Keep the cloth securely wrapped and fully covering the pelvis. Show realistic weave, thickness, seams and tension-led folds. Add no belt, buckle, armour, boots, jewellery, tattoos or extra equipment.
+
+Create one full-body three-quarter studio reference of this same starting traveller, now holding ONLY the Ironbound Barbell from equipment attachment C in his anatomical right hand. Keep the figure and prop fully in frame. Preserve the prop's defining design: the visible stack of dark iron plates at one end, blue-steel shaft, brown leather-wrapped grip, metal fittings and leather wrist loop. Match the supplied plate arrangement and proportions; do not turn it into a conventional two-ended gym barbell or add ornament.
+
+Let the weighted end hang naturally downward beside the leg, clear of the body and floor. The thumb and fingers wrap convincingly around the leather grip, the wrist is aligned to support the load, and the loop hangs with gravity. Keep his arm, shoulder and stance physically plausible without flexing or increasing his muscles. Bare feet contact the ground. Use a relaxed, quietly determined pose with restrained asymmetry. Reproduce the prop as believable iron, steel and leather at the same realism as the character.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
+
+CHECK BEFORE ACCEPTING
+Correct owned equipment, plausible scale and hand contact, no penetration or unsupported plate stack. Review prop-to-body scale; an image does not establish its physical mass.
+
+
+R09 — Balanced level 50 proposal
+Batch: Growth anchors
+Attach: A and reviewed R01 and R07. B may be shown only as an unassigned fuller comparison, never labelled level 50.
+Save as: R09.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model. Do not enlarge the skull, hands, feet or bone lengths when adding muscle. Preserve the visible age, face, skin colour, hair pattern and beard.
+
+BODY STATE: proposed balanced level 50 in all ten lifting skills: chest, back, shoulders, biceps, triceps, forearms, quadriceps, hamstrings, glutes and calves. Show the same person after substantial balanced training, with clear development across upper and lower body. Make him visibly stronger than the weedy starting image: fuller chest, broader back, developed shoulders and arms, stronger thighs and calves. Keep believable muscle attachments and joint transitions, a natural abdomen and a human silhouette. Reserve the extreme size for the separate level-99 reference.
+
+CLOTHING: retain the same simple undyed linen loincloth shown in attachment A. Match its waist height, overlap, knot placement and asymmetric hem. Keep the cloth securely wrapped and fully covering the pelvis. Show realistic weave, thickness, seams and tension-led folds. Add no belt, buckle, armour, boots, jewellery, tattoos or extra equipment.
+
+Use a relaxed, symmetrical A-pose: head upright, torso untwisted, shoulders level, arms about 15 degrees clear of the torso, elbows straight but unlocked, palms facing the thighs, fingers naturally separated, feet approximately hip-width apart and flat on the ground. Hands are empty. Use a parallel/orthographic-style camera with minimal perspective distortion, framing the entire body from scalp to soles. Leave an even margin and keep the figure about 85 percent of the image height. Match the framing, baseline and full-body scale of R01 so the growth can be compared directly.
+
+VIEW: front, matching R01 exactly. This is a candidate mid-progression visual anchor, with no pose, lens, height or equipment change to exaggerate the apparent difference.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
+
+CHECK BEFORE ACCEPTING
+Moderate-to-strong balanced development, fixed skeleton and identity. Exact level-50 appearance is a proposal for review, not inferred from an image generator.
+
+
+R10 — Balanced level 99 proposal
+Batch: Growth anchors
+Attach: A, reviewed R01, and R09 once its look is agreed.
+Save as: R10.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model. Do not enlarge the skull, hands, feet or bone lengths when adding muscle. Preserve the visible age, face, skin colour, hair pattern and beard.
+
+BODY STATE: proposed level 99 in all ten lifting skills. The same traveller is now almost comically muscular: very broad chest and back, large deltoids, thick biceps and triceps, powerful forearms, massive thighs, glutes and calves. Make the contrast from level 1 unmistakable while preserving recognisable human anatomy. Muscles must join continuously around their attachments; elbows, knees, wrists and ankles remain structurally legible. Preserve a visible neck. Avoid separate spherical muscle lumps, melted joints, monster anatomy, a larger skull or greater height. Keep his face, bones, hands and feet the same as the starting man.
+
+CLOTHING: retain the same simple undyed linen loincloth shown in attachment A. Match its waist height, overlap, knot placement and asymmetric hem. Keep the cloth securely wrapped and fully covering the pelvis. Show realistic weave, thickness, seams and tension-led folds. Add no belt, buckle, armour, boots, jewellery, tattoos or extra equipment.
+
+Use a relaxed, symmetrical A-pose: head upright, torso untwisted, shoulders level, arms about 15 degrees clear of the torso, elbows straight but unlocked, palms facing the thighs, fingers naturally separated, feet approximately hip-width apart and flat on the ground. Hands are empty. Use a parallel/orthographic-style camera with minimal perspective distortion, framing the entire body from scalp to soles. Leave an even margin and keep the figure about 85 percent of the image height. Match the framing, baseline and full-body scale of R01 so the growth can be compared directly.
+
+VIEW: front, matching R01. Let the arms move only as much as necessary to clear the enlarged torso. Keep camera and body height fixed. The linen wrap remains the same item, fitted to the larger body with plausible folds and coverage.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
+
+CHECK BEFORE ACCEPTING
+Extreme growth with human joints and continuous anatomy; no height or identity change. User selection must settle how exaggerated level 99 should be.
+
+
+R11 — Upper body and legs grow independently
+Batch: Growth anchors
+Attach: A, reviewed R01, and the chosen R10 size reference.
+Save as: R11.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model. Do not enlarge the skull, hands, feet or bone lengths when adding muscle. Preserve the visible age, face, skin colour, hair pattern and beard.
+
+Create one wide, high-resolution three-panel comparison sheet of the SAME traveller, with equal character heights, equal camera settings and aligned feet. LEFT: every skill at level 1, matching R01. CENTRE: chest, back, shoulders, biceps, triceps and forearms at level 99, while quadriceps, hamstrings, glutes and calves remain at level 1. RIGHT: quadriceps, hamstrings, glutes and calves at level 99, while all six upper-body skills remain at level 1. Follow the chosen R10 size language only in the trained regions. The upper-body specialist must keep the original slender legs; the leg specialist must keep the original modest chest, narrow shoulders and thin arms. Keep natural transitions where regions meet.
+
+CLOTHING: retain the same simple undyed linen loincloth shown in attachment A. Match its waist height, overlap, knot placement and asymmetric hem. Keep the cloth securely wrapped and fully covering the pelvis. Show realistic weave, thickness, seams and tension-led folds. Add no belt, buckle, armour, boots, jewellery, tattoos or extra equipment.
+
+Use a relaxed, symmetrical A-pose: head upright, torso untwisted, shoulders level, arms about 15 degrees clear of the torso, elbows straight but unlocked, palms facing the thighs, fingers naturally separated, feet approximately hip-width apart and flat on the ground. Hands are empty. Use a parallel/orthographic-style camera with minimal perspective distortion, framing the entire body from scalp to soles. Leave an even margin and keep the figure about 85 percent of the image height. Match the framing, baseline and full-body scale of R01 so the growth can be compared directly.
+
+VIEW: front in every panel. Fit the same linen wrap to each body without inventing equipment. Do not rescale the wider figures to make them shorter. Keep the same face, head, hands, feet and limb lengths. No panel labels in the image; the panel order supplies the meaning.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
+
+CHECK BEFORE ACCEPTING
+Untouched regions stay visibly at baseline. This is an art anchor; numerical muscle isolation must still be checked on the real Blender mesh.
+
+
+R12 — Biceps alone grow
+Batch: Growth anchors
+Attach: A, reviewed R01, and the chosen R10 size reference.
+Save as: R12.png
+
+COPY THIS PROMPT
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model. Do not enlarge the skull, hands, feet or bone lengths when adding muscle. Preserve the visible age, face, skin colour, hair pattern and beard.
+
+Create a two-panel full-body front comparison of the SAME traveller. LEFT: every skill at level 1, exactly matching R01. RIGHT: ONLY the biceps skill is at level 99, on BOTH arms. Keep chest, back, shoulders, triceps, forearms, quadriceps, hamstrings, glutes and calves at their original level-1 size. Keep the skull, hands, feet and bone lengths fixed. Build a recognisable biceps belly with a plausible taper towards the shoulder and elbow. Avoid enlarging the entire upper arm as one cylinder or inflating the shoulders, triceps and forearms to make it easier to draw.
+
+CLOTHING: retain the same simple undyed linen loincloth shown in attachment A. Match its waist height, overlap, knot placement and asymmetric hem. Keep the cloth securely wrapped and fully covering the pelvis. Show realistic weave, thickness, seams and tension-led folds. Add no belt, buckle, armour, boots, jewellery, tattoos or extra equipment.
+
+Use a relaxed, symmetrical A-pose: head upright, torso untwisted, shoulders level, arms about 15 degrees clear of the torso, elbows straight but unlocked, palms facing the thighs, fingers naturally separated, feet approximately hip-width apart and flat on the ground. Hands are empty. Use a parallel/orthographic-style camera with minimal perspective distortion, framing the entire body from scalp to soles. Leave an even margin and keep the figure about 85 percent of the image height. Match the framing, baseline and full-body scale of R01 so the growth can be compared directly.
+
+Use identical neutral front views, relaxed arms and equal heights. No flexing pose, clenched fist, chest expansion, lens change or stronger lighting on the trained panel. Both panels wear the same plain linen. No labels in the image.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
+
+CHECK BEFORE ACCEPTING
+Both biceps change together; no unrequested upper-body growth. Reject generators that bulk the whole torso rather than this specific muscle group.
