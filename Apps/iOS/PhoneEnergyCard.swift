@@ -93,6 +93,7 @@ struct PhoneEnergyCard: View {
         .accessibilityLabel(accessibilityText)
         .accessibilityHint("Opens Energy history and explanation")
         .accessibilityIdentifier("phone.energy.card")
+        .phoneLinkIndicatorHidden()
     }
 
     private var latestMaterialEntry: RecoveryEnergyLedgerEntry? {

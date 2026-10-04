@@ -49,7 +49,7 @@ struct SettingsPrayerSection: View {
                 if let last = store.lastAward {
                     LabeledContent("Last recorded") {
                         Text(
-                            "\(Skill.prayer.displayName) +\(Self.xp(last.xp)) base XP · \(Self.minutes(last.sessionMinutes)) min"
+                            "\(Skill.prayer.displayName) +\(XPFormat.whole(last.xp)) base XP · \(Self.minutes(last.sessionMinutes)) min"
                         )
                         .foregroundStyle(IronroadStyle.cream)
                     }
@@ -88,12 +88,5 @@ struct SettingsPrayerSection: View {
 
     private static func minutes(_ value: Double) -> String {
         "\(Int(value.rounded()))"
-    }
-
-    private static func xp(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: value.rounded())) ?? "\(Int(value.rounded()))"
     }
 }

@@ -87,17 +87,17 @@ struct PhoneHomeScreen: View {
 
             HStack(spacing: 14) {
                 VStack(spacing: 5) {
-                    Text("POWER LEVEL").font(IronroadStyle.gameFont(size: 15))
+                    Text(HomeHeadline.primaryTitle.uppercased()).font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
                     HStack(spacing: 6) {
                         Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
                             .frame(width: 26, height: 34).accessibilityHidden(true)
-                        Text("\(viewModel.fitnessLevel)").font(IronroadStyle.gameFont(size: 40))
+                        Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 40))
                     }
                 }
                 .foregroundStyle(IronroadStyle.figure)
                 .frame(width: 106)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Power level \(viewModel.fitnessLevel)")
+                .accessibilityLabel("\(HomeHeadline.primaryTitle) \(viewModel.headline.primaryValue)")
                 .accessibilityIdentifier("phone.home.fitness")
 
                 Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.45)).frame(width: 1)
@@ -203,6 +203,7 @@ struct PhoneHomeScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the stored workout and set history")
                 .accessibilityIdentifier("phone.home.latest-workout")
+                .phoneLinkIndicatorHidden()
             } else if history.isLoading || (history.lastSuccessfulUpdate == nil && history.errorMessage == nil) {
                 PhoneHomeStatePanel(
                     title: "CHECKING THE LOG...",
@@ -363,7 +364,7 @@ private struct PhoneHomeSkillPreview: View {
                     .frame(width: 39, height: 34)
 
                 if let recentXP = item.recentXP {
-                    Text("+\(PhoneHomeXPFormat.text(recentXP)) XP")
+                    Text("+\(XPFormat.whole(recentXP)) XP")
                         .foregroundStyle(IronroadStyle.progress)
                 } else {
                     Text("\(Int(item.snapshot.progress * 100))% TO NEXT")
@@ -402,7 +403,7 @@ private struct PhoneHomeSkillPreview: View {
     private var accessibilityText: String {
         var text = "\(item.snapshot.skill.displayName), level \(item.snapshot.level)"
         if let recentXP = item.recentXP {
-            text += ", gained \(PhoneHomeXPFormat.text(recentXP)) XP in the latest workout"
+            text += ", gained \(XPFormat.whole(recentXP)) XP in the latest workout"
         }
         return text
     }
@@ -448,6 +449,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
                         .lineLimit(2)
+                        .truncationMode(.tail)
 
                     Text(metadata)
                         .font(.system(size: 10, weight: .medium))
@@ -458,18 +460,15 @@ private struct PhoneHomeLatestWorkoutCard: View {
                 Spacer(minLength: 4)
 
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(xpAmountText)
-                        .font(IronroadStyle.gameFont(size: 25))
-                        .foregroundStyle(
-                            workout.recoveryEnergyXP?.colour
-                                ?? IronroadStyle.progress
-                        )
+                    xpAmountView
                         .shadow(color: .black, radius: 0, x: 1, y: 1)
                     Text(xpCaption)
                         .font(.system(size: 8, weight: .bold))
                         .tracking(1)
                         .foregroundStyle(IronroadStyle.header)
                 }
+                .fixedSize()
+                .layoutPriority(1)
             }
 
             if let debit = workout.recoveryEnergyDebit {
@@ -545,9 +544,18 @@ private struct PhoneHomeLatestWorkoutCard: View {
             .flatMap { Skill(rawValue: $0.skill) }
     }
 
-    private var xpAmountText: String {
-        if workout.recoveryEnergyXP?.status == .pending { return "PENDING" }
-        return "+\(PhoneHomeXPFormat.text(workout.totalXP))"
+    @ViewBuilder
+    private var xpAmountView: some View {
+        if workout.recoveryEnergyXP?.status == .pending {
+            Text("PENDING")
+                .font(XPAmount.Size.large.font)
+                .foregroundStyle(workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress)
+        } else {
+            XPAmount(
+                value: workout.totalXP, size: .large, showsUnit: false,
+                colour: workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress
+            )
+        }
     }
 
     private var xpCaption: String {
@@ -594,11 +602,10 @@ private struct PhoneHomeAttributionRow: View {
                 HStack(spacing: 6) {
                     Text(attribution.displayName.uppercased())
                         .font(IronroadStyle.gameFont(size: 12))
+                        .lineLimit(1)
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 2)
-                    Text("+\(PhoneHomeXPFormat.text(attribution.xp)) XP")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(IronroadStyle.progress)
+                    XPAmount(value: attribution.xp, size: .small)
                 }
 
                 GeometryReader { proxy in
@@ -614,7 +621,7 @@ private struct PhoneHomeAttributionRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(attribution.displayName), \(PhoneHomeXPFormat.text(attribution.xp)) XP"
+            "\(attribution.displayName), \(XPFormat.whole(attribution.xp)) XP"
         )
     }
 
@@ -748,14 +755,6 @@ private struct PhoneHomeConnectionBadge: View {
         case .notConfigured:
             "Connection setup required"
         }
-    }
-}
-
-private enum PhoneHomeXPFormat {
-    static func text(_ value: Double) -> String {
-        max(0, value).formatted(
-            .number.grouping(.automatic).precision(.fractionLength(0))
-        )
     }
 }
 

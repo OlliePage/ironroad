@@ -286,18 +286,9 @@ struct Entrypoint {
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
 
-        let settings = ServerSettings(
-            webhookSecret: configuration.webhookSecret,
-            webhookPath: configuration.webhookPath,
-            readAPIKey: configuration.readAPIKey,
-            appWriteAPIKey: configuration.appWriteAPIKey,
-            notificationWriteAPIKey: configuration.notificationWriteAPIKey,
-            contentPublishAPIKey: configuration.contentPublishAPIKey,
-            bodyMassKilograms: configuration.bodyMassKilograms(for: user),
-            failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
-            energyXPDeadlinePolicy: energyXPDeadlinePolicy,
-            archiveDirectory: configuration.archiveDirectory,
-            workoutImportIntervalSeconds: configuration.workoutImportIntervalSeconds
+        let settings = configuration.serverSettings(
+            for: user,
+            energyXPDeadlinePolicy: energyXPDeadlinePolicy
         )
 
         // Step 7: compose the server, exactly as production does — same

@@ -244,6 +244,7 @@ struct PhoneAdventureLogScreen: View {
                 collectionRow("ITEM COLLECTION", detail: "Items and pet drops you have found.", icon: "book.closed")
             }
             .buttonStyle(.plain)
+            .phoneLinkIndicatorHidden()
             .accessibilityIdentifier("phone.adventure-log.collection.items")
 
             NavigationLink {
@@ -254,6 +255,7 @@ struct PhoneAdventureLogScreen: View {
                 collectionRow("PETS", detail: "Your pet collection and the pet you show on Skills.", icon: "pawprint")
             }
             .buttonStyle(.plain)
+            .phoneLinkIndicatorHidden()
             .accessibilityIdentifier("phone.adventure-log.collection.pets")
         }
     }
@@ -266,6 +268,7 @@ struct PhoneAdventureLogScreen: View {
                 Text(detail).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            PhoneLinkChevron().foregroundStyle(.secondary)
         }
         .foregroundStyle(IronroadStyle.figure)
         .padding(12)
@@ -329,7 +332,7 @@ struct PhoneAdventureLogScreen: View {
                         PhoneWorkoutRow(workout: workout)
                     }
                     .buttonStyle(.plain)
-                    .navigationLinkIndicatorVisibility(.hidden)
+                    .phoneLinkIndicatorHidden()
 
                     if viewModel.drops.unopened(for: workout.id) != nil {
                         PhoneWorkoutDropButton(
@@ -445,8 +448,9 @@ private struct PhoneWorkoutRow: View {
                     .frame(width: 42, height: 42)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(workout.title.uppercased())
+                    Text(workout.title)
                         .font(IronroadStyle.gameFont(size: 20))
+                        .lineLimit(2)
                         .foregroundStyle(IronroadStyle.figure)
                         .shadow(color: .black, radius: 0, x: 1, y: 1)
                         .multilineTextAlignment(.leading)
@@ -528,7 +532,7 @@ private struct PhoneWorkoutRow: View {
     }
 
     private var accessibilityLabel: String {
-        var value = "\(workout.title), \(PhoneLogFormat.xp(workout.totalXP)) XP, \(metadata)"
+        var value = "\(workout.title), \(XPFormat.whole(workout.totalXP)) XP, \(metadata)"
         if let outcome = workout.recoveryEnergyXP, outcome.finalizationPolicy == .immediateNeutral {
             value += ", \(outcome.headline), \(outcome.explanation)"
         } else if let debit = workout.recoveryEnergyDebit {
@@ -610,10 +614,11 @@ struct PhoneWorkoutDetailScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.workout.equipment-finds")
+                    .phoneLinkIndicatorHidden()
                     detailContent
                 }
                 .frame(maxWidth: 700)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, CGFloat(TileLabelMetrics.screenContentPadding))
                 .padding(.top, 8)
                 .padding(.bottom, 28)
             }
@@ -722,6 +727,7 @@ struct PhoneWorkoutDetailScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .phoneLinkIndicatorHidden()
 
                         if let receipt = activitiesByExercise[exercise.index] {
                             PhoneActivityReceiptView(receipt: receipt) { answer in
@@ -1057,6 +1063,7 @@ private struct PhoneExerciseRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(exercise.title.uppercased())
                     .font(IronroadStyle.gameFont(size: 19))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
@@ -1084,7 +1091,7 @@ private struct PhoneExerciseRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "\(exercise.title), \(exercise.sets.count) sets, \(PhoneLogFormat.xp(displayXP)) XP"
+            "\(exercise.title), \(exercise.sets.count) sets, \(XPFormat.whole(displayXP)) XP"
         )
         .accessibilityHint("Opens set-by-set XP")
     }
@@ -1156,6 +1163,7 @@ private struct PhoneExerciseDetailScreen: View {
                                 PhoneSetRow(set: set)
                             }
                             .buttonStyle(.plain)
+                            .phoneLinkIndicatorHidden()
                         }
                     }
                 }
@@ -1227,7 +1235,7 @@ private struct PhoneSetRow: View {
 
     private var accessibilityLabel: String {
         let result = set.isScored
-            ? "\(PhoneLogFormat.xp(set.totalXP)) XP"
+            ? "\(XPFormat.whole(set.totalXP)) XP"
             : "not scored"
         return "Set \(set.index + 1), \(PhoneLogFormat.primaryMetric(set)), \(result)"
     }
@@ -1367,7 +1375,7 @@ private enum PhoneLogIcon: View {
 
     static func exercise(templateID: String?) -> PhoneLogIcon {
         ExercisePicture.assetName(templateID: templateID).map(PhoneLogIcon.asset)
-            ?? .pixels(PhoneLogPixelArt.weight)
+            ?? .pixels(InterfacePixelArt.lift)
     }
 
     @ViewBuilder
@@ -1412,6 +1420,7 @@ private struct PhoneLogHeroCard: View {
                     .foregroundStyle(IronroadStyle.header)
                 Text(title.uppercased())
                     .font(IronroadStyle.gameFont(size: 22))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
@@ -1473,7 +1482,7 @@ private struct PhoneXPBadge: View {
 
     private var primaryText: String {
         switch state {
-        case .awarded: "+\(PhoneLogFormat.xp(xp))"
+        case .awarded: "+\(XPFormat.whole(xp))"
         case .noAward: "NO XP"
         case .notScored: "NOT"
         case .pending: "XP"
@@ -1500,7 +1509,7 @@ private struct PhoneXPBadge: View {
 
     private var accessibilityLabel: String {
         switch state {
-        case .awarded: "\(PhoneLogFormat.xp(xp)) XP gained"
+        case .awarded: "\(XPFormat.whole(xp)) XP gained"
         case .noAward: "No XP awarded"
         case .notScored: "Not scored"
         case .pending: "XP pending"
@@ -1518,7 +1527,7 @@ private struct PhoneAttributionPanel: View {
             attributions: attributions,
             emptyMessage: emptyMessage
         )
-        .padding(9)
+        .padding(CGFloat(TileLabelMetrics.panelPadding))
         .phoneLogSurface(
             colour: IronroadStyle.well,
             border: IronroadStyle.phoneBronze.opacity(0.7),
@@ -1540,8 +1549,9 @@ private struct PhoneAttributionGrid: View {
                 .accessibilityLabel(emptyMessage)
         } else {
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 135), spacing: 6)],
-                spacing: 6
+                columns: [GridItem(.adaptive(minimum: CGFloat(TileLabelMetrics.gridMinimum)),
+                                  spacing: CGFloat(TileLabelMetrics.gridSpacing))],
+                spacing: CGFloat(TileLabelMetrics.gridSpacing)
             ) {
                 ForEach(attributions) { attribution in
                     PhoneAttributionTile(attribution: attribution)
@@ -1555,34 +1565,26 @@ private struct PhoneAttributionTile: View {
     let attribution: WorkoutXPAttributionPayload
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: CGFloat(TileLabelMetrics.iconGap)) {
             if let skill = Skill(rawValue: attribution.skill) {
                 SkillIcon(skill: skill)
-                    .frame(width: 34, height: 34)
+                    .frame(width: CGFloat(TileLabelMetrics.iconWidth), height: CGFloat(TileLabelMetrics.iconWidth))
             } else {
                 Text(String(attribution.displayName.prefix(1)).uppercased())
                     .font(IronroadStyle.gameFont(size: 18))
+                    .lineLimit(1)
                     .foregroundStyle(IronroadStyle.cream)
-                    .frame(width: 32, height: 32)
+                    .frame(width: CGFloat(TileLabelMetrics.iconWidth), height: CGFloat(TileLabelMetrics.iconWidth))
                     .background(IronroadStyle.inset)
             }
 
-            Text(attribution.displayName.uppercased())
-                .font(.system(size: 9, weight: .heavy))
-                .tracking(0.3)
-                .foregroundStyle(IronroadStyle.cream)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            TileLabel(name: attribution.displayName.uppercased()) {
+                XPAmount(value: attribution.xp, size: .medium, showsUnit: false, colour: IronroadStyle.figure)
+            }
 
-            Spacer(minLength: 3)
-
-            Text("+\(PhoneLogFormat.xp(attribution.xp))")
-                .font(IronroadStyle.gameFont(size: 17))
-                .foregroundStyle(IronroadStyle.figure)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, CGFloat(TileLabelMetrics.tileHorizontalPadding))
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .skillTileSurface(
@@ -1592,7 +1594,7 @@ private struct PhoneAttributionTile: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(attribution.displayName), \(PhoneLogFormat.xp(attribution.xp)) XP"
+            "\(attribution.displayName), \(XPFormat.whole(attribution.xp)) XP"
         )
     }
 }
@@ -1772,17 +1774,8 @@ private extension View {
     }
 }
 
-/// Internal, not private: `PhoneActivityReceiptView` (Task 3) reuses this
-/// same whole-XP formatting for its credited rows (`receiptSurfacesAgree`).
+/// Number and date text for the log. XP itself is `XPFormat.whole`.
 enum PhoneLogFormat {
-    static func xp(_ value: Double) -> String {
-        value.formatted(
-            .number
-                .grouping(.automatic)
-                .precision(.fractionLength(0...2))
-        )
-    }
-
     static func number(_ value: Double) -> String {
         value.formatted(
             .number
@@ -1872,14 +1865,6 @@ private enum PhoneLogPixelArt {
         "..kstkkkkkkktsk.", "..kstttttttttsk.", "..kstkkkkkkktsk.",
         "..kstttttttttsk.", ".kkstttttttttsk..", "ksttttttttttsk..",
         ".kkkkkkkkkkkkk...", "................", "................", "................"
-    ]
-
-    static let weight = [
-        "................", "................", "...kk......kk...",
-        "..kGGk....kGGk..", ".kGGGkkkkkkGGGk.", "kGGGGkGGGGkGGGGk",
-        "kGGGGkGGGGkGGGGk", ".kGGGkkkkkkGGGk.", "..kGGk....kGGk..",
-        "...kk......kk...", "................", "................",
-        "................", "................", "................", "................"
     ]
 
     static let lock = [
@@ -2059,8 +2044,9 @@ struct PhoneWorkoutDropResultSheet: View {
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.65)
                     .foregroundStyle(IronroadStyle.header)
-                Text(workoutTitle.uppercased())
+                Text(workoutTitle)
                     .font(IronroadStyle.gameFont(size: 22))
+                    .lineLimit(2)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
@@ -2099,6 +2085,7 @@ struct PhoneDropItemRow: View {
 
             Text(name.uppercased())
                 .font(IronroadStyle.gameFont(size: 19))
+                .lineLimit(2)
                 .foregroundStyle(IronroadStyle.figure)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
                 .multilineTextAlignment(.leading)

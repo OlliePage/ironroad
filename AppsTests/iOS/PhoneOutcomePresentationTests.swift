@@ -7,6 +7,19 @@ import XCTest
 
 @MainActor
 final class PhoneOutcomePresentationTests: XCTestCase {
+    /// App audit PC2: the sign is a choice of three, and a negative amount
+    /// can never be drawn with a "+" (it once could, through `showsSign`).
+    func testXPAmountSignNeverPutsAPlusOnANegative() {
+        XCTAssertEqual(XPAmount(value: 16435, sign: .gain, showsUnit: false).text, "+16,435")
+        XCTAssertEqual(XPAmount(value: 120, sign: .loss, showsUnit: false).text, "−120")
+        XCTAssertEqual(XPAmount(value: 16435, sign: .none, showsUnit: false).text, "16,435")
+        XCTAssertEqual(XPAmount(value: 1234.5, sign: .none).text, "1,234 XP")
+        XCTAssertEqual(XPAmount(value: -120, sign: .gain, showsUnit: false).text, "−120")
+        XCTAssertEqual(XPAmount(value: -120, sign: .none, showsUnit: false).text, "−120")
+        XCTAssertEqual(XPAmount(value: 0, sign: .gain, showsUnit: false).text, "+0")
+        XCTAssertEqual(XPAmount(value: -0.2, sign: .gain, showsUnit: false).text, "+0")
+    }
+
     func testOriginalPowerSkillsReview() async throws {
         let outcome = try powerRewardReviewFixture()
         let rows = try XCTUnwrap(outcome.progression).skills

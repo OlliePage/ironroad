@@ -42,6 +42,7 @@ struct PhoneSkillGridScreen: View {
                             .buttonStyle(.plain)
                             .accessibilityHint("Opens \(snapshot.skill.displayName) training history")
                             .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
+                            .phoneLinkIndicatorHidden()
                         }
                     }
                     .accessibilityIdentifier("phone.skills.grid")
@@ -98,11 +99,8 @@ struct PhoneSkillTile: View {
         .frame(height: height)
         .modifier(PhonePanelCell())
         .overlay(alignment: .bottom) {
-            GeometryReader { proxy in
-                Rectangle().fill(snapshot.isDecaying ? IronroadStyle.decay : IronroadStyle.phoneProgress)
-                    .frame(width: proxy.size.width * snapshot.progress)
-            }
-            .frame(height: 2).padding(.horizontal, 5).padding(.bottom, 3)
+            SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, showsTrack: false)
+                .padding(.horizontal, 5).padding(.bottom, 3)
         }
         .overlay(alignment: .bottomTrailing) {
             if snapshot.hasPet {
@@ -119,15 +117,13 @@ struct PhoneSkillTile: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(snapshot.displayedCurrentLevel == snapshot.level
-            ? "\(snapshot.skill.displayName), level \(snapshot.level)"
-            : "\(snapshot.skill.displayName), level \(snapshot.displayedCurrentLevel) of a base \(snapshot.level)")
+        .accessibilityLabel("\(snapshot.skill.displayName), "
+            + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level))
         .accessibilityValue(accessibilityValue)
     }
 
     var accessibilityValue: String {
-        var parts = [snapshot.level >= LevelCurve.maximumLevel
-            ? "maximum level" : "\(Int(snapshot.progress * 100)) per cent to next level"]
+        var parts = [SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)]
         if let days = snapshot.decayDaysRemaining { parts.append("decaying in \(days) days") }
         if snapshot.hasPet { parts.append("pet obtained") }
         if let warning = snapshot.decayWarning { parts.append(warning.accessibilityText) }

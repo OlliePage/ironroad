@@ -10,7 +10,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             name: "immediate-history")
         XCTAssertTrue(text.contains("workout xp recorded"), text)
         XCTAssertTrue(text.contains("xp was added when this workout arrived"), text)
-        XCTAssertFalse(text.contains("energy cost") || text.contains("recovery evidence"), text)
+        XCTAssertFalse(text.contains("energy cost") || text.contains("recovery details"), text)
     }
 
     func testLegacyAndEvidenceHistoryKeepTheirEnergyExplanation() async throws {
@@ -24,7 +24,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
                     XCTAssertNotNil(text.range(of: "verifies pre-\\s*workout energy",
                                               options: .regularExpression), text)
                 } else {
-                    XCTAssertTrue(text.contains("recovery evidence was incomplete"), text)
+                    XCTAssertTrue(text.contains("recovery details were incomplete"), text)
                 }
                 XCTAssertFalse(text.contains("workout xp recorded"), text)
             }
@@ -37,6 +37,13 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertTrue(text.contains("workout xp processing"), text)
         XCTAssertTrue(text.contains("your workout is being processed"), text)
         XCTAssertFalse(text.contains("energy") || text.contains("evidence"), text)
+    }
+
+    func testAppliedEnergyLineShowsWholeGroupedXP() {
+        let outcome = RecoveryEnergyXPOutcomePayload(status: .applied, preWorkoutBalance: 80, tier: .normal,
+            multiplier: .init(numerator: 1, denominator: 1), formulaVersion: 1,
+            baseXP: 1234.5, awardedXP: 1543.2, finalizationPolicy: nil)
+        XCTAssertEqual(outcome.explanation, "Started at 80/100 Energy · 1,234 → 1,543 XP")
     }
 
     private func renderedHistory(policy: WorkoutXPFinalizationPolicy?, status: RecoveryEnergyXPStatus,

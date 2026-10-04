@@ -1,4 +1,5 @@
 import CoreText
+import IronroadCore
 import SwiftUI
 
 enum IronroadStyle {
@@ -391,6 +392,85 @@ private struct StoneRandom {
         mutating get {
             state = state &* 6364136223846793005 &+ 1442695040888963407
             return Double(state >> 11) / Double(1 << 53)
+        }
+    }
+}
+
+/// XP as the player reads it: "+1,234 XP", whole and grouped, in the game font
+/// at one of three sizes so XP never appears in a fourth type style.
+struct XPAmount: View {
+    enum Size {
+        case small, medium, large
+
+        var points: CGFloat {
+            switch self {
+            case .small: 13
+            case .medium: 17
+            case .large: 25
+            }
+        }
+
+        var font: Font { IronroadStyle.gameFont(size: points) }
+    }
+
+    enum Sign {
+        /// "+16,435": XP gained, the usual case.
+        case gain
+        /// "−120" (a true minus): XP lost, such as a night of atrophy.
+        case loss
+        /// "16,435": a running total.
+        case none
+    }
+
+    /// The amount; a loss may pass its magnitude with `sign: .loss`.
+    let value: Double
+    var size: Size = .medium
+    var sign: Sign = .gain
+    /// Off where a separate "XP" caption already sits under the figure.
+    var showsUnit = true
+    var colour: Color = IronroadStyle.progress
+
+    var text: String {
+        let figure = XPFormat.whole(value)
+        // `XPFormat.whole` writes the magnitude, so a negative amount must
+        // not be left to read as a gain: it takes the minus whatever the
+        // caller asked for, unless it rounds to a plain zero.
+        let prefix = switch sign {
+        case .gain: value < 0 && figure != "0" ? "−" : "+"
+        case .loss: "−"
+        case .none: value < 0 && figure != "0" ? "−" : ""
+        }
+        return prefix + figure + (showsUnit ? " XP" : "")
+    }
+
+    var body: some View {
+        Text(text)
+            .font(size.font)
+            .foregroundStyle(colour)
+            .lineLimit(1)
+            .fixedSize()
+    }
+}
+
+/// A tile's name above its value. Neither text scales down: the name keeps its
+/// one line at a width the layout reserves (`TileLabelMetrics`), and the value
+/// sits below it instead of competing with it for width.
+struct TileLabel<Value: View>: View {
+    static var nameSize: CGFloat { 9 }
+    static var nameTracking: CGFloat { 0.3 }
+
+    let name: String
+    @ViewBuilder var value: () -> Value
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(name)
+                .font(.system(size: Self.nameSize, weight: .heavy))
+                .tracking(Self.nameTracking)
+                .foregroundStyle(IronroadStyle.cream)
+                .lineLimit(1)
+                .layoutPriority(1)
+            value()
         }
     }
 }

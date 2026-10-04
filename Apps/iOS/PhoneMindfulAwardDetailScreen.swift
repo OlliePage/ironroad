@@ -34,7 +34,7 @@ struct PhoneMindfulAwardDetailScreen: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if settings.configurationVersion == sourceConfigurationVersion {
                         panel("AWARD RECEIPT") {
-                            fact("Prayer XP awarded", entry.xp.formatted(.number.precision(.fractionLength(0...2))))
+                            fact("Prayer XP awarded", XPFormat.whole(entry.xp))
                             fact("Occurred", date(entry.occurredAt))
                             fact("Award ID", entry.workoutID)
                             Text("This is the XP recorded by Ironroad. The original session duration can differ from credited time because of overlaps, sleep and daily limits.")

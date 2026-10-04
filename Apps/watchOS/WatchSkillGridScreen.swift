@@ -54,433 +54,6 @@ private enum WatchConnectionStatus {
     }
 }
 
-struct WatchProgressHomeScreen: View {
-    @ObservedObject var viewModel: SkillGridViewModel
-    @ObservedObject var settings: ConnectionSettings
-    @ObservedObject var workoutStore: WatchWorkoutListViewModel
-    var refreshOverride: (() async -> Void)? = nil
-
-    var body: some View {
-        ZStack {
-            IronroadStyle.background.ignoresSafeArea()
-
-            ScrollView {
-                VStack(spacing: 7) {
-                    progressContent
-
-                    WatchHomeSectionHeading(
-                        title: "LATEST WORKOUT",
-                        detail: "LOG"
-                    )
-
-                    latestWorkoutContent
-
-                    Button("Refresh") { Task { await refresh() } }
-                        .buttonStyle(WatchWorkoutButtonStyle())
-                        .accessibilityIdentifier("watch.home.refresh")
-                }
-                .padding(.horizontal, 2)
-                .padding(.bottom, 7)
-            }
-            .scrollIndicators(.hidden)
-            .refreshable { await refresh() }
-        }
-        .navigationTitle("Home")
-        .toolbar(.visible, for: .navigationBar)
-        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
-    }
-
-    @ViewBuilder
-    private var progressContent: some View {
-        if viewModel.hasLoadedOnce {
-            WatchHomeHeadlinePanel(
-                totalLevel: viewModel.totalLevel,
-                fitnessLevel: viewModel.fitnessLevel,
-                connectionLabel: connectionStatus.label,
-                connectionColour: connectionStatus.colour
-            )
-
-            WatchHomeSectionHeading(
-                title: hasRecentSkillProgress
-                    ? "RECENT PROGRESS" : "STRONGEST SKILLS",
-                detail: "CURRENT"
-            )
-
-            ForEach(highlightedSkills) { item in
-                WatchHomeSkillProgressRow(item: item)
-            }
-
-            if let errorMessage = viewModel.errorMessage {
-                WatchHomeErrorNotice(
-                    source: "SKILLS",
-                    message: errorMessage
-                )
-            }
-        } else if viewModel.isLoading || viewModel.errorMessage == nil {
-            WatchLoadingPanel(label: "CHECKING YOUR SKILLS...")
-        } else {
-            WatchLogMessagePanel(
-                title: settings.configuration == nil
-                    ? "CONNECT IRONROAD" : "SKILLS UNAVAILABLE",
-                message: viewModel.errorMessage ?? "Skill data is unavailable.",
-                iconRows: WatchPixelArt.lock,
-                seed: 1_364
-            )
-        }
-    }
-
-    @ViewBuilder
-    private var latestWorkoutContent: some View {
-        if let latestWorkout {
-            NavigationLink(value: WatchOutcomeDestination.workout(latestWorkout.id)) {
-                WatchWorkoutRow(workout: latestWorkout)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("watch.home.latest-workout")
-
-            if !visibleAttributions.isEmpty {
-                WatchAttributionPanel(
-                    attributions: visibleAttributions,
-                    seed: WatchStableSeed.value(
-                        for: latestWorkout.id,
-                        base: 1_365
-                    )
-                )
-            }
-
-            if remainingAttributionCount > 0 {
-                Text(
-                    "+ \(remainingAttributionCount) MORE "
-                        + "SKILL\(remainingAttributionCount == 1 ? "" : "S")"
-                )
-                .font(.system(size: 7, weight: .heavy))
-                .tracking(0.45)
-                .foregroundStyle(IronroadStyle.subdued)
-            }
-
-            if let errorMessage = workoutStore.errorMessage {
-                WatchHomeErrorNotice(
-                    source: "ADVENTURE LOG",
-                    message: errorMessage
-                )
-            }
-        } else if let errorMessage = workoutStore.errorMessage {
-            WatchLogMessagePanel(
-                title: settings.configuration == nil
-                    ? "CONNECT IRONROAD" : "LOG UNAVAILABLE",
-                message: errorMessage,
-                iconRows: WatchPixelArt.lock,
-                seed: 1_366
-            )
-        } else if workoutStore.isLoading || !workoutStore.hasLoadedOnce {
-            WatchLoadingPanel(label: "CHECKING THE LOG...")
-        } else {
-            WatchLogMessagePanel(
-                title: "NO ADVENTURES YET",
-                message: "Finish a Hevy workout and its XP will appear here.",
-                iconRows: WatchPixelArt.book,
-                seed: 1_367
-            )
-        }
-    }
-
-    private var latestWorkout: WorkoutSummaryPayload? {
-        workoutStore.workouts.max {
-            if $0.endedAt != $1.endedAt { return $0.endedAt < $1.endedAt }
-            return $0.id < $1.id
-        }
-    }
-
-    private var visibleAttributions: [WorkoutXPAttributionPayload] {
-        guard let latestWorkout else { return [] }
-        return latestWorkout.attributions
-            .filter { $0.xp > 0 }
-            .sorted {
-                if $0.xp != $1.xp { return $0.xp > $1.xp }
-                return $0.displayName < $1.displayName
-            }
-            .prefix(3)
-            .map { $0 }
-    }
-
-    private var remainingAttributionCount: Int {
-        guard let latestWorkout else { return 0 }
-        return max(
-            0,
-            latestWorkout.attributions.filter { $0.xp > 0 }.count
-                - visibleAttributions.count
-        )
-    }
-
-    private var hasRecentSkillProgress: Bool {
-        latestWorkout?.attributions.contains {
-            $0.xp > 0 && Skill(rawValue: $0.skill) != nil
-        } ?? false
-    }
-
-    private var highlightedSkills: [WatchHomeSkillHighlight] {
-        let snapshotsBySkill = Dictionary(
-            uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0) }
-        )
-        let recentXP = (latestWorkout?.attributions ?? []).reduce(
-            into: [Skill: Double]()
-        ) { totals, attribution in
-            guard attribution.xp > 0,
-                  let skill = Skill(rawValue: attribution.skill)
-            else { return }
-            totals[skill, default: 0] += attribution.xp
-        }
-
-        var orderedSkills = recentXP.keys.sorted {
-            if recentXP[$0, default: 0] != recentXP[$1, default: 0] {
-                return recentXP[$0, default: 0] > recentXP[$1, default: 0]
-            }
-            return $0.displayName < $1.displayName
-        }
-
-        let strongest = viewModel.snapshots.sorted {
-            if $0.level != $1.level { return $0.level > $1.level }
-            if $0.progress != $1.progress { return $0.progress > $1.progress }
-            return $0.skill.displayName < $1.skill.displayName
-        }
-        for snapshot in strongest where !orderedSkills.contains(snapshot.skill) {
-            orderedSkills.append(snapshot.skill)
-        }
-
-        return orderedSkills.prefix(3).compactMap { skill in
-            snapshotsBySkill[skill].map {
-                WatchHomeSkillHighlight(
-                    snapshot: $0,
-                    recentXP: recentXP[skill]
-                )
-            }
-        }
-    }
-
-    private var connectionStatus: WatchConnectionStatus {
-        .resolve(
-            skillHasLoaded: viewModel.hasLoadedOnce,
-            skillIsLoading: viewModel.isLoading,
-            skillHasError: viewModel.errorMessage != nil,
-            workoutHasLoaded: workoutStore.hasLoadedOnce,
-            workoutIsLoading: workoutStore.isLoading,
-            workoutHasError: workoutStore.errorMessage != nil
-        )
-    }
-
-    private func refresh() async {
-        if let refreshOverride { await refreshOverride(); return }
-        async let skills: Void = viewModel.refresh()
-        async let workouts: Void = workoutStore.refresh()
-        _ = await (skills, workouts)
-    }
-}
-
-private struct WatchHomeSkillHighlight: Identifiable {
-    let snapshot: SkillSnapshot
-    let recentXP: Double?
-
-    var id: Skill { snapshot.skill }
-}
-
-private struct WatchHomeHeadlinePanel: View {
-    let totalLevel: Int
-    let fitnessLevel: Int
-    let connectionLabel: String
-    let connectionColour: Color
-
-    var body: some View {
-        VStack(spacing: 5) {
-            HStack(spacing: 5) {
-                Text("YOUR PROGRESS")
-                    .font(.system(size: 7, weight: .heavy))
-                    .tracking(0.8)
-                    .foregroundStyle(IronroadStyle.header)
-
-                Spacer(minLength: 2)
-
-                HStack(spacing: 3) {
-                    Circle()
-                        .fill(connectionColour)
-                        .frame(width: 6, height: 6)
-                    Text(connectionLabel)
-                        .font(.system(size: 7, weight: .heavy, design: .monospaced))
-                        .foregroundStyle(IronroadStyle.cream)
-                }
-            }
-
-            HStack(spacing: 0) {
-                WatchHomeHeadlineValue(label: "TOTAL LEVEL", value: totalLevel)
-
-                Rectangle()
-                    .fill(WatchOSRSStyle.darkBronze)
-                    .frame(width: 1, height: 34)
-
-                WatchHomeHeadlineValue(label: "POWER", value: fitnessLevel)
-            }
-        }
-        .padding(7)
-        .stoneSurface(
-            WatchOSRSStyle.panel,
-            border: WatchOSRSStyle.darkBronze,
-            cornerRadius: 3,
-            seed: 1_350,
-            shadow: true
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Total level \(totalLevel), power level \(fitnessLevel), "
-                + "connection \(connectionLabel.lowercased())"
-        )
-    }
-}
-
-private struct WatchHomeHeadlineValue: View {
-    let label: String
-    let value: Int
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Text(label)
-                .font(.system(size: 6, weight: .heavy))
-                .tracking(0.45)
-                .foregroundStyle(IronroadStyle.header)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-            Text(value, format: .number.grouping(.never))
-                .font(IronroadStyle.gameFont(size: 25))
-                .foregroundStyle(IronroadStyle.figure)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .contentTransition(.numericText())
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-private struct WatchHomeSectionHeading: View {
-    let title: String
-    let detail: String
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(title)
-                .font(IronroadStyle.gameFont(size: 12))
-                .foregroundStyle(IronroadStyle.cream)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-            Spacer(minLength: 2)
-            Text(detail)
-                .font(.system(size: 6, weight: .heavy))
-                .tracking(0.45)
-                .foregroundStyle(IronroadStyle.subdued)
-        }
-        .padding(.horizontal, 2)
-    }
-}
-
-private struct WatchHomeErrorNotice: View {
-    let source: String
-    let message: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(source) NOT CURRENT")
-                .font(.system(size: 7, weight: .heavy))
-                .tracking(0.45)
-                .foregroundStyle(IronroadStyle.lagging)
-            Text(message)
-                .font(.system(size: 8, weight: .medium))
-                .foregroundStyle(IronroadStyle.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(7)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .stoneSurface(
-            WatchOSRSStyle.darkWell,
-            border: WatchOSRSStyle.darkBronze,
-            cornerRadius: 3,
-            seed: WatchStableSeed.value(for: source, base: 1_368)
-        )
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct WatchHomeSkillProgressRow: View {
-    let item: WatchHomeSkillHighlight
-
-    var body: some View {
-        HStack(spacing: 6) {
-            SkillIcon(skill: item.snapshot.skill)
-                .frame(width: 37, height: 37)
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(item.snapshot.skill.displayName.uppercased())
-                    .font(IronroadStyle.gameFont(size: 12))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-
-                Text(progressDetail)
-                    .font(.system(size: 7, weight: .heavy))
-                    .foregroundStyle(
-                        item.recentXP == nil
-                            ? IronroadStyle.muted : IronroadStyle.progress
-                    )
-                    .lineLimit(1)
-
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Rectangle().fill(.black.opacity(0.48))
-                        Rectangle()
-                            .fill(IronroadStyle.progress)
-                            .frame(width: proxy.size.width * item.snapshot.progress)
-                    }
-                }
-                .frame(height: 3)
-            }
-
-            Spacer(minLength: 2)
-
-            VStack(spacing: -2) {
-                Text("LVL")
-                    .font(.system(size: 6, weight: .heavy))
-                    .tracking(0.35)
-                    .foregroundStyle(IronroadStyle.header)
-                Text(item.snapshot.level, format: .number.grouping(.never))
-                    .font(IronroadStyle.gameFont(size: 21))
-                    .foregroundStyle(IronroadStyle.cream)
-            }
-        }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 5)
-        .frame(maxWidth: .infinity, minHeight: 49, alignment: .leading)
-        .skillTileSurface(
-            colour: IronroadStyle.skillStone,
-            seed: item.snapshot.skill.designSeed &+ 1_350,
-            cornerCut: 5
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
-    }
-
-    private var progressDetail: String {
-        if let recentXP = item.recentXP {
-            return "+\(WatchXPFormat.text(recentXP)) XP LATEST"
-        }
-        return "\(Int(item.snapshot.progress * 100))% TO NEXT"
-    }
-
-    private var accessibilityText: String {
-        var text = "\(item.snapshot.skill.displayName), level \(item.snapshot.level)"
-        if let recentXP = item.recentXP {
-            text += ", gained \(WatchXPFormat.text(recentXP)) XP in the latest workout"
-        }
-        return text
-    }
-}
-
 struct WatchSkillGridScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     let configurationVersion: Int
@@ -519,7 +92,7 @@ struct WatchSkillGridScreen: View {
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityHint(
-                                        "Opens \(snapshot.skill.displayName) progress and XP ledger"
+                                        "Opens \(snapshot.skill.displayName) progress and XP history"
                                     )
                                     .accessibilityIdentifier(
                                         "watch.skills.\(snapshot.skill.rawValue)"
@@ -555,10 +128,10 @@ struct WatchSkillGridScreen: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 4))
         return layout {
-            Text("TOTAL LEVEL").font(IronroadStyle.gameFont(size: 18))
+            Text(HomeHeadline.secondaryTitle.uppercased()).font(IronroadStyle.gameFont(size: 18))
                 .lineLimit(1).minimumScaleFactor(0.5)
             if typeSize <= .xLarge { Spacer(minLength: 4) }
-            Text(viewModel.hasLoadedOnce ? String(viewModel.totalLevel) : "—")
+            Text(viewModel.hasLoadedOnce ? String(viewModel.headline.secondaryValue) : "—")
                 .font(IronroadStyle.gameFont(size: 29))
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .layoutPriority(1)
@@ -612,21 +185,6 @@ private struct WatchSkillValueRow: View {
     }
 }
 
-enum WatchSkillXPFormat {
-    static func text(_ value: Double) -> String {
-        guard value.isFinite else { return "—" }
-        return max(0, value).formatted(
-            .number
-                .grouping(.automatic)
-                .precision(.fractionLength(0...2))
-        )
-    }
-
-    static func text(_ value: Int) -> String {
-        max(0, value).formatted(.number.grouping(.automatic))
-    }
-}
-
 struct WatchSkillTile: View {
     let snapshot: SkillSnapshot
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -665,12 +223,13 @@ struct WatchSkillTile: View {
         }
         .modifier(WatchPixelSnap())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName), current level \(snapshot.displayedCurrentLevel), base level \(snapshot.level) of 99")
+        .accessibilityLabel("\(snapshot.skill.displayName), "
+            + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level))
         .accessibilityValue(accessibilityValue)
     }
 
     var accessibilityValue: String {
-        ([snapshot.isAtMaximumLevel ? "Mastered" : "\(Int(snapshot.progress * 100)) percent to next level"]
+        ([snapshot.isAtMaximumLevel ? "Mastered" : SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)]
             + [snapshot.decayWarning?.accessibilityText].compactMap { $0 }).joined(separator: ", ")
     }
 }
@@ -752,6 +311,7 @@ private struct WatchAdventureLogScreen: View {
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage.uppercased())
                     .font(IronroadStyle.gameFont(size: 10))
+                    .lineLimit(4)
                     .foregroundStyle(IronroadStyle.decayText)
                     .multilineTextAlignment(.center)
             }
@@ -768,7 +328,7 @@ private struct WatchWorkoutRow: View {
                 .frame(width: 27, height: 27)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(workout.title.uppercased())
+                Text(workout.title)
                     .font(IronroadStyle.gameFont(size: 13))
                     .fontWeight(.bold)
                     .foregroundStyle(IronroadStyle.figure)
@@ -802,7 +362,7 @@ private struct WatchWorkoutRow: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "\(workout.title), \(WatchXPFormat.text(workout.totalXP)) XP"
+            "\(workout.title), \(XPFormat.whole(workout.totalXP)) XP"
         )
     }
 
@@ -856,7 +416,7 @@ struct WatchWorkoutDetailScreen: View {
                     WatchWorkoutDetailHeader(
                         title: title,
                         metadata: workoutMetadata,
-                        xpText: WatchXPFormat.text(displayTotalXP)
+                        xpText: XPFormat.whole(displayTotalXP)
                     )
                     }
 
@@ -1187,19 +747,19 @@ private struct WatchSetMetricPanel: View {
             if let weight = set.weightKilograms {
                 WatchMetricRow(
                     label: "WEIGHT",
-                    value: "\(WatchXPFormat.compactNumber(weight)) KG"
+                    value: "\(WatchNumberFormat.compactNumber(weight)) KG"
                 )
             }
             if let repetitions = set.repetitions {
                 WatchMetricRow(
                     label: "REPS",
-                    value: WatchXPFormat.compactNumber(repetitions)
+                    value: WatchNumberFormat.compactNumber(repetitions)
                 )
             }
             if let distance = set.distanceMetres {
                 WatchMetricRow(
                     label: "DISTANCE",
-                    value: "\(WatchXPFormat.compactNumber(distance)) M"
+                    value: "\(WatchNumberFormat.compactNumber(distance)) M"
                 )
             }
             if let duration = set.durationSeconds {
@@ -1211,7 +771,7 @@ private struct WatchSetMetricPanel: View {
             if let rpe = set.rpe {
                 WatchMetricRow(
                     label: "RPE",
-                    value: WatchXPFormat.compactNumber(rpe)
+                    value: WatchNumberFormat.compactNumber(rpe)
                 )
             }
         }
@@ -1308,7 +868,7 @@ private struct WatchXPBadge: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: -2) {
-            Text(isScored ? "+\(WatchXPFormat.text(xp))" : "-")
+            Text(isScored ? "+\(XPFormat.whole(xp))" : "-")
                 .font(IronroadStyle.gameFont(size: prominent ? 19 : 15))
                 .foregroundStyle(isScored ? IronroadStyle.figure : IronroadStyle.subdued)
                 .lineLimit(1)
@@ -1319,7 +879,7 @@ private struct WatchXPBadge: View {
                 .foregroundStyle(IronroadStyle.header)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(isScored ? "\(WatchXPFormat.text(xp)) XP gained" : "Not scored")
+        .accessibilityLabel(isScored ? "\(XPFormat.whole(xp)) XP gained" : "Not scored")
     }
 }
 
@@ -1361,7 +921,7 @@ private struct WatchAttributionPanel: View {
 
                         Spacer(minLength: 2)
 
-                        Text("+\(WatchXPFormat.text(attribution.xp))")
+                        Text("+\(XPFormat.whole(attribution.xp))")
                             .font(IronroadStyle.gameFont(size: 13))
                             .foregroundStyle(IronroadStyle.figure)
                     }
@@ -1429,13 +989,13 @@ private struct WatchLogMessagePanel: View {
 private enum WatchSetFormat {
     static func primaryMetric(_ set: WorkoutSetPayload) -> String {
         if let weight = set.weightKilograms, let repetitions = set.repetitions {
-            return "\(WatchXPFormat.compactNumber(weight)) KG x \(WatchXPFormat.compactNumber(repetitions))"
+            return "\(WatchNumberFormat.compactNumber(weight)) KG x \(WatchNumberFormat.compactNumber(repetitions))"
         }
         if let repetitions = set.repetitions {
-            return "\(WatchXPFormat.compactNumber(repetitions)) REPS"
+            return "\(WatchNumberFormat.compactNumber(repetitions)) REPS"
         }
         if let distance = set.distanceMetres {
-            return "\(WatchXPFormat.compactNumber(distance)) M"
+            return "\(WatchNumberFormat.compactNumber(distance)) M"
         }
         if let seconds = set.durationSeconds {
             return duration(seconds)
@@ -1452,17 +1012,7 @@ private enum WatchSetFormat {
     }
 }
 
-/// Internal, not private: `WatchActivityReceiptView` (Task 4) reuses this
-/// same whole-XP formatting for its credited rows (`watchCreditsMatchThePhone`).
-enum WatchXPFormat {
-    static func text(_ value: Double) -> String {
-        max(0, value).formatted(
-            .number
-                .grouping(.automatic)
-                .precision(.fractionLength(0))
-        )
-    }
-
+enum WatchNumberFormat {
     static func compactNumber(_ value: Double) -> String {
         if value.rounded() == value {
             return value.formatted(.number.grouping(.never).precision(.fractionLength(0)))

@@ -394,3 +394,20 @@ public enum DisplayCopyPolicy {
         return found
     }
 }
+
+/// Words that name how the app is built rather than what the player did. They
+/// never appear in player-facing copy ("XP LEDGER" was audit finding F22).
+/// One list, read by both `DisplayCopyRegistryTests` (the content tables) and
+/// `PlayerCopyDeveloperWordScanTests` (the literals in `Apps/`), so the two
+/// checks cannot drift apart.
+public enum DeveloperWords {
+    public static let list: [String] = ["ledger", "payload", "snapshot", "evidence"]
+
+    /// The listed words found in `text`, matched case-insensitively as whole
+    /// words, so "evidenced" and "snapshots" are not caught, but "XP LEDGER" is.
+    public static func found(in text: String) -> [String] {
+        list.filter { word in
+            text.range(of: "\\b\(word)\\b", options: [.regularExpression, .caseInsensitive]) != nil
+        }
+    }
+}

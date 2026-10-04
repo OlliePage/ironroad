@@ -26,6 +26,7 @@ struct FightIntentPanel: View {
             if let kind = text.kind {
                 Text(kind.uppercased())
                     .font(IronroadStyle.gameFont(size: 11))
+                    .lineLimit(1)
                     .tracking(1)
                     .foregroundStyle(IronroadStyle.cream)
             }

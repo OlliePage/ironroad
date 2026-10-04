@@ -161,6 +161,8 @@ At endurance 40 that is 70 per cent against a tier-one bandit and 20 per cent ag
 
 ## 14. Headline numbers
 
+> **Superseded 4 October 2026 (Ollie):** Power level now leads the phone Home, the Watch Home and the Watch complication. Total level sits beneath it on the Watch Home and leads both Skills tabs; the phone Home shows no Total. The iPhone Skills widget moves to Power in the next release. See `ironroad-app-spec.md`, "Headline placement".
+
 **Decided.** Total level leads Home and the widget, and only ever rises. Fitness level appears on the character and fight screens. Aerobic efficiency lives inside the endurance skill detail and nowhere else — a noisy trend on a home screen is a streak wearing a graph.
 
 ## 15. Ship order: architecture first, one deploy

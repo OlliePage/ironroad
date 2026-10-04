@@ -3572,7 +3572,8 @@
         "qa-fixture-tests-linux-skip",
         "qa-linux-test-image-data",
         "qa-python-pin",
-        "qa-ui-suite-green-sep28"
+        "qa-ui-suite-green-sep28",
+        "qa-project-name-drift"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -6860,20 +6861,6 @@
       "updated": "2026-10-01"
     },
     {
-      "id": "pr-xp-forecast",
-      "area": "progression",
-      "title": "XP forecast and Hevy routine planner",
-      "status": "active",
-      "size": "L",
-      "summary": "Players pick saved Hevy routines for the days ahead and see the skill levels and Power those sessions would earn, against doing nothing over the same period. Planning never awards XP, spends Energy or resets Atrophy.",
-      "session": "claude/quirky-hypatia-i0acrt — Saving the implementation brief and design canvas for the XP forecast planner",
-      "depends": [
-        "in-xp-engine"
-      ],
-      "evidence": [],
-      "updated": "2026-10-04"
-    },
-    {
       "id": "in-activity-identity",
       "area": "ingest",
       "title": "One award per real activity across Hevy and Health",
@@ -7455,6 +7442,21 @@
         "scripts/regenerate-project.sh"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "qa-project-name-drift",
+      "area": "quality",
+      "title": "Committed Xcode project matches the generator",
+      "status": "merged",
+      "size": "S",
+      "summary": "Commit 3f56e502 committed a project generated in a folder named sh-celebrations, so the package reference is named after that folder and the TestFlight release check refuses to build. Regenerated through scripts/regenerate-project.sh, which normalises the name to ironroad.",
+      "depends": [],
+      "evidence": [
+        "Ironroad.xcodeproj/project.pbxproj",
+        "scripts/regenerate-project.sh",
+        "teardown 2026-10-04: kept resources — release checkout still in use for the TestFlight upload"
+      ],
+      "updated": "2026-10-04"
     },
     {
       "id": "sh-watch-skill-grid-align",
@@ -8950,15 +8952,19 @@
       "id": "sh-audit-punchcards",
       "area": "shell",
       "title": "Audit punchcards: every finding fixed at its root and proven",
-      "status": "active",
+      "status": "merged",
       "size": "L",
       "summary": "The 3 October audit of every reachable screen found 50 faults and polish items. Each is traced to its cause in code; findings sharing a cause become one punchcard with a root fix, a guard test that fails on recurrence, and before/after simulator captures. The register is complete when no finding is open.",
-      "session": "claude/app-audit-punchcards — Release 1 of the audit fixes: whole-number XP, text that fits, skill-page progress, one Power headline, cleaner level-up notices; merged master, preparing captures and TestFlight",
       "depends": [
         "pr-strength-standards",
         "it-collection-log"
       ],
-      "evidence": [],
+      "evidence": [
+        ".superpowers/sdd/2026-10-03-app-audit-punchcards/release-fix-report.md",
+        "design/reviews/2026-10-03-app-audit/after",
+        "docs/product/2026-10-03-app-audit-register.json",
+        "teardown 2026-10-04: kept resources — the plan continues: later cards, the SDD ledger and captures live in this worktree"
+      ],
       "updated": "2026-10-04"
     },
     {
@@ -8993,6 +8999,20 @@
         "docs/superpowers/plans/2026-10-03-celebration-haptics.md",
         "teardown 2026-10-03: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "pr-xp-forecast",
+      "area": "progression",
+      "title": "XP forecast and Hevy routine planner",
+      "status": "active",
+      "size": "L",
+      "summary": "Players pick saved Hevy routines for the days ahead and see the skill levels and Power those sessions would earn, against doing nothing over the same period. Planning never awards XP, spends Energy or resets Atrophy.",
+      "session": "claude/quirky-hypatia-i0acrt — Saving the implementation brief and design canvas for the XP forecast planner",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [],
       "updated": "2026-10-04"
     }
   ],
