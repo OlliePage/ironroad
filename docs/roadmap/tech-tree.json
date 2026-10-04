@@ -9031,13 +9031,15 @@
       "id": "sh-power-routes-by-xp",
       "area": "shell",
       "title": "Power level suggestions ranked by least training",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Ollie, 4 Oct 2026: Home's suggested routes to the next Power level rank by the experience each needs, not by fewest levels, and show that experience. In the sample history Endurance needs 388 XP while today's top pick, Chest, needs about 266,000.",
-      "session": "claude/sh-power-routes-by-xp — Rank Power level suggestions by least training",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "Tests/IronroadCoreTests/FitnessLevelGuideTests.swift"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/sh-power-routes-by-xp"
     },
     {
       "id": "nt-celebrations",
