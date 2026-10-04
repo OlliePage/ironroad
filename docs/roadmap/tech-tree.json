@@ -7508,10 +7508,11 @@
         "AppsTests/iOS/PhoneOutcomePresentationTests.swift",
         "AppsTests/iOS/PhoneRandomEventStoreTests.swift",
         "AppsTests/iOS/PhoneWorkoutPresentationTests.swift",
-        "PR #320"
+        "PR #320",
+        "review fix PR"
       ],
       "updated": "2026-10-04",
-      "branch": "claude/xcode27-ocr-tests"
+      "branch": "claude/xcode27-ocr-review-fix"
     },
     {
       "id": "sh-watch-skill-grid-align",
