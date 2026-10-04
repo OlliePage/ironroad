@@ -9540,7 +9540,7 @@
       "status": "active",
       "size": "M",
       "summary": "Audit card PC9 after the #283 split: no Prod/Dev switch or raw address for players, no three key fields, iOS password sheet never covers the field, inbox doesn't open itself with 20 cards, and a setup code can arrive by link or QR (Ollie, 4 Oct).",
-      "session": "claude/sh-connection-setup — Backlog PR: brief written so this is built in due course (Connecting without a developer screen, including setup codes by link or QR)",
+      "session": "claude/sh-connection-setup — Brief written 5 Oct 2026 (docs/superpowers/specs/2026-10-05-sh-connection-setup.md); ready to build on this branch",
       "depends": [
         "sh-first-run-truth-core"
       ],
