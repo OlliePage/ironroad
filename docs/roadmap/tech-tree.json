@@ -9013,7 +9013,7 @@
       "id": "sh-headline-everywhere",
       "area": "shell",
       "title": "One headline everywhere",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Power level leads every headline surface (phone and Watch Home, the iPhone Skills widget, the Power complication) with Total level beneath, read from one shared model. The Watch's configurable Skill complication already offers Total level. Ollie, 4 Oct 2026.",
       "depends": [
@@ -9021,10 +9021,10 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneSkillsWidgetPresentationTests.swift",
-        "Tests/IronroadCoreTests/HomeHeadlineTests.swift"
+        "Tests/IronroadCoreTests/HomeHeadlineTests.swift",
+        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/sh-headline-everywhere"
+      "updated": "2026-10-04"
     },
     {
       "id": "nt-celebrations",
