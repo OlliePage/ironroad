@@ -3573,7 +3573,8 @@
         "qa-linux-test-image-data",
         "qa-python-pin",
         "qa-ui-suite-green-sep28",
-        "qa-project-name-drift"
+        "qa-project-name-drift",
+        "qa-watch-viewplan-build"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -7466,6 +7467,18 @@
         "scripts/regenerate-project.sh",
         "teardown 2026-10-04: kept resources — release checkout still in use for the TestFlight upload"
       ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "qa-watch-viewplan-build",
+      "area": "quality",
+      "title": "Watch app builds again after the View plan action",
+      "status": "active",
+      "size": "S",
+      "summary": "df55128f added WorkoutOutcomeActionIdentifier.viewPlan and handled it on iPhone but not in the Watch outcome switch, so the Watch app stopped compiling and every TestFlight archive from master failed. The Watch now opens Home for it, as the iPhone does.",
+      "session": "claude/qa-watch-viewplan — Watch handles the View plan action so master builds",
+      "depends": [],
+      "evidence": [],
       "updated": "2026-10-04"
     },
     {
