@@ -2,13 +2,12 @@ import Foundation
 import IronroadCore
 
 enum WatchComplicationMetric: String, CaseIterable, Codable, Sendable {
-    case fitness, total, energy, kinetics
+    case fitness, energy, kinetics
 
     var kind: String { "uk.co.ollie.ironroad.complication.\(rawValue)" }
     var title: String {
         switch self {
         case .fitness: HomeHeadline.primaryShortTitle
-        case .total: HomeHeadline.secondaryTitle
         case .energy: "Energy"
         case .kinetics: "Kinetics"
         }
@@ -16,7 +15,6 @@ enum WatchComplicationMetric: String, CaseIterable, Codable, Sendable {
     var description: String {
         switch self {
         case .fitness: "Your Power level, derived from your trained skills."
-        case .total: "Your Total level, the sum of all your skill levels."
         case .energy: "Your latest Energy balance from iPhone, out of 100."
         case .kinetics: "Your banked Kinetics and progress towards the next one."
         }
@@ -24,8 +22,6 @@ enum WatchComplicationMetric: String, CaseIterable, Codable, Sendable {
     var asset: String {
         switch self {
         case .fitness: "EquipmentWeapon"
-        // The Skills tab's icon, the same art the Skills complication uses for Total level.
-        case .total: "NavSkills"
         case .energy: "RecoveryEnergyBoot"
         case .kinetics: "KineticCoin"
         }
@@ -33,7 +29,6 @@ enum WatchComplicationMetric: String, CaseIterable, Codable, Sendable {
     var symbol: String {
         switch self {
         case .fitness: "figure.strengthtraining.traditional"
-        case .total: "chart.bar.fill"
         case .energy: "shoeprints.fill"
         case .kinetics: "circle.hexagongrid.fill"
         }
@@ -59,7 +54,6 @@ struct WatchComplicationReading: Codable, Equatable, Sendable {
               progress.map({ $0.isFinite && (0...1).contains($0) }) ?? true else { return false }
         switch metric {
         case .fitness: return (1...99).contains(value)
-        case .total: return (Skill.allCases.count...(Skill.allCases.count * LevelCurve.maximumLevel)).contains(Int(value))
         case .energy: return value <= 100
         case .kinetics: return true
         }
@@ -76,19 +70,12 @@ struct WatchComplicationReading: Codable, Equatable, Sendable {
         return .init(value: Int64(lead), progress: Double(lead) / Double(LevelCurve.maximumLevel), updatedAt: date)
     }
 
-    /// The footnote number, as its own complication. Nothing to fill a bar
-    /// with: a sum has no ceiling anyone is racing towards.
-    static func total(_ headline: HomeHeadline, at date: Date) -> Self {
-        .init(value: Int64(headline.secondaryValue), progress: nil, updatedAt: date)
-    }
-
     static func stats(_ payload: SkillsPayload, at date: Date) throws -> [WatchComplicationMetric: Self] {
         try ReadPayloadValidation.skills(payload)
         let levels = Dictionary(uniqueKeysWithValues:
             HeadlineNumbers.displayStates(from: payload).map { ($0.skill, $0.level) })
         var readings: [WatchComplicationMetric: Self] = [
-            .fitness: Self.headline(HomeHeadline(levelsBySkill: levels), at: date),
-            .total: Self.total(HomeHeadline(levelsBySkill: levels), at: date)
+            .fitness: Self.headline(HomeHeadline(levelsBySkill: levels), at: date)
         ]
         if let wallet = payload.kinetics {
             readings[.kinetics] = .init(value: wallet.balance, progress: wallet.progress, updatedAt: date)

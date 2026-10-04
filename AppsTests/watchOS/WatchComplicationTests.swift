@@ -42,25 +42,6 @@ struct WatchComplicationTests {
         #expect(try WatchComplicationReading.stats(payload(wallet: nil), at: date)[.kinetics] == nil)
     }
 
-    @Test("Total level is its own complication and reads the shared headline's total")
-    func totalMetric() throws {
-        #expect(WatchComplicationMetric.allCases.contains(.total))
-        #expect(WatchComplicationMetric.total.title == HomeHeadline.secondaryTitle)
-        #expect(WatchComplicationMetric.total.kind == "uk.co.ollie.ironroad.complication.total")
-        #expect(Set(WatchComplicationMetric.allCases.map(\.kind)).count == WatchComplicationMetric.allCases.count)
-        #expect(WatchComplicationMetric.total.staleInterval == WatchComplicationMetric.fitness.staleInterval)
-        let sample = payload(level: 30)
-        let headline = HomeHeadline(levelsBySkill: Dictionary(uniqueKeysWithValues:
-            HeadlineNumbers.displayStates(from: sample).map { ($0.skill, $0.level) }))
-        let stats = try WatchComplicationReading.stats(sample, at: date)
-        #expect(stats[.total]?.value == Int64(headline.secondaryValue))
-        #expect(stats[.total]?.value == 450)
-        #expect(stats[.total]?.value != stats[.fitness]?.value)
-        #expect(context(readings: [.total: .init(value: 450, progress: nil, updatedAt: date)]).isValid)
-        #expect(!context(readings: [.total: .init(value: 14, progress: nil, updatedAt: date)]).isValid)
-        #expect(!context(readings: [.total: .init(value: 1_486, progress: nil, updatedAt: date)]).isValid)
-    }
-
     @Test("Old Fitness and equal-mean Power snapshots stay absent when offline", arguments: [nil, 1] as [Int?])
     func legacyFitnessCache(_ version: Int?) async throws {
         var legacy = context(readings: [.fitness: .init(value: 8, progress: 8.0 / 99, updatedAt: date)])
@@ -143,7 +124,7 @@ struct WatchComplicationTests {
         #expect(await reader.reading(for: .kinetics, at: date) == old)
     }
 
-    @Test("Complication links recognise only the exact read-only routes")
+    @Test("Complication links recognise only the three exact read-only routes")
     func links() {
         for metric in WatchComplicationMetric.allCases {
             #expect(WatchComplicationMetric.from(url: metric.url) == metric)
@@ -257,7 +238,7 @@ struct WatchComplicationTests {
                 let now = Date()
                 let content = VStack(alignment: .leading, spacing: 12) {
                     ForEach(WatchComplicationMetric.allCases, id: \.self) { metric in
-                        let value: Int64 = metric == .fitness ? 24 : metric == .total ? 412 : metric == .energy ? 83 : state == "large-balance" ? 1_234_567 : 12
+                        let value: Int64 = metric == .fitness ? 24 : metric == .energy ? 83 : state == "large-balance" ? 1_234_567 : 12
                         let reading: WatchComplicationReading? = state == "unavailable" ? nil : .init(
                             value: value, progress: 0.65,
                             updatedAt: now.addingTimeInterval(state == "older" ? -86_400 : -300))
@@ -296,7 +277,7 @@ struct WatchComplicationTests {
                 for metric in WatchComplicationMetric.allCases {
                     let examples: [(String, Int64?)] = metric == .kinetics
                         ? [("current", 8), ("zero", 0), ("large", 1_234_567), ("unavailable", nil)]
-                        : [("current", metric == .fitness ? 24 : metric == .total ? 412 : 83)]
+                        : [("current", metric == .fitness ? 24 : 83)]
                     for (state, value) in examples {
                         let reading = value.map { WatchComplicationReading(value: $0, progress: 0.65, updatedAt: date) }
                         let content = WatchComplicationView(metric: metric, reading: reading, date: date, family: .accessoryCircular)
