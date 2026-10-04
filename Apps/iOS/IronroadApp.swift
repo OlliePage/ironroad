@@ -1,6 +1,7 @@
 import Foundation
 import IronroadCore
 import SwiftUI
+import UIKit
 
 @main
 struct IronroadApp: App {
@@ -255,6 +256,10 @@ struct IronroadApp: App {
             pauseStore: pauseReviewStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
+            // Ironroad is designed at one text size range (owner decision,
+            // 4 October 2026), so the whole app, sheets included, is capped here.
+            .dynamicTypeSize(...DynamicTypeSize.large)
+            .modifier(ScreenReaderPointerSheet())
     }
 
     private var pauseReviewStore: (() -> PhoneDecayPauseStore)? {
@@ -266,4 +271,29 @@ struct IronroadApp: App {
         return nil
     }
 
+}
+
+/// Shows `ScreenReaderPointer` once, to a player who launches with VoiceOver running.
+private struct ScreenReaderPointerSheet: ViewModifier {
+    @State private var isPresented = false
+    private let pointer = ScreenReaderPointer()
+
+    func body(content: Content) -> some View {
+        content
+            .task {
+                let running = UIAccessibility.isVoiceOverRunning
+                if pointer.shouldShow(screenReaderActive: running) { isPresented = true }
+            }
+            .sheet(isPresented: $isPresented, onDismiss: { pointer.markShown() }) {
+                VStack(spacing: 16) {
+                    Text(ScreenReaderPointer.title).font(.title2.bold())
+                    Text(ScreenReaderPointer.message).multilineTextAlignment(.center)
+                    Button("OK") { isPresented = false }
+                        .buttonStyle(.borderedProminent)
+                }
+                .padding(24)
+                .presentationDetents([.medium])
+                .preferredColorScheme(.dark)
+            }
+    }
 }

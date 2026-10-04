@@ -69,9 +69,6 @@ struct IronroadWatchApp: App {
                     hub: workouts,
                     onConnect: { connectionRecovery = nil; outcomePath = [.connection] }
                 )
-                // Keep the accepted honeycomb and resource rail at larger system
-                // text sizes. Destination screens retain the user's text size.
-                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .navigationDestination(for: WatchOutcomeDestination.self) { destination in
                     Group {
                     switch destination {
@@ -202,6 +199,10 @@ struct IronroadWatchApp: App {
             .background { WatchProofEnvironmentCapture() }
             .modifier(WatchProofDisplayOptions())
             #endif
+            // Ironroad is designed at one text size range (owner decision,
+            // 4 October 2026); capped here so pushed destinations and the
+            // outcome sheet hold their layouts too.
+            .dynamicTypeSize(...DynamicTypeSize.large)
             .preferredColorScheme(.dark)
             .onOpenURL { url in
                 let destination: WatchOutcomeDestination

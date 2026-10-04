@@ -12,6 +12,8 @@ enum NoAccessibilityAllowlist {
     }
 
     private static let table = #"""
+    Permanent: the iOS root text-size cap	1	Apps/iOS/IronroadApp.swift	.dynamicTypeSize(...DynamicTypeSize.large)
+    Permanent: the one VoiceOver-running read behind the one-time pointer	1	Apps/iOS/IronroadApp.swift	let running = UIAccessibility.isVoiceOverRunning
     Task 2: Shared, widgets, complications, notification support	1	Apps/NotificationSupport/LevelUpNotice.swift	.accessibilityElement(children: .combine)
     Task 2: Shared, widgets, complications, notification support	1	Apps/NotificationSupport/LevelUpNotice.swift	.lineLimit(dynamicTypeSize.isAccessibilitySize ? 1 : nil)
     Task 2: Shared, widgets, complications, notification support	1	Apps/NotificationSupport/LevelUpNotice.swift	.lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : bodyLineLimit)
@@ -601,7 +603,7 @@ enum NoAccessibilityAllowlist {
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapView.swift	if !reduceMotion, avatarBake != nil, let avatarWalkDuration, avatarWalkDuration > 0 {
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapView.swift	reduceMotion
     Task 4: iOS part A	1	Apps/iOS/WorldMap/WorldMapView.swift	reduceMotion ? nil : avatarMovementAnimation,
-    Task 3: watchOS app	1	Apps/watchOS/IronroadWatchApp.swift	.dynamicTypeSize(...DynamicTypeSize.xLarge)
+    Permanent: the Watch root text-size cap	1	Apps/watchOS/IronroadWatchApp.swift	.dynamicTypeSize(...DynamicTypeSize.large)
     Task 3: watchOS app	1	Apps/watchOS/WatchActivityReceiptView.swift	.accessibilityElement(children: .contain)
     Task 3: watchOS app	1	Apps/watchOS/WatchCharacterHomeScreen.swift	@Environment(\.dynamicTypeSize) private var typeSize
     Task 3: watchOS app	1	Apps/watchOS/WatchCharacterHomeScreen.swift	}.buttonStyle(.plain).accessibilityLabel("View equipped character")
