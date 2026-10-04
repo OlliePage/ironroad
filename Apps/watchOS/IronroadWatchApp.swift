@@ -207,7 +207,7 @@ struct IronroadWatchApp: App {
                 let destination: WatchOutcomeDestination
                 if let metric = WatchComplicationMetric.from(url: url) {
                     switch metric {
-                    case .fitness: destination = .tab(.skills)
+                    case .fitness, .total: destination = .tab(.skills)
                     case .energy: destination = .energy
                     case .kinetics: destination = .journey
                     }

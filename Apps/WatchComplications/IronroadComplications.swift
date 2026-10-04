@@ -34,7 +34,7 @@ struct IronroadComplicationProvider: TimelineProvider {
     }
 
     private func sample() -> IronroadComplicationEntry {
-        let value: Int64 = switch metric { case .fitness: 24; case .energy: 83; case .kinetics: 12 }
+        let value: Int64 = switch metric { case .fitness: 24; case .total: 412; case .energy: 83; case .kinetics: 12 }
         return .init(date: Date(), reading: .init(value: value, progress: 0.65, updatedAt: Date()))
     }
 }
@@ -51,6 +51,10 @@ private func configuration(for metric: WatchComplicationMetric) -> some WidgetCo
 
 struct IronroadFitnessComplication: Widget {
     var body: some WidgetConfiguration { configuration(for: .fitness) }
+}
+
+struct IronroadTotalComplication: Widget {
+    var body: some WidgetConfiguration { configuration(for: .total) }
 }
 
 struct IronroadEnergyComplication: Widget {
@@ -164,6 +168,7 @@ private struct IronroadSkillComplicationContent: View {
 struct IronroadComplications: WidgetBundle {
     var body: some Widget {
         IronroadFitnessComplication()
+        IronroadTotalComplication()
         IronroadEnergyComplication()
         IronroadKineticsComplication()
         IronroadSkillComplication()
