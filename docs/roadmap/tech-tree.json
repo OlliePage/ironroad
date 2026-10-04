@@ -3910,7 +3910,8 @@
         "pl-testflight-ready-notice",
         "pl-apns-environment-key-reason",
         "it-slot-art-proportions",
-        "nt-reward-own-screen"
+        "nt-reward-own-screen",
+        "nt-reward-opening-animation"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9123,6 +9124,21 @@
       ],
       "updated": "2026-10-04",
       "branch": "claude/tf-loot-screen"
+    },
+    {
+      "id": "nt-reward-opening-animation",
+      "area": "outcomes",
+      "title": "The loot box opening animation is worth watching",
+      "status": "active",
+      "size": "S",
+      "summary": "Full-screen chest opening on the loot-box screen: lid, gold light, items rising in an arc. TestFlight 4 Oct 2026.",
+      "session": "claude/tf-loot-animation — implement chest opening animation",
+      "depends": [
+        "nt-reward-reveal",
+        "nt-celebrations"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
     },
     {
       "id": "pr-xp-forecast",
