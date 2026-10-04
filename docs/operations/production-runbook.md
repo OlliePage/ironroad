@@ -650,6 +650,18 @@ commit together. Existing clients read the established `neutralUnavailable`
 status with no fabricated phone evidence. Push creation still follows
 `PUSH_ENABLED`; APNs delivery is not part of that transaction.
 
+**Production since the 4 October 2026 decision:** `fly.toml` selects
+`energyEvidence`, so the Energy multiplier is paid. It takes effect at the
+next Fly release that carries that `fly.toml` (the `fly deploy` run from the
+repository root applies its `[env]`). Afterwards, a new Hevy workout's levels
+and its level-up alert wait for the iPhone's Energy reading, which the app
+sends when it next refreshes, or for the `ENERGY_XP_GRACE_PERIOD_SECONDS`
+deadline (24 hours by default), which settles at 1.00x. An activity founded by
+a Hevy workout settles its loot only once that workout's Energy outcome is
+final. Confirm the switch after the deploy with `fly config show -a ironroad`
+(the `env` block) and with the first new workout's receipt showing a tier.
+Rollback is the same edit in reverse.
+
 The choice is persisted per workout. Switching modes leaves existing pending
 evidence challenges and their deadlines intact, and the timeout worker remains
 running for them. Completed receipts and XP are never rewritten by a mode

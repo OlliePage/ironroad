@@ -127,8 +127,10 @@ private func correctionFacts(
 /// Sep 2026). Raw `xp_event.xp`: the same figure `readTotals` and
 /// `readWorkoutAttributions` project through the Energy rational when
 /// Energy is not neutral, but a snapshot diff only needs one consistent
-/// figure to subtract, and production's `immediateNeutral` policy makes
-/// this exact either way.
+/// figure to subtract. Exact for workouts saved under `immediateNeutral`
+/// (production's policy until 4 October 2026); for a workout saved under
+/// `energyEvidence` the disclosed figures are its base XP, before the
+/// Energy multiplier.
 private func earnedSkillTotalsByWorkout(in db: Database, for user: UserID) throws -> [String: [Skill: Double]] {
     var totals: [String: [Skill: Double]] = [:]
     for row in try Row.fetchAll(db, sql: """
