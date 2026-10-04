@@ -1,0 +1,283 @@
+import Foundation
+import IronroadCore
+import Testing
+
+@testable import HevyKit
+
+private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+    try JSONDecoder().decode(type, from: Data(json.utf8))
+}
+
+/// Sanitised fixture in the documented shape (Hevy schema, 4 Oct 2026).
+private let routineJSON = """
+{
+  "id": "r-push", "title": "Push A", "folder_id": 42,
+  "updated_at": "2026-10-01T18:00:00Z", "created_at": "2026-09-01T18:00:00Z",
+  "exercises": [
+    { "index": 0, "title": "Bench Press (Barbell)", "notes": "Pause on the chest",
+      "exercise_template_id": "BENCH", "superset_id": null, "rest_seconds": "90",
+      "sets": [
+        { "index": 0, "type": "warmup", "weight_kg": 40, "reps": 10, "rep_range": null,
+          "distance_meters": null, "duration_seconds": null, "rpe": null, "custom_metric": null },
+        { "index": 1, "type": "normal", "weight_kg": 80, "reps": null,
+          "rep_range": { "start": 8, "end": 10 } },
+        { "index": 2, "type": "failure", "weight_kg": 80, "reps": 8 }
+      ] },
+    { "index": 1, "title": "Pull Up", "exercise_template_id": "PULLUP", "superset_id": 1, "rest_seconds": 120,
+      "sets": [ { "index": 0, "type": "normal", "reps": 8 } ] },
+    { "index": 2, "title": "My Cable Thing", "exercise_template_id": "CUSTOM", "superset_id": 1, "rest_seconds": null,
+      "sets": [ { "index": 0, "type": "normal", "weight_kg": 30, "reps": 12 } ] },
+    { "index": 3, "title": "Running", "exercise_template_id": "AC1BB830", "rest_seconds": "oops",
+      "sets": [ { "index": 0, "type": "normal", "distance_meters": 5000, "duration_seconds": 1500 } ] }
+  ]
+}
+"""
+
+private let templates: [String: HevyExerciseTemplate] = [
+    "BENCH": .init(id: "BENCH", title: "Bench Press (Barbell)", type: "weight_reps", primaryMuscleGroup: .chest,
+                   secondaryMuscleGroups: [.triceps, .shoulders], isCustom: false),
+    "PULLUP": .init(id: "PULLUP", title: "Pull Up", type: "bodyweight_reps", primaryMuscleGroup: .lats,
+                    secondaryMuscleGroups: [.biceps], isCustom: false),
+    "CUSTOM": .init(id: "CUSTOM", title: "My Cable Thing", type: "weight_reps", primaryMuscleGroup: .chest, isCustom: true),
+    "AC1BB830": .init(id: "AC1BB830", title: "Running", type: "distance_duration", primaryMuscleGroup: .cardio, isCustom: false)
+]
+
+private let plannedAt = ISO8601DateFormatter().date(from: "2026-10-07T17:00:00Z")!
+
+private func context(_ version: ScoringVersion = .current, energy: Double = 1) -> RoutinePlanAdapter.Context {
+    .init(sessionID: "plan-1", plannedAt: plannedAt, version: version, bodyMassKilograms: 80,
+          energyMultiplier: energy, energyAssumption: .energyAtTodaysTier)
+}
+
+@Suite("Hevy routines")
+struct HevyRoutineDecodingTests {
+
+    @Test("A routine keeps its order, rest, supersets, notes and rep ranges")
+    func decodesRoutine() throws {
+        let routine = try decode(HevyRoutine.self, routineJSON)
+        #expect(routine.id == "r-push")
+        #expect(routine.folderID == 42)
+        #expect(routine.revision == "2026-10-01T18:00:00Z")
+        let exercises = try #require(routine.exercises)
+        #expect(exercises.map(\.title) == ["Bench Press (Barbell)", "Pull Up", "My Cable Thing", "Running"])
+        #expect(exercises.map(\.restSeconds) == [90, 120, nil, nil])
+        #expect(exercises.map(\.supersetID) == [nil, 1, 1, nil])
+        #expect(exercises[0].notes == "Pause on the chest")
+        let ranged = try #require(exercises[0].sets?[1])
+        #expect(ranged.repRange == HevyRepRange(start: 8, end: 10))
+        #expect(ranged.plannedRepetitions == 8)
+        #expect(ranged.repetitionsFromRange)
+        #expect(exercises[0].sets?[2].repetitionsFromRange == false)
+        #expect(exercises[1].sets?[0].weightKg == nil)
+    }
+
+    @Test("Missing or odd fields decode as absent, never as a failure or a zero")
+    func tolerant() throws {
+        let routine = try decode(HevyRoutine.self, #"{"id":"x","folder_id":"7","exercises":[{"sets":[{"rep_range":{"start":null,"end":12}}]}]}"#)
+        #expect(routine.folderID == 7)
+        #expect(routine.title == nil)
+        let set = try #require(routine.exercises?.first?.sets?.first)
+        #expect(set.plannedRepetitions == nil)
+        #expect(set.type == nil)
+        #expect(try decode(HevyRoutine.self, #"{"folder_id":null}"#).folderID == nil)
+        #expect(try decode(HevyRoutineFolder.self, #"{"id":3,"index":1,"title":"Running"}"#).id == 3)
+    }
+
+    @Test("The single-routine response decodes wrapped or bare")
+    func envelope() throws {
+        #expect(try decode(HevyRoutineEnvelope.self, #"{"routine":{"id":"a","title":"Legs"}}"#).routine.title == "Legs")
+        #expect(try decode(HevyRoutineEnvelope.self, #"{"id":"b","title":"Pull"}"#).routine.id == "b")
+    }
+
+    @Test("A malformed library page fails instead of reading as empty")
+    func strictPages() throws {
+        let page = try decode(HevyRoutinesPage.self, #"{"page":1,"page_count":2,"routines":[{"id":"a"}]}"#)
+        #expect(page.value.items.count == 1)
+        #expect(throws: (any Error).self) { try decode(HevyRoutinesPage.self, #"{"page":1,"page_count":1,"routines":"nope"}"#) }
+        #expect(throws: (any Error).self) { try decode(HevyRoutinesPage.self, #"{"page":1,"routines":[]}"#) }
+        #expect(throws: (any Error).self) { try decode(HevyRoutinesPage.self, #"{"page":3,"page_count":2,"routines":[{"id":"a"}]}"#) }
+        let folders = try decode(HevyRoutineFoldersPage.self, #"{"page":1,"page_count":1,"routine_folders":[{"id":1,"title":"PPL"}]}"#)
+        #expect(folders.value.items.first?.title == "PPL")
+        #expect(throws: (any Error).self) { try decode(HevyRoutineFoldersPage.self, #"{"page":1,"page_count":1,"folders":[]}"#) }
+    }
+}
+
+@Suite("Hevy routine library")
+struct HevyRoutineLibraryTests {
+    private func routine(_ id: String, folder: Int?) -> HevyRoutine { .init(id: id, title: id, folderID: folder) }
+
+    @Test("Every page is read once, folders keep Hevy's order and loose routines come last")
+    func library() async throws {
+        let routinePages: [Int: HevyPage<HevyRoutine>] = [
+            1: .init(page: 1, pageCount: 3, items: [routine("push", folder: 2), routine("full", folder: nil)]),
+            2: .init(page: 2, pageCount: 3, items: [routine("easy", folder: 1), routine("push", folder: 2)]),
+            3: .init(page: 3, pageCount: 3, items: [routine("pull", folder: 2), routine("orphan", folder: 99)])
+        ]
+        let folderPages: [Int: HevyPage<HevyRoutineFolder>] = [
+            1: .init(page: 1, pageCount: 1, items: [.init(id: 1, index: 1, title: "Running"), .init(id: 2, index: 0, title: "Push Pull Legs")])
+        ]
+        var requested: [Int] = []
+        let library = try await HevyRoutineLibrary.fetch(
+            fetchedAt: plannedAt,
+            routinesPage: { page in requested.append(page); return routinePages[page]! },
+            foldersPage: { folderPages[$0]! })
+        #expect(requested == [1, 2, 3])
+        #expect(library.folders.map(\.title) == ["Push Pull Legs", "Running", HevyRoutineLibrary.unfolderedTitle])
+        #expect(library.folders.map { $0.routines.compactMap(\.id) } == [["push", "pull"], ["easy"], ["full", "orphan"]])
+        #expect(library.routineCount == 5)
+        #expect(library.routine(id: "easy")?.folderID == 1)
+        #expect(library.fetchedAt == plannedAt)
+    }
+
+    @Test("A failed page fails the whole fetch, so a partial library never shows")
+    func partialFailure() async {
+        struct Offline: Error {}
+        await #expect(throws: Offline.self) {
+            try await HevyRoutineLibrary.fetch(
+                fetchedAt: plannedAt,
+                routinesPage: { page in
+                    if page == 2 { throw Offline() }
+                    return .init(page: page, pageCount: 2, items: [.init(id: "a", title: "A")])
+                },
+                foldersPage: { .init(page: $0, pageCount: 1, items: []) })
+        }
+        await #expect(throws: HevyRoutineLibrary.FetchError.pageMismatch(requested: 1, received: 2)) {
+            try await HevyRoutineLibrary.fetch(
+                fetchedAt: plannedAt,
+                routinesPage: { _ in .init(page: 2, pageCount: 2, items: []) },
+                foldersPage: { .init(page: $0, pageCount: 1, items: []) })
+        }
+    }
+
+    @Test("An empty library is empty only when every page says so")
+    func emptyLibrary() async throws {
+        let library = try await HevyRoutineLibrary.fetch(
+            fetchedAt: plannedAt,
+            routinesPage: { .init(page: $0, pageCount: 0, items: []) },
+            foldersPage: { .init(page: $0, pageCount: 0, items: []) })
+        #expect(library.isEmpty)
+        #expect(library.folders.isEmpty)
+    }
+}
+
+@Suite("Routine to planned session")
+struct RoutinePlanAdapterTests {
+
+    @Test("Lifting goes through ingest's adapter; refused work is listed with ingest's reason")
+    func adapts() throws {
+        let routine = try decode(HevyRoutine.self, routineJSON)
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context())
+        #expect(session.title == "Push A")
+        #expect(session.exercises.map(\.id) == ["BENCH", "PULLUP"])
+        // The rep range counts from its bottom: 8, shown as one number.
+        #expect(session.exercises[0].sets.map(\.repetitions) == [10, 8, 8])
+        #expect(session.exercises[0].sets.map(\.kind) == [.warmup, .normal, .failure])
+        // Pull-ups take the player's body mass as their load.
+        #expect(session.exercises[1].sets.first?.weightKilograms == 80)
+        #expect(session.coverage.exerciseCount == 4)
+        #expect(session.coverage.estimatedExerciseCount == 3)
+        #expect(!session.coverage.isComplete)
+        #expect(session.coverage.notEstimated.map(\.exerciseTitle) == ["My Cable Thing"])
+        #expect(session.coverage.notEstimated.first?.reason == IngestCopy.customExerciseNotScored.message)
+        #expect(session.assumptions == [.energyAtTodaysTier, .repRangeFromBottom, .failureSetAtPlannedReps, .latestBodyMass])
+        #expect(session.exerciseTitles["BENCH"] == "Bench Press (Barbell)")
+    }
+
+    @Test("A run is priced by the activity scorer from its planned distance and time")
+    func cardio() throws {
+        let routine = try decode(HevyRoutine.self, routineJSON)
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context())
+        let activity = try #require(session.activities.first)
+        let record = ActivityRecord(recordID: "x", source: .hevy, sourceWorkoutID: "plan-1", activity: .running,
+                                    windowStart: plannedAt, windowEnd: plannedAt, windowIsExact: false, occurredAt: plannedAt,
+                                    activeSeconds: 1500, elapsedSeconds: nil, distanceMetres: 5000, averageWatts: nil)
+        let score = try ActivityScoring.score(record.evidence(), version: .current)
+        #expect(activity.baseXPBySkill == score.skillShares)
+        #expect(activity.title == "Running")
+    }
+
+    @Test("A run with no planned time is not estimated, and says why")
+    func cardioWithoutInputs() throws {
+        let routine = HevyRoutine(id: "r", title: "5 km easy", exercises: [
+            .init(index: 0, title: "Running", exerciseTemplateID: "AC1BB830", sets: [.init(index: 0, type: .normal, distanceMeters: 5000)])
+        ])
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context())
+        #expect(session.activities.isEmpty)
+        #expect(session.coverage.estimatedExerciseCount == 0)
+        #expect(!session.coverage.isEstimatedAtAll)
+        #expect(session.coverage.notEstimated.count == 1)
+        #expect(session.coverage.notEstimated[0].reason != "")
+    }
+
+    @Test("A set with no planned weight is left out, never scored as zero or a guess")
+    func missingWeight() throws {
+        let routine = HevyRoutine(id: "r", title: "Push", exercises: [
+            .init(index: 0, title: "Bench", exerciseTemplateID: "BENCH", sets: [
+                .init(index: 0, type: .normal, weightKg: 80, reps: 8),
+                .init(index: 1, type: .normal, weightKg: nil, reps: 8)
+            ])
+        ])
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context())
+        #expect(session.exercises[0].sets.count == 1)
+        #expect(session.coverage.estimatedExerciseCount == 1)
+        #expect(!session.coverage.isComplete)
+        #expect(session.coverage.notEstimated.first?.sourceSetIndex == 1)
+        #expect(session.coverage.notEstimated.first?.reason == IngestCopy.noPositiveWeightLogged.message)
+    }
+
+    @Test("Overrides change the plan only, and the plan says so")
+    func overrides() throws {
+        let routine = try decode(HevyRoutine.self, routineJSON)
+        let session = RoutinePlanAdapter.plannedSession(
+            routine: routine, templates: templates,
+            overrides: [.init(exerciseIndex: 0, setIndex: 1, weightKilograms: 82.5, repetitions: 10)],
+            context: context())
+        #expect(session.exercises[0].sets[1] == .init(weightKilograms: 82.5, repetitions: 10, kind: .normal))
+        #expect(session.assumptions.contains(.plannedOverride))
+        // The override replaced the only ranged set, so no range is assumed.
+        #expect(!session.assumptions.contains(.repRangeFromBottom))
+        // The routine itself is untouched.
+        #expect(routine.exercises?[0].sets?[1].weightKg == 80)
+    }
+
+    @Test("A planned routine forecasts what the same workout would score at ingest")
+    func parityWithIngest() throws {
+        let routine = try decode(HevyRoutine.self, routineJSON)
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context(energy: 0.5))
+        let state = XPForecast.State(accumulator: Projection.Accumulator(versions: ScoringVersion.registry),
+                                     asOf: plannedAt.addingTimeInterval(-3600), kineticsWallet: .init(balance: 0, remainderUnits: 0))
+        let forecast = try XPForecast.forecast(state: state, sessions: [session], horizon: plannedAt)
+
+        // The same sets logged as a real workout, through ingest's adapter and scorer.
+        let logged = HevyWorkout(id: "w", title: "Push A", startTime: "2026-10-07T17:00:00Z", endTime: "2026-10-07T17:00:00Z",
+                                 exercises: routine.exercises!.map { exercise in
+            HevyExercise(index: exercise.index, title: exercise.title, exerciseTemplateID: exercise.exerciseTemplateID,
+                         sets: exercise.sets!.map { HevySet(index: $0.index, type: $0.type, weightKg: $0.weightKg,
+                                                           reps: $0.reps ?? $0.repRange?.start, distanceMeters: $0.distanceMeters,
+                                                           durationSeconds: $0.durationSeconds) })
+        })
+        let adapted = WorkoutAdapter.adapt(workout: logged, templates: templates,
+                                           configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+                                           lifting: ScoringVersion.current.lifting, activityExerciseIndices: [3])
+        let scored = try WorkoutScoring.calculate(exercises: adapted.exercises, at: plannedAt, version: .current,
+                                                  totalsBefore: [:], bodyMassKilograms: 80)
+        let liftingXP = scored.progressionBeforeEnergy.xpBySkill.values.reduce(0, +) * 0.5
+        let liftingForecast = forecast.sessions[0].exercises.reduce(0) { $0 + $1.xp }
+        #expect(abs(liftingForecast - liftingXP) < 1e-6)
+        #expect(forecast.sessions[0].xpBySkill[.endurance, default: 0] > 0)
+    }
+
+    @Test("An equipped Barbell boosts a planned bench exactly as it would a real one")
+    func equipment() throws {
+        let routine = try decode(HevyRoutine.self, routineJSON)
+        let boosts = EquipmentCatalog.ironboundBarbell.xpBoosts
+        let plain = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context())
+        let boosted = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: .init(
+            sessionID: "plan-1", plannedAt: plannedAt, version: .current, bodyMassKilograms: 80, energyMultiplier: 1,
+            energyAssumption: .energyAtTodaysTier, equipmentBoosts: boosts))
+        #expect(plain.modifiersByExerciseID.isEmpty)
+        #expect(boosted.modifiersByExerciseID == EquipmentXPModifier.modifiers(
+            boosts: boosts, taggedExerciseIDs: EquipmentExerciseTags.taggedExerciseIDs(templatesByID: templates)))
+        #expect(boosted.modifiersByExerciseID["BENCH"] != nil)
+    }
+}

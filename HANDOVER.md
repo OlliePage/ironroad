@@ -1,5 +1,28 @@
 # Ironroad — handover
 
+**XP FORECAST, ENGINE AND ROUTINE READS, 2026-10-04 (`pr-xp-forecast`,
+branch `claude/xp-forecast-engine`, stacked on PR #290).** The planner's
+maths and its Hevy input exist; nothing a player sees has changed yet.
+`Sources/IronroadCore/XPForecast.swift` forecasts planned sessions by
+appending them to a copy of the player's replayed `Projection.Accumulator`,
+so lifting, the level multiplier, muscle memory, Atrophy, the Energy
+multiplier and Kinetics all come from the code that scores real workouts;
+when `pr-presession-best` changes set scoring the forecast follows. It
+returns both scenarios (the plan, and no training to the same instant), each
+session's levels, Power, credited XP and set rows, the first session that
+raises Power, repeats to each next level and the date a repeated plan
+reaches a Power milestone. `XPForecastCalendar.swift` holds the week and
+month rules for the screens. `Sources/HevyKit/HevyRoutines.swift` reads
+routines and folders with strict pages (an unreadable page throws, so a
+partial fetch never reads as an empty library) and
+`RoutinePlanAdapter.swift` turns a routine into a planned session through
+`WorkoutAdapter` and `HevyActivityAdapter`, so refused work is "not
+estimated" with ingest's own reason. Rep ranges count from the bottom.
+Still to build, each its own designed node: `pr-xp-forecast-api` (server
+library cache, saved plans, the forecast endpoint), `pr-xp-forecast-screens`
+(needs Xcode) and `pr-xp-forecast-nudges`. The routine fixtures follow the
+documented schema; no live Hevy routine payload has been checked yet.
+
 **ACTIVITY SCORING, STAGE 5 — RECEIPTS AND THE CORRECTION TOOL, 2026-09-28.**
 A player tapping any activity now sees how it was worked out: method,
 whether it was measured or estimated, the XP each skill was credited, which
