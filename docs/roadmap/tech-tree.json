@@ -3621,7 +3621,8 @@
         "pr-pause-repeat-fix",
         "sh-muscle-memory-tag",
         "sh-watch-muscle-memory-tag",
-        "pr-xp-forecast"
+        "pr-xp-forecast",
+        "pr-presession-best"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -8430,16 +8431,13 @@
       "id": "ch-flexibility-icon",
       "area": "character",
       "title": "Flexibility skill icon redrawn",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "Ollie selected option B on 4 Oct 2026: two hands flat in front of two feet, red calves and forearms, on the 64-pixel grid. Replace the runtime SkillFlexibility.png, record provenance, and stop the extractor regenerating the old screenshot crop.",
+      "session": "claude/ch-flexibility-icon — Swap in Ollie's selected Flexibility icon (option B) with truthful provenance",
       "depends": [],
-      "evidence": [
-        "Apps/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png",
-        "design/concepts/skill-flexibility/selection.json"
-      ],
-      "updated": "2026-10-04",
-      "branch": "claude/ch-flexibility-icon"
+      "evidence": [],
+      "updated": "2026-10-04"
     },
     {
       "id": "it-loot-casket-art",
@@ -9021,7 +9019,7 @@
       "id": "pr-xp-forecast",
       "area": "progression",
       "title": "XP forecast and Hevy routine planner",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Players pick saved Hevy routines for the days ahead and see the skill levels and Power those sessions would earn, against doing nothing over the same period. Planning never awards XP, spends Energy or resets Atrophy.",
       "depends": [
@@ -9030,7 +9028,24 @@
       "evidence": [
         "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-04",
+      "session": "claude/xp-forecast-engine — forecast engine in IronroadCore and Hevy routine reads in HevyKit; screens split to a child node"
+    },
+    {
+      "id": "pr-presession-best",
+      "area": "progression",
+      "title": "Score sets against the pre-session best",
+      "status": "active",
+      "size": "M",
+      "summary": "Each working set is scored against the best estimated one-rep max from before the session, so more reps or weight never lowers XP; a new best becomes the yardstick from the next session. Exercises with no history keep using the session best. Decide whether stored sessions are re-scored on replay.",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [
+        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
+      ],
+      "updated": "2026-10-04",
+      "session": "claude/pr-presession-best — Score working sets against the pre-session best under a new scoring version; measure replay options"
     }
   ],
   "branches": [
