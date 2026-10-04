@@ -187,6 +187,8 @@ struct IronroadWatchApp: App {
                             case .viewDiary:
                                 // No diary board on the Watch yet (nt-diary-notices).
                                 outcomePath = [.results]
+                            case .viewPlan:
+                                outcomePath = [.forecastToday]
                             }
                         },
                         onConnection: { captured in
@@ -246,6 +248,9 @@ struct IronroadWatchApp: App {
                 forecastNudgeSelection.clear()
             }
             .task {
+                #if DEBUG
+                if WatchForecastDemo.tapped { forecastNudgeSelection.receive() }
+                #endif
                 if forecastNudgeSelection.tappedAt != nil {
                     outcomePath = [.forecastToday]
                     forecastNudgeSelection.clear()

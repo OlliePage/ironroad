@@ -237,23 +237,25 @@ struct XPForecastLevelTile: View {
     let next: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                SkillIcon(skill: skill).frame(width: 28, height: 28)
-                Text(skill.displayName)
-                    .font(IronroadStyle.gameFont(size: 14))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("\(level)").font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
-                if gained > 0 {
-                    Text("+\(gained)").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.levelUp)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(skill.displayName)
+                .font(IronroadStyle.gameFont(size: 16))
+                .foregroundStyle(IronroadStyle.figure)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            HStack(alignment: .bottom, spacing: 4) {
+                SkillIcon(skill: skill).frame(width: 30, height: 30)
+                Spacer(minLength: 0)
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text("\(level)").font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.progress)
+                    if gained > 0 {
+                        Text("+\(gained)").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
+                    }
                 }
             }
             if let next {
-                Text(next).font(.system(size: 10, weight: .semibold)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
+                Text(next).font(.system(size: 11)).foregroundStyle(IronroadStyle.cream).lineLimit(2).minimumScaleFactor(0.8)
             }
         }
         .padding(8)
@@ -431,5 +433,83 @@ extension Skill {
     init?(forecastRaw raw: String?) {
         guard let raw, let skill = Skill(rawValue: raw) else { return nil }
         self = skill
+    }
+}
+
+/// The gold "✦ XP FORECAST ✦" band that heads the block on first use and the
+/// reveal card.
+struct XPForecastBand<Trailing: View>: View {
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Color.clear.frame(width: 14, height: 1)
+            HStack(spacing: 8) {
+                sparkle
+                Text("XP FORECAST").font(IronroadStyle.gameFont(size: 18)).tracking(0.7).foregroundStyle(IronroadStyle.figure)
+                sparkle
+            }
+            .frame(maxWidth: .infinity)
+            trailing().frame(width: 14)
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
+        .background(Color(hex: 0x4B3C27))
+        .overlay(alignment: .top) { Rectangle().fill(Color(hex: 0x77502B)).frame(height: 1) }
+    }
+
+    private var sparkle: some View {
+        Image(systemName: "sparkle").font(.system(size: 11, weight: .bold)).foregroundStyle(IronroadStyle.figure)
+    }
+}
+
+extension XPForecastBand where Trailing == EmptyView {
+    init() { self.init(trailing: { EmptyView() }) }
+}
+
+/// The card the band sits on: bronze-gold rim with a faint glow.
+struct XPForecastGoldCard: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0xC8A060), lineWidth: 2) }
+            .shadow(color: IronroadStyle.figure.opacity(0.18), radius: 9)
+    }
+}
+
+/// Power in its glowing medallion: "35 › ?" before the reveal, "35 › 36"
+/// after, with when it levels underneath.
+struct XPForecastPowerMedallion: View {
+    let from: Int
+    let to: Int?
+    var caption: String?
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                .frame(width: 30, height: 38)
+                .frame(width: 64, height: 64)
+                .background(Color(hex: 0x1B160E), in: Circle())
+                .overlay { Circle().strokeBorder(to == nil ? IronroadStyle.phoneBronze : IronroadStyle.figure, lineWidth: 2) }
+                .shadow(color: IronroadStyle.figure.opacity(0.35), radius: 8)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(from)").font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.cream)
+                    Text("›").font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.phoneBronze)
+                    if let to {
+                        Text("\(to)").font(IronroadStyle.gameFont(size: 52))
+                            .foregroundStyle(to > from ? IronroadStyle.progress : IronroadStyle.cream)
+                    } else {
+                        Text("?").font(IronroadStyle.gameFont(size: 52)).foregroundStyle(IronroadStyle.figure)
+                            .shadow(color: IronroadStyle.figure.opacity(0.6), radius: 6)
+                    }
+                }
+                if let caption {
+                    Text(caption).font(.system(size: 13)).foregroundStyle(IronroadStyle.cream)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }
