@@ -1,22 +1,31 @@
+import Combine
 import Foundation
 import IronroadCore
 import SwiftUI
 
-/// The Watch's one outstanding lamp rub. It is saved before sending and
-/// cleared only when the iPhone confirms it, refuses it, or proves it never
-/// reached the server, so a restart or a lost reply leaves Check result and
-/// never a second, different spend.
+/// The Watch's outstanding lamp rubs, one per account. A rub is saved before
+/// sending and cleared only when the iPhone confirms it, refuses it, or proves
+/// it never reached the server on the first send, so a restart or a lost reply
+/// leaves Check result and never a second, different spend. Another account's
+/// record is never read, replaced or deleted.
 @MainActor
 final class WatchLampRitualStore: ObservableObject {
     enum Status: Equatable { case idle, sending, confirmed(LampSpendResponse), refused, phoneAway, pending, busy }
     typealias Send = @MainActor (LampRelayRequest) async throws -> LampRelayReply
 
     @Published private(set) var status: Status = .idle
-    @Published private(set) var outstanding: LampRelayRequest?
+    @Published private var saved: [String: LampRelayRequest]
+    private var statusScope: String
     private let settings: ConnectionSettings
     private let defaults: UserDefaults
     private let send: Send
-    private static let key = "ironroad.lampRelay.outstanding.v1"
+    private var observation: AnyCancellable?
+    private static let key = "ironroad.lampRelay.outstandingByScope.v1"
+
+    private var currentScope: String { ReadRequestIdentity.current(settings).scope }
+
+    /// The current account's waiting rub, if any.
+    var outstanding: LampRelayRequest? { saved[currentScope] }
 
     init(settings: ConnectionSettings, defaults: UserDefaults = .standard, send: Send? = nil) {
         self.settings = settings
@@ -26,69 +35,101 @@ final class WatchLampRitualStore: ObservableObject {
             return try await settings.relayLampSpend(request)
         }
         if let data = defaults.data(forKey: Self.key),
-           let saved = try? JSONDecoder().decode(LampRelayRequest.self, from: data),
-           saved.readScope == ReadRequestIdentity.current(settings).scope {
-            outstanding = saved
-            status = .pending
+           let records = try? JSONDecoder().decode([String: LampRelayRequest].self, from: data) {
+            saved = records
+        } else {
+            saved = [:]
         }
+        statusScope = ReadRequestIdentity.current(settings).scope
+        status = saved[statusScope] == nil ? .idle : .pending
+        observation = settings.$configurationVersion
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in Task { @MainActor in self?.refresh() } }
+    }
+
+    /// Re-reads the current account. Called on every action and whenever the
+    /// connection changes, so a switch never shows another account's rub.
+    func refresh() {
+        let scope = currentScope
+        guard scope != statusScope else { return }
+        statusScope = scope
+        status = saved[scope] == nil ? .idle : .pending
     }
 
     func rub(grade: LampGrade, skill: Skill) async {
-        guard outstanding == nil else { status = .pending; return }
+        refresh()
         guard status != .sending else { return }
+        guard outstanding == nil else { status = .pending; return }
         let request = LampRelayRequest(operationID: UUID().uuidString.lowercased(),
-                                       readScope: ReadRequestIdentity.current(settings).scope,
+                                       readScope: currentScope,
                                        itemID: grade.itemID.rawValue, skill: skill, quantity: 1)
-        save(request)
+        save(request, scope: request.readScope)
         await deliver(request, isRetry: false)
     }
 
     func checkResult() async {
+        refresh()
         guard let request = outstanding, status != .sending else { return }
         await deliver(request, isRetry: true)
     }
 
     /// After the result has been shown, the screen returns to choosing.
     func acknowledge() {
-        guard outstanding == nil else { return }
+        refresh()
+        guard outstanding == nil, status != .sending else { return }
         status = .idle
     }
 
     private func deliver(_ request: LampRelayRequest, isRetry: Bool) async {
+        let scope = request.readScope
         let identity = ReadRequestIdentity.current(settings)
         status = .sending
         let reply: LampRelayReply
         do {
             reply = try await send(request)
         } catch LampRelayTransportError.phoneUnavailable {
-            if isRetry { status = .pending } else { save(nil); status = .phoneAway }
+            if isRetry { finish(.pending, scope: scope) } else { save(nil, scope: scope); finish(.phoneAway, scope: scope) }
             return
         } catch {
-            status = .pending
+            finish(.pending, scope: scope)
             return
         }
-        guard identity == ReadRequestIdentity.current(settings) else { status = .idle; return }
+        guard identity == ReadRequestIdentity.current(settings) else { finish(.pending, scope: scope); return }
         switch reply {
         case .confirmed(let response) where response.requestID == request.serverRequestID:
-            save(nil)
-            status = .confirmed(response)
+            save(nil, scope: scope)
+            finish(.confirmed(response), scope: scope)
         case .confirmed, .pending:
-            status = .pending
+            finish(.pending, scope: scope)
         case .refused:
-            save(nil)
-            status = .refused
+            save(nil, scope: scope)
+            finish(.refused, scope: scope)
         case .notAccepted:
-            save(nil)
-            status = .busy
+            // A retry may follow a first send that did reach the server, so only a first send is proven unsent.
+            if isRetry {
+                finish(.pending, scope: scope)
+            } else {
+                save(nil, scope: scope)
+                finish(.busy, scope: scope)
+            }
         }
     }
 
-    private func save(_ request: LampRelayRequest?) {
-        outstanding = request
-        if let request, let data = try? JSONEncoder().encode(request) {
-            defaults.set(data, forKey: Self.key)
+    /// Shows the outcome only if the screen is still on the account that sent.
+    private func finish(_ outcome: Status, scope: String) {
+        if currentScope == scope {
+            statusScope = scope
+            status = outcome
         } else {
-            defaults.removeObject(forKey: Self.key)
+            refresh()
+            if status == .sending { status = saved[currentScope] == nil ? .idle : .pending }
+        }
+    }
+
+    private func save(_ request: LampRelayRequest?, scope: String) {
+        saved[scope] = request
+        if let data = try? JSONEncoder().encode(saved) {
+            defaults.set(data, forKey: Self.key)
         }
     }
 }

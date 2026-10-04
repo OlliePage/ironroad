@@ -1977,6 +1977,7 @@ extension ConnectionSettings {
             session.sendMessage(message, replyHandler: { reply in
                 continuation.resume(returning: LampRelayReply.decode(reply: reply))
             }, errorHandler: { _ in
+                // Deliberately pending, not an error: the message may have been delivered before this failed.
                 continuation.resume(returning: .pending)
             })
         }

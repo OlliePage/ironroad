@@ -222,6 +222,7 @@ final class WatchWorkoutHub: ObservableObject {
          source: WatchScopedRead<WorkoutSyncPayload>? = nil, results: WatchResultStore? = nil,
          equipment: WatchEquipmentReadModel? = nil,
          bag: WatchBagReadModel? = nil,
+         lampRitual: WatchLampRitualStore? = nil,
          character: WatchScopedRead<WatchCharacterPayload>? = nil,
          journey: WatchScopedRead<JourneyStatePayload>? = nil,
          quests: WatchScopedRead<QuestsPayload>? = nil,
@@ -238,7 +239,9 @@ final class WatchWorkoutHub: ObservableObject {
         self.equipment = equipment ?? WatchEquipmentReadModel(settings: settings)
         self.bag = bag ?? WatchBagReadModel(settings: settings)
         #if DEBUG
-        if CommandLine.arguments.contains("--watch-lamp-ritual-review") {
+        if let lampRitual {
+            self.lampRitual = lampRitual
+        } else if CommandLine.arguments.contains("--watch-lamp-ritual-review") {
             self.lampRitual = WatchLampRitualStore(settings: settings, defaults: UserDefaults(suiteName: "lamp-ritual-review")!) { request in
                 try await Task.sleep(for: .milliseconds(500))
                 return .confirmed(LampSpendResponse(requestID: request.serverRequestID, itemID: request.itemID, skill: request.skill,
@@ -249,7 +252,7 @@ final class WatchWorkoutHub: ObservableObject {
             self.lampRitual = WatchLampRitualStore(settings: settings)
         }
         #else
-        self.lampRitual = WatchLampRitualStore(settings: settings)
+        self.lampRitual = lampRitual ?? WatchLampRitualStore(settings: settings)
         #endif
         self.character = character ?? WatchScopedRead(settings: settings,
             cache: .init(kind: "watch-character", validate: WatchResourceValidation.character),
