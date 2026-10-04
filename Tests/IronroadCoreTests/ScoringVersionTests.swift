@@ -178,6 +178,8 @@ struct ScoringVersionTests {
         #expect(ScoringVersion.registry[ScoringVersion.v3.id] == ScoringVersion.v3)
         #expect(ScoringVersion.registry[ScoringVersion.v4.id] == ScoringVersion.v4)
         #expect(ScoringVersion.registry[ScoringVersion.v5.id] == ScoringVersion.v5)
+        #expect(ScoringVersion.registry[ScoringVersion.v6.id] == ScoringVersion.v6)
+        #expect(ScoringVersion.registry[ScoringVersion.v7.id] == ScoringVersion.v7)
 
         #expect(ScoringVersion.supported(id: ScoringVersion.v1.id) == ScoringVersion.v1)
         #expect(ScoringVersion.supported(id: ScoringVersion.v2.id) == ScoringVersion.v2)
@@ -185,20 +187,22 @@ struct ScoringVersionTests {
 
         let unknownID = [
             ScoringVersion.v1.id, ScoringVersion.v2.id, ScoringVersion.v3.id,
-            ScoringVersion.v4.id, ScoringVersion.v5.id, ScoringVersion.v6.id
+            ScoringVersion.v4.id, ScoringVersion.v5.id, ScoringVersion.v6.id,
+            ScoringVersion.v7.id
         ].max()! + 1
         #expect(ScoringVersion.supported(id: unknownID) == nil)
         #expect(ScoringVersion.registry[unknownID] == nil)
     }
 
-    @Test("current is v6: v5's calibration plus stage 5's recorded-activity rules")
+    @Test("current is v7: v6 with lifting sets scored against the pre-session best")
     func currentIsRegistered() {
-        // New ingests stamp `v6` (stage 5 switch-on, 28 September 2026): v4's
+        // New ingests stamp `v7` (roadmap node `pr-presession-best`): v4's
         // base, P, S, hold tempo and reserve bands, plus decision 8's prayer
         // half-rate curve (v5), plus recorded-activity scoring from Hevy and
-        // Health (v6). The phone stamps derived awards with the same id, so
-        // the server must carry v6 before a phone scores under it.
-        #expect(ScoringVersion.current == ScoringVersion.v6)
+        // Health (v6), plus working sets scored against the best from before
+        // the session (v7). The phone stamps derived awards with the same id,
+        // so the server must carry v7 before a phone scores under it.
+        #expect(ScoringVersion.current == ScoringVersion.v7)
         #expect(ScoringVersion.supported(id: ScoringVersion.current.id) == ScoringVersion.current)
     }
 }

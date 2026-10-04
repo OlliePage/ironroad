@@ -27,6 +27,14 @@ public enum LiftingXP {
         /// their stamped workouts replay unchanged, `.v3` sets 3
         /// (`docs/superpowers/specs/2026-09-14-timed-holds-design.md`).
         public var holdSecondsPerRepetition: Double?
+        /// When true, a working set in an exercise with history is scored
+        /// against the rolling best from before the session, with intensity
+        /// capped at 1, so more reps or weight on any set never lowers the
+        /// session's XP; a new best counts from the next session. An exercise
+        /// with no history still uses the session's own best. False before
+        /// `ScoringVersion.v7`, whose stamped workouts replay unchanged
+        /// (roadmap node `pr-presession-best`, agreed with Ollie 4 Oct 2026).
+        public var scoresAgainstPreSessionBest: Bool
 
         public init(
             epleyRepetitionDivisor: Double = 30,
@@ -40,7 +48,8 @@ public enum LiftingXP {
             rollingBestMonthDays: Double = 30,
             rollingBestFloorFraction: Double = 0.85,
             secondsPerDay: Double = 86_400,
-            holdSecondsPerRepetition: Double? = nil
+            holdSecondsPerRepetition: Double? = nil,
+            scoresAgainstPreSessionBest: Bool = false
         ) {
             self.epleyRepetitionDivisor = epleyRepetitionDivisor
             self.workingSetScale = workingSetScale
@@ -54,6 +63,7 @@ public enum LiftingXP {
             self.rollingBestFloorFraction = rollingBestFloorFraction
             self.secondsPerDay = secondsPerDay
             self.holdSecondsPerRepetition = holdSecondsPerRepetition
+            self.scoresAgainstPreSessionBest = scoresAgainstPreSessionBest
         }
 
         public static let `default` = Constants()
@@ -289,10 +299,23 @@ public enum LiftingXP {
     /// Calculate one session. No state is read or written outside the values
     /// passed in and returned.
     ///
-    /// All working sets in an exercise use the best e1RM available by the end
-    /// of that exercise. This makes the result independent of whether ascending
-    /// or descending sets happened first and prevents early sets in a new
-    /// exercise from being scored against an artificially low denominator.
+    /// Before `ScoringVersion.v7`, all working sets in an exercise use the
+    /// best e1RM available by the end of that exercise. This makes the result
+    /// independent of whether ascending or descending sets happened first and
+    /// prevents early sets in a new exercise from being scored against an
+    /// artificially low denominator, but a set that raises the best lowers
+    /// every other set's intensity, so one more rep can cost XP.
+    ///
+    /// With `Constants.scoresAgainstPreSessionBest` (v7 onwards), an exercise
+    /// with history scores every working set against the rolling best as it
+    /// stood before this session, intensity capped at 1. The result is still
+    /// order-independent and never falls when a set gains reps or weight. A
+    /// new best is still recorded in `rollingBestsByExerciseID`, so it becomes
+    /// the yardstick from the next session. An exercise with no history keeps
+    /// the session's own best as its denominator.
+    ///
+    /// Pure: a planned session (the XP forecast) can be scored with exactly
+    /// the rule a logged one is, and nothing is persisted.
     public static func calculate(
         exercises: [Exercise],
         at date: Date,
@@ -338,7 +361,10 @@ public enum LiftingXP {
                 .max()
 
             let previousBest = try exercise.rollingBest?.value(at: date, constants: constants)
-            let denominator = [previousBest, sessionBest].compactMap { $0 }.max()
+            let scoresAgainstPreviousBest = constants.scoresAgainstPreSessionBest && previousBest != nil
+            let denominator = scoresAgainstPreviousBest
+                ? previousBest
+                : [previousBest, sessionBest].compactMap { $0 }.max()
 
             if let sessionBest {
                 if let rollingBest = exercise.rollingBest {
@@ -409,7 +435,9 @@ public enum LiftingXP {
                     guard let denominator, denominator > 0 else {
                         throw Error.invalidWeight
                     }
-                    intensity = set.weightKilograms / denominator
+                    intensity = scoresAgainstPreviousBest
+                        ? min(1, set.weightKilograms / denominator)
+                        : set.weightKilograms / denominator
                 }
 
                 var setXP = set.repetitions
