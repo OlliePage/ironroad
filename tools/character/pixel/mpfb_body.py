@@ -83,8 +83,8 @@ SKILL_TARGET = {
 # macro three quarters up) minus the weedy base, pushed past 1 for the comic
 # top; more for the upper body, as in the approved ladder.
 BULK_GAIN = {
-    "chest": 2.2, "back": 2.2, "shoulders": 2.2, "biceps": 2.2, "triceps": 2.2,
-    "forearms": 2.2, "quads": 3.5, "hamstrings": 3.5, "glutes": 1.0, "calves": 3.0,
+    "chest": 2.8, "back": 3.0, "shoulders": 3.4, "biceps": 4.0, "triceps": 4.0,
+    "forearms": 3.2, "quads": 3.5, "hamstrings": 3.5, "glutes": 1.0, "calves": 3.0,
 }
 # The glutes take the lean build (muscle macro only): the heavier build's
 # weight puts saddlebags on the hips. (The smoothed leg skills use it too.)
@@ -98,8 +98,8 @@ TARGET_GAIN = {
 # neck measures, V-shape, buttock depth), arriving late so the top stages are
 # the comic ones: SIZE_GAIN[skill] * w ** SIZE_POWER.
 SIZE_GAIN = {
-    "chest": 2.4, "back": 2.7, "shoulders": 4.3, "biceps": 1.4, "triceps": 2.6,
-    "forearms": 4.5, "quads": 3.5, "hamstrings": 3.5, "glutes": 0.8, "calves": 3.0,
+    "chest": 2.8, "back": 3.4, "shoulders": 7.0, "biceps": 2.6, "triceps": 3.6,
+    "forearms": 5.0, "quads": 3.5, "hamstrings": 3.5, "glutes": 0.8, "calves": 3.0,
 }
 SIZE_POWER = 1.3
 # Where along the limb a leg skill's growth goes, as fractions of the bone chain
@@ -110,6 +110,9 @@ SIZE_PROFILE = {
     "quads": ("upperleg01", "upperleg02", 0.15, 0.55, 0.90, 1.08),
     "hamstrings": ("upperleg01", "upperleg02", 0.15, 0.50, 0.85, 1.02),
     "calves": ("lowerleg01", "lowerleg02", -0.25, 0.12, 0.45, 0.85),
+    # A biceps peaks in the lower half of the upper arm; a triceps is long.
+    "biceps": ("upperarm01", "upperarm02", 0.05, 0.50, 0.88, 1.08),
+    "triceps": ("upperarm01", "upperarm02", 0.00, 0.35, 0.85, 1.05),
     # The forearm is fullest just below the elbow and tapers to the wrist.
     "forearms": ("lowerarm01", "lowerarm02", -0.30, 0.05, 0.40, 1.00),
 }
@@ -126,6 +129,7 @@ class Body:
     bulk_lean: np.ndarray
     size_profile: dict
     smoothed: dict
+    arm_forward: np.ndarray
     targets: dict
     weights: np.ndarray
     bones: tuple
@@ -145,6 +149,36 @@ def smoothstep(lo, hi, x):
 def bone_sum(weights, bones, predicate):
     cols = [i for i, b in enumerate(bones) if predicate(b)]
     return weights[:, cols].sum(1)
+
+
+ARM_SIDEWAYS = {"biceps": 0.65, "triceps": 0.7}
+
+
+def arm_forward(base, bones, bone_head, bone_tail):
+    """Per vertex, the forward direction across its upper arm (rest pose)."""
+    names = list(bones)
+    out = np.zeros_like(base)
+    for side in ("L", "R"):
+        h = bone_head[names.index(f"upperarm01.{side}")]
+        e = bone_tail[names.index(f"upperarm02.{side}")]
+        a = (e - h) / np.linalg.norm(e - h)
+        fwd = np.array([0.0, -1.0, 0.0])
+        fwd = fwd - (fwd @ a) * a
+        out[(base[:, 0] > 0) if side == "L" else (base[:, 0] < 0)] = fwd / np.linalg.norm(fwd)
+    return out
+
+
+def limb_angle(points, head, tail, side):
+    """Degrees round a limb: 0 straight ahead, +90 the outer side, 180 behind."""
+    a = (tail - head) / np.linalg.norm(tail - head)
+    fwd = np.array([0.0, -1.0, 0.0])
+    fwd = fwd - (fwd @ a) * a
+    fwd /= np.linalg.norm(fwd)
+    out = np.array([1.0 if side == "L" else -1.0, 0.0, 0.0])
+    out = out - (out @ a) * a - (out @ fwd) * fwd
+    out /= np.linalg.norm(out)
+    rel = points - head
+    return np.degrees(np.arctan2(rel @ out, rel @ fwd))
 
 
 def front_of_limb(points, head, tail, forward=(0.0, -1.0, 0.0), soft=0.012):
@@ -186,8 +220,12 @@ def belly_mask(base):
 # with a pinched knee. Smoothing each field's push along the surface normal
 # (over SMOOTH_PASSES rings) keeps MakeHuman's distribution but lets it run
 # down the limb into a continuous column of muscle.
-SMOOTHED_SKILLS = ("quads", "hamstrings", "calves")
-SMOOTH_PASSES = 30
+SMOOTH_PASSES = {
+    "quads": 30, "hamstrings": 30, "calves": 30,
+    # The arm: enough to join the bulges into one upper arm and a tapering forearm.
+    "biceps": 6, "triceps": 12, "forearms": 12, "shoulders": 10,
+}
+SMOOTHED_SKILLS = tuple(SMOOTH_PASSES)
 
 
 def smoothed_fields(d, targets):
@@ -200,7 +238,7 @@ def smoothed_fields(d, targets):
         key = SKILL_TARGET[skill]
         fields = {"bulk": d["bulk"], "target": targets[key], "size": targets[key + "_size"]}
         out[skill] = {
-            name: smooth_field((f * n).sum(1)[:, None], body_faces, SMOOTH_PASSES) * n
+            name: smooth_field((f * n).sum(1)[:, None], body_faces, SMOOTH_PASSES[skill]) * n
             for name, f in fields.items()
         }
     return out
@@ -266,8 +304,8 @@ def compute_membership(base, weights, bones, bone_head, bone_tail, glute_target)
     m[:, STATIC] += face
     # Lower neck: trapezius, trained with the back.
     neck = bone_sum(weights, names, side_bones("neck01"))
-    m[:, col["back"]] += 0.7 * neck
-    m[:, STATIC] += 0.3 * neck
+    m[:, col["back"]] += 0.4 * neck
+    m[:, STATIC] += 0.6 * neck
 
     # Torso: front upper is chest, the abdomen is shared by chest and back
     # (no core skill; both pressing and pulling train it), the back and the
@@ -290,7 +328,9 @@ def compute_membership(base, weights, bones, bone_head, bone_tail, glute_target)
             weights, names, lambda b, s=side: b.startswith("upperarm") and b.endswith(s)
         )
         h, e = head_of[f"upperarm01.{side}"], tail_of[f"upperarm02.{side}"]
-        f = front_of_limb(base, h, e, soft=0.03)
+        # The biceps is the front of the arm only (about 110 degrees round it);
+        # the outer side is the triceps' lateral head, as anatomy has it.
+        f = 1.0 - smoothstep(48.0, 68.0, np.abs(limb_angle(base, h, e, side)))
         # The deltoid caps the top of the upper arm.
         t = (base - h) @ (e - h) / ((e - h) @ (e - h))
         delt = 1.0 - smoothstep(0.08, 0.30, t)
@@ -356,6 +396,7 @@ def load(npz: Path = DEFAULT_NPZ) -> Body:
         bulk_lean=d["bulk"],
         size_profile=size_profiles(d["base"], bones, d["bone_head"], d["bone_tail"]),
         smoothed=smoothed_fields(d, targets),
+        arm_forward=arm_forward(d["base"], bones, d["bone_head"], d["bone_tail"]),
         bulk_mask=belly_mask(d["base"]),
         targets=targets,
         weights=weights,
@@ -410,6 +451,14 @@ def skill_delta(body: Body, skill: str, w: float) -> np.ndarray:
     )
     if skill in body.size_profile:
         grow = grow * body.size_profile[skill][:, None]
+    if skill in ARM_SIDEWAYS:
+        # Biceps grow forward off the arm and triceps backward, less to the sides.
+        fwd = body.arm_forward
+        along = (grow * fwd).sum(1, keepdims=True) * fwd
+        grow = along + ARM_SIDEWAYS[skill] * (grow - along)
+    if skill == "shoulders":
+        # The deltoid caps outward; rising it would bury the neck in the traps.
+        grow = grow * [1.0, 1.0, 0.35]
     return grow + WEEDY_GAIN * fade * body.targets[key + "_decr"]
 
 
@@ -452,7 +501,7 @@ def rotate_chain(body: Body, mats: np.ndarray, bone: str, axis, degrees: float):
 
 # Standing: a heavily trained man cannot let his arms hang flat; they open as
 # his lats, shoulders and arms grow (degrees at level 99 everywhere).
-ARM_CLEARANCE_99 = 14.0
+ARM_CLEARANCE_99 = 24.0
 SHOULDER_DROOP_1 = 13.0
 LEG_STANCE_99 = 3.0
 
@@ -494,6 +543,9 @@ def pose_matrices(body: Body, name: str, levels: dict) -> np.ndarray:
         mats = rotate_chain(body, mats, "clavicle.R", (0, 1, 0), -droop)
         mats = rotate_chain(body, mats, "upperarm01.L", (0, 1, 0), -angle - droop)
         mats = rotate_chain(body, mats, "upperarm01.R", (0, 1, 0), angle + droop)
+        # Elbows out, forearms back toward the vertical, as a big man stands.
+        mats = rotate_chain(body, mats, "lowerarm01.L", (0, 1, 0), 0.7 * angle)
+        mats = rotate_chain(body, mats, "lowerarm01.R", (0, 1, 0), -0.7 * angle)
         # Big thighs stand wider; the shins stay upright.
         stance = LEG_STANCE_99 * (w["quads"] + w["hamstrings"] + w["glutes"]) / 3.0
         mats = rotate_chain(body, mats, "upperleg01.L", (0, 1, 0), -stance)

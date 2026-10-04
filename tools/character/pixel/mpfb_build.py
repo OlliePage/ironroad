@@ -114,7 +114,7 @@ TARGETS = {
     "calves_decr": ["legs/l-lowerleg-muscle-decr", "legs/r-lowerleg-muscle-decr"],
     # MakeHuman's girth targets: anatomical size for the comic top stages.
     "chest_size": ["torso/measure-bust-circ-incr"],
-    "back_size": ["torso/torso-vshape-incr", "neck/measure-neck-circ-incr"],
+    "back_size": ["torso/torso-vshape-incr", "torso/torso-scale-horiz-incr"],
     "shoulders_size": ["arms/l-upperarm-fat-incr", "arms/r-upperarm-fat-incr"],
     "upperarm_size": ["arms/measure-upperarm-circ-incr"],
     "forearms_size": ["arms/l-lowerarm-fat-incr", "arms/r-lowerarm-fat-incr"],

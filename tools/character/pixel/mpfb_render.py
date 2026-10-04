@@ -29,6 +29,7 @@ sys.path.insert(0, str(HERE))
 
 import mpfb_body as mb  # noqa: E402
 from raster import rasterize, vertex_normals  # noqa: E402
+from relief import relief  # noqa: E402
 from subdiv import loop_map  # noqa: E402
 
 SUPERSAMPLE = 4
@@ -43,6 +44,8 @@ FRAMES = {"standing": (-0.80, 1.03), "seated": (-0.20, 1.03)}
 CAVITY_GAIN = 0.45 * 1000 / 2  # 2 mm of valley: about one band darker
 CAVITY_PASSES = 6
 LINE_DARKEN = 0.45
+RIM = 0.9
+RIM_DIR = np.array([-0.85, 0.35, 0.40]) / np.linalg.norm([-0.85, 0.35, 0.40])
 # Kit drawn over the body where the approved art draws it so (metres nearer).
 FRONT_BIAS = 0.08
 INK, LINE = 1, 2
@@ -470,9 +473,10 @@ def loincloth(scene, body, rest, posed, normals, pose_name):
 
 def barbell(scene, body, posed, mats, pose_name):
     """The Ironbound Barbell as the approved art holds it: the fist round the
-    top of the bar with the blue end cap showing above it, the leather-wrapped
-    grip below the fist ending in a silver collar, the blue bar, the plates,
-    and the leather loop hanging from the top beside the grip."""
+    leather-wrapped grip near the top of the bar (a blue end cap just above
+    the fist), the grip running on below the fist to a silver collar, the
+    leather loop hanging from the bottom of the grip, then the blue bar and
+    the round plate stack down by the foot."""
     hand_bones = [
         i for i, b in enumerate(body.bones)
         if b.endswith(".R") and b.startswith(("finger2", "finger3", "finger4", "finger5"))
@@ -480,27 +484,27 @@ def barbell(scene, body, posed, mats, pose_name):
     # The curled fingers: the fist proper, not the whole hand.
     fist = posed[body.weights[:, hand_bones].sum(1) > 0.5].mean(0)
     if pose_name == "seated":
-        down = np.array([1.0, -0.06, -0.02])  # across his lap, plates past the left knee
-        hang, side, reach, lap = np.array([0.0, -0.2, -1.0]), np.array([0.0, -1.0, 0.0]), 0.62, 0.05
+        # Across his thighs, angled toward us so the plates read as a round
+        # stack beyond his left knee; the loop hangs over his right shin.
+        down = np.array([0.85, -0.45, -0.12])
+        hang, side, reach, lap = np.array([0.0, -0.3, -1.0]), np.array([0.0, -1.0, 0.0]), 0.62, 0.06
     else:
-        down = np.array([-0.18, 0.06, -1.0])  # hanging, plates down and a little outward
-        hang, side, reach, lap = None, np.array([1.0, -0.4, 0.0]), 0.50, 0.0
+        down = np.array([-0.16, 0.06, -1.0])  # hanging, plates down by the foot
+        hang, side, reach, lap = None, np.array([1.0, -0.4, 0.0]), 0.60, 0.0
     down /= np.linalg.norm(down)
     hang = down if hang is None else hang / np.linalg.norm(hang)
     side /= np.linalg.norm(side)
-    top = fist + np.array([0.0, -0.010, 0.0]) - down * 0.040
-    grip_end = top + down * 0.25
+    top = fist + np.array([0.0, -0.010, 0.0]) - down * 0.045
+    grip_end = top + down * 0.26
     collar = grip_end + down * 0.022
     plates_top = top + down * reach
     bar_end = top + down * (reach + 0.17)
     # The end cap above the fist, drawn over the hand as the approved art does.
     p, f = tube([top - down * 0.022, top], 0.020, sides=10)
-    scene.add(p, f, MAT_ID["bar"], 5, bias=FRONT_BIAS)
-    # Inside the fist the grip keeps its true depth (the fingers wrap it);
-    # below the fist, alternating light and dark turns of leather.
-    p, f = tube([top, top + down * 0.08], 0.023, sides=10)
-    scene.add(p, f, MAT_ID["grip"], 4, bias=lap)
-    turns = np.linspace(0.08, 0.25, 6)
+    scene.add(p, f, MAT_ID["bar"], 5, bias=FRONT_BIAS + lap)
+    # The wrapped grip: inside the fist it keeps its true depth (the fingers
+    # wrap it); alternating light and dark turns of leather all the way down.
+    turns = np.linspace(0.0, 0.26, 11)
     for k, (a, b) in enumerate(zip(turns[:-1], turns[1:])):
         p, f = tube([top + down * a, top + down * b], 0.025 if k % 2 else 0.022, sides=10)
         scene.add(p, f, MAT_ID["grip"] if k % 2 else MAT_ID["grip_dark"], 4, bias=lap)
@@ -514,11 +518,12 @@ def barbell(scene, body, posed, mats, pose_name):
         a = plates_top + down * (0.002 + k * 0.032)
         p, f = tube([a, a + down * 0.028], 0.10 if k in (1, 2) else 0.094, sides=28)
         scene.add(p, f, MAT_ID["plate"], 6, bias=lap)
-    # The leather loop: a long teardrop from the top of the bar, hanging
-    # beside the grip toward his body.
-    drop = ((0.00, 0.000), (0.05, 0.050), (0.11, 0.085), (0.18, 0.098), (0.225, 0.080),
-            (0.240, 0.050), (0.22, 0.030), (0.15, 0.018), (0.06, 0.008), (0.00, 0.000))
-    loop = [top + hang * d + side * sd for d, sd in drop]
+    # The leather loop: a teardrop hanging from the bottom of the grip,
+    # beside the bar on the side away from his leg.
+    drop = ((0.00, 0.000), (0.04, 0.030), (0.09, 0.052), (0.15, 0.058), (0.19, 0.045),
+            (0.205, 0.025), (0.19, 0.010), (0.12, 0.004), (0.05, 0.001), (0.00, 0.000))
+    anchor = grip_end - down * 0.01
+    loop = [anchor + hang * d + side * sd for d, sd in drop]
     p, f = tube(loop, 0.009, sides=6)
     scene.add(p, f, MAT_ID["loop"], 10, bias=0.03 + lap)
 
@@ -602,7 +607,13 @@ def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_de
     sub = paint_face(r, zones[painted], face_landmarks(mb.load()))
     names[painted] = paint_anatomy(r, zones[painted], sub, mb.skill_weights(levels))
     lam = np.where(names == MAT_ID["skin_line"], lam - LINE_DARKEN, lam)
-    lam[painted] += abs_relief(r, zones[painted], mb.skill_weights(levels)["chest"])
+    weights = mb.skill_weights(levels)
+    lam[painted] += abs_relief(r, zones[painted], weights["chest"])
+    lam[painted] += relief(mb.load(), r, region[corner][painted], weights)
+    # A warm rim light from behind on the viewer's left: each muscle's left
+    # edge catches it, so masses separate from what lies behind them.
+    facing = np.clip(n @ toward, 0.0, 1.0)
+    lam[painted] += RIM * ((1.0 - facing) ** 3 * np.clip(n @ RIM_DIR, 0.0, 1.0))[painted]
     labels = np.zeros((H, W), dtype=np.int64)
     for name, (bands, thresholds) in MATERIALS.items():
         m = covered & (names == MAT_ID[name])

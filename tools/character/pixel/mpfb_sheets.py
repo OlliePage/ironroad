@@ -73,7 +73,7 @@ def font(size):
 def figure(levels, height, scale=1, pose="standing"):
     """Quantised render, enlarged, cropped to its content; returns (image, x of the body's centre line)."""
     rgba = quantise.quantise(
-        R.render(levels, height, width_px=int(height * 1.15), pose_name=pose)
+        R.render(levels, height, width_px=int(height * 1.5), pose_name=pose)
     )
     im = Image.fromarray(quantise.enlarge(rgba, scale), "RGBA")
     box = im.getbbox()
