@@ -621,8 +621,7 @@ private struct WatchSetRow: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            Text(set.index + 1, format: .number)
-                .font(IronroadStyle.gameFont(size: 22))
+            IronroadStyle.numberText(CountFormat.whole(set.index + 1), size: 22)
                 .foregroundStyle(set.isScored ? IronroadStyle.figure : IronroadStyle.subdued)
                 .frame(width: 25, height: 25)
                 .background(IronroadStyle.inset)

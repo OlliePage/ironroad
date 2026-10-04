@@ -413,8 +413,7 @@ private struct PhoneAdventureLogHero: View {
             Spacer(minLength: 6)
 
             VStack(spacing: -2) {
-                Text(workoutCount, format: .number)
-                    .font(IronroadStyle.gameFont(size: 25))
+                IronroadStyle.numberText(CountFormat.whole(workoutCount), size: 25)
                     .foregroundStyle(IronroadStyle.cream)
                 Text(workoutCount == 1 ? "ENTRY" : "ENTRIES")
                     .font(IronroadStyle.font(.label, size: 12))
@@ -1153,8 +1152,7 @@ private struct PhoneSetRow: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            Text(set.index + 1, format: .number)
-                .font(IronroadStyle.gameFont(size: 25))
+            IronroadStyle.numberText(CountFormat.whole(set.index + 1), size: 25)
                 .foregroundStyle(set.isScored ? IronroadStyle.figure : IronroadStyle.subdued)
                 .frame(width: 40, height: 40)
                 .background(IronroadStyle.inset)

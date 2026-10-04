@@ -1409,8 +1409,7 @@ private struct PhoneSkillLedgerSetRow: View {
     }
 
     private var setMarker: some View {
-        Text(set.index + 1, format: .number)
-            .font(IronroadStyle.gameFont(size: 25))
+        IronroadStyle.numberText(CountFormat.whole(set.index + 1), size: 25)
             .foregroundStyle(
                 set.isScored ? IronroadStyle.figure : IronroadStyle.subdued
             )

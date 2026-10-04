@@ -26,6 +26,12 @@ enum WatchMasterProof {
     /// the real clock so the ritual's live-levels and fresh-stock gates open, and
     /// Quads at 27, one Lesser Lamp short of 28, as the approved frames draw it.
     static var lampRitualReview: Bool { ProcessInfo.processInfo.arguments.contains("--watch-lamp-ritual-review") }
+    static var kineticsBalance: Int64 {
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: "--watch-proof-kinetics"), args.indices.contains(index + 1),
+              let value = Int64(args[index + 1]) else { return 2_547 }
+        return value
+    }
     static var skillsPayload: SkillsPayload {
         let levels = [30,29,1,14,12,1,lampRitualReview ? 27 : 24,20,1,1,14,1,1,1,1]
         return .init(skills: zip(Skill.allCases, levels).map { skill, level in
@@ -37,7 +43,9 @@ enum WatchMasterProof {
                 xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: xp), progress: Double(xp - floor) / Double(ceiling - floor))
         // 2,547 Kinetics, as in the QA rig's sample history, so the island and
         // the bag show a grouped figure and its pixel comma (app audit PC1).
-        }, totalLevel: levels.reduce(0,+), kinetics: .init(balance: 2_547, remainderUnits: 2_000_000))
+        // `--watch-proof-kinetics <n>` overrides it, e.g. a five-digit balance
+        // that the compact island has to squeeze.
+        }, totalLevel: levels.reduce(0,+), kinetics: .init(balance: kineticsBalance, remainderUnits: 2_000_000))
     }
     static func hub(settings: ConnectionSettings, notifications: WatchNotificationCoordinator) -> WatchWorkoutHub {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("watch-master-" + UUID().uuidString)

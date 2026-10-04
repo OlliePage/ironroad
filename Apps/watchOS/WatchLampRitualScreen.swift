@@ -292,8 +292,7 @@ struct WatchLampRitualScreen: View {
         .position(x: 102.5, y: 88)
         Circle().fill(Color(hex: 0x191A12)).frame(width: 71.5, height: 71.5).position(x: 102.5, y: 88)
         SkillIcon(skill: response.skill).frame(width: 56, height: 56).position(x: 102.5, y: 87.5)
-        Text(LampRitualCopy.gain(response.xp))
-            .font(IronroadStyle.gameFont(size: 31)).foregroundStyle(Color(hex: 0xFFF4CE))
+        IronroadStyle.numberText(LampRitualCopy.gain(response.xp), size: 31).foregroundStyle(Color(hex: 0xFFF4CE))
             .lineLimit(1).minimumScaleFactor(0.6).frame(width: 190).position(x: 102.5, y: 153)
             .accessibilityIdentifier("watch.lamp.reward")
         Text(LampRitualCopy.watchReached(skill: response.skill, xp: response.xp, levelBefore: response.levelBefore,

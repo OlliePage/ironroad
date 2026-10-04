@@ -51,9 +51,9 @@ struct PhoneKineticsForgeView: View {
                         }
                 }
                 VStack(spacing: 7) {
-                    Text(displayedStage == .workout ? "Your effort is ready" : !hasForged ? "Forging your effort"
-                        : receipt.forged > 0 ? "+\(receipt.forged.formatted()) Kinetics forged" : "Your effort carries forward")
-                        .font(IronroadStyle.gameFont(size: 25)).foregroundStyle(IronroadStyle.figure)
+                    IronroadStyle.numberText(displayedStage == .workout ? "Your effort is ready" : !hasForged ? "Forging your effort"
+                        : receipt.forged > 0 ? "+\(CountFormat.whole(receipt.forged)) Kinetics forged" : "Your effort carries forward",
+                        size: 25).foregroundStyle(IronroadStyle.figure)
                     Text(receipt.forged > 0 ? "Workout XP becomes Kinetics." : "Every spark counts towards your next Kinetic.")
                         .font(.system(size: 13)).foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.center)

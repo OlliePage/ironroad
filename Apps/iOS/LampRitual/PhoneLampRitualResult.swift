@@ -34,7 +34,7 @@ struct PhoneLampRitualResult: View {
             Text(LampRitualCopy.resultHeadline(skill: outcome.skill, levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter, duplicate: outcome.duplicate))
                 .font(IronroadStyle.gameFont(size: 34)).foregroundStyle(celebrates ? IronroadStyle.figure : IronroadStyle.cream)
                 .frame(height: 40)
-            Text(LampRitualCopy.gain(outcome.xp)).font(IronroadStyle.gameFont(size: 54))
+            IronroadStyle.numberText(LampRitualCopy.gain(outcome.xp), size: 54)
                 .foregroundStyle(PhoneLampRitualPalette.resultXP)
                 .frame(height: 60).padding(.top, 10)
             if let freshBar {
