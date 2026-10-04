@@ -982,6 +982,13 @@ struct PhoneRootScreen: View {
                 onClose: {
                     shell.dismiss()
                 },
+                onConnected: {
+                    // A full setup code has connected the phone: show Home,
+                    // where the progress it unlocked appears, and start
+                    // Settings afresh for next time.
+                    settingsPresentationID = UUID()
+                    openDestination(.home)
+                },
                 cardioStore: cardioStore,
                 prayerStore: prayerStore,
                 decayPauseStore: decayPause
