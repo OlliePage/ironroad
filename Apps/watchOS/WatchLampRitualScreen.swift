@@ -180,9 +180,8 @@ struct WatchLampRitualScreen: View {
                 }
         }
         .opacity(option.isAvailable ? 1 : 0.45)
-        .disabled(!option.isAvailable || sending)
         .onLongPressGesture(minimumDuration: LampHoldGate.duration, maximumDistance: 20, perform: {
-            guard option.isAvailable, store.status != .sending, holding else { return }
+            guard option.isAvailable, store.status != .sending, gate.startedAt != nil || gate.hasSubmitted else { return }
             if gate.confirm() { submit(option) }
         }, onPressingChanged: { pressing in
             guard option.isAvailable, store.status != .sending else { return }
