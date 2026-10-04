@@ -254,10 +254,21 @@ struct PhoneLampRitualHoldTrack: View {
 struct PhoneLampRitualStoneBackdrop: View {
     let safeTop: CGFloat
 
+    static func plate(screenHeight: CGFloat, safeTop: CGFloat) -> (top: CGFloat, height: CGFloat) {
+        let top = max(safeTop - 10, 0)
+        return (top, max(screenHeight - top - 20, 0))
+    }
+
+    /// Screen y of the inner edge of the plate's baked bottom rail, measured on the master
+    /// (row 1757 of 1849), so content that scrolls can stop short of it.
+    static func bottomRailTop(screenHeight: CGFloat, safeTop: CGFloat) -> CGFloat {
+        let plate = plate(screenHeight: screenHeight, safeTop: safeTop)
+        return plate.top + plate.height * 0.95
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            let top = max(safeTop - 10, 0)
-            let height = max(proxy.size.height - top - 20, 0)
+            let (top, height) = Self.plate(screenHeight: proxy.size.height, safeTop: safeTop)
             ZStack(alignment: .topLeading) {
                 PhoneLampRitualPalette.screen
                 Image("LampRitualStone").resizable()

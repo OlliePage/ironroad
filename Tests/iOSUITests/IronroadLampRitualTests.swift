@@ -56,8 +56,10 @@ final class IronroadLampRitualTests: XCTestCase {
         let again = app.buttons["phone.lamp.ritual.rub-another"]
         XCTAssertTrue(again.waitForExistence(timeout: 4))
         again.tap()
-        XCTAssertTrue(app.staticTexts["Gold shows how far one lamp carries each skill"].waitForExistence(timeout: 4))
-        XCTAssertFalse(app.staticTexts["Gold shows how far 2 lamps carry each skill"].exists)
+        // Rub another re-selects the skill, so the drawer's gain line states the quantity it will spend.
+        let oneLamp = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "One Lesser Lamp:")).firstMatch
+        XCTAssertTrue(oneLamp.waitForExistence(timeout: 4))
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "2 Lesser Lamps")).firstMatch.exists)
     }
 
     func testALostReplyKeepsCheckResultAcrossReopenAndCheckingShowsTheQuietDuplicateResult() {

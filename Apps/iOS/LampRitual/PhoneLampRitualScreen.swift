@@ -40,7 +40,7 @@ struct PhoneLampRitualScreen: View {
         GeometryReader { proxy in
             ZStack {
                 PhoneLampRitualStoneBackdrop(safeTop: proxy.safeAreaInsets.top)
-                content
+                content(railClearance: railClearance(proxy))
             }
             .overlay(alignment: .top) {
                 if !phase.isRevealing { header }
@@ -63,10 +63,18 @@ struct PhoneLampRitualScreen: View {
         }
     }
 
-    @ViewBuilder private var content: some View {
+    // How far the safe area's bottom reaches below the stone plate's bottom rail, plus a 4 pt
+    // gap, so the chooser's last row fades out above the rail instead of crossing it.
+    private func railClearance(_ proxy: GeometryProxy) -> CGFloat {
+        let screenHeight = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
+        let rail = PhoneLampRitualStoneBackdrop.bottomRailTop(screenHeight: screenHeight, safeTop: proxy.safeAreaInsets.top)
+        return max(screenHeight - proxy.safeAreaInsets.bottom - rail + 4, 0)
+    }
+
+    @ViewBuilder private func content(railClearance: CGFloat) -> some View {
         switch phase {
         case .choosing, .selected, .submitting:
-            chooser
+            chooser(railClearance: railClearance)
         case .revealing(let outcome):
             PhoneLampRitualReveal(outcome: outcome, grade: grade) {
                 phase = LampRitualFlow.reduce(phase, .revealFinished)
@@ -134,19 +142,17 @@ struct PhoneLampRitualScreen: View {
     // trimmed bounds start 91 pt below the safe area, the chips 31 pt under the lamp, and the
     // tiles scroll beneath a fixed hero. Choosing a skill drops the prompt title so its row
     // sits just under the chips with the drawer below.
-    private var chooser: some View {
+    private func chooser(railClearance: CGFloat) -> some View {
         VStack(spacing: 0) {
             hero.padding(.top, 91)
             quantityChips.padding(.top, 31)
             if selectedSkill == nil {
                 Text(LampRitualCopy.prompt).font(IronroadStyle.gameFont(size: 26)).padding(.top, 20)
+                Text(LampRitualCopy.promptDetail(quantity: quantity)).font(.system(size: 13))
+                    .foregroundStyle(IronroadStyle.muted).padding(.top, 8)
             }
-            // Kept with a skill chosen (unlike frame 3) because it states how many lamps the gold
-            // stands for; it sits in the gap the render leaves between the chips and the row.
-            Text(LampRitualCopy.promptDetail(quantity: quantity)).font(.system(size: 13))
-                .foregroundStyle(IronroadStyle.muted).padding(.top, selectedSkill == nil ? 8 : 12)
             // One grid instance in both states, so it can scroll the chosen row into place.
-            grid.padding(.top, selectedSkill == nil ? 18 : 10)
+            grid(railClearance: railClearance).padding(.top, selectedSkill == nil ? 18 : 38)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .bottom) {
@@ -227,7 +233,7 @@ struct PhoneLampRitualScreen: View {
         .buttonStyle(.plain)
     }
 
-    @ViewBuilder private var grid: some View {
+    @ViewBuilder private func grid(railClearance: CGFloat) -> some View {
         if levelsAreLive {
             ScrollViewReader { reader in
                 ScrollView {
@@ -242,7 +248,7 @@ struct PhoneLampRitualScreen: View {
                     }
                     .padding(.horizontal, 28)
                     .padding(.top, 8)
-                    .padding(.bottom, selectedSkill == nil ? 24 : 420)
+                    .padding(.bottom, selectedSkill == nil ? 24 + railClearance : 420)
                 }
                 .scrollIndicators(.visible)
                 .mask(alignment: .top) {
@@ -252,6 +258,7 @@ struct PhoneLampRitualScreen: View {
                         VStack(spacing: 0) {
                             Rectangle()
                             LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 43)
+                            Color.clear.frame(height: railClearance)
                         }
                     } else {
                         VStack(spacing: 0) {
