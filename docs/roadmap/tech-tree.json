@@ -9199,15 +9199,17 @@
       "id": "ch-traveller-model-polish",
       "area": "character",
       "title": "Traveller: editable Blender model and paired 3D/pixel polish",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
-      "session": "codex/ch-traveller-model-polish — Approved modelling refinement: face, anatomy, materials and matched 3D/pixel views.",
       "depends": [
         "ch-pixel-traveller-proof"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "design/reviews/2026-10-04-traveller-studio/README.md"
+      ],
+      "updated": "2026-10-04",
+      "branch": "codex/ch-traveller-model-polish"
     }
   ],
   "branches": [
