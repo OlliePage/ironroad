@@ -10,7 +10,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             name: "immediate-history")
         XCTAssertTrue(text.contains("workout xp recorded"), text)
         XCTAssertTrue(text.contains("xp was added when this workout arrived"), text)
-        XCTAssertFalse(text.contains("energy cost") || text.contains("recovery evidence"), text)
+        XCTAssertFalse(text.contains("energy cost") || text.contains("recovery details"), text)
     }
 
     func testLegacyAndEvidenceHistoryKeepTheirEnergyExplanation() async throws {
@@ -24,7 +24,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
                     XCTAssertNotNil(text.range(of: "verifies pre-\\s*workout energy",
                                               options: .regularExpression), text)
                 } else {
-                    XCTAssertTrue(text.contains("recovery evidence was incomplete"), text)
+                    XCTAssertTrue(text.contains("recovery details were incomplete"), text)
                 }
                 XCTAssertFalse(text.contains("workout xp recorded"), text)
             }

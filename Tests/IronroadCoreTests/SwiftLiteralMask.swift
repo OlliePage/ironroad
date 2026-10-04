@@ -3,7 +3,7 @@ import Foundation
 /// Reads the app's Swift sources for the source-scan guards
 /// (`RoutineTitleCaseScanTests`, `LedgerRowLineLimitScanTests`,
 /// `ListLinkIndicatorScanTests`, `MaximumLevelDenominatorScanTests`,
-/// `LiftIconScanTests`, `SkillProgressBarScanTests`, `HomeHeadlineTests`;
+/// `LiftIconScanTests`, `HomeHeadlineTests`;
 /// most go through `SwiftCallChain`). The files belong to no SwiftPM target, so they are
 /// read straight off disk, locating the repository from `#filePath` as
 /// `ReleaseLogFileTests` does.

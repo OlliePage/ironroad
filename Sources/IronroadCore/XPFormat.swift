@@ -22,3 +22,13 @@ public enum XPFormat {
         value.magnitude > UInt(Int.max) ? "—" : abs(value).formatted(style)
     }
 }
+
+/// Whole counts a player reads beside XP (Hitpoints, Power level, Energy,
+/// Kinetics), grouped the same way so "2,547" never reads as "2547" on one
+/// screen and "2,547" on the next.
+public enum CountFormat {
+    public static func whole(_ value: Int) -> String { XPFormat.whole(value) }
+    public static func whole(_ value: Int64) -> String {
+        value > Int64(Int.max) || value < -Int64(Int.max) ? "—" : XPFormat.whole(Int(value))
+    }
+}

@@ -706,7 +706,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entryTitle.uppercased())
                         .font(IronroadStyle.gameFont(size: 18))
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.leading)
 
