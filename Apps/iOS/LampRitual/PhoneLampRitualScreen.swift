@@ -37,16 +37,14 @@ struct PhoneLampRitualScreen: View {
     }
 
     var body: some View {
-        ZStack {
-            IronroadStyle.background.ignoresSafeArea()
-            content
-        }
-        .overlay(alignment: .topTrailing) {
-            if !phase.isRevealing { Button("Done") { dismiss() }
-                .font(.headline).padding(.horizontal, 14).frame(minWidth: 44, minHeight: 44)
-                .background(Capsule().fill(Color(white: 0.17)))
-                .padding(.trailing, 16).padding(.top, 8)
-                .accessibilityIdentifier("phone.lamp.ritual.done") }
+        GeometryReader { proxy in
+            ZStack {
+                PhoneLampRitualStoneBackdrop(safeTop: proxy.safeAreaInsets.top)
+                content
+            }
+            .overlay(alignment: .top) {
+                if !phase.isRevealing { header }
+            }
         }
         .foregroundStyle(IronroadStyle.cream)
         .identifiedBackdrop("phone.lamp.ritual")
@@ -115,39 +113,52 @@ struct PhoneLampRitualScreen: View {
         }
     }
 
-    private var chooser: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                Text(LampSpendPresentation.lampName(grade)).font(IronroadStyle.gameFont(size: 20))
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
-                ZStack {
-                    Circle().fill(RadialGradient(colors: [Color(red: 1, green: 0.91, blue: 0.63).opacity(0.3 + 0.5 * holdProgress), .clear],
-                                                 center: .center, startRadius: 0, endRadius: 150))
-                        .frame(width: 300, height: 300)
-                    ItemArtwork(itemID: grade.itemID, fit: .slot)
-                        .frame(width: 260, height: 260)
-                        .brightness(0.15 * holdProgress)
-                        .shadow(color: IronroadStyle.figure.opacity(0.6 * holdProgress), radius: 18)
-                        .rotationEffect(.degrees(-6 * holdProgress))
-                }
-                .frame(height: 260)
-                quantityChips
-                Text(LampRitualCopy.prompt).font(IronroadStyle.gameFont(size: 22))
-                Text(LampRitualCopy.promptDetail(quantity: quantity)).font(.footnote).foregroundStyle(IronroadStyle.muted)
-                grid
+    // Title top left and Done top right, centred on one line as in the render.
+    private var header: some View {
+        HStack(alignment: .center) {
+            Text(LampSpendPresentation.lampName(grade)).font(IronroadStyle.gameFont(size: 21))
+            Spacer()
+            Button { dismiss() } label: {
+                Text("Done").font(IronroadStyle.gameFont(size: 18)).frame(width: 67, height: 34)
+                    .background(Capsule().fill(PhoneLampRitualPalette.doneFill))
+                    .overlay(Capsule().stroke(PhoneLampRitualPalette.doneBorder, lineWidth: 0.7))
+                    .padding(.vertical, 5).contentShape(Rectangle())
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, selectedSkill == nil ? 24 : 300)
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.lamp.ritual.done")
         }
+        .padding(.leading, 25).padding(.trailing, 22).padding(.top, 1)
+    }
+
+    // Positions follow frames 2 and 3 of the render (402 x 874 pt, safe top 62): the lamp's
+    // trimmed bounds start 91 pt below the safe area, the chips 31 pt under the lamp, and the
+    // tiles scroll beneath a fixed hero. Choosing a skill drops the prompt title so its row
+    // sits just under the chips with the drawer below.
+    private var chooser: some View {
+        VStack(spacing: 0) {
+            hero.padding(.top, 91)
+            quantityChips.padding(.top, 31)
+            if selectedSkill == nil {
+                Text(LampRitualCopy.prompt).font(IronroadStyle.gameFont(size: 26)).padding(.top, 20)
+            }
+            // Kept with a skill chosen (unlike frame 3) because it states how many lamps the gold
+            // stands for; it sits in the gap the render leaves between the chips and the row.
+            Text(LampRitualCopy.promptDetail(quantity: quantity)).font(.system(size: 13))
+                .foregroundStyle(IronroadStyle.muted).padding(.top, selectedSkill == nil ? 8 : 12)
+            // One grid instance in both states, so it can scroll the chosen row into place.
+            grid.padding(.top, selectedSkill == nil ? 18 : 10)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .bottom) {
             if let skill = selectedSkill, let option = options.first(where: { $0.skill == skill }) {
                 PhoneLampRitualDrawer(option: option, bar: bar(option), grade: grade, quantity: quantity, onSubmit: {
                     submit(skill)
                 }, onProgress: { holdProgress = $0 })
-                .padding(12)
+                .padding(.horizontal, 19)
                 .transition(.move(edge: .bottom))
             }
         }
+        .animation(.easeOut(duration: 0.22), value: selectedSkill)
         .overlay {
             if phase.isSubmitting {
                 ZStack {
@@ -161,52 +172,111 @@ struct PhoneLampRitualScreen: View {
         }
     }
 
+    // The render's `lampHero`: two warm glows behind the trimmed lamp, both brightening while
+    // the lamp is held, and the lamp tipping by up to 0.09 rad.
+    private var hero: some View {
+        ZStack {
+            PhoneLampRitualGlow(color: PhoneLampRitualPalette.heroGlow, radius: 153, strength: 0.28 + 0.26 * holdProgress)
+                .offset(y: 4)
+            PhoneLampRitualGlow(color: PhoneLampRitualPalette.heroFlameGlow, radius: 70, strength: 0.13 + 0.13 * holdProgress)
+                .offset(x: -28, y: 2)
+            if let name = ItemArtworkAsset.name(for: grade.itemID, imageExists: { UIImage(named: $0) != nil }) {
+                ItemTrimmedArtwork(assetName: name)
+                    .frame(width: 260, height: 162)
+                    .brightness(0.15 * holdProgress)
+                    .rotationEffect(.radians(-0.09 * holdProgress))
+            } else {
+                ItemArtwork(itemID: grade.itemID).frame(width: 260, height: 162)
+            }
+        }
+        .frame(height: 162)
+    }
+
     private var quantityChips: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 9) {
             ForEach(LampRitualQuantity.chips(held: held), id: \.self) { count in
                 chip("×\(count)", selected: quantity == count && !showsMore) { quantity = count; showsMore = false }
                     .accessibilityIdentifier("phone.lamp.ritual.quantity.\(count)")
             }
             if LampRitualQuantity.offersMore(held: held), let range = LampSpendPresentation.quantityRange(held: held) {
                 if showsMore {
-                    Stepper(value: $quantity, in: 4...range.upperBound) { Text("×\(quantity)").monospacedDigit() }
-                        .frame(maxWidth: 170)
+                    Stepper(value: $quantity, in: 4...range.upperBound) {
+                        Text("×\(quantity)").font(IronroadStyle.gameFont(size: 21)).monospacedDigit()
+                    }
+                    .frame(maxWidth: 170)
                 } else {
                     chip(LampRitualCopy.more, selected: false) { quantity = 4; showsMore = true }
                         .accessibilityIdentifier("phone.lamp.ritual.quantity.more")
                 }
             }
         }
+        .frame(height: 33)
         .disabled(phase.isSubmitting)
     }
 
+    // Frame 2's pills: 48 x 33, gold when chosen, dark and outlined otherwise.
     private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(IronroadStyle.gameFont(size: 17)).padding(.horizontal, 14).frame(minHeight: 44)
-                .background(Capsule().fill(selected ? IronroadStyle.figure : Color(white: 0.1)))
-                .foregroundStyle(selected ? IronroadStyle.background : IronroadStyle.muted)
-                .overlay(Capsule().stroke(IronroadStyle.phoneBronze))
+            Text(title).font(IronroadStyle.gameFont(size: 21)).padding(.horizontal, 10)
+                .frame(minWidth: 48, minHeight: 33)
+                .foregroundStyle(selected ? PhoneLampRitualPalette.chipSelectedText : IronroadStyle.muted)
+                .background(Capsule().fill(selected ? PhoneLampRitualPalette.chipSelectedFill : PhoneLampRitualPalette.chipFill))
+                .overlay(Capsule().stroke(selected ? PhoneLampRitualPalette.chipSelectedBorder : PhoneLampRitualPalette.chipBorder))
+                .padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6)
         }
         .buttonStyle(.plain)
     }
 
     @ViewBuilder private var grid: some View {
         if levelsAreLive {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                ForEach(options) { option in
-                    PhoneLampRitualTile(option: option, bar: bar(option), isSelected: selectedSkill == option.skill,
-                                        isDimmed: selectedSkill != nil && selectedSkill != option.skill) {
-                        phase = LampRitualFlow.reduce(phase, .select(option.skill))
+            ScrollViewReader { reader in
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 10) {
+                        ForEach(options) { option in
+                            PhoneLampRitualTile(option: option, bar: bar(option), isSelected: selectedSkill == option.skill,
+                                                isDimmed: selectedSkill != nil && selectedSkill != option.skill) {
+                                phase = LampRitualFlow.reduce(phase, .select(option.skill))
+                            }
+                            .id(option.skill)
+                        }
                     }
+                    .padding(.horizontal, 28)
+                    .padding(.top, 8)
+                    .padding(.bottom, selectedSkill == nil ? 24 : 420)
+                }
+                .scrollIndicators(.visible)
+                .mask(alignment: .top) {
+                    // Choosing, the last row fades into the dark as in frame 2. With a skill chosen
+                    // only the chosen row shows above the drawer, as in frame 3.
+                    if selectedSkill == nil {
+                        VStack(spacing: 0) {
+                            Rectangle()
+                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 43)
+                        }
+                    } else {
+                        VStack(spacing: 0) {
+                            Rectangle().frame(height: PhoneLampRitualTile.height + 12)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+                .onChange(of: selectedSkill) { _, skill in
+                    guard let skill else { return }
+                    // Slightly below the top so the LEVEL UP plate above the tile stays in view.
+                    withAnimation(.easeOut(duration: 0.22)) { reader.scrollTo(skill, anchor: UnitPoint(x: 0.5, y: 0.022)) }
                 }
             }
         } else if skills.isLoading || skills.errorMessage == nil {
             ProgressView(LampSpendPresentation.levelsLoading).accessibilityIdentifier("phone.lamp.loading")
+                .padding(.top, 24)
+            Spacer()
         } else {
             VStack {
                 Text(LampSpendPresentation.levelsUnavailable)
                 Button(LampSpendPresentation.retryLevels) { Task { await skills.refresh() } }.frame(minHeight: 44)
             }
+            .padding(.top, 24)
+            Spacer()
         }
     }
 

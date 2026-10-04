@@ -14,7 +14,7 @@ struct PhoneLampHoldButton: View {
     @State private var player = DiaryCelebrationHapticPlayer()
 
     private func holdLabel(_ colour: Color) -> some View {
-        Text(LampRitualCopy.holdToRub).font(IronroadStyle.gameFont(size: 20))
+        Text(LampRitualCopy.holdToRub).font(IronroadStyle.gameFont(size: 21))
             .foregroundStyle(colour)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -23,20 +23,16 @@ struct PhoneLampHoldButton: View {
         TimelineView(.animation(paused: !pressing)) { context in
             let progress = gate.progress(at: ProcessInfo.processInfo.systemUptime)
             ZStack(alignment: .leading) {
-                Capsule().fill(Color(red: 0.23, green: 0.18, blue: 0.10))
+                PhoneLampRitualHoldTrack(progress: progress)
                 GeometryReader { proxy in
-                    Capsule().fill(LinearGradient(colors: [Color(red: 0.95, green: 0.66, blue: 0.23), IronroadStyle.figure],
-                                                  startPoint: .leading, endPoint: .trailing))
-                        .frame(width: proxy.size.width * progress)
                     // Two copies of the label so each part reads against what is behind it:
                     // cream over the dark track, dark over the gold fill.
                     holdLabel(IronroadStyle.cream).accessibilityIdentifier("phone.lamp.ritual.hold")
-                    holdLabel(IronroadStyle.background)
+                    holdLabel(PhoneLampRitualPalette.primaryText)
                         .mask(alignment: .leading) { Rectangle().frame(width: proxy.size.width * progress) }
                 }
             }
-            .frame(height: 56)
-            .clipShape(Capsule())
+            .frame(height: 51)
             .onChange(of: context.date) { _, _ in
                 let now = ProcessInfo.processInfo.systemUptime
                 onProgress(gate.progress(at: now))
@@ -74,6 +70,10 @@ struct PhoneLampHoldButton: View {
     }
 }
 
+/// The selected skill's sheet, laid out as frame 3 of the approved render:
+/// a radius-19 panel with a grab handle, the 45 pt icon beside the name in
+/// gold, the gain in SF, a 10 pt bar, level captions (the reached level in
+/// gold with a drawn star) and the hold-to-rub control.
 struct PhoneLampRitualDrawer: View {
     let option: LampSpendPresentation.SkillOption
     let bar: LampRitualBar
@@ -82,30 +82,47 @@ struct PhoneLampRitualDrawer: View {
     let onSubmit: () -> Void
     let onProgress: (Double) -> Void
 
+    // The render breaks the gain line after its comma, so the reached level starts the second line.
+    private func gainText(_ preview: LampSpend.Outcome) -> String {
+        let line = LampRitualCopy.drawerLine(grade: grade, quantity: quantity, outcome: preview)
+        guard let comma = line.range(of: ", ") else { return line }
+        return line.replacingCharacters(in: comma, with: ",\n")
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                SkillIcon(skill: option.skill).frame(width: 30, height: 30)
-                Text(option.skill.displayName).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
+        VStack(alignment: .leading, spacing: 0) {
+            Capsule().fill(PhoneLampRitualPalette.grabHandle).frame(width: 40, height: 3)
+                .frame(maxWidth: .infinity).padding(.top, 11)
+            HStack(spacing: 18) {
+                SkillIcon(skill: option.skill).frame(width: 45, height: 45)
+                Text(option.skill.displayName).font(IronroadStyle.gameFont(size: 27)).foregroundStyle(IronroadStyle.figure)
             }
+            .padding(.top, 19)
             if let preview = option.preview {
-                Text(LampRitualCopy.drawerLine(grade: grade, quantity: quantity, outcome: preview)).font(.subheadline)
+                Text(gainText(preview)).font(.system(size: 15)).lineSpacing(3).foregroundStyle(IronroadStyle.cream)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
             }
-            PhoneLampRitualBarView(bar: bar, height: 12)
-            HStack {
-                Text(LampRitualCopy.levelCaption(option.level ?? 0))
+            PhoneLampRitualBarView(bar: bar, height: 10).padding(.top, 23)
+            HStack(spacing: 0) {
+                Text(LampRitualCopy.levelCaption(option.level ?? 0)).foregroundStyle(IronroadStyle.muted)
                 Spacer()
-                Text(LampRitualCopy.levelCaption((option.level ?? 0) + 1) + (bar.crossesLevel ? " ✦" : ""))
+                Text(LampRitualCopy.levelCaption((option.level ?? 0) + 1))
                     .foregroundStyle(bar.crossesLevel ? IronroadStyle.figure : IronroadStyle.muted)
+                if bar.crossesLevel {
+                    PhoneLampRitualStar().fill(IronroadStyle.figure).frame(width: 14, height: 14).padding(.leading, 2)
+                }
             }
-            .font(.caption).foregroundStyle(IronroadStyle.muted)
+            .font(IronroadStyle.gameFont(size: 16))
+            .padding(.top, 8)
             PhoneLampHoldButton(skillName: option.skill.displayName, quantity: quantity, onSubmit: onSubmit,
                                 onProgress: onProgress)
                 .id("\(option.skill.rawValue)-\(quantity)")
+                .padding(.top, 21)
         }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 20).fill(Color(red: 0.13, green: 0.11, blue: 0.07).opacity(0.97)))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(IronroadStyle.phoneBronze))
+        .padding(.horizontal, 21)
+        .padding(.bottom, 16)
+        .lampRitualPanel(cornerRadius: 19)
         .identifiedBackdrop("phone.lamp.ritual.drawer")
     }
 }

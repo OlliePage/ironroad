@@ -1,3 +1,4 @@
+import IronroadCore
 import SwiftUI
 
 /// Colours for the lamp ritual, copied from the approved render's helpers
@@ -32,6 +33,22 @@ enum PhoneLampRitualPalette {
     static let holdFillStart = Color(lampHex: 0xC98D29)
     static let holdFillEnd = Color(lampHex: 0xFFE887)
     static let holdLeadingEdge = Color(lampHex: 0xFFF2A0)
+
+    static let screen = Color(lampHex: 0x141109)
+    static let lowerShade = Color(lampHex: 0x141109, opacity: 0.53)
+    static let doneFill = Color(lampHex: 0x353126, opacity: 0.87)
+    static let doneBorder = Color(lampHex: 0x766549)
+    static let chipSelectedFill = Color(lampHex: 0xB9842C)
+    static let chipSelectedBorder = Color(lampHex: 0xFFE5A0)
+    static let chipSelectedText = Color(lampHex: 0xFFF0B9)
+    static let chipFill = Color(lampHex: 0x191A15)
+    static let chipBorder = Color(lampHex: 0x65583E)
+    static let levelUpFill = Color(lampHex: 0xD4AD48)
+    static let levelUpBorder = Color(lampHex: 0xFFEDA1)
+    static let levelUpText = Color(lampHex: 0x241B0B)
+    static let grabHandle = Color(lampHex: 0xA89E7E, opacity: 0.4)
+    static let heroGlow = Color(lampHex: 0xDCA946)
+    static let heroFlameGlow = Color(lampHex: 0xFFF0A0)
 }
 
 private extension Color {
@@ -215,11 +232,95 @@ struct PhoneLampRitualHoldTrack: View {
                             .frame(width: 1.5)
                             .offset(x: max(0, filled - 1))
                     }
+                    // Clip to the whole track, so only the left end is rounded and the fill
+                    // ends in the render's flat bright edge.
+                    .frame(width: width, alignment: .leading)
                     .clipShape(Capsule())
                 }
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+// MARK: - Screen furniture
+
+/// The stone plate with its baked bronze rail. The render draws it from just
+/// under the status bar to 20 pt above the bottom edge, squashed about 9%
+/// vertically, so the rail clears the Dynamic Island and the home indicator;
+/// an uncropped aspect fill over the whole screen would run the top rail
+/// through the island. The lower 61% inside the rail is darkened as in the
+/// render's `start`, so the tiles read against it.
+struct PhoneLampRitualStoneBackdrop: View {
+    let safeTop: CGFloat
+
+    var body: some View {
+        GeometryReader { proxy in
+            let top = max(safeTop - 10, 0)
+            let height = max(proxy.size.height - top - 20, 0)
+            ZStack(alignment: .topLeading) {
+                PhoneLampRitualPalette.screen
+                Image("LampRitualStone").resizable()
+                    .frame(width: proxy.size.width, height: height)
+                    .offset(y: top)
+                PhoneLampRitualPalette.lowerShade
+                    .frame(width: proxy.size.width * 0.915, height: height * 0.597)
+                    .offset(x: proxy.size.width * 0.042, y: top + height * 0.39)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+}
+
+/// The render's `glow`: a radial falloff that holds 53% of the colour at 40%
+/// of the radius, drawn at `strength` opacity.
+struct PhoneLampRitualGlow: View {
+    let color: Color
+    let radius: CGFloat
+    let strength: Double
+
+    var body: some View {
+        Circle()
+            .fill(RadialGradient(stops: [.init(color: color, location: 0),
+                                         .init(color: color.opacity(0.53), location: 0.4),
+                                         .init(color: color.opacity(0), location: 1)],
+                                 center: .center, startRadius: 0, endRadius: radius))
+            .frame(width: radius * 2, height: radius * 2)
+            .opacity(strength)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The gold "LEVEL UP" plate that sits across a tile's top edge.
+struct PhoneLampRitualLevelUpPlate: View {
+    var body: some View {
+        Text(LampRitualCopy.levelUpBadge).font(IronroadStyle.gameFont(size: 11))
+            .foregroundStyle(PhoneLampRitualPalette.levelUpText)
+            .frame(width: 61, height: 14)
+            .background(RoundedRectangle(cornerRadius: 3).fill(PhoneLampRitualPalette.levelUpFill))
+            .overlay(RoundedRectangle(cornerRadius: 3).stroke(PhoneLampRitualPalette.levelUpBorder, lineWidth: 0.6))
+    }
+}
+
+/// The four-point star after a level caption the lamp reaches, drawn as in
+/// the render rather than as a text glyph so it matches the pixel font.
+struct PhoneLampRitualStar: Shape {
+    func path(in rect: CGRect) -> Path {
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let outer = min(rect.width, rect.height) / 2
+        let inner = outer * 2 / 7
+        var path = Path()
+        path.move(to: CGPoint(x: c.x, y: c.y - outer))
+        path.addLine(to: CGPoint(x: c.x + inner, y: c.y - inner))
+        path.addLine(to: CGPoint(x: c.x + outer, y: c.y))
+        path.addLine(to: CGPoint(x: c.x + inner, y: c.y + inner))
+        path.addLine(to: CGPoint(x: c.x, y: c.y + outer))
+        path.addLine(to: CGPoint(x: c.x - inner, y: c.y + inner))
+        path.addLine(to: CGPoint(x: c.x - outer, y: c.y))
+        path.addLine(to: CGPoint(x: c.x - inner, y: c.y - inner))
+        path.closeSubpath()
+        return path
     }
 }
 

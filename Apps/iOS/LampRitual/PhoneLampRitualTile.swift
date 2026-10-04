@@ -12,7 +12,12 @@ struct PhoneLampRitualBarView: View {
     }
 }
 
+/// A skill tile laid out as the render's `tile`: name centred at the top, the
+/// pixel icon on the left, the level in gold on the right and the bar along
+/// the bottom, on the framed panel. Tiles not chosen fade to 34% while one is.
 struct PhoneLampRitualTile: View {
+    static let height: CGFloat = 104
+
     let option: LampSpendPresentation.SkillOption
     let bar: LampRitualBar
     let isSelected: Bool
@@ -21,31 +26,26 @@ struct PhoneLampRitualTile: View {
 
     var body: some View {
         Button(action: select) {
-            VStack(spacing: 4) {
-                Text(option.skill.displayName).font(IronroadStyle.gameFont(size: 15)).lineLimit(1).minimumScaleFactor(0.7)
-                HStack {
-                    SkillIcon(skill: option.skill).frame(width: 30, height: 30)
-                    Spacer(minLength: 2)
-                    Text(option.level.map(String.init) ?? "–").font(IronroadStyle.gameFont(size: 22))
+            VStack(spacing: 0) {
+                Text(option.skill.displayName).font(IronroadStyle.gameFont(size: 16)).lineLimit(1).minimumScaleFactor(0.7)
+                    .foregroundStyle(IronroadStyle.cream)
+                    .frame(height: 18).padding(.top, 8).padding(.horizontal, 6)
+                HStack(spacing: 2) {
+                    SkillIcon(skill: option.skill).frame(width: 50, height: 43)
+                    Spacer(minLength: 0)
+                    Text(option.level.map(String.init) ?? "–").font(IronroadStyle.gameFont(size: 24))
                         .foregroundStyle(IronroadStyle.figure)
                 }
-                PhoneLampRitualBarView(bar: bar)
+                .padding(.horizontal, 12).padding(.top, 5)
+                Spacer(minLength: 0)
+                PhoneLampRitualBarView(bar: bar, height: 5).padding(.horizontal, 10).padding(.bottom, 10)
             }
-            .padding(8)
-            .frame(maxWidth: .infinity, minHeight: 84)
-            .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(
-                colors: [Color(red: 0.16, green: 0.14, blue: 0.09), IronroadStyle.phoneBevelDark],
-                startPoint: .topLeading, endPoint: .bottomTrailing)))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(isSelected ? IronroadStyle.figure : IronroadStyle.phoneBronze,
-                                                              lineWidth: isSelected ? 2 : 1))
-            .overlay(alignment: .top) {
-                if bar.crossesLevel {
-                    Text(LampRitualCopy.levelUpBadge).font(IronroadStyle.gameFont(size: 11))
-                        .padding(.horizontal, 5).background(IronroadStyle.figure, in: RoundedRectangle(cornerRadius: 3))
-                        .foregroundStyle(IronroadStyle.background).offset(y: -7)
-                }
+            .frame(maxWidth: .infinity).frame(height: Self.height)
+            .lampRitualPanel(selected: isSelected)
+            .overlay(alignment: .topTrailing) {
+                if bar.crossesLevel { PhoneLampRitualLevelUpPlate().offset(x: -4, y: -6) }
             }
-            .opacity(isDimmed ? 0.4 : (option.isAvailable ? 1 : 0.5))
+            .opacity(isDimmed ? 0.34 : (option.isAvailable ? 1 : 0.5))
         }
         .buttonStyle(.plain)
         .disabled(!option.isAvailable)
