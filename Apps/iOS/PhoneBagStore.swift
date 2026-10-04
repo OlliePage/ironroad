@@ -17,11 +17,13 @@ final class PhoneBagStore: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var isLastKnown = false
     @Published private(set) var errorMessage: String?
+    @Published private(set) var lastSuccessfulReadStartedAt: Date?
 
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<BagPayload>
     private let fetchBag: FetchBag
     private let isPreview: Bool
+    private var previewItems: [ItemStack] = []
     private var scope: String?
     private var generation = 0
     private var active = true
@@ -54,6 +56,7 @@ final class PhoneBagStore: ObservableObject {
         isPreview = true
         cache = .init(kind: "bag-preview", validate: { _ = try BagInventoryProjection.rows($0) })
         fetchBag = { _, _ in BagPayload(stacks: [], worn: [], coins: 0) }
+        self.previewItems = previewItems
         storedItems = previewItems
         loadedReady = true
     }
@@ -64,11 +67,20 @@ final class PhoneBagStore: ObservableObject {
     }
 
     func refresh() async {
+        if isPreview {
+            #if DEBUG
+            // The lamp ritual review's rubs come off the bag, as the server's would.
+            storedItems = previewItems.compactMap(LampRitualReviewServer.shared.remaining)
+            #endif
+            lastSuccessfulReadStartedAt = Date()
+            return
+        }
         guard active, !Task.isCancelled else { return }
         loadScopeIfNeeded()
         guard let connection = settings.configuration, let scope, scope != "unconfigured" else { return }
         generation &+= 1
         let owner = generation
+        let requestStartedAt = Date()
         let configurationVersion = settings.configurationVersion
         isLoading = true
         defer { if generation == owner { isLoading = false } }
@@ -79,6 +91,7 @@ final class PhoneBagStore: ObservableObject {
             storedSnapshot = payload
             storedItems = rows.map(\.stack)
             loadedReady = true
+            lastSuccessfulReadStartedAt = requestStartedAt
             isLastKnown = false
             errorMessage = nil
             do { try cache.save(payload, at: Date(), scope: scope) }
@@ -98,6 +111,7 @@ final class PhoneBagStore: ObservableObject {
         storedSnapshot = nil
         storedItems = []
         loadedReady = false
+        lastSuccessfulReadStartedAt = nil
         isLoading = false
         isLastKnown = false
         errorMessage = nil

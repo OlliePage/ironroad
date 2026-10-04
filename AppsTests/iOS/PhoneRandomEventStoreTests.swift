@@ -227,7 +227,8 @@ final class PhoneVisitorLifecycleTests: XCTestCase {
         let host = try WorkoutViewHost(PhoneRootScreen(viewModel: fixture.coordinator.skills,
             settings: settings, energyStore: RecoveryEnergyStore(settings: settings,
                 persistence: RecoveryEnergyPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("energy")),
-                permitsRefresh: { false }), notifications: notifications, runsLiveRefreshes: false,
+                permitsRefresh: { false }), notifications: notifications, lampSpends: PhoneLampSpendBook(settings: settings),
+            runsLiveRefreshes: false,
             workoutCoordinator: fixture.coordinator, initialDestination: .quests,
             cardioStore: cardio, randomEvents: store).environment(\.scenePhase, .active))
         defer { host.close(); store.setActive(false) }

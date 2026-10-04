@@ -91,3 +91,16 @@ struct ItemSlotArtwork: View {
         .accessibilityHidden(true)
     }
 }
+
+/// An item trimmed to its visible pixels and fitted to the frame with no
+/// inset, for compositions laid out against the item's own bounds (the lamp
+/// ritual's hero is placed by the trimmed lamp in the approved render).
+struct ItemTrimmedArtwork: View {
+    let assetName: String
+
+    var body: some View {
+        if let art = ItemSlotArtCache.shared.art(named: assetName) {
+            Image(decorative: art, scale: 1).resizable().interpolation(.high).scaledToFit()
+        }
+    }
+}

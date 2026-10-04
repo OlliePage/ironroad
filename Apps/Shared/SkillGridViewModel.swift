@@ -85,10 +85,37 @@ final class SkillGridViewModel: ObservableObject {
         return model
     }
 
+    #if DEBUG
+    /// The lamp ritual review: the render's illustrative levels marked as freshly
+    /// read, so the ritual's "levels are live" gate opens without a server.
+    static func lampRitualReview() -> SkillGridViewModel {
+        let model = SkillGridViewModel(previewing: [], totalLevel: 0, fitnessLevel: 0)
+        model.readsLampRitualReview = true
+        model.applyLampRitualReview()
+        model.kinetics = .init(balance: 8, remainderUnits: 0)
+        return model
+    }
+
+    private var readsLampRitualReview = false
+
+    /// A "read" of the lamp review's fake server: its starting levels plus what it has awarded.
+    private func applyLampRitualReview() {
+        let skills = PreviewSkillState.lampRitualReviewSkills(awarded: LampRitualReviewServer.shared.awarded)
+        let levels = Dictionary(uniqueKeysWithValues: skills.map { ($0.skill, $0.level) })
+        snapshots = skills
+        totalLevel = HeadlineNumbers.totalLevel(levelsBySkill: levels)
+        fitnessLevel = HeadlineNumbers.powerLevel(levelsBySkill: levels)
+        lastSuccessfulReadStartedAt = .distantFuture
+    }
+    #endif
+
     /// Fetches without clearing the current grid. A cache or the level-1 seed
     /// remains visible beneath every error.
     func refresh() async {
         guard !Task.isCancelled else { return }
+        #if DEBUG
+        if readsLampRitualReview { return applyLampRitualReview() }
+        #endif
         // Xcode preview models intentionally have no settings or side effects.
         guard let settings else { return }
         clearDecayWarnings()
@@ -304,3 +331,24 @@ final class SkillGridViewModel: ObservableObject {
         )
     }()
 }
+
+#if DEBUG
+/// The lamp ritual review's stand-in for the server's skill ledger: the lamps its fake spends have
+/// used and the XP they awarded, read back by the review's bag and skill grid.
+@MainActor
+final class LampRitualReviewServer {
+    static let shared = LampRitualReviewServer()
+    private(set) var awarded: [Skill: Int] = [:]
+    private var spent: [ItemID: Int] = [:]
+
+    func spend(_ quantity: Int, of item: ItemID, awarding xp: Int, to skill: Skill) {
+        spent[item, default: 0] += quantity
+        awarded[skill, default: 0] += xp
+    }
+
+    func remaining(_ stack: ItemStack) -> ItemStack? {
+        let left = stack.quantity - (spent[stack.itemID] ?? 0)
+        return left > 0 ? ItemStack(itemID: stack.itemID, quantity: left) : nil
+    }
+}
+#endif

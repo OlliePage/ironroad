@@ -73,6 +73,7 @@ final class WatchBagReadModel: ObservableObject {
         return rows.map(\.stack)
     }
     var isLoading: Bool { read.isLoading }
+    var failure: WatchReadFailure? { read.failure }
     var hasLoadedOnce: Bool { read.value != nil }
     var requestIdentity: ReadRequestIdentity { .current(settings) }
     private let settings: ConnectionSettings
