@@ -1,0 +1,4 @@
+origin: capture
+date: 2026-10-03
+prompt: Not image generated. Simulator capture of the first step of the text-plate welcome built on the first-run branch (claude/sh-first-run-truth), which Ollie rejected on 4 October 2026.
+source: docs/superpowers/specs/2026-10-04-welcome-frames-design.md

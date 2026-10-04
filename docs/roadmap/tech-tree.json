@@ -9054,7 +9054,8 @@
       "session": "claude/sh-first-run-truth — Tasks 1-8 built and pushed; welcome to be redone as visual frames, accessibility code to be removed before merge",
       "depends": [
         "sh-iphone",
-        "sh-connection"
+        "sh-connection",
+        "sh-welcome-frames"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9349,6 +9350,23 @@
       ],
       "evidence": [],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-welcome-frames",
+      "area": "shell",
+      "title": "A welcome that shows rather than tells",
+      "status": "blocked",
+      "size": "M",
+      "summary": "The first-run welcome as illustrated tap-through frames with few words: a weedy level-1 traveller in a loincloth lifts, levels up, earns loot and rests, then the player connects, allows alerts and Apple Health. Replaces the rejected text plates on the first-run branch.",
+      "depends": [
+        "sh-iphone",
+        "ch-pixel-traveller-proof"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-10-04-welcome-frames-design.md"
+      ],
+      "updated": "2026-10-04",
+      "blocker": "Ollie: what fell short in welcome round 2, before round 3 is drawn"
     },
     {
       "id": "nt-reward-own-screen",
