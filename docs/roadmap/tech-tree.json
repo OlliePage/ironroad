@@ -3917,7 +3917,8 @@
         "sh-settled-xp-card",
         "nt-reward-own-screen",
         "nt-reward-opening-animation",
-        "pl-testflight-workout-push"
+        "pl-testflight-workout-push",
+        "it-fragment-art"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -7492,6 +7493,20 @@
       "updated": "2026-10-04"
     },
     {
+      "id": "qa-xcode27-ocr-tests",
+      "area": "quality",
+      "title": "iPhone presentation tests pass on Xcode 27",
+      "status": "active",
+      "size": "S",
+      "summary": "On Xcode 27.0 with the iOS 27 simulator, nine IronroadTests that read rendered SwiftUI text back with Vision text recognition fail on changed word spacing (\"levelis now 30\"), and PhoneVisitorLifecycleTests.testNoticeDelayCancelsWhenHiddenAndVisitorSelectedThenRestartsOnAchievements fails on timing. Fix the recognised-text comparison and the timing test without weakening what they check.",
+      "session": "claude/xcode27-ocr-tests — Reproduce and fix the ten IronroadTests failures on Xcode 27 (OCR spacing and the visitor notice timing test)",
+      "depends": [
+        "qa-xcode27-test-compile"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
@@ -8558,6 +8573,22 @@
       "updated": "2026-10-04"
     },
     {
+      "id": "it-fragment-art",
+      "area": "items",
+      "title": "Fragments get real artwork, not a cardboard box",
+      "status": "branch",
+      "size": "S",
+      "summary": "Integrate the owner-selected Iron Frame, Ash Icon and Moor Palette fragment pictures so the bag shows them instead of the cardboard-box fallback.",
+      "depends": [
+        "ch-asset-inspiration"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-10-04-tf-fragment-placeholder-art.md"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/tf-fragment-art"
+    },
+    {
       "id": "sh-lift-badges-removed",
       "area": "shell",
       "title": "No equipment badges on lifts",
@@ -9098,7 +9129,7 @@
       "id": "sh-remove-accessibility",
       "area": "shell",
       "title": "Accessibility moved out to the VoiceOver app",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Ollie, 4 Oct 2026: a separate VoiceOver-native app serves players who need accessibility. Remove VoiceOver labels, values, hints, grouping, actions, traits and focus, Dynamic Type layout branches and Reduce Motion/Transparency variants from Ironroad; keep accessibilityIdentifier; cap text size at the root; show VoiceOver users a one-time pointer; extract the material to migrate_accessibility/ for the other app; a scan test keeps it out.",
       "depends": [],
@@ -9106,7 +9137,8 @@
         "Tests/IronroadCoreTests/NoAccessibilityScanTests.swift",
         "migrate_accessibility/README.md",
         "teardown 2026-10-04: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
-        "teardown 2026-10-04: kept resources — teardown held: worktree reported in use; retried after the TestFlight upload"
+        "teardown 2026-10-04: kept resources — teardown held: worktree reported in use; retried after the TestFlight upload",
+        "teardown 2026-10-04: kept resources — TestFlight build 3573 carries it; teardown held because Xcode's shared DTService still has the old worktree open; retry later"
       ],
       "updated": "2026-10-04"
     },
@@ -9122,9 +9154,11 @@
         "nt-phone-level-up-surfaces",
         "nt-reward-reveal"
       ],
-      "evidence": [],
-      "updated": "2026-10-03",
-      "blocker": "Ollie's choices on the concept art: level-up banner or plate, wordless or worded return, which pet, camp as backdrop, sound default (PR #284)"
+      "evidence": [
+        "docs/superpowers/specs/2026-10-03-celebrations-design.md"
+      ],
+      "updated": "2026-10-04",
+      "blocker": "Ollie: confirm that the Celebration sounds switch becomes the app's overall sound setting (concept choices recorded as AD-041, PR to follow)"
     },
     {
       "id": "nt-reward-haptics",

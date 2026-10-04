@@ -4,6 +4,7 @@
     {
       "date": "2026-10-04",
       "notes": [
+        "Fragments now have their own artwork instead of a plain box.",
         "VoiceOver players now see a one-time note about a VoiceOver-first edition on its way.",
         "Workout notifications now recover on their own if your phone stops receiving them.",
         "Opening your loot box now lifts the lid in a burst of gold light and raises each item out.",

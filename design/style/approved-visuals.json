@@ -95,6 +95,31 @@
           "sha256": "2c59306bb140b18d9efc30847adaea3e9b5f117d29f2b859cbb95b6f6381c0ce"
         }
       ]
+    },
+    {
+      "id": "reward-fragments",
+      "decision": "AD-040",
+      "scope": "The three fragment pictures (Iron Frame C, Ash Icon A, Moor Palette A) as bag, detail and Watch art. Appearance only; not drop rates or set rules.",
+      "record": "design/items/approved/reward-fragments-v1/manifest.json",
+      "prompts": [
+        "design/items/approved/reward-fragments-v1/images/fragment_iron_frame.prompt.txt",
+        "design/items/approved/reward-fragments-v1/images/fragment_ash_icons.prompt.txt",
+        "design/items/approved/reward-fragments-v1/images/fragment_moor_palette.prompt.txt"
+      ],
+      "files": [
+        {
+          "path": "design/items/approved/reward-fragments-v1/images/fragment_iron_frame.png",
+          "sha256": "decc861ee5c1289afc9899973f3615c8573f3186bf8da48de4ea9732dfbf2d00"
+        },
+        {
+          "path": "design/items/approved/reward-fragments-v1/images/fragment_ash_icons.png",
+          "sha256": "a667374e2567e61ce7fb4b0a5c464da2e4ce09b8226fa03fab51149b1dd0236a"
+        },
+        {
+          "path": "design/items/approved/reward-fragments-v1/images/fragment_moor_palette.png",
+          "sha256": "3f51a9a0564361455620d6ec13eed7e20286ad54a72400a61969bc2a932a0593"
+        }
+      ]
     }
   ]
 }

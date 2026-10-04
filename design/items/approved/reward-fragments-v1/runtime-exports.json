@@ -1,0 +1,140 @@
+{
+  "exports" : [
+    {
+      "asset_id" : "fragment_iron_frame",
+      "bytes" : 47032,
+      "file" : "Item_fragment_iron_frame.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "8fbc58a48b759e8fed1b3cc743549cbc595751c050b79018e8557112409ebebc",
+      "visible_bounds" : [
+        30,
+        30,
+        196,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "fragment_iron_frame",
+      "bytes" : 170918,
+      "file" : "Item_fragment_iron_frame@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "62995d552e11602dfd97f6221d3c9041466c51ebb179add3e5ea166e72abe957",
+      "visible_bounds" : [
+        61,
+        61,
+        389,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "fragment_iron_frame",
+      "bytes" : 380399,
+      "file" : "Item_fragment_iron_frame@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "fb0b2711914494850e201ca879f18defee8e82bf789018d73022ec0d0ab93e02",
+      "visible_bounds" : [
+        93,
+        92,
+        583,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "fragment_ash_icons",
+      "bytes" : 64544,
+      "file" : "Item_fragment_ash_icons.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "22a4426ec36f3f4b719cb255245de7d4e45510b67988bd62bcda97bdc9af38aa",
+      "visible_bounds" : [
+        34,
+        30,
+        188,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "fragment_ash_icons",
+      "bytes" : 247367,
+      "file" : "Item_fragment_ash_icons@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "b24edc2a7ef6c86c99da9ad80ddba169be95dec18c829adb494842b23b91fe6c",
+      "visible_bounds" : [
+        68,
+        61,
+        376,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "fragment_ash_icons",
+      "bytes" : 550136,
+      "file" : "Item_fragment_ash_icons@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "2171a048dc323f9a14f26e855b31a8616537aacc4ffaed8542a83989de9d37bc",
+      "visible_bounds" : [
+        102,
+        92,
+        564,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "fragment_moor_palette",
+      "bytes" : 59201,
+      "file" : "Item_fragment_moor_palette.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "8551e93ad2b6f9525bd00657aff74de8f78a3ddf9ca26514ff6571e14b5127db",
+      "visible_bounds" : [
+        39,
+        30,
+        178,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "fragment_moor_palette",
+      "bytes" : 222536,
+      "file" : "Item_fragment_moor_palette@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "3ad2a863d9da6b38e159ca07c7fe61c87c58aa29e16ad322d7bbb04f54cc2479",
+      "visible_bounds" : [
+        78,
+        61,
+        356,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "fragment_moor_palette",
+      "bytes" : 482976,
+      "file" : "Item_fragment_moor_palette@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "36284bb001e6a94b2974cf3c6ae0cd7b6009c28e1e1a2f372e367050a6d06d18",
+      "visible_bounds" : [
+        118,
+        92,
+        533,
+        584
+      ],
+      "width" : 768
+    }
+  ],
+  "schema_version" : 1
+}
