@@ -83,7 +83,7 @@ SKILL_TARGET = {
 # macro three quarters up) minus the weedy base, pushed past 1 for the comic
 # top; more for the upper body, as in the approved ladder.
 BULK_GAIN = {
-    "chest": 2.8, "back": 3.4, "shoulders": 3.0, "biceps": 4.4, "triceps": 4.4,
+    "chest": 2.8, "back": 3.4, "shoulders": 3.0, "biceps": 1.5, "triceps": 4.4,
     "forearms": 3.2, "quads": 3.5, "hamstrings": 3.5, "glutes": 1.0, "calves": 3.0,
 }
 # The glutes take the lean build (muscle macro only): the heavier build's
@@ -91,15 +91,15 @@ BULK_GAIN = {
 LEAN_BULK = ("glutes",)
 # MakeHuman's per-region muscle target for the skill.
 TARGET_GAIN = {
-    "chest": 1.5, "back": 1.5, "shoulders": 1.5, "biceps": 3.0, "triceps": 2.0,
+    "chest": 1.5, "back": 1.5, "shoulders": 1.5, "biceps": 0.5, "triceps": 2.0,
     "forearms": 1.5, "quads": 1.2, "hamstrings": 1.2, "glutes": 1.2, "calves": 1.2,
 }
 # MakeHuman's girth target for the region (upper-arm, thigh, calf, bust and
 # neck measures, V-shape, buttock depth), arriving late so the top stages are
 # the comic ones: SIZE_GAIN[skill] * w ** SIZE_POWER.
 SIZE_GAIN = {
-    "chest": 2.8, "back": 3.6, "shoulders": 5.5, "biceps": 2.6, "triceps": 4.4,
-    "forearms": 5.0, "quads": 3.5, "hamstrings": 3.5, "glutes": 0.8, "calves": 3.0,
+    "chest": 2.8, "back": 3.6, "shoulders": 5.5, "biceps": 0.5, "triceps": 4.4,
+    "forearms": 3.5, "quads": 3.5, "hamstrings": 3.5, "glutes": 0.8, "calves": 3.0,
 }
 SIZE_POWER = 1.3
 # Where along the limb a leg skill's growth goes, as fractions of the bone chain
@@ -139,6 +139,7 @@ class Body:
     parent: np.ndarray
     groups: dict
     membership: np.ndarray
+    fit_basis: dict
 
 
 def smoothstep(lo, hi, x):
@@ -223,7 +224,7 @@ def belly_mask(base):
 SMOOTH_PASSES = {
     "quads": 30, "hamstrings": 30, "calves": 30,
     # The arm: enough to join the bulges into one upper arm and a tapering forearm.
-    "biceps": 6, "triceps": 12, "forearms": 12, "shoulders": 10,
+    "biceps": 20, "triceps": 12, "forearms": 12, "shoulders": 10,
 }
 SMOOTHED_SKILLS = tuple(SMOOTH_PASSES)
 
@@ -386,6 +387,101 @@ def compute_membership(base, weights, bones, bone_head, bone_tail, glute_target)
     return m / m.sum(1, keepdims=True)
 
 
+# ---------------------------------------------------------------- level-99 fit
+# Each skill's level-99 shape beyond MakeHuman's: a smooth displacement field,
+# a few control points along its limb (or up its torso region) blended with
+# overlapping cos^2 bumps, pushing outward from the bone (or along the surface
+# normal on the torso). The magnitudes (metres at level 99) are solved by
+# mpfb_fit99.py so that, with every skill at 99, the front silhouette matches
+# the approved level-99 outline band by band; they live in fit99.json. Masked
+# by the skill's region like everything else, so isolation is unchanged.
+# skill: ("limb", chain start, chain end, knots in t) or ("torso", knots in z)
+FIT_KNOTS = {
+    "shoulders": ("limb", "upperarm01", "upperarm02", (-0.25, 0.05, 0.35)),
+    "biceps": ("limb", "upperarm01", "upperarm02", (0.25, 0.50, 0.75, 1.00)),
+    "triceps": ("limb", "upperarm01", "upperarm02", (0.20, 0.45, 0.70, 0.95)),
+    "forearms": ("limb", "lowerarm01", "lowerarm02", (0.0, 0.22, 0.44)),
+    "quads": ("limb", "upperleg01", "upperleg02", (0.10, 0.33, 0.56, 0.79)),
+    "hamstrings": ("limb", "upperleg01", "upperleg02", (0.15, 0.45, 0.75)),
+    "calves": ("limb", "lowerleg01", "lowerleg02", (0.05, 0.25, 0.45, 0.65)),
+    "back": ("torso", (0.30, 0.42, 0.54, 0.66)),
+    "chest": ("torso", (0.45, 0.58)),
+    "glutes": ("torso", (0.05, 0.17)),
+}
+FIT_POWER = 2.5
+# Designed, not solved: the biceps barely shows in the front outline, so the
+# fit cannot place it. Its shape is drawn to read on its own: fullest low on
+# the arm and to the front (the peak), running down into the elbow (the
+# brachialis), with the whole upper arm thickened so it is an arm, not a ball.
+FIT_DESIGNED = {
+    "biceps": [0.040, 0.070, 0.095, 0.060],
+    # The legs keep their round-31 shape (approved in review): every leg fit
+    # tried (hamstrings, quads, calves, with and without inner growth) made
+    # saddlebags or balloon thighs, so the legs take no fit field.
+    "hamstrings": [0.0, 0.0, 0.0],
+    "quads": [0.0, 0.0, 0.0, 0.0],
+    "calves": [0.0, 0.0, 0.0, 0.0],
+}
+# How much the inner side of a limb grows (outer side 1): arms stay clear of
+# the torso; legs grow all round, so the thighs meet as columns, as drawn.
+FIT_INNER = {"quads": 0.35, "hamstrings": 0.35, "calves": 0.35}  # the fit arrives late: most of it in the last few stages
+FIT_FILE = Path(__file__).resolve().parent / "fit99.json"
+FIT = json.loads(FIT_FILE.read_text()) if FIT_FILE.exists() else {}
+
+
+def _bumps(t, knots):
+    knots = np.asarray(knots, float)
+    h = np.diff(knots).mean() if len(knots) > 1 else 0.3
+    u = np.clip((t[None, :] - knots[:, None]) / h, -1, 1)
+    return np.cos(0.5 * np.pi * u) ** 2
+
+
+def fit_basis(base, faces, bones, bone_head, bone_tail):
+    """Per skill, (K, V, 3): the unit displacement of each control point."""
+    from raster import vertex_normals
+
+    n = vertex_normals(base, faces)
+    names = list(bones)
+    out = {}
+    for skill, spec in FIT_KNOTS.items():
+        if spec[0] == "limb":
+            _, a, b, knots = spec
+            basis = np.zeros((len(knots), len(base), 3))
+            for side in ("L", "R"):
+                h = bone_head[names.index(f"{a}.{side}")]
+                e = bone_tail[names.index(f"{b}.{side}")]
+                axis = e - h
+                t = (base - h) @ axis / (axis @ axis)
+                rel = base - h
+                radial = rel - np.outer(rel @ axis / (axis @ axis), axis)
+                radial /= np.maximum(np.linalg.norm(radial, axis=1, keepdims=True), 1e-9)
+                direction = 0.75 * radial + 0.25 * n
+                direction /= np.maximum(np.linalg.norm(direction, axis=1, keepdims=True), 1e-9)
+                this = ((base[:, 0] > 0) if side == "L" else (base[:, 0] < 0)).astype(float)
+                # Mostly outward: the outer side grows fully, front and back
+                # about half, the inner side hardly (legs keep their gap, arms
+                # stay clear of the torso).
+                ang = np.radians(limb_angle(base, h, e, side))
+                inner = FIT_INNER.get(skill, 0.1)
+                this = this * (inner + (1 - inner) * (0.5 + 0.5 * np.sin(ang)))
+                bump = _bumps(t, knots) * this[None, :]
+                basis += bump[:, :, None] * direction[None]
+        else:
+            _, knots = spec
+            direction = n * [1.0, 1.0, 0.3]
+            direction /= np.maximum(np.linalg.norm(direction, axis=1, keepdims=True), 1e-9)
+            basis = _bumps(base[:, 2], knots)[:, :, None] * direction[None]
+        out[skill] = basis
+    return out
+
+
+def fit_field(body: "Body", skill: str) -> np.ndarray:
+    m = FIT_DESIGNED[skill] if skill in FIT_DESIGNED else FIT.get(skill)
+    if not m:
+        return 0.0
+    return np.tensordot(np.asarray(m, float), body.fit_basis[skill], axes=1)
+
+
 @lru_cache(maxsize=2)
 def load(npz: Path = DEFAULT_NPZ) -> Body:
     d = np.load(npz)
@@ -414,6 +510,7 @@ def load(npz: Path = DEFAULT_NPZ) -> Body:
         parent=d["parent"],
         groups={k.split(":", 1)[1]: d[k] for k in d.files if k.startswith("group:")},
         membership=membership,
+        fit_basis=fit_basis(d["base"], d["faces"][d["group:body"][d["faces"]].all(1)], bones, d["bone_head"], d["bone_tail"]),
     )
 
 
@@ -466,6 +563,7 @@ def skill_delta(body: Body, skill: str, w: float) -> np.ndarray:
     if skill == "shoulders":
         # The deltoid caps outward; rising it would bury the neck in the traps.
         grow = grow * [1.0, 1.0, 0.2]
+    grow = grow + w**FIT_POWER * fit_field(body, skill)
     return grow + WEEDY_GAIN * fade * body.targets[key + "_decr"]
 
 

@@ -12,37 +12,38 @@ with MakeHuman's own anatomy.
 
 ## Verdict
 
-Levels 1 to 80, the face, "legs 99 only" and isolation are good and
-demo-ready. Level 99 is improved but still not demo-impressive beside the
-approved art, and "biceps 99 only" still reads as two lumps on stick arms.
+Levels 1 to 60, the face, "legs 99 only" and isolation are good and
+demo-ready. Level 99 now stands beside the approved figure with the right
+upper-body mass, but it still does not read as carved anatomy, so I would not
+yet present it as finished art.
 
-The render-path experiment (`render-path-test.png`) answered its question:
-the blockiness is mostly in the shapes, not the rasteriser. Rendering the same
-posed meshes through Blender (Workbench with cavity, and EEVEE with key, rim
-and ambient occlusion, at 4x with an extra subdivision level) gives slightly
-rounder, cleaner light, and the sheets now use EEVEE light plus the drawn
-muscle heads. But the raw Blender renders showed the same shoulder shelf and
-the same bulky, undefined masses, which pointed at the geometry. Fixing the
-geometry did more: the shelf is gone (the deltoid's region now hands the
-inner shoulder to the trapezius and the untrained neck over a wide soft edge,
-and the deltoid barely lifts at 99), so the shoulders now slope from the neck
-into round caps.
+The measured fit (round 32 onwards) did what it was asked to do: each skill's
+level-99 shape is now a smooth field solved against the approved outline,
+and the upper body sits at 92 to 95 % of the approved widget figure's width
+(99 to 111 % of the large figure's) from the traps to the upper arms, against
+70 to 89 % before. Biceps alone is now a thick upper arm from shoulder to
+elbow rather than two lumps.
 
-What remains at 99, exactly:
-1. **Muscle heads are drawn, not formed.** MakeHuman has no targets that
-   separate heads, so the approved art's individually lit pecs, deltoid heads,
-   quad sweep and calf diamond exist here only as shading on smooth masses.
-   This is why level 99 still looks blocky beside the target.
-2. **Width.** At widget size level 99 is 76 % of the approved width across the
-   shoulders, 83 % across the arms and 91 % across the thighs. Widening further
-   with MakeHuman's girth targets produced lumps, not muscle.
-3. **Biceps alone.** A level-99 biceps on an otherwise level-1 arm is a lump on
-   a stick in every render path; the approved art never shows that case, and
-   making it read well needs a sculpted biceps shape.
+What still blocks a confident demo, exactly:
+1. **Silhouette is solved, interior form is not.** A front outline fixes the
+   width at every height but says nothing about where one muscle head ends
+   and the next begins. At 99 the arms and shoulders read as stacked rounded
+   masses rather than the approved art's crisp heads; the drawn heads and
+   EEVEE light help but do not replace sculpted form.
+2. **The legs are narrower (69 to 83 % of the widget figure).** Every leg fit
+   I tried (on quads, hamstrings, calves, outward-only or all round, capped or
+   not) turned the thighs into balloons or saddlebags; you had approved the
+   round-31 legs, so they keep that shape and take no fit field.
+3. **Single-skill extremes still look odd.** Triceps 99 alone reads as fins
+   and forearms 99 alone as heavy club forearms: the fit is solved for every
+   skill at 99, and a level-99 muscle beside level-1 neighbours has no
+   natural look. Only biceps and legs alone are shown in the sheets.
 
-All three point to the same next step: one sculpted level-99 corrective per
-skill in Blender on the MakeHuman body, masked to the skill's region (three
-to five days plus review). The render path is no longer the bottleneck.
+All three need form that an outline cannot specify: either a sculpted
+level-99 corrective per skill made by hand in Blender (using these fitted
+fields as the starting mass, so the widths are already right), or a
+reference high-muscle body mesh to fit against in three dimensions rather
+than one outline. I estimate three to five days of sculpting plus review.
 
 ## The sheets
 
@@ -123,6 +124,24 @@ the pass for every figure (about four minutes for all four sheets);
 output and byte-identical sheets; only the PNG files' embedded timestamps
 differ.
 
+Level-99 fit (`mpfb_fit99.py`, `fit99.json`): the approved level-99 figure's
+front outline is measured in `51-ladder-v3.png` (the large figure and the
+widget-row figure, which disagree by 15 to 20 %, so the target is their mean)
+as half-width from the head's centre line, normalised by height, every 2 % of
+height from the traps to the ankles. Each skill gets a smooth level-99
+displacement field: three to five control points along its limb (or up its
+torso region) blended with overlapping cos-squared bumps, pushing outward from
+the bone (mostly on the outer side, so the arms stay clear of the torso) or
+along the surface normal on the torso, multiplied by the skill's own region
+mask and arriving with the stage weight to the power 2.5, so it is mostly in
+the last few stages. Because the fields add linearly to the rest mesh and the
+skinning is linear, each control point's effect on the posed, subdivided body
+is computed once, and a bounded, smoothed Gauss-Newton solve finds the
+magnitudes in about ten seconds. The biceps and the legs are not solved: the
+biceps barely shows in a front outline, so its field is designed to read on
+its own (fullest low and to the front, running into the elbow); the legs keep
+their round-31 shape.
+
 Carving (`relief.py`): MakeHuman has no targets that separate muscle heads
 (its `data/targets` holds muscle, girth, scale and shape targets per region,
 none for definition), so at render time each muscle head is a patch on its
@@ -157,20 +176,20 @@ measured. The gate is 0.5 mm outside the skill's region.
 | Skill | Outside its region | Largest movement inside | In the blend band (owner under half) | Posed, outside its region |
 |---|---|---|---|---|
 | Chest | 0.0 mm | 175 mm | 74 mm | 0.0 mm |
-| Back | 0.0 mm | 360 mm | 180 mm | 64 mm |
-| Shoulders | 0.0 mm | 102 mm | 52 mm | 64 mm |
-| Biceps | 0.0 mm | 96 mm | 31 mm | 32 mm |
-| Triceps | 0.0 mm | 136 mm | 38 mm | 32 mm |
-| Forearms | 0.0 mm | 97 mm | 37 mm | 0.0 mm |
+| Back | 0.0 mm | 365 mm | 183 mm | 64 mm |
+| Shoulders | 0.0 mm | 152 mm | 75 mm | 64 mm |
+| Biceps | 0.0 mm | 93 mm | 31 mm | 32 mm |
+| Triceps | 0.0 mm | 192 mm | 52 mm | 32 mm |
+| Forearms | 0.0 mm | 120 mm | 45 mm | 0.0 mm |
 | Quads | 0.0 mm | 127 mm | 25 mm | 7 mm |
 | Hamstrings | 0.0 mm | 117 mm | 27 mm | 7 mm |
 | Glutes | 0.0 mm | 92 mm | 35 mm | 7 mm |
 | Calves | 0.0 mm | 72 mm | 16 mm | 0.0 mm |
 
-The back's large inside figure is the widening of the whole back and flanks
-at level 99 (MakeHuman's V-shape and torso-width targets on the back region).
-Drawn muscle heads and the Blender light change only shading, so they do not
-appear here.
+The fit fields are masked by each skill's region like everything else, so the
+gate still holds. The back's large inside figure is the widening of the whole
+back and flanks at level 99. Drawn muscle heads and the Blender light change
+only shading.
 
 Every skill passes the gate in body shape: nothing outside its region moves
 at all. Two things deserve stating plainly rather than hiding in that zero.
@@ -190,15 +209,31 @@ or shoulders at 99, the lower legs by 7 mm for the thigh skills). That is a
 change of pose, not of shape. Hands also grow with forearms and feet with
 calves, but both lie inside those regions.
 
-## Widget-size measurements (150 px renders, the ladder's 152 to 154 px widget figure)
+## Widget-size measurements
 
-Widest span in pixels in each band of the figure's height, every skill at 99:
+Every skill at 99, rendered at 150 px, against the approved widget figure
+(152 px) and, for reference, the approved large figure. Half-width from the
+head's centre line on the side away from the barbell, as a share of the
+figure's height. "Before" is round 31.
 
-| Band | Approved level 99 | Mine | Ratio |
-|---|---|---|---|
-| Shoulders (18 to 30 %) | 84 | 64 | 76 % |
-| Arms (30 to 48 %) | 94 | 78 | 83 % |
-| Thighs (55 to 70 %) | 92 | 84 | 91 % |
+| Band | Height | Before (of widget) | After (of widget) | After (of large) |
+|---|---|---|---|---|
+| traps | 0.18 | 71 % | 93 % | 99 % |
+| deltoid top | 0.22 | 70 % | 94 % | 107 % |
+| deltoid | 0.26 | 79 % | 94 % | 108 % |
+| upper arm (top) | 0.30 | 78 % | 92 % | 104 % |
+| upper arm | 0.34 | 88 % | 95 % | 111 % |
+| upper arm (low) | 0.38 | 89 % | 93 % | 109 % |
+| elbow | 0.42 | 83 % | 83 % | 100 % |
+| forearm | 0.46 | 83 % | 83 % | 103 % |
+| forearm (low) | 0.50 | 91 % | 91 % | 111 % |
+| hand | 0.54 | 93 % | 93 % | 112 % |
+| upper thigh | 0.66 | 69 % | 69 % | 86 % |
+| thigh | 0.70 | 82 % | 82 % | 99 % |
+| thigh (low) | 0.74 | 83 % | 83 % | 88 % |
+| above knee | 0.78 | 79 % | 79 % | 89 % |
+| knee/calf top | 0.82 | 72 % | 72 % | 88 % |
+| calf | 0.86 | 70 % | 70 % | 85 % |
 
 ## Round log
 
@@ -245,6 +280,16 @@ After the third review (level 99 blocky with a shoulder shelf; test the render p
 30. Shoulder shelf removed in the geometry: the deltoid region hands the inner shoulder to the trapezius over a wide soft edge, the deltoid barely lifts at 99, and width moved to the arms and lats.
 31. Traps eased (half the inner shoulder and most of the lower neck left untrained), so the shoulders slope from the neck into round caps; sheets regenerated through the EEVEE path and verified byte-identical across two complete runs.
 
+After the fourth review (sculpt level 99, measured against the approved outline):
+
+32. Approved level-99 outline measured band by band from the large and widget figures (they differ by 15 to 20 %; target is their mean); smooth per-skill fit fields added and solved: silhouette matched, but radial growth made a blob with merged thighs and a giant biceps.
+33. Fields weighted to the outer side of each limb, a ridge term pulling unneeded control points to zero: legs apart, arms clear, the body massive but readable.
+34. Knee and ankle bands down-weighted, calf and quad control points moved up: no knee pads or cankles; the barbell visible again.
+35. Measurement moved to the subdivided mesh with a thicker band (the sparse shin vertices made the solve unstable).
+36. Biceps designed rather than solved (MakeHuman's round biceps turned down, a long field peaking low and running into the elbow): biceps-only is a thick upper arm, not two lumps; forearm control points moved up.
+37. Thigh fit tried four ways (hamstrings, quads only, inner growth, capped); every version gave saddlebags or balloon thighs, so the legs keep the approved round-31 shape and take no fit field.
+38. Sheets regenerated through the EEVEE path; widths measured at widget size (table above).
+
 ## Reproduce
 
 See `tools/character/pixel/README.md` for the exact Blender command (always
@@ -258,12 +303,11 @@ rendered images and the two pose files are committed; the exported body
 
 ## What remains for the full build
 
-1. **Sculpted tops.** One sculpted corrective per skill at level 99 (in
-   Blender, on the MakeHuman body, masked to the skill's region), so the
-   muscle heads are real forms rather than shading: deltoid heads, pecs, quad
-   and calf heads, a peaked biceps that reads on its own. This is what closes
-   the remaining gap and the width with it; the render path is no longer the
-   limit. Three to five days plus review.
+1. **Sculpted tops.** One sculpted level-99 corrective per skill in Blender,
+   starting from these fitted fields so the widths are already right, giving
+   the muscle heads real form (deltoid heads, pecs, quad sweep and teardrop,
+   calf diamond) and fuller legs that do not balloon. Three to five days plus
+   review. The render path and the silhouette are no longer the limits.
 2. **Kit polish.** A modelled hand round the grip and a knotted bow with
    tails: one to two days.
 3. **The six widget poses and sleeping pose** in MPFB's pose format, each
