@@ -245,7 +245,7 @@ final class PhoneLampSpendBook: ObservableObject {
     }
 
     #if DEBUG
-    private final class LostReplyFlag { var value = false; var requestID: String? }
+    private final class ReviewReplies { var lostOne = false; var stored: [String: LampSpendResponse] = [:] }
 
     static func review(settings: ConnectionSettings) -> PhoneLampSpendBook {
         settings.serverURLString = "https://lamp-review.invalid"
@@ -253,17 +253,34 @@ final class PhoneLampSpendBook: ObservableObject {
         settings.appWriteKey = "review-write"
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lamp-review-\(UUID().uuidString)")
         let losesFirstReply = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "1"
-        let lost = LostReplyFlag()
+        let replies = ReviewReplies()
         return PhoneLampSpendBook(settings: settings, storage: .init(directory: directory)) { _, _, _, request in
             try await Task.sleep(for: .milliseconds(400))
-            if losesFirstReply, !lost.value { lost.value = true; lost.requestID = request.requestID; throw SkillsAPIError.transport }
             // The real server answers a repeated request ID with the stored reply flagged duplicate.
-            let duplicate = lost.requestID == request.requestID
-            let crosses = request.skill == .quads
-            return LampSpendResponse(requestID: request.requestID, itemID: request.itemID, skill: request.skill,
-                quantity: request.quantity, xpByLamp: Array(repeating: 412, count: request.quantity),
-                levelBefore: crosses ? 27 : 5, levelAfter: crosses ? 28 : 5,
-                bag: .init(stacks: [], worn: [], coins: 0), duplicate: duplicate)
+            if let stored = replies.stored[request.requestID] {
+                return LampSpendResponse(requestID: stored.requestID, itemID: stored.itemID, skill: stored.skill,
+                    quantity: stored.quantity, xpByLamp: stored.xpByLamp, levelBefore: stored.levelBefore,
+                    levelAfter: stored.levelAfter, bag: stored.bag, duplicate: true)
+            }
+            // Priced by the lamp rule from the review grid's own levels, so the reply agrees with
+            // the gain the drawer previewed, and then awarded so the next read shows it.
+            let server = LampRitualReviewServer.shared
+            let total = PreviewSkillState.lampRitualReviewSkills(awarded: server.awarded)
+                .first { $0.skill == request.skill }?.totalXP ?? 0
+            guard let grade = LampGrade(itemID: ItemID(rawValue: request.itemID)),
+                  case .success(let outcome) = LampSpend.spend(grade: grade, quantity: request.quantity,
+                                                               atTotalXP: total, rules: .default) else {
+                throw SkillsAPIError.malformedResponse
+            }
+            let reply = LampSpendResponse(requestID: request.requestID, itemID: request.itemID, skill: request.skill,
+                quantity: request.quantity, xpByLamp: outcome.lamps.map(\.xp),
+                levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter,
+                bag: .init(stacks: [], worn: [], coins: 0), duplicate: false)
+            replies.stored[request.requestID] = reply
+            server.spend(request.quantity, of: ItemID(rawValue: request.itemID), awarding: outcome.xp, to: request.skill)
+            // A lost reply: the spend landed on the server but the phone never heard.
+            if losesFirstReply, !replies.lostOne { replies.lostOne = true; throw SkillsAPIError.transport }
+            return reply
         }
     }
     #endif

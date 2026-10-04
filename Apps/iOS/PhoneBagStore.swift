@@ -23,6 +23,7 @@ final class PhoneBagStore: ObservableObject {
     private let cache: ReadSnapshotCache<BagPayload>
     private let fetchBag: FetchBag
     private let isPreview: Bool
+    private var previewItems: [ItemStack] = []
     private var scope: String?
     private var generation = 0
     private var active = true
@@ -55,6 +56,7 @@ final class PhoneBagStore: ObservableObject {
         isPreview = true
         cache = .init(kind: "bag-preview", validate: { _ = try BagInventoryProjection.rows($0) })
         fetchBag = { _, _ in BagPayload(stacks: [], worn: [], coins: 0) }
+        self.previewItems = previewItems
         storedItems = previewItems
         loadedReady = true
     }
@@ -65,7 +67,14 @@ final class PhoneBagStore: ObservableObject {
     }
 
     func refresh() async {
-        if isPreview { lastSuccessfulReadStartedAt = Date(); return }
+        if isPreview {
+            #if DEBUG
+            // The lamp ritual review's rubs come off the bag, as the server's would.
+            storedItems = previewItems.compactMap(LampRitualReviewServer.shared.remaining)
+            #endif
+            lastSuccessfulReadStartedAt = Date()
+            return
+        }
         guard active, !Task.isCancelled else { return }
         loadScopeIfNeeded()
         guard let connection = settings.configuration, let scope, scope != "unconfigured" else { return }

@@ -72,7 +72,45 @@ enum PreviewSkillState {
         .init(skill: .prayer, level: 45, progress: 0.74, decayDaysRemaining: nil, hasPet: false)
     ]
 
-    static let skills: [SkillSnapshot] = {
+    static let skills: [SkillSnapshot] = snapshots(samples)
+
+    #if DEBUG
+    /// The lamp ritual review's starting levels, set to the approved render's illustrative numbers
+    /// (`design/concepts/items/2026-10-03-lamp-ritual/source/render.cjs`, `skills`) so the native
+    /// captures line up with the frames: Quads 27 at 98.5%, so one Lesser Lamp crosses to 28.
+    /// Skills the render does not show are given levels on the same scale.
+    private static let lampRitualReviewSamples: [Sample] = {
+        let levels: [Skill: (Int, Double)] = [
+            .chest: (23, 0.41), .back: (31, 0.72), .shoulders: (19, 0.15), .biceps: (21, 0.36),
+            .triceps: (20, 0.52), .forearms: (17, 0.63), .quads: (27, 0.985), .hamstrings: (24, 0.29),
+            .glutes: (25, 0.88), .calves: (15, 0.47), .core: (22, 0.57), .endurance: (34, 0.66),
+            .conditioning: (28, 0.18), .flexibility: (1, 0.33), .prayer: (12, 0.24),
+        ]
+        return samples.map { sample in
+            let (level, progress) = levels[sample.skill] ?? (sample.level, sample.progress)
+            return Sample(skill: sample.skill, level: level, progress: progress,
+                          decayDaysRemaining: sample.decayDaysRemaining, hasPet: sample.hasPet)
+        }
+    }()
+
+    /// The review's levels after the XP its fake server has awarded, so a skill read after a
+    /// rub shows the rub, as the real server's would.
+    static func lampRitualReviewSkills(awarded: [Skill: Int] = [:]) -> [SkillSnapshot] {
+        snapshots(lampRitualReviewSamples.map { sample in
+            let floor = Double(LevelCurve.xp(forLevel: sample.level))
+            let cost = Double(LevelCurve.xp(forLevel: sample.level + 1)) - floor
+            let total = floor + cost * sample.progress + Double(awarded[sample.skill] ?? 0)
+            let level = LampSpend.level(forTotalXP: total)
+            let levelFloor = Double(LevelCurve.xp(forLevel: level))
+            let levelCost = Double(LevelCurve.xp(forLevel: min(level + 1, LevelCurve.maximumLevel))) - levelFloor
+            return Sample(skill: sample.skill, level: level,
+                          progress: levelCost > 0 ? (total - levelFloor) / levelCost : 0,
+                          decayDaysRemaining: sample.decayDaysRemaining, hasPet: sample.hasPet)
+        })
+    }
+    #endif
+
+    private static func snapshots(_ samples: [Sample]) -> [SkillSnapshot] {
         let liftingLevels = samples.filter(\.skill.isLifting).map(\.level)
         let liftingAverage = Double(liftingLevels.reduce(0, +)) / Double(liftingLevels.count)
 
@@ -100,7 +138,7 @@ enum PreviewSkillState {
                 isLagging: Double(sample.level) < liftingAverage - Double(laggingThreshold)
             )
         }
-    }()
+    }
 
     private static var levelsBySkill: [Skill: Int] {
         Dictionary(uniqueKeysWithValues: skills.map { ($0.skill, $0.level) })
