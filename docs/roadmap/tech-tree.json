@@ -8417,15 +8417,18 @@
       "id": "ch-pixel-traveller-proof",
       "area": "character",
       "title": "Proof: a pixel traveller whose muscles follow their own skills",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Before building the 20-stage, per-muscle traveller (Ollie, 4 Oct: the physique must mirror what was trained, muscle by muscle), prove that a 3D body with one growth control per muscle, rendered through the bake with toon bands, ink outline and pixel quantisation, matches the approved pixel ladder at widget size. Shows level 1, biceps alone grown, legs alone grown and everything at 99 beside the approved art.",
-      "session": "claude/ch-pixel-traveller-proof — Proof built: method works (per-muscle isolation, deterministic), look falls short because the source body is a placeholder; waiting on Ollie",
       "depends": [
         "ch-bake"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md",
+        "design/reviews/2026-10-04-pixel-traveller-proof-v2/demo/growth.gif"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/ch-pixel-traveller-proof"
     },
     {
       "id": "ch-flexibility-icon",
