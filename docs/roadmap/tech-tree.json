@@ -9147,14 +9147,15 @@
       "id": "pr-xp-forecast-nudges",
       "area": "progression",
       "title": "XP forecast notifications and Watch",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Board 8 of the design canvas: planner nudges and their Watch presentation, each landing on the screen it names. Follows the screens.",
       "depends": [
         "pr-xp-forecast-screens"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-04",
+      "session": "claude/xp-forecast-nudges — Board 8: forecast nudges (week ahead, training day, slipped session, Power tonight) and the Watch Today card, behind a flag"
     }
   ],
   "branches": [
