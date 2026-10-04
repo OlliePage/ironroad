@@ -2392,6 +2392,22 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v67-xp-forecast-nudges") { db in
             try migrateXPForecastNudges(in: db)
         }
+        // `pl-grant-item`: an audit row for every operator grant made with
+        // `ironroad-server grant-item`. Deliberately no uniqueness on the
+        // operation name: repeating a grant adds again (owner direction,
+        // 4 Oct 2026), and this table records each one.
+        migrator.registerMigration("v68-operator-item-grant") { db in
+            try db.execute(sql: """
+                CREATE TABLE operator_item_grant (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    quantity INTEGER NOT NULL CHECK (quantity > 0),
+                    operation_id TEXT NOT NULL,
+                    granted_at DOUBLE NOT NULL
+                )
+                """)
+        }
         return migrator
     }
 }

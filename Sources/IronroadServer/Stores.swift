@@ -710,11 +710,17 @@ public enum ProjectionOperations {
         guard ScoringVersion.supported(id: toScoringVersion) != nil else {
             throw Projection.Error.unsupportedScoringVersion(toScoringVersion)
         }
+        guard isValidOperationID(operationID) else { throw ProjectionOperationError.invalidOperationID }
+    }
+
+    /// 1–128 ASCII letters, digits, `.`, `_` and `-`: the one shape every
+    /// named operator operation takes.
+    public static func isValidOperationID(_ operationID: String) -> Bool {
         let characters = Array(operationID.utf8)
-        guard (1...128).contains(characters.count), characters.allSatisfy({
+        return (1...128).contains(characters.count) && characters.allSatisfy {
             (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
                 || $0 == 45 || $0 == 46 || $0 == 95
-        }) else { throw ProjectionOperationError.invalidOperationID }
+        }
     }
 }
 

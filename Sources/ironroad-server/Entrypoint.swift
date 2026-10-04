@@ -15,6 +15,11 @@ import ServiceLifecycle
 @main
 struct Entrypoint {
 
+    /// The same variable and default `ServerConfiguration` reads.
+    private static func operatorDatabasePath() -> String {
+        ProcessInfo.processInfo.environment["DATABASE_PATH"] ?? "./ironroad.sqlite"
+    }
+
     static func main() async throws {
         // `pl-monitoring`'s `reconciliationStale` staleness reference (fixer
         // pass M3) when no pass has ever completed: the process's own start
@@ -45,6 +50,51 @@ struct Entrypoint {
                 print(identifier)
             }
             return
+        }
+
+        // `pl-grant-item`'s operator tool reads only the database path, not
+        // the full configuration: it runs over `fly ssh console`, whose
+        // session is not guaranteed the service's secrets, and it never
+        // needs Hevy, APNs or a listener.
+        if case let .listItems(filter) = command {
+            let needle = filter?.lowercased() ?? ""
+            for item in ItemCatalog.all
+            where needle.isEmpty || item.id.rawValue.contains(needle) || item.name.lowercased().contains(needle) {
+                print("\(item.id.rawValue)\t\(item.kind.rawValue)\t\(item.name)")
+            }
+            return
+        }
+        if command == .listUsers {
+            do {
+                let store = SQLiteOperatorItemGrantStore(database: try IronroadDatabase(path: operatorDatabasePath()))
+                for known in try store.knownUsers() {
+                    print("\(known.user)\tbag items: \(known.bagItems)\ttables: \(known.tables)")
+                }
+                return
+            } catch {
+                FileHandle.standardError.write(Data("list-users failed: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+        if case let .grantItem(userID, itemID, quantity, operationID) = command {
+            do {
+                let store = SQLiteOperatorItemGrantStore(database: try IronroadDatabase(path: operatorDatabasePath()))
+                let grant = try store.grant(item: ItemID(rawValue: itemID), quantity: quantity, operationID: operationID,
+                                            at: Date(), for: try UserID(userID))
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.sortedKeys]
+                encoder.dateEncodingStrategy = .iso8601
+                FileHandle.standardOutput.write(try encoder.encode(grant) + Data("\n".utf8))
+                return
+            } catch let SQLiteOperatorItemGrantStore.GrantError.unknownItem(suggestions) {
+                let hint = suggestions.isEmpty ? "no close matches; try list-items"
+                    : "did you mean: " + suggestions.map(\.rawValue).joined(separator: ", ")
+                FileHandle.standardError.write(Data("Unknown item \(itemID); nothing granted. \(hint)\n".utf8))
+                exit(65)
+            } catch {
+                FileHandle.standardError.write(Data("grant-item did not complete; nothing was granted: \(error)\n".utf8))
+                exit(74)
+            }
         }
 
         let logger: Logger = {
