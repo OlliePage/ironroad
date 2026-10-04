@@ -241,6 +241,37 @@ public struct PushDeliveryService: Service {
         )
     }
 
+    /// One line per finished delivery. Apple accepting a push and the server
+    /// disabling a device registration were both silent, so a tester with no
+    /// notifications left nothing to read. Reasons are the fixed classifier
+    /// strings, never provider text, and identifiers are random UUIDs.
+    static func outcomeLog(
+        for claim: ClaimedPushDelivery,
+        result: PushDeliveryResult
+    ) -> (level: Logger.Level, message: Logger.Message, metadata: Logger.Metadata) {
+        var metadata: Logger.Metadata = [
+            "deliveryID": .string(claim.deliveryID),
+            "eventID": .string(claim.eventID),
+            "platform": .string(claim.platform.rawValue),
+            "environment": .string(claim.environment.rawValue),
+            "attempt": .stringConvertible(claim.attempt)
+        ]
+        switch result {
+        case .accepted:
+            return (.info, "Push delivery accepted by APNs", metadata)
+        case .retryable(let reason, _):
+            metadata["reason"] = .string(reason)
+            return (.warning, "Push delivery will be retried", metadata)
+        case .invalidToken(let reason):
+            metadata["reason"] = .string(reason)
+            metadata["installationID"] = .string(claim.installationID)
+            return (.error, "Push delivery rejected as an invalid token; the device registration was disabled", metadata)
+        case .permanentFailure(let reason):
+            metadata["reason"] = .string(reason)
+            return (.error, "Push delivery was permanently rejected", metadata)
+        }
+    }
+
     private func complete(
         _ claim: ClaimedPushDelivery,
         result: PushDeliveryResult,
@@ -258,11 +289,9 @@ public struct PushDeliveryService: Service {
                 logger.info("Ignored stale push-delivery completion", metadata: [
                     "deliveryID": .string(claim.deliveryID)
                 ])
-            } else if case .permanentFailure = result {
-                logger.error("Push delivery was permanently rejected", metadata: [
-                    "deliveryID": .string(claim.deliveryID),
-                    "eventID": .string(claim.eventID)
-                ])
+            } else {
+                let outcome = Self.outcomeLog(for: claim, result: result)
+                logger.log(level: outcome.level, outcome.message, metadata: outcome.metadata)
             }
         } catch {
             // The lease remains recoverable. Never include a provider/storage
