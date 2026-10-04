@@ -9254,7 +9254,7 @@
       "id": "ch-traveller-model-polish",
       "area": "character",
       "title": "Traveller: editable Blender model and paired 3D/pixel polish",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
       "depends": [
@@ -9264,11 +9264,11 @@
         "design/reviews/2026-10-04-traveller-reference-study/README.md",
         "design/reviews/2026-10-04-traveller-reference-study/artifact-receipt.json",
         "design/reviews/2026-10-04-traveller-reference-study/growth-verification.json",
+        "design/reviews/2026-10-04-traveller-reference-study/surface-verification.json",
         "design/reviews/2026-10-04-traveller-studio/README.md"
       ],
       "updated": "2026-10-04",
-      "branch": "codex/ch-traveller-model-polish",
-      "session": "codex/ch-traveller-model-polish — Refine reference likeness in clay and improve face surface response while preserving independent muscle growth"
+      "branch": "codex/ch-traveller-model-polish"
     },
     {
       "id": "ch-traveller-reference-pack",
