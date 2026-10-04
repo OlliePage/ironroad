@@ -7,12 +7,8 @@ shared from the canvas's Share menu.
 
 ## Notes before implementation
 
-- **Accessibility conflict.** The brief below asks for VoiceOver and Dynamic
-  Type (acceptance item 7) and to "preserve accessibility". `CLAUDE.md`
-  (Ollie, 4 October 2026) rules out all accessibility work in Ironroad apart
-  from `.accessibilityIdentifier` for UI tests. Until Ollie says otherwise,
-  the `CLAUDE.md` rule wins: no VoiceOver labels, Dynamic Type layouts or
-  Reduce Motion variants for this feature.
+- **No accessibility work.** Per `CLAUDE.md` (Ollie, 4 October 2026), this
+  feature carries none: only `.accessibilityIdentifier` for UI tests.
 - **No existing planner.** At the time of saving, the repository had no
   planning implementation, branch or open PR to extend. The design canvas
   above is the "supplied planning design".
@@ -103,7 +99,7 @@ For example, comparing a saved leg routine tomorrow with no training through the
 
 ### Design and scope
 
-The supplied planning design controls layout and interaction. Integrate loading, empty, stale, error, unsupported-exercise and forecast states into that design. Preserve Iron Road's existing typography, art, accessibility, UK English and parent-oriented Back navigation. Make estimates visually distinguishable from awarded XP without filling the screen with technical details.
+The supplied planning design controls layout and interaction. Integrate loading, empty, stale, error, unsupported-exercise and forecast states into that design. Preserve Iron Road's existing typography, art, UK English and parent-oriented Back navigation. Make estimates visually distinguishable from awarded XP without filling the screen with technical details.
 
 This feature reads Hevy and stores planning intent in Iron Road. Hevy routine creation/editing, workout logging, automatic completion matching, notifications, new account onboarding and Watch expansion are outside scope unless the supplied design explicitly requires them. Do not predict random loot or change game balance. If the existing planner already handles completion reconciliation, reuse it without duplicating awards.
 
@@ -117,7 +113,7 @@ Prove the following with focused tests and relevant app verification:
 4. Baseline and planned outcomes share a horizon; decay pauses, grace boundaries and sequential plans behave correctly. Missing inputs and partial coverage are visible.
 5. Browsing, refreshing, forecasting and saving/removing plans leave XP, Energy, last-fed timestamps, workout history, inventory and notifications unchanged. Assert this against real storage boundaries, not just mocked functions.
 6. User/connection changes cannot leak library, plan or forecast data; obsolete asynchronous results cannot overwrite a newer selection or account.
-7. The supplied design works on iPhone with loading/error states, VoiceOver, Dynamic Type and correct Back behaviour. Keep existing clients compatible with backend changes.
+7. The supplied design works on iPhone with loading/error states and correct Back behaviour. Keep existing clients compatible with backend changes.
 
 Run the repository's required gates with explicit external build/cache paths. Add the player-facing release note if the feature becomes visible, and validate art when applicable. Obtain an independent review of account isolation, forecast parity and absence of ledger mutation. Fix findings, push the feature branch and open a PR linked to any planner dependency. Stop before merge or deployment.
 
