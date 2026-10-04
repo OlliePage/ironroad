@@ -85,7 +85,9 @@ struct PhoneInventoryScreen: View {
                             .padding(.trailing, 5)
                             .accessibilityIdentifier("phone.inventory.finds")
                     }
-                if let error = viewModel.errorMessage {
+                if SkillsAPIError.isNotConfiguredMessage(viewModel.errorMessage) {
+                    PhoneConnectPrompt()
+                } else if let error = viewModel.errorMessage {
                     Text(error).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
                 }
             }

@@ -84,6 +84,9 @@ struct PhoneRootScreen: View {
     }
     @State private var tabFrames: [ShellDestination: CGRect] = [:]
     @State private var settingsPresentationID = UUID()
+    /// Set for one presentation of Settings: the one a CONNECT button opens,
+    /// which arrives at Connection rather than the overview.
+    @State private var settingsOpensConnection = false
     @State private var skillsPresentationID = UUID()
     @State private var sceneRefreshTask: Task<Void, Never>?
 
@@ -211,7 +214,15 @@ struct PhoneRootScreen: View {
         _journey = StateObject(wrappedValue: journeyStore)
 
         var initialShell = ShellOverlayPresentation()
-        if let initialDestination, initialDestination != .map || Self.previewsWorld { initialShell.select(initialDestination) }
+        if let initialDestination, initialDestination != .map || Self.previewsWorld {
+            initialShell.select(initialDestination)
+        } else if initialDestination == nil,
+                  ShellLaunchPolicy.opensHome(arguments: ProcessInfo.processInfo.arguments) {
+            // Open on Home rather than the bare gate, connected or not, so
+            // the first thing a player sees says something. The gate stays
+            // behind every panel and shows whenever none is open.
+            initialShell.select(.home)
+        }
         #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
             if arguments.contains("--ironroad-demo-equipment") {
@@ -318,7 +329,10 @@ struct PhoneRootScreen: View {
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             shellOverlayVisible = false
-                            if $0 == .settings { settingsPresentationID = UUID() }
+                            if $0 == .settings {
+                                settingsOpensConnection = false
+                                settingsPresentationID = UUID()
+                            }
                         }
                     ) { displayed in
                         ZStack {
@@ -608,6 +622,7 @@ struct PhoneRootScreen: View {
     // remains tractable for the SwiftUI type checker as services are added.
     var body: some View {
         shellPresentation
+        .environment(\.openConnection, { openConnection() })
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.
         .task(id: "\(settings.configurationVersion)-\(scenePhase)") {
@@ -895,6 +910,15 @@ struct PhoneRootScreen: View {
         }
     }
 
+    /// Every unconnected screen's CONNECT: Settings, opened fresh at
+    /// Connection, where the setup code goes at the top.
+    private func openConnection() {
+        fitnessGuideSource = nil
+        settingsOpensConnection = true
+        settingsPresentationID = UUID()
+        if shell.openDestination != .settings { shell.select(.settings) }
+    }
+
     private func openDestination(_ destination: ShellDestination) {
         fitnessGuideSource = nil
         if shell.openDestination != destination { shell.select(destination) }
@@ -986,9 +1010,11 @@ struct PhoneRootScreen: View {
                     // A full setup code has connected the phone: show Home,
                     // where the progress it unlocked appears, and start
                     // Settings afresh for next time.
+                    settingsOpensConnection = false
                     settingsPresentationID = UUID()
                     openDestination(.home)
                 },
+                opensConnection: settingsOpensConnection,
                 cardioStore: cardioStore,
                 prayerStore: prayerStore,
                 decayPauseStore: decayPause

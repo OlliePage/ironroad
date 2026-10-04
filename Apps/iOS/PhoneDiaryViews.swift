@@ -176,6 +176,9 @@ struct PhoneAchievementsScreen: View {
                             .font(.subheadline)
                             .foregroundStyle(IronroadStyle.muted)
                             .padding(.top, 40)
+                        if diaries.showsAchievementsSwitch, !strengthStandards.isConfigured {
+                            PhoneConnectPrompt()
+                        }
                     }
                     PhoneStrengthStandardsView(store: strengthStandards)
                         .padding(.top, 16)

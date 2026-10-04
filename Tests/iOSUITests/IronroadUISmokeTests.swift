@@ -607,6 +607,41 @@ final class IronroadClosedGateTests: XCTestCase {
         XCTAssertTrue(element("phone.resources.island").exists)
     }
 
+    func testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked() {
+        // A player's launch carries no development arguments; this one
+        // forces that path beside the smoke profile, which is unconnected.
+        app.terminate()
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-home-first"]
+        app.launch()
+
+        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 10),
+                      "the app should open on Home, not the bare gate")
+        let connect = app.buttons["phone.connect-prompt.action"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 10), "an unconnected Home should offer CONNECT")
+        capture("Unconnected Home")
+
+        // The road is not open yet: the Map tab is there, and locked.
+        let map = app.buttons["phone.navigation.map"]
+        XCTAssertTrue(map.exists, "the Map tab stays visible")
+        XCTAssertFalse(map.isEnabled, "the Map tab stays locked until the road opens")
+
+        // CONNECT lands on the setup code, at the top of Connection.
+        connect.tap()
+        XCTAssertTrue(element("phone.settings.connection.screen").waitForExistence(timeout: 5))
+        let code = app.textFields["phone.settings.setup-code"].firstMatch
+        XCTAssertTrue(code.waitForExistence(timeout: 5) && code.isHittable,
+                      "the setup code field should be visible without opening Access details")
+        capture("Connection from CONNECT")
+
+        // Settings closed and reopened starts on its overview again.
+        app.buttons["phone.navigation.settings"].tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        app.buttons["phone.navigation.settings"].tap()
+        XCTAssertTrue(element("phone.settings.connection").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("phone.settings.connection.screen").isHittable)
+    }
+
     func testReleasePanelsRemainReachableAndSkillsResets() {
         app.buttons["phone.navigation.skills"].tap()
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))

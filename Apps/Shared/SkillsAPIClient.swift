@@ -19,10 +19,18 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
     /// screen (spec §4).
     case diariesDisabled
 
+    var isNotConfigured: Bool { self == .notConfigured }
+
+    /// View models keep only the message text, so screens compare it to
+    /// recognise the one case that deserves the connect prompt.
+    static func isNotConfiguredMessage(_ message: String?) -> Bool {
+        message != nil && message == SkillsAPIError.notConfigured.errorDescription
+    }
+
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            "Add an HTTPS server address and access key in the iPhone app's Settings."
+            "Ironroad isn't connected yet. Add your setup code in Settings → Connection on iPhone."
         case .writeNotConfigured:
             "Add the separate app write key in Settings to use Energy and equipment actions."
         case .unauthorised:

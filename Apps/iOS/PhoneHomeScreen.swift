@@ -284,6 +284,10 @@ struct PhoneHomeScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.home.latest-workout")
                 .phoneLinkIndicatorHidden()
+            } else if settings.configuration == nil {
+                // Unconnected, there is no log to wait for: say what is
+                // missing at once rather than after a failed read.
+                PhoneConnectPrompt()
             } else if history.isLoading || (history.lastSuccessfulUpdate == nil && history.errorMessage == nil) {
                 PhoneHomeStatePanel(
                     title: "CHECKING THE LOG...",
@@ -292,8 +296,7 @@ struct PhoneHomeScreen: View {
                 )
             } else if let errorMessage = history.errorMessage {
                 PhoneHomeStatePanel(
-                    title: settings.configuration == nil
-                        ? "CONNECT IRONROAD" : "LOG UNAVAILABLE",
+                    title: "LOG UNAVAILABLE",
                     message: errorMessage,
                     showsProgress: false
                 )

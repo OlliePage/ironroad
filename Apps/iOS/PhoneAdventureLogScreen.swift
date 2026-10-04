@@ -280,6 +280,10 @@ struct PhoneAdventureLogScreen: View {
         if viewModel.workouts.isEmpty,
            viewModel.isLoading || (viewModel.lastSuccessfulUpdate == nil && viewModel.errorMessage == nil) {
             PhoneLogLoadingPanel(label: "READING THE LOG...")
+        } else if SkillsAPIError.isNotConfiguredMessage(viewModel.errorMessage),
+                  viewModel.workouts.isEmpty
+        {
+            PhoneConnectPrompt()
         } else if let errorMessage = viewModel.errorMessage,
                   viewModel.workouts.isEmpty
         {
@@ -1796,7 +1800,7 @@ private enum PhoneAdventureLogError {
     }
 }
 
-private enum PhoneLogPixelArt {
+enum PhoneLogPixelArt {
     static let scroll = [
         "................", "....kkkkkkkk....", "...ksssssssskk..",
         "..kstttttttttsk.", "..kstkkkkkkktsk.", "..kstttttttttsk.",

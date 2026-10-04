@@ -12,7 +12,7 @@ struct PhoneStrengthStandardsView: View {
             } else {
                 Text("Strength standards").font(.headline).foregroundStyle(IronroadStyle.header)
                 if !store.isConfigured {
-                    Text("Connect to your server in Settings to see your strength standards.")
+                    Text("Connect Ironroad to see your strength standards.")
                         .foregroundStyle(IronroadStyle.cream)
                 } else if !store.isLoading, store.errorMessage == nil {
                     Text("Your standards will appear after the first read.")
