@@ -99,7 +99,10 @@ The work is split into four roadmap nodes, built in order:
 2. `pr-xp-forecast-api`: the server's library cache, saved plans and forecast
    endpoint, scoped to the resolved user.
 3. `pr-xp-forecast-screens`: the "Power forecast flow" screens, behind a flag.
-4. `pr-xp-forecast-nudges`: board 8, notifications and the Watch.
+4. `pr-xp-forecast-nudges`: board 8, notifications and the Watch. The server
+   decides and queues the four nudges behind `IRONROAD_XP_FORECAST_NUDGES`;
+   a tap opens the forecast screen the nudge names, and the Watch shows the
+   Today card. Nudges ride the level-ups notification switch.
 
 How the engine meets the brief: the forecast appends planned sessions to a
 copy of the replayed projection, so both scenarios come from the same state

@@ -1,5 +1,26 @@
 # Ironroad — handover
 
+**XP FORECAST, NUDGES AND THE WATCH CARD, 2026-10-04 (`pr-xp-forecast-nudges`,
+branch `claude/xp-forecast-nudges`, stacked on `claude/xp-forecast-screens`).
+Board 8.** `Sources/IronroadCore/XPForecastNudges.swift` holds the rules and
+wording: the week ahead (Sunday 19:00), a training day (07:30, or an hour
+before an earlier session, never before 06:00), a slipped session (08:00 the
+next day, same week only, not when today has its own session) and the Power
+day (17:00 for a session from 18:00, otherwise in place of the training-day
+nudge), plus `XPForecastWatchTodayModel`. `XPForecastNudgeService` asks
+`XPForecastNudgePlanner` every five minutes; each nudge is due for two hours
+from its send time, recorded once per kind and local day in
+`xp_forecast_nudge` (`v67-xp-forecast-nudges`) and queued as a `planNudge`
+outbox kind with a `plan_nudge` APNs payload (`nudge`, `day`, `planID`).
+Off unless `IRONROAD_XP_FORECAST_NUDGES` and `IRONROAD_XP_FORECAST` are both
+on; pushes only with `PUSH_ENABLED`; rides the level-ups switch because the
+preference set rejects a seventh key. The server has no Energy tier, so
+nudges assume Normal; the time zone is the one the player last planned in.
+A tap opens Home's forecast on the named week, day and screen
+(`PhoneForecastNudgeRouter`, `XPForecastPhoneStore.open`); on Watch it opens
+`WatchForecastTodayScreen`. Like the screens, the app code awaits its first
+Xcode build.
+
 **XP FORECAST, IPHONE SCREENS, 2026-10-04 (`pr-xp-forecast-screens`, branch
 `claude/xp-forecast-screens`, stacked on `claude/xp-forecast-api`). Written
 on Linux without Xcode: the SwiftUI has not been compiled yet.** Behind
