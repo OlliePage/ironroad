@@ -5,11 +5,11 @@ import XCTest
 
 @MainActor
 final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
-    func testStoredImmediateHistoryUsesArrivalCopyWithoutEnergyCost() async throws {
+    func testSettledImmediateHistoryShowsNoRestatingNoticeAndNoEnergyCost() async throws {
         let text = try await renderedHistory(policy: .immediateNeutral, status: .neutralUnavailable,
             name: "immediate-history")
-        XCTAssertTrue(text.contains("workout xp recorded"), text)
-        XCTAssertTrue(text.contains("xp was added when this workout arrived"), text)
+        XCTAssertFalse(text.contains("workout xp recorded"), text)
+        XCTAssertFalse(text.contains("xp was added when this workout arrived"), text)
         XCTAssertFalse(text.contains("energy cost") || text.contains("recovery details"), text)
     }
 

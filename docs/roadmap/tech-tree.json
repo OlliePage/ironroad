@@ -3912,7 +3912,8 @@
         "pl-apns-environment-key-reason",
         "it-slot-art-proportions",
         "it-lamp-ritual",
-        "it-lamp-ritual-watch"
+        "it-lamp-ritual-watch",
+        "sh-settled-xp-card"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9275,6 +9276,22 @@
       ],
       "updated": "2026-10-04",
       "releaseExemption": "Design-reference preservation only; no runtime asset, model acceptance or production release gate is changed."
+    },
+    {
+      "id": "sh-settled-xp-card",
+      "area": "shell",
+      "title": "Workout detail drops the settled XP notice",
+      "status": "branch",
+      "size": "S",
+      "summary": "A workout whose XP is already recorded no longer shows a notice that restates it.",
+      "depends": [
+        "sh-workout-log"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-10-04-settled-xp-notice.md"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/tf-settled-xp-card"
     }
   ],
   "branches": [
