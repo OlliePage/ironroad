@@ -455,16 +455,22 @@ final class IronroadUISmokeTests: XCTestCase {
 
     /// Intent only (docs/product/2026-09-08-intent-only-combat.md): the demo
     /// bandit is only encountered, so the panel shows the attack kind and a
-    /// "?" for the move's name, never a number.
+    /// "?" for the move's name, never a number. The panel's identifier sits
+    /// on an empty marker behind it (`containerIdentifier`), so its texts are
+    /// the ones drawn inside the marker's frame.
     private func assertIntentIsKindWithoutNumbers(file: StaticString = #filePath, line: UInt = #line) {
         let intent = element("phone.fight.intent")
         XCTAssertTrue(intent.waitForExistence(timeout: 5), "Missing the intent panel", file: file, line: line)
-        let kind = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["HEAVY ATTACK", "STRIKE"])).firstMatch
-        XCTAssertTrue(kind.exists, "the intent names its kind", file: file, line: line)
-        XCTAssertTrue(app.staticTexts["?"].exists, "an encountered move stays unnamed", file: file, line: line)
-        for text in intent.descendants(matching: .staticText).allElementsBoundByIndex {
-            XCTAssertNil(text.label.rangeOfCharacter(from: .decimalDigits),
-                         "the intent states a number: \(text.label)", file: file, line: line)
+        let panel = intent.frame
+        let labels = app.staticTexts.allElementsBoundByIndex
+            .filter { panel.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+            .map(\.label)
+        XCTAssertTrue(labels.contains { ["HEAVY ATTACK", "STRIKE"].contains($0) },
+                      "the intent names its kind: \(labels)", file: file, line: line)
+        XCTAssertTrue(labels.contains("?"), "an encountered move stays unnamed: \(labels)", file: file, line: line)
+        for label in labels {
+            XCTAssertNil(label.rangeOfCharacter(from: .decimalDigits),
+                         "the intent states a number: \(label)", file: file, line: line)
         }
     }
 

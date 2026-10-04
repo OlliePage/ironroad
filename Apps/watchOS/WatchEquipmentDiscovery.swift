@@ -97,6 +97,6 @@ struct WatchEquipmentDiscoveryScreen: View {
             Button("All finds") { store.showList() }
                 .buttonStyle(WatchWorkoutButtonStyle())
         }
-        .accessibilityIdentifier("watch.discovery.detail.\(find.item.id.rawValue)")
+        .containerIdentifier("watch.discovery.detail.\(find.item.id.rawValue)")
     }
 }
