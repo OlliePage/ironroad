@@ -221,6 +221,19 @@ struct AppAuditRegisterTests {
         #expect(try !flagged(closed + #"Tests/IronroadCoreTests/SomeTests.swift"}"#, exists: { _ in true }))
     }
 
+    @Test("the Python test branch accepts test_*.py and nothing else")
+    func pythonGuardsAreTestFiles() throws {
+        let afterPath = "design/reviews/2026-10-03-app-audit/after/PC1/01.jpg"
+        let closed = #"{"id":"F01","status":"closed","root":"R1","card":"PC1","after":"\#(afterPath)","guard":""#
+        #expect(try !flagged(closed + #"tools/test_a.py"}"#, exists: { _ in true }))
+        #expect(try flagged(closed + #"tools/a_test.py"}"#, exists: { _ in true }))
+        #expect(try flagged(closed + #"tools/test_a.txt"}"#, exists: { _ in true }))
+        #expect(try flagged(closed + #"tools/helper.py"}"#, exists: { _ in true }))
+        // An absolute path to a real test-file name is still refused.
+        #expect(try flagged(closed + #"/x/test_a.py"}"#, exists: { _ in true }))
+        #expect(try flagged(closed + #"/x/SomeTests.swift"}"#, exists: { _ in true }))
+    }
+
     @Test("evidence paths must be relative to the repository, with no .. component")
     func evidencePathsMustStayInRepository() throws {
         let closed = #"{"id":"F01","status":"closed","root":"R1","card":"PC1","#

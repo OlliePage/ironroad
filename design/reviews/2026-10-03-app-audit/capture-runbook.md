@@ -39,7 +39,7 @@ How the 29 "before" captures were taken, so each punchcard can retake its own sc
     - Top rail at y of about 100: Skills x 48, Challenges x 124, Inventory x 200, Equipment x 276, Wiki x 352.
     - Scroll with a slow drag, not a fast swipe (finding F49): a fast swipe is dropped.
 
-    Credentials never appear in a capture. Screens 04 to 07 show the Connection page: capture them before the keys are typed, or with Access details folded away, and never keep a frame that shows `READ_API_KEY`, `APP_WRITE_API_KEY` or a setup code. If one slips in, retake it.
+    Credentials never appear in a capture. Screens 04 to 06 show the Connection page: capture them before the keys are typed. Screen 07 (the Strong Password sheet) is taken after the keys are typed, so the key fields must be empty or hidden behind the sheet; if a key is visible in it, clear the field and retake. Never keep a frame that shows `READ_API_KEY`, `APP_WRITE_API_KEY` or a setup code.
 
 12. Capture the main screens in this order, with these names (they match `before/`):
 
