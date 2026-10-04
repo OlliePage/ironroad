@@ -177,16 +177,19 @@ final class PhoneLampSpendBook: ObservableObject {
         synchronize()
         guard let identity, isCurrent, request.isValid(expectedScope: identity.scope),
               let grade = LampGrade(itemID: ItemID(rawValue: request.itemID)) else { return .notAccepted("connectionChanged") }
+        let entry = identity
         let requestID = request.serverRequestID
         if let pending = storedRequest {
             guard pending.requestID == requestID else { return .notAccepted("busy") }
             guard await retry() else { return .pending }
+            guard self.identity == entry else { return .pending }
         } else {
             if storageBlocked { return .notAccepted("recoveryBlocked") }
             if isSpending { return .notAccepted("busy") }
             guard await spend(grade: grade, skill: request.skill, quantity: 1, requestID: requestID) else {
                 return .notAccepted("busy")
             }
+            guard self.identity == entry else { return .pending }
         }
         if let response = storedResponse, response.requestID == requestID { return .confirmed(response) }
         switch storedFailure {
@@ -217,7 +220,7 @@ final class PhoneLampSpendBook: ObservableObject {
             storedError = LampRitualCopy.checkNeedsWriteKey
             storedResult = nil
             storedOutcome = nil
-        storedResponse = nil
+            storedResponse = nil
             storedFailure = .checkNeedsWriteKey
             return
         }

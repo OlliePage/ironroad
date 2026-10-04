@@ -59,7 +59,7 @@ struct PhoneLampRelayTests {
         #expect(server.stock == 2)
     }
 
-    @Test("A second delivery while the first is in flight does not send again")
+    @Test("A second delivery while the first is in flight does not send again", .timeLimit(.minutes(1)))
     func concurrentDelivery() async throws {
         let fixture = try LampRecoveryFixture()
         let server = FakeLampServer()
@@ -121,5 +121,46 @@ struct PhoneLampRelayTests {
         server.refuses = true
         let book = fixture.book { try server.send($0) }
         #expect(await book.relay(relayRequest(fixture)) == .refused)
+    }
+
+    @Test("A sent rub stays pending when the account changes mid-flight and the new account's record is unreadable")
+    func accountChangesMidFlight() async throws {
+        let fixture = try LampRecoveryFixture()
+        let server = FakeLampServer()
+        let book = fixture.book { request in
+            let response = try server.send(request)
+            fixture.settings.readKey = "account-b"
+            let newScope = ReadRequestIdentity.current(fixture.settings).scope
+            try FileManager.default.createDirectory(at: fixture.directory, withIntermediateDirectories: true)
+            try Data("garbage".utf8).write(to: fixture.storage.fileURL(scope: newScope))
+            await Task.yield()
+            await Task.yield()
+            return response
+        }
+        #expect(await book.relay(relayRequest(fixture)) == .pending)
+        #expect(server.sends == 1)
+    }
+
+    @Test("Without a write key nothing is sent")
+    func noWriteKey() async throws {
+        let fixture = try LampRecoveryFixture()
+        let server = FakeLampServer()
+        fixture.settings.appWriteKey = ""
+        let book = fixture.book { try server.send($0) }
+        #expect(await book.relay(relayRequest(fixture)) == .notAccepted("writeNotConfigured"))
+        #expect(server.sends == 0)
+    }
+
+    @Test("A write key lost after a lost reply leaves the redelivery pending")
+    func writeKeyLostAfterSend() async throws {
+        let fixture = try LampRecoveryFixture()
+        let server = FakeLampServer()
+        server.losesNextReply = true
+        let book = fixture.book { try server.send($0) }
+        let request = relayRequest(fixture)
+        #expect(await book.relay(request) == .pending)
+        fixture.settings.appWriteKey = ""
+        #expect(await book.relay(request) == .pending)
+        #expect(server.sends == 1)
     }
 }
