@@ -3572,7 +3572,8 @@
         "qa-fixture-tests-linux-skip",
         "qa-linux-test-image-data",
         "qa-python-pin",
-        "qa-ui-suite-green-sep28"
+        "qa-ui-suite-green-sep28",
+        "qa-project-name-drift"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -3619,10 +3620,15 @@
         "nt-source-plugins",
         "pr-pause-repeat-fix",
         "sh-muscle-memory-tag",
-        "sh-watch-muscle-memory-tag"
+        "sh-watch-muscle-memory-tag",
+        "pr-xp-forecast",
+        "pr-presession-best",
+        "pr-xp-forecast-api",
+        "pr-xp-forecast-screens",
+        "pr-xp-forecast-nudges"
       ],
       "evidence": [],
-      "updated": "2026-09-28"
+      "updated": "2026-10-04"
     },
     {
       "id": "go-game-loop",
@@ -3757,7 +3763,9 @@
         "nt-celebrations",
         "sh-in-frame-standards-collections",
         "sh-audit-punchcards",
-        "nt-reward-haptics"
+        "nt-reward-haptics",
+        "ch-flexibility-icon",
+        "ch-icon-equal-area"
       ],
       "evidence": [],
       "updated": "2026-10-03"
@@ -3793,7 +3801,11 @@
         "sh-health-award-history",
         "sh-widget-identity-guard",
         "sh-first-run-truth",
-        "ch-pixel-traveller-proof"
+        "ch-pixel-traveller-proof",
+        "sh-headline-everywhere",
+        "sh-power-routes-by-xp",
+        "sh-remove-accessibility",
+        "ch-traveller-model-polish"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -7442,6 +7454,21 @@
       "updated": "2026-10-02"
     },
     {
+      "id": "qa-project-name-drift",
+      "area": "quality",
+      "title": "Committed Xcode project matches the generator",
+      "status": "merged",
+      "size": "S",
+      "summary": "Commit 3f56e502 committed a project generated in a folder named sh-celebrations, so the package reference is named after that folder and the TestFlight release check refuses to build. Regenerated through scripts/regenerate-project.sh, which normalises the name to ironroad.",
+      "depends": [],
+      "evidence": [
+        "Ironroad.xcodeproj/project.pbxproj",
+        "scripts/regenerate-project.sh",
+        "teardown 2026-10-04: kept resources — release checkout still in use for the TestFlight upload"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
@@ -8414,6 +8441,52 @@
       "branch": "claude/ch-pixel-traveller-proof"
     },
     {
+      "id": "ch-flexibility-icon",
+      "area": "character",
+      "title": "Flexibility skill icon redrawn",
+      "status": "merged",
+      "size": "S",
+      "summary": "Ollie selected option B on 4 Oct 2026: two hands flat in front of two feet, red calves and forearms, on the 64-pixel grid. Replace the runtime SkillFlexibility.png, record provenance, and stop the extractor regenerating the old screenshot crop.",
+      "depends": [],
+      "evidence": [
+        "Apps/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png",
+        "design/concepts/skill-flexibility/selection.json",
+        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "ch-icon-equal-area",
+      "area": "character",
+      "title": "Skill icons at equal drawn area",
+      "status": "merged",
+      "size": "S",
+      "summary": "Ollie, 4 Oct 2026: every skill icon carries the same amount of drawing, with the new Flexibility icon as the unchanged reference. A per-skill display scale, computed from each icon's opaque area and checked by a test, so no single icon catches the eye.",
+      "depends": [
+        "ch-flexibility-icon"
+      ],
+      "evidence": [
+        "Apps/Shared/SkillIcon.swift",
+        "Tests/IronroadAppOrchestrationTests/SkillIconScaleTests.swift",
+        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "ch-traveller-model-polish",
+      "area": "character",
+      "title": "Traveller: editable Blender model and paired 3D/pixel polish",
+      "status": "active",
+      "size": "M",
+      "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
+      "session": "codex/ch-traveller-model-polish — Approved modelling refinement: face, anatomy, materials and matched 3D/pixel views.",
+      "depends": [
+        "ch-pixel-traveller-proof"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04"
+    },
+    {
       "id": "it-loot-casket-art",
       "area": "items",
       "title": "Canonical lit loot casket",
@@ -8912,13 +8985,13 @@
       "status": "active",
       "size": "M",
       "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
-      "session": "claude/sh-first-run-truth — Spec and plan written; building on this branch",
+      "session": "claude/sh-first-run-truth — Tasks 1-8 built and pushed; welcome to be redone as visual frames, accessibility code to be removed before merge",
       "depends": [
         "sh-iphone",
         "sh-connection"
       ],
       "evidence": [],
-      "updated": "2026-10-03"
+      "updated": "2026-10-04"
     },
     {
       "id": "sh-in-frame-standards-collections",
@@ -8940,14 +9013,61 @@
       "id": "sh-audit-punchcards",
       "area": "shell",
       "title": "Audit punchcards: every finding fixed at its root and proven",
-      "status": "active",
+      "status": "merged",
       "size": "L",
       "summary": "The 3 October audit of every reachable screen found 50 faults and polish items. Each is traced to its cause in code; findings sharing a cause become one punchcard with a root fix, a guard test that fails on recurrence, and before/after simulator captures. The register is complete when no finding is open.",
-      "session": "claude/app-audit-punchcards — Release 1 of the audit fixes: whole-number XP, text that fits, skill-page progress, one Power headline, cleaner level-up notices; merged master, preparing captures and TestFlight",
       "depends": [
         "pr-strength-standards",
         "it-collection-log"
       ],
+      "evidence": [
+        ".superpowers/sdd/2026-10-03-app-audit-punchcards/release-fix-report.md",
+        "design/reviews/2026-10-03-app-audit/after",
+        "docs/product/2026-10-03-app-audit-register.json",
+        "teardown 2026-10-04: kept resources — the plan continues: later cards, the SDD ledger and captures live in this worktree"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-headline-everywhere",
+      "area": "shell",
+      "title": "One headline everywhere",
+      "status": "merged",
+      "size": "S",
+      "summary": "Power level leads every headline surface (phone and Watch Home, the iPhone Skills widget, the Power complication) with Total level beneath, read from one shared model. The Watch's configurable Skill complication already offers Total level. Ollie, 4 Oct 2026.",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneSkillsWidgetPresentationTests.swift",
+        "Tests/IronroadCoreTests/HomeHeadlineTests.swift",
+        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-power-routes-by-xp",
+      "area": "shell",
+      "title": "Power level suggestions ranked by least training",
+      "status": "merged",
+      "size": "S",
+      "summary": "Ollie, 4 Oct 2026: Home's suggested routes to the next Power level rank by the experience each needs, not by fewest levels, and show that experience. In the sample history Endurance needs 388 XP while today's top pick, Chest, needs about 266,000.",
+      "depends": [],
+      "evidence": [
+        "Tests/IronroadCoreTests/FitnessLevelGuideTests.swift",
+        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-remove-accessibility",
+      "area": "shell",
+      "title": "Accessibility moved out to the VoiceOver app",
+      "status": "active",
+      "size": "L",
+      "summary": "Ollie, 4 Oct 2026: a separate VoiceOver-native app serves players who need accessibility. Remove VoiceOver labels, values, hints, grouping, actions, traits and focus, Dynamic Type layout branches and Reduce Motion/Transparency variants from Ironroad; keep accessibilityIdentifier; cap text size at the root; show VoiceOver users a one-time pointer; extract the material to migrate_accessibility/ for the other app; a scan test keeps it out.",
+      "session": "claude/sh-remove-accessibility — Remove accessibility from Ironroad into migrate_accessibility/",
+      "depends": [],
       "evidence": [],
       "updated": "2026-10-04"
     },
@@ -8982,6 +9102,95 @@
         "Tests/IronroadAppOrchestrationTests/CelebrationHapticsTests.swift",
         "docs/superpowers/plans/2026-10-03-celebration-haptics.md",
         "teardown 2026-10-03: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "pr-xp-forecast",
+      "area": "progression",
+      "title": "XP forecast and Hevy routine planner",
+      "status": "merged",
+      "size": "L",
+      "summary": "The planner's engine and its Hevy input: planned sessions forecast through the live scoring path (levels, Power, Kinetics, Atrophy and Energy) beside no training over the same period, and saved routines and folders read from Hevy and turned into planned sessions with gaps marked not estimated. Planning never awards XP, spends Energy or resets Atrophy. The server API, screens and notifications are pr-xp-forecast-api, pr-xp-forecast-screens and pr-xp-forecast-nudges.",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/XPForecast.swift",
+        "Tests/HevyKitTests/HevyRoutineTests.swift",
+        "Tests/IronroadCoreTests/XPForecastTests.swift",
+        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "pr-presession-best",
+      "area": "progression",
+      "title": "Score sets against the pre-session best",
+      "status": "merged",
+      "size": "M",
+      "summary": "Each working set is scored against the best estimated one-rep max from before the session, so more reps or weight never lowers XP; a new best becomes the yardstick from the next session. Exercises with no history keep using the session best. Decide whether stored sessions are re-scored on replay.",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/LiftingXPPreSessionBestTests.swift",
+        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md",
+        "https://github.com/OlliePage/ironroad/pull/291",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove",
+        "teardown 2026-10-04: kept resources — Built and tested in a cloud container; no MacOffload scratch or worktree exists for this node"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "pr-xp-forecast-api",
+      "area": "progression",
+      "title": "XP forecast server API and saved plans",
+      "status": "merged",
+      "size": "M",
+      "summary": "Server side of the planner: read the player's Hevy routine library through the server-held key (cached, with last-updated time and a refresh), save plans (routine snapshot, source revision, planned instant and display time zone, set overrides) scoped to the resolved user, flag newer or deleted routines, and serve forecasts built from the replayed stream, today's Energy tier, latest body mass and the Kinetics wallet. Never writes XP, Energy, Atrophy or notifications.",
+      "depends": [
+        "pr-xp-forecast"
+      ],
+      "evidence": [
+        "Sources/IronroadServer/XPForecastService.swift",
+        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "pr-xp-forecast-screens",
+      "area": "progression",
+      "title": "XP forecast screens on iPhone",
+      "status": "paused",
+      "size": "L",
+      "summary": "The Power forecast flow from the design canvas, behind a flag: Home's folding XP Forecast block and the changed Your progress, the week strip with the house button, planning a day with the routine picker and running tally, routine detail, the first-save reveal, plan against rest, the XP breakdown and set-by-set screens, the Month view with its end-of-month card, done days showing actuals and missed days moving the forecast. Needs Xcode and a simulator.",
+      "depends": [
+        "pr-xp-forecast-api"
+      ],
+      "evidence": [],
+      "updated": "2026-10-04",
+      "branch": "master",
+      "pauseReason": "Screens, store, demo and capture test are on master (PR 301) but never compiled. Next: a Mac agent follows docs/product/2026-10-04-xp-forecast-xcode-handoff.md on a new branch from master, claims this node, builds, captures boards 1-8 and opens a draft PR"
+    },
+    {
+      "id": "pr-xp-forecast-nudges",
+      "area": "progression",
+      "title": "XP forecast notifications and Watch",
+      "status": "merged",
+      "size": "S",
+      "summary": "Board 8 of the design canvas: planner nudges and their Watch presentation, each landing on the screen it names. Follows the screens.",
+      "depends": [
+        "pr-xp-forecast-screens"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/XPForecastNudgeServiceTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
       "updated": "2026-10-04"
     }
