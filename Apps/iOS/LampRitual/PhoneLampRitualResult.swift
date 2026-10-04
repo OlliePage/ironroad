@@ -43,20 +43,3 @@ struct PhoneLampRitualResult: View {
         .accessibilityIdentifier("phone.lamp.ritual.result")
     }
 }
-
-struct PhoneLampRitualPrimaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(IronroadStyle.gameFont(size: 20)).frame(maxWidth: .infinity, minHeight: 52)
-            .background(Capsule().fill(LinearGradient(colors: [Color(red: 0.95, green: 0.66, blue: 0.23), IronroadStyle.figure],
-                                                      startPoint: .leading, endPoint: .trailing)))
-            .foregroundStyle(IronroadStyle.background).opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
-
-struct PhoneLampRitualSecondaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(IronroadStyle.gameFont(size: 20)).frame(maxWidth: .infinity, minHeight: 52)
-            .background(Capsule().fill(Color(white: 0.17))).foregroundStyle(IronroadStyle.cream)
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}

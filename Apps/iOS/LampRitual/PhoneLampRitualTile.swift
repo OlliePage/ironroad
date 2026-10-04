@@ -2,32 +2,13 @@ import IronroadCore
 import SwiftUI
 
 /// Green progress, then the lamp's gold contribution ending in a glowing
-/// marker. The marker is drawn at least 3 pt wide so a 2% gain is visible;
-/// the slice's own width is never inflated.
+/// marker, drawn in the approved render's bar style.
 struct PhoneLampRitualBarView: View {
     let bar: LampRitualBar
     var height: CGFloat = 6
 
     var body: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            ZStack(alignment: .leading) {
-                Capsule().fill(IronroadStyle.phoneBevelDark)
-                Capsule().fill(Color(red: 0.43, green: 0.54, blue: 0.23)).frame(width: width * bar.current)
-                if bar.gain > 0 {
-                    Rectangle().fill(IronroadStyle.figure)
-                        .frame(width: width * bar.gain)
-                        .offset(x: width * bar.current)
-                    Capsule().fill(IronroadStyle.figure)
-                        .frame(width: 3, height: height + 4)
-                        .shadow(color: IronroadStyle.figure, radius: 4)
-                        .offset(x: min(width - 3, width * (bar.current + bar.gain) - 1.5))
-                }
-            }
-            .clipShape(Capsule())
-        }
-        .frame(height: height)
-        .accessibilityHidden(true)
+        PhoneLampRitualBarStyle(current: bar.current, gain: bar.gain, height: height)
     }
 }
 
