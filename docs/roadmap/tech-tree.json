@@ -9094,7 +9094,7 @@
       "id": "pr-xp-forecast",
       "area": "progression",
       "title": "XP forecast and Hevy routine planner",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "The planner's engine and its Hevy input: planned sessions forecast through the live scoring path (levels, Power, Kinetics, Atrophy and Energy) beside no training over the same period, and saved routines and folders read from Hevy and turned into planned sessions with gaps marked not estimated. Planning never awards XP, spends Energy or resets Atrophy. The server API, screens and notifications are pr-xp-forecast-api, pr-xp-forecast-screens and pr-xp-forecast-nudges.",
       "depends": [
@@ -9104,10 +9104,11 @@
         "Sources/IronroadCore/XPForecast.swift",
         "Tests/HevyKitTests/HevyRoutineTests.swift",
         "Tests/IronroadCoreTests/XPForecastTests.swift",
-        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
+        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-engine"
+      "updated": "2026-10-04"
     },
     {
       "id": "pr-presession-best",
@@ -9132,7 +9133,7 @@
       "id": "pr-xp-forecast-api",
       "area": "progression",
       "title": "XP forecast server API and saved plans",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Server side of the planner: read the player's Hevy routine library through the server-held key (cached, with last-updated time and a refresh), save plans (routine snapshot, source revision, planned instant and display time zone, set overrides) scoped to the resolved user, flag newer or deleted routines, and serve forecasts built from the replayed stream, today's Energy tier, latest body mass and the Kinetics wallet. Never writes XP, Energy, Atrophy or notifications.",
       "depends": [
@@ -9140,10 +9141,11 @@
       ],
       "evidence": [
         "Sources/IronroadServer/XPForecastService.swift",
-        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift"
+        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-api"
+      "updated": "2026-10-04"
     },
     {
       "id": "pr-xp-forecast-screens",
@@ -9164,17 +9166,18 @@
       "id": "pr-xp-forecast-nudges",
       "area": "progression",
       "title": "XP forecast notifications and Watch",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Board 8 of the design canvas: planner nudges and their Watch presentation, each landing on the screen it names. Follows the screens.",
       "depends": [
         "pr-xp-forecast-screens"
       ],
       "evidence": [
-        "Tests/IronroadPersistenceTests/XPForecastNudgeServiceTests.swift"
+        "Tests/IronroadPersistenceTests/XPForecastNudgeServiceTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/301",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-nudges"
+      "updated": "2026-10-04"
     }
   ],
   "branches": [
