@@ -52,7 +52,10 @@ struct PhoneHomeScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     headlinePanel
-                    PhoneEnergyCard(store: energyStore)
+                    PhoneEnergyCard(
+                        store: energyStore,
+                        latestPolicy: latestWorkout?.recoveryEnergyXP?.finalizationPolicy
+                    )
                     progressPanel
                     latestWorkoutPanel
 
