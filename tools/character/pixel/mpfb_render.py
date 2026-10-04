@@ -610,7 +610,8 @@ def build_scene(levels: dict, pose_name: str = "standing"):
     # Shade each crease between heads, as the approved art draws it: the
     # valleys of the head field itself (not of the whole body, whose broad
     # forms the light already shows).
-    accent = -np.minimum(HEAD_CREASE_GAIN * np.clip(smooth_scalar(heads, sub.faces, 2) - heads, 0.0, None), CREASE_MAX)
+    carved = anatomy.fine_heights(levels, carved_only=True)
+    accent = -np.minimum(HEAD_CREASE_GAIN * np.clip(smooth_scalar(carved, sub.faces, 2) - carved, 0.0, None), CREASE_MAX)
     fine[: len(posed)][eyes] = posed[eyes]  # the eyes are not part of the subdivided surface
     faces = np.concatenate([sub.faces, eye_faces])
     ref = sub.apply(body.base)
@@ -621,7 +622,7 @@ def build_scene(levels: dict, pose_name: str = "standing"):
     cav = concavity(fine, sub.faces)
     cav[zones == ZONE_HEAD] *= 0.3  # keep the face clean; its features are drawn
     # How much of each vertex is carved by grown heads (0 at level 60 and below).
-    crisp = np.clip(heads / CRISP_FULL_M, 0.0, 1.0)
+    crisp = np.clip(carved / CRISP_FULL_M, 0.0, 1.0)
     crisp = np.clip(smooth_scalar(crisp, sub.faces, 6) * 2.0, 0.0, 1.0)
     # The broad valley shading would ink every gap between grown heads; there
     # the heads' own crease accent does that job, one band deep.

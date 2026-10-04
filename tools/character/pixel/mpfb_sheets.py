@@ -3,6 +3,7 @@
 # out: design/reviews/2026-10-04-pixel-traveller-proof-v2/ladder.png
 # out: design/reviews/2026-10-04-pixel-traveller-proof-v2/pose.png
 # out: design/reviews/2026-10-04-pixel-traveller-proof-v2/skills-alone.png
+# out: design/reviews/2026-10-04-pixel-traveller-proof-v2/mixed-accounts.png
 """Review sheets for the MakeHuman pixel traveller proof (AD-040).
 
 - comparison.png: approved level 1 | all level 1 | biceps 99 | legs 99 |
@@ -17,6 +18,8 @@
 - skills-alone.png: each lifting skill alone at level 99 (every other skill
   at level 1), large and at widget size, to check that a lone top-stage
   muscle still reads as a body.
+- mixed-accounts.png: five realistic, unbalanced accounts (MIXED), large and
+  at widget size.
 
     python3 tools/character/pixel/mpfb_sheets.py [--out DIR] [--only NAME]
 """
@@ -55,6 +58,19 @@ OLLIE = {
     "glutes": 20,
     "calves": 20,
 }
+UPPER = ("chest", "back", "shoulders", "biceps", "triceps", "forearms")
+MIXED = (
+    ("Ollie's account", OLLIE),
+    ("Upper-body lifter", {**{s: 70 for s in UPPER}, **{s: 15 for s in LEGS}}),
+    ("Runner legs", {**{s: 10 for s in UPPER}, **{s: 60 for s in LEGS}}),
+    (
+        "Bench bro",
+        {"chest": 80, "shoulders": 80, "triceps": 80, "back": 30, "biceps": 30,
+         "forearms": 30, **{s: 20 for s in LEGS}},
+    ),
+    ("Balanced 50", {s: 50 for s in ("chest", "back", "shoulders", "biceps", "triceps", "forearms",
+                                     "quads", "hamstrings", "glutes", "calves")}),
+)
 CASES = (
     ("All level 1", {}),
     ("Biceps 99 only", {"biceps": 99}),
@@ -100,6 +116,8 @@ def requests():
         out += [(OLLIE, LARGE_PX, pose), (OLLIE, WIDGET_PX, pose)]
     for skill in mb.SKILLS:
         out += [({skill: 99}, LARGE_PX, "standing"), ({skill: 99}, WIDGET_PX, "standing")]
+    for _, lv in MIXED:
+        out += [(lv, LARGE_PX, "standing"), (lv, WIDGET_PX, "standing")]
     return out
 
 
@@ -240,10 +258,25 @@ def skills_alone_sheet(out):
     both.convert("RGB").save(out / "skills-alone.png", optimize=False, compress_level=9)
 
 
+def mixed_accounts_sheet(out):
+    def note(lv):
+        up = "/".join(str(lv.get(k, 1)) for k in ("chest", "back", "shoulders", "biceps", "triceps", "forearms"))
+        return f"upper {up}, legs {lv.get('quads', 1)}"
+
+    large = [(label, figure(lv, LARGE_PX, 2)[0], note(lv)) for label, lv in MIXED]
+    top = sheet(large, 18, 16, "Realistic accounts (chest/back/shoulders/biceps/triceps/forearms, legs), 190 px x2")
+    small = [(label, figure(lv, WIDGET_PX)[0], "") for label, lv in MIXED]
+    bottom = sheet(small, 13, 14, "The same at widget size, true pixels (150 px)")
+    both = Image.new("RGBA", (max(top.width, bottom.width), top.height + bottom.height), BG)
+    both.alpha_composite(top, (0, 0))
+    both.alpha_composite(bottom, (0, top.height))
+    both.convert("RGB").save(out / "mixed-accounts.png", optimize=False, compress_level=9)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, default=OUT)
-    p.add_argument("--only", choices=("comparison", "ladder", "pose", "skills-alone"))
+    p.add_argument("--only", choices=("comparison", "ladder", "pose", "skills-alone", "mixed-accounts"))
     p.add_argument("--light-dir", type=Path, help="scratch folder for the Blender light pass")
     p.add_argument("--numpy-light", action="store_true", help="skip Blender; numpy shading only")
     a = p.parse_args(argv)
@@ -260,6 +293,7 @@ def main(argv=None):
         ("ladder", ladder_sheet),
         ("pose", pose_sheet),
         ("skills-alone", skills_alone_sheet),
+        ("mixed-accounts", mixed_accounts_sheet),
     ):
         if a.only in (None, name):
             fn(a.out)

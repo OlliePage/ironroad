@@ -10,7 +10,29 @@ on a professionally made human body, MakeHuman, through its Blender plugin
 MPFB 2, and after a coordinator review replaces every hand-built muscle shape
 with MakeHuman's own anatomy.
 
+## Verdict (round 72)
+
+Round 72 answers the coordinator's review of round 67: the single-skill
+readings are fixed for shoulders, back, triceps, forearms and calves, which
+now grow only from procedural muscle heads at every level (MakeHuman's
+per-region growth for them is gone, by the coordinator's decision that the
+3D renders' levels 40 to 60 were never approved art). Alone at 99
+(`skills-alone.png`): shoulders are a three-headed deltoid cap that slopes
+from the trapezius and tapers into the upper arm; back is lats widening the
+torso below the armpit into a V with the trapezius as a slope into the neck;
+triceps is rear thickness with a slight outer bulge, no fins; forearms are
+full near the elbow and slim at the wrist; calves are a diamond high on the
+shin tapering to the ankle. Every mixed account (`mixed-accounts.png`) reads
+as a believable person. Levels 80 and 99 keep the round-67 look (wide lats,
+carved heads, hands by the thighs); levels 20 to 60 for every skill are a
+little leaner in the traps and shoulders than round 67 and more clearly
+V-shaped, which I judge equal or better beside the approved ladder, but it is
+a change, so look at `ladder.png` levels 40 and 60.
+
+The round-67 verdict below still describes the top-stage look.
+
 ## Verdict (round 67)
+
 
 Levels 80 and 99 now carry real muscle heads in the geometry rather than
 smooth inflated masses with painted lines. Each lifting skill's top stages
@@ -37,7 +59,7 @@ Candidly, it is a big step but not yet the equal of the approved art:
    figure, so at equal height our figure looks top-heavy and the thighs below
    the loincloth look slimmer than the approved ones even where the measured
    widths match.
-3. **Single skills at 99 (`skills-alone.png`).** Biceps, chest, quads,
+3. **Single skills at 99 (`skills-alone.png`), fixed in round 72.** Biceps, chest, quads,
    hamstrings and glutes alone read as believable, unbalanced bodies; calves
    alone are big but plausible. Triceps alone still reads as wings, forearms
    alone as clubs, shoulders alone as two balls on the shoulders, and back
@@ -63,6 +85,10 @@ Candidly, it is a big step but not yet the equal of the approved art:
 - `skills-alone.png`: each lifting skill alone at level 99 (the rest at
   level 1), large and at widget size, for checking that a lone top-stage
   muscle still reads as a body.
+- `mixed-accounts.png`: five realistic, unbalanced accounts (Ollie's account;
+  upper-body lifter, upper body 70 and legs 15; runner legs, legs 60 and upper
+  body 10; bench bro, chest, shoulders and triceps 80, back, biceps and
+  forearms 30, legs 20; balanced 50), large and at widget size.
 - `pose.png`: Ollie's account standing and seated cross-legged, large and at
   widget size. The seated pose is MPFB's rig driven by a pose written in
   MPFB's own pose format (`poses/pose-seated.mpfb.json`; standing is
@@ -71,7 +97,7 @@ Candidly, it is a big step but not yet the equal of the approved art:
 
 ## Demo animations (`demo/`)
 
-From the round-67 body, presentation only (`tools/character/pixel/mpfb_demo.py`):
+From the round-72 body, presentation only (`tools/character/pixel/mpfb_demo.py`):
 
 - `growth.gif` (420 x 669, 20 frames, 0.28 MB): every lifting skill rising
   together through the 20 stages, labelled with the level at the start of
@@ -246,29 +272,53 @@ the exact light they were approved in. It also no longer leaves an
 already-rendered figure in the scene when it skips it, which could add a
 second body into later renders of a reused folder.
 
+## Full-range heads for five skills (rounds 68 to 72)
+
+Shoulders, back, triceps, forearms and calves take no MakeHuman growth at all
+(`mpfb_body.MH_SCALE`); every level of them is their heads in `anatomy.py`
+(`FULL_RANGE`). Their heads grow with the stage weight to the power 0.85 from
+level 1: soft, bell-shaped and joined without creases at first, and handing
+over to the carved, creased shape over the same levels 60 to 99 as every
+other skill, so the renderer's crisp shading still applies only above 60.
+Three new shapes made them read: a head can be a sleeve (the same all round
+the limb, for a forearm's or calf's general fullness); a broad mass behind
+the upper arm gives the triceps rear thickness without a sideways fin; and
+the deltoid has no sleeve, so the upward-facing side of the joint stays flat
+and the cap slopes from the trapezius instead of rounding over the top. The
+trapezius is a broad, soft slope from neck to shoulder that leans with the
+shoulder line, not a dome; the lats are a wide sheet on the flank from the
+armpit down; the whole back and flanks also thicken under them. The deltoid's
+region now runs most of the way down the upper arm (its edge from 15 % to
+95 % of the arm, against 10 % to 30 % before), so a big lone deltoid tapers
+into the arm instead of ending in a ring. Each full-range skill's heads are
+scaled (`SKILL_SCALE`) so the every-skill ladder keeps its width, and at the
+top stages the arms open slightly more and the forearms come back further,
+so the lats show beside the arms and the hands stay by the thighs.
+
 ## Isolation (`isolation.json`)
 
 Each skill was taken from level 1 to 99 alone and every vertex's movement
 measured. The gate is 0.5 mm outside the skill's region.
 
-| Skill | Outside its region | Largest movement inside (round 38 → 67) | In the blend band (38 → 67) | Posed, outside its region | Heads on the subdivided body, outside its region | Tallest head |
+| Skill | Outside its region | Largest movement inside (round 38 / 67 / 72) | In the blend band (72) | Posed, outside its region | Heads on the subdivided body, outside its region | Tallest head |
 |---|---|---|---|---|---|---|
-| Chest | 0.0 mm | 175 → 110 mm | 74 → 54 mm | 0 mm | 0.0 mm | 28 mm |
-| Back | 0.0 mm | 365 → 211 mm | 183 → 130 mm | 64 mm | 0.0 mm | 75 mm |
-| Shoulders | 0.0 mm | 152 → 134 mm | 75 → 86 mm | 64 mm | 0.0 mm | 68 mm |
-| Biceps | 0.0 mm | 93 → 76 mm | 31 → 18 mm | 32 mm | 0.0 mm | 50 mm |
-| Triceps | 0.0 mm | 192 → 137 mm | 52 → 23 mm | 32 mm | 0.0 mm | 54 mm |
-| Forearms | 0.0 mm | 120 → 78 mm | 45 → 29 mm | 0 mm | 0.0 mm | 40 mm |
-| Quads | 0.0 mm | 127 → 104 mm | 25 → 42 mm | 7 mm | 0.0 mm | 50 mm |
-| Hamstrings | 0.0 mm | 117 → 77 mm | 27 → 16 mm | 7 mm | 0.0 mm | 26 mm |
-| Glutes | 0.0 mm | 92 → 70 mm | 35 → 34 mm | 7 mm | 0.0 mm | 35 mm |
-| Calves | 0.0 mm | 72 → 83 mm | 16 → 50 mm | 0 mm | 0.0 mm | 52 mm |
+| Chest | 0.0 mm | 175 / 110 / 110 mm | 54 mm | 0 mm | 0.0 mm | 28 mm |
+| Back | 0.0 mm | 365 / 211 / 110 mm | 85 mm | 64 mm | 0.0 mm | 86 mm |
+| Shoulders | 0.0 mm | 152 / 134 / 79 mm | 51 mm | 64 mm | 0.0 mm | 77 mm |
+| Biceps | 0.0 mm | 93 / 76 / 67 mm | 62 mm | 32 mm | 0.0 mm | 50 mm |
+| Triceps | 0.0 mm | 192 / 137 / 29 mm | 28 mm | 32 mm | 0.0 mm | 32 mm |
+| Forearms | 0.0 mm | 120 / 78 / 62 mm | 60 mm | 0 mm | 0.0 mm | 61 mm |
+| Quads | 0.0 mm | 127 / 104 / 104 mm | 42 mm | 7 mm | 0.0 mm | 50 mm |
+| Hamstrings | 0.0 mm | 117 / 77 / 77 mm | 16 mm | 7 mm | 0.0 mm | 26 mm |
+| Glutes | 0.0 mm | 92 / 70 / 70 mm | 34 mm | 7 mm | 0.0 mm | 35 mm |
+| Calves | 0.0 mm | 72 / 83 / 68 mm | 39 mm | 0 mm | 0.0 mm | 60 mm |
 
 The fit fields and the muscle heads are masked by each skill's region like
 everything else, so the gate still holds, on MakeHuman's mesh and on the
 subdivided body the heads' detail is drawn on (sixth column). Movement inside
 the regions is smaller than in round 38 because the inflated MakeHuman growth
-above level 60 is gone; the heads are 3 to 7.5 cm tall. The back's large inside figure is the widening of the whole
+above level 60 is gone; the heads are 3 to 9 cm tall. Round 72 measures the heads at level 60 as
+well as 99, because the full-range skills are soft (not carved) below 99. The back's large inside figure is the widening of the whole
 back and flanks at level 99. Drawn muscle heads and the Blender light change
 only shading.
 
@@ -418,6 +468,14 @@ After the fifth review (levels 80 to 99 puffy, legs narrow, single skills odd; b
 66. Shallower creases on the thighs. Gap: stripes from the local-contrast pass.
 67. Local contrast reduced; Blender light keeps the approved exposure for levels 1 to 60 and the skip bug fixed; all sheets and demos regenerated (`pose.png` came out byte-identical).
 
+After the sixth review (fix shoulders, back, triceps, forearms and calves alone; growth from level 1 may change):
+
+68. Five skills switched to heads only from level 1 (soft early, carved late). Gap: the every-skill ladder lost a fifth of its shoulder and trap width; lone deltoid still a ball, lone triceps fins.
+69. Sleeves and a rear triceps mass; deltoid region extended down the arm. Gap: lone deltoid a mushroom cap on a thin arm.
+70. Deltoid without a sleeve, crown lower, tapering to mid-arm: reads as a cap. Gap: the torso lost the old lat width.
+71. Lats as a flank sheet, back thickness, trapezius as a leaning slope; arms opened so the lats show. Gap: traps balls by the neck, then a ruff; fixed with a broad soft slope.
+72. Arms brought back so the hands sit by the thighs; triceps outer bulge up a little; forearm fullness starting at the elbow (no neck below it); `mixed-accounts.png` added; every sheet and demo regenerated.
+
 ## Reproduce
 
 See `tools/character/pixel/README.md` for the exact Blender command (always
@@ -431,11 +489,10 @@ rendered images and the two pose files are committed; the exported body
 
 ## What remains for the full build
 
-1. **Lone top-stage triceps, forearms, shoulders and back.** Re-shape those
-   skills' level-40-to-60 fields (MakeHuman targets and the old fit fields)
-   so a lone muscle is a horseshoe, a tapering forearm or a cap from level 40
-   up, then let the heads carry on from there. This changes approved levels
-   40 to 60 for those skills, so it needs Ollie's agreement first. About a day.
+1. **Lone extremes, done in round 72**, apart from a lone deltoid still
+   reading as large round caps at the full 190 px size (fine at widget size)
+   and the back's lat sheets having a hard upper edge seen from behind (never
+   seen in the front-view sprite).
 2. **Crisper crowns.** A dedicated light for the carved stages (a raking key
    with contact shadows, or a toon ramp) rather than blending the soft EEVEE
    render with direct light; about a day of look development.

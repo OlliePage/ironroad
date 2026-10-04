@@ -63,9 +63,12 @@ class Head:
     edge: float = 0.8  # under 1: a steeper, rounder side
     flat: float = 1.0  # over 1: a flatter crown (a slab, like a pectoral)
     lean: float = 0.0  # the crown's "around" shifts by this per unit "along" (a fan or spiral)
+    # A sleeve: the same all the way round (its "around" is ignored), so the
+    # limb thickens as a limb, within the skill's own region, under the heads.
     # Only the side below the crown ("along" low) has the steep edge; the
     # rest falls away gently (a pectoral's clean lower edge, soft above).
     sharp_low_only: bool = False
+    sleeve: bool = False
 
 
 CHAINS = {
@@ -77,23 +80,31 @@ CHAINS = {
 
 HEADS = (
     # Shoulders: the deltoid's three heads round the cap of the arm.
-    Head("shoulders", "upperarm", (-0.24, 0.06, 0.46), (-75, -25, 22), 0.040, 1.0),
-    Head("shoulders", "upperarm", (-0.32, 0.05, 0.52), (20, 78, 135), 0.068, 0.9),
-    Head("shoulders", "upperarm", (-0.24, 0.06, 0.44), (125, 168, 215), 0.034, 1.0),
+    # They wrap the joint and run down to their insertion half way down the
+    # arm (soft-sided, so the cap blends into the arm rather than sitting on
+    # it like a ball).
+    # No sleeve: the inner, upward-facing side of the joint stays flat, so
+    # the cap slopes down from the trapezius instead of rounding over the top.
+    Head("shoulders", "upperarm", (-0.20, 0.26, 0.80), (-95, -30, 35), 0.034, 1.5),
+    Head("shoulders", "upperarm", (-0.16, 0.34, 0.95), (0, 80, 160), 0.044, 1.5),
+    Head("shoulders", "upperarm", (-0.20, 0.26, 0.78), (110, 175, 250), 0.032, 1.5),
     # Biceps: the peak low and to the front; brachialis beside it at the elbow.
     Head("biceps", "upperarm", (0.18, 0.60, 0.95), (-62, -5, 52), 0.050, 0.65),
     Head("biceps", "upperarm", (0.55, 0.82, 0.99), (25, 55, 80), 0.016),
     # Triceps: the horseshoe at the back of the arm, lateral head outside and
     # back, long head behind and inside, medial head low on the inner side;
     # the flat tendon between them stays low.
-    Head("triceps", "upperarm", (0.16, 0.45, 0.84), (90, 132, 180), 0.054, 0.9),
-    Head("triceps", "upperarm", (0.20, 0.52, 0.90), (-215, -168, -122), 0.038),
-    Head("triceps", "upperarm", (0.60, 0.82, 0.99), (-120, -85, -50), 0.016),
+    # A broad mass behind the arm gives it rear thickness; the heads sit on it.
+    Head("triceps", "upperarm", (0.05, 0.50, 1.00), (80, 180, 280), 0.032, 1.4),
+    Head("triceps", "upperarm", (0.16, 0.45, 0.86), (100, 145, 190), 0.034, 1.0),
+    Head("triceps", "upperarm", (0.18, 0.52, 0.92), (-220, -175, -130), 0.032, 1.0),
+    Head("triceps", "upperarm", (0.58, 0.82, 1.00), (-125, -95, -60), 0.014, 1.0),
     # Forearms: brachioradialis and extensors on top near the elbow, flexors
     # beneath, all tapering to a slim wrist.
-    Head("forearms", "lowerarm", (-0.03, 0.26, 0.86), (-25, 30, 90), 0.040, 1.0),
-    Head("forearms", "lowerarm", (-0.03, 0.28, 0.80), (85, 135, 195), 0.026, 1.0),
-    Head("forearms", "lowerarm", (-0.03, 0.26, 0.82), (-150, -80, -20), 0.030, 1.0),
+    Head("forearms", "lowerarm", (-0.30, 0.10, 0.80), (0, 0, 0), 0.016, 1.5, sleeve=True),
+    Head("forearms", "lowerarm", (-0.25, 0.10, 0.62), (-25, 30, 90), 0.026, 1.1),
+    Head("forearms", "lowerarm", (-0.22, 0.12, 0.58), (85, 135, 195), 0.016, 1.1),
+    Head("forearms", "lowerarm", (-0.25, 0.10, 0.60), (-150, -80, -20), 0.020, 1.1),
     # Quads: vastus lateralis (the long outer sweep that gives the thigh its
     # width), rectus femoris down the front, vastus medialis (the teardrop
     # above the inner knee), the adductors filling the inner thigh.
@@ -106,10 +117,11 @@ HEADS = (
     Head("hamstrings", "upperleg", (0.18, 0.55, 0.95), (-182, -145, -110), 0.022),
     # Calves: the gastrocnemius diamond high on the shin (the inner head lower
     # and fuller), soleus beneath it, tibialis anterior at the front.
-    Head("calves", "lowerleg", (-0.14, 0.14, 0.60), (45, 95, 160), 0.052, 0.65),
-    Head("calves", "lowerleg", (-0.12, 0.20, 0.64), (-165, -105, -50), 0.050, 0.65),
-    Head("calves", "lowerleg", (0.25, 0.50, 0.85), (40, 95, 150), 0.025),
-    Head("calves", "lowerleg", (0.25, 0.52, 0.85), (-150, -95, -40), 0.020),
+    Head("calves", "lowerleg", (-0.10, 0.25, 0.85), (0, 0, 0), 0.014, 1.5, sleeve=True),
+    Head("calves", "lowerleg", (-0.12, 0.16, 0.56), (55, 110, 170), 0.034, 0.8),
+    Head("calves", "lowerleg", (-0.10, 0.22, 0.60), (-170, -110, -55), 0.038, 0.8),
+    Head("calves", "lowerleg", (0.25, 0.50, 0.86), (40, 95, 150), 0.030),
+    Head("calves", "lowerleg", (0.25, 0.52, 0.86), (-150, -95, -40), 0.025),
     Head("calves", "lowerleg", (0.05, 0.30, 0.72), (-5, 25, 62), 0.012),
     # Chest: each pectoral one slab with a clean lower edge, fullest low and
     # out toward the arm, its upper edge running into the collarbone.
@@ -117,11 +129,13 @@ HEADS = (
     # Back: lats fanning from the armpit down to the spine at the waist, the
     # upper trapezius rising to the neck, teres and infraspinatus on the
     # shoulder blade, the spinal erectors; serratus fingers on the flank.
-    Head("back", "torso", (0.24, 0.40, 0.54), (80, 112, 150), 0.024, 0.7, 1.0, -150),
-    Head("back", "torso", (0.12, 0.27, 0.44), (30, 58, 92), 0.026, 1.0, 1.5),
-    Head("back", "top", (0.05, 0.12, 0.22), (60, 68, 80), 0.075, 0.8),
-    Head("back", "torso", (0.50, 0.57, 0.63), (115, 145, 172), 0.018),
-    Head("back", "torso", (0.20, 0.32, 0.46), (150, 168, 182), 0.016),
+    # The thickness of the whole back and flanks, under the heads.
+    Head("back", "torso", (0.10, 0.45, 0.72), (42, 100, 195), 0.050, 1.6, 1.2),
+    Head("back", "torso", (0.20, 0.45, 0.64), (50, 80, 125), 0.095, 1.4, 1.4, -110),
+    Head("back", "torso", (0.12, 0.27, 0.44), (30, 58, 92), 0.008, 1.0, 1.5),
+    Head("back", "top", (-0.02, 0.07, 0.22), (58, 70, 84), 0.040, 2.2, 1.0, -45),
+    Head("back", "torso", (0.40, 0.55, 0.68), (120, 155, 185), 0.018, 1.0, 2.0),
+    Head("back", "torso", (0.18, 0.32, 0.46), (150, 168, 183), 0.026),
     Head("back", "torso", (0.415, 0.44, 0.465), (52, 64, 78), 0.008),
     Head("back", "torso", (0.385, 0.41, 0.435), (54, 66, 80), 0.008),
     # Glutes: gluteus maximus behind, medius on the side of the hip.
@@ -181,7 +195,7 @@ def head_field(head: Head, place: Placement) -> np.ndarray:
     shift = head.lean * (along - head.along[1])
     lo, mid, hi = head.around
     u = _span(along, *head.along)
-    v = _span(_wrap(around - shift, mid), lo, mid, hi)
+    v = 0.0 if head.sleeve else _span(_wrap(around - shift, mid), lo, mid, hi)
     r2 = u * u + v * v
     sharp = np.clip(1.0 - r2**head.flat, 0.0, 1.0) ** head.edge
     if not head.sharp_low_only:
@@ -192,39 +206,74 @@ def head_field(head: Head, place: Placement) -> np.ndarray:
     return soft + w * (sharp - soft)
 
 
-def skill_heights(place: Placement, membership: np.ndarray, skill: str) -> np.ndarray:
-    """One skill's heads at level 99 (metres), before its fade."""
-    domes = [h.height * head_field(h, place) for h in HEADS if h.skill == skill]
+# Skills whose whole growth, from level 1, is their heads: MakeHuman's
+# per-region shapes made a lone deltoid a ball, a lone triceps a wing, a lone
+# forearm a club and lone calves balloons. Their heads grow from level 1,
+# soft and uncreased at first (SOFT_EDGE), and carve over the top stages.
+FULL_RANGE = ("shoulders", "back", "triceps", "forearms", "calves")
+GROWTH_POWER = 0.85
+# Overall size of a full-range skill's heads, tuned so the every-skill ladder
+# keeps (or beats) the width MakeHuman's growth gave it.
+SKILL_SCALE = {"shoulders": 1.75, "back": 1.4, "triceps": 1.5, "forearms": 1.45, "calves": 1.15}
+SOFT_EDGE = 1.6
+
+
+def growth(w: float) -> float:
+    return float(w) ** GROWTH_POWER
+
+
+def skill_heights(place: Placement, membership: np.ndarray, skill: str, soft: bool = False) -> np.ndarray:
+    """One skill's heads at level 99 (metres), before its fade: carved (joined
+    with creases, as written) or soft (bell-shaped and simply joined)."""
+    domes, base = [], 0.0
+    for h in HEADS:
+        if h.skill != skill:
+            continue
+        if h.sleeve:
+            base = base + h.height * head_field(h, place)
+            continue
+        if soft:
+            h = Head(h.skill, h.frame, h.along, h.around, h.height, SOFT_EDGE, 1.0, h.lean, sleeve=h.sleeve)
+        domes.append(h.height * head_field(h, place))
     if not domes:
-        return np.zeros(len(membership))
+        domes = [np.zeros(len(membership))]
     stack = np.stack(domes)
     top = stack.max(0)
-    if len(domes) > 1:
+    if len(domes) > 1 and not soft:
         second = np.sort(stack, axis=0)[-2]
         top = top - SKILL_CREASE.get(skill, CREASE) * np.minimum(second, top)
     i = mb.SKILLS.index(skill)
     own = np.where(
         membership[:, i] > 0, mb.smoothstep(0.0, MEMBER_FULL, membership[:, i]), 0.0
     )
-    return own * top
+    return SKILL_SCALE.get(skill, 1.0) * own * (top + base)
 
 
-def heights(
-    place: Placement, membership: np.ndarray, levels: dict, cache=None
-) -> np.ndarray:
-    """Displacement along the surface normal (metres) per point."""
+def heights(place, membership, levels: dict, cache=None, carved_only=False) -> np.ndarray:
+    """Displacement along the surface normal (metres) per point. carved_only:
+    just the carved part (what the renderer sharpens and shades as heads)."""
     weights = mb.skill_weights(levels)
     out = np.zeros(len(membership))
     for skill in mb.SKILLS:
-        f = fade(weights[skill])
-        if f > 0:
-            full = (
-                cache[skill]
-                if cache is not None
-                else skill_heights(place, membership, skill)
-            )
-            out += f * full
+        w = weights[skill]
+        carve = fade(w)
+        if cache is None:
+            cache = {}
+        if skill not in cache:
+            cache[skill] = (skill_heights(place, membership, skill), skill_heights(place, membership, skill, soft=True))
+        carved, soft = cache[skill]
+        if skill in FULL_RANGE:
+            g = growth(w)
+            out += g * carve * carved
+            if not carved_only:
+                out += g * (1.0 - carve) * soft
+        elif carve > 0:
+            out += carve * carved
     return out
+
+
+def _cache(place, member):
+    return {s: (skill_heights(place, member, s), skill_heights(place, member, s, soft=True)) for s in mb.SKILLS}
 
 
 @lru_cache(maxsize=1)
@@ -236,19 +285,19 @@ def fine_setup():
     sub = R.body_subdivision()
     place = Placement(body, sub.apply(body.base))
     member = sub.apply(body.membership)
-    return place, member, {s: skill_heights(place, member, s) for s in mb.SKILLS}
+    return place, member, _cache(place, member)
 
 
-def fine_heights(levels: dict) -> np.ndarray:
+def fine_heights(levels: dict, carved_only: bool = False) -> np.ndarray:
     place, member, cache = fine_setup()
-    return heights(place, member, levels, cache)
+    return heights(place, member, levels, cache, carved_only)
 
 
 @lru_cache(maxsize=1)
 def base_setup():
     body = mb.load()
     place = Placement(body, body.base)
-    return place, body.membership, {s: skill_heights(place, body.membership, s) for s in mb.SKILLS}
+    return place, body.membership, _cache(place, body.membership)
 
 
 def base_heights(levels: dict) -> np.ndarray:

@@ -11,53 +11,53 @@
  },
  "back": {
   "outside_mm": 0.0,
-  "inside_max_mm": 211.4,
+  "inside_max_mm": 110.2,
   "region_vertices": 2426,
-  "fringe_mm": 130.2,
-  "fringe_vertices_over_gate": 1185,
+  "fringe_mm": 84.6,
+  "fringe_vertices_over_gate": 648,
   "posed_outside_mm": 63.6,
   "heads_fine_outside_mm": 0.0,
-  "heads_max_mm": 75.0
+  "heads_max_mm": 86.0
  },
  "shoulders": {
   "outside_mm": 0.0,
-  "inside_max_mm": 133.5,
-  "region_vertices": 911,
-  "fringe_mm": 85.7,
-  "fringe_vertices_over_gate": 394,
+  "inside_max_mm": 79.3,
+  "region_vertices": 1211,
+  "fringe_mm": 51.0,
+  "fringe_vertices_over_gate": 200,
   "posed_outside_mm": 63.6,
   "heads_fine_outside_mm": 0.0,
-  "heads_max_mm": 67.7
+  "heads_max_mm": 76.8
  },
  "biceps": {
   "outside_mm": 0.0,
-  "inside_max_mm": 75.8,
-  "region_vertices": 290,
-  "fringe_mm": 18.1,
-  "fringe_vertices_over_gate": 56,
+  "inside_max_mm": 67.2,
+  "region_vertices": 238,
+  "fringe_mm": 61.9,
+  "fringe_vertices_over_gate": 92,
   "posed_outside_mm": 31.8,
   "heads_fine_outside_mm": 0.0,
   "heads_max_mm": 50.0
  },
  "triceps": {
   "outside_mm": 0.0,
-  "inside_max_mm": 137.2,
-  "region_vertices": 508,
-  "fringe_mm": 23.4,
-  "fringe_vertices_over_gate": 128,
+  "inside_max_mm": 29.3,
+  "region_vertices": 410,
+  "fringe_mm": 28.5,
+  "fringe_vertices_over_gate": 88,
   "posed_outside_mm": 31.8,
   "heads_fine_outside_mm": 0.0,
-  "heads_max_mm": 53.8
+  "heads_max_mm": 31.8
  },
  "forearms": {
   "outside_mm": 0.0,
-  "inside_max_mm": 77.7,
+  "inside_max_mm": 61.5,
   "region_vertices": 3881,
-  "fringe_mm": 28.8,
-  "fringe_vertices_over_gate": 152,
+  "fringe_mm": 59.6,
+  "fringe_vertices_over_gate": 165,
   "posed_outside_mm": 0.0,
   "heads_fine_outside_mm": 0.0,
-  "heads_max_mm": 39.8
+  "heads_max_mm": 60.9
  },
  "quads": {
   "outside_mm": 0.0,
@@ -91,12 +91,12 @@
  },
  "calves": {
   "outside_mm": 0.0,
-  "inside_max_mm": 82.9,
+  "inside_max_mm": 67.6,
   "region_vertices": 2844,
-  "fringe_mm": 49.5,
-  "fringe_vertices_over_gate": 103,
+  "fringe_mm": 38.8,
+  "fringe_vertices_over_gate": 79,
   "posed_outside_mm": 0.0,
   "heads_fine_outside_mm": 0.0,
-  "heads_max_mm": 52.0
+  "heads_max_mm": 59.6
  }
 }

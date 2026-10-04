@@ -341,7 +341,9 @@ def compute_membership(base, weights, bones, bone_head, bone_tail, glute_target)
         f = 1.0 - smoothstep(48.0, 68.0, np.abs(limb_angle(base, h, e, side)))
         # The deltoid caps the top of the upper arm.
         t = (base - h) @ (e - h) / ((e - h) @ (e - h))
-        delt = 1.0 - smoothstep(0.08, 0.30, t)
+        # (down to its insertion half way down the arm, so a grown deltoid
+        # blends into the arm rather than ending in a ring)
+        delt = 1.0 - smoothstep(0.15, 0.95, t)
         m[:, col["shoulders"]] += upper * delt
         m[:, col["biceps"]] += upper * (1 - delt) * f
         m[:, col["triceps"]] += upper * (1 - delt) * (1 - f)
@@ -548,6 +550,11 @@ MH_KNEE = 11 / 19
 MH_SLOPE = 0.0
 
 
+# Per skill, how much of MakeHuman's growth (bulk, muscle target, girth, the
+# old fit field) it keeps; the rest of its shape comes from anatomy.py.
+MH_SCALE = {s: (0.0, 0.0, 0.0, 0.0) for s in ("shoulders", "back", "triceps", "forearms", "calves")}
+
+
 def mh_weight(w: float) -> float:
     return w if w <= MH_KNEE else MH_KNEE + MH_SLOPE * (w - MH_KNEE)
 
@@ -564,10 +571,11 @@ def skill_delta(body: Body, skill: str, w: float) -> np.ndarray:
     fields = body.smoothed.get(skill) or {
         "bulk": bulk, "target": body.targets[key], "size": body.targets[key + "_size"]
     }
+    sb, st, ss, sf = MH_SCALE.get(skill, (1.0, 1.0, 1.0, 1.0))
     grow = (
-        BULK_GAIN[skill] * w * fields["bulk"] * body.bulk_mask[:, None]
-        + TARGET_GAIN[skill] * w * fields["target"]
-        + SIZE_GAIN[skill] * w_size**SIZE_POWER * fields["size"]
+        sb * BULK_GAIN[skill] * w * fields["bulk"] * body.bulk_mask[:, None]
+        + st * TARGET_GAIN[skill] * w * fields["target"]
+        + ss * SIZE_GAIN[skill] * w_size**SIZE_POWER * fields["size"]
     )
     if skill in body.size_profile:
         grow = grow * body.size_profile[skill][:, None]
@@ -579,7 +587,7 @@ def skill_delta(body: Body, skill: str, w: float) -> np.ndarray:
     if skill == "shoulders":
         # The deltoid caps outward; rising it would bury the neck in the traps.
         grow = grow * [1.0, 1.0, 0.2]
-    grow = grow + w_size**FIT_POWER * fit_field(body, skill)
+    grow = grow + sf * w_size**FIT_POWER * fit_field(body, skill)
     return grow + WEEDY_GAIN * fade * body.targets[key + "_decr"]
 
 
@@ -639,11 +647,11 @@ ARM_CLEARANCE_99 = 24.0
 SHOULDER_DROOP_1 = 13.0
 LEG_STANCE_99 = 3.0
 # Extra degrees at level 99 that arrive only above level 60 (levels 1-60 unchanged).
-ARM_CLEARANCE_TOP = -3.0
-FOREARM_BACK_TOP = 10.0
+ARM_CLEARANCE_TOP = 1.0
+FOREARM_BACK_TOP = 16.0
 # The top stages' shoulders: the whole arm moves out (metres at level 99), so
 # it hangs nearly straight down beside the lats instead of splaying.
-SHOULDER_SPREAD_TOP = 0.04
+SHOULDER_SPREAD_TOP = 0.06
 LEG_STANCE_TOP = 2.0
 
 
@@ -747,7 +755,7 @@ def isolation(body: Body) -> dict:
     import anatomy
 
     _, fine_member, _ = anatomy.fine_setup()
-    fine_h = {s: anatomy.fine_heights({s: 99}) for s in SKILLS}
+    fine_h = {s: np.maximum(anatomy.fine_heights({s: 99}), anatomy.fine_heights({s: 60})) for s in SKILLS}
     for i, s in enumerate(SKILLS):
         lv = {s: 99}
         grown = morph(body, lv)
