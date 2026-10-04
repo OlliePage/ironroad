@@ -9154,9 +9154,11 @@
         "nt-phone-level-up-surfaces",
         "nt-reward-reveal"
       ],
-      "evidence": [],
-      "updated": "2026-10-03",
-      "blocker": "Ollie's choices on the concept art: level-up banner or plate, wordless or worded return, which pet, camp as backdrop, sound default (PR #284)"
+      "evidence": [
+        "docs/superpowers/specs/2026-10-03-celebrations-design.md"
+      ],
+      "updated": "2026-10-04",
+      "blocker": "Ollie: confirm that the Celebration sounds switch becomes the app's overall sound setting (concept choices recorded as AD-041, PR to follow)"
     },
     {
       "id": "nt-reward-haptics",
