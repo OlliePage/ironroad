@@ -3810,7 +3810,8 @@
         "sh-remove-accessibility",
         "ch-traveller-model-polish",
         "sh-house-face",
-        "sh-first-run-truth-core"
+        "sh-first-run-truth-core",
+        "sh-shell-floating-bar"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -9486,6 +9487,20 @@
       ],
       "evidence": [],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-shell-floating-bar",
+      "area": "shell",
+      "title": "A floating resource bar on every screen, and a shell that never clips or squashes",
+      "status": "active",
+      "size": "L",
+      "summary": "Audit card PC5: the four-number bar floats on every tab, fixed while content scrolls beneath, draggable between the two tab rows; headings no longer clipped by the panel; keyboard no longer squashes the panel; no dashes before connecting.",
+      "session": "claude/sh-shell-floating-bar — Backlog PR: brief written so this is built in due course (A floating resource bar on every screen, and a shell that never clips or squashes)",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
     }
   ],
   "branches": [
