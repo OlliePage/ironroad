@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-04",
+    "asOf": "2026-10-05",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -9307,15 +9307,17 @@
       "id": "sh-house-face",
       "area": "shell",
       "title": "One house face and named text styles",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Every player screen uses the cleared RuneScape UF face through named IronroadStyle text styles at fixed sizes; the second pixel font goes; a scan stops system fonts and SF Symbols returning; the separator comma reads as a comma.",
-      "session": "claude/sh-house-face — PC1: house face, text styles, comma that reads as a comma",
       "depends": [
         "sh-audit-punchcards"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "Tests/IronroadCoreTests/HouseNumberCommaScanTests.swift"
+      ],
+      "updated": "2026-10-05",
+      "branch": "claude/sh-house-face"
     },
     {
       "id": "nt-reward-own-screen",
