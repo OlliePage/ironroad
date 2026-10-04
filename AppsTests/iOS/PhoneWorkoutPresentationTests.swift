@@ -647,21 +647,64 @@ final class WorkoutViewHost {
     }
 
     private func recognizedText() throws -> (image: UIImage, text: String) {
-        window.layoutIfNeeded()
-        let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
-        let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        request.recognitionLanguages = ["en-GB"]
-        try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-        let text = request.results?.compactMap { $0.topCandidates(1).first?.string }
-            .joined(separator: " ").lowercased() ?? ""
-        return (image, text)
+        let (image, lines) = try recognizedWindowLines(window)
+        return (image, lines.map(\.text).joined(separator: " "))
     }
 
     private func attach(_ image: UIImage, to test: XCTestCase, name: String) {
         let attachment = XCTAttachment(image: image)
         attachment.name = name; attachment.lifetime = .keepAlways; test.add(attachment)
     }
+}
+
+/// Reads `window`'s text a line at a time, lowercased, with each line's
+/// normalized bottom-left-origin box, and returns the screen-scale image for
+/// attaching. On the iOS 27 simulator (Xcode 27.0, 4 Oct 2026) Vision misreads
+/// a correct render differently by image size. From 1.5x up it runs words
+/// together ("levelis now 30") and reads the pixel-font stat tiles as
+/// upside-down text ("52+ 8i <li"); at 1x those read word for word, but print
+/// under about 15 points is too few pixels tall ("visiton"). So each line comes
+/// from the 1x reading unless it is that small, when the screen-scale reading
+/// of the same place replaces it. Each line on screen is still read once.
+@MainActor
+func recognizedWindowLines(_ window: UIWindow) throws -> (image: UIImage, lines: [(text: String, box: CGRect)]) {
+    let screen = windowSnapshot(window, scale: window.traitCollection.displayScale)
+    let fine = try textLines(in: screen)
+    let lines = try textLines(in: windowSnapshot(window, scale: 1)).map { line in
+        guard line.box.height * window.bounds.height < 15 else { return line }
+        let sharper = fine.filter { line.box.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
+            .sorted { $0.box.minX < $1.box.minX }
+        return sharper.isEmpty ? line : (sharper.map(\.text).joined(separator: " "), line.box)
+    }
+    return (screen, lines)
+}
+
+@MainActor
+private func windowSnapshot(_ window: UIWindow, scale: CGFloat) -> UIImage {
+    window.layoutIfNeeded()
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = scale
+    return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+        window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+    }
+}
+
+private func textLines(in image: UIImage) throws -> [(text: String, box: CGRect)] {
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    request.recognitionLanguages = ["en-GB"]
+    try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
+    return (request.results ?? []).compactMap { observation in
+        observation.topCandidates(1).first.map { (latinLookalikes($0.string.lowercased()), observation.boundingBox) }
+    }
+}
+
+/// Vision sometimes returns Cyrillic lookalikes for the pixel font's Latin
+/// letters ("+83 хр" for "+83 xp"). The app draws only English, so each is a
+/// misread of the Latin letter it resembles.
+private func latinLookalikes(_ text: String) -> String {
+    let latin: [Character: Character] = ["а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y",
+                                         "х": "x", "к": "k", "м": "m", "т": "t", "н": "h", "і": "i"]
+    return String(text.map { latin[$0] ?? $0 })
 }
