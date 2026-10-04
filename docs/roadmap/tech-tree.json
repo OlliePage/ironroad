@@ -9081,15 +9081,18 @@
       "id": "pr-xp-forecast-api",
       "area": "progression",
       "title": "XP forecast server API and saved plans",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Server side of the planner: read the player's Hevy routine library through the server-held key (cached, with last-updated time and a refresh), save plans (routine snapshot, source revision, planned instant and display time zone, set overrides) scoped to the resolved user, flag newer or deleted routines, and serve forecasts built from the replayed stream, today's Energy tier, latest body mass and the Kinetics wallet. Never writes XP, Energy, Atrophy or notifications.",
       "depends": [
         "pr-xp-forecast"
       ],
-      "evidence": [],
+      "evidence": [
+        "Sources/IronroadServer/XPForecastService.swift",
+        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift"
+      ],
       "updated": "2026-10-04",
-      "session": "claude/xp-forecast-api — server routine library cache, saved plans and forecast endpoint"
+      "branch": "claude/xp-forecast-api"
     },
     {
       "id": "pr-xp-forecast-screens",
