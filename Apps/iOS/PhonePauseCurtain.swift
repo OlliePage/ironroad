@@ -15,7 +15,6 @@ struct PhonePauseCurtain: View {
     let errorMessage: String?
     let onResume: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var lastAnimationID: UUID?
@@ -60,7 +59,7 @@ struct PhonePauseCurtain: View {
 
     private var request: TransitionRequest {
         .init(isClosed: isClosed, animationID: animationID,
-              motionAllowed: allowsMotion && !reduceMotion && !lowPower && scenePhase == .active,
+              motionAllowed: allowsMotion && !lowPower && scenePhase == .active,
               isWorldVisible: isWorldVisible)
     }
 
@@ -73,13 +72,11 @@ struct PhonePauseCurtain: View {
                         Color.clear
                             .contentShape(Rectangle())
                             .onTapGesture { /* Block taps on the covered world. */ }
-                            .accessibilityHidden(true)
                         HStack(spacing: 1.5) {
                             VelvetPanel(progress: leadingProgress, selvedgeVariation: 1, textureHalf: 0)
                             VelvetPanel(progress: trailingProgress, selvedgeVariation: 0.72, textureHalf: 1)
                                 .scaleEffect(x: -1, y: 1)
                         }
-                        .accessibilityHidden(true)
 
                         ScrollView(.vertical) {
                             pauseTag
@@ -92,12 +89,10 @@ struct PhonePauseCurtain: View {
                         .scrollIndicators(.hidden)
                         .opacity(tagOpacity)
                         .allowsHitTesting(isClosed && tagOpacity > 0.9)
-                        .accessibilityHidden(!isClosed || tagOpacity < 0.9)
                     }
                     .frame(width: geometry.size.width, height: geometry.size.height)
                     .clipped()
                 }
-                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("phone.pause-curtain")
             }
         }
@@ -115,12 +110,10 @@ struct PhonePauseCurtain: View {
                 Spacer()
                 eyelet
             }
-            .accessibilityHidden(true)
 
             Text(title)
                 .font(IronroadStyle.gameFont(size: 22))
                 .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
 
             Text(pauseDescription)
                 .font(IronroadStyle.gameFont(size: 17))
@@ -154,8 +147,6 @@ struct PhonePauseCurtain: View {
             .buttonStyle(.plain)
             .disabled(isSaving)
             .opacity(isSaving ? 0.65 : 1)
-            .accessibilityLabel(isSaving ? "Resuming" : "Resume")
-            .accessibilityHint("Ends your skill decay pause")
             .accessibilityIdentifier("phone.pause-curtain.resume")
         }
         .foregroundStyle(IronroadStyle.darkLabel)

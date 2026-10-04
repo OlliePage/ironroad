@@ -40,8 +40,6 @@ struct RoadwardenProofConfiguration {
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains(launchArgument) }
     let beat: RoadwardenProofBeat
     let grade: RandomEventLampGrade
-    let reduceMotion: Bool
-    let largestText: Bool
     // A fixed clock also fixes the departure copy in captures taken on later days.
     let now = Date(timeIntervalSince1970: 1_790_208_000)
 
@@ -56,8 +54,6 @@ struct RoadwardenProofConfiguration {
         case "radiant": grade = .radiant
         default: grade = .greater
         }
-        reduceMotion = arguments.contains("--roadwarden-reduce-motion")
-        largestText = arguments.contains("--roadwarden-largest-text")
     }
 
     func notice(for beat: RoadwardenProofBeat) -> RandomEventNotice {
@@ -94,7 +90,6 @@ struct RoadwardenProof<Shell: View>: View {
     let configuration: RoadwardenProofConfiguration
     let shell: Shell
     @State private var state: RoadwardenProofState
-    @Environment(\.dynamicTypeSize) private var systemTextSize
 
     init(configuration: RoadwardenProofConfiguration = .init(), @ViewBuilder shell: () -> Shell) {
         self.configuration = configuration
@@ -102,17 +97,12 @@ struct RoadwardenProof<Shell: View>: View {
         _state = State(initialValue: RoadwardenProofState(beat: configuration.beat))
     }
 
-    private var motionOverride: Bool? { configuration.reduceMotion ? true : nil }
     private var notice: RandomEventNotice { configuration.notice(for: state.beat) }
 
     var body: some View {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) { controls }
-            .environment(\.dynamicTypeSize, configuration.largestText ? .accessibility5 : systemTextSize)
             .preferredColorScheme(.dark)
-            // Without a container boundary SwiftUI copies this identifier onto
-            // every child, replacing the review buttons' own identifiers.
-            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("roadwarden.proof.\(state.beat.rawValue)")
     }
 
@@ -120,11 +110,10 @@ struct RoadwardenProof<Shell: View>: View {
         if let stage = state.beat.stage {
             PhoneRandomEventEncounter(notice: notice, stage: stage,
                 advance: { state.advance() }, skip: { state.skip() },
-                reduceMotionOverride: motionOverride, referenceDate: configuration.now)
+                referenceDate: configuration.now)
         } else if [.ordinary, .interruption, .returned].contains(state.beat) {
             shell
                 .allowsHitTesting(false)
-                .accessibilityHidden(true)
                 .overlay(alignment: .top) {
                     if state.beat == .interruption {
                         PhoneRandomEventArrivalBanner()
@@ -132,7 +121,7 @@ struct RoadwardenProof<Shell: View>: View {
                 }
         } else {
             PhoneRandomEventBoard(notice: state.beat == .quiet ? nil : notice,
-                continueAction: { state.advance() }, reduceMotionOverride: motionOverride,
+                continueAction: { state.advance() },
                 referenceDate: configuration.now)
         }
     }
@@ -158,9 +147,6 @@ struct RoadwardenProof<Shell: View>: View {
                 .foregroundStyle(IronroadStyle.muted)
         }
         .font(.subheadline).padding(.horizontal, 16).padding(.bottom, 4)
-        // Review controls stay compact; the production content above retains
-        // the requested maximum Dynamic Type size without clamping.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .foregroundStyle(IronroadStyle.cream).background(IronroadStyle.background)
     }
 }

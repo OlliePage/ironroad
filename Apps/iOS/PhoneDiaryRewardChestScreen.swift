@@ -16,15 +16,13 @@ import SwiftUI
 /// tap; then "Added to your inventory." and Continue, which closes back to
 /// wherever the player was. On failure the chest stays shut with a small
 /// shake, the waits-in-diary line appears, and Continue closes; nothing
-/// comes out. Reduce Motion opens the lid without the swing and shows the
-/// rewards without the rise, as the reveal does.
+/// comes out.
 struct PhoneDiaryRewardChestScreen: View {
     enum Outcome: Equatable { case succeeded, failed }
 
     let diaryName: String
     let tier: DiaryTier
     let items: [DiaryRewardItemPayload]
-    let reduceMotion: Bool
     let claim: () async -> Outcome
     let done: () -> Void
     var haptics: DiaryCelebrationHapticPlayer?
@@ -40,7 +38,6 @@ struct PhoneDiaryRewardChestScreen: View {
     /// the clock, which no state change re-evaluates, so the body needs a
     /// state flip to re-read it (as PhoneDiaryCelebrationView does).
     @State private var timelinePaused = false
-    @AccessibilityFocusState private var headingFocused: Bool
     @Environment(\.scenePhase) private var scenePhase
 
     private static let lidMS = 700.0
@@ -63,18 +60,16 @@ struct PhoneDiaryRewardChestScreen: View {
         }
         .background(IronroadStyle.background.ignoresSafeArea())
         .foregroundStyle(IronroadStyle.cream)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.diary.chest")
         .onDisappear { onScreen = false }
         .onAppear {
             onScreen = true
-            headingFocused = true
             if let previewOpenedAgoMS { phase = .opened(Date().addingTimeInterval(-Double(previewOpenedAgoMS) / 1000)) }
         }
     }
 
     private var animating: Bool {
-        guard previewOpenedAgoMS == nil, scenePhase == .active, !reduceMotion else { return false }
+        guard previewOpenedAgoMS == nil, scenePhase == .active else { return false }
         switch phase {
         case .opened, .failed: return !showFinished
         default: return false
@@ -91,9 +86,6 @@ struct PhoneDiaryRewardChestScreen: View {
 
     private func openedAge(now: Date) -> Double? {
         guard case .opened(let at) = phase else { return nil }
-        // Reduce Motion has no rise to wait for: the rewards, their names
-        // and Continue are all there as soon as the lid opens.
-        if reduceMotion { return 100_000 }
         if let previewOpenedAgoMS { return Double(previewOpenedAgoMS) }
         return scenePhase != .active ? 100_000 : max(0, now.timeIntervalSince(at) * 1000)
     }
@@ -120,8 +112,6 @@ struct PhoneDiaryRewardChestScreen: View {
                     Text(DiaryCopy.rewardChestTitle(diaryName: diaryName))
                         .font(.system(.title2, design: .serif).bold())
                         .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($headingFocused)
                     stage(age: age, failAge: failAge)
                         .frame(height: Self.stageHeight)
                     footer(age: age, allOut: allOut)
@@ -139,14 +129,12 @@ struct PhoneDiaryRewardChestScreen: View {
         GeometryReader { proxy in
             let width = proxy.size.width
             let chestOrigin = CGPoint(x: (width - Self.chestSize) / 2, y: Self.stageHeight - Self.chestSize)
-            let lid = age.map { reduceMotion ? 1 : Motion.bezier(0, 0, 0.58, 1, min(1, $0 / Self.lidMS)) } ?? 0
-            let shake = failAge.map { $0 < 450 && !reduceMotion ? sin($0 / 28) * 7 * (1 - $0 / 450) : 0 } ?? 0
+            let lid = age.map { Motion.bezier(0, 0, 0.58, 1, min(1, $0 / Self.lidMS)) } ?? 0
+            let shake = failAge.map { $0 < 450 ? sin($0 / 28) * 7 * (1 - $0 / 450) : 0 } ?? 0
             ZStack(alignment: .topLeading) {
-                RoadwardenCasketRig(progress: lid, reduceMotion: reduceMotion)
+                RoadwardenCasketRig(progress: lid)
                     .frame(width: Self.chestSize, height: Self.chestSize)
                     .offset(x: chestOrigin.x + shake, y: chestOrigin.y)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(age == nil ? "Reward chest, closed" : "Reward chest, open")
                 if let age {
                     let from = CGPoint(x: chestOrigin.x + Self.chestSize * 0.48, y: chestOrigin.y + Self.chestSize * 0.5)
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
@@ -165,7 +153,7 @@ struct PhoneDiaryRewardChestScreen: View {
         let count = CGFloat(items.count)
         let spread: CGFloat = 118
         let target = CGPoint(x: width / 2 + (CGFloat(index) - (count - 1) / 2) * spread, y: 62)
-        let t = reduceMotion ? 1 : (age - riseStart(index)) / Self.riseMS
+        let t = (age - riseStart(index)) / Self.riseMS
         if t >= 0 {
             let p = Motion.bezier(0.2, 0.8, 0.3, 1, min(1, t))
             let x = from.x + (target.x - from.x) * p
@@ -176,7 +164,6 @@ struct PhoneDiaryRewardChestScreen: View {
             .scaleEffect(0.35 + 0.65 * p)
             .opacity(min(1, t * 4))
             .position(x: x, y: y)
-            .accessibilityLabel(item.name)
         }
     }
 
@@ -245,8 +232,7 @@ struct PhoneDiaryRewardChestScreen: View {
         case .succeeded:
             let landings = items.indices.map { Int(riseStart($0) + Self.riseMS) }
             if onScreen {
-                haptics?.play(reduceMotion ? DiaryCelebrationHaptics.claimBeats()
-                                           : DiaryCelebrationHaptics.chestOpenBeats(landingsMS: landings))
+                haptics?.play(DiaryCelebrationHaptics.chestOpenBeats(landingsMS: landings))
             }
             phase = .opened(Date())
         case .failed:

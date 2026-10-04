@@ -44,7 +44,6 @@ struct PhoneSealedRewardView: View {
     let reveal: SealedRewardReveal
     let canOpen: Bool
     let open: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Item ids from `opened.items` never seen obtained before this drop
     /// (`it-collection-log`'s new-entry banner, `PhoneItemLogStore
     /// .newEntries`). Empty when no item log is wired in (previews, tests) —
@@ -79,7 +78,7 @@ struct PhoneSealedRewardView: View {
         VStack(alignment: .leading, spacing: 10) {
             Button(action: open) {
                 HStack(spacing: 12) {
-                    PhoneDropCasketIcon(isOpen: opened != nil, reduceMotion: reduceMotion)
+                    PhoneDropCasketIcon(isOpen: opened != nil)
                         .frame(width: 54, height: 54)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(SealedRewardRevealCopy.heading(reveal.casket))
@@ -135,7 +134,6 @@ struct PhoneSealedRewardView: View {
                                     .padding(.horizontal, 6).padding(.vertical, 2)
                                     .background(IronroadStyle.levelUp, in: Capsule())
                                     .offset(x: -4, y: 4)
-                                    .accessibilityLabel("New item in your collection log")
                             }
                         }
                 }

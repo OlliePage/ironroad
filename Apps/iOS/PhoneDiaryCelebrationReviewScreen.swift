@@ -13,14 +13,11 @@ import SwiftUI
 /// (a 3-task workout), `tier`, `elite`, `diary` or `catchUp`.
 /// `IRONROAD_DIARY_CELEBRATION_REVIEW_MS` picks the frozen elapsed time
 /// (defaults to a representative mid-fireworks instant per kind).
-/// `IRONROAD_DIARY_CELEBRATION_REVIEW_REDUCE_MOTION=1` forces the static
-/// Reduce Motion variant instead.
 struct PhoneDiaryCelebrationReviewScreen: View {
     @StateObject private var diaries: PhoneDiaryStore
     @StateObject private var queue: PhoneDiaryCelebrationQueue
 
     private static var kind: String { ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_KIND"] ?? "task" }
-    private static var reduceMotion: Bool { ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_REDUCE_MOTION"] == "1" }
     /// `IRONROAD_DIARY_CELEBRATION_REVIEW_MS=live` plays the celebration in
     /// real time so it can be tapped through by hand in a simulator.
     private static var elapsedMS: Int? {
@@ -73,7 +70,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
             }
             .fullScreenCover(isPresented: .constant(true)) {
                 PhoneDiaryCelebrationView(queue: queue, diaries: diaries,
-                    reduceMotionOverride: Self.reduceMotion, previewElapsedMS: Self.elapsedMS,
+                    previewElapsedMS: Self.elapsedMS,
                     claimOverride: Self.claimOverride, previewShowsChest: Self.showsChest,
                     previewChestOpenedAgoMS: Self.chestOpenedAgoMS)
             }

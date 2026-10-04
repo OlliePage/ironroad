@@ -78,7 +78,6 @@ final class AvatarProofRenderer: ObservableObject {
     private var worldMaterials: [ObjectIdentifier: [any RealityKit.Material]] = [:]
     private var fightMaterials: [ObjectIdentifier: [any RealityKit.Material]] = [:]
     private var active = false
-    private var reduceMotion = false
 
     func attach(_ view: ARView) {
         self.view = view
@@ -125,7 +124,7 @@ final class AvatarProofRenderer: ObservableObject {
                 self.status = "Live mesh · 26 joints · 5 growth keys · 2 clips"
                 let configuration = self.last ?? AvatarProofConfiguration()
                 self.last = nil
-                self.update(configuration, active: self.active, reduceMotion: self.reduceMotion)
+                self.update(configuration, active: self.active)
             } catch is CancellationError {
                 // Closing the lab during import is an ordinary lifecycle event.
             } catch {
@@ -135,9 +134,8 @@ final class AvatarProofRenderer: ObservableObject {
         }
     }
 
-    func update(_ configuration: AvatarProofConfiguration, active: Bool, reduceMotion: Bool) {
+    func update(_ configuration: AvatarProofConfiguration, active: Bool) {
         self.active = active
-        self.reduceMotion = reduceMotion
         guard ready else { last = configuration; return }
         if last?.growthWeights != configuration.growthWeights {
             for root in roots { AvatarProofAssets.applyGrowth(configuration.growthWeights, to: root) }
@@ -158,7 +156,7 @@ final class AvatarProofRenderer: ObservableObject {
 
     private func advance(by delta: TimeInterval) {
         guard ready, let configuration = last, active else { return }
-        if configuration.shouldAnimate(active: active, reduceMotion: reduceMotion) {
+        if configuration.shouldAnimate(active: active) {
             playhead = (playhead + min(0.1, max(0, delta))).truncatingRemainder(dividingBy: clipDuration)
         }
         // One presentation clock, three derived asset instances. Independent
@@ -185,7 +183,7 @@ final class AvatarProofRenderer: ObservableObject {
         }
         let after = jointValues(body)
         let delta = zip(before, after).map { abs($0 - $1) }.max() ?? 0
-        let expectedMotion = configuration.shouldAnimate(active: active, reduceMotion: reduceMotion)
+        let expectedMotion = configuration.shouldAnimate(active: active)
         let motionOK = expectedMotion ? delta > 0.000001 : delta < 0.000001
         var weightsOK = true
         var kitDelta: Float = 0
@@ -336,17 +334,14 @@ struct AvatarProofViewport: UIViewRepresentable {
     @ObservedObject var renderer: AvatarProofRenderer
     var configuration: AvatarProofConfiguration
     var active: Bool
-    var reduceMotion: Bool
 
     func makeUIView(context: Context) -> ARView {
         let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
-        view.accessibilityLabel = "Live technical avatar, \(configuration.treatment.rawValue) camera"
         renderer.attach(view)
         return view
     }
     func updateUIView(_ uiView: ARView, context: Context) {
-        renderer.update(configuration, active: active, reduceMotion: reduceMotion)
-        uiView.accessibilityLabel = "Live technical avatar, \(configuration.treatment.rawValue) camera"
+        renderer.update(configuration, active: active)
     }
     func makeCoordinator() -> AvatarProofRenderer { renderer }
     static func dismantleUIView(_ uiView: ARView, coordinator: AvatarProofRenderer) { coordinator.detach() }

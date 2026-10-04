@@ -16,13 +16,10 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
 
     func testProofConfigurationIsDeterministicAndHasAllNarrativeBeats() {
         let configuration = RoadwardenProofConfiguration(arguments: [
-            "--roadwarden-beat=pending", "--roadwarden-grade=radiant",
-            "--roadwarden-reduce-motion", "--roadwarden-largest-text"
+            "--roadwarden-beat=pending", "--roadwarden-grade=radiant"
         ])
         XCTAssertEqual(configuration.beat, .pending)
         XCTAssertEqual(configuration.grade, .radiant)
-        XCTAssertTrue(configuration.reduceMotion)
-        XCTAssertTrue(configuration.largestText)
         XCTAssertEqual(RoadwardenProofBeat.walkthrough.count, 14)
         XCTAssertEqual(RoadwardenProofBeat.walkthrough.first, .ordinary)
         XCTAssertEqual(RoadwardenProofBeat.walkthrough.last, .returned)
@@ -46,7 +43,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         var display = notice(verified: true)
         display.cosmeticAwarded = false
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: display,
-            stage: .cosmetic, advance: {}, skip: {}, reduceMotionOverride: true))
+            stage: .cosmetic, advance: {}, skip: {}))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "roadwarden-cosmetic-guard") {
             $0.contains("challenge verified")
@@ -65,12 +62,11 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         XCTAssertEqual(state.beat, .returned)
     }
 
-    func testNarrowMaximumTextRewardKeepsPinnedActionAndReceipt() async throws {
+    func testNarrowRewardKeepsPinnedActionAndReceipt() async throws {
         let configuration = RoadwardenProofConfiguration(arguments: ["--roadwarden-grade=radiant"])
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(
             notice: configuration.notice(for: .lamp), stage: .lamp, advance: {}, skip: {},
-            reduceMotionOverride: true, referenceDate: configuration.now)
-            .environment(\.dynamicTypeSize, .accessibility5)
+            referenceDate: configuration.now)
             .frame(width: 320, height: 568))
         defer { host.close() }
         let firstText = try await host.renderedText(test: self, name: "roadwarden-narrow-max-action") {
@@ -88,8 +84,8 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         var advances = 0
         var skips = 0
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(verified: true),
-            stage: .opening, advance: { advances += 1 }, skip: { skips += 1 },
-            reduceMotionOverride: true).environment(\.scenePhase, .background))
+            stage: .opening, advance: { advances += 1 }, skip: { skips += 1 })
+            .environment(\.scenePhase, .background))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "roadwarden-background-opening") {
             $0.contains("continue")
@@ -159,16 +155,15 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("added to your inventory"), text)
     }
 
-    func testQuietBoardAndLargeTextKeepActionsReadable() async throws {
+    func testQuietBoardAndChallengeKeepActionsReadable() async throws {
         let quiet = try WorkoutViewHost(PhoneRandomEventBoard(notice: nil) {})
         let quietText = try await quiet.renderedText(test: self, name: "roadwarden-quiet") { $0.contains("quiet") }
         quiet.close()
         XCTAssertTrue(quietText.contains("quiet"), quietText)
-        let large = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(), stage: .challenge,
-            advance: {}, skip: {}, reduceMotionOverride: true)
-            .environment(\.dynamicTypeSize, .accessibility5))
-        defer { large.close() }
-        let text = try await large.renderedText(test: self, name: "roadwarden-large-reduced-motion") {
+        let challenge = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(), stage: .challenge,
+            advance: {}, skip: {}))
+        defer { challenge.close() }
+        let text = try await challenge.renderedText(test: self, name: "roadwarden-challenge") {
             $0.contains("continue")
         }
         XCTAssertTrue(text.contains("continue"), text)

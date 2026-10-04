@@ -55,8 +55,8 @@ struct AvatarProofConfiguration: Equatable {
         }
     }
 
-    func shouldAnimate(active: Bool, reduceMotion: Bool) -> Bool {
-        active && !reduceMotion && !paused
+    func shouldAnimate(active: Bool) -> Bool {
+        active && !paused
     }
 }
 

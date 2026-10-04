@@ -1941,7 +1941,6 @@ private struct PhoneWorkoutDropButton: View {
 /// pair is a different drawing that would jump on opening.
 struct PhoneDropCasketIcon: View {
     let isOpen: Bool
-    var reduceMotion = false
     /// Plays the light's reveal (the moment of opening). Rows in a list of
     /// past drops pass false and show the lit casket as a still image.
     var animatesReveal = true
@@ -1956,7 +1955,7 @@ struct PhoneDropCasketIcon: View {
                 .scaledToFit()
             if isOpen {
                 RewardLightView(opening: .roadwardenBase, layer: .haze, isOpen: true,
-                                reduceMotion: reduceMotion || !animatesReveal, animatesContinuously: false)
+                                still: !animatesReveal, animatesContinuously: false)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
