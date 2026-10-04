@@ -1,0 +1,8 @@
+origin: generated
+tool: Codex CLI built-in image_gen (codex exec --image)
+date: 2026-10-04
+subject: pixel traveller concept
+status: superseded: seated at Ollie's levels on the earlier base; replaced by 53-widget-seated-ollie-v4
+reference 1: design/concepts/character/2026-10-04-pixel-traveller/40-base-level1.png
+reference 2: Apps/watchOS/WatchArt.xcassets/WatchCharacterIronbound.imageset/WatchCharacterIronbound@3x.png
+prompt: Image 1 is the traveller at LEVEL 1, untrained: copy his face, height, head size, kit and pixel style exactly, and treat his thin body as the starting point. Muscle is only ever ADDED to that body, region by region, as the stated skills rise; nothing else changes. Image 2 shows only the framing and black background of the widget portrait (about 381 x 540); keep that framing. Skill levels to show: biceps 40, back 30, chest, shoulders, triceps and forearms about 25, legs about 20, endurance and conditioning low. So start from image 1 and add only a little: slightly rounded biceps, a touch more width across the upper back and shoulders, legs still slim, almost no definition. Pose: sitting cross-legged on the ground, pack on his back, hammer laid across his knees, calm, not looking at the camera. No text. Use your image generation tool to create exactly one image. Then copy the generated PNG to ./out/43-widget-seated-ollie.png in the current directory. Do not create, edit or delete any other file. Reply with the output path only.

@@ -1,0 +1,7 @@
+origin: generated
+tool: Codex CLI built-in image_gen (codex exec --image)
+date: 2026-10-04
+subject: pixel traveller concept
+status: superseded: anchored on the earlier level-1 base; replaced by 51-ladder-v3
+reference 1: design/concepts/character/2026-10-04-pixel-traveller/40-base-level1.png
+prompt: Image 1 is the traveller at LEVEL 1, untrained: copy his face, height, head size, kit and pixel style exactly, and treat his thin body as the starting point. Muscle is only ever ADDED to that body, region by region, as the stated skills rise; nothing else changes. Make a landscape 2400 x 1350 sheet of three full-body front views at identical height, labels in small pixel lettering under each. Figure 1 "BICEPS 60 · REST 1": exactly image 1 except the upper arms: clear, rounded biceps on both arms; chest, shoulders, forearms, legs all still untrained and thin. Figure 2 "LEGS 70 · ARMS 1": exactly image 1 from the waist up (thin arms, flat chest, narrow shoulders) but strong, thick thighs and calves bulging the breeches. Figure 3 "CHEST · SHOULDERS 70": exactly image 1 except a broad, full chest under the cuirass and rounded shoulders; arms and legs still thin. Plain warm near-black background. No other text. Use your image generation tool to create exactly one image. Then copy the generated PNG to ./out/42-mixed-anchored.png in the current directory. Do not create, edit or delete any other file. Reply with the output path only.

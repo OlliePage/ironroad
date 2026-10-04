@@ -1,0 +1,8 @@
+origin: generated
+tool: Codex CLI built-in image_gen (codex exec --image)
+date: 2026-10-04
+subject: pixel traveller concept
+status: concept: the Skills widget with the traveller beside his skills; shown to Ollie 4 Oct; build and kit superseded by AD-040
+reference 1: design/concepts/character/2026-10-04-pixel-traveller/00-character-sheet.png
+reference 2: Apps/watchOS/WatchArt.xcassets/WatchCharacterIronbound.imageset/WatchCharacterIronbound@3x.png
+prompt: Image 1 is the canonical character sheet: copy that exact man, face, proportions, palette and kit. Mock up the LARGE iOS home-screen widget of the Ironroad app on an iPhone home screen with a dark wallpaper. Widget layout, dark stone background with a thin bronze edge: a header row with "IRONROAD" in yellow pixel lettering on the left and, on the right, a small grey label "TOTAL LEVEL" above the number "412" in big cream pixel digits. Below, on the left third, a black rounded portrait panel showing the traveller from image 1 sitting cross-legged with his pack on and hammer across his knees. On the right two-thirds, a three-column grid of fifteen small stone tiles, each with a tiny pixel muscle or skill icon and a two-digit level number, and a thin green progress bar. A tiny grey footer line "Updated 2h ago". Show four ordinary app icons above the widget, blurred. No other text. Use your image generation tool to create exactly one image. Then copy the generated PNG to ./out/26-widget-mockup.png in the current directory. Do not create, edit or delete any other file. Reply with the output path only.
