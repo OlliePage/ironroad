@@ -49,6 +49,14 @@ enum PhoneLampRitualPalette {
     static let grabHandle = Color(lampHex: 0xA89E7E, opacity: 0.4)
     static let heroGlow = Color(lampHex: 0xDCA946)
     static let heroFlameGlow = Color(lampHex: 0xFFF0A0)
+    static let revealGlow = Color(lampHex: 0xEFB858)
+    static let revealCoreGlow = Color(lampHex: 0xFFF0BC)
+    static let revealHalo = Color(lampHex: 0xFFF6D6)
+    static let revealMote = Color(lampHex: 0xFFF6D6)
+    static let resultGlow = Color(lampHex: 0xD99E3D)
+    static let resultCoreGlow = Color(lampHex: 0xFFDF7C)
+    static let resultXP = Color(lampHex: 0xFFF5D9)
+    static let resultShade = Color.black.opacity(0.22)
 }
 
 private extension Color {

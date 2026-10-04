@@ -16,6 +16,7 @@ struct PhoneLampRitualScreen: View {
     @State private var levelsNeededSince = Date()
     @State private var spendSettledAt = Date()
     @State private var holdProgress = 0.0
+    @State private var revealBar: LampRitualBar?
 
     private var totals: [Skill: Double] {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
@@ -40,7 +41,7 @@ struct PhoneLampRitualScreen: View {
         GeometryReader { proxy in
             ZStack {
                 PhoneLampRitualStoneBackdrop(safeTop: proxy.safeAreaInsets.top)
-                content(railClearance: railClearance(proxy))
+                content(railClearance: railClearance(proxy), safeTop: proxy.safeAreaInsets.top)
             }
             .overlay(alignment: .top) {
                 if !phase.isRevealing { header }
@@ -71,12 +72,12 @@ struct PhoneLampRitualScreen: View {
         return max(screenHeight - proxy.safeAreaInsets.bottom - rail + 4, 0)
     }
 
-    @ViewBuilder private func content(railClearance: CGFloat) -> some View {
+    @ViewBuilder private func content(railClearance: CGFloat, safeTop: CGFloat) -> some View {
         switch phase {
         case .choosing, .selected, .submitting:
             chooser(railClearance: railClearance)
         case .revealing(let outcome):
-            PhoneLampRitualReveal(outcome: outcome, grade: grade) {
+            PhoneLampRitualReveal(outcome: outcome, grade: grade, bar: revealBar, safeTop: safeTop) {
                 phase = LampRitualFlow.reduce(phase, .revealFinished)
             }
         case .result(let outcome):
@@ -105,6 +106,9 @@ struct PhoneLampRitualScreen: View {
                             return
                         }
                         if let outcome = book.lastOutcome {
+                            // No preview exists for a checked earlier rub, so its card shows the
+                            // skill's bar as last read, without a gold slice.
+                            revealBar = levelsAreLive ? totals[outcome.skill].map { LampRitualBar.preview(totalXP: $0, outcome: nil) } : nil
                             phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
                         } else if let next = book.lastFailure {
                             phase = LampRitualFlow.reduce(phase, .failed(next))
@@ -291,6 +295,9 @@ struct PhoneLampRitualScreen: View {
         let next = LampRitualFlow.reduce(phase, .holdCompleted)
         guard next != phase else { return }
         phase = next
+        // The reveal card keeps the bar the drawer showed, taken now because the refresh after
+        // the spend replaces the levels it was drawn from.
+        let previewBar = options.first(where: { $0.skill == skill }).map(bar)
         Task {
             guard await book.spend(grade: grade, skill: skill, quantity: quantity) else {
                 phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
@@ -298,6 +305,7 @@ struct PhoneLampRitualScreen: View {
                 return
             }
             if let outcome = book.lastOutcome {
+                revealBar = previewBar
                 phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
             } else {
                 phase = LampRitualFlow.reduce(phase, .failed(book.lastFailure ?? .unconfirmed))
