@@ -58,6 +58,10 @@ struct SkillsWidgetSnapshot: Codable, Equatable, Sendable {
             && skills.allSatisfy { (1...99).contains($0.level) && $0.progress.isFinite && (0...1).contains($0.progress) }
             && totalLevel == skills.reduce(0) { $0 + $1.level }
     }
+    /// Power leads and the total follows, as on Home; both come from the rows.
+    var headline: HomeHeadline {
+        HomeHeadline(levelsBySkill: Dictionary(uniqueKeysWithValues: skills.map { ($0.skill, $0.level) }))
+    }
     var lowestSkills: [SkillsWidgetRow] {
         let order = Dictionary(uniqueKeysWithValues: Skill.allCases.enumerated().map { ($1, $0) })
         return Array(skills.sorted {

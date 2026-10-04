@@ -49,6 +49,17 @@ struct HomeHeadlineTests {
             try Self.appSource("Apps/WatchComplicationSupport/WatchComplicationData.swift")).joined(separator: "\n")
         let publisher = SwiftLiteralMask.maskedLines(
             try Self.appSource("Apps/watchOS/WatchComplicationPublisher.swift")).joined(separator: "\n")
+        // The iPhone Skills widget (view and its gallery description) leads with Power too.
+        let widgetView = try Self.appSource("Apps/SkillsWidgetSupport/SkillsWidgetView.swift")
+        let widgetEntry = try Self.appSource("Apps/SkillsWidgets/IronroadSkillsWidget.swift")
+        #expect(widgetView.contains("headline.primaryValue"), "the widget must render headline.primaryValue")
+        #expect(widgetView.contains("headline.secondaryValue"), "the widget must carry the total beneath, from the headline")
+        #expect(widgetView.contains("HomeHeadline.primaryTitle"), "the widget must use the shared title")
+        #expect(widgetView.contains("HomeHeadline.secondaryTitle"), "the widget must use the shared secondary title")
+        #expect(!widgetView.contains("\"TOTAL LEVEL\""), "the widget must not lead with Total level")
+        #expect(!widgetView.contains("snapshot.totalLevel"), "the widget must read the headline, not the bare total")
+        #expect(!widgetView.contains("\"Total level \\("), "the widget's VoiceOver label must follow the headline order")
+        #expect(!widgetEntry.contains("total level with"), "the widget description must lead with Power level")
         #expect(complication.contains("headline.primaryValue"), "the complication's Power reading must come from HomeHeadline")
         #expect(complication.contains(".fitness: Self.headline(HomeHeadline("), "stats must build the Power reading with headline(HomeHeadline(...))")
         #expect(complication.contains("HomeHeadline.primaryShortTitle"), "the complication's title must come from HomeHeadline")
