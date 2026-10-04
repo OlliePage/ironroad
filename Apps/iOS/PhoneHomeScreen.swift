@@ -60,7 +60,7 @@ struct PhoneHomeScreen: View {
                     if let forecast {
                         XPForecastHomeBlock(store: forecast)
                     }
-                    PhoneEnergyCard(store: energyStore)
+                    PhoneEnergyCard(store: energyStore, latestPolicy: latestEnergyPolicy)
                     progressPanel
                     latestWorkoutPanel
 
@@ -309,6 +309,13 @@ struct PhoneHomeScreen: View {
 
     private var latestWorkout: WorkoutSummaryPayload? {
         history.workouts.first
+    }
+
+    /// The Energy forecast follows the policy the server saved on the newest
+    /// workout that carries one; a Health-only entry has no Energy outcome,
+    /// so it is passed over rather than read as "no policy".
+    private var latestEnergyPolicy: WorkoutXPFinalizationPolicy? {
+        history.workouts.lazy.compactMap { $0.recoveryEnergyXP?.finalizationPolicy }.first
     }
 
     private var highlightedSkills: [PhoneHomeSkillHighlight] {

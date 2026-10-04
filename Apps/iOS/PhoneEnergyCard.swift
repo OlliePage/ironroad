@@ -3,10 +3,11 @@ import SwiftUI
 
 struct PhoneEnergyCard: View {
     @ObservedObject var store: RecoveryEnergyStore
+    let latestPolicy: WorkoutXPFinalizationPolicy?
 
     var body: some View {
         NavigationLink {
-            PhoneEnergyDetailScreen(store: store)
+            PhoneEnergyDetailScreen(store: store, latestPolicy: latestPolicy)
                 .phoneShellNavigationDepth(
                     PhoneShellNavigationDepth.firstPush
                 )
@@ -48,10 +49,12 @@ struct PhoneEnergyCard: View {
                         .tracking(0.8)
                         .foregroundStyle(store.band.colour)
 
-                    Text(xpTier.nextWorkoutHeadline)
-                        .font(.system(size: 8, weight: .heavy))
-                        .tracking(0.35)
-                        .foregroundStyle(xpTier.colour)
+                    if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy) {
+                        Text(headline)
+                            .font(.system(size: 8, weight: .heavy))
+                            .tracking(0.35)
+                            .foregroundStyle(xpTier.colour)
+                    }
                 }
 
                 Spacer(minLength: 4)
@@ -130,7 +133,8 @@ struct PhoneEnergyCard: View {
                                 store: .preview(
                                     snapshot: RecoveryEnergyPreviewFixtures
                                         .boundary(balance)
-                                )
+                                ),
+                                latestPolicy: .energyEvidence
                             )
                         }
                     }
@@ -153,7 +157,8 @@ struct PhoneEnergyCard: View {
             PhoneEnergyCard(
                 store: .preview(
                     snapshot: RecoveryEnergyPreviewFixtures.longWorkoutTitle
-                )
+                ),
+                latestPolicy: .energyEvidence
             )
             .padding(14)
             .background(IronroadStyle.background)
