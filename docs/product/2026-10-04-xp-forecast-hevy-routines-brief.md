@@ -20,6 +20,20 @@ shared from the canvas's Share menu.
     session can be a run, a meditation or prayer as well as lifting.
   - Players do not see how the forecast is worked out.
   - Screens use the app's real chrome, fonts and art.
+- **Scoring change agreed with Ollie** (roadmap node `pr-presession-best`):
+  today's engine (`Sources/IronroadCore/LiftingXP.swift`) scores every
+  working set against the best e1RM reached by the end of the exercise, so
+  a rep or 2.5 kg more on any set that sets a new best lowers the session
+  total (bench press 4 × 8 at 80 kg: −99 XP for one more rep, −163 XP for
+  2.5 kg more). Scoring each set against the best reached before it does not
+  fix this (−99 XP on the first working set, +40 XP only on the last).
+  Agreed rule: score today's sets against the best from before the session,
+  capped at intensity 1; a new best is recorded at once and becomes the
+  yardstick from the next session. Exercises with no history keep using
+  the session best. More reps or weight then always earns more (+92 XP and
+  +59 XP in the same example). The engine change, and whether stored
+  sessions are re-scored, is its own node; the forecast must use the same
+  rule as the engine.
 
 ## The brief
 
