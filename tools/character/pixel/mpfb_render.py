@@ -17,6 +17,7 @@ anti-aliased fringe. Deterministic numpy throughout.
 from __future__ import annotations
 
 import argparse
+from functools import lru_cache
 import json
 import sys
 from pathlib import Path
@@ -28,6 +29,7 @@ sys.path.insert(0, str(HERE))
 
 import mpfb_body as mb  # noqa: E402
 from raster import rasterize, vertex_normals  # noqa: E402
+from subdiv import loop_map  # noqa: E402
 
 SUPERSAMPLE = 4
 TILT_DEG = 7.0
@@ -38,7 +40,7 @@ LIGHT = LIGHT / np.linalg.norm(LIGHT)
 FRAMES = {"standing": (-0.80, 1.03), "seated": (-0.20, 1.03)}
 
 # Valleys between muscles darken by this much n.L per millimetre of depth.
-CAVITY_GAIN = 0.40 * 1000 / 3  # 3 mm of valley: about one band darker
+CAVITY_GAIN = 0.45 * 1000 / 2  # 2 mm of valley: about one band darker
 CAVITY_PASSES = 6
 LINE_DARKEN = 0.45
 # Kit drawn over the body where the approved art draws it so (metres nearer).
@@ -48,10 +50,10 @@ MATERIALS = {
     #             band colours, dark -> light            thresholds on n.L
     "skin": (
         [(83, 48, 27), (127, 76, 43), (160, 96, 55), (182, 111, 67), (202, 128, 75)],
-        (-0.35, 0.05, 0.50, 0.80),
+        (-0.15, 0.20, 0.50, 0.72),
     ),
     # Drawn anatomy lines: the skin's own bands, shaded LINE_DARKEN lower.
-    "skin_line": ([(83, 48, 27), (127, 76, 43), (160, 96, 55), (182, 111, 67), (202, 128, 75)], (-0.35, 0.05, 0.50, 0.80)),
+    "skin_line": ([(83, 48, 27), (127, 76, 43), (160, 96, 55), (182, 111, 67), (202, 128, 75)], (-0.15, 0.20, 0.50, 0.72)),
     "beard": ([(36, 23, 17), (83, 48, 27)], (0.88,)),
     "eye": ([(22, 15, 10)], ()),
     "eye_white": ([(205, 168, 130)], ()),
@@ -62,12 +64,13 @@ MATERIALS = {
     "knot": ([(131, 112, 95), (174, 142, 110), (205, 168, 130), (227, 192, 157)], (-0.30, 0.20, 0.65)),
     "grip": ([(70, 36, 14), (120, 66, 32), (165, 100, 55)], (0.15, 0.60)),
     "grip_dark": ([(52, 28, 12), (88, 48, 24)], (0.40,)),
+    "collar": ([(85, 76, 70), (172, 184, 195), (220, 226, 229)], (0.10, 0.60)),
     "bar": ([(30, 62, 98), (60, 105, 150), (150, 190, 225)], (0.10, 0.75)),
     "plate": (
         [(32, 21, 17), (85, 76, 70), (172, 184, 195)],
-        (0.20, 0.72),
+        (0.20, 0.85),
     ),
-    "loop": ([(90, 48, 20), (150, 88, 44)], (0.35,)),
+    "loop": ([(110, 60, 28), (182, 111, 67)], (0.30,)),
 }
 CLOTH_LINE = 3
 COLOURS = {0: (0, 0, 0), INK: (24, 14, 8), LINE: (112, 64, 36), CLOTH_LINE: (98, 82, 66)}
@@ -438,7 +441,8 @@ def loincloth(scene, body, rest, posed, normals, pose_name):
     Z = ztop - v[:, None] * hem[None, :]
     Y = curtain(posed[body.groups["body"]], X, Z, 0.014)
     Y -= 0.007 * np.sin(u * np.pi * 4.5 + v[:, None] * 2.0) * (0.25 + v[:, None])  # folds
-    scene.add(np.stack([X, Y, Z], -1).reshape(-1, 3), grid_faces(nv, nu), MAT_ID["cloth"], 1)
+    if pose_name != "seated":  # seated, the wrap alone covers him; a panel would bunch on the lap
+        scene.add(np.stack([X, Y, Z], -1).reshape(-1, 3), grid_faces(nv, nu), MAT_ID["cloth"], 1)
 
     # The rolled top edge of the wrap.
     order = np.argsort(np.arctan2(ring[:, 0] - ring[:, 0].mean(), ring[:, 1] - ring[:, 1].mean()))
@@ -465,57 +469,69 @@ def loincloth(scene, body, rest, posed, normals, pose_name):
 
 
 def barbell(scene, body, posed, mats, pose_name):
-    """The Ironbound Barbell in the right fist: grip and loop above, plates below."""
+    """The Ironbound Barbell as the approved art holds it: the fist round the
+    top of the bar with the blue end cap showing above it, the leather-wrapped
+    grip below the fist ending in a silver collar, the blue bar, the plates,
+    and the leather loop hanging from the top beside the grip."""
     hand_bones = [
         i for i, b in enumerate(body.bones)
-        if b.endswith(".R") and b.startswith(("finger", "metacarpal"))
+        if b.endswith(".R") and b.startswith(("finger2", "finger3", "finger4", "finger5"))
     ]
+    # The curled fingers: the fist proper, not the whole hand.
     fist = posed[body.weights[:, hand_bones].sum(1) > 0.5].mean(0)
     if pose_name == "seated":
         down = np.array([1.0, -0.06, -0.02])  # across his lap, plates past the left knee
-        hang, spread, reach = np.array([0.0, -0.2, -1.0]), np.array([-1.0, 0.0, 0.0]), 0.66
+        hang, side, reach, lap = np.array([0.0, -0.2, -1.0]), np.array([0.0, -1.0, 0.0]), 0.62, 0.05
     else:
-        down = np.array([-0.16, 0.10, -1.0])  # top leans in over the wrist, plates out
-        hang, spread, reach = None, np.array([1.0, -0.3, 0.0]), 0.42
+        down = np.array([-0.18, 0.06, -1.0])  # hanging, plates down and a little outward
+        hang, side, reach, lap = None, np.array([1.0, -0.4, 0.0]), 0.50, 0.0
     down /= np.linalg.norm(down)
     hang = down if hang is None else hang / np.linalg.norm(hang)
-    centre = fist + np.array([0.004, -0.022, 0.0])
-    grip_top = centre - down * 0.20
-    grip_end = centre + down * 0.05
-    plates_top = centre + down * reach
-    bar_end = centre + down * (reach + 0.18)
-    # The grip: inside the fist at its true depth (the fingers wrap it); above
-    # the fist drawn over the wrist as the approved art does (FRONT_BIAS).
-    knuckle = centre - down * 0.09
-    p, f = tube([grip_end, knuckle], 0.024, sides=10)
-    scene.add(p, f, MAT_ID["grip"], 4)
-    # Leather wrap: alternating light and dark turns.
-    turns = np.linspace(0, 1, 7)
-    for k, (a, b) in enumerate(zip(turns[:-1], turns[1:])):
-        p, f = tube([knuckle + (grip_top - knuckle) * a, knuckle + (grip_top - knuckle) * b], 0.024 if k % 2 else 0.022, sides=10)
-        scene.add(p, f, MAT_ID["grip"] if k % 2 else MAT_ID["grip_dark"], 4, bias=FRONT_BIAS)
-    p, f = tube([grip_top, grip_top - down * 0.018], 0.021, sides=10)
+    side /= np.linalg.norm(side)
+    top = fist + np.array([0.0, -0.010, 0.0]) - down * 0.040
+    grip_end = top + down * 0.25
+    collar = grip_end + down * 0.022
+    plates_top = top + down * reach
+    bar_end = top + down * (reach + 0.17)
+    # The end cap above the fist, drawn over the hand as the approved art does.
+    p, f = tube([top - down * 0.022, top], 0.020, sides=10)
     scene.add(p, f, MAT_ID["bar"], 5, bias=FRONT_BIAS)
-    # Seated, the bar lies across the lap in front of the cloth.
-    lap = 0.05 if pose_name == "seated" else 0.0
-    p, f = tube([grip_end, bar_end], 0.020, sides=10)
+    # Inside the fist the grip keeps its true depth (the fingers wrap it);
+    # below the fist, alternating light and dark turns of leather.
+    p, f = tube([top, top + down * 0.08], 0.023, sides=10)
+    scene.add(p, f, MAT_ID["grip"], 4, bias=lap)
+    turns = np.linspace(0.08, 0.25, 6)
+    for k, (a, b) in enumerate(zip(turns[:-1], turns[1:])):
+        p, f = tube([top + down * a, top + down * b], 0.025 if k % 2 else 0.022, sides=10)
+        scene.add(p, f, MAT_ID["grip"] if k % 2 else MAT_ID["grip_dark"], 4, bias=lap)
+    p, f = tube([grip_end, collar], 0.024, sides=10)
+    scene.add(p, f, MAT_ID["collar"], 5, bias=lap)
+    p, f = tube([collar, bar_end], 0.018, sides=10)
     scene.add(p, f, MAT_ID["bar"], 5, bias=lap)
     p, f = tube([plates_top - down * 0.020, plates_top], 0.026, sides=12)
-    scene.add(p, f, MAT_ID["bar"], 5, bias=lap)
+    scene.add(p, f, MAT_ID["collar"], 5, bias=lap)
     for k in range(4):
         a = plates_top + down * (0.002 + k * 0.032)
         p, f = tube([a, a + down * 0.028], 0.10 if k in (1, 2) else 0.094, sides=28)
         scene.add(p, f, MAT_ID["plate"], 6, bias=lap)
-    # The leather loop: a teardrop hanging from the grip's top, toward the body.
-    side = spread / np.linalg.norm(spread)
-    drop = ((0.00, 0.000), (0.06, 0.040), (0.13, 0.062), (0.19, 0.055), (0.21, 0.030),
-            (0.19, 0.012), (0.11, 0.008), (0.04, 0.006), (0.00, 0.000))
-    loop = [grip_top + hang * (d - 0.004) + side * sd for d, sd in drop]
-    p, f = tube(loop, 0.011, sides=6)
-    scene.add(p, f, MAT_ID["loop"], 10, bias=FRONT_BIAS)
+    # The leather loop: a long teardrop from the top of the bar, hanging
+    # beside the grip toward his body.
+    drop = ((0.00, 0.000), (0.05, 0.050), (0.11, 0.085), (0.18, 0.098), (0.225, 0.080),
+            (0.240, 0.050), (0.22, 0.030), (0.15, 0.018), (0.06, 0.008), (0.00, 0.000))
+    loop = [top + hang * d + side * sd for d, sd in drop]
+    p, f = tube(loop, 0.009, sides=6)
+    scene.add(p, f, MAT_ID["loop"], 10, bias=0.03 + lap)
 
 
 # ---------------------------------------------------------------- scene
+
+
+@lru_cache(maxsize=1)
+def body_subdivision():
+    """Loop subdivision of the body (eyes kept as they are), built once."""
+    body = mb.load()
+    body_faces = body.faces[body.groups["body"][body.faces].all(1)]
+    return loop_map(body_faces, len(body.base))
 
 
 def build_scene(levels: dict, pose_name: str = "standing"):
@@ -524,14 +540,23 @@ def build_scene(levels: dict, pose_name: str = "standing"):
     mats = mb.pose_matrices(body, pose_name, levels)
     h = np.c_[rest, np.ones(len(rest))]
     posed = np.einsum("vb,bij,vj->vi", body.weights, mats, h)[:, :3]
-    keep = (
-        body.groups["body"] | body.groups["helper-l-eye"] | body.groups["helper-r-eye"]
-    )
-    faces = body.faces[keep[body.faces].all(1)]
-    normals = vertex_normals(posed, body.faces[body.groups["body"][body.faces].all(1)])
-    scene = Scene()
     body_faces = body.faces[body.groups["body"][body.faces].all(1)]
-    scene.add(posed, faces, MAT_ID["skin"], 0, concavity(posed, body_faces), body.base, body_zones(body), region=mb.display_regions(body))
+    normals = vertex_normals(posed, body_faces)
+    eyes = body.groups["helper-l-eye"] | body.groups["helper-r-eye"]
+    eye_faces = body.faces[eyes[body.faces].all(1)]
+    # Render a once-subdivided body so the bands follow forms, not polygons.
+    sub = body_subdivision()
+    fine = sub.apply(posed)
+    fine[: len(posed)][eyes] = posed[eyes]  # the eyes are not part of the subdivided surface
+    faces = np.concatenate([sub.faces, eye_faces])
+    ref = sub.apply(body.base)
+    ref[: len(posed)][eyes] = body.base[eyes]
+    zones = body_zones(body)[sub.parent]
+    regions = mb.display_regions(body)[sub.parent]
+    scene = Scene()
+    cav = concavity(fine, sub.faces)
+    cav[zones == ZONE_HEAD] *= 0.3  # keep the face clean; its features are drawn
+    scene.add(fine, faces, MAT_ID["skin"], 0, cav, ref, zones, region=regions)
     loincloth(scene, body, rest, posed, normals, pose_name)
     barbell(scene, body, posed, mats, pose_name)
     return scene.arrays()
@@ -632,9 +657,12 @@ def render_labels(levels, height_px, width_px=None, pose_name="standing", yaw_de
 # Grooves between grown muscles: drawn where two display regions meet, once
 # either side has reached this stage weight (a second band darker from GROOVE_DEEP).
 GROOVE_FROM = 0.40
-CHEST_BACK = min(mb.SKILLS.index("chest"), mb.SKILLS.index("back")) * 100 + max(
-    mb.SKILLS.index("chest"), mb.SKILLS.index("back")
-)
+# Region meetings that are not grooves: the torso's front/back split, and the
+# straight cuts across the leg at the knee and the top of the thigh.
+NO_GROOVE = [
+    min(mb.SKILLS.index(a), mb.SKILLS.index(b)) * 100 + max(mb.SKILLS.index(a), mb.SKILLS.index(b))
+    for a, b in (("chest", "back"), ("quads", "calves"), ("hamstrings", "calves"), ("quads", "glutes"), ("hamstrings", "glutes"))
+]
 GROOVE_DEEP = 9.0  # (off: one band reads cleaner)
 
 
@@ -650,7 +678,7 @@ def outline(labels, depth, piece, region=None, region_w=None, contour_m=0.045):
             meet &= (region != mb.STATIC) & (nr != mb.STATIC)
             # Chest and back meet at the torso's front/back split, not at a groove.
             pair = np.minimum(region, nr) * 100 + np.maximum(region, nr)
-            meet &= pair != CHEST_BACK
+            meet &= ~np.isin(pair, NO_GROOVE)
             strength = np.maximum(region_w[np.maximum(region, 0)], region_w[np.maximum(nr, 0)])
             groove = np.maximum(groove, np.where(meet, strength, 0.0))
         g = (groove >= GROOVE_FROM) & LABEL_SKIN[labels]

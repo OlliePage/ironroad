@@ -11,14 +11,16 @@ quads/hamstrings, chest/back), a deltoid cap on the top of the upper arm, and
 MakeHuman's own buttock target for the glutes. The abdomen, which no skill
 trains on its own, is shared by chest and back; the head and upper neck are
 untrained and never grow. A skill's growth at stage weight w is its region's
-share of
+share of MakeHuman's own anatomy, scaled past 1 for the comic top:
 
-- the bulk delta (MakeHuman's strongest muscle macro minus the weedy base),
-  for anatomical definition, x BULK_GAIN * w;
-- a sculpted mass (LIMB_MASS columns along the bones, BALL_MASS on the
-  torso), for the comic size of the top stages, x w ** MASS_POWER;
-- MakeHuman's own per-region muscle target, x TARGET_GAIN * w;
-- the weedy twin of that target, fading out by WEEDY_FADE,
+- the muscular macro build minus the weedy base, x BULK_GAIN * w;
+- MakeHuman's per-region muscle target, x TARGET_GAIN * w;
+- MakeHuman's girth target for the region, x SIZE_GAIN * w ** SIZE_POWER;
+- the weedy twin of the muscle target, fading out by WEEDY_FADE.
+
+Leg growth is smoothed along the limb (SMOOTHED_SKILLS) and leg and forearm
+growth weighted along the bone (SIZE_PROFILE), so the scaled shapes stay
+columns of muscle rather than balloons. Nothing is hand-sculpted.
 
 all multiplied by the region's membership. A vertex outside a region
 (membership 0) cannot move with that skill, which is what the isolation gate
@@ -75,48 +77,42 @@ SKILL_TARGET = {
     "glutes": "glutes",
     "calves": "calves",
 }
-# Growth curves on the 0..1 stage weight from levels.py.
-BULK_GAIN = 1.8  # bulk delta at level 99 (1.0 = MakeHuman's own max macro)
-# Mass: a swelling along the surface normal, sculpted per muscle as a pixel
-# artist exaggerates it (a belly along a limb, or a ball on the torso), on top
-# of MakeHuman's anatomically shaped bulk. Metres at the peak at level 99; it
-# arrives late (MASS_POWER) so the top stages are the comic ones. Each skill's
-# mass is still masked by its region, so a shape that overlaps a neighbour
-# stops at the region edge.
-# Limb bellies: (chain start bone head, chain end bone tail, t0, peak, t1, metres).
-LIMB_MASS = (
-    # skill, chain start, chain end, t0, ta, tb, t1, metres
-    (
-        "shoulders",
-        "upperarm01",
-        "upperarm02",
-        -0.30,
-        0.05,
-        0.32,
-        0.66,
-        0.088,
-    ),  # deltoid
-    ("biceps", "upperarm01", "upperarm02", 0.15, 0.42, 0.90, 1.10, 0.060),
-    ("triceps", "upperarm01", "upperarm02", 0.00, 0.25, 0.78, 1.05, 0.075),
-    ("forearms", "lowerarm01", "lowerarm02", -0.15, 0.08, 0.55, 1.10, 0.064),
-    ("quads", "upperleg01", "upperleg02", 0.25, 0.52, 0.82, 1.25, 0.060),
-    ("hamstrings", "upperleg01", "upperleg02", 0.20, 0.45, 0.78, 1.05, 0.050),
-    ("calves", "lowerleg01", "lowerleg02", -0.30, 0.10, 0.42, 0.92, 0.032),
-)
-# Torso balls, left side (mirrored): (centre x, y, z, radius, metres). -y is forward.
-BALL_MASS = {
-    "chest": [((0.100, -0.100, 0.550), 0.16, 0.075)],
-    "back": [
-        ((0.145, 0.020, 0.480), 0.17, 0.105),  # lats
-        ((0.070, 0.040, 0.680), 0.09, 0.035),  # traps
-        ((0.070, 0.090, 0.570), 0.11, 0.030),  # upper back
-        ((0.125, -0.010, 0.320), 0.15, 0.060),  # obliques, flanks
-    ],
-    "glutes": [((0.070, 0.090, 0.100), 0.10, 0.035)],
+# Growth curves on the 0..1 stage weight from levels.py. Everything is
+# MakeHuman's own anatomy; nothing is hand-built.
+# The bulk delta: MakeHuman's muscular build (muscle macro at maximum, weight
+# macro three quarters up) minus the weedy base, pushed past 1 for the comic
+# top; more for the upper body, as in the approved ladder.
+BULK_GAIN = {
+    "chest": 2.2, "back": 2.2, "shoulders": 2.2, "biceps": 2.2, "triceps": 2.2,
+    "forearms": 2.2, "quads": 3.5, "hamstrings": 3.5, "glutes": 1.0, "calves": 3.0,
 }
-MASS_POWER = 1.1
-MASS_SCALE = 1.3  # one dial for how comic level 99 is
-TARGET_GAIN = 0.8  # MakeHuman's per-region muscle target at level 99
+# The glutes take the lean build (muscle macro only): the heavier build's
+# weight puts saddlebags on the hips. (The smoothed leg skills use it too.)
+LEAN_BULK = ("glutes",)
+# MakeHuman's per-region muscle target for the skill.
+TARGET_GAIN = {
+    "chest": 1.5, "back": 1.5, "shoulders": 1.5, "biceps": 3.0, "triceps": 2.0,
+    "forearms": 1.5, "quads": 1.2, "hamstrings": 1.2, "glutes": 1.2, "calves": 1.2,
+}
+# MakeHuman's girth target for the region (upper-arm, thigh, calf, bust and
+# neck measures, V-shape, buttock depth), arriving late so the top stages are
+# the comic ones: SIZE_GAIN[skill] * w ** SIZE_POWER.
+SIZE_GAIN = {
+    "chest": 2.4, "back": 2.7, "shoulders": 4.3, "biceps": 1.4, "triceps": 2.6,
+    "forearms": 4.5, "quads": 3.5, "hamstrings": 3.5, "glutes": 0.8, "calves": 3.0,
+}
+SIZE_POWER = 1.3
+# Where along the limb a leg skill's growth goes, as fractions of the bone chain
+# (start, full from, full to, gone by): MakeHuman's thigh measure swells the
+# top of the thigh, but a trained quad is fullest above the knee, and a calf
+# belly sits high on the shin with a slim ankle and knee below and above it.
+SIZE_PROFILE = {
+    "quads": ("upperleg01", "upperleg02", 0.15, 0.55, 0.90, 1.08),
+    "hamstrings": ("upperleg01", "upperleg02", 0.15, 0.50, 0.85, 1.02),
+    "calves": ("lowerleg01", "lowerleg02", -0.25, 0.12, 0.45, 0.85),
+    # The forearm is fullest just below the elbow and tapers to the wrist.
+    "forearms": ("lowerarm01", "lowerarm02", -0.30, 0.05, 0.40, 1.00),
+}
 WEEDY_FADE = 0.22  # the weedy twin is gone by this weight (about stage 5)
 WEEDY_GAIN = 1.0
 
@@ -126,8 +122,10 @@ class Body:
     base: np.ndarray
     faces: np.ndarray
     bulk: np.ndarray
-    mass: dict
     bulk_mask: np.ndarray
+    bulk_lean: np.ndarray
+    size_profile: dict
+    smoothed: dict
     targets: dict
     weights: np.ndarray
     bones: tuple
@@ -183,50 +181,45 @@ def belly_mask(base):
     return 1.0 - 0.75 * belly
 
 
-def ease(x):
-    x = np.clip(x, 0.0, 1.0)
-    return 0.5 - 0.5 * np.cos(np.pi * x)
+# Leg growth is spread along the limb: MakeHuman's thigh and calf muscle
+# shapes are short bellies that, scaled to the comic sizes, become balloons
+# with a pinched knee. Smoothing each field's push along the surface normal
+# (over SMOOTH_PASSES rings) keeps MakeHuman's distribution but lets it run
+# down the limb into a continuous column of muscle.
+SMOOTHED_SKILLS = ("quads", "hamstrings", "calves")
+SMOOTH_PASSES = 30
 
 
-def mass_fields(base, faces, bones, bone_head, bone_tail):
-    """Per skill, the level-99 swelling (metres, as a displacement per vertex).
-
-    Limbs swell as columns: outward from the bone's axis, along a plateau
-    profile (rising from t0 to ta, full to tb, falling to t1, in fractions of
-    the chain's length), so a trained arm or thigh is thick along its length
-    rather than a balloon. Torso masses swell along the surface normal.
-    """
+def smoothed_fields(d, targets):
     from raster import vertex_normals
 
-    n = vertex_normals(base, faces)
+    body_faces = d["faces"][d["group:body"][d["faces"]].all(1)]
+    n = vertex_normals(d["base"], body_faces)
+    out = {}
+    for skill in SMOOTHED_SKILLS:
+        key = SKILL_TARGET[skill]
+        fields = {"bulk": d["bulk"], "target": targets[key], "size": targets[key + "_size"]}
+        out[skill] = {
+            name: smooth_field((f * n).sum(1)[:, None], body_faces, SMOOTH_PASSES) * n
+            for name, f in fields.items()
+        }
+    return out
+
+
+def size_profiles(base, bones, bone_head, bone_tail):
     names = list(bones)
-    out = {s: np.zeros_like(base) for s in SKILLS}
-    for skill, a, b, t0, ta, tb, t1, metres in LIMB_MASS:
+    out = {}
+    for skill, (a, b, t0, ta, tb, t1) in SIZE_PROFILE.items():
+        prof = np.zeros(len(base))
         for side in ("L", "R"):
             h = bone_head[names.index(f"{a}.{side}")]
             e = bone_tail[names.index(f"{b}.{side}")]
             axis = e - h
             t = (base - h) @ axis / (axis @ axis)
-            amount = ease((t - t0) / (ta - t0)) * (1.0 - ease((t - tb) / (t1 - tb)))
-            rel = base - h
-            radial = rel - np.outer(rel @ axis / (axis @ axis), axis)
-            radial /= np.maximum(np.linalg.norm(radial, axis=1, keepdims=True), 1e-9)
-            direction = 0.7 * radial + 0.3 * n
-            direction /= np.maximum(
-                np.linalg.norm(direction, axis=1, keepdims=True), 1e-9
-            )
-            this_side = (base[:, 0] > 0) if side == "L" else (base[:, 0] < 0)
-            if skill == "shoulders":
-                # The deltoid caps outward; it barely rises (that would bury the neck).
-                direction[:, 2] = np.minimum(direction[:, 2], 0.6 * direction[:, 2])
-            out[skill] += (metres * amount * this_side)[:, None] * direction
-    for skill, balls in BALL_MASS.items():
-        for centre, radius, metres in balls:
-            for mirror in (1.0, -1.0):
-                c = np.array(centre) * [mirror, 1, 1]
-                d = np.linalg.norm(base - c, axis=1) / radius
-                out[skill] += (metres * np.clip(1 - d * d, 0, 1) ** 2)[:, None] * n
-    return {s: MASS_SCALE * v for s, v in out.items()}
+            amount = smoothstep(t0, ta, t) * (1.0 - smoothstep(tb, t1, t))
+            prof += amount * ((base[:, 0] > 0) if side == "L" else (base[:, 0] < 0))
+        out[skill] = prof
+    return out
 
 
 def compute_membership(base, weights, bones, bone_head, bone_tail, glute_target):
@@ -297,10 +290,10 @@ def compute_membership(base, weights, bones, bone_head, bone_tail, glute_target)
             weights, names, lambda b, s=side: b.startswith("upperarm") and b.endswith(s)
         )
         h, e = head_of[f"upperarm01.{side}"], tail_of[f"upperarm02.{side}"]
-        f = front_of_limb(base, h, e)
+        f = front_of_limb(base, h, e, soft=0.03)
         # The deltoid caps the top of the upper arm.
         t = (base - h) @ (e - h) / ((e - h) @ (e - h))
-        delt = 1.0 - smoothstep(0.18, 0.42, t)
+        delt = 1.0 - smoothstep(0.08, 0.30, t)
         m[:, col["shoulders"]] += upper * delt
         m[:, col["biceps"]] += upper * (1 - delt) * f
         m[:, col["triceps"]] += upper * (1 - delt) * (1 - f)
@@ -332,8 +325,7 @@ def compute_membership(base, weights, bones, bone_head, bone_tail, glute_target)
     # and groin (hip flexors, adductors, gluteus medius) with quads and glutes.
     belly = front * smoothstep(0.10, 0.17, z) * (1 - glute)
     side = (1 - glute) * (1 - belly)
-    m[:, col["glutes"]] += hips * (glute + 0.5 * side)
-    m[:, col["quads"]] += hips * 0.5 * side
+    m[:, col["glutes"]] += hips * (glute + side)
     m[:, col["chest"]] += hips * 0.5 * belly
     m[:, col["back"]] += hips * 0.5 * belly
     m[:, col["calves"]] += bone_sum(
@@ -357,13 +349,14 @@ def load(npz: Path = DEFAULT_NPZ) -> Body:
     membership = compute_membership(
         d["base"], weights, bones, d["bone_head"], d["bone_tail"], targets["glutes"]
     )
-    body_faces = d["faces"][d["group:body"][d["faces"]].all(1)]
     return Body(
         base=d["base"],
         faces=d["faces"],
-        bulk=d["bulk"],
+        bulk=0.5 * (d["bulk"] + d["bulk_heavy"]),
+        bulk_lean=d["bulk"],
+        size_profile=size_profiles(d["base"], bones, d["bone_head"], d["bone_tail"]),
+        smoothed=smoothed_fields(d, targets),
         bulk_mask=belly_mask(d["base"]),
-        mass=mass_fields(d["base"], body_faces, bones, d["bone_head"], d["bone_tail"]),
         targets=targets,
         weights=weights,
         bones=bones,
@@ -404,15 +397,20 @@ def skill_weights(levels: dict) -> dict:
 
 def skill_delta(body: Body, skill: str, w: float) -> np.ndarray:
     """One skill's displacement field at stage weight w, before its region mask."""
-    t = body.targets[SKILL_TARGET[skill]]
-    weedy = body.targets[SKILL_TARGET[skill] + "_decr"]
+    key = SKILL_TARGET[skill]
     fade = max(0.0, 1.0 - w / WEEDY_FADE)
-    return (
-        BULK_GAIN * w * body.bulk * body.bulk_mask[:, None]
-        + w**MASS_POWER * body.mass[skill]
-        + TARGET_GAIN * w * t
-        + WEEDY_GAIN * fade * weedy
+    bulk = body.bulk_lean if skill in LEAN_BULK else body.bulk
+    fields = body.smoothed.get(skill) or {
+        "bulk": bulk, "target": body.targets[key], "size": body.targets[key + "_size"]
+    }
+    grow = (
+        BULK_GAIN[skill] * w * fields["bulk"] * body.bulk_mask[:, None]
+        + TARGET_GAIN[skill] * w * fields["target"]
+        + SIZE_GAIN[skill] * w**SIZE_POWER * fields["size"]
     )
+    if skill in body.size_profile:
+        grow = grow * body.size_profile[skill][:, None]
+    return grow + WEEDY_GAIN * fade * body.targets[key + "_decr"]
 
 
 def morph(body: Body, levels: dict) -> np.ndarray:
@@ -456,6 +454,7 @@ def rotate_chain(body: Body, mats: np.ndarray, bone: str, axis, degrees: float):
 # his lats, shoulders and arms grow (degrees at level 99 everywhere).
 ARM_CLEARANCE_99 = 14.0
 SHOULDER_DROOP_1 = 13.0
+LEG_STANCE_99 = 3.0
 
 
 def scale_chain(body: Body, mats: np.ndarray, bone: str, factor: float):
@@ -495,6 +494,12 @@ def pose_matrices(body: Body, name: str, levels: dict) -> np.ndarray:
         mats = rotate_chain(body, mats, "clavicle.R", (0, 1, 0), -droop)
         mats = rotate_chain(body, mats, "upperarm01.L", (0, 1, 0), -angle - droop)
         mats = rotate_chain(body, mats, "upperarm01.R", (0, 1, 0), angle + droop)
+        # Big thighs stand wider; the shins stay upright.
+        stance = LEG_STANCE_99 * (w["quads"] + w["hamstrings"] + w["glutes"]) / 3.0
+        mats = rotate_chain(body, mats, "upperleg01.L", (0, 1, 0), -stance)
+        mats = rotate_chain(body, mats, "upperleg01.R", (0, 1, 0), stance)
+        mats = rotate_chain(body, mats, "lowerleg01.L", (0, 1, 0), stance)
+        mats = rotate_chain(body, mats, "lowerleg01.R", (0, 1, 0), -stance)
     return mats
 
 

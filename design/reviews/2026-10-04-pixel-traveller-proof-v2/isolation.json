@@ -1,82 +1,82 @@
 {
  "chest": {
   "outside_mm": 0.0,
-  "inside_max_mm": 140.9,
+  "inside_max_mm": 151.7,
   "region_vertices": 1274,
-  "fringe_mm": 60.3,
-  "fringe_vertices_over_gate": 615,
+  "fringe_mm": 60.0,
+  "fringe_vertices_over_gate": 657,
   "posed_outside_mm": 0.0
  },
  "back": {
   "outside_mm": 0.0,
-  "inside_max_mm": 217.8,
+  "inside_max_mm": 214.3,
   "region_vertices": 2387,
-  "fringe_mm": 86.0,
-  "fringe_vertices_over_gate": 1038,
+  "fringe_mm": 96.5,
+  "fringe_vertices_over_gate": 1187,
   "posed_outside_mm": 66.7
  },
  "shoulders": {
   "outside_mm": 0.0,
-  "inside_max_mm": 152.7,
-  "region_vertices": 995,
-  "fringe_mm": 75.3,
-  "fringe_vertices_over_gate": 490,
+  "inside_max_mm": 143.4,
+  "region_vertices": 979,
+  "fringe_mm": 75.6,
+  "fringe_vertices_over_gate": 574,
   "posed_outside_mm": 66.7
  },
  "biceps": {
   "outside_mm": 0.0,
-  "inside_max_mm": 119.6,
-  "region_vertices": 356,
-  "fringe_mm": 42.7,
-  "fringe_vertices_over_gate": 117,
+  "inside_max_mm": 112.9,
+  "region_vertices": 578,
+  "fringe_mm": 39.7,
+  "fringe_vertices_over_gate": 309,
   "posed_outside_mm": 33.3
  },
  "triceps": {
   "outside_mm": 0.0,
-  "inside_max_mm": 152.7,
-  "region_vertices": 324,
-  "fringe_mm": 62.3,
-  "fringe_vertices_over_gate": 118,
+  "inside_max_mm": 177.4,
+  "region_vertices": 473,
+  "fringe_mm": 57.7,
+  "fringe_vertices_over_gate": 230,
   "posed_outside_mm": 33.3
  },
  "forearms": {
   "outside_mm": 0.0,
-  "inside_max_mm": 123.4,
+  "inside_max_mm": 139.3,
   "region_vertices": 3881,
-  "fringe_mm": 48.4,
-  "fringe_vertices_over_gate": 182,
+  "fringe_mm": 55.1,
+  "fringe_vertices_over_gate": 161,
   "posed_outside_mm": 0.0
  },
  "quads": {
   "outside_mm": 0.0,
-  "inside_max_mm": 156.7,
-  "region_vertices": 1104,
-  "fringe_mm": 37.6,
-  "fringe_vertices_over_gate": 351,
-  "posed_outside_mm": 0.0
+  "inside_max_mm": 127.1,
+  "region_vertices": 798,
+  "fringe_mm": 24.6,
+  "fringe_vertices_over_gate": 61,
+  "posed_outside_mm": 7.2
  },
  "hamstrings": {
   "outside_mm": 0.0,
-  "inside_max_mm": 140.1,
+  "inside_max_mm": 116.7,
   "region_vertices": 710,
-  "fringe_mm": 31.0,
-  "fringe_vertices_over_gate": 264,
-  "posed_outside_mm": 0.0
+  "fringe_mm": 26.6,
+  "fringe_vertices_over_gate": 84,
+  "posed_outside_mm": 7.3
  },
  "glutes": {
   "outside_mm": 0.0,
-  "inside_max_mm": 100.4,
-  "region_vertices": 705,
-  "fringe_mm": 26.2,
-  "fringe_vertices_over_gate": 388,
-  "posed_outside_mm": 0.0
+  "inside_max_mm": 91.7,
+  "region_vertices": 723,
+  "fringe_mm": 34.7,
+  "fringe_vertices_over_gate": 410,
+  "posed_outside_mm": 7.4
  },
  "calves": {
   "outside_mm": 0.0,
-  "inside_max_mm": 106.2,
+  "inside_max_mm": 71.8,
   "region_vertices": 2844,
-  "fringe_mm": 28.9,
-  "fringe_vertices_over_gate": 212,
+  "fringe_mm": 16.4,
+  "fringe_vertices_over_gate": 114,
   "posed_outside_mm": 0.0
  }
 }

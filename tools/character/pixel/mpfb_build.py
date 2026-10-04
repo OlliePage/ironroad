@@ -112,6 +112,15 @@ TARGETS = {
     "upperleg_decr": ["legs/l-upperleg-muscle-decr", "legs/r-upperleg-muscle-decr"],
     "glutes_decr": ["buttocks/buttocks-volume-decr"],
     "calves_decr": ["legs/l-lowerleg-muscle-decr", "legs/r-lowerleg-muscle-decr"],
+    # MakeHuman's girth targets: anatomical size for the comic top stages.
+    "chest_size": ["torso/measure-bust-circ-incr"],
+    "back_size": ["torso/torso-vshape-incr", "neck/measure-neck-circ-incr"],
+    "shoulders_size": ["arms/l-upperarm-fat-incr", "arms/r-upperarm-fat-incr"],
+    "upperarm_size": ["arms/measure-upperarm-circ-incr"],
+    "forearms_size": ["arms/l-lowerarm-fat-incr", "arms/r-lowerarm-fat-incr"],
+    "upperleg_size": ["legs/measure-thigh-circ-incr"],
+    "glutes_size": ["hip/hip-scale-depth-incr"],
+    "calves_size": ["legs/measure-calf-circ-incr"],
 }
 GROUPS = (
     "body",
@@ -152,6 +161,7 @@ STANDING = (
         ("lowerarm01.L", "X", 50),
         ("lowerarm01.R", "X", 50),
         ("wrist.R", "Y", 10),
+        ("wrist.R", "X", -75),  # fist turned so the bar runs up and down through it
         ("upperleg01.L", "Y", 2),
         ("upperleg01.R", "Y", -2),
         ("foot.L", "Z", 8),
@@ -165,26 +175,26 @@ SEATED = (
         # Cross-legged on the ground: thighs forward, out and a little down,
         # shins folded across in front, the left over the right.
         ("upperleg01.L", "X", -88),
-        ("upperleg01.L", "Z", 48),
-        ("upperleg01.L", "Y", 12),
+        ("upperleg01.L", "Z", 40),
+        ("upperleg01.L", "Y", 20),
         ("upperleg01.R", "X", -88),
-        ("upperleg01.R", "Z", -48),
-        ("upperleg01.R", "Y", -12),
-        ("lowerleg01.L", "Z", -132),
-        ("lowerleg01.L", "Y", 10),
-        ("lowerleg01.R", "Z", 136),
-        ("lowerleg01.R", "Y", -6),
+        ("upperleg01.R", "Z", -40),
+        ("upperleg01.R", "Y", -20),
+        ("lowerleg01.L", "Z", -118),
+        ("lowerleg01.L", "Y", 16),
+        ("lowerleg01.R", "Z", 124),
+        ("lowerleg01.R", "Y", -12),
         ("foot.L", "X", 80),
         ("foot.R", "X", 80),
         ("spine05", "X", -6),
         ("neck01", "X", 7),  # keep the head level as the back settles
-        # Arms down and forward, hands resting on the knees around the bar.
+        # Forearms forward over the lap, the bar held across it above the crossed shins.
         ("upperarm01.L", "Y", 30),
-        ("upperarm01.L", "X", -24),
-        ("lowerarm01.L", "X", 38),
+        ("upperarm01.L", "X", -14),
+        ("lowerarm01.L", "X", 0),
         ("upperarm01.R", "Y", -30),
-        ("upperarm01.R", "X", -24),
-        ("lowerarm01.R", "X", 38),
+        ("upperarm01.R", "X", -14),
+        ("lowerarm01.R", "X", 0),
     ]
     + FIST_R
     + RELAXED_L

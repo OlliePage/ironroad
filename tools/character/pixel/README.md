@@ -15,9 +15,10 @@ Review: `design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md`.
 | `mpfb_render.py` | The pixel finish: a numpy z-buffer at 4x with majority vote, hard light bands, ink outline, grooves between grown muscles, the face painted per sample, and the kit (loincloth, Ironbound Barbell) built around the posed body. |
 | `mpfb_sheets.py` | Writes the four review sheets. |
 | `raster.py` | The shared deterministic rasteriser. |
+| `subdiv.py` | Loop subdivision as a fixed linear map, applied to the posed body before rendering so the light bands follow forms rather than polygons. |
 | `levels.py`, `quantise.py` | Level to stage weight (20 stages), and the approved ladder's 16-colour palette. Shared with v1. |
 
-Reproduce (the `.npz` is about 1.3 MB, rebuilt in a few seconds, and lives in scratch, not in Git):
+Reproduce (the `.npz` is about 1.5 MB, rebuilt in a few seconds, and lives in scratch, not in Git):
 
 ```
 SCRATCH=/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-pixel-traveller-proof/v2
