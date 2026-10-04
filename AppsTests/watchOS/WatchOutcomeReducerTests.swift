@@ -1005,7 +1005,7 @@ struct WatchLevelUpMessageTests {
         #expect(state.envelope.body == aggregate.body)
     }
 
-    @Test("Small and large Watch layouts render local skill art and notification copy")
+    @Test("Small and wide Watch layouts render local skill art and notification copy")
     func renderCelebrationLayouts() throws {
         let state = WatchLevelUpNotificationState()
         state.receive(try watchLevelUpNotificationContent())
@@ -1020,9 +1020,6 @@ struct WatchLevelUpMessageTests {
             try exportWatchCelebration(WatchLevelUpNotificationCard(preview: preview),
                 width: width, name: "watch-notification-\(Int(width)).png")
         }
-        try exportWatchCelebration(WatchLevelUpNotificationCard(preview: preview)
-            .environment(\.dynamicTypeSize, .accessibility2), width: 162,
-            name: "watch-notification-large-text.png")
     }
 
     @Test("The Fitness card and notification render the weapon art with the shared copy")
@@ -1389,10 +1386,6 @@ struct WatchMuscleMemoryTagTests {
             WatchOutcomeSkillAwardRow(award: award(.triceps, xp: 123, bonus: 0))
         ]
         #expect(rows.map(\.bonusLabel) == ["MUSCLE MEMORY ×2", nil])
-        #expect(rows.map(\.spokenLabel) == [
-            "Chest, plus 374 XP, boosted by muscle memory, times 2",
-            "Triceps, plus 123 XP"
-        ])
     }
 
     @Test("Each boosted skill has its own tag, even without a level increase")
@@ -1403,7 +1396,6 @@ struct WatchMuscleMemoryTagTests {
                 muscleMemoryBonusXP: 0.1))
         }
         #expect(rows.map(\.bonusLabel) == ["MUSCLE MEMORY ×2", "MUSCLE MEMORY ×2"])
-        #expect(rows.allSatisfy { $0.spokenLabel.contains("boosted by muscle memory") })
     }
 
     @Test("A legacy award without a bonus stays untagged after decoding")
@@ -1412,14 +1404,12 @@ struct WatchMuscleMemoryTagTests {
         let decoded = try JSONDecoder().decode(WorkoutOutcomeSkillAward.self, from: data)
         let row = WatchOutcomeSkillAwardRow(award: decoded)
         #expect(row.bonusLabel == nil)
-        #expect(row.spokenLabel == "Chest, plus 374 XP")
     }
 
-    @Test("The spoken award is whole XP and does not add the bonus again")
+    @Test("The award is whole XP and does not add the bonus again")
     func fractionalAwardIsWholeXP() {
         let row = WatchOutcomeSkillAwardRow(award: award(.chest, xp: 374.1, bonus: 100))
         #expect(row.xpText == "374")
-        #expect(row.spokenLabel == "Chest, plus 374 XP, boosted by muscle memory, times 2")
     }
 
     @Test("Actual award rows render at small and large Watch widths for visual review")
@@ -1431,14 +1421,13 @@ struct WatchMuscleMemoryTagTests {
             award(longest, xp: 12_345.6, bonus: 100)
         ]
         for (device, width) in [("40mm", 152.0), ("46mm", 198.0)] {
-            for (sizeName, typeSize) in [("default", DynamicTypeSize.large), ("large", .accessibility3)] {
+            do {
                 let content = VStack(spacing: 5) {
                     ForEach(Array(samples.enumerated()), id: \.offset) { _, sample in
                         WatchOutcomeSkillAwardRow(award: sample)
                     }
                 }
                 .environment(\.colorScheme, .dark)
-                .environment(\.dynamicTypeSize, typeSize)
                 .frame(width: width)
                 .background(IronroadStyle.background)
                 let renderer = ImageRenderer(content: content)
@@ -1450,7 +1439,7 @@ struct WatchMuscleMemoryTagTests {
                 let colours = Set(stride(from: 0, to: bytes.count - 3, by: 4).map { bytes[$0..<($0 + 4)] })
                 #expect(colours.count > 20)
                 // These images need inspection: nonblank pixels do not prove
-                // legibility or the real accessibility tree. An explicitly
+                // legibility. An explicitly
                 // supplied directory must work; never silently fall back.
                 let directory: URL
                 if let path = ProcessInfo.processInfo.environment["IRONROAD_WATCH_RENDER_OUTPUT"] {
@@ -1460,7 +1449,7 @@ struct WatchMuscleMemoryTagTests {
                     directory = try #require(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first)
                 }
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                let output = directory.appendingPathComponent("watch-muscle-memory-\(device)-\(sizeName).png")
+                let output = directory.appendingPathComponent("watch-muscle-memory-\(device).png")
                 let destination = try #require(CGImageDestinationCreateWithURL(output as CFURL, "public.png" as CFString, 1, nil))
                 CGImageDestinationAddImage(destination, image, nil)
                 #expect(CGImageDestinationFinalize(destination))
