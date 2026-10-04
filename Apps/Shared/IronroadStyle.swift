@@ -73,14 +73,13 @@ enum IronroadStyle {
     static let diaryBarEmptyBorder = Color(hex: 0x171109)
     static let diaryBarGap = Color(hex: 0x0A0906)
 
+    /// The house face at a fixed size: Ironroad has no layouts that change
+    /// with the system text size (owner decision, 4 Oct 2026). At each
+    /// device's default size this is what `relativeTo: .body` drew (measured:
+    /// iPhone at large and the Watch at xLarge both scale by exactly 1), so
+    /// nothing changes there.
     static func gameFont(size: CGFloat) -> Font {
-        if let runeScapeFontName {
-            return .custom(runeScapeFontName, size: size, relativeTo: .body)
-        }
-
-        // Keep previews and development builds usable if the bundled resource
-        // is ever removed or damaged.
-        return .system(size: size, weight: .regular, design: .monospaced)
+        houseFont(size: size)
     }
 
     /// The house's named text styles (app audit 3 Oct 2026, root R1). Every
@@ -133,6 +132,8 @@ enum IronroadStyle {
         if let runeScapeFontName {
             return .custom(runeScapeFontName, fixedSize: size)
         }
+        // Keep previews and development builds usable if the bundled resource
+        // is ever removed or damaged.
         return .system(size: size, weight: .regular, design: .monospaced)
     }
 
@@ -309,9 +310,11 @@ enum HouseComma {
     }
 
     /// White on clear, `oversample` image pixels to each pixel of the face;
-    /// the text's colour tints it. Small enough to draw afresh rather than
-    /// keep in shared storage.
-    static var cgImage: CGImage {
+    /// the text's colour tints it. Drawn once: the pill and the island
+    /// re-render often. Immutable after creation, so sharing it is safe.
+    nonisolated(unsafe) static let cgImage: CGImage = drawCGImage()
+
+    private static func drawCGImage() -> CGImage {
         let width = rows[0].count * oversample, height = rows.count * oversample
         let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8,
