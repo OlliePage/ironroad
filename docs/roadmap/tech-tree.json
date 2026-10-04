@@ -8465,7 +8465,7 @@
       "status": "active",
       "size": "M",
       "summary": "The Watch rubs lamps by asking the iPhone, which spends through the same spend book; stable operation IDs make lost replies and duplicates safe; crown chooser, hold, ring reward and phone-away screens.",
-      "session": "claude/lamp-ritual-watch — Building the Watch lamp ritual relay and screens in parallel with the iPhone visual rework",
+      "session": "claude/lamp-ritual-watch — Relay envelope and iPhone relay built",
       "depends": [
         "it-lamp-ritual"
       ],
