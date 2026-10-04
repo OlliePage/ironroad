@@ -8433,7 +8433,8 @@
       "evidence": [
         "design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md",
         "design/reviews/2026-10-04-pixel-traveller-proof-v2/demo/growth.gif",
-        "design/reviews/2026-10-04-pixel-traveller-proof-v2/mixed-accounts.png"
+        "design/reviews/2026-10-04-pixel-traveller-proof-v2/mixed-accounts.png",
+        "docs/retros/2026-10-04-design-review-celebrations-pixel-traveller.md"
       ],
       "updated": "2026-10-04",
       "branch": "claude/ch-pixel-traveller-proof"
