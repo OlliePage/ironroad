@@ -1,0 +1,57 @@
+# Reference Traveller Growth Implementation Plan
+
+> **For agentic workers:** Use superpowers:executing-plans for the main integration. Independent export and visual review slices are delegated explicitly.
+
+**Goal:** Bring the actual Blender traveller close to the supplied body and face references while preserving ten independent, twenty-stage muscle controls on that same mesh.
+
+**Architecture:** Retain the new MakeHuman vertex correspondence and export its exact skinning Jacobian. Push the established anatomical rest-space deltas through the new pose and anatomy mapping, then build driven shape keys on the improved body. Fit matching garment shapes to the same controls. Geometry and colour are reviewed separately; visual proximity is not inferred from passing deformation tests.
+
+**Tech Stack:** Existing Blender 5.2, MPFB, NumPy, Pillow, stdlib unittest; external SSD only, no installs.
+
+**Spec:** User's active goal and `design/authoring/2026-10-04-traveller-reference-study/design-contract.json`.
+
+## Global Constraints
+
+- All ten skills remain independent, with twenty stages over levels 1 to 99.
+- Fixed approximately 1.8 m adult identity; head, ears, eyes and beard roots do not grow.
+- Level one remains healthy and slender. R01/R02/R04 govern shape; R09 guides developed anatomy, without replacing the starting body.
+- The same source produces the 3D and pixel views. Real Blender geometry, packed assets and reproducible source are required.
+- Keep the earlier source recoverable. Use the existing isolated worktree and SSD profile; never overwrite the user's supplied references.
+- Completion requires both visible proximity and functioning growth. A static attractive render is insufficient.
+
+## Review Focus
+
+- Mixed training must combine correctly without resetting unrelated skills: additive-state test and actual Blender driver evaluation.
+- High growth must not change face identity or stature: exact identity vertex checks and visible head/feet bounds.
+- Clothing must follow growing hips instead of clipping or floating: fitted garment keys and extreme/mixed render inspection.
+- UVs must stay attached during growth without duplicate anatomy: identical stored UVs plus colour/clay turnaround inspection.
+- The old growth field may be too stylised for the new baseline: inspect mid and high clay states against R09 and refine the actual fields if necessary.
+
+## Task 1 Preserve the pose mapping
+
+- [ ] Extend `reference_base.py` with `rest_coords`, `skin_weights`, `bone_names`, `pose_linear`, normalization scale and offset. `pose_linear[v] = scale * sum(weights[v,b] * deform[b,:3,:3])`.
+- [ ] Validate normalized weights and compare a synthetic displacement transformed analytically against Blender's armature evaluation. Require finite data and unchanged exported posed coordinates.
+- [ ] Export to this run's external scratch; compare old and new `coords` before replacing the checked-in base. Retain old source in the preceding commit/library.
+
+## Task 2 Put growth on the improved body
+
+Files: create `reference_geometry.py`, `reference_growth.py`, and `tests/test_reference_growth.py`; integrate `reference_study.py`.
+
+- [ ] First run a failing test requiring growth on the new reference model, independently of the older proof.
+- [ ] Extract baseline shaping into `refine(coords, data) -> ndarray` and expose `ReferenceTraveller(path)`, `.base`, `.skills`, `.stage_levels`, `.delta(skill, stage)`, `.coordinates(levels)`.
+- [ ] Transform old anatomical deltas using the new per-vertex pose mapping, with the differential of the refinement mapping. Zero displacements outside the originating membership region and throughout the fixed identity zone.
+- [ ] Test all 200 skill/stage states for finite, distinct geometry; test regional isolation, identity invariance, mixed additivity, level endpoints and invalid skills.
+- [ ] Create one Basis and 190 incremental shape keys, driven by ten custom properties. Reopen the source and compare evaluated Blender coordinates with independent expected arrays for each state and mixed builds.
+
+## Task 3 Refine shape and fit the garment
+
+- [ ] Apply the anatomy review's changes to baseline shaping: separated brow ridges, nose/alar form, narrower shoulder stance, clavicle/pectoral landmarks, fuller lower abdomen and clearer knee/calf landmarks.
+- [ ] Render front/profile and face clay views against R01/R02/R04 before accepting each change. Keep trial values distinct from measured reference proportions.
+- [ ] Generate linen at representative per-skill stages with stable mesh topology; attach matching driven keys. Inspect balanced and mixed upper/lower-body growth for clearance, collapse and unnatural stretching.
+- [ ] Render level 1, intermediate, 99 and asymmetric training from the same saved model. Reduce their actual front renders to the existing pixel palette.
+
+## Task 4 Verify and preserve the real result
+
+- [ ] Run unittest, fresh-process Blender growth checks, art validator and whitespace checks. Visual review must include clay, colour, profile, rear and growth extremes.
+- [ ] Store the working Blender source and hashes on the SSD, update comparison images and the remaining-gap record. The active goal stays active unless visual proximity and growth are both proven.
+- [ ] Commit and push the existing draft PR, with roadmap evidence updated through repository tools. Report actual achieved behaviour and outstanding work without redefining the goal.
