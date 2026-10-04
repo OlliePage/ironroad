@@ -8432,7 +8432,8 @@
       ],
       "evidence": [
         "design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md",
-        "design/reviews/2026-10-04-pixel-traveller-proof-v2/demo/growth.gif"
+        "design/reviews/2026-10-04-pixel-traveller-proof-v2/demo/growth.gif",
+        "design/reviews/2026-10-04-pixel-traveller-proof-v2/mixed-accounts.png"
       ],
       "updated": "2026-10-04",
       "branch": "claude/ch-pixel-traveller-proof"
@@ -8968,13 +8969,13 @@
       "status": "active",
       "size": "M",
       "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
-      "session": "claude/sh-first-run-truth — Spec and plan written; building on this branch",
+      "session": "claude/sh-first-run-truth — Tasks 1-8 built and pushed; welcome to be redone as visual frames, accessibility code to be removed before merge",
       "depends": [
         "sh-iphone",
         "sh-connection"
       ],
       "evidence": [],
-      "updated": "2026-10-03"
+      "updated": "2026-10-04"
     },
     {
       "id": "sh-in-frame-standards-collections",
