@@ -3573,7 +3573,8 @@
         "qa-linux-test-image-data",
         "qa-python-pin",
         "qa-ui-suite-green-sep28",
-        "qa-project-name-drift"
+        "qa-project-name-drift",
+        "qa-watch-viewplan-build"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -3804,7 +3805,8 @@
         "ch-pixel-traveller-proof",
         "sh-headline-everywhere",
         "sh-power-routes-by-xp",
-        "sh-remove-accessibility"
+        "sh-remove-accessibility",
+        "ch-traveller-model-polish"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -7468,6 +7470,20 @@
       "updated": "2026-10-04"
     },
     {
+      "id": "qa-watch-viewplan-build",
+      "area": "quality",
+      "title": "Watch app builds again after the View plan action",
+      "status": "merged",
+      "size": "S",
+      "summary": "df55128f added WorkoutOutcomeActionIdentifier.viewPlan and handled it on iPhone but not in the Watch outcome switch, so the Watch app stopped compiling and every TestFlight archive from master failed. The Watch now opens Home for it, as the iPhone does.",
+      "depends": [],
+      "evidence": [
+        "Apps/watchOS/IronroadWatchApp.swift",
+        "teardown 2026-10-04: kept resources — small fix; checkout cleared by the nightly teardown"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
@@ -9180,6 +9196,39 @@
         "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "ch-traveller-model-polish",
+      "area": "character",
+      "title": "Traveller: editable Blender model and paired 3D/pixel polish",
+      "status": "active",
+      "size": "M",
+      "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
+      "depends": [
+        "ch-pixel-traveller-proof"
+      ],
+      "evidence": [
+        "design/reviews/2026-10-04-traveller-studio/README.md"
+      ],
+      "updated": "2026-10-04",
+      "branch": "codex/ch-traveller-model-polish",
+      "session": "codex/ch-traveller-model-polish — Rebuild level-1 body, face and linen against R01/R02/R04; render actual Blender comparisons"
+    },
+    {
+      "id": "ch-traveller-reference-pack",
+      "area": "character",
+      "title": "Store traveller design reference pack",
+      "status": "branch",
+      "size": "S",
+      "summary": "Preserve R01-R09, original identity/equipment inputs, rejected variants, exact prompts and review provenance as a portable repository design artefact. Record plain-steel and believable-weight correction; growth selections and model acceptance remain pending.",
+      "depends": [],
+      "evidence": [
+        "design/character/reference-pack/2026-10-04/README.md",
+        "design/character/reference-pack/2026-10-04/VERIFICATION.md"
+      ],
+      "updated": "2026-10-04",
+      "releaseExemption": "Design-reference preservation only; no runtime asset, model acceptance or production release gate is changed.",
+      "branch": "Codex/ch-traveller-reference-pack"
     }
   ],
   "branches": [

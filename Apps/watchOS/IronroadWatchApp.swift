@@ -181,6 +181,9 @@ struct IronroadWatchApp: App {
                                 outcomePath = [.results]
                             case .viewEquipment:
                                 outcomePath = [.discovery(workoutID: nil, findID: captured.item.id)]
+                            case .viewPlan:
+                                // Planner nudges open Home, which holds the forecast, as on iPhone.
+                                outcomePath = [.tab(.home)]
                             case .viewDiary:
                                 // No diary board on the Watch yet (nt-diary-notices).
                                 outcomePath = [.results]
