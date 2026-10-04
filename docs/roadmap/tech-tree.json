@@ -6476,7 +6476,7 @@
         "docs/product/2026-09-14-random-events.md"
       ],
       "updated": "2026-10-05",
-      "session": "claude/it-visitor-notice-board — Backlog PR: brief written so this is built in due course (A home for visitors: the live notice board with progress and days left)"
+      "session": "claude/it-visitor-notice-board — Brief written 5 Oct 2026 (docs/superpowers/specs/2026-10-05-it-visitor-notice-board.md); ready to build on this branch"
     },
     {
       "id": "it-roadwarden-native",
