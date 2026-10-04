@@ -2,12 +2,16 @@ import XCTest
 
 /// Review evidence only: each test attaches the screenshots named in design/reviews/*-lamp-ritual-native/README.md.
 /// Pull them out with `xcrun xcresulttool export attachments`.
+/// Opt-in: run with `TEST_RUNNER_IRONROAD_LAMP_CAPTURES=1`; skipped in the normal UI suite.
 final class IronroadLampRitualCaptureTests: XCTestCase {
-    private func launch(loseFirstReply: Bool = false, reduceMotion: Bool = false) -> XCUIApplication {
+    override func setUpWithError() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["IRONROAD_LAMP_CAPTURES"] == "1", "Capture run only")
+    }
+
+    private func launch(loseFirstReply: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-lamp-ritual-review",
                                "--ironroad-demo-inventory"]
-        if reduceMotion { app.launchArguments += ["-UIAccessibilityReduceMotion", "YES"] }
         if loseFirstReply { app.launchEnvironment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] = "1" }
         app.launch()
         let slot = app.descendants(matching: .any).matching(identifier: "phone.inventory.slot.2").firstMatch
@@ -36,19 +40,29 @@ final class IronroadLampRitualCaptureTests: XCTestCase {
         XCTAssertTrue(hold.waitForExistence(timeout: 5))
         sleep(1)
         attach("phone-drawer-selected", XCUIScreen.main.screenshot())
+        let shots = NSLock()
         var midHold: XCUIScreenshot?
         var pending: XCUIScreenshot?
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.6) { midHold = XCUIScreen.main.screenshot() }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 1.15) { pending = XCUIScreen.main.screenshot() }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.6) {
+            let shot = XCUIScreen.main.screenshot()
+            shots.lock(); midHold = shot; shots.unlock()
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1.15) {
+            let shot = XCUIScreen.main.screenshot()
+            shots.lock(); pending = shot; shots.unlock()
+        }
         hold.press(forDuration: 1.5)
         attach("phone-reveal", XCUIScreen.main.screenshot())
-        if let midHold { attach("phone-hold-in-progress", midHold) }
-        if let pending { attach("phone-pending", pending) }
+        shots.lock()
+        let capturedMidHold = midHold, capturedPending = pending
+        shots.unlock()
+        if let capturedMidHold { attach("phone-hold-in-progress", capturedMidHold) }
+        if let capturedPending { attach("phone-pending", capturedPending) }
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
         sleep(1)
         attach("phone-result", XCUIScreen.main.screenshot())
-        XCTAssertNotNil(midHold)
-        XCTAssertNotNil(pending)
+        XCTAssertNotNil(capturedMidHold)
+        XCTAssertNotNil(capturedPending)
     }
 
     func testCaptureFailureWithCheckResultAndTheDuplicateResult() {
@@ -64,8 +78,12 @@ final class IronroadLampRitualCaptureTests: XCTestCase {
         attach("phone-result-duplicate", XCUIScreen.main.screenshot())
     }
 
-    func testCaptureReduceMotionReveal() {
-        let app = launch(reduceMotion: true)
+    /// Needs the simulator's Reduce Motion turned on first (Settings > Accessibility > Motion); a launch argument
+    /// cannot set it. Run with `TEST_RUNNER_IRONROAD_LAMP_CAPTURES_REDUCE_MOTION=1` as well.
+    func testCaptureReduceMotionReveal() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["IRONROAD_LAMP_CAPTURES_REDUCE_MOTION"] == "1",
+                          "Needs the simulator's Reduce Motion setting on")
+        let app = launch()
         app.buttons["phone.lamp.ritual.skill.quads"].tap()
         app.buttons["phone.lamp.ritual.hold"].press(forDuration: 1.5)
         attach("phone-reveal-reduce-motion", XCUIScreen.main.screenshot())

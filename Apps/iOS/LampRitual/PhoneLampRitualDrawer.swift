@@ -14,6 +14,13 @@ struct PhoneLampHoldButton: View {
     @State private var confirmsAccessibly = false
     @State private var player = DiaryCelebrationHapticPlayer()
 
+    private func holdLabel(_ colour: Color) -> some View {
+        Text(LampRitualCopy.holdToRub).font(IronroadStyle.gameFont(size: 20))
+            .foregroundStyle(colour)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(true)
+    }
+
     var body: some View {
         TimelineView(.animation(paused: !pressing)) { context in
             let progress = gate.progress(at: ProcessInfo.processInfo.systemUptime)
@@ -23,10 +30,12 @@ struct PhoneLampHoldButton: View {
                     Capsule().fill(LinearGradient(colors: [Color(red: 0.95, green: 0.66, blue: 0.23), IronroadStyle.figure],
                                                   startPoint: .leading, endPoint: .trailing))
                         .frame(width: proxy.size.width * progress)
+                    // Two copies of the label so each part reads against what is behind it:
+                    // cream over the dark track, dark over the gold fill.
+                    holdLabel(IronroadStyle.cream)
+                    holdLabel(IronroadStyle.background)
+                        .mask(alignment: .leading) { Rectangle().frame(width: proxy.size.width * progress) }
                 }
-                Text(LampRitualCopy.holdToRub).font(IronroadStyle.gameFont(size: 20))
-                    .foregroundStyle(progress > 0.5 ? IronroadStyle.background : IronroadStyle.cream)
-                    .frame(maxWidth: .infinity)
             }
             .frame(height: 56)
             .clipShape(Capsule())

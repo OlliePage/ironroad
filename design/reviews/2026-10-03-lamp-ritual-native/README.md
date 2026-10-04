@@ -10,7 +10,7 @@ chooser preview (+631 XP) but the stubbed server reply says 412 XP and level 27 
 | --- | --- |
 | `phone-chooser.png` | Lesser Lamp, quantity x1, 18-skill grid, gold slice and level on every tile |
 | `phone-drawer-selected.png` | Quads selected, drawer shows exact gain and Hold to rub; other tiles dimmed |
-| `phone-hold-in-progress.png` | About 0.6 s into the hold: fill is half across the button, lamp glowing |
+| `phone-hold-in-progress.png` | About 0.6 s into the hold: fill is half across the button, lamp glowing; the label reads cream over the dark track and dark over the gold fill |
 | `phone-pending.png` | Hold completed, request in flight, "Waiting for the road to answer..." |
 | `phone-reveal.png` | Light reveal with the XP counting up (captured mid-count, so it reads +41..) |
 | `phone-result.png` | Quads level 28! with +412 XP, fresh bar, Rub another and Back to inventory |
@@ -31,8 +31,13 @@ line the board omits.
 
 ## Method notes
 
+- Regenerate with `TEST_RUNNER_IRONROAD_LAMP_CAPTURES=1 xcodebuild test ... -only-testing:IronroadUITests/IronroadLampRitualCaptureTests`
+  (the class skips without it). The Reduce Motion capture also needs `TEST_RUNNER_IRONROAD_LAMP_CAPTURES_REDUCE_MOTION=1`
+  and the simulator's Reduce Motion setting turned on beforehand (Settings > Accessibility > Motion).
+- The hold label is drawn twice (cream over the whole button, dark clipped to the filled width), so it reads in two
+  colours during a hold.
 - Hold in progress and pending were captured from a background thread while `press(forDuration:)` held the button.
-- Reduce Motion: the `-UIAccessibilityReduceMotion YES` launch argument did not change the app's behaviour. The capture
+- Reduce Motion: a launch argument cannot set it (the earlier one was removed). The capture
   was taken after setting `ReduceMotionEnabled` in the simulator's `com.apple.Accessibility` defaults and rebooting it;
   the setting was set back to false afterwards.
 - Before the pending capture was retaken, the "Waiting for the road to answer..." text printed straight over the
