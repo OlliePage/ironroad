@@ -7498,15 +7498,19 @@
       "id": "qa-xcode27-ocr-tests",
       "area": "quality",
       "title": "iPhone presentation tests pass on Xcode 27",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "On Xcode 27.0 with the iOS 27 simulator, nine IronroadTests that read rendered SwiftUI text back with Vision text recognition fail on changed word spacing (\"levelis now 30\"), and PhoneVisitorLifecycleTests.testNoticeDelayCancelsWhenHiddenAndVisitorSelectedThenRestartsOnAchievements fails on timing. Fix the recognised-text comparison and the timing test without weakening what they check.",
-      "session": "claude/xcode27-ocr-tests — Reproduce and fix the ten IronroadTests failures on Xcode 27 (OCR spacing and the visitor notice timing test)",
       "depends": [
         "qa-xcode27-test-compile"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "AppsTests/iOS/PhoneOutcomePresentationTests.swift",
+        "AppsTests/iOS/PhoneRandomEventStoreTests.swift",
+        "AppsTests/iOS/PhoneWorkoutPresentationTests.swift"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/xcode27-ocr-tests"
     },
     {
       "id": "sh-watch-skill-grid-align",
