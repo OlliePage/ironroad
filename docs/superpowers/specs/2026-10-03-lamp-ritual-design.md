@@ -81,3 +81,10 @@ Acceptance follows section 7 of the handover document. The checks that matter mo
 - **Evidence.** Native captures of every screen are taken on a phone and a Watch Ultra. The concept PNGs are not evidence.
 
 The tester's complaint is resolved only when the owner has rubbed a lamp in a TestFlight build and agrees it no longer feels like a form.
+
+## Known limits
+
+Two gaps were accepted at the final review on 4 October 2026 and are left as they are:
+
+- **The iPhone does not refresh after a Watch rub.** When a lamp is rubbed from the Watch, any inventory or skill screen already open on the iPhone keeps its old figures until its next read (reopening it, or returning the app to the foreground).
+- **A Watch message that never arrived.** If a Watch rub's message never reached the iPhone, the iPhone does not know that rub is waiting and will let the owner rub on the iPhone. A later Check result on the Watch then spends the Watch's rub for the first time. Every spend still comes from one deliberate hold, so nothing is ever spent twice for one hold, but the owner may end up with one more rub than they expected if they rubbed again on the iPhone in between.
