@@ -70,4 +70,4 @@ Retain previous Blender sources and rejected pilots until user acceptance and ba
 
 The approved SSD UUID is `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`. Recheck mount, writability and free space before continuing. All new modelling media, downloads, profile and temporary output are external. The existing shared Git store at `/Users/olliepage/Developer/ironroad/.git` remains under a migration hold: coordinate with all active Ironroad callers before moving it. Volume-wide disk changes include concurrent work and must not be attributed to these small renders without evidence.
 
-The session ends at the requested deadline. No automatic continuation or merge is scheduled.
+The model checkpoint was pushed as `0c484816ce51ae49679da4566dd1d68c6c08275b`; subsequent delivery-note commits do not change the model. Draft PR303 was verified open after that push, and roadmap-only commit `5300aac4` published the branch checkpoint. The session ends at the requested deadline. No automatic continuation or merge is scheduled.

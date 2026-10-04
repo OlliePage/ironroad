@@ -172,5 +172,23 @@
     "docs/art/2026-10-04-agentic-character-workflow-research.md",
     "docs/retros/2026-10-04-traveller-blender-reference-refinement.md",
     "docs/character/2026-10-04-traveller-model-polish-handover.md"
-  ]
+  ],
+  "publication": {
+    "model_commit": "0c484816ce51ae49679da4566dd1d68c6c08275b",
+    "pr": "https://github.com/OlliePage/ironroad/pull/303",
+    "observed_state": "OPEN, draft",
+    "roadmap_commit": "5300aac44c89195ffbaa1fb29c5d02e607841e23",
+    "roadmap_preview": "https://olliepage.github.io/p-b34bad6f3a43/",
+    "verified_at": "2026-10-04T22:53:21.821221+00:00"
+  },
+  "final_storage_check": {
+    "free_bytes": {
+      "/": 31010557952,
+      "/Volumes/2TB_SSD_Storage": 348995047424
+    },
+    "unique_blend_bytes": 28678121,
+    "all_blender_jobs_finished": true,
+    "subagents": "All three completed; no continuation scheduled",
+    "note": "Shared Git objects remain in the existing internal canonical store under recorded migration hold. New modelling assets and temporary outputs are external."
+  }
 }
