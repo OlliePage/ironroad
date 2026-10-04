@@ -1,5 +1,15 @@
 # Ironroad — handover
 
+**TRAVELLER REFERENCE PACK, 2026-10-04 (`ch-traveller-reference-pack`).**
+The [stored design artefact](design/character/reference-pack/2026-10-04/README.md)
+contains R01–R09, a portable gallery, original inputs, exact prompts, hashes
+and rejected iterations. A is the slender level-1 identity; B has no assigned
+level. Ollie's correction requires plain steel and believable weapon weight.
+R08's grounded two-handed pose is a candidate response, with prop proportions
+still to settle. R09 awaits level-50 selection; R10–R12 have prompts only.
+Use the pack for refinement, with its written corrections taking precedence;
+no new model, runtime or image-specific acceptance is claimed.
+
 **XP FORECAST, NUDGES AND THE WATCH CARD, 2026-10-04 (`pr-xp-forecast-nudges`,
 branch `claude/xp-forecast-nudges`, stacked on `claude/xp-forecast-screens`).
 Board 8.** `Sources/IronroadCore/XPForecastNudges.swift` holds the rules and

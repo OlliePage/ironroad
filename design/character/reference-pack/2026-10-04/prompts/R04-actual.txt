@@ -1,0 +1,9 @@
+Attachments in order: A, R01 front, R02 profile.
+
+Create a modelling reference for the SAME adult traveller in attachment A. Preserve his recognisable face, apparent age, bald scalp, short dark beard, skin tone, head size, hand and foot size, and limb lengths. Keep natural facial asymmetry and body-hair distribution consistent. Match the attachment's realistic skin, beard and linen finish. Preserve the body's height and skeletal frame throughout this reference pack. Do not reinterpret him as another person or copy the earlier unfinished Blender model.
+
+Create one high-resolution three-panel head study of the same person: straight front, true left profile, and the original three-quarter angle. Each panel shows the complete bald scalp, both visible ears as appropriate, beard, neck and a little shoulder. Keep head scale consistent and separate the panels with plain gutters.
+
+Use the same neutral, quietly determined expression in every panel. Concentrate on the brow and cheek planes, eyelid thickness, tear-duct area, eye focus, nose, mouth corners, lip volume, jaw and ear structure. Preserve natural asymmetry without changing expression between panels. Beard growth must have plausible direction, density variation and a soft transition into skin. Retain the existing beard length. Do not make him younger, older, more handsome, more scarred or more muscular.
+
+PRESENTATION: use neutral, soft studio illumination with enough direction to reveal form, a plain medium-grey background and restrained ground contact shadows. Preserve natural skin colour without an orange cast, waxy highlights or beauty retouching. Aim for a detailed, realistic game-character reference. Keep edges and small anatomical features readable. No labels, numbers, lettering, logos, scenic backgrounds, dramatic effects or decorative borders in the generated image. Use the highest native resolution available; do not simulate detail with sharpening.
