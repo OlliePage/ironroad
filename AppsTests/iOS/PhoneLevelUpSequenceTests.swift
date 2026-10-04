@@ -14,6 +14,15 @@ struct PhoneLevelUpSequenceTests {
         #expect(gains.first?.newLevel == "Your Chest level is now 2.")
     }
 
+    @Test("The fixed skill vocabulary uses an for Endurance and a for consonant sounds")
+    func skillArticles() {
+        for skill in Skill.allCases {
+            let article = skill == .endurance ? "an" : "a"
+            let gain = PhoneLevelUpSequence.Gain(skill: skill, before: 1, after: 2)
+            #expect(gain.congratulations == "Congratulations, you just advanced \(article) \(skill.displayName) level.")
+        }
+    }
+
     @Test("Multiple skills page in Stats order and each message names only its final level")
     func multipleSkillsAndJump() throws {
         let outcome = try phoneLevelUpFixture(multiple: true)

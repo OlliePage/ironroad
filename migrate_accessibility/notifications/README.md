@@ -25,6 +25,6 @@ Stored in `NotificationOverlaySpokenText.swift.txt`. Line numbers are those befo
 | Escape action | VoiceOver two-finger scrub closed the panel. | `Apps/iOS/PhoneNotificationOverlay.swift:132` | 3b16991a | Notification inbox |
 | Reduce Motion transition and animation | A plain fade in 0.1 s instead of the scale-in. | `Apps/iOS/PhoneNotificationOverlay.swift:9, 56` | 3b16991a | Notification inbox |
 | `HistoryCopy.spoken` | The whole row as a sentence group: "Congratulations! Chest 62. Also Back 64, Biceps 55. Power level 88." | `Apps/iOS/PhoneLevelUpSequence.swift:90-98` | 3b16991a | Notification inbox rows |
-| `Gain.congratulations` | "Congratulations, you just advanced a/an <skill> level." (only spoken uses remained after the Watch change). | `Apps/iOS/PhoneLevelUpSequence.swift:25-31` | 3b16991a | Level-up pages (iPhone) |
+| `Gain.congratulations` | "Congratulations, you just advanced a/an <skill> level." (only spoken uses remained after the Watch change). Restored in the app after the final review, because master's lamp ritual result now shows it on screen; the `skillArticles` test came back with it. | `Apps/iOS/PhoneLevelUpSequence.swift:25-31` | 3b16991a | Level-up pages (iPhone) |
 
 Tests removed: the `congratulations` and `spoken` assertions and `skillArticles` in `PhoneLevelUpSequenceTests`.

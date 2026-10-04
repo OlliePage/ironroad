@@ -22,6 +22,14 @@ final class PhoneLevelUpSequence: ObservableObject {
             self.init(subject: .skill(skill), before: before, after: after)
         }
 
+        /// Shown on the lamp ritual's result.
+        var congratulations: String {
+            // The current subject names have regular initial vowel sounds
+            // (notably Endurance); no user-supplied noun enters this copy.
+            let article = "aeiou".contains(subject.displayName.prefix(1).lowercased()) ? "an" : "a"
+            return "Congratulations, you just advanced \(article) \(subject.displayName) level."
+        }
+
         var newLevel: String { "Your \(subject.displayName) level is now \(after)." }
     }
 
