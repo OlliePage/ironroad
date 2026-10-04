@@ -1,0 +1,23 @@
+{
+  "selected": "Option B, stronger outline and red",
+  "decision_date_london": "2026-10-04",
+  "authority": "Direct user message in this chat",
+  "user_decision": "I prefer option B so let's get that and let's write a document that has all of the links and all of the paths in for the builder agent to pick this up",
+  "status": "Artwork approved for builder handoff; not integrated, merged, released or device verified",
+  "source": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/flexibility-icon-2026-10-04/review-01/matched/SkillFlexibility.png",
+  "asset": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/flexibility-icon-2026-10-04/selected-option-b/SkillFlexibility.png",
+  "asset_sha256": "ec69678696d1ed161dd2853fa76fb0f3831aeca1900a3dc6f3405333b5823123",
+  "width": 256,
+  "height": 256,
+  "format": "RGBA PNG",
+  "art_grid": "64x64; each art pixel is a uniform 4x4 block",
+  "alpha_bounds_exclusive": [
+    16,
+    32,
+    240,
+    220
+  ],
+  "owner": "Codex thread 01a10636-f4f5-7451-a613-01d7e08238ff",
+  "preservation": "Selected copies hash-verified against review sources. Original A and historical review receipt retained.",
+  "package_bytes_before_handoff": 880468
+}

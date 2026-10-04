@@ -4,12 +4,16 @@
     {
       "date": "2026-10-04",
       "notes": [
+        "The home-screen widget now leads with Power level, with Total level beneath.",
+        "Skill icons are now sized evenly, so none stands out from the rest.",
+        "Flexibility has a new stretching icon that matches the other skills.",
         "The Kinetics count in your inventory no longer covers its pouch.",
         "Your notifications list now leads each level-up with your biggest gain.",
         "XP now shows as whole numbers on phone and Watch.",
         "Skill pages show XP to the next level and current over base level on phone and Watch.",
         "The Watch Home now leads with Power level, like the phone.",
-        "Skill names and routine titles now fit their space; long Log titles stop at two lines."
+        "Skill names and routine titles now fit their space; long Log titles stop at two lines.",
+        "An extra rep or more weight on a lift now always earns more XP, never less."
       ]
     },
     {

@@ -45,7 +45,7 @@ struct IronroadSkillsWidget: Widget {
             SkillsWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Character & skills")
-        .description("Your character and skills, or total level with your five lowest skills.")
+        .description("Your character and skills, or Power level and Total level with your five lowest skills.")
         .supportedFamilies([.systemMedium, .systemLarge])
     }
 }

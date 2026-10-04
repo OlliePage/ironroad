@@ -66,6 +66,19 @@ library cache, saved plans, the forecast endpoint), `pr-xp-forecast-screens`
 (needs Xcode) and `pr-xp-forecast-nudges`. The routine fixtures follow the
 documented schema; no live Hevy routine payload has been checked yet.
 
+**LIFTING SETS SCORE AGAINST THE PRE-SESSION BEST, 2026-10-04 (`pr-presession-best`).**
+`ScoringVersion.v7` is v6 with `LiftingXP.Constants.scoresAgainstPreSessionBest`
+on: in an exercise with history, every working set is scored against the
+rolling best as it stood before the session (21-day hold, monthly decay,
+floor), intensity capped at 1, so more reps or weight on any set never
+lowers XP. A new best is recorded at once and is the yardstick from the next
+session; an exercise with no history keeps the session's own best. Warm-ups
+and failure are unchanged. `current` is v7, so the phone stamps derived awards
+v7: deploy the server before installing a phone build. Workouts stamped v1-v6
+replay unchanged (decision 5); whether to re-score them is Ollie's call, with
+the measured options in the PR. The XP forecast must call
+`LiftingXP.calculate`/`WorkoutScoring.calculate`, which are pure.
+
 **ACTIVITY SCORING, STAGE 5 — RECEIPTS AND THE CORRECTION TOOL, 2026-09-28.**
 A player tapping any activity now sees how it was worked out: method,
 whether it was measured or estimated, the XP each skill was credited, which
