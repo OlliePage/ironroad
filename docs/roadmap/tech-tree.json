@@ -3572,7 +3572,8 @@
         "qa-fixture-tests-linux-skip",
         "qa-linux-test-image-data",
         "qa-python-pin",
-        "qa-ui-suite-green-sep28"
+        "qa-ui-suite-green-sep28",
+        "qa-project-name-drift"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -7440,6 +7441,21 @@
         "scripts/regenerate-project.sh"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "qa-project-name-drift",
+      "area": "quality",
+      "title": "Committed Xcode project matches the generator",
+      "status": "branch",
+      "size": "S",
+      "summary": "Commit 3f56e502 committed a project generated in a folder named sh-celebrations, so the package reference is named after that folder and the TestFlight release check refuses to build. Regenerated through scripts/regenerate-project.sh, which normalises the name to ironroad.",
+      "depends": [],
+      "evidence": [
+        "Ironroad.xcodeproj/project.pbxproj",
+        "scripts/regenerate-project.sh"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/release-1004"
     },
     {
       "id": "sh-watch-skill-grid-align",
