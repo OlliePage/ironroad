@@ -242,8 +242,11 @@ final class WatchWorkoutHub: ObservableObject {
         if let lampRitual {
             self.lampRitual = lampRitual
         } else if CommandLine.arguments.contains("--watch-lamp-ritual-review") {
+            // `--watch-lamp-ritual-review-away` stands in for an iPhone out of reach (W4).
+            let away = CommandLine.arguments.contains("--watch-lamp-ritual-review-away")
             self.lampRitual = WatchLampRitualStore(settings: settings, defaults: UserDefaults(suiteName: "lamp-ritual-review")!) { request in
                 try await Task.sleep(for: .milliseconds(500))
+                if away { throw LampRelayTransportError.phoneUnavailable }
                 return .confirmed(LampSpendResponse(requestID: request.serverRequestID, itemID: request.itemID, skill: request.skill,
                     quantity: 1, xpByLamp: [412], levelBefore: 27, levelAfter: request.skill == .quads ? 28 : 27,
                     bag: .init(stacks: [], worn: [], coins: 0), duplicate: false))

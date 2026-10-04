@@ -217,4 +217,26 @@ struct WatchLampRitualStoreTests {
         let kept = (try? JSONDecoder().decode([String: Data].self, from: store.data(forKey: key) ?? Data())) ?? [:]
         #expect(kept["corrupt-scope"] != nil)
     }
+
+    @Test("Dismissing a known failure returns to choosing, but never hides a pending rub")
+    func acknowledgeAway() async {
+        defer { cleanUp() }
+        let away = WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { _ in throw LampRelayTransportError.phoneUnavailable }
+        await away.rub(grade: .lesser, skill: .quads)
+        #expect(away.status == .phoneAway)
+        away.acknowledgeAway()
+        #expect(away.status == .idle)
+        let busy = WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { _ in .notAccepted("busy") }
+        await busy.rub(grade: .lesser, skill: .quads)
+        #expect(busy.status == .busy)
+        busy.acknowledgeAway()
+        #expect(busy.status == .idle)
+        let pendingSuite = "lamp-ritual-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: pendingSuite)!.removePersistentDomain(forName: pendingSuite) }
+        let pending = WatchLampRitualStore(settings: makeSettings(), defaults: UserDefaults(suiteName: pendingSuite)!) { _ in .pending }
+        await pending.rub(grade: .lesser, skill: .quads)
+        pending.acknowledgeAway()
+        #expect(pending.status == .pending)
+        #expect(pending.outstanding != nil)
+    }
 }

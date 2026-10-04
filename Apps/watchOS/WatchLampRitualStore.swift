@@ -84,6 +84,14 @@ final class WatchLampRitualStore: ObservableObject {
         status = .idle
     }
 
+    /// Dismisses a failure that proved nothing was spent (phone away, phone
+    /// busy, refused). A pending rub stays until Check result settles it.
+    func acknowledgeAway() {
+        refresh()
+        guard outstanding == nil else { return }
+        if status == .phoneAway || status == .busy || status == .refused { status = .idle }
+    }
+
     private func deliver(_ request: LampRelayRequest, isRetry: Bool) async {
         let scope = request.readScope
         let identity = ReadRequestIdentity.current(settings)
