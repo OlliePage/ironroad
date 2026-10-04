@@ -73,7 +73,7 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
             }
             XCTAssertTrue(content.label.contains(body) || content.descendants(matching: .any)
                 .matching(NSPredicate(format: "label CONTAINS %@", body)).firstMatch.exists,
-                "The custom content must expose this skill's final-level sentence, including when VoiceOver combines the text.")
+                "The custom content must show this skill's final-level sentence.")
             capture(system, name: "Expanded native skill " + String(index + 1) + " congratulations")
 
             XCTAssertFalse(content.buttons["Continue"].exists)

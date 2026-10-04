@@ -75,6 +75,11 @@ struct PhoneParchmentMapScreen: View {
                 .overlay(alignment: .bottomTrailing) { controls(in: size).padding(8) }
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(IronroadStyle.muted.opacity(0.7)))
+                .overlay(alignment: .topLeading) {
+                    // Zoom has no text of its own; UI tests read it from this marker.
+                    Color.clear.frame(width: 1, height: 1)
+                        .accessibilityIdentifier("phone.route-map.zoom-\(Int(zoom * 100))")
+                }
                 .accessibilityIdentifier("phone.route-map.chart")
                 .onChange(of: size) { _, new in pan = bounded(pan, in: new) }
             }

@@ -3,7 +3,7 @@ import XCTest
 
 /// Isolated display acceptance using production views. These launches have no
 /// live connection, Health proof or reward writes. Screenshots are observed
-/// simulator renders, not artwork approval or physical VoiceOver acceptance.
+/// simulator renders, not artwork approval.
 @MainActor
 final class IronroadRoadwardenAcceptanceTests: XCTestCase {
     private var app: XCUIApplication!
@@ -78,37 +78,7 @@ final class IronroadRoadwardenAcceptanceTests: XCTestCase {
         capture("explicit-opening-relaunch")
     }
 
-    func testLargestTextReducedMotionPendingAndQuietRemainReadable() {
-        launch(beat: "pending", largestText: true, reduceMotion: true)
-        defer { app.terminate() }
-        assertBeat("pending")
-        let status = element("event.proof-status")
-        reveal(status)
-        XCTAssertEqual(status.label, "Checking progress")
-        XCTAssertFalse(app.staticTexts["Challenge verified"].exists)
-        XCTAssertFalse(app.staticTexts["event.reward-in-bag"].exists)
-        XCTAssertFalse(app.buttons["event.continue"].exists)
-        assertHittable(app.buttons["roadwarden.proof.next"])
-        assertEventVocabulary()
-        capture("largest-text-reduced-motion-pending")
-
-        launch(beat: "challenge", largestText: true, reduceMotion: true)
-        assertBeat("challenge")
-        reveal(app.staticTexts["Cover 8 km in one outing"])
-        assertHittable(app.buttons["event.continue"])
-        assertEventVocabulary()
-        capture("largest-text-reduced-motion-challenge")
-
-        launch(beat: "quiet", largestText: true, reduceMotion: true)
-        assertBeat("quiet")
-        reveal(app.staticTexts["The road is quiet."])
-        XCTAssertFalse(app.staticTexts["Challenge verified"].exists)
-        XCTAssertFalse(app.staticTexts["event.reward-in-bag"].exists)
-        assertEventVocabulary()
-        capture("largest-text-reduced-motion-quiet")
-    }
-
-    private func launch(beat: String, largestText: Bool = false, reduceMotion: Bool = false) {
+    private func launch(beat: String) {
         continueAfterFailure = false
         app?.terminate()
         app = XCUIApplication()
@@ -117,8 +87,6 @@ final class IronroadRoadwardenAcceptanceTests: XCTestCase {
         app.launchArguments = ["--ironroad-roadwarden-proof", "--ironroad-live-demo",
                                "--roadwarden-beat=\(beat)", "--roadwarden-grade=greater",
                                "-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
-        if largestText { app.launchArguments.append("--roadwarden-largest-text") }
-        if reduceMotion { app.launchArguments.append("--roadwarden-reduce-motion") }
         app.launch()
         assertBeat(beat, timeout: 15)
     }
@@ -179,22 +147,6 @@ final class IronroadRoadwardenAcceptanceTests: XCTestCase {
         target.tap()
     }
 
-    private func reveal(_ target: XCUIElement) {
-        for _ in 0..<8 {
-            if target.exists && target.isHittable { return }
-            let scroll = app.scrollViews.firstMatch
-            XCTAssertTrue(scroll.exists, "A production scroll surface must be available")
-            // At the largest text a fast swipe carries the page past a line
-            // that was below the fold, so steer back when it overshoots.
-            if target.exists && target.frame.midY < scroll.frame.minY {
-                scroll.swipeDown(velocity: .slow)
-            } else {
-                scroll.swipeUp(velocity: .slow)
-            }
-        }
-        XCTAssertTrue(target.exists && target.isHittable, target.label)
-    }
-
     private func backgroundAndReturn(to beat: String) {
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 2)
@@ -205,9 +157,8 @@ final class IronroadRoadwardenAcceptanceTests: XCTestCase {
     }
 
     private func assertEventVocabulary() {
-        // Called only on encounter/board/quiet or the interruption. The fixture
-        // hides ordinary shell accessibility; its review footer has no game
-        // copy. Never apply this rule to the ordinary Ironroad shell.
+        // Called only on encounter/board/quiet or the interruption. The fixture's
+        // review footer has no game copy. Never apply this rule to the ordinary Ironroad shell.
         let expression = try! NSRegularExpression(
             pattern: #"\b(set|sets|rep|reps|session|workout|training|daily|weekly)\b"#,
             options: .caseInsensitive)

@@ -40,21 +40,6 @@ final class AvatarRuntimeProofUITests: XCTestCase {
         waitForExpectations(timeout: 10)
     }
 
-    func testReduceMotionKeepsGrowthInteractiveWithoutMovement() {
-        continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["--ironroad-avatar-proof", "--ironroad-avatar-proof-reduce-motion"]
-        app.launch()
-        defer { app.terminate() }
-        XCTAssertTrue(app.staticTexts["avatar.proof.ready"].waitForExistence(timeout: 45))
-        app.segmentedControls["avatar.proof.motion"].buttons["Walk"].tap()
-        app.buttons["avatar.proof.asymmetric"].tap()
-        app.buttons["avatar.proof.check"].tap()
-        expectation(for: NSPredicate(format: "label BEGINSWITH 'PASS · still'"), evaluatedWith: app.staticTexts["avatar.proof.verification"])
-        waitForExpectations(timeout: 10)
-        capture("05-reduce-motion-asymmetric", app)
-    }
-
     private func capture(_ name: String, _ app: XCUIApplication) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

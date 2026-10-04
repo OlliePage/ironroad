@@ -1435,6 +1435,7 @@ private struct PhoneFrameNavigationBar: View {
                                         .frame(width: 9, height: 9)
                                         .overlay(Circle().stroke(IronroadStyle.background, lineWidth: 2))
                                         .offset(x: 4, y: -2)
+                                        .accessibilityIdentifier("phone.navigation.quests.visitor-dot")
                                 }
                             }
                         Text(item.compactTitle)
@@ -1526,6 +1527,7 @@ struct PhoneOutcomeWaitingBanner: View {
             Button(action: openInbox) {
                 Image(systemName: "bell")
             }
+            .accessibilityIdentifier("phone.outcome.waiting.open-inbox")
         }
         .padding(12)
         .stoneSurface(

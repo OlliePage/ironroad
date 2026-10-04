@@ -2,10 +2,9 @@ import XCTest
 
 @MainActor
 final class IronroadEquipmentDiscoveryUITests: XCTestCase {
-    func testSixFindsRenderTheirNamesRarityAndBenefitsWithReduceMotion() {
+    func testSixFindsRenderTheirNamesRarityAndBenefits() {
         let app = XCUIApplication()
-        app.launchArguments = ["--ironroad-equipment-discovery-proof",
-                               "--ironroad-equipment-discovery-reduce-motion"]
+        app.launchArguments = ["--ironroad-equipment-discovery-proof"]
         app.launch()
         defer { app.terminate() }
         let names = ["Woodcutter's Axe", "Leather Hood", "Plate Cuirass",

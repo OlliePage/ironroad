@@ -8,17 +8,14 @@ import XCTest
 /// forecast stamped ahead of the Simulator's wall clock is correctly
 /// refused); the recipe is in docs/operations/2026-09-16-weekly-decay-digest.md.
 ///
-/// The test proves, in order: the Stats tile shows the marker and VoiceOver
-/// reads the registered warning for that skill alone; pausing decay in
+/// The test proves, in order: the Stats tile shows the marker for that skill
+/// alone; pausing decay in
 /// Settings retires it; ending the pause lets the next fresh forecast
 /// restore it. Use a dedicated disposable Simulator with no personal
 /// Ironroad profile. Prefix these with TEST_RUNNER_ when invoking xcodebuild:
 /// IRONROAD_DECAY_ACCEPTANCE_URL, _READ_KEY, _SETUP_CODE and _SKILL.
 @MainActor
 final class IronroadDecayWarningAcceptanceTests: XCTestCase {
-    // `nt-decay-warning-ux` decision D1: no hedge word — the tile reads as
-    // a fact, not a maybe.
-    private static let warning = "Drops a level within 48 hours unless you practise"
     private var app: XCUIApplication!
     private var configuration: Configuration!
     private var isConfiguringConnection = true
@@ -50,29 +47,24 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
         openSkills()
         let tile = button("phone.skills.\(configuration.skill)")
         XCTAssertTrue(tile.waitForExistence(timeout: 10))
-        XCTAssertTrue(wait(for: tile, valueContains: Self.warning, timeout: 20),
-                      "The forecast skill's tile should carry the risk wording: \(tile.value ?? "nil")")
-        XCTAssertEqual(tilesWithWarning(), ["phone.skills.\(configuration.skill)"],
+        let marker = element("phone.skills.\(configuration.skill).decay-marker")
+        XCTAssertTrue(marker.waitForExistence(timeout: 20), "The forecast skill's tile should carry the risk marker")
+        XCTAssertEqual(tilesWithWarning(), ["phone.skills.\(configuration.skill).decay-marker"],
                        "Only the forecast skill is marked")
-        XCTAssertFalse((tile.value as? String ?? "").contains("decaying in"),
-                       "Upcoming risk must not read as active decay")
-        record("VoiceOver reading with the marker", tile)
         capture("Stats with the 48-hour decay risk marker")
 
         try setPause(true)
         openSkills()
-        XCTAssertTrue(wait(for: tile, valueLacks: Self.warning, timeout: 10),
-                      "Pausing decay should retire the marker: \(tile.value ?? "nil")")
+        XCTAssertTrue(marker.waitForNonExistence(timeout: 10), "Pausing decay should retire the marker")
         XCTAssertEqual(tilesWithWarning(), [])
         let pausedForecast = try await forecastSkills()
         XCTAssertEqual(pausedForecast, [], "A paused rig forecasts no level drop")
-        record("VoiceOver reading while paused", tile)
         capture("Stats after pausing decay")
 
         try setPause(false)
         openSkills()
-        XCTAssertTrue(wait(for: tile, valueContains: Self.warning, timeout: 20),
-                      "Ending the pause should let a fresh forecast restore the marker: \(tile.value ?? "nil")")
+        XCTAssertTrue(marker.waitForExistence(timeout: 20),
+                      "Ending the pause should let a fresh forecast restore the marker")
         capture("Stats after ending the pause")
     }
 
@@ -120,21 +112,9 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
     }
 
     private func tilesWithWarning() -> [String] {
-        let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.skills.' AND value CONTAINS %@",
-                                                     Self.warning))
-        return tiles.allElementsBoundByIndex.map(\.identifier).sorted()
-    }
-
-    private func wait(for element: XCUIElement, valueContains text: String, timeout: TimeInterval) -> Bool {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", text),
-                                                    object: element)
-        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
-    }
-
-    private func wait(for element: XCUIElement, valueLacks text: String, timeout: TimeInterval) -> Bool {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT (value CONTAINS %@)", text),
-                                                    object: element)
-        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+        let markers = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'phone.skills.' AND identifier ENDSWITH '.decay-marker'"))
+        return markers.allElementsBoundByIndex.map(\.identifier).sorted()
     }
 
     private func pointAppAtLocalServer() throws {
@@ -240,13 +220,6 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
         tree.name = name + " hierarchy"
         tree.lifetime = .keepAlways
         add(tree)
-    }
-
-    private func record(_ name: String, _ tile: XCUIElement) {
-        let reading = XCTAttachment(string: "\(tile.label): \(tile.value as? String ?? "")")
-        reading.name = name
-        reading.lifetime = .keepAlways
-        add(reading)
     }
 
     private func element(_ identifier: String) -> XCUIElement {

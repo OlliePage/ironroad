@@ -386,6 +386,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 Button("Next") { inbox.open(next) }
                     .buttonStyle(.bordered)
                     .font(IronroadStyle.gameFont(size: 19))
+                    .accessibilityIdentifier("phone.outcome.next")
             }
         }
     }

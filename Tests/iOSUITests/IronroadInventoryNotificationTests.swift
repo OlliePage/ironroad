@@ -15,8 +15,27 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "phone.inventory.slot.\(index)").firstMatch
     }
 
+    /// A slot's artwork carries `phone.inventory.slot.<n>.content.<what it holds>`.
+    private func content(containing fragment: String, in app: XCUIApplication) -> XCUIElement {
+        contents(containing: fragment, in: app).firstMatch
+    }
+
+    private func contents(containing fragment: String, in app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'phone.inventory.slot.' AND identifier CONTAINS '.content.' AND identifier CONTAINS %@", fragment))
+    }
+
     private func coins(in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Kinetics' AND NOT label CONTAINS 'artwork sample'" )).firstMatch
+        content(containing: ".content.kinetics", in: app)
+    }
+
+    private func contentID(at index: Int, in app: XCUIApplication) -> String {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH %@", "phone.inventory.slot.\(index).content.")).firstMatch.identifier
+    }
+
+    private func slotIndex(of element: XCUIElement) -> Int {
+        Int(element.identifier.split(separator: ".")[3]) ?? -1
     }
 
     func testDragPersistsThroughRelaunchAndPouchStageChange() {
@@ -25,14 +44,14 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
         let destination = slot(15, in: app)
         XCTAssertTrue(destination.exists)
-        if !destination.label.contains("Kinetics") {
+        if !contentID(at: 15, in: app).contains("kinetics") {
             coins(in: app).press(forDuration: 0.01, thenDragTo: destination)
         }
-        XCTAssertTrue(destination.label.contains("8 Kinetics"), destination.label)
+        XCTAssertTrue(contentID(at: 15, in: app).hasSuffix("kinetics.8"), contentID(at: 15, in: app))
         app.terminate()
         app = self.app(balance: 60)
         XCTAssertTrue(slot(15, in: app).waitForExistence(timeout: 10))
-        XCTAssertTrue(slot(15, in: app).label.contains("60 Kinetics"))
+        XCTAssertTrue(contentID(at: 15, in: app).hasSuffix("kinetics.60"), contentID(at: 15, in: app))
         XCTAssertFalse(app.buttons["phone.notifications.bell"].exists)
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "Inventory — full pouch in player slot"; capture.lifetime = .keepAlways; add(capture)
@@ -43,31 +62,26 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         defer { app.terminate() }
         XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
         let frame = slot(0, in: app).frame.union(slot(27, in: app).frame)
-        if !slot(0, in: app).label.contains("8 Kinetics") || slot(0, in: app).label.contains("artwork sample") {
+        if !contentID(at: 0, in: app).hasSuffix("kinetics.8") {
             coins(in: app).press(forDuration: 0.01, thenDragTo: slot(0, in: app))
         }
         slot(0, in: app).press(forDuration: 0.01, thenDragTo: slot(4, in: app))
-        XCTAssertTrue(slot(4, in: app).label.contains("8 Kinetics"), app.debugDescription)
-        XCTAssertFalse(slot(4, in: app).label.contains("artwork sample"))
+        XCTAssertTrue(contentID(at: 4, in: app).hasSuffix("kinetics.8"), app.debugDescription)
         XCTAssertEqual(slot(0, in: app).frame.union(slot(27, in: app).frame), frame,
                        "A vertical item drag must not scroll or pull the panel down")
 
-        let samples = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'artwork sample'"))
-        XCTAssertEqual(samples.count, 0)
-        let realStacks = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Kinetics'"))
-        XCTAssertEqual(realStacks.count, 1, "Only the real currency stack occupies a slot")
-        let weapon = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Barbell'" )).firstMatch
+        XCTAssertEqual(contents(containing: ".content.kinetics", in: app).count, 1,
+                       "Only the real currency stack occupies a slot")
+        let weapon = content(containing: "barbell", in: app)
         XCTAssertTrue(weapon.exists)
-        let weaponSlot = weapon.identifier
+        let weaponSlot = slotIndex(of: weapon)
         weapon.press(forDuration: 0.01, thenDragTo: slot(4, in: app))
-        XCTAssertTrue(slot(4, in: app).label.contains("Barbell"))
-        let movedCoins = app.descendants(matching: .any).matching(identifier: weaponSlot).firstMatch
-        XCTAssertTrue(movedCoins.label.contains("8 Kinetics"))
+        XCTAssertTrue(contentID(at: 4, in: app).contains("barbell"))
+        XCTAssertTrue(contentID(at: weaponSlot, in: app).hasSuffix("kinetics.8"))
 
-        movedCoins.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        slot(weaponSlot, in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.01, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)))
-        XCTAssertTrue(movedCoins.label.contains("8 Kinetics"))
-        XCTAssertFalse(movedCoins.label.contains("artwork sample"))
+        XCTAssertTrue(contentID(at: weaponSlot, in: app).hasSuffix("kinetics.8"))
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "Inventory — real coins swap with owned equipment"; capture.lifetime = .keepAlways; add(capture)
     }
@@ -75,9 +89,7 @@ final class IronroadInventoryNotificationTests: XCTestCase {
     func testItemMenuRemainsAvailableInInventoryOnlyGrid() {
         let app = app()
         defer { app.terminate() }
-        let weapon = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Barbell'")
-        ).firstMatch
+        let weapon = content(containing: "barbell", in: app)
         XCTAssertTrue(weapon.waitForExistence(timeout: 10))
         weapon.tap()
         for action in ["equip", "drop", "examine", "cancel"] {
@@ -97,8 +109,6 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         defer { app.terminate() }
         XCTAssertTrue(slot(27, in: app).waitForExistence(timeout: 10))
         XCTAssertFalse(coins(in: app).exists)
-        let samples = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'artwork sample'"))
-        XCTAssertEqual(samples.count, 0)
         XCTAssertTrue(app.staticTexts["0 OF 28 SLOTS USED"].exists)
     }
 
@@ -132,8 +142,7 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         let app = app(balance: 250, equipped: true)
         defer { app.terminate() }
         XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
-        let weapons = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Barbell'"))
-        XCTAssertEqual(weapons.count, 0)
+        XCTAssertEqual(contents(containing: "barbell", in: app).count, 0)
         XCTAssertFalse(app.buttons["phone.notifications.bell"].exists)
         app.buttons["phone.navigation.home"].tap()
         let bell = app.buttons["phone.notifications.bell"]

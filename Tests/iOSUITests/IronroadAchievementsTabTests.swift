@@ -31,7 +31,7 @@ final class IronroadAchievementsTabTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["notice-board.tab-switch"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["event.quiet"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["notice-board.tab-switch.visitor"].exists)
-        XCTAssertFalse((app.buttons["phone.navigation.quests"].value as? String ?? "").contains("Visitor waiting"))
+        XCTAssertFalse(app.descendants(matching: .any)["phone.navigation.quests.visitor-dot"].exists)
         row.tap()
 
         let page = app.descendants(matching: .any)["notice-board.diary-page.barbell"]
@@ -81,7 +81,7 @@ final class IronroadVisitorLifecycleUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["event.challenge"].waitForExistence(timeout: 5))
         app.buttons["event.continue"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["event.board"].waitForExistence(timeout: 5))
-        XCTAssertTrue((app.buttons["phone.navigation.quests"].value as? String ?? "").contains("Visitor waiting"))
+        XCTAssertTrue(app.descendants(matching: .any)["phone.navigation.quests.visitor-dot"].exists)
         app.buttons["phone.navigation.skills"].tap()
         app.buttons["phone.navigation.quests"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["event.board"].waitForExistence(timeout: 5))
@@ -98,7 +98,7 @@ final class IronroadVisitorLifecycleUITests: XCTestCase {
         XCTAssertTrue(visitor.waitForNonExistence(timeout: 22))
         XCTAssertFalse(board.exists)
         XCTAssertTrue(app.descendants(matching: .any)["notice-board.achievements"].exists)
-        XCTAssertFalse((app.buttons["phone.navigation.quests"].value as? String ?? "").contains("Visitor waiting"))
+        XCTAssertFalse(app.descendants(matching: .any)["phone.navigation.quests.visitor-dot"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["event.quiet"].exists)
     }
 
@@ -115,6 +115,6 @@ final class IronroadVisitorLifecycleUITests: XCTestCase {
         XCTAssertTrue(visitor.waitForNonExistence(timeout: 5))
         XCTAssertTrue(farewell.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["notice-board.achievements"].exists)
-        XCTAssertFalse((app.buttons["phone.navigation.quests"].value as? String ?? "").contains("Visitor waiting"))
+        XCTAssertFalse(app.descendants(matching: .any)["phone.navigation.quests.visitor-dot"].exists)
     }
 }

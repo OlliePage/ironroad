@@ -284,6 +284,13 @@ struct PhoneInventoryScreen: View {
         }
     }
 
+    /// Names what a slot holds for UI tests; the artwork has no text of its own.
+    private func contentTag(for id: String?) -> String {
+        guard let id else { return "empty" }
+        if id == InventoryArrangement.currencyID { return "kinetics.\(InventoryQuantity.text(balance))" }
+        return id
+    }
+
     @ViewBuilder
     private func slot(index: Int, height: CGFloat) -> some View {
         let id = arrangement.slots[index]
@@ -294,6 +301,7 @@ struct PhoneInventoryScreen: View {
         let cell = ZStack {
             RoundedRectangle(cornerRadius: 6).fill(IronroadStyle.figure.opacity(hasMenuOpen ? 0.16 : 0))
             artwork(for: id).opacity(drag?.id == id && id != nil ? 0.2 : 1)
+                .accessibilityIdentifier("phone.inventory.slot.\(index).content.\(contentTag(for: id))")
         }
         .frame(height: height).frame(maxWidth: .infinity)
         .clipped()

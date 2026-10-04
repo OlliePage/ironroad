@@ -52,6 +52,7 @@ struct AvatarRuntimeProofScreen: View {
                         .accessibilityIdentifier("avatar.proof.pause")
                     Button { configuration.turned.toggle() } label: { Image(systemName: "arrow.triangle.2.circlepath") }
                         .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityIdentifier("avatar.proof.turn")
                 }
                 HStack {
                     ForEach(AvatarProofConfiguration.Preset.allCases, id: \.self) { preset in

@@ -40,6 +40,13 @@ struct PhoneSkillGridScreen: View {
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
                             .phoneLinkIndicatorHidden()
+                            .overlay(alignment: .topLeading) {
+                                // Outside the link so it stays its own element for UI tests.
+                                if snapshot.decayWarning != nil {
+                                    Color.clear.frame(width: 1, height: 1).allowsHitTesting(false)
+                                        .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue).decay-marker")
+                                }
+                            }
                         }
                     }
                     .accessibilityIdentifier("phone.skills.grid")
