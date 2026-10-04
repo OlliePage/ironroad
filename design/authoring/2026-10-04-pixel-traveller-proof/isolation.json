@@ -1,0 +1,313 @@
+{
+  "evaluated_body_versus_all_level_1": {
+    "biceps 40 only": {
+      "allowed": [
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "crown_change_mm": 0.0,
+      "max_inside_mm": 41.841,
+      "max_outside_mm": 0.0,
+      "sole_change_mm": 0.0
+    },
+    "biceps 99 only": {
+      "allowed": [
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "crown_change_mm": 0.0,
+      "max_inside_mm": 86.043,
+      "max_outside_mm": 0.0,
+      "sole_change_mm": 0.0
+    },
+    "legs 20 only": {
+      "allowed": [
+        "pelvis",
+        "thigh_L",
+        "shin_L",
+        "foot_L",
+        "thigh_R",
+        "shin_R",
+        "foot_R"
+      ],
+      "crown_change_mm": 0.0,
+      "max_inside_mm": 26.448,
+      "max_outside_mm": 10.4431,
+      "sole_change_mm": 0.0
+    },
+    "legs 99 only": {
+      "allowed": [
+        "pelvis",
+        "thigh_L",
+        "shin_L",
+        "foot_L",
+        "thigh_R",
+        "shin_R",
+        "foot_R"
+      ],
+      "crown_change_mm": 0.0,
+      "max_inside_mm": 98.786,
+      "max_outside_mm": 66.1398,
+      "sole_change_mm": 0.0
+    }
+  },
+  "gate_mm": 0.5,
+  "keys_alone": {
+    "artist_leg_calves": {
+      "allowed": [
+        "pelvis",
+        "thigh_L",
+        "shin_L",
+        "foot_L",
+        "thigh_R",
+        "shin_R",
+        "foot_R"
+      ],
+      "crown_m": 1.8,
+      "max_inside_mm": 32.236,
+      "max_outside_mm": 0.0,
+      "per_region_max_mm": {
+        "foot_L": 0.0,
+        "foot_R": 0.0,
+        "forearm_L": 0.0,
+        "forearm_R": 0.0,
+        "hand_L": 0.0,
+        "hand_R": 0.0,
+        "head": 0.0,
+        "neck": 0.0,
+        "pelvis": 0.0,
+        "shin_L": 32.236,
+        "shin_R": 32.236,
+        "thigh_L": 0.0,
+        "thigh_R": 0.0,
+        "torso_lower": 0.0,
+        "torso_upper": 0.0,
+        "upper_arm_L": 0.0,
+        "upper_arm_R": 0.0
+      },
+      "sole_m": 0.0
+    },
+    "artist_leg_glutes": {
+      "allowed": [
+        "pelvis",
+        "thigh_L",
+        "shin_L",
+        "foot_L",
+        "thigh_R",
+        "shin_R",
+        "foot_R"
+      ],
+      "crown_m": 1.8,
+      "max_inside_mm": 77.79,
+      "max_outside_mm": 66.1398,
+      "per_region_max_mm": {
+        "foot_L": 0.0,
+        "foot_R": 0.0,
+        "forearm_L": 0.0,
+        "forearm_R": 0.0,
+        "hand_L": 0.0,
+        "hand_R": 0.0,
+        "head": 0.0,
+        "neck": 0.0,
+        "pelvis": 77.79,
+        "shin_L": 0.0,
+        "shin_R": 0.0,
+        "thigh_L": 64.569,
+        "thigh_R": 64.569,
+        "torso_lower": 66.14,
+        "torso_upper": 0.0,
+        "upper_arm_L": 0.0,
+        "upper_arm_R": 0.0
+      },
+      "sole_m": 0.0
+    },
+    "artist_leg_hamstrings": {
+      "allowed": [
+        "pelvis",
+        "thigh_L",
+        "shin_L",
+        "foot_L",
+        "thigh_R",
+        "shin_R",
+        "foot_R"
+      ],
+      "crown_m": 1.8,
+      "max_inside_mm": 63.095,
+      "max_outside_mm": 0.0,
+      "per_region_max_mm": {
+        "foot_L": 0.0,
+        "foot_R": 0.0,
+        "forearm_L": 0.0,
+        "forearm_R": 0.0,
+        "hand_L": 0.0,
+        "hand_R": 0.0,
+        "head": 0.0,
+        "neck": 0.0,
+        "pelvis": 10.967,
+        "shin_L": 0.0,
+        "shin_R": 0.0,
+        "thigh_L": 63.095,
+        "thigh_R": 63.095,
+        "torso_lower": 0.0,
+        "torso_upper": 0.0,
+        "upper_arm_L": 0.0,
+        "upper_arm_R": 0.0
+      },
+      "sole_m": 0.0
+    },
+    "artist_leg_quads": {
+      "allowed": [
+        "pelvis",
+        "thigh_L",
+        "shin_L",
+        "foot_L",
+        "thigh_R",
+        "shin_R",
+        "foot_R"
+      ],
+      "crown_m": 1.8,
+      "max_inside_mm": 82.002,
+      "max_outside_mm": 0.0,
+      "per_region_max_mm": {
+        "foot_L": 0.0,
+        "foot_R": 0.0,
+        "forearm_L": 0.0,
+        "forearm_R": 0.0,
+        "hand_L": 0.0,
+        "hand_R": 0.0,
+        "head": 0.0,
+        "neck": 0.0,
+        "pelvis": 22.73,
+        "shin_L": 0.0,
+        "shin_R": 0.0,
+        "thigh_L": 82.002,
+        "thigh_R": 82.002,
+        "torso_lower": 0.0,
+        "torso_upper": 0.0,
+        "upper_arm_L": 0.0,
+        "upper_arm_R": 0.0
+      },
+      "sole_m": 0.0
+    },
+    "proof_biceps": {
+      "allowed": [
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "crown_m": 1.8,
+      "max_inside_mm": 70.0,
+      "max_outside_mm": 0.0,
+      "per_region_max_mm": {
+        "foot_L": 0.0,
+        "foot_R": 0.0,
+        "forearm_L": 0.0,
+        "forearm_R": 0.0,
+        "hand_L": 0.0,
+        "hand_R": 0.0,
+        "head": 0.0,
+        "neck": 0.0,
+        "pelvis": 0.0,
+        "shin_L": 0.0,
+        "shin_R": 0.0,
+        "thigh_L": 0.0,
+        "thigh_R": 0.0,
+        "torso_lower": 0.0,
+        "torso_upper": 0.0,
+        "upper_arm_L": 70.0,
+        "upper_arm_R": 70.0
+      },
+      "sole_m": 0.0
+    },
+    "proof_weedy_legs": {
+      "allowed": [
+        "pelvis",
+        "thigh_L",
+        "shin_L",
+        "foot_L",
+        "thigh_R",
+        "shin_R",
+        "foot_R"
+      ],
+      "crown_m": 1.8,
+      "max_inside_mm": 23.888,
+      "max_outside_mm": 0.0,
+      "per_region_max_mm": {
+        "foot_L": 0.0,
+        "foot_R": 0.0,
+        "forearm_L": 0.0,
+        "forearm_R": 0.0,
+        "hand_L": 0.0,
+        "hand_R": 0.0,
+        "head": 0.0,
+        "neck": 0.0,
+        "pelvis": 0.0,
+        "shin_L": 9.826,
+        "shin_R": 9.826,
+        "thigh_L": 23.888,
+        "thigh_R": 23.888,
+        "torso_lower": 0.0,
+        "torso_upper": 0.0,
+        "upper_arm_L": 0.0,
+        "upper_arm_R": 0.0
+      },
+      "sole_m": 0.0
+    },
+    "proof_weedy_upper_arms": {
+      "allowed": [
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "crown_m": 1.8,
+      "max_inside_mm": 25.983,
+      "max_outside_mm": 0.0,
+      "per_region_max_mm": {
+        "foot_L": 0.0,
+        "foot_R": 0.0,
+        "forearm_L": 0.0,
+        "forearm_R": 0.0,
+        "hand_L": 0.0,
+        "hand_R": 0.0,
+        "head": 0.0,
+        "neck": 0.0,
+        "pelvis": 0.0,
+        "shin_L": 0.0,
+        "shin_R": 0.0,
+        "thigh_L": 0.0,
+        "thigh_R": 0.0,
+        "torso_lower": 0.0,
+        "torso_upper": 0.0,
+        "upper_arm_L": 25.983,
+        "upper_arm_R": 25.983
+      },
+      "sole_m": 0.0
+    }
+  },
+  "posed_and_relaxed_versus_all_level_1": {
+    "biceps 99 only": {
+      "allowed": [
+        "upper_arm_L",
+        "upper_arm_R"
+      ],
+      "max_inside_mm": 86.037,
+      "max_outside_mm": 0.0,
+      "outside_vertices_over_0_5_mm": 0,
+      "worst_outside_region": "torso_lower"
+    },
+    "legs 99 only": {
+      "allowed": [
+        "pelvis",
+        "thigh_L",
+        "shin_L",
+        "foot_L",
+        "thigh_R",
+        "shin_R",
+        "foot_R"
+      ],
+      "max_inside_mm": 98.786,
+      "max_outside_mm": 66.1398,
+      "outside_vertices_over_0_5_mm": 178,
+      "worst_outside_region": "torso_lower"
+    }
+  },
+  "units": "millimetres unless named _m"
+}
