@@ -10,7 +10,9 @@ import Foundation
 /// verbatim, with the level multiplier switched off. `ScoringVersion.v2` is
 /// the grill's calibration; `v3` adds timed holds; `v4` moves the cardio
 /// bands onto heart-rate reserve and gives cardio the level multiplier; `v5`
-/// carries decision 8's prayer half-rate curve. New ingests stamp v5.
+/// carries decision 8's prayer half-rate curve; `v6` adds recorded
+/// activities; `v7` scores lifting sets against the pre-session best. New
+/// ingests stamp v7.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
     public let lifting: LiftingXP.Constants
@@ -198,7 +200,10 @@ public struct ScoringVersion: Sendable, Equatable {
     /// under the rules `qa/calibration/activity-scoring/report.md` signed
     /// off. Every workout and award already stamped v1-v5 keeps that stamp
     /// and replays unchanged (`historicalVersionsRemainStable`).
-    public static var current: ScoringVersion { v6 }
+    /// New ingests stamp v7 (roadmap node `pr-presession-best`): lifting
+    /// sets score against the pre-session best. Workouts already stamped
+    /// v1-v6 keep their stamp and replay unchanged.
+    public static var current: ScoringVersion { v7 }
 
     /// v5 plus the recorded-activity rules Ollie signed off on
     /// 22 September 2026 (`qa/calibration/activity-scoring/report.md`).
@@ -211,13 +216,34 @@ public struct ScoringVersion: Sendable, Equatable {
         activity: .v6
     )
 
+    /// v6 with every working set in an exercise that has history scored
+    /// against the rolling best from before the session, intensity capped at
+    /// 1, so more reps or more weight never lowers XP; a new best becomes the
+    /// yardstick from the next session (agreed with Ollie in design review,
+    /// 4 October 2026; `LiftingXP.calculate`). Every other constant is v6's.
+    /// Decision 5: v6 is frozen, so the rule is a new version and sessions
+    /// already stamped v1-v6 are not re-scored.
+    public static let v7 = ScoringVersion(
+        id: 7,
+        lifting: {
+            var lifting = ScoringVersion.v6.lifting
+            lifting.scoresAgainstPreSessionBest = true
+            return lifting
+        }(),
+        levelMultiplierCoefficient: v6.levelMultiplierCoefficient,
+        strengthExponent: v6.strengthExponent, skillsTakingLevelMultiplier: v6.skillsTakingLevelMultiplier,
+        muscleMemory: v6.muscleMemory, decay: v6.decay, cardio: v6.cardio,
+        activity: v6.activity
+    )
+
     public static let registry: [Int: ScoringVersion] = [
         v1.id: v1,
         v2.id: v2,
         v3.id: v3,
         v4.id: v4,
         v5.id: v5,
-        v6.id: v6
+        v6.id: v6,
+        v7.id: v7
     ]
 
     public static func supported(id: Int) -> ScoringVersion? {

@@ -262,23 +262,18 @@
     },
     {
       "assetName" : "SkillFlexibility",
-      "crop" : {
-        "height" : 214,
-        "width" : 210,
-        "x" : 26,
-        "y" : 29
-      },
       "extractedBounds" : {
-        "height" : 204,
-        "width" : 188,
-        "x" : 9,
-        "y" : 3
+        "height" : 188,
+        "width" : 224,
+        "x" : 16,
+        "y" : 32
       },
       "output" : "Apps/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png",
-      "outputSHA256" : "ab2cdeac4e39ab9a402ccf559362b3787327d9f8e0bcb82f7bc8ee01edfec8ac",
+      "outputSHA256" : "ec69678696d1ed161dd2853fa76fb0f3831aeca1900a3dc6f3405333b5823123",
+      "provenance" : "Owner-selected generated artwork, copied byte for byte; see design/concepts/skill-flexibility/selection.json",
       "skill" : "flexibility",
-      "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.41.50.png",
-      "sourceSHA256" : "190492cd032c0441fbeab8143f9577b69244ae6dcbd5625ae1d128c4e55230d6"
+      "source" : "design/concepts/skill-flexibility/SkillFlexibility.png",
+      "sourceSHA256" : "ec69678696d1ed161dd2853fa76fb0f3831aeca1900a3dc6f3405333b5823123"
     },
     {
       "assetName" : "SkillPrayer",

@@ -3764,7 +3764,8 @@
         "sh-in-frame-standards-collections",
         "sh-audit-punchcards",
         "nt-reward-haptics",
-        "ch-flexibility-icon"
+        "ch-flexibility-icon",
+        "ch-icon-equal-area"
       ],
       "evidence": [],
       "updated": "2026-10-03"
@@ -3800,7 +3801,9 @@
         "sh-health-award-history",
         "sh-widget-identity-guard",
         "sh-first-run-truth",
-        "ch-pixel-traveller-proof"
+        "ch-pixel-traveller-proof",
+        "sh-headline-everywhere",
+        "sh-power-routes-by-xp"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -8420,26 +8423,49 @@
       "id": "ch-pixel-traveller-proof",
       "area": "character",
       "title": "Proof: a pixel traveller whose muscles follow their own skills",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Before building the 20-stage, per-muscle traveller (Ollie, 4 Oct: the physique must mirror what was trained, muscle by muscle), prove that a 3D body with one growth control per muscle, rendered through the bake with toon bands, ink outline and pixel quantisation, matches the approved pixel ladder at widget size. Shows level 1, biceps alone grown, legs alone grown and everything at 99 beside the approved art.",
-      "session": "claude/ch-pixel-traveller-proof — Proof built: method works (per-muscle isolation, deterministic), look falls short because the source body is a placeholder; waiting on Ollie",
       "depends": [
         "ch-bake"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md",
+        "design/reviews/2026-10-04-pixel-traveller-proof-v2/demo/growth.gif"
+      ],
+      "updated": "2026-10-04",
+      "branch": "claude/ch-pixel-traveller-proof"
     },
     {
       "id": "ch-flexibility-icon",
       "area": "character",
       "title": "Flexibility skill icon redrawn",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Ollie selected option B on 4 Oct 2026: two hands flat in front of two feet, red calves and forearms, on the 64-pixel grid. Replace the runtime SkillFlexibility.png, record provenance, and stop the extractor regenerating the old screenshot crop.",
-      "session": "claude/ch-flexibility-icon — Swap in Ollie's selected Flexibility icon (option B) with truthful provenance",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "Apps/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png",
+        "design/concepts/skill-flexibility/selection.json",
+        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "ch-icon-equal-area",
+      "area": "character",
+      "title": "Skill icons at equal drawn area",
+      "status": "merged",
+      "size": "S",
+      "summary": "Ollie, 4 Oct 2026: every skill icon carries the same amount of drawing, with the new Flexibility icon as the unchanged reference. A per-skill display scale, computed from each icon's opaque area and checked by a test, so no single icon catches the eye.",
+      "depends": [
+        "ch-flexibility-icon"
+      ],
+      "evidence": [
+        "Apps/Shared/SkillIcon.swift",
+        "Tests/IronroadAppOrchestrationTests/SkillIconScaleTests.swift",
+        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+      ],
       "updated": "2026-10-04"
     },
     {
@@ -8985,6 +9011,35 @@
       "updated": "2026-10-04"
     },
     {
+      "id": "sh-headline-everywhere",
+      "area": "shell",
+      "title": "One headline everywhere",
+      "status": "merged",
+      "size": "S",
+      "summary": "Power level leads every headline surface (phone and Watch Home, the iPhone Skills widget, the Power complication) with Total level beneath, read from one shared model. The Watch's configurable Skill complication already offers Total level. Ollie, 4 Oct 2026.",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneSkillsWidgetPresentationTests.swift",
+        "Tests/IronroadCoreTests/HomeHeadlineTests.swift",
+        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+      ],
+      "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-power-routes-by-xp",
+      "area": "shell",
+      "title": "Power level suggestions ranked by least training",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie, 4 Oct 2026: Home's suggested routes to the next Power level rank by the experience each needs, not by fewest levels, and show that experience. In the sample history Endurance needs 388 XP while today's top pick, Chest, needs about 266,000.",
+      "session": "claude/sh-power-routes-by-xp — Rank Power level suggestions by least training",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-10-04"
+    },
+    {
       "id": "nt-celebrations",
       "area": "outcomes",
       "title": "One celebration for every reward, and a welcome back",
@@ -9041,14 +9096,18 @@
       "id": "pr-presession-best",
       "area": "progression",
       "title": "Score sets against the pre-session best",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Each working set is scored against the best estimated one-rep max from before the session, so more reps or weight never lowers XP; a new best becomes the yardstick from the next session. Exercises with no history keep using the session best. Decide whether stored sessions are re-scored on replay.",
       "depends": [
         "in-xp-engine"
       ],
       "evidence": [
-        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md"
+        "Tests/IronroadCoreTests/LiftingXPPreSessionBestTests.swift",
+        "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md",
+        "https://github.com/OlliePage/ironroad/pull/291",
+        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove",
+        "teardown 2026-10-04: kept resources — Built and tested in a cloud container; no MacOffload scratch or worktree exists for this node"
       ],
       "updated": "2026-10-04"
     },
@@ -9073,14 +9132,16 @@
       "id": "pr-xp-forecast-screens",
       "area": "progression",
       "title": "XP forecast screens on iPhone",
-      "status": "designed",
+      "status": "paused",
       "size": "L",
       "summary": "The Power forecast flow from the design canvas, behind a flag: Home's folding XP Forecast block and the changed Your progress, the week strip with the house button, planning a day with the routine picker and running tally, routine detail, the first-save reveal, plan against rest, the XP breakdown and set-by-set screens, the Month view with its end-of-month card, done days showing actuals and missed days moving the forecast. Needs Xcode and a simulator.",
       "depends": [
         "pr-xp-forecast-api"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-04",
+      "branch": "claude/xp-forecast-screens",
+      "pauseReason": "SwiftUI screens, store, demo and capture UI test written on claude/xp-forecast-screens without Xcode; next: build on a Mac, fix compile errors, run IronroadXPForecastCaptureTests, compare captures with the canvas, then release to branch"
     },
     {
       "id": "pr-xp-forecast-nudges",

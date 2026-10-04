@@ -24,6 +24,25 @@ private struct AssetDefinition {
     let crop: Crop
 }
 
+// Skills whose artwork is a finished, owner-approved export rather than a crop of
+// the 1 September screenshots. The extractor copies these files byte for byte and
+// never re-crops a screenshot for them.
+private struct PreservedAsset {
+    let skill: String
+    let assetName: String
+    let sourcePath: String
+    let selectionPath: String
+}
+
+private let preservedAssets: [String: PreservedAsset] = [
+    "flexibility": .init(
+        skill: "flexibility",
+        assetName: "SkillFlexibility",
+        sourcePath: "design/concepts/skill-flexibility/SkillFlexibility.png",
+        selectionPath: "design/concepts/skill-flexibility/selection.json"
+    ),
+]
+
 // Coordinates use a top-left origin and deliberately stop before the supplied
 // labels and tile trim. The foreground itself is found deterministically below.
 private let definitions: [AssetDefinition] = [
@@ -66,7 +85,8 @@ private struct ManifestEntry: Codable {
     let assetName: String
     let source: String
     let sourceSHA256: String
-    let crop: Crop
+    let crop: Crop?
+    let provenance: String?
     let extractedBounds: Bounds
     let output: String
     let outputSHA256: String
@@ -88,6 +108,7 @@ private enum ExtractionError: Error, CustomStringConvertible {
     case cropOutOfBounds(URL, Crop)
     case noForeground(URL)
     case cannotWrite(URL)
+    case preservedAssetInvalid(URL)
 
     var description: String {
         switch self {
@@ -101,6 +122,8 @@ private enum ExtractionError: Error, CustomStringConvertible {
             "No foreground survived extraction for \(url.lastPathComponent)"
         case let .cannotWrite(url):
             "Could not write PNG at \(url.path)"
+        case let .preservedAssetInvalid(url):
+            "Preserved asset \(url.path) is not a \(canvasSize) x \(canvasSize) PNG with visible pixels"
         }
     }
 }
@@ -401,6 +424,18 @@ private func writePNG(_ image: PixelImage, to url: URL) throws {
     }
 }
 
+private func alphaBounds(of image: PixelImage, sourceURL: URL) throws -> Bounds {
+    var minX = image.width, minY = image.height, maxX = -1, maxY = -1
+    for y in 0 ..< image.height {
+        for x in 0 ..< image.width where image.pixels[image.offset(x: x, y: y) + 3] > 0 {
+            minX = min(minX, x); maxX = max(maxX, x)
+            minY = min(minY, y); maxY = max(maxY, y)
+        }
+    }
+    guard maxX >= 0 else { throw ExtractionError.preservedAssetInvalid(sourceURL) }
+    return Bounds(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+}
+
 private func sha256(of url: URL) throws -> String {
     let digest = SHA256.hash(data: try Data(contentsOf: url))
     return digest.map { String(format: "%02x", $0) }.joined()
@@ -482,7 +517,11 @@ private func main() throws {
     let sourceDirectory = repository.appending(path: "design/SKILL LOGOS", directoryHint: .isDirectory)
     let catalogue = repository.appending(path: "Apps/Shared/SkillIcons.xcassets", directoryHint: .isDirectory)
     let manifestURL = repository.appending(path: "Apps/Shared/SkillAssets.manifest.json")
-    let contactSheetURL = URL(fileURLWithPath: "/tmp/ironroad-skill-logos-contact-sheet.png")
+    // The contact sheet is review output, so it goes where the caller says (argument or
+    // environment variable), never to a hard-coded temporary directory.
+    let contactSheetPath = CommandLine.arguments.dropFirst().first
+        ?? ProcessInfo.processInfo.environment["IRONROAD_SKILL_LOGOS_CONTACT_SHEET"]
+    let contactSheetURL = contactSheetPath.map { URL(fileURLWithPath: $0) }
     let repositoryPath = repository.path(percentEncoded: false)
     let repositoryPrefix = repositoryPath.hasSuffix("/") ? repositoryPath : repositoryPath + "/"
 
@@ -499,6 +538,39 @@ private func main() throws {
     var normalisedImages: [PixelImage] = []
 
     for definition in definitions {
+        if let preserved = preservedAssets[definition.skill] {
+            let sourceURL = repository.appending(path: preserved.sourcePath)
+            let image = try loadPNG(at: sourceURL)
+            guard image.width == canvasSize, image.height == canvasSize else {
+                throw ExtractionError.preservedAssetInvalid(sourceURL)
+            }
+            let preservedBounds = try alphaBounds(of: image, sourceURL: sourceURL)
+            normalisedImages.append(image)
+
+            let imageSet = catalogue.appending(path: "\(preserved.assetName).imageset", directoryHint: .isDirectory)
+            let outputURL = imageSet.appending(path: "\(preserved.assetName).png")
+            try FileManager.default.createDirectory(at: imageSet, withIntermediateDirectories: true)
+            try? FileManager.default.removeItem(at: outputURL)
+            try FileManager.default.copyItem(at: sourceURL, to: outputURL)
+            try writeJSON(
+                AssetContents(images: [.init(filename: outputURL.lastPathComponent)]),
+                to: imageSet.appending(path: "Contents.json")
+            )
+            manifestEntries.append(.init(
+                skill: preserved.skill,
+                assetName: preserved.assetName,
+                source: repositoryRelativePath(sourceURL),
+                sourceSHA256: try sha256(of: sourceURL),
+                crop: nil,
+                provenance: "Owner-selected generated artwork, copied byte for byte; see \(preserved.selectionPath)",
+                extractedBounds: preservedBounds,
+                output: repositoryRelativePath(outputURL),
+                outputSHA256: try sha256(of: outputURL)
+            ))
+            print("\(preserved.skill): preserved \(sourceURL.lastPathComponent) -> \(outputURL.lastPathComponent)")
+            continue
+        }
+
         let sourceURL = sourceDirectory.appending(path: definition.sourceName)
         let source = try loadPNG(at: sourceURL)
         let cropped = try crop(source, to: definition.crop, sourceURL: sourceURL)
@@ -521,6 +593,7 @@ private func main() throws {
             source: repositoryRelativePath(sourceURL),
             sourceSHA256: try sha256(of: sourceURL),
             crop: definition.crop,
+            provenance: nil,
             extractedBounds: extractedBounds,
             output: repositoryRelativePath(outputURL),
             outputSHA256: try sha256(of: outputURL)
@@ -540,9 +613,13 @@ private func main() throws {
         ),
         to: manifestURL
     )
-    try writePNG(contactSheet(from: normalisedImages), to: contactSheetURL)
     print("manifest: \(manifestURL.path)")
-    print("contact sheet: \(contactSheetURL.path)")
+    if let contactSheetURL {
+        try writePNG(contactSheet(from: normalisedImages), to: contactSheetURL)
+        print("contact sheet: \(contactSheetURL.path)")
+    } else {
+        print("contact sheet: skipped (pass an output path or set IRONROAD_SKILL_LOGOS_CONTACT_SHEET)")
+    }
 }
 
 do {
