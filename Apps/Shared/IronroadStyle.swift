@@ -154,8 +154,11 @@ enum IronroadStyle {
                 && index > 0 && characters[index - 1].isASCIIDigit
                 && index + 1 < characters.count && characters[index + 1].isASCIIDigit
             if groups {
-                text = Text("\(text)\(Text(verbatim: run))\(HouseComma.text(size: size))")
-                run = ""
+                // Word joiners either side: an image in Text is otherwise a
+                // line-break opportunity, so "+95,440 XP" could wrap after
+                // the comma instead of before "XP".
+                text = Text("\(text)\(Text(verbatim: run + "\u{2060}"))\(HouseComma.text(size: size))")
+                run = "\u{2060}"
             } else {
                 run.append(character)
             }

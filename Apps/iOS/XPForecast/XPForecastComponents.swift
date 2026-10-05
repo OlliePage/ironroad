@@ -253,7 +253,9 @@ struct XPForecastLevelTile: View {
                 }
             }
             if let next {
-                Text(next).font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.cream).lineLimit(2).minimumScaleFactor(0.8)
+                // One line, as in the system font it replaced: the wider pixel face
+                // wrapped "65 in 7 workouts" and grew the tile.
+                Text(next).font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.cream).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .padding(8)
