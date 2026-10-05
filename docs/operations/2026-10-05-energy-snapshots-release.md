@@ -77,3 +77,7 @@ Energy multiplier switch. The first registry pull returned not found;
 a subsequent manifest read found the expected tag, and resuming the saved
 rehearsal pulled and verified it without rebuilding. Docker was logged out
 and stopped before deployment to prevent a local image re-push.
+
+## Phone release retry: deterministic demo fixture cutoff
+
+TestFlight run `20261005T180129Z-62757274` reserved build 3577 but stopped before archive/upload: 14 Kinetics fixture mismatches appeared after the wall clock crossed the demo workout at 18:00 UTC. The test inherited migration v37’s current-time eligibility cutoff. Test-only commit `a928413f` pins the fixture database cutoff to 5 October 2026 at 00:00 UTC; production behavior is unchanged. All four focused scenarios passed, all 74 JSON fixtures stayed byte-identical, and independent review approved the five-line change. A fresh release run must use the merged repair; do not resume the earlier pinned source. Server v28 does not require redeployment for this test-only fix.
