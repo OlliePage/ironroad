@@ -352,8 +352,7 @@ struct SectionLabel: View {
     }
 
     var body: some View {
-        Text(verbatim: text.uppercased())
-            .font(IronroadStyle.font(.label, size: size))
+        IronroadStyle.numberText(text.uppercased(), size: size ?? IronroadStyle.TypeStyle.label.size)
             .tracking(IronroadStyle.TypeStyle.label.tracking)
             .foregroundStyle(colour)
             .lineLimit(1)

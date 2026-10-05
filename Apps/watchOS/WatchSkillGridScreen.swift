@@ -167,8 +167,7 @@ private struct WatchSkillValueRow: View {
 
             Spacer(minLength: 3)
 
-            Text(value)
-                .font(IronroadStyle.gameFont(size: 12))
+            IronroadStyle.numberText(value, size: 12)
                 .foregroundStyle(colour)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -300,8 +299,7 @@ private struct WatchWorkoutRow: View {
                 .frame(width: 27, height: 27)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(workout.title)
-                    .font(IronroadStyle.gameFont(size: 13))
+                IronroadStyle.numberText(workout.title, size: 13)
                     .fontWeight(.bold)
                     .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
@@ -531,8 +529,7 @@ private struct WatchExerciseRow: View {
                 .frame(width: 26, height: 26)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(exercise.title.uppercased())
-                    .font(IronroadStyle.gameFont(size: 12))
+                IronroadStyle.numberText(exercise.title.uppercased(), size: 12)
                     .fontWeight(.bold)
                     .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(2)
@@ -628,8 +625,7 @@ private struct WatchSetRow: View {
                 .overlay { Rectangle().stroke(.black, lineWidth: 1) }
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(WatchSetFormat.primaryMetric(set))
-                    .font(IronroadStyle.gameFont(size: 12))
+                IronroadStyle.numberText(WatchSetFormat.primaryMetric(set), size: 12)
                     .fontWeight(.bold)
                     .foregroundStyle(IronroadStyle.cream)
                     .lineLimit(1)
@@ -761,8 +757,7 @@ private struct WatchMetricRow: View {
                 .tracking(0.45)
                 .foregroundStyle(IronroadStyle.header)
             Spacer(minLength: 4)
-            Text(value)
-                .font(IronroadStyle.gameFont(size: 13))
+            IronroadStyle.numberText(value, size: 13)
                 .foregroundStyle(IronroadStyle.cream)
         }
     }
@@ -786,8 +781,7 @@ private struct WatchLogHero: View {
                     .font(.system(size: 7, weight: .heavy))
                     .tracking(0.55)
                     .foregroundStyle(IronroadStyle.header)
-                Text(title.uppercased())
-                    .font(IronroadStyle.gameFont(size: 14))
+                IronroadStyle.numberText(title.uppercased(), size: 14)
                     .fontWeight(.bold)
                     .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(2)
@@ -924,8 +918,7 @@ private struct WatchLogMessagePanel: View {
         VStack(spacing: 5) {
             PixelIcon(rows: iconRows)
                 .frame(width: 30, height: 30)
-            Text(title)
-                .font(IronroadStyle.gameFont(size: 13))
+            IronroadStyle.numberText(title, size: 13)
                 .fontWeight(.bold)
                 .foregroundStyle(IronroadStyle.figure)
             Text(message)
@@ -1090,8 +1083,7 @@ struct WatchDestinationScaffold<Content: View>: View {
                     .frame(width: 30, height: 30)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(IronroadStyle.gameFont(size: 17))
+                IronroadStyle.numberText(title, size: 17)
                     .foregroundStyle(WatchWorkoutStyle.gold)
                 Text(subtitle)
                     .font(.footnote)
@@ -1110,8 +1102,7 @@ struct WatchDestinationScaffold<Content: View>: View {
             PixelIcon(rows: iconRows)
                 .frame(width: 30, height: 30)
             VStack(alignment: .leading, spacing: -1) {
-                Text(title)
-                    .font(IronroadStyle.gameFont(size: 13))
+                IronroadStyle.numberText(title, size: 13)
                     .fontWeight(.bold)
                     .tracking(0.65)
                     .foregroundStyle(IronroadStyle.figure)
@@ -1138,8 +1129,7 @@ private struct WatchLockedCard: View {
                 .frame(width: 24, height: 24)
 
             VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                    .font(IronroadStyle.gameFont(size: 12))
+                IronroadStyle.numberText(title, size: 12)
                     .fontWeight(.bold)
                     .tracking(0.45)
                     .foregroundStyle(IronroadStyle.figure)

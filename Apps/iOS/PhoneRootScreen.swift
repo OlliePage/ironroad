@@ -1183,8 +1183,7 @@ struct PhoneRootScreen: View {
     ) -> some View {
         VStack(spacing: 10) {
             if let title {
-                Text(title)
-                    .font(IronroadStyle.gameFont(size: 18))
+                IronroadStyle.numberText(title, size: 18)
                     .foregroundStyle(IronroadStyle.levelUp)
                     .multilineTextAlignment(.center)
             }
@@ -1207,8 +1206,7 @@ struct PhoneRootScreen: View {
         _ title: String, id: String, prominent: Bool = false, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text(title.uppercased())
-                .font(IronroadStyle.gameFont(size: 15))
+            IronroadStyle.numberText(title.uppercased(), size: 15)
                 .lineLimit(2)
                 .foregroundStyle(prominent ? IronroadStyle.levelUp : IronroadStyle.cream)
                 .frame(maxWidth: .infinity)
@@ -1632,8 +1630,7 @@ private struct PhoneLockedDestinationScreen: View {
                     size: 86
                 )
 
-                Text(destination.title.uppercased())
-                    .font(IronroadStyle.gameFont(size: 27))
+                IronroadStyle.numberText(destination.title.uppercased(), size: 27)
                     .lineLimit(2)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)

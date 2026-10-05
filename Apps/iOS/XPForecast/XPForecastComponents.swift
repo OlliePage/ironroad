@@ -10,8 +10,7 @@ struct XPForecastEstimateBadge: View {
     var size: CGFloat = 17
 
     var body: some View {
-        Text(XPForecastText.estimate(xp))
-            .font(IronroadStyle.gameFont(size: size))
+        IronroadStyle.numberText(XPForecastText.estimate(xp), size: size)
             .foregroundStyle(IronroadStyle.levelUp)
             .lineLimit(1)
             .fixedSize()
@@ -30,8 +29,7 @@ struct XPForecastEarnedBadge: View {
     var size: CGFloat = 17
 
     var body: some View {
-        Text(XPForecastText.earned(xp))
-            .font(IronroadStyle.gameFont(size: size))
+        IronroadStyle.numberText(XPForecastText.earned(xp), size: size)
             .foregroundStyle(IronroadStyle.progress)
             .lineLimit(1)
             .fixedSize()

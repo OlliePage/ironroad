@@ -337,8 +337,7 @@ struct XPForecastRoutinePicker: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("SELECTED").font(.system(size: 10, weight: .bold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(XPForecastText.estimate(estimate.xp))
-                        .font(IronroadStyle.gameFont(size: 32)).foregroundStyle(IronroadStyle.levelUp)
+                    IronroadStyle.numberText(XPForecastText.estimate(estimate.xp), size: 32).foregroundStyle(IronroadStyle.levelUp)
                         .contentTransition(.numericText())
                         .animation(.easeOut(duration: 0.4), value: estimate.xp)
                     Text("XP").font(.system(size: 11, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
@@ -352,7 +351,7 @@ struct XPForecastRoutinePicker: View {
             if let weekXP = estimate.weekXP {
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("THIS WEEK").font(.system(size: 10, weight: .bold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
-                    Text(XPForecastText.estimate(weekXP)).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.cream)
+                    IronroadStyle.numberText(XPForecastText.estimate(weekXP), size: 17).foregroundStyle(IronroadStyle.cream)
                     if let kinetics = estimate.weekKinetics { XPForecastKinetics(text: "+\(kinetics)", size: 16) }
                 }
                 .padding(.leading, 12)
@@ -480,8 +479,7 @@ struct XPForecastRoutinePicker: View {
                     }
                     Spacer(minLength: 4)
                     if let estimate = routine.estimate {
-                        Text(estimate.coverage.estimatedExerciseCount == 0 ? "?" : XPForecastText.estimate(estimate.xp))
-                            .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.levelUp)
+                        IronroadStyle.numberText(estimate.coverage.estimatedExerciseCount == 0 ? "?" : XPForecastText.estimate(estimate.xp), size: 16).foregroundStyle(IronroadStyle.levelUp)
                     }
                 }
                 .padding(.horizontal, 10)

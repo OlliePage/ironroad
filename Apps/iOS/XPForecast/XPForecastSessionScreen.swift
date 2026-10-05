@@ -110,7 +110,7 @@ struct XPForecastSessionScreen: View {
                 Text(detail).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
             }
             Spacer(minLength: 4)
-            Text(XPForecastText.whole(xp)).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.levelUp)
+            IronroadStyle.numberText(XPForecastText.whole(xp), size: 17).foregroundStyle(IronroadStyle.levelUp)
             if link {
                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundStyle(IronroadStyle.header)
             }
@@ -149,7 +149,7 @@ struct XPForecastSetScreen: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(exercise.title).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
                         Spacer(minLength: 4)
-                        Text(XPForecastText.whole(scored.exercise)).font(IronroadStyle.gameFont(size: 22))
+                        IronroadStyle.numberText(XPForecastText.whole(scored.exercise), size: 22)
                             .foregroundStyle(IronroadStyle.levelUp)
                     }
                     HStack {
@@ -171,8 +171,7 @@ struct XPForecastSetScreen: View {
                 }
 
                 Button { addSet() } label: {
-                    Text("+ Add set  (\(addSetDelta(current: scored.exercise)) XP)")
-                        .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
+                    IronroadStyle.numberText("+ Add set  (\(addSetDelta(current: scored.exercise)) XP)", size: 15).foregroundStyle(IronroadStyle.figure)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .overlay {
                             RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.phoneBronze, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
@@ -232,7 +231,7 @@ struct XPForecastSetScreen: View {
             .frame(width: 44)
             .accessibilityIdentifier("phone.forecast.sets.reps.\(index)")
             VStack(alignment: .trailing, spacing: 0) {
-                Text(XPForecastText.whole(xp)).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.levelUp)
+                IronroadStyle.numberText(XPForecastText.whole(xp), size: 15).foregroundStyle(IronroadStyle.levelUp)
                 if abs(xp - plannedXP) >= 0.5 {
                     Text("(\(signed(xp - plannedXP)))").font(.system(size: 10, weight: .semibold)).foregroundStyle(ink(xp - plannedXP))
                 }

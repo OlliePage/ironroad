@@ -274,7 +274,7 @@ struct XPForecastRevealScreen: View {
     private func figure(_ title: String, _ value: String) -> some View {
         VStack(spacing: 2) {
             Text(title).font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
-            Text(value).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.cream)
+            IronroadStyle.numberText(value, size: 17).foregroundStyle(IronroadStyle.cream)
         }
     }
 }
@@ -323,7 +323,7 @@ struct XPForecastCompareScreen: View {
 
     private func card(_ title: String, scenario: XPForecastScenarioPayload, highlighted: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(highlighted ? IronroadStyle.figure : IronroadStyle.muted)
+            IronroadStyle.numberText(title, size: 18).foregroundStyle(highlighted ? IronroadStyle.figure : IronroadStyle.muted)
             HStack(spacing: 8) {
                 Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 24, height: 30)
                     .opacity(highlighted ? 1 : 0.5)

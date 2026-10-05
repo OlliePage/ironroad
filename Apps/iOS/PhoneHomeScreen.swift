@@ -588,8 +588,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                         }
                     }
                     if let outcome = workout.recoveryEnergyXP {
-                        Text(outcome.explanation)
-                            .ironroadText(.body, size: 13)
+                        IronroadStyle.numberText(outcome.explanation, size: 13)
                             .foregroundStyle(IronroadStyle.muted)
                     }
                 }

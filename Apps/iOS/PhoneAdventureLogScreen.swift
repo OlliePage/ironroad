@@ -456,8 +456,7 @@ private struct PhoneWorkoutRow: View {
                         .foregroundStyle(IronroadStyle.header)
                         .multilineTextAlignment(.leading)
 
-                    Text(metadata)
-                        .font(IronroadStyle.font(.body))
+                    IronroadStyle.numberText(metadata, size: 15)
                         .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.leading)
                 }
@@ -840,8 +839,7 @@ struct PhoneWorkoutXPContext: View {
             Text(outcome.headline)
                 .ironroadText(.body, size: 14)
                 .foregroundStyle(IronroadStyle.cream)
-            Text(outcome.explanation)
-                .ironroadText(.body)
+            IronroadStyle.numberText(outcome.explanation, size: 15)
                 .foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -882,8 +880,7 @@ private struct PhoneWorkoutEnergyCost: View {
                     Text(resolvedOutcome.headline)
                         .ironroadText(.body, size: 14)
                         .foregroundStyle(resolvedOutcome.colour)
-                    Text(resolvedOutcome.explanation)
-                        .ironroadText(.body)
+                    IronroadStyle.numberText(resolvedOutcome.explanation, size: 15)
                         .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.trailing)
                 }
@@ -1161,8 +1158,7 @@ private struct PhoneSetRow: View {
                 }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(PhoneLogFormat.primaryMetric(set))
-                    .font(IronroadStyle.gameFont(size: 18))
+                IronroadStyle.numberText(PhoneLogFormat.primaryMetric(set), size: 18)
                     .foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.leading)
 
@@ -1292,8 +1288,7 @@ private struct PhoneSetMetricPanel: View {
                         .font(IronroadStyle.font(.label, size: 12))
                         .tracking(0.5)
                         .foregroundStyle(IronroadStyle.header)
-                    Text(metric.value)
-                        .font(IronroadStyle.gameFont(size: 19))
+                    IronroadStyle.numberText(metric.value, size: 19)
                         .foregroundStyle(IronroadStyle.cream)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -1378,8 +1373,7 @@ private struct PhoneLogHeroCard: View {
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
-                Text(metadata)
-                    .font(IronroadStyle.font(.body, size: 14))
+                IronroadStyle.numberText(metadata, size: 14)
                     .foregroundStyle(IronroadStyle.muted)
                     .multilineTextAlignment(.leading)
             }

@@ -25,14 +25,15 @@ import Testing
 struct HouseNumberCommaScanTests {
     static let scannedDirectories = ["Apps/iOS", "Apps/watchOS", "Apps/Shared"]
 
-    private static let formatsANumber = try! NSRegularExpression(
-        pattern: #"\bXPFormat\.|\bCountFormat\.|\.formatted\((?!\s*(?:date:|\.dateTime|\.relative))|\bformat:\s*\.(?!.*grouping\(\.never\))"#)
     private static let houseFace = try! NSRegularExpression(
         pattern: #"\bgameFont\(|\bhouseFont\(|IronroadStyle\.font\(|\.ironroadText\("#)
     private static let textCall = try! NSRegularExpression(pattern: #"(?<![A-Za-z0-9_])Text\("#)
 
-    /// The trimmed original first line of each offending `Text`.
-    static func sites(in source: String) -> [String] {
+    /// The trimmed original first line of each offending `Text` in one
+    /// file. `flow` says which names carry a grouped figure; by default it
+    /// is built from this source alone.
+    static func sites(in source: String, path: String = "snippet.swift", flow: GroupedFigureFlow? = nil) -> [String] {
+        let flow = flow ?? GroupedFigureFlow(sources: [(path: path, source: source)])
         let original = source.components(separatedBy: "\n")
         let code = SwiftLiteralMask.maskedLines(source)
         var found: [String] = []
@@ -40,12 +41,18 @@ struct HouseNumberCommaScanTests {
             for match in textCall.matches(in: line, range: NSRange(line.startIndex..., in: line)) {
                 guard let open = Range(match.range, in: line)?.upperBound else { continue }
                 let (argument, chain) = expression(from: open, line: index, in: code)
-                if matches(formatsANumber, argument), matches(houseFace, argument + " " + chain) {
+                if matches(houseFace, argument + " " + chain), flow.taints(argument, in: path) {
                     found.append(original[index].trimmingCharacters(in: .whitespaces))
                 }
             }
         }
         return found
+    }
+
+    /// Every app source the flow follows names through: the scanned folders
+    /// and the core library, where many formatting helpers live.
+    static func appSources() throws -> [(path: String, source: String)] {
+        try (scannedDirectories + ["Sources/IronroadCore"]).flatMap { try SwiftLiteralMask.swiftFiles(under: $0) }
     }
 
     private static func matches(_ regex: NSRegularExpression, _ text: String) -> Bool {
@@ -106,12 +113,12 @@ struct HouseNumberCommaScanTests {
     }
 
     static func found() throws -> [Key: Int] {
+        let sources = try appSources()
+        let flow = GroupedFigureFlow(sources: sources)
         var result: [Key: Int] = [:]
-        for directory in scannedDirectories {
-            for file in try SwiftLiteralMask.swiftFiles(under: directory) {
-                for line in sites(in: file.source) {
-                    result[Key(path: file.path, line: line), default: 0] += 1
-                }
+        for file in sources where scannedDirectories.contains(where: { file.path.hasPrefix($0 + "/") }) {
+            for line in sites(in: file.source, path: file.path, flow: flow) {
+                result[Key(path: file.path, line: line), default: 0] += 1
             }
         }
         return result
@@ -185,6 +192,58 @@ struct HouseNumberCommaScanTests {
         #expect(Self.sites(in: allowed).isEmpty)
     }
 
+    /// The four routes the 5 Oct 2026 re-review found, each reduced to its
+    /// shape: a computed property, a property with `return`, a struct field
+    /// filled by a labelled argument, and a `String` parameter fed by a
+    /// qualified helper in another file, plus a field filled in another file.
+    @Test("The flow follows figures formatted before they reach Text")
+    func flowFollowsFigures() {
+        let core = (path: "Core.swift", source: #"""
+            enum SkillLiftsPresentation {
+                static func count(_ value: Int) -> String { groupingFormatter.string(from: NSNumber(value: value)) ?? "" }
+                static let groupingFormatter: NumberFormatter = { NumberFormatter() }()
+                static func row(_ n: Int) -> SkillLiftRow { SkillLiftRow(countText: count(n)) }
+            }
+            struct SkillLiftRow { let countText: String }
+            """#)
+        let screen = (path: "Screen.swift", source: #"""
+            struct Ledger {
+                private var signedAmountText: String {
+                    "+\(XPFormat.whole(entry.xp))"
+                }
+                private var xpValueText: String {
+                    return set.isScored ? "+\(XPFormat.whole(skillXP))" : "—"
+                }
+                var body: some View {
+                    Text(signedAmountText)
+                        .font(IronroadStyle.gameFont(size: 23))
+                    Text(xpValueText).font(IronroadStyle.gameFont(size: 22))
+                    Text(metric.value)
+                        .font(IronroadStyle.gameFont(size: 19))
+                    countColumn(SkillLiftsPresentation.count(record.totalRepetitions), "REPS")
+                    Text(row.countText).font(IronroadStyle.gameFont(size: 20))
+                    Text(entry.title).font(IronroadStyle.gameFont(size: 18))
+                }
+                func metrics() -> [Metric] { [Metric(label: "KG", value: PhoneLogFormat.number(weight))] }
+                private func countColumn(_ value: String, _ label: String) -> some View {
+                    Text(value)
+                        .font(IronroadStyle.gameFont(size: 24))
+                }
+            }
+            enum PhoneLogFormat {
+                static func number(_ value: Double) -> String { value.formatted(.number.grouping(.automatic)) }
+            }
+            """#)
+        let flow = GroupedFigureFlow(sources: [core, screen])
+        #expect(Self.sites(in: screen.source, path: screen.path, flow: flow) == [
+            "Text(signedAmountText)",
+            "Text(xpValueText).font(IronroadStyle.gameFont(size: 22))",
+            "Text(metric.value)",
+            "Text(row.countText).font(IronroadStyle.gameFont(size: 20))",
+            "Text(value)",
+        ])
+    }
+
     @Test("The scan reads the app's sources")
     func scanIsLive() throws {
         let files = try Self.scannedDirectories.flatMap { try SwiftLiteralMask.swiftFiles(under: $0) }
@@ -195,7 +254,7 @@ struct HouseNumberCommaScanTests {
         #expect(pill.contains("IronroadStyle.numberText(value, size: 18)"))
     }
 
-    @Test("Every grouped house-face figure draws the pixel comma, and the allowlist only shrinks")
+    @Test("No grouped figure the flow can follow reaches house-face text without the pixel comma; the allowlist only shrinks")
     func noPlainGroupedFigures() throws {
         let entries = try Self.allowlist()
         var allowed: [Key: Int] = [:]

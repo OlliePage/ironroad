@@ -686,8 +686,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                     )
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entryTitle.uppercased())
-                        .font(IronroadStyle.gameFont(size: 18))
+                    IronroadStyle.numberText(entryTitle.uppercased(), size: 18)
                         .lineLimit(2)
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.leading)
@@ -708,8 +707,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                 Spacer(minLength: 6)
 
                 VStack(alignment: .trailing, spacing: -2) {
-                    Text(signedAmountText)
-                        .font(IronroadStyle.gameFont(size: 23))
+                    IronroadStyle.numberText(signedAmountText, size: 23)
                         .foregroundStyle(entryColour)
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
@@ -1361,8 +1359,7 @@ private struct PhoneSkillLedgerSetRow: View {
                             .tracking(0.4)
                             .foregroundStyle(IronroadStyle.header)
                         Spacer(minLength: 8)
-                        Text(xpValueText)
-                            .font(IronroadStyle.gameFont(size: 22))
+                        IronroadStyle.numberText(xpValueText, size: 22)
                             .foregroundStyle(statusColour)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -1382,8 +1379,7 @@ private struct PhoneSkillLedgerSetRow: View {
                 Spacer(minLength: 4)
 
                 if let rpe = set.rpe {
-                    Text("RPE \(PhoneSkillDetailFormat.number(rpe))")
-                        .font(IronroadStyle.font(.label, size: 12))
+                    IronroadStyle.numberText("RPE \(PhoneSkillDetailFormat.number(rpe))", size: 12)
                         .tracking(0.35)
                         .foregroundStyle(IronroadStyle.muted)
                 }
@@ -1425,8 +1421,7 @@ private struct PhoneSkillLedgerSetRow: View {
 
     private var setIdentity: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(PhoneSkillDetailFormat.setMetric(set))
-                .font(IronroadStyle.gameFont(size: 18))
+            IronroadStyle.numberText(PhoneSkillDetailFormat.setMetric(set), size: 18)
                 .foregroundStyle(IronroadStyle.cream)
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
@@ -1440,8 +1435,7 @@ private struct PhoneSkillLedgerSetRow: View {
 
     private var setXPColumn: some View {
         VStack(alignment: .trailing, spacing: -2) {
-            Text(xpValueText)
-                .font(IronroadStyle.gameFont(size: 22))
+            IronroadStyle.numberText(xpValueText, size: 22)
                 .foregroundStyle(statusColour)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

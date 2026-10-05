@@ -252,7 +252,7 @@ struct SettingsScreen: View {
     }
 
     private func settingsHeading(_ title: String) -> some View {
-        Text(title).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.header)
+        IronroadStyle.numberText(title, size: 18).foregroundStyle(IronroadStyle.header)
             .padding(.horizontal, 4)
     }
 
@@ -267,8 +267,8 @@ struct SettingsScreen: View {
                 Image(systemName: icon).font(.system(size: 21, weight: .regular))
                     .foregroundStyle(IronroadStyle.header).frame(width: 29)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                    Text(detail).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.muted)
+                    IronroadStyle.numberText(title, size: 21).foregroundStyle(IronroadStyle.cream)
+                    IronroadStyle.numberText(detail, size: 15).foregroundStyle(IronroadStyle.muted)
                 }
                 Spacer(minLength: 0)
             }
@@ -457,7 +457,7 @@ struct SettingsScreen: View {
                             Text(note).foregroundStyle(IronroadStyle.cream)
                         }
                     } header: {
-                        Text(whatsNewSectionHeader(for: release)).font(IronroadStyle.gameFont(size: 17))
+                        IronroadStyle.numberText(whatsNewSectionHeader(for: release), size: 17)
                     }
                     .listRowBackground(IronroadStyle.inset)
                 }
@@ -629,8 +629,7 @@ private struct SettingsEnergySection: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Sleep recovery")
                                     .foregroundStyle(IronroadStyle.cream)
-                                Text(energyStore.sleepState.title)
-                                    .font(IronroadStyle.font(.body, size: 14))
+                                IronroadStyle.numberText(energyStore.sleepState.title, size: 14)
                                     .lineLimit(2, reservesSpace: true)
                                     .foregroundStyle(IronroadStyle.muted)
                             }
@@ -712,8 +711,7 @@ struct SettingsCardioSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Recorded workouts")
                             .foregroundStyle(IronroadStyle.cream)
-                        Text(store.state.title)
-                            .font(IronroadStyle.font(.body, size: 14))
+                        IronroadStyle.numberText(store.state.title, size: 14)
                             .lineLimit(2, reservesSpace: true)
                             .foregroundStyle(IronroadStyle.muted)
                     }
@@ -780,8 +778,7 @@ struct SettingsCardioSection: View {
                     }
                     .accessibilityIdentifier("phone.settings.cardio.last")
                     if let detail = Self.detail(for: last) {
-                        Text(detail)
-                            .font(IronroadStyle.font(.body, size: 14))
+                        IronroadStyle.numberText(detail, size: 14)
                             .foregroundStyle(IronroadStyle.muted)
                             .accessibilityIdentifier("phone.settings.cardio.last-detail")
                     }
@@ -896,7 +893,7 @@ struct PhoneSettingsPage<Content: View>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.panel.back")
-                Text(title.uppercased()).font(IronroadStyle.gameFont(size: 21)).lineLimit(2)
+                IronroadStyle.numberText(title.uppercased(), size: 21).lineLimit(2)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(IronroadStyle.figure)

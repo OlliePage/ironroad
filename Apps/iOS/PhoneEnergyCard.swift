@@ -53,8 +53,7 @@ struct PhoneEnergyCard: View {
                     if let latest = latestMaterialEntry {
                         RecoveryEnergySourceIcon(kind: latest.kind)
                             .frame(width: 25, height: 25)
-                        Text(changeText(latest))
-                            .ironroadText(.body, size: 14)
+                        IronroadStyle.numberText(changeText(latest), size: 14)
                             .foregroundStyle(IronroadStyle.cream)
                             .multilineTextAlignment(.trailing)
                             .lineLimit(2)

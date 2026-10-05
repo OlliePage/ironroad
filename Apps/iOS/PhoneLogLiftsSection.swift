@@ -242,8 +242,7 @@ struct PhoneLogLiftsSection: View {
     }
 
     private func header(count: Int) -> some View {
-        Text(LiftRecordCopy.logLiftsHeading(count))
-            .font(IronroadStyle.gameFont(size: 18))
+        IronroadStyle.numberText(LiftRecordCopy.logLiftsHeading(count), size: 18)
             .foregroundStyle(IronroadStyle.figure)
     }
 

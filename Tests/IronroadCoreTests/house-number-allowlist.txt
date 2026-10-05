@@ -8,3 +8,4 @@
 # site fails, and so does an entry that no longer matches a site.
 
 Apps/iOS/PhoneStrengthStandardsView.swift: Text("\(presentation.progressFraction.formatted(.percent.precision(.fractionLength(0)))) of requirement") # a percentage of one standard, never 1,000% or more, so it never groups
+Apps/Shared/IronroadStyle.swift: return Text("\(text)\(Text(verbatim: run))").font(houseFont(size: size)) # numberText's own final assembly: its runs never contain a grouping comma, which the loop above has already drawn
