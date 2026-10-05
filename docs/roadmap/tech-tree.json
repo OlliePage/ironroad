@@ -838,15 +838,17 @@
       "id": "en-immediate-release",
       "area": "energy",
       "title": "Immediate Energy scoring release receipt",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Record the exact-image cached-scoring server release and TestFlight qualification.",
-      "session": "codex/en-immediate-release — Record Server v29 deployment, snapshot arrival and remaining shadow-workout gate.",
       "depends": [
         "en-snapshot-release"
       ],
-      "evidence": [],
-      "updated": "2026-10-05"
+      "evidence": [
+        "docs/operations/2026-10-05-energy-immediate-scoring-release.md"
+      ],
+      "updated": "2026-10-05",
+      "branch": "codex/en-immediate-release"
     },
     {
       "id": "nt-outcomes",
