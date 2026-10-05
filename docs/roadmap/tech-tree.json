@@ -812,7 +812,7 @@
         "teardown 2026-10-05: kept resources — Slice 1 only merged in PR337. Retain its evidence/worktree pending release and the separate unmerged PR336 plan workspace; later scoring slices remain. Review verification outputs by 2026-10-19; preserve small evidence 90 days."
       ],
       "updated": "2026-10-05",
-      "session": "codex/en-snapshots — Slice 1 merged; slices 2–5 remain. Build dated readings, immediate scoring, checks, then enable."
+      "session": "codex/en-snapshots — Snapshot calculation reviewed: 29 focused and 1320 core tests pass; server timeline and phone uploads in progress. Immediate scoring and checks precede enablement."
     },
     {
       "id": "nt-outcomes",
