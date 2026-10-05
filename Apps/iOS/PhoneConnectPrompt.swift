@@ -20,8 +20,9 @@ struct PhoneConnectPrompt: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity)
+        // No identifier on the stack: without a container element it would
+        // replace the button's own, and UI tests find the prompt by its button.
         .background(IronroadStyle.inset, in: RoundedRectangle(cornerRadius: 8))
-        .accessibilityIdentifier("phone.connect-prompt")
     }
 }
 

@@ -56,6 +56,11 @@ struct PhoneHomeScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    // Unconnected, the first thing Home says is what is
+                    // missing, above the fold rather than under the cards.
+                    if settings.configuration == nil {
+                        PhoneConnectPrompt()
+                    }
                     headlinePanel
                     if let forecast {
                         XPForecastHomeBlock(store: forecast)
@@ -285,9 +290,13 @@ struct PhoneHomeScreen: View {
                 .accessibilityIdentifier("phone.home.latest-workout")
                 .phoneLinkIndicatorHidden()
             } else if settings.configuration == nil {
-                // Unconnected, there is no log to wait for: say what is
-                // missing at once rather than after a failed read.
-                PhoneConnectPrompt()
+                // Unconnected, there is no log to wait for; the prompt at
+                // the top of Home already says what is missing.
+                PhoneHomeStatePanel(
+                    title: "NO WORKOUTS YET",
+                    message: "Once Ironroad is connected, your latest workout appears here.",
+                    showsProgress: false
+                )
             } else if history.isLoading || (history.lastSuccessfulUpdate == nil && history.errorMessage == nil) {
                 PhoneHomeStatePanel(
                     title: "CHECKING THE LOG...",
