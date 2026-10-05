@@ -1,9 +1,26 @@
 import Foundation
+import Logging
 import Testing
 @testable import IronroadServer
 
 @Suite("Energy re-estimate service")
 struct RecoveryEnergyCheckServiceTests {
+    @Test("Sweep failures emit the runbook alert with only a fixed error class")
+    func failureAlertIsSafe() async {
+        struct PrivateFailure: Error, CustomStringConvertible {
+            var description: String { "private database payload storeInstanceID secret rawhealth" }
+        }
+        let logs = EnergyCheckLogRecorder()
+        let probe = CheckProbe(mode: .failure)
+        let service = RecoveryEnergyCheckService(interval: .seconds(47), batchLimit: 100,
+            reestimate: { _, _, _ in throw PrivateFailure() }, now: Date.init,
+            sleep: { try await probe.sleep($0) },
+            logger: Logger(label: "test.energy-check") { _ in EnergyCheckLogHandler(recorder: logs) })
+        await #expect(throws: CheckProbe.Finished.self) { try await service.run() }
+        let entries = logs.entries
+        #expect(entries.count == 2)
+        #expect(entries.allSatisfy { $0 == "error:Could not run Energy checks:storeFailure" })
+    }
     @Test(arguments: [CheckProbe.Mode.pages, .failure, .nonProgress])
     private func startupCadenceAndRecovery(mode: CheckProbe.Mode) async {
         let probe = CheckProbe(mode: mode)
@@ -45,6 +62,41 @@ struct RecoveryEnergyCheckServiceTests {
         try await service.run()
         #expect(await probe.times.isEmpty)
         #expect(await probe.sleeps.isEmpty)
+    }
+}
+
+private final class EnergyCheckLogRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [String] = []
+    func append(_ value: String) {
+        lock.lock(); defer { lock.unlock() }
+        values.append(value)
+    }
+    var entries: [String] {
+        lock.lock(); defer { lock.unlock() }
+        return values
+    }
+}
+
+private struct EnergyCheckLogHandler: LogHandler {
+    let recorder: EnergyCheckLogRecorder
+    var metadata: Logger.Metadata = [:]
+    var logLevel: Logger.Level = .trace
+    subscript(metadataKey key: String) -> Logger.Metadata.Value? {
+        get { metadata[key] }
+        set { metadata[key] = newValue }
+    }
+    func log(event: LogEvent) {
+        log(level: event.level, message: event.message, metadata: event.metadata, source: event.source,
+            file: event.file, function: event.function, line: event.line)
+        if event.error != nil { recorder.append("unexpected error payload") }
+    }
+    func log(level: Logger.Level, message: Logger.Message, metadata: Logger.Metadata?, source: String,
+             file: String, function: String, line: UInt) {
+        recorder.append("\(level):\(message):\(metadata?["error_class"]?.description ?? "missing")")
+        if let metadata, metadata.keys.contains(where: { $0 != "error_class" }) {
+            recorder.append("unexpected metadata: \(metadata)")
+        }
     }
 }
 

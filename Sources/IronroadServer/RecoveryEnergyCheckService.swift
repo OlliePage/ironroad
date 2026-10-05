@@ -46,7 +46,7 @@ public struct RecoveryEnergyCheckService: Service {
                     } catch is CancellationError {
                         throw CancellationError()
                     } catch {
-                        logger.error("Energy re-estimate pass failed", metadata: [
+                        logger.error("Could not run Energy checks", metadata: [
                             "error_class": .string(error is RecoveryEnergyCheckServiceError ? "nonProgressingBatch" : "storeFailure")
                         ])
                     }

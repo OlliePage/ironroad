@@ -39,6 +39,9 @@ struct SQLiteEnergyCheckTests {
         let store = SQLiteRecoveryEnergyXPStore(database: database, now: { now })
         let response = try await store.apply(attestation(balance: 7), for: .owner)
         guard case .applied = response else { Issue.record("Expected correction, got \(response)"); return }
+        let measurements = try await SQLiteMonitoringStore(database: database).measure(at: now, for: .owner)
+        let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: now)
+        #expect(try #require(report.signals.first { $0.id.rawValue == "energyProvisionalScores" }).value == 1)
         let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         #expect(totals.first { $0.skill == .chest }?.total == 1154)
         #expect(totals.first { $0.skill == .triceps }?.total == 388)
