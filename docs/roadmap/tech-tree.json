@@ -821,13 +821,15 @@
       "id": "en-snapshot-release",
       "area": "energy",
       "title": "Energy snapshot release",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Release the reviewed snapshot server and phone, preserving neutral XP until immediate scoring and checks qualify. Recording the snapshot rehearsal, server rollout and TestFlight release; multiplier remains off.",
-      "session": "codex/en-snapshot-release — Server v28 deployed after exact Linux snapshot rehearsal; post-deploy policy and totals verified. TestFlight preparation follows.",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-10-05"
+      "evidence": [
+        "docs/operations/2026-10-05-energy-snapshots-release.md"
+      ],
+      "updated": "2026-10-05",
+      "branch": "codex/en-snapshot-release"
     },
     {
       "id": "nt-outcomes",
