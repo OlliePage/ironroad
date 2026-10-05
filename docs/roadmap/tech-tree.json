@@ -812,7 +812,7 @@
         "teardown 2026-10-05: kept resources — Slice 1 only merged in PR337. Retain its evidence/worktree pending release and the separate unmerged PR336 plan workspace; later scoring slices remain. Review verification outputs by 2026-10-19; preserve small evidence 90 days."
       ],
       "updated": "2026-10-05",
-      "session": "codex/en-snapshots — Core snapshot calculation and server timeline reviewed; 1422 server/persistence regressions and v69 native migration rehearsal pass. Phone uploads in progress; Energy still immediateNeutral."
+      "session": "codex/en-snapshots — Snapshot core, server and phone complete: 3700 package tests, 46 phone checks, final review approved; preparing Linux release rehearsal. Immediate scoring and enablement follow."
     },
     {
       "id": "nt-outcomes",
