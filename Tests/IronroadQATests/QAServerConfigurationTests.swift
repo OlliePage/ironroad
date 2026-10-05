@@ -51,6 +51,14 @@ private func expectSameErrorAsProduction(_ overrides: [String: String]) {
 
 @Suite("QA server configuration")
 struct QAServerConfigurationTests {
+    @Test(arguments: [IronroadCore.WorkoutXPFinalizationPolicy.immediateNeutral, .energyEvidence])
+    func livePolicyReachesComposition(policy: IronroadCore.WorkoutXPFinalizationPolicy) throws {
+        let configuration = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["WORKOUT_XP_FINALIZATION_POLICY": policy.rawValue]), fileExists: alwaysExists)
+        let settings = configuration.serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+        #expect(settings.workoutXPFinalizationPolicy == policy)
+    }
+
     @Test("QA Roadwarden follows the production flag independently of lifting visitors")
     func roadwardenGate() throws {
         let defaults = try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists)

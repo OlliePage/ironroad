@@ -29,6 +29,7 @@ public struct ServerSettings: Sendable, Equatable {
     /// Already resolved for the account being served.
     public let bodyMassKilograms: Double
     public let failedIngestRetryInterval: Duration
+    public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     public let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
     public let skillDecayPolicy: SkillDecayPolicy
     public let archiveDirectory: URL
@@ -89,6 +90,7 @@ public struct ServerSettings: Sendable, Equatable {
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .immediateNeutral,
         skillDecayPolicy: SkillDecayPolicy = .default,
         archiveDirectory: URL,
         workoutReconciliationInterval: Duration = .seconds(
@@ -113,6 +115,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.contentPublishAPIKey = contentPublishAPIKey
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
+        self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
         self.skillDecayPolicy = skillDecayPolicy
         self.archiveDirectory = archiveDirectory
@@ -416,6 +419,7 @@ public struct ServerComposition {
             reconciliationConfigured: reconciliationConfigured,
             workoutImport: stores.workoutImport,
             workoutImportConfigured: importConfigured,
+            workoutXPFinalizationPolicy: settings.workoutXPFinalizationPolicy,
             xpForecast: xpForecast,
             xpForecastEnabled: xpForecastEnabled,
             now: now,

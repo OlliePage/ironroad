@@ -11,6 +11,7 @@ struct PhoneHomeScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var energyStore: RecoveryEnergyStore
     @ObservedObject var history: PhoneAdventureLogViewModel
+    @ObservedObject var syncStatus: PhoneWorkoutSyncStatusViewModel
     let unseenOutcomeCount: Int
     let openOutcomeInbox: () -> Void
     private let refreshWorkoutProgress: @MainActor () async -> Void
@@ -27,6 +28,7 @@ struct PhoneHomeScreen: View {
         settings: ConnectionSettings,
         energyStore: RecoveryEnergyStore,
         history: PhoneAdventureLogViewModel,
+        syncStatus: PhoneWorkoutSyncStatusViewModel,
         unseenOutcomeCount: Int,
         openOutcomeInbox: @escaping () -> Void,
         refreshWorkoutProgress: @escaping @MainActor () async -> Void,
@@ -40,6 +42,7 @@ struct PhoneHomeScreen: View {
         self.settings = settings
         self.energyStore = energyStore
         self.history = history
+        self.syncStatus = syncStatus
         self.unseenOutcomeCount = unseenOutcomeCount
         self.openOutcomeInbox = openOutcomeInbox
         self.refreshWorkoutProgress = refreshWorkoutProgress
@@ -65,7 +68,7 @@ struct PhoneHomeScreen: View {
                     if let forecast {
                         XPForecastHomeBlock(store: forecast)
                     }
-                    PhoneEnergyCard(store: energyStore, latestPolicy: latestEnergyPolicy)
+                    PhoneEnergyCard(store: energyStore, latestPolicy: latestEnergyPolicy, canWrite: settings.writeConfiguration != nil)
                     progressPanel
                     latestWorkoutPanel
 
@@ -318,11 +321,11 @@ struct PhoneHomeScreen: View {
         history.workouts.first
     }
 
-    /// The Energy forecast follows the policy the server saved on the newest
-    /// workout that carries one; a Health-only entry has no Energy outcome,
-    /// so it is passed over rather than read as "no policy".
+    /// Live or cached sync policy wins, including server rollbacks. Older
+    /// servers fall back to the newest saved workout policy.
     private var latestEnergyPolicy: WorkoutXPFinalizationPolicy? {
-        EnergyExplainer.newestSavedPolicy(in: history.workouts)
+        EnergyExplainer.effectivePolicy(live: syncStatus.snapshot?.liveWorkoutXPFinalizationPolicy,
+                                        workouts: history.workouts)
     }
 
     private var highlightedSkills: [PhoneHomeSkillHighlight] {
