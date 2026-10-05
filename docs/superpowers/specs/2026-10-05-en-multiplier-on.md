@@ -4,9 +4,9 @@
 
 ## Summary
 
-On 4 October 2026 Ollie said "Yes switch on multipler". Today production pays every workout 1.00× (`WORKOUT_XP_FINALIZATION_POLICY = immediateNeutral`, roadmap node `en-workout-only-xp`, live since September). Setting the policy to `energyEvidence` makes a workout's XP depend on the player's Energy tier: Fresh legs pays more, Exhausted pays less. The catch is that the server must wait for the iPhone's Energy reading before it can score a Hevy workout. Until the reading arrives, levels, the level-up notice, the workout result and its loot box all wait, for up to 24 hours. This card shortens that wait, makes the Home Energy card tell the truth on the day of the switch, and then deploys.
+On 4 October 2026 Ollie said "Yes switch on multipler". Today production pays every workout 1.00× (`WORKOUT_XP_FINALIZATION_POLICY = immediateNeutral`, roadmap node `en-workout-only-xp`, live since September). Setting the policy to `energyEvidence` makes a workout's XP depend on the player's Energy tier: Fresh legs pays more, Exhausted pays less. Switched on as the code stands, the server would wait for the iPhone's Energy reading before scoring a Hevy workout, holding levels back for up to 24 hours. Ollie's design (5 October) removes the wait: score at once from a cached Energy reading, and reconcile in the background.
 
-## What a player experiences if this is deployed as it stands
+## What a player would experience if the switch were deployed without this card
 
 These come from the review of PR #318 on 5 October 2026 (`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-first-run-truth-core/review.txt`, finding I-1), which read the code.
 
@@ -20,15 +20,20 @@ These come from the review of PR #318 on 5 October 2026 (`/Volumes/2TB_SSD_Stora
 
 - 4 October 2026: "Yes switch on multipler" (answer to #283's decision 1).
 - 4 October 2026: "Pass" on the missing iPhone push registration.
+- **5 October 2026, the design (Ollie):** "We should get an idea of the energy before the workout on a given day and store it as a cache and then apply the levels and XP immediately. Only in the background do you do the reconciliation with the server to confirm that the cached logic holds up." And on the 24-hour deadline: "we can design a solution where we don't need to have this constraint, as we can have it immediately with the energy levels, by smart buffering and caching and doing that server update in the background." Levels never wait for the phone, and the 24-hour timeout goes away.
 
 ## What to build
 
-1. **Send the Energy reading as soon as a pending workout is seen.** When the workout poll or a push reveals a workout awaiting Energy evidence, the iPhone sends its reading straight away. A workout that lands while the app is open then settles within seconds. Background delivery (HealthKit background delivery or a background app refresh task) is worth adding if it fits the existing `RecoveryEnergyRefreshOrchestration`.
-2. **The Energy card follows the server's live policy.** Add the live finalisation policy as a field on an existing response the app already reads, and make the card use it in place of the newest workout's saved policy. Keep the old behaviour when the field is absent, so an older server still works.
-3. **Close the dodge.** Decide whether a workout that times out at 24 hours should pay 1.00× or the tier the phone would have reported. That is an open question for Ollie.
-4. **Deploy deliberately.** Merge only when the deploy is planned. The deploy is `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal`, then the `fly deploy -a ironroad --image … --only-machines …` it prints, run from the repo root so `fly.toml`'s settings apply. Ollie starts that run himself. Confirm it with `fly config show -a ironroad` and the first new workout's receipt showing a tier. To roll back, set the policy to `immediateNeutral` and deploy.
-5. **Rehearsal.** `snapshot_rehearsal.py` forces the old policy for its rehearsal container, so the rehearsal never exercises the new one. Make it rehearse the policy that will ship.
-6. **Release log.** Add "Your Energy now raises or lowers the XP each workout earns." (63 characters) to the entry dated on the deploy day.
+The design is Ollie's from 5 October 2026: score immediately from a cached Energy reading, and reconcile in the background.
+
+1. **Keep a cached Energy reading on the server.** Every time the iPhone works out its Energy, it already does so on open, on returning to the front, on pull-to-refresh, and when a new Apple Health sleep sample wakes it. Each time, it uploads a dated snapshot: the Energy value, its tier, and the time it was true. The server keeps a short timeline of these snapshots per player. Where the server can work Energy out itself (it already records workout debits, roadmap node `en-debits`, and receives sleep restoration, `en-sleep`), it rolls the last snapshot forward to the workout's start time instead of waiting.
+2. **Score straight away.** When a Hevy workout arrives, the server takes the Energy tier from the latest snapshot at or before the workout's start, rolled forward as above. It scores the workout, its levels, the level-up notice, the result and the loot box at that tier immediately, in the same transaction as today's 1.00× path. With no snapshot at all (a brand-new player, say), it scores at 1.00× and marks the tier "provisional".
+3. **Reconcile in the background.** When a later snapshot covers the workout's start time and gives a different tier, perhaps because a late sleep sample changed the night's restoration, the server appends one correction entry for the difference. It never rewrites the original, which keeps the ledger append-only as it is today. The correction shows in XP history as an "Energy check" line. [ASSUMPTION, ruled in this brief, overrule if wrong: corrections apply in both directions, but a correction never takes a skill below a level the player has already been shown. If it would, the loss is capped at the level boundary. Reconciliation stops once the workout is seven days old.]
+4. **No deadline.** The 24-hour wait and its 1.00× fallback are removed, so a workout is never held back. A player can't dodge a low tier by not opening the app, because the cached reading (rolled forward from known debits) already reflects the tiring workouts.
+5. **The Energy card follows the server's live policy.** Add the live finalisation policy as a field on an existing response the app already reads, and make the card use it instead of the newest workout's saved policy. Keep the old behaviour when the field is absent.
+6. **Rehearse what ships.** `snapshot_rehearsal.py` currently forces the old policy for its rehearsal container. Make it rehearse the new one.
+7. **Deploy deliberately.** Merge only when the deploy is planned. The deploy is `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal`, then the `fly deploy -a ironroad --image … --only-machines …` it prints, run from the repo root. Ollie starts that run himself. Confirm it with `fly config show -a ironroad` and the first new workout's receipt showing a tier. To roll back, set the policy to `immediateNeutral` and deploy.
+8. **Release log.** Add "Your Energy now raises or lowers the XP each workout earns, straight away." (73 characters) to the entry dated on the deploy day.
 
 ## Out of scope
 
@@ -55,15 +60,16 @@ The Energy screens' wording beyond the card's policy line (that is #333, `sh-ene
 
 ## Open questions for Ollie
 
-1. Knowing that levels wait until you open the app (or up to 24 hours), do you still want the multiplier on? With fix 1, a workout that arrives while the app is open settles within seconds. A workout logged with the app closed still waits until you next open it.
-2. When a workout times out at 24 hours without an Energy reading, should it pay 1.00× (as today) or the tier the phone would have reported?
+None blocking. Ollie settled both earlier questions on 5 October with the cache-and-reconcile design above. The reconciliation rule in step 3 is ruled here as an assumption and can be overruled.
 
 ## Checklist
 
-- [ ] Send the Energy reading as soon as a pending workout is seen, with a test.
+- [ ] Energy snapshot upload from the iPhone and a per-player snapshot timeline on the server, with tests.
+- [ ] Roll the latest snapshot forward to the workout's start from known debits and restoration, with tests.
+- [ ] Score immediately at the cached tier; provisional 1.00× when there is no snapshot; remove the 24-hour wait.
+- [ ] Background reconciliation as an appended "Energy check" correction, with the level-floor and seven-day rules and tests.
 - [ ] Live policy field on the server response; the card reads it, with fallback and tests.
-- [ ] The rehearsal exercises `energyEvidence`.
-- [ ] Ollie's answers to the open questions recorded here.
+- [ ] The rehearsal exercises the new policy.
 - [ ] Release-log line on the deploy day.
 - [ ] Merge, then Ollie runs the deploy; confirm with `fly config show` and the first receipt.
 - [ ] Roadmap node `en-multiplier-on` released to live.
