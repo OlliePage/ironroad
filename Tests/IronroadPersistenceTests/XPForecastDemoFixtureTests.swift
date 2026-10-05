@@ -201,6 +201,11 @@ private actor Counter {
 
 private func generate(_ scenario: Scenario) async throws -> [String: Data] {
     let database = try IronroadDatabase.inMemory()
+    // Pin the migration cutover so historical demo workouts score the same at every test time.
+    try await database.writer.write { db in
+        try db.execute(sql: "UPDATE kinetics_policy SET enabled_at = ?",
+                       arguments: [isoFormatter("2026-10-05T00:00:00Z").timeIntervalSince1970])
+    }
     // Eight weeks of the same split before the demo week, getting stronger.
     let start = isoFormatter("2026-08-10T17:00:00Z")
     for week in 0..<8 {
