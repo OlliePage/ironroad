@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// Parsed before configuration, database access or any service starts.
 public enum ServerCommand: Sendable, Equatable {
@@ -10,6 +11,11 @@ public enum ServerCommand: Sendable, Equatable {
     // workout and one exercise, always.
     case activityCorrectionPreview(workoutID: String, exerciseIndex: Int)
     case activityCorrectionApply(workoutID: String, exerciseIndex: Int, digest: String, operationID: String)
+    // `pl-grant-item`: the operator's developer tool. A repeat grants again;
+    // the operation name only labels the audit row.
+    case grantItem(userID: String, itemID: String, quantity: Int, operationID: String)
+    case listUsers
+    case listItems(filter: String?)
     case help
 }
 
@@ -21,6 +27,9 @@ public enum ServerCommandLine {
       ironroad-server rescore --to <version> --operation <stable-name>
       ironroad-server activity-correction preview --workout <hevy-workout-id> --exercise <index>
       ironroad-server activity-correction apply --workout <hevy-workout-id> --exercise <index> --digest <64 hex> --operation <stable-name>
+      ironroad-server grant-item --user <user-id> --item <item-id> --quantity <1-1000> --operation <stable-name>
+      ironroad-server list-users
+      ironroad-server list-items [filter]
       ironroad-server --help
     """
 
@@ -34,6 +43,15 @@ public enum ServerCommandLine {
         if arguments == ["--help"] || arguments == ["help"] { return .help }
         if arguments.first == "activity-correction" {
             return try parseActivityCorrection(Array(arguments.dropFirst()))
+        }
+        if arguments == ["list-users"] { return .listUsers }
+        if arguments.first == "list-items", arguments.count <= 2 {
+            guard let filter = arguments.dropFirst().first else { return .listItems(filter: nil) }
+            guard !filter.isEmpty, !filter.hasPrefix("-") else { throw ParseError.invalidArguments }
+            return .listItems(filter: filter)
+        }
+        if arguments.first == "grant-item" {
+            return try parseGrantItem(Array(arguments.dropFirst()))
         }
         guard arguments.first == "rescore", arguments.count == 5 else {
             throw ParseError.invalidArguments
@@ -93,6 +111,28 @@ public enum ServerCommandLine {
         default:
             throw ParseError.invalidArguments
         }
+    }
+
+    /// Exactly the four flags, once each, in any order. The item is checked
+    /// against the catalogue later, where close matches can be named; the
+    /// shape of every value is checked here, before any database opens.
+    private static func parseGrantItem(_ flags: [String]) throws -> ServerCommand {
+        guard flags.count == 8 else { throw ParseError.invalidArguments }
+        var values: [String: String] = [:]
+        for index in stride(from: 0, to: flags.count, by: 2) {
+            let key = flags[index]
+            guard ["--user", "--item", "--quantity", "--operation"].contains(key), values[key] == nil
+            else { throw ParseError.invalidArguments }
+            values[key] = flags[index + 1]
+        }
+        guard let user = values["--user"], (try? UserID(user)) != nil,
+              let item = values["--item"], !item.isEmpty, !item.hasPrefix("-"),
+              let quantityString = values["--quantity"], !quantityString.isEmpty,
+              quantityString.utf8.allSatisfy({ (48...57).contains($0) }),
+              let quantity = Int(quantityString), (1...1_000).contains(quantity),
+              let operation = values["--operation"], ProjectionOperations.isValidOperationID(operation)
+        else { throw ParseError.invalidArguments }
+        return .grantItem(userID: user, itemID: item, quantity: quantity, operationID: operation)
     }
 
     private static func isSixtyFourHex(_ value: String) -> Bool {

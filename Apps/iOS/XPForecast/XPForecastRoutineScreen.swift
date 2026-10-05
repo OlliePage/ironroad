@@ -210,55 +210,74 @@ struct XPForecastRevealScreen: View {
         let tiles = model.tiles
         let lit = Set(training.prefix(step).map(\.day.start))
         let powerShown = step > training.count
-        VStack(spacing: 20) {
-            Text("XP FORECAST").font(IronroadStyle.gameFont(size: 28)).foregroundStyle(IronroadStyle.figure)
-            HStack(spacing: 4) {
-                ForEach(tiles) { tile in
-                    VStack(spacing: 4) {
-                        Text(String(tile.weekday.prefix(1))).font(.system(size: 10, weight: .bold)).foregroundStyle(IronroadStyle.muted)
-                        if tile.sessions.isEmpty {
-                            Color.clear.frame(height: 30)
-                        } else if let skill = tile.topSkill {
-                            SkillIcon(skill: skill).frame(width: 30, height: 30).opacity(lit.contains(tile.day.start) ? 1 : 0.55)
+        let powerDay = model.tiles.first(where: \.raisesPower)?.day.start
+        VStack(spacing: 0) {
+            XPForecastBand()
+            Rectangle().fill(IronroadStyle.phoneBronze).frame(height: 2)
+            VStack(spacing: 14) {
+                XPForecastPowerMedallion(
+                    from: payload.now.power, to: powerShown ? payload.plan.end.power : nil,
+                    caption: powerShown ? payload.nextPower?.reachedAt.map {
+                        "Power, \(XPForecastText.when($0, today: payload.asOf, calendar: calendar))"
+                    } : nil)
+                    .scaleEffect(step == training.count + 1 ? 1.08 : 1)
+                HStack(spacing: 4) {
+                    ForEach(tiles) { tile in
+                        let shown = lit.contains(tile.day.start)
+                        let powerUp = powerShown && tile.day.start == powerDay
+                        VStack(spacing: 2) {
+                            Text(String(tile.weekday.prefix(1))).font(IronroadStyle.gameFont(size: 13)).foregroundStyle(Color(hex: 0xC9BFA0))
+                            if let skill = tile.topSkill, !tile.sessions.isEmpty {
+                                SkillIcon(skill: skill).frame(width: 26, height: 26).opacity(shown ? 1 : 0.55)
+                            } else {
+                                Color.clear.frame(height: 26)
+                            }
+                            Text(tile.sessions.isEmpty ? " " : (shown ? "+\(tile.levels)" : "?"))
+                                .font(IronroadStyle.gameFont(size: 14))
+                                .foregroundStyle(shown ? IronroadStyle.progress : IronroadStyle.figure)
                         }
-                        Text(tile.sessions.isEmpty ? "" : (lit.contains(tile.day.start) ? "+\(tile.levels)" : "?"))
-                            .font(IronroadStyle.gameFont(size: 14))
-                            .foregroundStyle(lit.contains(tile.day.start) ? IronroadStyle.progress : IronroadStyle.figure)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 84)
-                    .background(tile.sessions.isEmpty ? IronroadStyle.well : IronroadStyle.skillStone, in: RoundedRectangle(cornerRadius: 5))
-                    .scaleEffect(training.prefix(step).last?.day.start == tile.day.start ? 1.08 : 1)
-                }
-            }
-            VStack(spacing: 6) {
-                Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 40, height: 52)
-                HStack(spacing: 6) {
-                    Text("\(payload.now.power) ›").font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.cream)
-                    Text(powerShown ? "\(payload.plan.end.power)" : "?").font(IronroadStyle.gameFont(size: 30))
-                        .foregroundStyle(powerShown ? IronroadStyle.progress : IronroadStyle.figure)
-                }
-                if powerShown, let date = payload.nextPower?.reachedAt {
-                    Text("Power, \(XPForecastText.when(date, today: payload.asOf, calendar: calendar))")
-                        .font(.system(size: 13)).foregroundStyle(IronroadStyle.muted)
-                }
-            }
-            .scaleEffect(step == training.count + 1 ? 1.2 : 1)
-            if step > training.count + 1 {
-                HStack(spacing: 18) {
-                    figure("LEVELS", XPForecastText.levels(payload.levelsByEnd))
-                    figure("TOTAL LEVEL", "\(payload.periodStart.totalLevel) › \(payload.plan.end.totalLevel)")
-                    VStack(spacing: 2) {
-                        Text("KINETICS").font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
-                        XPForecastKinetics(text: "+\(payload.plan.kineticsForged)")
+                        .frame(maxWidth: .infinity, minHeight: 72)
+                        .background(tile.sessions.isEmpty ? Color.clear : IronroadStyle.skillStone, in: RoundedRectangle(cornerRadius: 5))
+                        .overlay {
+                            if tile.sessions.isEmpty {
+                                RoundedRectangle(cornerRadius: 5).strokeBorder(IronroadStyle.frame, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                            } else {
+                                RoundedRectangle(cornerRadius: 5).strokeBorder(powerUp ? IronroadStyle.figure : IronroadStyle.skillEdge,
+                                                                               lineWidth: powerUp ? 2 : 1)
+                            }
+                        }
+                        .scaleEffect(training.prefix(step).last?.day.start == tile.day.start ? 1.08 : 1)
                     }
                 }
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                if step > training.count + 1 {
+                    VStack(spacing: 10) {
+                        Rectangle().fill(Color(hex: 0x4A3D2A)).frame(height: 1)
+                        HStack(spacing: 0) {
+                            figure("LEVELS", "+\(payload.levelsByEnd)", IronroadStyle.progress)
+                            divider
+                            figure("TOTAL LEVEL", "\(payload.periodStart.totalLevel) › \(payload.plan.end.totalLevel)", IronroadStyle.figure)
+                            divider
+                            VStack(spacing: 2) {
+                                Text("KINETICS").font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+                                XPForecastKinetics(text: "+\(payload.plan.kineticsForged)", size: 20)
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
+                XPForecastPrimaryButton(title: "Continue", enabled: step > training.count + 1, action: finish)
+                    .accessibilityIdentifier("phone.forecast.reveal.continue")
             }
-            Spacer(minLength: 0)
-            XPForecastPrimaryButton(title: "Continue", enabled: step > training.count + 1, action: finish)
-                .accessibilityIdentifier("phone.forecast.reveal.continue")
+            .padding(.horizontal, 12)
+            .padding(.top, 14)
+            .padding(.bottom, 12)
         }
-        .padding(20)
+        .modifier(XPForecastGoldCard())
+        .padding(.horizontal, 16)
+        .padding(.top, 24)
+        .frame(maxWidth: 520, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity)
         .background(IronroadStyle.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .task {
@@ -271,11 +290,16 @@ struct XPForecastRevealScreen: View {
         .accessibilityIdentifier("phone.forecast.reveal")
     }
 
-    private func figure(_ title: String, _ value: String) -> some View {
+    private var divider: some View {
+        Rectangle().fill(Color(hex: 0x4A3D2A)).frame(width: 1, height: 34)
+    }
+
+    private func figure(_ title: String, _ value: String, _ color: Color) -> some View {
         VStack(spacing: 2) {
             Text(title).font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
-            IronroadStyle.numberText(value, size: 17).foregroundStyle(IronroadStyle.cream)
+            IronroadStyle.numberText(value, size: 20).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.7)
         }
+        .frame(maxWidth: .infinity)
     }
 }
 

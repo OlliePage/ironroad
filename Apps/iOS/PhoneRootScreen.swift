@@ -552,6 +552,9 @@ struct PhoneRootScreen: View {
         // pr-xp-forecast-nudges: a tapped planner nudge opens Home's
         // forecast on the week, day and screen it names. Cleared only after
         // the open finishes, since it is this task's own id.
+        .task {
+            if let nudge = XPForecastDemo.tappedNudge() { forecastNudgeRouter.pending = nudge }
+        }
         .task(id: forecastNudgeRouter.pending) {
             guard let nudge = forecastNudgeRouter.pending else { return }
             if XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled {

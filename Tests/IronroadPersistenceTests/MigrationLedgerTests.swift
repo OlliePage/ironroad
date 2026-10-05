@@ -83,7 +83,8 @@ struct MigrationLedgerTests {
         "v64-activity-revision-related-id",
         "v65-activity-correction-operation",
         "v66-xp-forecast",
-        "v67-xp-forecast-nudges"
+        "v67-xp-forecast-nudges",
+        "v68-operator-item-grant"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")

@@ -39,14 +39,14 @@ struct WatchForecastTodayScreen: View {
                         if let skill = Skill(rawValue: up.skill) {
                             VStack(spacing: 2) {
                                 SkillIcon(skill: skill).frame(width: 26, height: 26)
-                                Text("\(up.to)").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(WatchMasterStyle.cream)
+                                Text("\(up.to)").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.progress)
                             }
                         }
                     }
                 }
             }
             if let xp = model.xp {
-                Text(xp).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.progress)
+                Text(xp).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(WatchMasterStyle.cream)
             }
         }
         .accessibilityIdentifier("watch.forecast.today.session")
@@ -68,6 +68,12 @@ struct WatchForecastTodayScreen: View {
     }
 
     private func load() async {
+        #if DEBUG
+        if let demo = WatchForecastDemo.payload() {
+            model = XPForecastWatchTodayModel(forecast: demo, now: WatchForecastDemo.now, calendar: WatchForecastDemo.calendar)
+            return
+        }
+        #endif
         guard let configuration = settings.configuration,
               let first = calendar.week(containing: Date()).first,
               let last = calendar.week(containing: Date()).last else {
@@ -99,3 +105,25 @@ final class WatchForecastNudgeSelection: ObservableObject {
     func receive() { tappedAt = Date() }
     func clear() { tappedAt = nil }
 }
+
+#if DEBUG
+/// The Today card without a server, for simulator captures:
+/// `--ironroad-xp-forecast-demo` reads the iPhone demo's Monday 5 October
+/// week (computed by the real engine), and `--ironroad-xp-forecast-nudge`
+/// opens the card as a tapped planner nudge would.
+enum WatchForecastDemo {
+    static let calendar = XPForecastCalendar(timeZone: TimeZone(identifier: "Europe/London")!)
+    static let now = ISO8601DateFormatter().date(from: "2026-10-05T06:00:00Z")!
+
+    static var tapped: Bool {
+        ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("--ironroad-xp-forecast-nudge") }
+    }
+
+    static func payload() -> XPForecastPayload? {
+        guard ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--ironroad-xp-forecast-demo") }),
+              let url = Bundle.main.url(forResource: "forecast-2026-10-04T23:00:00Z", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? APIJSONCoding.decode(XPForecastPayload.self, from: data)
+    }
+}
+#endif

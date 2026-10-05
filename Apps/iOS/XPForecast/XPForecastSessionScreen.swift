@@ -40,7 +40,15 @@ struct XPForecastSessionScreen: View {
                 Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 22, height: 28)
                 Text("Power \(session.powerAfter)").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
                 Spacer(minLength: 0)
+                if session.powerAfter > session.powerBefore {
+                    Text("\(session.powerBefore) ›").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.muted)
+                    Text("\(session.powerAfter)").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.progress)
+                }
             }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 48)
+            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
 
             if !session.exercises.isEmpty || !session.activities.isEmpty {
                 XPForecastHeading(title: "EXERCISES", detail: "XP")
