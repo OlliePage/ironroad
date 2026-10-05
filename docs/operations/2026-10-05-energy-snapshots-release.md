@@ -81,3 +81,13 @@ and stopped before deployment to prevent a local image re-push.
 ## Phone release retry: deterministic demo fixture cutoff
 
 TestFlight run `20261005T180129Z-62757274` reserved build 3577 but stopped before archive/upload: 14 Kinetics fixture mismatches appeared after the wall clock crossed the demo workout at 18:00 UTC. The test inherited migration v37’s current-time eligibility cutoff. Test-only commit `a928413f` pins the fixture database cutoff to 5 October 2026 at 00:00 UTC; production behavior is unchanged. All four focused scenarios passed, all 74 JSON fixtures stayed byte-identical, and independent review approved the five-line change. A fresh release run must use the merged repair; do not resume the earlier pinned source. Server v28 does not require redeployment for this test-only fix.
+
+## Phone release available: build 3578
+
+Fresh run `20261005T182748Z-7e1cd6cc` pinned merged source `d1e481e7e65918b3e9abb16a5be1c3b047c45734`. All 224 release-tooling tests and 3,700 package tests passed, including the four deterministic demo scenarios. The iPhone/Watch archive and exported IPA passed the six-bundle audits, then upload completed. Apple reports build `a753f3a1-bdb5-4590-9e40-e57422d92492` as `VALID` / `IN_BETA_TESTING`, available to the existing internal group; the uploader exited 0. The update notice to the iPhone was accepted by Apple, which does not prove notification delivery or installation.
+
+Evidence remains under `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/20261005T182748Z-7e1cd6cc/`: `upload-state.json`, `receipt.json`, `upload.log`, the pinned source, archive and IPA. Upload was attempted and succeeded; future recovery must resume this exact run, never submit a duplicate build.
+
+Archive SHA-256: `ec050586464fa86c5a20c62d3270023917f250e2724807ef20776e639dcf97e4`. IPA SHA-256: `9380d687262361b33e7e488ce517c08a26d196dde0aec8bd42b9e4571ffa894f`. Recorded preparation output size: 7174510215 bytes. External free space before/after preparation was 432661159936 / 424622841856 bytes; internal free space was 30263939072 / 30213009408 bytes. Relocatable outputs and temporary directories stayed external; Xcode signing diagnostics used its required macOS temporary directory. Retain small receipts for at least 90 days and review only this run's rebuildable outputs after acceptance.
+
+The installed build, Watch companion, real phone snapshot and physical-device behavior remain unverified. The owner has been asked to install 3578 and open Energy. Server v28 remains `immediateNeutral`; this release does not enable Energy bonuses. Immediate scoring/checks and the real snapshot/workout rollout gates continue separately.
