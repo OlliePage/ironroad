@@ -150,14 +150,14 @@ struct PhoneAchievementsScreen: View {
                         }
                     } else if diaries.isLoading {
                         ProgressView().tint(IronroadStyle.cream).padding(.top, 40)
+                    } else if diaries.emptyState == .notConnected {
+                        PhoneConnectPrompt()
+                            .padding(.top, 24)
                     } else {
-                        Text(diaries.showsAchievementsSwitch ? DiaryCopy.notConnected : DiaryCopy.switchedOff)
+                        Text(diaries.emptyState == .switchedOff ? DiaryCopy.switchedOff : DiaryCopy.refreshFailed)
                             .font(.subheadline)
                             .foregroundStyle(IronroadStyle.muted)
                             .padding(.top, 40)
-                        if diaries.showsAchievementsSwitch, !strengthStandards.isConfigured {
-                            PhoneConnectPrompt()
-                        }
                     }
                     PhoneStrengthStandardsView(store: strengthStandards)
                         .padding(.top, 16)
