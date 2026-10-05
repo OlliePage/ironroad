@@ -59,7 +59,7 @@ private func process(
         templates: Templates(values: [
             "bench": bench, "0222DB42": rowing, "pushup": pushUp, "bbrow": barbellRow
         ]),
-        // `.immediateNeutral` (production's policy until 4 Oct 2026): without
+        // `.immediateNeutral` (production's own policy, `fly.toml`): without
         // it Energy for "incident" stays pending, and `settleActivity`
         // silently declines to settle anything founded under it — exactly
         // review blocker 2's shape, reproduced here by a correction that

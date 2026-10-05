@@ -13,13 +13,9 @@ kill_timeout = 300
 [env]
   PORT = "8080"
   FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"
-  # Ollie switched the Energy XP multiplier on on 4 October 2026: each new
-  # workout waits for the iPhone's Energy reading (or the 24-hour deadline,
-  # which pays 1.00x) and then pays Fresh legs 1.10x, 0.75x or 0.25x by its
-  # tier, as the Energy card forecasts. Workouts already scored keep their
-  # saved immediateNeutral policy; nothing is rewritten. Rollback: set this
-  # back to "immediateNeutral" and deploy.
-  WORKOUT_XP_FINALIZATION_POLICY = "energyEvidence"
+  # The workout slice grants levels at ingest and recovers missed webhooks.
+  # Saved policies on earlier workouts remain unchanged.
+  WORKOUT_XP_FINALIZATION_POLICY = "immediateNeutral"
   IRONROAD_IMPORT_INTERVAL_SECONDS = "300"
   # Physical iPhone/Watch registrations and provider credentials were verified
   # during the September 9 rollout. This canonical deployment now sends alerts.
