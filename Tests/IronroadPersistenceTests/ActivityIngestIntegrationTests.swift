@@ -167,9 +167,8 @@ struct ActivityIngestIntegrationTests {
         // ...then the Hevy workout for the same effort commits, seven hours
         // later (`hevyCommitUnderProductionEnergyPolicy`'s exact scenario: a
         // late ingest, under `immediateNeutral` -- production's `fly.toml`
-        // policy until 4 October 2026 -- so Energy is already terminal and
-        // settlement is not held), links it, and settles inline in that
-        // same commit. The held path is `hevyActivityWaitsForItsWorkoutsEnergy`.
+        // policy -- so Energy is already terminal and settlement is not
+        // held), links it, and settles inline in that same commit.
         try await processWithRealResolver(
             cardioWorkout(id: "commit-hevy", start: hevyStart, end: hevyEnd),
             database: database, resolver: resolver,

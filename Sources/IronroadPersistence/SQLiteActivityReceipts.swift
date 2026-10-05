@@ -32,8 +32,8 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID) 
     // rational via `activityAwareEnergyOutcomeJoinSQL`, so a pending
     // workout's figure and a terminal one's tiered figure agree everywhere.
     // A raw read here would show a different number from the skill ledger
-    // under any policy but `immediateNeutral` (production's policy until
-    // 4 October 2026, where every multiplier is 1 — this was latent). `user_id` is now
+    // under any policy but `immediateNeutral` (today's production policy,
+    // where every multiplier is 1 — this was latent). `user_id` is now
     // filtered explicitly rather than relying on `activityID` never
     // colliding across users.
     var creditedBySkill: [Skill: Double] = [:]
