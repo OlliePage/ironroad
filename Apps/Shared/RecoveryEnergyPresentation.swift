@@ -93,8 +93,40 @@ extension RecoveryEnergyLedgerEntry {
     }
 }
 
+private enum EnergyReceiptCopy {
+    static let provisionalExplanation =
+        "No Energy reading yet, so you earned full XP. Ironroad checks it next time you open the app."
+
+    static let registration: Void = {
+        DisplayCopyRegistry.register(context: "energyReceipt") {
+            let estimates = [0, 22, 80, 100].flatMap { balance -> [String] in
+                let tier = RecoveryEnergyXPCalculator.tier(for: balance)
+                let multiplier = RecoveryEnergyXPCalculator.multiplier(for: tier)
+                let sample = RecoveryEnergyXPOutcomePayload(status: .applied,
+                    preWorkoutBalance: balance, tier: tier, multiplier: multiplier,
+                    formulaVersion: 1, baseXP: 452, awardedXP: multiplier.applying(to: 452),
+                    finalizationPolicy: .energyEvidence, evidenceSource: "cachedSnapshot")
+                return [sample.headline, sample.explanation]
+            }
+            return estimates + [EnergyExplainer.fullXPForNow, provisionalExplanation]
+        }
+    }()
+}
+
 extension RecoveryEnergyXPOutcomePayload {
+    /// Only recognised new evidence shapes receive the estimate wording.
+    /// Absent or future sources keep the saved workout's existing explanation.
+    var hasEstimatedOrProvisionalEnergyReceipt: Bool {
+        guard finalizationPolicy == .energyEvidence else { return false }
+        return (evidenceSource == "cachedSnapshot" && status == .applied)
+            || (evidenceSource == "none" && status == .neutralUnavailable)
+    }
+
     var headline: String {
+        _ = EnergyReceiptCopy.registration
+        if hasEstimatedOrProvisionalEnergyReceipt, status == .neutralUnavailable {
+            return EnergyExplainer.fullXPForNow
+        }
         if finalizationPolicy == .immediateNeutral {
             if status == .pending { return "WORKOUT XP PROCESSING" }
             if status == .neutralUnavailable { return "WORKOUT XP RECORDED" }
@@ -124,6 +156,10 @@ extension RecoveryEnergyXPOutcomePayload {
     }
 
     var explanation: String {
+        _ = EnergyReceiptCopy.registration
+        if hasEstimatedOrProvisionalEnergyReceipt, status == .neutralUnavailable {
+            return EnergyReceiptCopy.provisionalExplanation
+        }
         if finalizationPolicy == .immediateNeutral {
             if status == .pending { return "Your workout is being processed." }
             if status == .neutralUnavailable { return "XP was added when this workout arrived." }
@@ -135,7 +171,11 @@ extension RecoveryEnergyXPOutcomePayload {
             return "Recovery details were incomplete, so no bonus or reduction was applied."
         case .applied:
             let balance = preWorkoutBalance ?? 0
-            return "Started at \(balance)/100 Energy · \(XPFormat.whole(baseXP)) → \(XPFormat.whole(awardedXP)) XP"
+            let startedAt = hasEstimatedOrProvisionalEnergyReceipt ? "about \(balance)" : "\(balance)"
+            let receipt = "Started at \(startedAt)/100 Energy · \(XPFormat.whole(baseXP)) → \(XPFormat.whole(awardedXP)) XP"
+            return hasEstimatedOrProvisionalEnergyReceipt
+                ? receipt + ". Checked next time you open Ironroad."
+                : receipt
         }
     }
 

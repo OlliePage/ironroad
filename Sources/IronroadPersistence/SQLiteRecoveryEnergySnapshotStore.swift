@@ -59,7 +59,7 @@ public struct SQLiteRecoveryEnergySnapshotStore: RecoveryEnergySnapshotStore {
         }
     }
 
-    /// Tasks 7/10 add scoped outcome/check exemptions once their columns exist.
+    /// Keep snapshots referenced by cached outcomes; Task 10 also protects check evidence.
     /// Fourteen days is a cache pruning threshold, never an evidence expiry.
     static func prune(for user: UserID, receivedAt: Date, in db: Database) throws {
         try db.execute(sql: """
@@ -67,6 +67,9 @@ public struct SQLiteRecoveryEnergySnapshotStore: RecoveryEnergySnapshotStore {
             WHERE user_id = ? AND as_of < ?
               AND id <> (SELECT id FROM recovery_energy_snapshot WHERE user_id = ?
                          ORDER BY as_of DESC, id DESC LIMIT 1)
+              AND NOT EXISTS (SELECT 1 FROM recovery_energy_xp_outcome outcome
+                              WHERE outcome.user_id = recovery_energy_snapshot.user_id
+                                AND outcome.energy_snapshot_row = recovery_energy_snapshot.id)
             """, arguments: [user.rawValue, receivedAt.timeIntervalSince1970 - 14 * 86400, user.rawValue])
     }
 

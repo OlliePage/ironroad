@@ -33,16 +33,8 @@ struct SQLiteEquipmentStoreTests {
             acquiredAt: Self.occurredAt
         )
 
-        try await scoreStore.commit(
-            workoutID: workout.id,
-            xpBySkill: [.chest: 100],
-            kind: .earned,
-            occurredAt: Self.occurredAt,
-            rollingBests: [:],
-            workout: workout,
-            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrops: [drop]
-        )
+        try await insertLegacyPendingEnergyFixture(database: database, workout: workout,
+            xpBySkill: [.chest: 100], committedAt: Self.occurredAt, equipmentDrops: [drop])
 
         #expect(try await equipmentStore.state(for: .owner).items.isEmpty)
         #expect(try await scoreStore.equipmentState().ownedItemIDs == [.ironboundBarbell])
@@ -182,7 +174,6 @@ struct SQLiteEquipmentStoreTests {
         in database: IronroadDatabase
     ) async throws -> String {
         let dropAt = acquiredAt ?? Self.occurredAt
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: workoutID, occurredAt: dropAt)
         let drop = WorkoutEquipmentDrop(
             itemID: .ironboundBarbell,
@@ -192,16 +183,8 @@ struct SQLiteEquipmentStoreTests {
             chance: EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 100),
             acquiredAt: dropAt
         )
-        try await scoreStore.commit(
-            workoutID: workout.id,
-            xpBySkill: [.chest: 100],
-            kind: .earned,
-            occurredAt: dropAt,
-            rollingBests: [:],
-            workout: workout,
-            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrops: [drop]
-        )
+        try await insertLegacyPendingEnergyFixture(database: database, workout: workout,
+            xpBySkill: [.chest: 100], committedAt: dropAt, equipmentDrops: [drop])
 
         let energyStore = SQLiteRecoveryEnergyXPStore(database: database)
         let challenge = try #require(
@@ -228,7 +211,6 @@ struct SQLiteEquipmentStoreTests {
     /// Energy XP outcome pending, so the copy exists but stays invisible
     /// (`readEquipmentState` hides pending-workout copies).
     private func ownPendingBarbell(in database: IronroadDatabase) async throws {
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: Self.pendingWorkoutID, occurredAt: Self.occurredAt)
         let drop = WorkoutEquipmentDrop(
             itemID: .ironboundBarbell,
@@ -238,16 +220,8 @@ struct SQLiteEquipmentStoreTests {
             chance: EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 100),
             acquiredAt: Self.occurredAt
         )
-        try await scoreStore.commit(
-            workoutID: workout.id,
-            xpBySkill: [.chest: 100],
-            kind: .earned,
-            occurredAt: Self.occurredAt,
-            rollingBests: [:],
-            workout: workout,
-            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrops: [drop]
-        )
+        try await insertLegacyPendingEnergyFixture(database: database, workout: workout,
+            xpBySkill: [.chest: 100], committedAt: Self.occurredAt, equipmentDrops: [drop])
     }
 
     /// Two terminal (owned, equippable) Barbell copies from two different
@@ -284,26 +258,6 @@ struct SQLiteEquipmentStoreTests {
         let processor = Self.replayProcessor(database: database, workoutID: workoutID)
 
         try await processor.process(workoutID: workoutID)
-
-        let energyStore = SQLiteRecoveryEnergyXPStore(
-            database: database, bodyMassResolver: { _, _, _ in 80 }
-        )
-        let challenge = try #require(
-            try await energyStore.pendingChallenges(limit: 50, for: .owner).challenges.first
-        )
-        _ = try await energyStore.apply(RecoveryEnergyXPAttestationPayload(
-            formulaVersion: challenge.formulaVersion,
-            evidenceVersion: challenge.evidenceVersion,
-            workoutID: challenge.workoutID,
-            challenge: challenge.challenge,
-            preWorkoutBalance: 50,
-            energyRulesVersion: challenge.energyRulesVersion,
-            storeInstanceID: "equipment-replay-tests",
-            ledgerRevision: 1,
-            workoutCursor: challenge.requiredDebitCursor,
-            computedAt: Self.occurredAt.addingTimeInterval(200),
-            evidenceStatus: .complete
-        ), for: .owner)
 
         let equipmentStore = SQLiteEquipmentStore(database: database)
         let copyID = "\(EquipmentItemID.ironboundBarbell.rawValue)@\(workoutID)"

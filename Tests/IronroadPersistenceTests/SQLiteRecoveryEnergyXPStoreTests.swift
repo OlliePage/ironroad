@@ -1051,30 +1051,10 @@ struct SQLiteRecoveryEnergyXPStoreTests {
                 formulaVersion: 1
             )
         )
-        try await SQLiteWorkoutScoreStore(
-            database: database,
-            now: { Date(timeIntervalSince1970: 15_000) },
-            user: .owner,
-            pilotDropRoll: { 0.999 }
-        ).commit(
-            workoutID: detail.id,
-            xpBySkill: [
-                .chest: 1_000.5,
-                .back: 320.75,
-                .shoulders: 0
-            ],
-            kind: .earned,
-            occurredAt: end,
-            rollingBests: [
-                "compound": .init(
-                    peak: 777.25,
-                    referenceValue: 765.5,
-                    lastObservation: end
-                )
-            ],
-            workout: detail,
-            recoveryEnergyDebit: try #require(detail.recoveryEnergyDebit)
-        )
+        try await insertLegacyPendingEnergyFixture(database: database, workout: detail,
+            xpBySkill: [.chest: 1_000.5, .back: 320.75, .shoulders: 0],
+            committedAt: Date(timeIntervalSince1970: 15_000),
+            rollingBests: ["compound": .init(peak: 777.25, referenceValue: 765.5, lastObservation: end)])
     }
 
     private func applyAfterGate(
@@ -1141,20 +1121,9 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             )
         )
         let commitInstant = serverCommittedAt ?? Date()
-        try await SQLiteWorkoutScoreStore(
-            database: database,
-            now: { commitInstant },
-            user: .owner,
-            pilotDropRoll: { 0.999 }
-        ).commit(
-            workoutID: workoutID,
-            xpBySkill: [.chest: 120],
-            kind: .earned,
-            occurredAt: end,
-            rollingBests: [:],
-            workout: detail,
-            recoveryEnergyDebit: try #require(detail.recoveryEnergyDebit)
-        )
+        try await insertLegacyPendingEnergyFixture(database: database, workout: detail,
+            xpBySkill: [.chest: 120], committedAt: commitInstant,
+            eventID: "evt_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased())
     }
 
     private func insertBareWorkoutDebit(

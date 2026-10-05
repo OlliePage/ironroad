@@ -40,6 +40,58 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         configuration = nil
     }
 
+    /// The external disposable runner waits for this app's real snapshot,
+    /// advances only QA time, then invokes ironroad-qa send. Its receipt
+    /// compares send wall time with the observedAt attachment below.
+    func testCachedEnergyReceiptAppearsAfterNormalQASend() async throws {
+        guard let title = ProcessInfo.processInfo.environment["IRONROAD_OUTCOME_ACCEPTANCE_CACHED_TITLE"] else {
+            throw XCTSkip("Requires the disposable cached-Energy QA runner.")
+        }
+        let deadline = Date().addingTimeInterval(90)
+        var accepted: CachedWorkout?
+        while Date() < deadline {
+            let page = try await read(CachedWorkouts.self, from: endpoint("/workouts"))
+            accepted = page.workouts.first { $0.title == title }
+            if accepted != nil { break }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        let outcome = try XCTUnwrap(accepted)
+        XCTAssertFalse(outcome.id.isEmpty)
+        let detail = try await read(CachedWorkout.self, from: endpoint("/workouts/" + outcome.id))
+        XCTAssertEqual(detail.id, outcome.id)
+        XCTAssertEqual(detail.recoveryEnergyXP?.evidenceSource, "cachedSnapshot")
+        XCTAssertEqual(detail.recoveryEnergyXP?.status, "applied")
+        XCTAssertEqual(detail.recoveryEnergyXP?.tier, "freshLegs")
+        // The app remains open, so receipt discovery rides its ordinary
+        // refresh cadence rather than a terminal-only scoring assertion.
+        dismissForegroundBanners()
+        button("phone.navigation.adventure-log").tap()
+        let history = element("phone.adventure-log.screen")
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        for _ in 0..<8 where !row.isHittable { history.swipeUp() }
+        XCTAssertTrue(row.isHittable)
+        row.tap()
+        let page = app.scrollViews.containing(.any, identifier: "phone.workout.view-result").firstMatch
+        let tier = page.staticTexts["FRESH LEGS · 1.10× XP"].firstMatch
+        for _ in 0..<8 where !tier.exists || !tier.isHittable { page.swipeUp() }
+        XCTAssertTrue(tier.exists && tier.isHittable, "The real workout detail must visibly show its cached tier.")
+        let explanation = page.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Started at about 100/100 Energy")).firstMatch
+        XCTAssertTrue(explanation.exists && explanation.isHittable)
+        let wallClock = ISO8601DateFormatter()
+        wallClock.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let observedAt = wallClock.string(from: Date())
+        let proof: [String: String] = ["sourceWorkoutID": outcome.id, "workoutTitle": title,
+                                     "tier": "freshLegs", "observedAt": observedAt]
+        let attachment = XCTAttachment(data: try JSONSerialization.data(withJSONObject: proof), uniformTypeIdentifier: "public.json")
+        attachment.name = "Cached Energy visible receipt wall time"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        print("CACHED_ENERGY_VISIBLE " + String(data: try JSONSerialization.data(withJSONObject: proof), encoding: .utf8)!)
+        capture("Real QA workout cached Energy tier visible")
+    }
+
     func testRealWorkoutSkipAndStoredLevelActionReachStats() async throws {
         button("phone.navigation.skills").tap()
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
@@ -580,6 +632,14 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             webhookPath = environment[prefix + "WEBHOOK_PATH"] ?? "/webhooks/hevy"
             setupCode = environment[prefix + "SETUP_CODE"]!
         }
+    }
+
+    private struct CachedWorkouts: Decodable { let workouts: [CachedWorkout] }
+    private struct CachedWorkout: Decodable {
+        struct Energy: Decodable { let evidenceSource: String?; let status: String; let tier: String? }
+        let id: String
+        let title: String
+        let recoveryEnergyXP: Energy?
     }
 
     private struct OutcomeList: Decodable {

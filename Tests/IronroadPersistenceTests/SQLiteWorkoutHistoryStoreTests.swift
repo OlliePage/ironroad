@@ -107,18 +107,18 @@ struct SQLiteWorkoutHistoryStoreTests {
         #expect(summaries[0].exerciseCount == 1)
         #expect(abs(summaries[0].totalXP - 133) < 1e-10)
         #expect(summaries[0].recoveryEnergyDebit == debit)
-        #expect(summaries[0].recoveryEnergyXP?.status == .pending)
+        #expect(summaries[0].recoveryEnergyXP?.status == .neutralUnavailable)
 
         let loaded = try #require(try await history.workout(id: "w1", for: .owner))
-        let pendingOutcome = RecoveryEnergyXPOutcomePayload(
-            status: .pending,
+        let terminalOutcome = RecoveryEnergyXPOutcomePayload(
+            status: .neutralUnavailable,
             preWorkoutBalance: nil,
             tier: nil,
             multiplier: .init(numerator: 1, denominator: 1),
             formulaVersion: 1,
             baseXP: 133,
             awardedXP: 133,
-            finalizationPolicy: .energyEvidence
+            finalizationPolicy: .energyEvidence, evidenceSource: "none"
         )
         let expected = WorkoutDetailPayload(
             id: workout.id,
@@ -130,7 +130,7 @@ struct SQLiteWorkoutHistoryStoreTests {
             detailsAvailable: workout.detailsAvailable,
             detailMessage: workout.detailMessage,
             recoveryEnergyDebit: workout.recoveryEnergyDebit,
-            recoveryEnergyXP: pendingOutcome
+            recoveryEnergyXP: terminalOutcome
         )
         #expect(loaded == expected)
         #expect(loaded.recoveryEnergyDebit == debit)

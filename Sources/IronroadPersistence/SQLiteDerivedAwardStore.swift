@@ -192,6 +192,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 occurredAt: request.occurredAt,
                 muscleMemoryRules: muscleMemoryRules,
                 rawBonusBySkill: graded.rawMuscleMemoryBonus,
+                energyHistoryOccurredAt: receivedAt,
                 to: db,
                 for: user
             )

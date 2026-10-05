@@ -519,6 +519,8 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
     /// The policy saved for this workout. Older cached responses omit it;
     /// consumers must not infer it from the current app experience or settings.
     public let finalizationPolicy: WorkoutXPFinalizationPolicy?
+    /// Optional raw source keeps older and future clients compatible.
+    public let evidenceSource: String?
 
     public init(
         status: RecoveryEnergyXPStatus,
@@ -528,7 +530,8 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
         formulaVersion: Int,
         baseXP: Double,
         awardedXP: Double,
-        finalizationPolicy: WorkoutXPFinalizationPolicy? = nil
+        finalizationPolicy: WorkoutXPFinalizationPolicy? = nil,
+        evidenceSource: String? = nil
     ) {
         self.status = status
         self.preWorkoutBalance = preWorkoutBalance
@@ -538,6 +541,7 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
         self.baseXP = baseXP
         self.awardedXP = awardedXP
         self.finalizationPolicy = finalizationPolicy
+        self.evidenceSource = evidenceSource
     }
 
     @discardableResult

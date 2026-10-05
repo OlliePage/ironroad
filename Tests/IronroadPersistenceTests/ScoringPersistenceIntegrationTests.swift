@@ -9,18 +9,12 @@ import Testing
 
 @Suite("Production scoring persistence")
 struct ScoringPersistenceIntegrationTests {
-    @Test("Initial scoring commits only a pending event shell before Energy finalisation")
-    func testInitialScoreCommitsPendingShellWithoutOutcomeReceiptOrDelivery() async throws {
+    @Test("A historical pending score finalises with its original Energy protocol and complete receipt")
+    func historicalPendingScoreFinalizes() async throws {
         let database = try IronroadDatabase.inMemory()
         let eventID = "evt_0123456789abcdef0123456789abcdef"
         let committedAt = Date(timeIntervalSince1970: 1_788_270_100)
-        let scoreStore = SQLiteWorkoutScoreStore(
-            database: database, bodyMassResolver: { _, _, _ in 80 },
-            now: { committedAt },
-            user: .owner,
-            eventIDGenerator: { eventID },
-            pilotDropRoll: { 0.999 }
-        )
+        let scoreStore = LegacyPendingEnergyScoreStore(database: database, committedAt: committedAt, eventID: eventID)
         let xpStore = SQLiteSkillXPStore(database: database)
         let template = HevyExerciseTemplate(
             id: "bench-template",
@@ -51,7 +45,8 @@ struct ScoringPersistenceIntegrationTests {
             },
             templates: IntegrationTemplates(values: ["bench-template": template]),
             scoreStore: scoreStore,
-            configuration: BodyweightConfiguration(bodyMassKilograms: 80)
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+            dropRoll: { 0.999 }
         )
 
         try await processor.process(workoutID: "realistic-bench-workout")
@@ -130,8 +125,8 @@ struct ScoringPersistenceIntegrationTests {
             ) == 0)
 
             // `v23-scoring-version`: what the real processor, through the
-            // real `SQLiteWorkoutScoreStore`, actually persists — not a
-            // hand-built fixture. `session_drop_roll` carries all nine
+            // historical fixture store, preserves for later replay.
+            // `session_drop_roll` carries all nine
             // rolls this commit drew (the seven `SessionDropTable
             // .default.entries` rolls, the fragment pick, then the
             // clue-scroll roll), win or lose, in entry order, regardless of
@@ -267,8 +262,21 @@ struct ScoringPersistenceIntegrationTests {
         }
         #expect(duplicateOutcome == outcome)
 
-        await #expect(throws: DuplicateXPAppend.self) {
-            try await processor.process(workoutID: "realistic-bench-workout")
+        // Only the initial historical row uses the fixture adapter. Retry
+        // through production with both winning and losing reward rolls.
+        for roll in [0.0, 0.999] {
+            let retryProcessor = ScoringWorkoutProcessor(
+                fetchWorkout: { _ in workout },
+                templates: IntegrationTemplates(values: ["bench-template": template]),
+                scoreStore: SQLiteWorkoutScoreStore(database: database,
+                    bodyMassResolver: { _, _, _ in 80 },
+                    workoutXPFinalizationPolicy: .energyEvidence, now: { committedAt }, user: .owner),
+                configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+                dropRoll: { roll }
+            )
+            await #expect(throws: DuplicateXPAppend.self) {
+                try await retryProcessor.process(workoutID: "realistic-bench-workout")
+            }
         }
         #expect(try await xpStore.totals(for: .owner) == beforeRetry)
         #expect(try await debitStore.debits(after: 0, limit: 50, for: .owner) == debitPage)

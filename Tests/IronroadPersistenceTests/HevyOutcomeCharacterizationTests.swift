@@ -80,6 +80,10 @@ struct HevyOutcomeCharacterizationTests {
                     for (column, value) in row {
                         // The one per-run value: a random Energy challenge token.
                         if table == "recovery_energy_xp_outcome", column == "challenge" { continue }
+                        if table == "recovery_energy_xp_outcome", ["evidence_source", "energy_snapshot_row", "estimate_debit_high_water", "check_closes_at", "check_confirmed_at", "scored_status", "scored_tier", "scored_balance", "scored_multiplier_numerator", "scored_multiplier_denominator"].contains(column) {
+                            #expect(value == .null)
+                            continue
+                        }
                         fields.append("\(column)=\(canonical(value))")
                     }
                     lines.append("  " + fields.joined(separator: " | "))
