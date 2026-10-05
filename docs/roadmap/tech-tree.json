@@ -812,6 +812,7 @@
         "docs/operations/2026-10-05-energy-immediate-scoring-validation.md",
         "docs/operations/2026-10-05-energy-live-policy-validation.md",
         "docs/operations/2026-10-05-energy-snapshots-validation.md",
+        "https://github.com/OlliePage/ironroad/pull/341",
         "teardown 2026-10-05: kept resources — Slice 1 only merged in PR337. Retain its evidence/worktree pending release and the separate unmerged PR336 plan workspace; later scoring slices remain. Review verification outputs by 2026-10-19; preserve small evidence 90 days."
       ],
       "updated": "2026-10-05",
