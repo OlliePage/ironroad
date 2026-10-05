@@ -196,10 +196,8 @@ Apps/iOS/PhoneRandomEventViews.swift: Text(title).font(.system(.title2, design: 
 Apps/iOS/PhoneRandomEventViews.swift: if stage == .cosmetic { Text("Cosmetic").font(.subheadline) }
 Apps/iOS/PhoneRandomEventViews.swift: if stage == .farewell { Text("Until our paths cross again.").font(.subheadline) }
 Apps/iOS/PhoneReadStatusView.swift: .font(.system(size: 12))
-Apps/iOS/PhoneRootScreen.swift: .font(.system(size: 10, weight: .heavy))
 Apps/iOS/PhoneRootScreen.swift: .font(.system(size: 12))
 Apps/iOS/PhoneRootScreen.swift: .font(.system(size: 13))
-Apps/iOS/PhoneRootScreen.swift: .font(.system(size: 15))
 Apps/iOS/PhoneRootScreen.swift: .font(.system(size: 9, weight: .black, design: .rounded))
 Apps/iOS/PhoneRootScreen.swift: Text(message).font(.system(size: 13)).foregroundStyle(IronroadStyle.decayText)
 Apps/iOS/PhoneSealedRewardView.swift: .font(.system(size: 11, weight: .heavy))
