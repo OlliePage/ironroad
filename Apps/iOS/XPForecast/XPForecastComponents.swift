@@ -120,7 +120,7 @@ struct XPForecastPeriodNavigator: View {
     private func pageButton(_ glyph: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(glyph)
-                .font(.system(size: 18, weight: .semibold))
+                .font(IronroadStyle.font(.body, size: 24))
                 .foregroundStyle(IronroadStyle.figure)
                 .frame(width: 36, height: 36)
                 .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
@@ -144,7 +144,7 @@ struct XPForecastDayTile: View {
     var body: some View {
         VStack(spacing: 2) {
             Text(compact ? String(tile.weekday.prefix(1)) : tile.weekday)
-                .font(.system(size: 10, weight: .bold))
+                .font(IronroadStyle.font(.label, size: 13))
                 .tracking(0.8)
                 .foregroundStyle(isSelected || tile.isToday ? IronroadStyle.figure : IronroadStyle.muted)
             Spacer(minLength: 0)
@@ -184,7 +184,7 @@ struct XPForecastDayTile: View {
         if let skill = tile.topSkill {
             SkillIcon(skill: skill).frame(width: compact ? 26 : 30, height: compact ? 26 : 30)
         } else if tile.canPlan {
-            Text("+").font(.system(size: 22)).foregroundStyle(tile.isToday ? IronroadStyle.phoneBronze : Color(hex: 0x55524A))
+            Text("+").font(IronroadStyle.font(.body, size: 29)).foregroundStyle(tile.isToday ? IronroadStyle.phoneBronze : Color(hex: 0x55524A))
         } else {
             Color.clear.frame(height: compact ? 26 : 30)
         }
@@ -253,7 +253,7 @@ struct XPForecastLevelTile: View {
                 }
             }
             if let next {
-                Text(next).font(.system(size: 11)).foregroundStyle(IronroadStyle.cream).lineLimit(2).minimumScaleFactor(0.8)
+                Text(next).font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.cream).lineLimit(2).minimumScaleFactor(0.8)
             }
         }
         .padding(8)
@@ -286,8 +286,9 @@ struct XPForecastScreen<Content: View>: View {
                         .minimumScaleFactor(0.7)
                     if let subtitle {
                         Text(subtitle.uppercased())
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(IronroadStyle.font(.body, size: 15))
                             .tracking(1.4)
+                            .lineLimit(1)
                             .foregroundStyle(IronroadStyle.muted)
                     }
                 }
@@ -340,7 +341,7 @@ struct XPForecastHeading: View {
             Text(title).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.cream)
             Spacer(minLength: 4)
             if let detail {
-                Text(detail).font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                Text(detail).font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
             }
         }
         .padding(.horizontal, 2)
@@ -404,7 +405,7 @@ struct XPForecastStateView: View {
                 if showsProgress { ProgressView().tint(IronroadStyle.progress) }
                 Text(title).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
             }
-            Text(message).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted).fixedSize(horizontal: false, vertical: true)
+            Text(message).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted).fixedSize(horizontal: false, vertical: true)
             if let retry {
                 Button("Try again", action: retry)
                     .font(IronroadStyle.gameFont(size: 14))
@@ -504,7 +505,7 @@ struct XPForecastPowerMedallion: View {
                     }
                 }
                 if let caption {
-                    Text(caption).font(.system(size: 13)).foregroundStyle(IronroadStyle.cream)
+                    Text(caption).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.cream)
                 }
             }
         }
