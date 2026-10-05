@@ -16,7 +16,7 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
         let text = try host.renderedText(test: self, name: "body-weight-current-average-and-latest")
         XCTAssertTrue(text.contains("80 kg") && text.contains("90 kg"), text)
         XCTAssertTrue(text.contains("7-day average") && text.contains("latest measurement"), text)
-        XCTAssertTrue(text.contains("server state") && text.contains("measured"), text)
+        XCTAssertTrue(text.contains("last saved") && text.contains("measured"), text)
         XCTAssertTrue(text.contains("record weight"), text)
     }
 

@@ -69,7 +69,7 @@ final class PhoneStrengthStandardsStore: ObservableObject {
             case SkillsAPIError.unauthorised:
                 message = "Check your connection details in Settings, then try again."
             case SkillsAPIError.server(status: 404):
-                message = "Strength standards are not available on this server yet."
+                message = "Strength standards are not available yet."
             case SkillsAPIError.malformedResponse:
                 message = "The strength standards report could not be read. Try again."
             default:

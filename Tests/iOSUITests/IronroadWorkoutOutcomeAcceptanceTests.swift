@@ -426,7 +426,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
         // The grouped Settings overview (13 September) keeps the connection
-        // form on its own page; Save there closes the whole panel.
+        // form on its own page; a full setup code there connects and opens Home.
         let connection = button("phone.settings.connection")
         try revealConnectionControl(connection, in: overview)
         connection.tap()
@@ -437,28 +437,13 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         // Use the same initially empty setup field and Return action as the
         // existing UI smoke test. Only disposable local credentials are used;
         // keep the runner log private and suppress Settings attachments.
-        let disclosure = button("phone.settings.keys-disclosure")
-        try revealConnectionControl(disclosure, in: screen)
-        disclosure.tap()
+        // The setup code sits at the top of Connection and connects on
+        // Return; a full code then moves on to Home with no Save step.
         let code = app.textFields["phone.settings.setup-code"].firstMatch
         try revealConnectionControl(code, in: screen)
         code.tap()
         code.typeText(configuration.setupCode + "\n")
-        let server = app.textFields["phone.settings.server-url"].firstMatch
-        try revealConnectionControl(server, in: screen, scrollUp: false)
-        let exactURL = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value == %@", configuration.baseURL.absoluteString), object: server)
-        guard XCTWaiter.wait(for: [exactURL], timeout: 5) == .completed else {
-            throw AcceptanceFailure.setupCodeDidNotFillExpectedServer
-        }
-        // The Form only materialises visible rows; Save is its last section.
-        let save = button("phone.settings.save")
-        try revealConnectionControl(save, in: screen)
-        save.tap()
-        // The shell retains visited Settings offscreen; successful dismissal
-        // removes the overlay and makes that retained screen untappable.
-        guard element("phone.shell.overlay").waitForNonExistence(timeout: 5),
-              !screen.isHittable else {
+        guard element("phone.home.screen").waitForExistence(timeout: 10), !screen.isHittable else {
             throw AcceptanceFailure.connectionProfileDidNotSave
         }
         isConfiguringConnection = false
@@ -653,7 +638,6 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         case requiresCompleteLocalConfiguration
         case requiresEmptyDisposableInbox
         case requiredConnectionControlUnavailable
-        case setupCodeDidNotFillExpectedServer
         case connectionProfileDidNotSave
         case requestRejected
         case terminalOutcomeTimedOut

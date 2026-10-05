@@ -4,7 +4,10 @@
     {
       "date": "2026-10-05",
       "notes": [
-        "Numbers now show a clear comma, and more screens use the game's own pixel typeface."
+        "Numbers now show a clear comma, and more screens use the game's own pixel typeface.",
+        "Ironroad now opens on Home, with one Connect button wherever you aren't connected yet.",
+        "Paste your setup code once at the top of Settings → Connection and you're connected.",
+        "Screens no longer promise features that aren't open yet, and use plainer words."
       ]
     },
     {
@@ -82,7 +85,6 @@
         "You can now sync weigh-ins from Apple Health in Settings → Body weight.",
         "Pause curtains close when you return to the world after pausing skill decay.",
         "Your inventory now has a collection log showing every item you've found and where it came from.",
-        "Flee now shows your odds to escape a fight, and costs Stamina to try.",
         "Cardio and other activities from Hevy and Apple Health now earn XP, with an explanation.",
         "Lift records keep related exercise variants together, even when their names change.",
         "Finishing a diary task or tier now sets off fireworks, and you can claim the reward there and then.",
@@ -98,7 +100,6 @@
         "Loot and clue caskets open straight from the workout reveal.",
         "Pets arrive on the phone: a card grid, an active pet and markers on skill tiles.",
         "Quiet hours: no pop-up notifications between 10pm and 6am.",
-        "Fight damage now comes from your wielded weapon's lifting skills.",
         "The Roadwarden encounter is switched on, with lasting rewards.",
         "Lifting skills list every lift you've done, with counts, bests and milestones.",
         "Lifetime lift counts now follow old workouts you delete or edit in Hevy.",
@@ -121,7 +122,6 @@
       "date": "2026-09-24",
       "notes": [
         "Exercise pictures in the Adventure Log and for every routine exercise.",
-        "Walk the map on your phone with Move Points.",
         "Watch skills: aligned tiles, one-line levels and smooth Crown scrolling.",
         "Equipment you discover in workouts is saved on iPhone and Watch.",
         "Visitors say farewell, and the Quarryman sets you a goal to aim for.",
@@ -141,7 +141,6 @@
         "The clue scroll is one item in your bag; tap it to open.",
         "Open each workout's drop from its row in the workout log.",
         "New Watch complication for any skill, your total level or your lowest skill.",
-        "Fights stay open until you win, lose or flee.",
         "Enemies show their attack type and wind-up before they strike.",
         "The Bestiary shows each monster's Max Hit."
       ]

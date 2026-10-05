@@ -358,7 +358,7 @@ struct XPForecastCompareScreen: View {
                 line("Total level", Text("\(scenario.end.totalLevel)"))
                 line("XP earned", Text(highlighted ? XPForecastText.estimate(scenario.xpEarned) : "0")
                     .foregroundStyle(highlighted ? IronroadStyle.levelUp : IronroadStyle.cream))
-                line("Atrophy", Text(scenario.atrophy > 0 ? "−" + XPForecastText.whole(scenario.atrophy) : "0")
+                line("Decay", Text(scenario.atrophy > 0 ? "−" + XPForecastText.whole(scenario.atrophy) : "0")
                     .foregroundStyle(IronroadStyle.decayText))
                 HStack {
                     Text("Kinetics").font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)

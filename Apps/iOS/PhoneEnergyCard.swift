@@ -3,10 +3,11 @@ import SwiftUI
 
 struct PhoneEnergyCard: View {
     @ObservedObject var store: RecoveryEnergyStore
+    let latestPolicy: WorkoutXPFinalizationPolicy?
 
     var body: some View {
         NavigationLink {
-            PhoneEnergyDetailScreen(store: store)
+            PhoneEnergyDetailScreen(store: store, latestPolicy: latestPolicy)
                 .phoneShellNavigationDepth(
                     PhoneShellNavigationDepth.firstPush
                 )
@@ -42,9 +43,11 @@ struct PhoneEnergyCard: View {
 
                     SectionLabel(store.band.displayName, colour: store.band.colour)
 
-                    Text(xpTier.nextWorkoutHeadline)
-                        .ironroadText(.label, size: 12)
-                        .foregroundStyle(xpTier.colour)
+                    if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy) {
+                        Text(headline)
+                            .ironroadText(.label, size: 12)
+                            .foregroundStyle(xpTier.colour)
+                    }
                 }
 
                 Spacer(minLength: 4)
@@ -121,7 +124,8 @@ struct PhoneEnergyCard: View {
                                 store: .preview(
                                     snapshot: RecoveryEnergyPreviewFixtures
                                         .boundary(balance)
-                                )
+                                ),
+                                latestPolicy: .energyEvidence
                             )
                         }
                     }
@@ -144,7 +148,8 @@ struct PhoneEnergyCard: View {
             PhoneEnergyCard(
                 store: .preview(
                     snapshot: RecoveryEnergyPreviewFixtures.longWorkoutTitle
-                )
+                ),
+                latestPolicy: .energyEvidence
             )
             .padding(14)
             .background(IronroadStyle.background)

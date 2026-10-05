@@ -382,8 +382,8 @@ final class XPForecastPhoneStore {
 
     static func message(_ error: any Error) -> String {
         switch error {
-        case SkillsAPIError.server(503): "The XP forecast is not switched on for this server yet."
-        case SkillsAPIError.writeNotConfigured: "Add the app write key in Settings to save plans."
+        case SkillsAPIError.server(503): "The XP forecast is not switched on yet."
+        case SkillsAPIError.writeNotConfigured: ConnectionCopy.needsFullAccess(to: "save plans")
         case SkillsAPIError.conflict: "Your routines have not been read yet. Pull to refresh them."
         case let known as SkillsAPIError: known.errorDescription ?? "Something went wrong."
         default: "Something went wrong."

@@ -82,7 +82,7 @@ struct PhoneItemLogScreen: View {
                 // yet: a definite answer, not a connectivity failure, so
                 // this shows quietly with no "Try again" loop back into the
                 // same 404.
-                Text("Your item log isn't available on this server yet.")
+                Text("Your item log isn't available yet.")
             } else if store.isLoading {
                 ProgressView().tint(IronroadStyle.cream)
                 Text("Reading your item log…")

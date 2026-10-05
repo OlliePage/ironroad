@@ -19,12 +19,20 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
     /// screen (spec §4).
     case diariesDisabled
 
+    var isNotConfigured: Bool { self == .notConfigured }
+
+    /// View models keep only the message text, so screens compare it to
+    /// recognise the one case that deserves the connect prompt.
+    static func isNotConfiguredMessage(_ message: String?) -> Bool {
+        message != nil && message == SkillsAPIError.notConfigured.errorDescription
+    }
+
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            "Add an HTTPS server address and access key in the iPhone app's Settings."
+            "Ironroad isn't connected yet. Add your setup code in Settings → Connection on iPhone."
         case .writeNotConfigured:
-            "Add the separate app write key in Settings to use Energy and equipment actions."
+            ConnectionCopy.needsFullAccess(to: "use Energy and equipment actions")
         case .unauthorised:
             "The server rejected the access key. Check it in Settings."
         case .conflict:
@@ -46,7 +54,7 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
             // copy is true of both.
             "This fight can no longer be finished, so nothing was recorded. Start a new one."
         case .diariesDisabled:
-            "The diaries are not switched on for this server yet."
+            "The diaries are not switched on yet."
         }
     }
 }
