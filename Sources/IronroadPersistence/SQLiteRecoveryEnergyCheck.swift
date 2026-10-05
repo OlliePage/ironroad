@@ -260,3 +260,102 @@ func writeEnergyCheckFloor(id: String, credits: inout [Skill: Double], shown: [S
     }
     throw Projection.Error.invalidEntry
 }
+
+extension SQLiteRecoveryEnergyXPStore {
+    /// Default cursor starts a new finite pass. Continuations advance past all
+    /// attempts, including unavailable evidence and transaction failures.
+    public func reestimateOpen(at now: Date, limit: Int,
+                               cursor: RecoveryEnergyCheckCursor? = nil) async throws -> RecoveryEnergyCheckBatch {
+        try validate(occurredAt: now)
+        guard (1...100).contains(limit) else { throw SQLiteRecoveryEnergyXPError.invalidLimit(limit) }
+        guard checksEnabled else { return .init(attemptedCount: 0, changedCount: 0, continuation: nil) }
+        if let cursor {
+            guard cursor.afterRowID >= 0, cursor.upperRowID >= cursor.afterRowID else { throw Projection.Error.invalidEntry }
+        }
+        // rowid is unchanged by ordinary updates; this table is never rebuilt
+        // or vacuumed while a service pass is in flight. Capture the maximum
+        // once so continuous ingest cannot extend this pass indefinitely.
+        let page = try await database.writer.read { db -> (Int64, [(Int64, String, String)]) in
+            let upper = try cursor?.upperRowID ?? Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(rowid),0) FROM recovery_energy_xp_outcome") ?? 0
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT rowid AS sweep_rowid, user_id, workout_id FROM recovery_energy_xp_outcome
+                WHERE rowid > ? AND rowid <= ? AND finalization_policy = 'energyEvidence'
+                    AND evidence_source IN ('cachedSnapshot','none') AND check_confirmed_at IS NULL
+                    AND check_closes_at > ? AND scored_status IS NOT NULL AND status <> 'pending'
+                ORDER BY rowid LIMIT ?
+                """, arguments: [cursor?.afterRowID ?? 0, upper, now.timeIntervalSince1970, limit + 1])
+            return (upper, rows.map { ($0["sweep_rowid"], $0["user_id"], $0["workout_id"]) })
+        }
+        let attempts = Array(page.1.prefix(limit))
+        var changed = 0
+        let logger = Logger(label: "ironroad.energy-check-sweep")
+        for (_, userID, workoutID) in attempts {
+            try Task.checkCancellation()
+            do {
+                let user = try UserID(userID)
+                let didChange = try await database.writer.write { db -> Bool in
+                    // This fresh writer read serialises with authoritative
+                    // phone confirmation. Never trust eligibility from paging.
+                    guard checksEnabled, let row = try Row.fetchOne(db, sql: """
+                        SELECT outcome.*, workout.started_at FROM recovery_energy_xp_outcome outcome
+                        LEFT JOIN workout_log workout ON workout.user_id = outcome.user_id
+                            AND workout.workout_id = outcome.workout_id
+                        WHERE outcome.user_id = ? AND outcome.workout_id = ?
+                            AND outcome.finalization_policy = 'energyEvidence'
+                            AND outcome.evidence_source IN ('cachedSnapshot','none')
+                            AND outcome.check_confirmed_at IS NULL AND outcome.check_closes_at > ?
+                            AND outcome.scored_status IS NOT NULL AND outcome.status <> 'pending'
+                        """, arguments: [userID, workoutID, now.timeIntervalSince1970]),
+                          let started: Double = row["started_at"], started.isFinite else { return false }
+                    let newest = try Int64.fetchOne(db, sql: """
+                        SELECT id FROM recovery_energy_snapshot WHERE user_id = ? AND as_of < ?
+                        ORDER BY as_of DESC, id DESC LIMIT 1
+                        """, arguments: [userID, started])
+                    let lateDebit = try Bool.fetchOne(db, sql: """
+                        SELECT EXISTS(SELECT 1 FROM recovery_energy_workout_debit
+                            WHERE user_id = ? AND sequence > ? AND occurred_at < ? AND workout_id <> ?)
+                        """, arguments: [userID, row["estimate_debit_high_water"] as Int64? ?? 0, started, workoutID]) ?? false
+                    guard newest != (row["energy_snapshot_row"] as Int64?) || lateDebit else { return false }
+                    let estimate = try shadowEstimate(workoutID: workoutID, startedAt: Date(timeIntervalSince1970: started),
+                        at: now, for: user, in: db)
+                    guard let balance = estimate.balance, let snapshotRow = estimate.snapshotRow,
+                          let rules = RecoveryEnergyXPRules.supported(formulaVersion: row["formula_version"], evidenceVersion: row["evidence_version"]) else { return false }
+                    let tier = RecoveryEnergyXPCalculator.tier(for: balance, rules: rules)
+                    if tier.rawValue != (row["tier"] as String?) {
+                        let result = try applyEnergyCheck(workoutID: workoutID,
+                            evidence: .init(balance: balance, source: .serverReestimate, snapshotRow: snapshotRow),
+                            at: now, for: user, in: db, bodyMassResolver: bodyMassResolver, checksEnabled: checksEnabled)
+                        if case .changed = result { return true }
+                        return false
+                    }
+                    // Same-tier changes do not create a correction or phone
+                    // confirmation. Keep the actual new estimate provenance.
+                    try db.execute(sql: """
+                        UPDATE recovery_energy_xp_outcome SET pre_workout_balance = ?, energy_snapshot_row = ?,
+                            estimate_debit_high_water = ?, energy_rules_version = snapshot.energy_rules_version,
+                            store_instance_id = snapshot.store_instance_id, ledger_revision = snapshot.ledger_revision,
+                            workout_cursor = snapshot.workout_cursor, computed_at = snapshot.as_of
+                        FROM recovery_energy_snapshot snapshot
+                        WHERE recovery_energy_xp_outcome.user_id = ? AND recovery_energy_xp_outcome.workout_id = ?
+                            AND snapshot.user_id = ? AND snapshot.id = ? AND check_confirmed_at IS NULL
+                        """, arguments: [balance, snapshotRow, estimate.highWater, userID, workoutID, userID, snapshotRow])
+                    return false
+                }
+                if didChange { changed += 1 }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // A poisoned row must not block another account. Its complete
+                // writer transaction rolls back; retry it on the next pass.
+                logger.error("Energy re-estimate row failed", metadata: [
+                    "user_id": .string(userID), "workout_id": .string(workoutID),
+                    "error_class": .string(error is DatabaseError ? "database" : "invalidEvidence")
+                ])
+            }
+        }
+        let next = page.1.count > limit ? attempts.last.map {
+            RecoveryEnergyCheckCursor(afterRowID: $0.0, upperRowID: page.0)
+        } : nil
+        return .init(attemptedCount: attempts.count, changedCount: changed, continuation: next)
+    }
+}

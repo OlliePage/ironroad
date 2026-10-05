@@ -31,6 +31,8 @@ public struct ServerSettings: Sendable, Equatable {
     public let failedIngestRetryInterval: Duration
     public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     public let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
+    public let energyChecksEnabled: Bool
+    public let energyCheckIntervalSeconds: Int
     public let skillDecayPolicy: SkillDecayPolicy
     public let archiveDirectory: URL
     /// Cadence for `WorkoutReconciliationService`. Zero (or below) leaves the
@@ -91,6 +93,8 @@ public struct ServerSettings: Sendable, Equatable {
         failedIngestRetryInterval: Duration,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .immediateNeutral,
+        energyChecksEnabled: Bool = true,
+        energyCheckIntervalSeconds: Int = 300,
         skillDecayPolicy: SkillDecayPolicy = .default,
         archiveDirectory: URL,
         workoutReconciliationInterval: Duration = .seconds(
@@ -117,6 +121,8 @@ public struct ServerSettings: Sendable, Equatable {
         self.failedIngestRetryInterval = failedIngestRetryInterval
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
+        self.energyChecksEnabled = energyChecksEnabled
+        self.energyCheckIntervalSeconds = energyCheckIntervalSeconds
         self.skillDecayPolicy = skillDecayPolicy
         self.archiveDirectory = archiveDirectory
         self.workoutReconciliationInterval = workoutReconciliationInterval
@@ -435,6 +441,11 @@ public struct ServerComposition {
             services.append(pushDelivery)
         }
         services.append(energyXPTimeoutService)
+        if settings.energyChecksEnabled, settings.energyCheckIntervalSeconds > 0,
+           let sweepStore = stores.energyCheckSweep {
+            services.append(RecoveryEnergyCheckService(store: sweepStore,
+                intervalSeconds: settings.energyCheckIntervalSeconds, now: now, logger: logger))
+        }
         if importConfigured, let workoutImport {
             services.append(workoutImport)
         }

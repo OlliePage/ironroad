@@ -285,6 +285,36 @@ public protocol WorkoutEnergyXPTimeoutStore: Sendable {
     ) async throws -> WorkoutEnergyXPTimeoutBatch
 }
 
+/// Stable position in one finite pass. Rows added after upperRowID wait for
+/// the next cadence; unchanged and failed rows still advance afterRowID.
+public struct RecoveryEnergyCheckCursor: Sendable, Equatable {
+    public let afterRowID: Int64
+    public let upperRowID: Int64
+    public init(afterRowID: Int64, upperRowID: Int64) {
+        self.afterRowID = afterRowID
+        self.upperRowID = upperRowID
+    }
+}
+
+public struct RecoveryEnergyCheckBatch: Sendable, Equatable {
+    public let attemptedCount: Int
+    public let changedCount: Int
+    public let continuation: RecoveryEnergyCheckCursor?
+    public init(attemptedCount: Int, changedCount: Int, continuation: RecoveryEnergyCheckCursor?) {
+        precondition(attemptedCount >= 0 && changedCount >= 0 && changedCount <= attemptedCount)
+        self.attemptedCount = attemptedCount
+        self.changedCount = changedCount
+        self.continuation = continuation
+    }
+}
+
+/// All accounts are scanned; each individual mutation remains account scoped.
+/// Continuation measures attempts, never changed tiers, so inert rows cannot
+/// repeatedly occupy the first page.
+public protocol RecoveryEnergyCheckSweepStore: Sendable {
+    func reestimateOpen(at now: Date, limit: Int, cursor: RecoveryEnergyCheckCursor?) async throws -> RecoveryEnergyCheckBatch
+}
+
 /// Retain the server-facing name while sharing the saved wire policy with clients.
 public typealias WorkoutXPFinalizationPolicy = IronroadCore.WorkoutXPFinalizationPolicy
 

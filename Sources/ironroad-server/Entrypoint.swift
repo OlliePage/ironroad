@@ -303,6 +303,8 @@ struct Entrypoint {
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+            energyChecksEnabled: configuration.energyChecksEnabled,
+            energyCheckIntervalSeconds: configuration.energyCheckIntervalSeconds,
             archiveDirectory: configuration.archiveDirectory,
             workoutReconciliationInterval: .seconds(
                 configuration.workoutReconciliationIntervalSeconds

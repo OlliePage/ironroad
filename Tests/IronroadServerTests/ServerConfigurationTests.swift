@@ -28,6 +28,18 @@ private func environment(
 
 @Suite("Server configuration")
 struct ServerConfigurationTests {
+    @Test func energyCheckCadence() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).energyCheckIntervalSeconds == 300)
+        for seconds in [0, 1, 47, 300] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_CHECK_INTERVAL_SECONDS": String(seconds)])).energyCheckIntervalSeconds == seconds)
+        }
+        for raw in ["-1", "1.5", "", "abc", "9999999999999999999999"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_CHECK_INTERVAL_SECONDS": raw]))
+            }
+        }
+    }
+
     @Test func energyChecksDefaultOnAndExplicitDisable() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).energyChecksEnabled)
         for (value, enabled) in [("true", true), ("1", true), ("false", false), ("0", false)] {

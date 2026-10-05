@@ -334,6 +334,7 @@ public struct SQLiteStoreSet: Sendable {
             workoutEnergyDebits: workoutEnergyDebits,
             workoutEnergyXP: workoutEnergyXP,
             workoutEnergyXPTimeouts: workoutEnergyXP,
+            energyCheckSweep: workoutEnergyXP,
             energySnapshots: energySnapshots,
             workoutOutcomes: workoutOutcomes,
             kinetics: kinetics,

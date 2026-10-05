@@ -27,13 +27,13 @@ public enum SQLiteRecoveryEnergyXPError: Error, Equatable,
 /// SQLite implementation of the privacy-bounded, idempotent two-phase XP
 /// finalization protocol.
 public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
-    WorkoutEnergyXPTimeoutStore {
-    private let database: IronroadDatabase
-    private let bodyMassResolver: ProjectionBodyMassResolver
+    WorkoutEnergyXPTimeoutStore, RecoveryEnergyCheckSweepStore {
+    let database: IronroadDatabase
+    let bodyMassResolver: ProjectionBodyMassResolver
     private let constants: WorkoutEnergyXPConstants
     private let now: @Sendable () -> Date
     private let outcomeFinalizer: SQLiteWorkoutOutcomeFinalizer
-    private let checksEnabled: Bool
+    let checksEnabled: Bool
 
     public init(
         database: IronroadDatabase,
