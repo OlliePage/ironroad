@@ -821,7 +821,7 @@
       "id": "en-snapshot-release",
       "area": "energy",
       "title": "Energy snapshot release",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Release the reviewed snapshot server and phone, preserving neutral XP until immediate scoring and checks qualify. Recording the snapshot rehearsal, server rollout and TestFlight release; multiplier remains off.",
       "depends": [],
@@ -829,8 +829,7 @@
         "docs/operations/2026-10-05-energy-snapshots-release.md"
       ],
       "updated": "2026-10-05",
-      "branch": "codex/en-demo-clock",
-      "session": "codex/en-demo-clock — Fixing date-sensitive forecast demo fixture exposed by TestFlight; server v28 is healthy, phone upload held before archive."
+      "branch": "codex/en-demo-clock"
     },
     {
       "id": "nt-outcomes",
