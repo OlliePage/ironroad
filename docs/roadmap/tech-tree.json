@@ -818,7 +818,7 @@
       ],
       "updated": "2026-10-05",
       "branch": "codex/en-checks",
-      "session": "codex/en-checks — Corrections, level protection, automatic checks and immutable history tested; monitoring and full development-cycle qualification next. Production still neutral."
+      "session": "codex/en-checks — Corrections, level protection, history and monitoring reviewed; final app-to-server cycle next. Server v29 neutral shadow scoring live; TestFlight 3579 building."
     },
     {
       "id": "en-snapshot-release",
