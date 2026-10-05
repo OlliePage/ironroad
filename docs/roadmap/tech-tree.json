@@ -815,7 +815,7 @@
       ],
       "updated": "2026-10-05",
       "branch": "codex/en-immediate",
-      "session": "codex/en-immediate — Slice2 merged; implementing cached immediate scoring and immutable history. Snapshot server release in progress, bonuses remain off."
+      "session": "codex/en-immediate — Immediate scoring Task7 implemented and reviewed,883 persistence tests pass. Task8 estimated and provisional receipt wording in progress; policy stays neutral."
     },
     {
       "id": "en-snapshot-release",
