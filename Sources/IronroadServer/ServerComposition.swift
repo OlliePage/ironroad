@@ -399,6 +399,7 @@ public struct ServerComposition {
             currentUser: currentUser,
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyXP: stores.workoutEnergyXP,
+            energySnapshots: stores.energySnapshots,
             workoutOutcomes: stores.workoutOutcomes,
             decayDigest: stores.decayDigest,
             kinetics: stores.kinetics,

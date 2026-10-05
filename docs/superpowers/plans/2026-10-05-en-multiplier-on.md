@@ -4,7 +4,7 @@
 
 **Goal:** Switch the Energy XP multiplier on in production without ever holding a workout's levels back: the server scores each Hevy workout at once from a cached Energy reading the iPhone uploads, then corrects it in the background with an appended "Energy check" that never takes a skill below a level already shown and stops after seven days. The Home Energy card follows the server's live policy.
 
-**Architecture:** The iPhone uploads a dated Energy snapshot (balance, the instant it was true, the debit cursor it includes and its passive-recovery anchor) at the end of every Energy refresh, through a new app-write route. Under `energyEvidence`, the score transaction rolls the newest snapshot from before the workout's start forward through known workout debits and passive ticks, and finalises the outcome row at that tier in the same transaction `immediateNeutral` uses today; with no snapshot it finalises neutral and marks it provisional. The phone's existing pre-workout attestation, and a server re-estimate sweep, then apply Energy checks: an append-only `recovery_energy_check` row, the outcome row's progression multiplier updated (its first values preserved in `scored_*` columns), a causal-suffix replay, and a granted "level floor" credit where a level would fall. History reads use the scored multiplier plus check lines; progression reads use the current one. `GET /sync` carries the live policy for the card.
+**Architecture:** The iPhone uploads a dated Energy snapshot (balance, the instant it was true, the debit cursor it includes and its passive-recovery anchor) at the end of every Energy refresh, through a new app-write route. Under `energyEvidence`, the score transaction rolls the newest snapshot from before the workout's start forward through known workout debits and passive ticks, and finalises the outcome row at that tier in the same transaction `immediateNeutral` uses today; with no snapshot it finalises neutral and marks it provisional. The phone's existing pre-workout attestation, and a server re-estimate sweep, then apply Energy checks: an append-only `recovery_energy_check` row, the outcome row's progression multiplier updated (its first values preserved in `scored_*` columns), a causal-suffix replay, and a granted "level floor" credit where a level would fall. History uses immutable original XP/attribution plus stored signed check and later-operation adjustments; progression uses current amounts. The binding [Energy history accounting amendment](../specs/2026-10-05-energy-history-accounting.md) defines the sidecar, complete mutation coverage and real-time floor ordering for Tasks 7/10/12. `GET /sync` carries the live policy for the card.
 
 **Tech Stack:** Swift 6, Swift Testing, XCTest (app targets), SwiftUI (iPhone), GRDB on SQLite, Hummingbird, Fly.io deploy per `docs/operations/production-runbook.md`, Python 3 stdlib for `scripts/snapshot_rehearsal.py`.
 
@@ -20,8 +20,9 @@
 ## Global Constraints
 
 - **Production stays on `immediateNeutral` until Task 14.** No task before it may change `fly.toml`'s `WORKOUT_XP_FINALIZATION_POLICY`. Every slice must be safe to deploy to production on its own.
-- **Release slices.** Each slice is one pull request off master, merged, then released: `make update` for TestFlight and, for server changes, `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal` followed by the `fly deploy` it prints, which Ollie starts himself. Slice 0: Task 1. Slice 1: Tasks 2–3. Slice 2: Tasks 4–6. Slice 3: Tasks 7–9. Slice 4: Tasks 10–13. Slice 5: Task 14. Each slice's PR adds no What's new line (nothing a player can feel changes before Task 14) except Task 14's.
+- **Release slices.** Each slice is one pull request off master, merged, then released: `make update` for TestFlight and, for server changes, `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal` followed by the `fly deploy` it prints, which the controller is authorised to run after the measured gates pass. Slice 0: Task 1. Slice 1: Tasks 2–3. Slice 2: Tasks 4–6. Slice 3: Tasks 7–9. Slice 4: Tasks 10–13. Slice 5: Task 14. Before Task 14, slices add no What's new line except Task 6's automatic Energy refresh when a newly logged workout appears: that behaviour is player-visible while the multiplier remains off. Task 14 adds the multiplier enablement note.
 - **Roadmap.** `en-multiplier-on` stays claimed by this branch; each slice PR re-claims it on its own branch per `CLAUDE.md` before editing work files, releases to `branch` with evidence when its tests pass, and pushes roadmap moves with `tools/roadmap/push_roadmap_to_master.sh`. Republish `docs/roadmap/tech-tree.html` to the artifact after every claim or release.
+- **Execution authority.** The user authorises the controller to complete this scoped implementation, merges and deployments. This replaces operator-only wording; no rollout evidence gate is waived.
 - **Wire compatibility.** `WorkoutXPFinalizationPolicy` keeps exactly two raw values. Every new response field is optional and ignored by older builds. No new `CorrectionCause`, `ProgressionInboxKind` or `projection_run.reason` value. New routes use `APIJSONCoding`.
 - **Migrations.** `v69-energy-snapshots`, `v70-energy-cached-scoring`, `v71-energy-checks`; recheck master's highest identifier at each branch cut and renumber before merge if taken. No `ALTER TABLE … ADD COLUMN … CHECK` (`MigrationPortabilityTests`). Additive only; no backfill of existing rows; register each in `MigrationLedgerTests`.
 - **Privacy.** The snapshot carries derived values only. A test pins its exact key list. Logs never carry `storeInstanceID`.
@@ -150,6 +151,7 @@ public enum RecoveryEnergyRollForward {
 - [ ] **Step 1: Write the failing tests.**
   - `startingBalanceDefaultMatchesExistingReplay` over the existing ledger fixtures.
   - `workedExampleOne` … `workedExampleFour` with the spec's exact inputs and outputs (44, 91, 22, 43).
+  - `snapshotAtWorkoutStartIsUnusable`: select only `asOf < workoutStartedAt`, including an exact passive-tick boundary.
   - `ticksAreStrictlyBetweenAsOfAndStart` (a tick exactly at `asOf` and one exactly at the start are both excluded).
   - `debitBeforeAnchorIsIgnored`, `targetWorkoutIsExcluded`, `debitAfterStartIsIgnored`, `includedDebitIsNotCountedTwice` (sequence ≤ cursor).
   - `lateDebitBeforeAsOfIsAppliedAtAsOf`.
@@ -182,9 +184,9 @@ public protocol RecoveryEnergySnapshotStore: Sendable {
 }
 ```
 
-- [ ] **Step 1: Write the failing tests.** Migration from a populated v68 database leaves every existing table byte-identical and adds the table and index; ledger includes `v69-energy-snapshots`. Store: `storesValidSnapshot`, `identicalRepeatIsDuplicate`, `sameIDDifferentBodyConflicts`, `cursorAboveHighWaterIsInvalid`, `asOfTooFarAheadOrBehindIsInvalid`, `retentionKeepsNewestAndReferencedAndLastFourteenDays` (needs the outcome column from Task 7 later; until then assert newest + 14 days), `snapshotsAreUserScoped`. Route: write key accepted, read key `401`, no write key configured `503`, path/body ID mismatch `400`, body over 4 KiB `413`, conflict `409`, responses use RFC 3339 dates.
+- [ ] **Step 1: Write the failing tests.** Migration from a populated v68 database leaves every existing table byte-identical and adds the table and index; ledger includes `v69-energy-snapshots`. Store: `storesValidSnapshot`, `identicalRepeatIsDuplicate`, `acceptedRetryAfterFreshnessWindowReturnsOriginalReceipt`, `staleDifferentBodyStillConflicts`, `sameIDDifferentBodyConflicts`, `cursorAboveHighWaterIsInvalid`, `asOfTooFarAheadOrBehindIsInvalid`, `retentionKeepsNewestAndReferencedAndLastFourteenDays` (needs the outcome column from Task 7 later; until then assert newest + 14 days), `snapshotsAreUserScoped`. Route: write key accepted, read key `401`, no write key configured `503`, path/body ID mismatch `400`, body over 4 KiB `413`, conflict `409`, responses use RFC 3339 dates.
 - [ ] **Step 2:** Run; they fail.
-- [ ] **Step 3:** Implement the migration, store (one write transaction: validate, insert or compare digest, prune) and route. Log "Energy snapshot stored" / "rejected" per the spec's table.
+- [ ] **Step 3:** Implement the migration, store (one writer transaction: after structural validation, compare existing scoped ID/original bytes before relative freshness; duplicate returns original receipt without writes, mismatch conflicts; otherwise validate freshness, insert and prune) and route. Log "Energy snapshot stored" / "rejected" per the spec's table.
 - [ ] **Step 4:** Tests pass. Run `./scripts/rehearse-sqlite-migrations.sh` against a disposable copy per its usage to prove v69 on Jammy SQLite.
 - [ ] **Step 5:** Commit `energy: store the iPhone's Energy snapshots`.
 
@@ -219,8 +221,11 @@ var onNewWorkouts: (@MainActor (Set<String>) -> Void)?
 
 ### Task 7: Score at once from the cached reading (slice 3)
 
+**Binding amendment:** [Energy history accounting](../specs/2026-10-05-energy-history-accounting.md); its accounting and floor rules govern this task.
+
 **Files:**
 - Modify: `Sources/IronroadPersistence/Database.swift` (`v70-energy-cached-scoring`), `Sources/IronroadPersistence/SQLiteStores.swift:643-943`, `Sources/IronroadPersistence/SQLiteRecoveryEnergyXPStore.swift` (new `finalizeFromCachedEnergy`, `readRecoveryEnergyXPOutcome` reads `evidence_source`), `Sources/IronroadPersistence/SQLiteRecoveryEnergyWorkoutDebitStore.swift:167-213` (set `check_closes_at`), `Sources/IronroadPersistence/SQLiteRecoveryEnergySnapshotStore.swift` (retention keeps referenced rows)
+- Create: `Sources/IronroadPersistence/SQLiteEnergyHistoryAccounting.swift`; modify `SQLiteProjectionStore.swift`, `SQLiteProjectedDecay.swift`, `SQLiteSkillDecayStore.swift` and activity publication/settlement stores for the narrow hooks.
 - Test: `Tests/IronroadPersistenceTests/SQLiteCachedEnergyScoringTests.swift`, `Tests/IronroadPersistenceTests/SQLiteImmediateWorkoutOutcomeTests.swift`, `MigrationLedgerTests`
 
 **Interfaces:**
@@ -232,10 +237,16 @@ struct CachedEnergyEstimate: Equatable { let tier: RecoveryEnergyXPTier?; let sn
                                          let snapshotAge: TimeInterval?; let ticks: Int; let debits: Int }
 func shadowEstimate(workoutID: String, startedAt: Date?, at: Date, for user: UserID,
                     in db: Database) throws -> CachedEnergyEstimate   // reads only
+// Internal scoped helpers; identities and amounts follow the binding amendment.
+func readEnergyHistoryContributions(in db: Database, for user: UserID) throws -> EnergyHistoryContributions
+func captureInitialEnergyHistory(source: EnergyHistorySource, in db: Database, for user: UserID) throws
+func reconcileProtectedEnergyHistory(operation: EnergyHistoryOperation, in db: Database, for user: UserID) throws
+// Operation owners: projection(runID), award(stableAwardKey), legacyDecay(operationUUID),
+// or check-owned suppression. Initial capture runs after final nested replay/publication.
 ```
 
 - [ ] **Step 1: Write the failing tests.**
-  - Migration: v70 from populated v69 adds the eleven columns, all `NULL` on existing rows; nothing else changes.
+  - Migration: v70 from populated v69 adds the ten named outcome columns, NULL on existing rows, and the three empty history sidecar tables. No legacy backfill; direct award/decay adjustments with nullable run references insert before v71 exists.
   - `cachedScoreIsTerminalBeforeReturn`: under `energyEvidence` with a snapshot, the row is `applied` with the rolled-forward balance and tier, `evidence_source = 'cachedSnapshot'`, `check_closes_at = start + 604800`; result, receipt and loot exist; nothing is `pending`.
   - `cachedScoreUsesWorkedExampleThree`: Low Energy, receipt awards 0.75 of the bench fixture.
   - `noSnapshotScoresProvisionally`: `neutralUnavailable`, `evidence_source = 'none'`.
@@ -244,8 +255,9 @@ func shadowEstimate(workoutID: String, startedAt: Date?, at: Date, for user: Use
   - `immediateNeutralWritesShadowOnly`: the outcome row is unchanged from today's neutral shape; the shadow estimate is returned to the caller for logging.
   - `legacyPendingRowFinishesOnOldPath`: a v68-era pending `energyEvidence` row keeps its deadline, accepts a first attestation as today, and times out neutral as today.
   - `retentionKeepsSnapshotsNamedByOutcomes`.
+  - `initialHistoryCapturesFinalNestedReplay`, `laterActivityPublicationCapturesOnce`, `protectedClampReconcilesDirectLampAndGrant`, `fallbackDecayReconcilesProtectedHistory`, `directAwardThenReplayTelescopesOnce`: original bonus/activity/set/Move Point amounts, mutation coverage and account isolation. Include origin/adjustment writes in every score rollback assertion.
 - [ ] **Step 2:** Run; they fail.
-- [ ] **Step 3:** Implement: deadline equals commit time for both policies; call `finalizeFromCachedEnergy` where `finalizeNeutralUnavailable` is called today under `immediateNeutral` (`:804-808`, `:925-929`); under `immediateNeutral` call `shadowEstimate` and log it. Log "scored from cached Energy" or "scored provisionally".
+- [ ] **Step 3:** Implement: deadline equals commit time for both policies; call `finalizeFromCachedEnergy` where `finalizeNeutralUnavailable` is called today under `immediateNeutral` (`:804-808`, `:925-929`); under `immediateNeutral` call `shadowEstimate` and log it. Capture original history after the final nested replay/finalization, before commit. Implement protected-history reconciliation at replay completion, projected/fallback decay and complete writeAward, plus final new activity publication capture. Log "scored from cached Energy" or "scored provisionally".
 - [ ] **Step 4:** Tests pass; whole persistence suite green; migration rehearsal on a disposable copy.
 - [ ] **Step 5:** Commit `workouts: score from the cached Energy reading under energyEvidence`.
 
@@ -282,9 +294,11 @@ func shadowEstimate(workoutID: String, startedAt: Date?, at: Date, for user: Use
 
 ### Task 10: Energy checks from the phone's attestation, with the level floor (slice 4)
 
+**Binding amendment:** [Energy history accounting](../specs/2026-10-05-energy-history-accounting.md); its accounting and floor rules govern this task.
+
 **Files:**
 - Modify: `Sources/IronroadPersistence/Database.swift` (`v71-energy-checks`), `Sources/IronroadPersistence/SQLiteRecoveryEnergyXPStore.swift:79-331` (`pendingChallenges`, `apply`), `Sources/IronroadServer/ServerConfiguration.swift` (`ENERGY_CHECKS_ENABLED`, default true), `Sources/IronroadPersistence/SQLiteStoreSet.swift`
-- Create: `Sources/IronroadPersistence/SQLiteRecoveryEnergyCheck.swift` (`applyEnergyCheck`, the floor)
+- Create: `Sources/IronroadPersistence/SQLiteRecoveryEnergyCheck.swift` (`applyEnergyCheck`, the floor). Modify `Sources/IronroadCore/Projection.swift` and grant reconstruction for a default-false `GrantedXPEntry.isEnergyFloor`, authenticated by scoped ownership; all legacy comparison pairs retain their order.
 - Modify: `docs/product/2026-09-02-energy-and-sleep-recovery.md` (amend the two neutral sentences and invariant 7 for the cached path; subject to Q2)
 - Test: `Tests/IronroadPersistenceTests/SQLiteEnergyCheckTests.swift`, `Tests/IronroadServerTests/RecoveryEnergyXPRouteTests.swift`, `ServerConfigurationTests`, `MigrationLedgerTests`
 
@@ -298,6 +312,9 @@ struct EnergyCheckEvidence { balance: Int; source: EnergyCheckSource; snapshotRo
 func applyEnergyCheck(workoutID: String, evidence: EnergyCheckEvidence, at now: Date, for user: UserID,
                       in db: Database, bodyMassResolver: ProjectionBodyMassResolver) throws -> EnergyCheckResult
 enum EnergyCheckResult: Equatable { case confirmed, changed(checkID: Int64, flooredSkills: [Skill]), notOpen }
+// GrantedXPEntry adds isEnergyFloor: Bool = false. Only scoped check ownership sets it.
+// Check context suppresses ordinary reconciliation and carries pending-floor ownership.
+// Final check net is the immutable full-vector delta, not a multiplier-only formula.
 ```
 
 - [ ] **Step 1: Write the failing tests.**
@@ -311,9 +328,11 @@ enum EnergyCheckResult: Equatable { case confirmed, changed(checkID: Int64, floo
   - `exactRepeatIsDuplicate`, `staleCursorIs412`, `wrongUserIsNotFound`, `recoveryUnavailableKeepsOpen`.
   - `legacyAttestationBodyAppliesAsCheck`: a body captured from today's app.
   - `checkFailureRollsBackEverything`: an injected failure after the replay leaves the row, check log and totals as before.
-  - `ledgerAppendOnly`: the check never updates or deletes an existing check row or `scored_*` once set.
+  - `ledgerAppendOnly`: initial scored shape/origins and committed check/adjustment rows never change.
+  - `negativeRawTotalGetsFullFloorCredit`, `floorAtGraceAndMidnightKeepsNoOpReplayStable`, `floorRankPreservesLegacyOrdering`, `floorOwnershipIsUserScoped`, `floorDirectWriteIsOnlyOwnedByCheck`: no fabricated timestamps or extra direct-award adjustment. Bounded summed-total-precision retry preserves all levels.
+  - `checkCapturesWholeAccountVectorBeforeMutation`: suffix bonus/P, Hevy activity, earlier decay day, deleted/new keys and floor-only skill are included; final check metadata is post-floor, while the replay receipt remains uncapped.
 - [ ] **Step 2:** Run; they fail.
-- [ ] **Step 3:** Implement the migration, the algorithm exactly as the spec's pseudocode (replay with reason `energyFinalized` and cause key `energy-check:<id>`), the challenge query and the `apply` branch. Log "Energy check applied".
+- [ ] **Step 3:** Implement the migration, the binding amendment's transaction (capture contributions/display before multiplier mutation; current replay with reason `energyFinalized` and a UUID operation key; raw-total floor at genuine checkedAt with scoped tie rank; insert complete immutable check and full signed deltas), the challenge query and the `apply` branch. Log "Energy check applied".
 - [ ] **Step 4:** Tests pass; whole persistence and server suites green; migration rehearsal on a disposable copy.
 - [ ] **Step 5:** Commit `energy: Energy checks with the level floor`.
 
@@ -335,8 +354,10 @@ enum EnergyCheckResult: Equatable { case confirmed, changed(checkID: Int64, floo
 
 ### Task 12: Energy-check lines in the Adventure Log and skill history (slice 4)
 
+**Binding amendment:** [Energy history accounting](../specs/2026-10-05-energy-history-accounting.md); its accounting and floor rules govern this task.
+
 **Files:**
-- Modify: `Sources/IronroadPersistence/SQLiteRecoveryEnergyXPStore.swift:618-642` (add the scored-multiplier fragment), `Sources/IronroadPersistence/SQLiteWorkoutHistoryStore.swift:575`, `:627`, `:705`, `Sources/IronroadPersistence/SQLiteSkillLedgerStore.swift:311`, `:357`, `Sources/IronroadPersistence/SQLiteActivityReceipts.swift:41`, `Sources/IronroadPersistence/SQLiteJourneyStore.swift:444`, `Sources/IronroadCore/RecoveryEnergyXP.swift` (`RecoveryEnergyCheckPayload`, `energyChecks`), `Sources/IronroadCore/SkillLedgerPayload.swift` (`SkillLedgerEntryKind.energyCheck = "energy_check"`), `Apps/iOS/PhoneAdventureLogScreen.swift`, `Apps/iOS/PhoneSkillDetailScreen.swift` (label, sign and colour for the new kind)
+- Modify: `Sources/IronroadPersistence/SQLiteRecoveryEnergyXPStore.swift:618-642` (read immutable scored shape and stored check adjustments), `Sources/IronroadPersistence/SQLiteWorkoutHistoryStore.swift:575`, `:627`, `:705`, `Sources/IronroadPersistence/SQLiteSkillLedgerStore.swift:311`, `:357`, `Sources/IronroadPersistence/SQLiteActivityReceipts.swift:41`, `Sources/IronroadPersistence/SQLiteJourneyStore.swift:444`, `Sources/IronroadCore/RecoveryEnergyXP.swift` (`RecoveryEnergyCheckPayload`, `energyChecks`), `Sources/IronroadCore/SkillLedgerPayload.swift` (`SkillLedgerEntryKind.energyCheck = "energy_check"`), `Apps/iOS/PhoneAdventureLogScreen.swift`, `Apps/iOS/PhoneSkillDetailScreen.swift` (label, sign and colour for the new kind)
 - Test: `Tests/IronroadPersistenceTests/SQLiteEnergyCheckHistoryTests.swift`, `AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift`, a skill-detail presentation test
 
 **Interfaces:**
@@ -353,12 +374,14 @@ public struct RecoveryEnergyCheckPayload: Codable, Sendable, Equatable {
 }
 ```
 
-- [ ] **Step 1: Write the failing tests.** `workoutLineKeepsScoredXPAfterCheck`; `checkLineShowsNetChange` for up, capped and confirmation (a confirmation shows no line); `ledgerRowsSumToTotalsAfterCappedCheck` (sum of every skill-history row equals `SkillTotals.total` for a skill with no muscle memory); `floorAwardIsFoldedIntoCheckLine` (no separate granted row); `movePointsFollowScoredMultiplier`; `progressionReadsFollowCurrentMultiplier` (totals, decay, Kinetics); phone: "Energy check · started at 48, not 22 · +113 XP" and "Energy check · started at 7, not about 44 · −186 XP · level kept" render with the right sign and colour.
+- [ ] **Step 1: Write the failing tests.** `workoutLineKeepsScoredXPAfterCheck`; `checkLineShowsNetChange` for up, capped and confirmation (a confirmation shows no line); `ledgerRowsSumToTotalsAfterCappedCheck` (sum of every skill-history row equals `SkillTotals.total` for all skills, including bonus, activity, decay, clamp and causal suffix effects); `floorAwardIsFoldedIntoCheckLine` (no separate granted row); `movePointsKeepInitialAwardedAmounts`; `progressionReadsFollowCurrentMultiplier` (totals, decay, Kinetics); phone: "Energy check · started at 48, not 22 · +113 XP" and "Energy check · started at 7, not about 44 · −186 XP · level kept" render with the right sign and colour.
 - [ ] **Step 2:** Run; they fail.
-- [ ] **Step 3:** Implement per the spec's "Which reads follow which multiplier" table. Check-line XP is computed when read from the stored from/to multipliers and the workout's current base and bonus, plus the floor award's rows.
+- [ ] **Step 3:** Implement the binding amendment's frozen-origin/stored-adjustment readers. Aggregate check XP from immutable deltas, never current workout rows. Include original bonus and later ordinary-operation adjustments; suppress live protected sources and floor grants before logical-group pagination/counting. Preserve removed-source evidence and live activity questions separately.
 - [ ] **Step 4:** Tests pass. Commit `history: show Energy checks as their own lines`.
 
-**Acceptance:** the original workout line never changes; each check is its own dated line; history sums agree with totals. (Q4 overruled → add the notice here, after every tester's build has this task.)
+**Required additional proof:** `historySurvivesHevyEditAndDelete`, `activityPublicationThenSeparationKeepsOneOrigin`, `historyReconcilesAfterWeighInRescoreAndBothDecayPaths`, `protectedClampAfterDirectGrant`, `mixedSignedHistoryPaginationCountsBeforeExpansion`, `oldCheckBytesSurviveLaterReplay`. Drain every page with decay included and assert complete history equals current totals; include current source keys that have disappeared.
+
+**Acceptance:** original protected workout amounts never change; each check and later mutation has its own dated line; complete history sums agree with totals. (Q4 overruled → add the notice here, after every tester's build has this task.)
 
 ### Task 13: Logs, health-report signals and runbook (slice 4)
 
@@ -384,7 +407,7 @@ public struct RecoveryEnergyCheckPayload: Codable, Sendable, Equatable {
 - [ ] **Step 1:** Confirm, read-only, that production has no `pending` outcome rows (`/health/report` `overdueEnergy` is ok; the rehearsal prints the count) and that snapshots have been arriving for at least a day (`energySnapshotStale` ok).
 - [ ] **Step 2:** Edit `fly.toml`. Add "Your Energy now raises or lowers the XP each workout earns, straight away." to the entry dated on the deploy day (London date), creating it at the top if needed, with `"label": "Server vN"`.
 - [ ] **Step 3:** `./scripts/test.sh --scratch-path $S/spm` passes; merge.
-- [ ] **Step 4:** Ollie runs `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal` and then the printed `fly deploy -a ironroad --image … --only-machines …` from the repo root. The rehearsal summary must say `energyEvidence`.
+- [ ] **Step 4:** The authorised controller runs `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal` and then the printed `fly deploy -a ironroad --image … --only-machines …` from the repo root. The rehearsal summary must say `energyEvidence`.
 - [ ] **Step 5:** Confirm with `fly config show -a ironroad` (`env` shows `energyEvidence`), the first real workout's receipt showing a tier, `fly logs` showing "scored from cached Energy", and the Home card agreeing.
 - [ ] **Step 6:** Tear down per `claim.py <node> --teardown`, then `python3 tools/roadmap/claim.py en-multiplier-on --release live --evidence docs/operations/production-runbook.md`, push the roadmap to master and republish the preview.
 

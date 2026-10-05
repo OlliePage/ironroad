@@ -4,6 +4,8 @@
 
 **Plan:** `docs/superpowers/plans/2026-10-05-en-multiplier-on.md`. **Roadmap node:** `en-multiplier-on` (claimed). **Draft PR:** #336.
 
+**Binding accounting amendment:** [Energy history accounting](2026-10-05-energy-history-accounting.md) governs Tasks 7/10/12: immutable original amounts, complete signed adjustments, mutation coverage and real-time floor ordering. It supersedes the former multiplier-only history design. The controller is authorised to perform this scoped work, merges and deployments; all measured rollout gates below still apply.
+
 ## Summary
 
 On 4 October 2026 Ollie said "Yes switch on multipler". Today production pays every workout 1.00× (`WORKOUT_XP_FINALIZATION_POLICY = immediateNeutral`, roadmap node `en-workout-only-xp`, live since September). Setting the policy to `energyEvidence` makes a workout's XP depend on the player's Energy tier: Fresh legs pays more, Exhausted pays less. Switched on as the code stands, the server would wait for the iPhone's Energy reading before scoring a Hevy workout, holding levels back for up to 24 hours. Ollie's design (5 October) removes the wait: score at once from a cached Energy reading, and reconcile in the background.
@@ -79,7 +81,7 @@ The design is Ollie's from 5 October 2026: score immediately from a cached Energ
 4. **No deadline.** New rows never wait; the timeout sweep is kept only for rows already pending (section "Workouts already pending under the old policy").
 5. **The Energy card follows the server's live policy.** (Section "The live-policy field".)
 6. **Rehearse what ships.** `scripts/snapshot_rehearsal.py` forces `immediateNeutral` for its rehearsal container (master `scripts/snapshot_rehearsal.py:1837`). It will read the policy from `fly.toml` instead, so the rehearsal always runs what is about to ship.
-7. **Deploy deliberately.** In small releases, with the switch last (section "Release and deploy sequence"). Each server deploy is `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal`, then the `fly deploy -a ironroad --image … --only-machines …` it prints, run from the repo root. Ollie starts that run himself.
+7. **Deploy deliberately.** In small releases, with the switch last (section "Release and deploy sequence"). Each server deploy is `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal`, then the `fly deploy -a ironroad --image … --only-machines …` it prints, run from the repo root. The controller is authorised to run it after all measured release gates pass.
 8. **Release log.** Add "Your Energy now raises or lowers the XP each workout earns, straight away." (73 characters) to the entry dated on the deploy day of the switch.
 
 ### Energy snapshots: the data model
@@ -121,9 +123,9 @@ Migration `v70-energy-cached-scoring` adds plain columns to `recovery_energy_xp_
 | `estimate_debit_high_water INTEGER` | The largest debit `sequence` for the player when the estimate was made, so the sweep can tell whether a late debit arrived. |
 | `check_closes_at DOUBLE` | Workout start + 7 × 86,400 s. `NULL` when the workout has no start time (such a workout is never checked). |
 | `check_confirmed_at DOUBLE` | Set when the phone's attestation has been applied as the authoritative check. |
-| `scored_status`, `scored_tier`, `scored_balance`, `scored_multiplier_numerator`, `scored_multiplier_denominator` | What the player was first shown. `NULL` until the first Energy check changes the row; readers use `COALESCE(scored_x, x)`. Written once, never updated. |
+| `scored_status`, `scored_tier`, `scored_balance`, `scored_multiplier_numerator`, `scored_multiplier_denominator` | The coherent original Energy shape, captured once at initial cached/provisional score. `scored_status` selects the whole shape; original NULL tier/balance stay NULL. Existing legacy rows remain NULL. Frozen XP amounts and set/activity attribution live in the history sidecar, not these multiplier columns. |
 
-The existing columns (`status`, `pre_workout_balance`, `tier`, `multiplier_*`, evidence fields) keep their meaning: the one multiplier that progression uses. That keeps every progression read site and every older server image consistent without change. An Energy check updates them and, before the first update, copies their values into `scored_*`.
+The existing columns (`status`, `pre_workout_balance`, `tier`, `multiplier_*`, evidence fields) keep their meaning: the one multiplier that progression uses. That keeps every progression read site and every older server image consistent without change. An Energy check updates only the current shape; the initial `scored_*` shape and history origins remain unchanged. The same v70 migration creates `energy_history_source`, `energy_history_origin_amount` and `energy_history_adjustment`, with replay, direct-award and both decay-path coverage as specified in the binding amendment.
 
 Migration `v71-energy-checks` adds the append-only check log:
 
@@ -131,8 +133,10 @@ Migration `v71-energy-checks` adds the append-only check log:
 CREATE TABLE recovery_energy_check (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT NOT NULL,
-    workout_id TEXT NOT NULL REFERENCES recovery_energy_xp_outcome (workout_id)
-        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    workout_id TEXT NOT NULL,
+    operation_key TEXT NOT NULL,
+    evidence_sha256 TEXT NOT NULL CHECK (length(evidence_sha256) = 64),
+    final_totals_json TEXT NOT NULL,
     source TEXT NOT NULL CHECK (source IN ('phoneAttestation', 'serverReestimate')),
     changed INTEGER NOT NULL CHECK (changed IN (0, 1)),
     from_status TEXT NOT NULL CHECK (from_status IN ('applied', 'neutralUnavailable')),
@@ -153,6 +157,12 @@ CREATE TABLE recovery_energy_check (
     projection_run_id INTEGER,
     floor_award_id TEXT,
     checked_at DOUBLE NOT NULL,
+    UNIQUE (user_id, operation_key),
+    UNIQUE (user_id, projection_run_id),
+    FOREIGN KEY (user_id, workout_id)
+        REFERENCES recovery_energy_xp_outcome (user_id, workout_id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (user_id, projection_run_id) REFERENCES projection_run (user_id, id),
     CHECK (source <> 'phoneAttestation' OR (challenge IS NOT NULL AND store_instance_id IS NOT NULL
         AND ledger_revision IS NOT NULL AND workout_cursor IS NOT NULL AND computed_at IS NOT NULL)),
     CHECK (source <> 'serverReestimate' OR snapshot_row IS NOT NULL)
@@ -160,7 +170,7 @@ CREATE TABLE recovery_energy_check (
 CREATE INDEX idx_recovery_energy_check_workout ON recovery_energy_check (user_id, workout_id, id);
 ```
 
-A row with `changed = 0` records a confirmation: the phone agreed with the tier already applied.
+A row with `changed = 0` records confirmation without XP adjustments. Insert the complete check once, after the final floor calculation. The scoped floor reference also authenticates `GrantedXPEntry.isEnergyFloor`; it is never inferred from an ID prefix. See the amendment for operation association, exact evidence fingerprinting, final per-skill metadata and append-only adjustments.
 
 **Retention.** Snapshots are a cache, not history. On every insert the server deletes, for that player, snapshots older than 14 days, except the newest one and any row named by an outcome or check row. A player who stays away for a month still has one snapshot to roll forward from.
 
@@ -170,8 +180,8 @@ A row with `changed = 0` records a confirmation: the phone agreed with the tier 
 
 - **Auth:** the app-write key (`appAuthenticator.verify(scope: .appWrite, …)`, the same scope as the attestation route, `WebhookRouter.swift:1407-1415`). The Watch never holds this key, so only the iPhone can upload. `503` when the server has no app-write key configured, `401` for a wrong key.
 - **Body:** at most 4 KiB, JSON, dates in RFC 3339 with milliseconds through `APIJSONCoding` (`Sources/IronroadCore/APIJSONCoding.swift:7-30`; new routes use it explicitly).
-- **Idempotency:** the client names the resource. A repeat `PUT` with byte-identical body (compared by `body_sha256`) answers `200` with `disposition: duplicate` and writes nothing; the same ID with a different body answers `409`. Snapshots are not queued on the phone: a failed upload is simply superseded by the next refresh's snapshot.
-- **Validation (`400`):** path ID equals body `snapshotID`; supported `schemaVersion` and `energyRulesVersion` (`RecoveryEnergyRules.supported`, `RecoveryEnergy.swift:114-119`); balance 0–100; `passiveAnchor <= asOf`; `asOf` no more than 5 minutes after the server clock and no more than 1 hour before it (a snapshot is uploaded right after it is computed, so a larger gap means a wrong phone clock or a stale retry); `workoutCursor` not above the player's current debit high-water (the same rule the attestation applies, `SQLiteRecoveryEnergyXPStore.swift:252-258`).
+- **Idempotency:** the client names the resource. A repeat `PUT` with byte-identical body (compared by `body_sha256`) answers `200` with `disposition: duplicate` and writes nothing; the same ID with a different body answers `409`. Snapshots are not queued on the phone: a failed upload is simply superseded by the next refresh's snapshot. After authentication and structural validation, resolve the scoped existing ID before relative freshness: identical original bytes return the original receipt even after an hour, with no prune/write; different bytes return 409 even when stale. Only a new ID undergoes clock-freshness validation.
+- **Validation (`400`):** path ID equals body `snapshotID`; supported `schemaVersion` and `energyRulesVersion` (`RecoveryEnergyRules.supported`, `RecoveryEnergy.swift:114-119`); balance 0–100; `passiveAnchor <= asOf`; `asOf` no more than 5 minutes after the server clock and no more than 1 hour before it (for a new snapshot only; resolve an existing ID by original-body comparison before relative clock freshness); `workoutCursor` not above the player's current debit high-water (the same rule the attestation applies, `SQLiteRecoveryEnergyXPStore.swift:252-258`).
 
 The payload, in Swift Codable terms (in `Sources/IronroadCore/RecoveryEnergySnapshot.swift`, shared by server and app):
 
@@ -211,7 +221,7 @@ public struct RecoveryEnergySnapshotReceiptPayload: Codable, Sendable, Equatable
 
 Given workout W with start `S` (the debit's `started_at`), the server estimates the balance immediately before `S`:
 
-1. **Pick the snapshot:** the player's snapshot with the largest `as_of` such that `as_of <= S` (ties: largest `id`). Snapshots taken after `S` are never used for the estimate; a later reading cannot be wound backwards through clamping at 0 and 100. With none, the workout is provisional.
+1. **Pick the snapshot:** the player's snapshot with the largest `as_of` such that `as_of < S` (ties: largest `id`). Snapshots taken at or after `S` are never used for the estimate; a later reading cannot be wound backwards through clamping at 0 and 100. With none, the workout is provisional.
 2. **Collect what the snapshot does not include:**
    - every debit for this player with `sequence > workout_cursor`, `workout_id <> W`, `occurred_at >= passive_anchor` (the phone ignores debits from before its ledger began, `RecoveryEnergyStore.swift:380`) and `occurred_at < S`. A debit's effective time is the workout's **end** (`RecoveryEnergy.swift:176-186`). A debit whose end is before `as_of` but which the snapshot did not include (it was scored after the snapshot) is placed at `as_of`.
    - every passive tick at `passive_anchor + k × 3 h` with `as_of < tick < S`, worth +1 each.
@@ -264,43 +274,38 @@ The outcome payload gains two optional fields, ignored by older builds: `evidenc
 - a different tier: run the check algorithm below with `source = 'phoneAttestation'`, then set `check_confirmed_at`;
 - an exact repeat of the attestation that confirmed the row (fingerprint stored on the check row): `duplicate`; any other attestation for a confirmed or closed row: `duplicate` with the current outcome, which the phone treats as terminal and removes from its queue (`RecoveryEnergyStore.swift:809-813`).
 
-**Trigger 2: the server re-estimate sweep.** A new `RecoveryEnergyCheckService`, built like `RecoveryEnergyXPTimeoutService` (first pass at process start, then every `ENERGY_CHECK_INTERVAL_SECONDS`, default 300; `0` disables it; batches of 100; one write transaction per workout). For each open, unconfirmed workout, it re-estimates only when an input changed: a different snapshot is now the newest at or before the start, or a debit with `sequence > estimate_debit_high_water` ended before the start. If the re-estimated tier differs, it runs the check algorithm with `source = 'serverReestimate'`; either way it records the new inputs. Phone confirmation ends re-estimates for that workout.
+**Trigger 2: the server re-estimate sweep.** A new `RecoveryEnergyCheckService`, built like `RecoveryEnergyXPTimeoutService` (first pass at process start, then every `ENERGY_CHECK_INTERVAL_SECONDS`, default 300; `0` disables it; batches of 100; one write transaction per workout). For each open, unconfirmed workout, it re-estimates only when an input changed: a different snapshot is now the newest strictly before the start, or a debit with `sequence > estimate_debit_high_water` ended before the start. If the re-estimated tier differs, it runs the check algorithm with `source = 'serverReestimate'`; either way it records the new inputs. Phone confirmation ends re-estimates for that workout.
 
 **Trigger 3: the phone refreshes.** No new background mechanism. The phone attests at launch, on return to the front, on pull-to-refresh, on a HealthKit sleep wake (unproven on a physical iPhone, roadmap node `en-sleep`), and after the new workout-poll trigger. "Background" in Ollie's words means the player never waits; it does not mean an iOS background task.
 
-**The check algorithm, with the level floor.** One write transaction:
+**The check algorithm, with the level floor.** The binding amendment defines the complete transaction and failure rules; this is its outline:
 
-```
+```text
 applyEnergyCheck(W, newBalance, evidence, source, now):
-    newTier = tier(newBalance); newMultiplier = multiplier(newTier)
-    if row.status == 'applied' and newTier == row.tier:
-        insert check(changed: 0); return                       # confirmation
-    shown = readTotals()                                       # levels on screen right now
-    if row.scored_status is NULL: copy status/tier/balance/multiplier into scored_*
-    update row: status 'applied', tier, balance, multiplier, evidence fields
-    insert check(changed: 1, from: old row values, to: new values)
-    run = performReplay(anchor: W.endedAt, reason: .energyFinalized,
-                        causeKey: "energy-check:<checkID>", beforeTotals: shown)
-    after = readTotals()
-    credit = [:]
-    for skill in Skill.allCases where after[skill].level < shown[skill].level:
-        threshold = LevelCurve.xp(forLevel: shown[skill].level)
-        credit[skill] = Double(threshold) - after[skill].total  # > 0
-    if credit is not empty:
-        awardID = "energy-floor:<checkID>"
-        claimAward(awardID, kind: .granted, occurredAt: now)   # SQLiteStores.swift:991
-        write(credit, workoutID: awardID, kind: .granted, occurredAt: now)
-        assert readTotals()[skill].level == shown[skill].level for every credited skill
-    update check: projection_run_id = run.runID, floor_award_id = awardID or NULL
+    recheck account, cached marker, policy, openness, confirmation and evidence
+    if same tier: insert complete confirmation evidence; return
+    shown = readTotals()
+    before = readEnergyHistoryContributions() and pre-mutation display snapshots
+    operation = allocateUUID()
+    update current Energy shape only
+    run = performReplay(reason: energyFinalized, owner: energyCheck(operation))
+    credit = threshold(shown.level) - replayed RAW total for each lowered skill
+    write one scoped floor grant at genuine now, with floor-only tie rank
+        retry bounded savepoint candidates at summed-total precision if needed
+    after = readEnergyHistoryContributions()
+    preserve initial origins; capture previously unprotected affected sources from before
+    insert complete immutable check and per-source/component after-minus-before deltas
+    assert every final level >= shown level and complete history equals current totals
 ```
+
 
 Notes on the algorithm:
 
 - "A level already shown" means the level the player sees at the moment of the check, read in the same transaction. The floor covers the check's own effect and its knock-on effect on later workouts.
-- The floor is a **granted** XP award (`kind = 'granted'`, the same kind lamps use). Granted awards already flow into totals, the projection stream (`SQLiteProjectionStore.swift:340-351`) and the skill history, so no new projection plumbing is needed. Granted XP pays no muscle-memory bonus (`SQLiteStores.swift:1152-1155`), which is right for a credit.
+- The floor is a **granted** XP award (`kind = 'granted'`, the same kind lamps use). Granted awards already flow into totals and the projection stream (`SQLiteProjectionStore.swift:340-351`). A narrow persisted-ownership flag orders floor grants after other entries at the same genuine timestamp; all legacy ordering stays unchanged. Hide the separate floor row and account for it once in its check. Granted XP pays no muscle-memory bonus (`SQLiteStores.swift:1152-1155`), which is right for a credit.
 - The replay reuses the `energy_finalized` projection reason. Adding a new reason would mean rebuilding `projection_run`, whose `CHECK` list has broken production's SQLite before (`Database.swift:2228-2259`). The check row names the run instead.
 - No `correction_event` is written: `energy_finalized` is not a correction cause (`SQLiteProjectionStore.swift:159`), and a new cause would break the inbox on older builds. An upward check that crosses a level shows as the new level and an XP-history line, without a notice. See open question 4.
-- If a later check on the same workout moves it back up, the earlier floor credit is not taken back. The most this can over-credit is one workout's swing between two tiers. Accepted as simpler than netting.
+- If a later check on the same workout moves it back up, the earlier floor credit is not taken back. Repeated checks and causal suffix changes can accumulate credits beyond one workout's tier swing; measure them without asserting that bound.
 
 **Worked example: the level floor.** The pinned bench fixture (`SQLiteWorkoutOutcomeFinalizerTests`): Chest 340.10 base XP, Triceps 112.23. Before the workout Chest has 1,000 XP (level 9; level 10 starts at 1,154) and Triceps 300 (level 4; level 5 starts at 388). No muscle-memory bonus applies.
 
@@ -317,14 +322,14 @@ Notes on the algorithm:
 - "Energy check · started at 48, not 22 · +113 XP" (upward);
 - "Energy check · started at 7, not about 44 · −186 XP · level kept" (capped).
 
-In the skill history the line is one row of kind `energy_check` per skill per check, carrying the net amount (the multiplier difference times the workout's current base and bonus, plus that skill's floor credit, computed when read so it always agrees with the totals). The floor's granted row is folded into that line rather than shown separately. An app build that predates this shows the row as "ENERGY CHECK" with a plus sign even when negative (master `PhoneSkillDetailScreen.swift:846-860`); cosmetic, and fixed by updating.
+In skill history, one `energy_check` row per skill/check aggregates stored immutable adjustments across every affected source, including later workout XP, muscle memory, activity credit, decay, zero-clamp effects and floor credit. Later ordinary mutations append their own adjustments; they never reprice a previous check. The floor's granted row is folded into that line rather than shown separately. An app build that predates this shows the row as "ENERGY CHECK" with a plus sign even when negative (master `PhoneSkillDetailScreen.swift:846-860`); cosmetic, and fixed by updating.
 
-**Which reads follow which multiplier.**
+**Which reads use current progression or immutable history.**
 
 | Read site | Follows | Why |
 |---|---|---|
 | `readTotals` (`SQLiteStores.swift:1053-1150`), skill decay (`SQLiteSkillDecayStore.swift:122`), decay digest (`SQLiteDecayDigestStore.swift:145-153`), `terminalEnergy` for replay (`SQLiteProjectionStore.swift:454`), activity awards (`SQLiteActivityAwards.swift:179`), Kinetics (`SQLiteKineticsStore.swift:69`) | current multiplier, unchanged code | Levels, decay and replays must agree with each other. |
-| Workout history list, detail and set XP (`SQLiteWorkoutHistoryStore.swift:575`, `:627`, `:705`), skill history workout rows (`SQLiteSkillLedgerStore.swift:311`, `:357`), activity receipts (`SQLiteActivityReceipts.swift:41`), Journey Move Points (`SQLiteJourneyStore.swift:444`) | the **scored** multiplier, `COALESCE(scored_*, multiplier_*)`, plus Energy-check lines | The original stays as shown; Move Points already spent are never clawed back. [ASSUMPTION: Move Points should not move with a check; the world map is closed today.] |
+| Workout history list, detail and set XP (`SQLiteWorkoutHistoryStore.swift:575`, `:627`, `:705`), skill history workout rows (`SQLiteSkillLedgerStore.swift:311`, `:357`), activity receipts (`SQLiteActivityReceipts.swift:41`), Journey Move Points (`SQLiteJourneyStore.swift:444`) | frozen original amounts/attribution and awarded Move Points for protected sources, plus stored signed adjustments; unchanged current reads for unprotected legacy sources | Checks preserve original amounts and awarded Move Points. Existing source-deletion eligibility remains unchanged. The amendment defines capture, bonus rows, operation ownership and pagination. |
 | Drop, pet, equipment and settlement gates | status only, unchanged | They only ask "pending or not". |
 
 ### The live-policy field
@@ -379,7 +384,7 @@ Tests are written first in each task (see the plan). The ones that guard the des
 
 ### Release and deploy sequence
 
-Each slice is its own pull request off master, merged and released on its own (`make update` for TestFlight; the rehearsal and `fly deploy` for the server, started by Ollie). Production stays on `immediateNeutral` until slice 5, so slices 1–4 change nothing a player can feel in production; the dev server runs `energyEvidence` and exercises each slice end to end.
+Each slice is its own pull request off master, merged and released on its own (`make update` for TestFlight; the rehearsal and `fly deploy` for the server, performed by the authorised controller). Production stays on `immediateNeutral` until slice 5, so slices 1–4 change nothing a player can feel in production; the dev server runs `energyEvidence` and exercises each slice end to end.
 
 | Slice | Server | iPhone | Effect in production | Gate to the next slice |
 |---|---|---|---|---|
@@ -403,7 +408,7 @@ Slice 2's server must be deployed before its app build reaches a phone, though t
 7. **Two iPhones on one account** would upload two ledgers; the newest snapshot before the start wins. Not supported, not prevented.
 8. **No app-write key on the phone** means no snapshots and no checks, so every workout is provisional. The card says so.
 9. **Privacy.** A timeline of balances lets the server infer roughly how much each night restored, which the 2 September design avoided ("the server ... never receives sleep duration"). See open question 3.
-10. **Floor credit leak** when a workout's checks move it down then back up: bounded by one workout's tier swing.
+10. **Retained floor credits** can accumulate across repeated checks and causal suffix changes; there is no proven one-workout tier-swing bound.
 11. **The product doc's neutral rules are superseded** for this path: "after the grace window the server finalises that workout at the neutral 1.00x fallback" and "a late claim cannot reduce an already finalised neutral award" (`docs/product/2026-09-02-energy-and-sleep-recovery.md`, Missing sleep data and Offline sections). The plan amends them in slice 4, subject to open question 2.
 
 ## Out of scope
@@ -451,5 +456,5 @@ The brief's rules settle the mechanism. These four are product calls they do not
 - [ ] The rehearsal exercises the policy in `fly.toml` (Task 9).
 - [ ] Background reconciliation as appended "Energy check" corrections, with the level-floor and seven-day rules and tests (Tasks 10–12).
 - [ ] Logs, health-report signals and runbook (Task 13).
-- [ ] Release-log line on the deploy day; Ollie runs the deploy; confirm with `fly config show` and the first receipt (Task 14).
+- [ ] Release-log line on the deploy day; the authorised controller runs the deploy after the required gates; confirm with `fly config show` and the first receipt (Task 14).
 - [ ] Roadmap node `en-multiplier-on` released to live.

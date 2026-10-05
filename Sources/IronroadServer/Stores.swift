@@ -218,6 +218,20 @@ public protocol WorkoutEnergyDebitStore: Sendable {
     ) async throws -> RecoveryEnergyWorkoutDebitPagePayload
 }
 
+/// Result of a scoped, idempotent derived Energy snapshot upload.
+public enum RecoveryEnergySnapshotStoreResult: Sendable, Equatable {
+    case stored(RecoveryEnergySnapshotReceiptPayload)
+    case duplicate(RecoveryEnergySnapshotReceiptPayload)
+    case conflict
+    /// A fixed, privacy-safe reason; never request content or an identifier.
+    case invalid(String)
+}
+
+public protocol RecoveryEnergySnapshotStore: Sendable {
+    func store(_ payload: RecoveryEnergySnapshotUploadPayload, body: Data, receivedAt: Date,
+               for user: UserID) async throws -> RecoveryEnergySnapshotStoreResult
+}
+
 /// Result of the narrow, idempotent Energy-XP write boundary.
 public enum WorkoutEnergyXPApplyResult: Sendable, Equatable {
     case applied(RecoveryEnergyXPOutcomePayload)

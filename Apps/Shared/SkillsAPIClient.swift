@@ -636,6 +636,28 @@ struct SkillsAPIClient: Sendable {
         }
     }
 
+    func putRecoveryEnergySnapshot(_ payload: RecoveryEnergySnapshotUploadPayload) async throws
+        -> RecoveryEnergySnapshotReceiptPayload {
+        guard let appWriteKey,
+              !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw SkillsAPIError.writeNotConfigured }
+        let payload = try payload.validated()
+        var request = URLRequest(url: baseURL.appendingPathComponent("energy")
+            .appendingPathComponent("snapshots").appendingPathComponent(payload.snapshotID))
+        request.httpMethod = "PUT"
+        request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 15
+        request.httpBody = try APIJSONCoding.encode(payload)
+        let receipt = try await sendAPI(request, as: RecoveryEnergySnapshotReceiptPayload.self)
+        guard receipt.snapshotID == payload.snapshotID,
+              receipt.receivedAt.timeIntervalSince1970.isFinite else {
+            throw SkillsAPIError.malformedResponse
+        }
+        return receipt
+    }
+
     func recoveryEnergyWorkoutDebits(
         after sequence: Int64,
         limit: Int = 50

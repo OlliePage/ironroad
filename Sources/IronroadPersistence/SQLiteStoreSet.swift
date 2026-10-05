@@ -22,6 +22,7 @@ public struct SQLiteStoreSet: Sendable {
     public let skillLedger: SQLiteSkillLedgerStore
     public let equipment: SQLiteEquipmentStore
     public let workoutEnergyDebits: SQLiteRecoveryEnergyWorkoutDebitStore
+    public let energySnapshots: SQLiteRecoveryEnergySnapshotStore
     public let workoutEnergyXP: SQLiteRecoveryEnergyXPStore
     public let kinetics: SQLiteKineticsStore
     public let workoutOutcomes: SQLiteGameEventStore
@@ -175,6 +176,7 @@ public struct SQLiteStoreSet: Sendable {
         self.skillLedger = SQLiteSkillLedgerStore(database: database)
         self.equipment = SQLiteEquipmentStore(database: database)
         self.workoutEnergyDebits = SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
+        self.energySnapshots = SQLiteRecoveryEnergySnapshotStore(database: database)
         // Both terminal paths share one content provider and delivery gate;
         // selecting immediate scoring must not change presentation or push policy.
         self.workoutEnergyXP = SQLiteRecoveryEnergyXPStore(
@@ -330,6 +332,7 @@ public struct SQLiteStoreSet: Sendable {
             workoutEnergyDebits: workoutEnergyDebits,
             workoutEnergyXP: workoutEnergyXP,
             workoutEnergyXPTimeouts: workoutEnergyXP,
+            energySnapshots: energySnapshots,
             workoutOutcomes: workoutOutcomes,
             kinetics: kinetics,
             notificationPreferences: notificationPreferences,
