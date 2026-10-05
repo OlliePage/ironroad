@@ -824,7 +824,7 @@
       "status": "active",
       "size": "S",
       "summary": "Release the reviewed snapshot server and phone, preserving neutral XP until immediate scoring and checks qualify. Recording the snapshot rehearsal, server rollout and TestFlight release; multiplier remains off.",
-      "session": "codex/en-snapshot-release — en-snapshot-release",
+      "session": "codex/en-snapshot-release — Server v28 deployed after exact Linux snapshot rehearsal; post-deploy policy and totals verified. TestFlight preparation follows.",
       "depends": [],
       "evidence": [],
       "updated": "2026-10-05"

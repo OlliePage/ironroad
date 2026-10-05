@@ -33,8 +33,19 @@ Rehearsal `en1005s2` restored snapshot `vs_1G0mNKMBRAAGszmkbPpl`, created at
 `8d96051a20e2d8`. That Machine has no public services and was stopped after
 the database and its WAL were downloaded. Native migration attempt 1 passed
 through v69: integrity, foreign keys, protected row counts, XP sum and
-game-event contents were preserved. The exact Linux release-image build and
-two-boot rehearsal are still in progress; no production deployment is claimed.
+game-event contents were preserved. The exact Linux image built successfully
+and passed both boots, including matching migration ledger, listener startup,
+clean shutdown, integrity, foreign keys and unchanged protected records.
+
+Server **v28** was deployed to the existing serving Machine at approximately
+17:55 UTC using only that Machine and the immediate strategy. Post-deploy
+verification passed: the serving digest is exactly the boot-checked image,
+`sha256:5fc56ea1bf009acf93cc2b3206155f39867594c53baba23d83e0d704dbd00d2d`.
+No other Machine's image changed. Authenticated reads still report 15 skills,
+total level 389, 18 bounded history rows and zero pending challenges. `/sync`
+now explicitly returns `immediateNeutral`; negative auth reads remain 401.
+The server applies all migrations before listening, and its health check
+passed, qualifying the v69 ledger on this exact image.
 
 ## Release-note reconciliation
 
@@ -44,8 +55,7 @@ merged PR audit found three missing player notes: diary navigation (#225),
 history read retry/cancellation (#229), and chest haptic cancellation (#276).
 They are added to today's entry without rewriting earlier entries. The
 snapshot slice already announces automatic Energy refresh, not bonuses.
-Today's server label will be set from the actual release number before the
-TestFlight build.
+Today's entry is labelled **Server v28**, matching the observed deployment.
 
 ## Resources and remaining release gates
 
@@ -61,7 +71,9 @@ external mount. No containers were running. The script's internal-disk warning
 uses the socket location; both actual Colima disk files resolve to the SSD.
 Internal capacity remained 28 GiB; builds and durable evidence are external.
 
-Still required: exact-image Linux rehearsal, fresh pre-deploy checks and
-snapshot, deployment/readback, then TestFlight availability and real phone
-snapshot arrivals. The full scoring/check/real-workout gates remain binding
-before the later Energy multiplier switch.
+Still required: TestFlight availability and real phone snapshot arrivals.
+The full scoring/check/real-workout gates remain binding before the later
+Energy multiplier switch. The first registry pull returned not found;
+a subsequent manifest read found the expected tag, and resuming the saved
+rehearsal pulled and verified it without rebuilding. Docker was logged out
+and stopped before deployment to prevent a local image re-push.
