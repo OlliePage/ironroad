@@ -13,7 +13,8 @@ Home's Energy card and detail. It does not enable bonuses, deploy, or merge.
   3 sync payload); parameterised cases include both policies and both importer
   configurations, plus QA configuration propagation.
 - iOS: `IronroadTests` and app **build-for-testing passed**, arm64.
-  EnergyForecastTests compiled; their simulator execution remains unverified.
+  **11 EnergyForecastTests passed** on the isolated simulator; zero failures,
+  `test-without-building` exited 0 and reported `TEST EXECUTE SUCCEEDED`.
 - Art validator and `git diff --check`: passed.
 - Independent parent review found no actionable source findings.
 
@@ -54,7 +55,7 @@ an ambiguous Swift Testing macro expansion involving the server's policy
 typealias; fully qualifying the new test parameters fixed it. `green.log`,
 `core-server.log`, and `ios-green.log` record the verified passes above.
 
-## Simulator gate
+## Simulator qualification
 
 The shared QA simulator was never used or modified. Supported `simctl clone`
 was attempted from the shutdown baseline `43CCA6F7-FA30-4D67-A397-11FF5A2E190B`
@@ -64,11 +65,30 @@ allocated `FD16319B-EA7B-40E5-8D16-9F5ED01078A0` device. Exact diagnostics are
 in `simulator-external-error.log`. `destinations.log` confirms macOS is an
 incompatible destination for this app; no project changes were made to force it.
 
-No internal fallback was made. A possible narrow exception would clone the
-3.6 GiB baseline into `/Users/olliepage/Library/Developer/CoreSimulator/Devices/`
-under a CoreSimulator-assigned UUID, reserving an estimated 6 GiB peak for the
-clone, app/test bundles and writable runtime caches. This needs separate user
-authorisation; the parent owns that decision and the remaining runtime check.
+After that external failure, Ollie authorised temporary internal storage and
+updated the standing storage rule. An isolated internal clone was created:
+`442BAF36-1367-4D41-94B5-29F9AA40EED3`, under
+`/Users/olliepage/Library/Developer/CoreSimulator/Devices/`.
+It measured 3.6 GiB. The focused run used the existing arm64 test products:
+
+```sh
+TMPDIR=$S/tmp CLANG_MODULE_CACHE_PATH=$S/modules-xcode SWIFTPM_MODULECACHE_OVERRIDE=$S/modules-xcode XDG_CACHE_HOME=$S/cache xcodebuild test-without-building -scheme Ironroad -destination 'platform=iOS Simulator,id=442BAF36-1367-4D41-94B5-29F9AA40EED3' -derivedDataPath "$S/dd" -clonedSourcePackagesDirPath "$S/xcode-packages" -packageCachePath "$S/xcode-cache" -resultBundlePath "$S/EnergyForecastTests.xcresult" -only-testing:IronroadTests/EnergyForecastTests -parallel-testing-enabled NO COMPILATION_CACHE_ENABLE_CACHING=NO CLANG_MODULE_CACHE_PATH="$S/modules-xcode" CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
+```
+
+The 11 tests cover live-on over saved-neutral, live-off over saved-evidence,
+absent/unknown policy fallback, missing write key, registered copy and the
+existing tier/explainer cases. `ios-runtime.log` and the external
+`EnergyForecastTests.xcresult` preserve the run; `ios-runtime-summary.json`
+confirms 11 passed, zero failed. Result-bundle files were hashed and re-read
+against `ios-runtime-artifact-manifest.json` before cleanup.
+
+Xcode had already shut down the task clone at completion. `simctl delete`
+removed only that clone; its exact directory is verified absent and its UUID
+is absent from the simulator list. The source baseline remains shutdown and
+the shared QA device remains booted. No task simulator remains. The existing
+UI suites have no Energy-detail navigation scenario: automatic repaint while
+detail is open remains visually unqualified, separately from the now-passed
+plan-required presentation tests.
 
 ## Storage and retention
 
@@ -86,7 +106,8 @@ internal free-space change to this task.
 Disposable package/build/module-cache directories have supported Time Machine
 exclusions; the worktree and evidence logs are not excluded. `receipt.json`
 records ownership, paths, measurements and the failed simulator allocation.
-No whole-source diagnostic copy was created. Hold this run pending runtime
-qualification/parent review, review by 19 October; retain small evidence at least
-90 days. Rebuildable outputs may be cleaned after active-user and preservation
+No whole-source diagnostic copy was created. After runtime qualification,
+internal free space measured 31 GiB and SSD free space 398 GiB; no shared
+simulator was modified. Hold this run for parent review, review by 19 October;
+retain small evidence at least 90 days. Rebuildable outputs may be cleaned after active-user and preservation
 checks, with any removal recorded in the receipt.
