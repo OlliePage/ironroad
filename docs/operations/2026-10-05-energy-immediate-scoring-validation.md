@@ -34,8 +34,8 @@ estimates without changing XP.
   live-fetch/fixture comparison still uses both real processors and nonzero XP.
 
 The whole-slice review found no production-code blocker. Its three fixture
-repairs and new Python connection cleanup receive a scoped re-review before
-merge. Existing unrelated test-harness warnings remain.
+repairs and new Python connection cleanup passed the scoped re-review at
+`0f4b8858`; all findings are addressed. Existing unrelated test-harness warnings remain.
 
 ## Release boundary and retained evidence
 
