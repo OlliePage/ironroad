@@ -800,7 +800,7 @@
       "id": "en-multiplier-on",
       "area": "energy",
       "title": "Energy XP multiplier switched on in production",
-      "status": "merged",
+      "status": "active",
       "size": "M",
       "summary": "Ollie, 4 Oct: switch the Energy multiplier on. Production pays 1.00x today (en-workout-only-xp). Switching WORKOUT_XP_FINALIZATION_POLICY to energyEvidence makes each Hevy workout wait for the iPhone's Energy reading (up to 24 h) before levels land; this card shortens that wait and makes the Energy card follow the server's live policy before the switch is deployed.",
       "depends": [
@@ -811,7 +811,8 @@
         "docs/operations/2026-10-05-energy-live-policy-validation.md",
         "teardown 2026-10-05: kept resources — Slice 1 only merged in PR337. Retain its evidence/worktree pending release and the separate unmerged PR336 plan workspace; later scoring slices remain. Review verification outputs by 2026-10-19; preserve small evidence 90 days."
       ],
-      "updated": "2026-10-05"
+      "updated": "2026-10-05",
+      "session": "codex/en-snapshots — Slice 1 merged; slices 2–5 remain. Build dated readings, immediate scoring, checks, then enable."
     },
     {
       "id": "nt-outcomes",
