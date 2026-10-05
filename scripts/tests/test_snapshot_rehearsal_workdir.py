@@ -1,6 +1,6 @@
 """Caller contracts and synthetic SQLite reads; no network, Swift, or live copies."""
 
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
 import io
 from pathlib import Path
 import plistlib
@@ -584,10 +584,11 @@ class BootEnvironmentTests(unittest.TestCase):
     def test_pending_count_reads_only_pending_rows_in_the_copy(self):
         with tempfile.TemporaryDirectory() as root:
             database = Path(root, "copy.sqlite")
-            with sqlite3.connect(database) as connection:
-                connection.execute("CREATE TABLE recovery_energy_xp_outcome(status TEXT)")
-                connection.executemany("INSERT INTO recovery_energy_xp_outcome VALUES (?)",
-                                       [("pending",), ("applied",), ("pending",), ("neutralUnavailable",)])
+            with closing(sqlite3.connect(database)) as connection:
+                with connection:
+                    connection.execute("CREATE TABLE recovery_energy_xp_outcome(status TEXT)")
+                    connection.executemany("INSERT INTO recovery_energy_xp_outcome VALUES (?)",
+                                           [("pending",), ("applied",), ("pending",), ("neutralUnavailable",)])
             self.assertEqual(rehearsal.pending_outcome_count(database), 2)
 
     def test_report_names_actual_boot_policy_and_pending_count(self):
