@@ -253,10 +253,10 @@ struct PhoneWorkoutOutcomeScreen: View {
                     HStack(spacing: 12) {
                         KineticCoin().frame(width: 48, height: 48)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(receipt.forged > 0 ? "+\(receipt.forged.formatted()) Kinetics forged" : "Forge progress saved")
-                                .font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.figure)
-                            Text("\(receipt.balanceAfter.formatted()) Kinetics in your pouch")
-                                .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.cream)
+                            IronroadStyle.numberText(receipt.forged > 0 ? "+\(CountFormat.whole(receipt.forged)) Kinetics forged" : "Forge progress saved", size: 23)
+                                .foregroundStyle(IronroadStyle.figure)
+                            IronroadStyle.numberText("\(CountFormat.whole(receipt.balanceAfter)) Kinetics in your pouch", size: 16)
+                                .foregroundStyle(IronroadStyle.cream)
                         }
                         Spacer(minLength: 0)
                     }.padding(.vertical, 6)
@@ -503,8 +503,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                             }
                         }
                         Spacer()
-                        Text("+\(XPFormat.whole(award.xpAwarded)) XP")
-                            .font(IronroadStyle.gameFont(size: 19))
+                        IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded)) XP", size: 19)
                             .foregroundStyle(IronroadStyle.figure)
                     }
                     .padding(10)
@@ -640,8 +639,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1)
                 .foregroundStyle(IronroadStyle.header)
-            Text(value)
-                .font(IronroadStyle.gameFont(size: 25))
+            IronroadStyle.numberText(value, size: 25)
                 .foregroundStyle(IronroadStyle.figure)
                 .minimumScaleFactor(0.65)
         }

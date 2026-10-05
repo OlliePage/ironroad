@@ -141,8 +141,7 @@ struct PhoneEnergyDetailScreen: View {
             Spacer(minLength: 4)
 
             VStack(alignment: .trailing, spacing: 2) {
-                Text(entry.signedAppliedChange)
-                    .font(IronroadStyle.gameFont(size: 17))
+                IronroadStyle.numberText(entry.signedAppliedChange, size: 17)
                     .foregroundStyle(entry.appliedDelta < 0
                         ? IronroadStyle.decayText
                         : IronroadStyle.progress)

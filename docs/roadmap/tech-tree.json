@@ -9481,7 +9481,8 @@
         "sh-audit-punchcards"
       ],
       "evidence": [
-        "Tests/IronroadCoreTests/HouseNumberCommaScanTests.swift"
+        "Tests/IronroadCoreTests/HouseNumberCommaScanTests.swift",
+        "design/reviews/2026-10-03-app-audit/after/PC1/forecast-session-after.png"
       ],
       "updated": "2026-10-05",
       "branch": "claude/sh-house-face"

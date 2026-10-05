@@ -69,6 +69,9 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(350))
+        // The house pixel face's p reads to OCR as a Cyrillic р
+        // (PhoneLevelUpPresentationTests narrows the same confusable).
         return try host.renderedText(test: self, name: name)
+            .replacingOccurrences(of: "\u{0440}", with: "p")
     }
 }

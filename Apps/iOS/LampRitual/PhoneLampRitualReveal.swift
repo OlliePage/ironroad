@@ -78,8 +78,7 @@ struct PhoneLampRitualReveal: View {
                 lamp.position(at(201, 255.5))
                 // Dark ink with a white-gold halo rather than the render's cream: cream on the
                 // brightest part of the plate was hard to read in the first build.
-                Text(LampRitualCopy.gain(shownXP))
-                    .font(IronroadStyle.gameFont(size: 59)).foregroundStyle(IronroadStyle.background)
+                IronroadStyle.numberText(LampRitualCopy.gain(shownXP), size: 59).foregroundStyle(IronroadStyle.background)
                     .shadow(color: PhoneLampRitualPalette.revealHalo, radius: 10)
                     .shadow(color: PhoneLampRitualPalette.revealHalo, radius: 4)
                     .contentTransition(.numericText(value: Double(shownXP)))

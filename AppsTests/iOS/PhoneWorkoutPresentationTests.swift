@@ -6,6 +6,10 @@ import XCTest
 
 @MainActor
 final class PhoneWorkoutPresentationTests: XCTestCase {
+    /// The house pixel face's V reads to OCR as y ("yiew result"), as
+    /// `[vy]iew le[vy]els` below already allows.
+    static let viewResult = "[vy]iew result"
+
     func testSharedWorkoutDetailOnlyOffersAnActualScopedResult() async throws {
         let settings = ConnectionSettings.preview()
         settings.serverURLString = "https://workout-result-\(UUID().uuidString.lowercased()).invalid"
@@ -19,14 +23,14 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         defer { host.close() }
         try await settle()
         let absent = try host.renderedText(test: self, name: "workout-detail-without-canonical-result")
-        XCTAssertFalse(absent.contains("view result"), absent)
+        XCTAssertNil(absent.range(of: Self.viewResult, options: .regularExpression), absent)
 
         // Arrival updates the same mounted detail through its observed inbox.
         await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
         await inbox.refresh()
         try await settle()
         let matched = try host.renderedText(test: self, name: "workout-detail-known-canonical-result")
-        XCTAssertTrue(matched.contains("view result"), matched)
+        XCTAssertNotNil(matched.range(of: Self.viewResult, options: .regularExpression), matched)
         let marks = await api.markedEventIDs()
         XCTAssertTrue(marks.isEmpty, "Showing the result link is not a canonical render.")
         host.close()
@@ -36,7 +40,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             settings: settings, inbox: inbox))
         try await settle()
         let unmatched = try otherWorkout.renderedText(test: self, name: "workout-detail-unmatched-workout-id")
-        XCTAssertFalse(unmatched.contains("view result"), unmatched)
+        XCTAssertNil(unmatched.range(of: Self.viewResult, options: .regularExpression), unmatched)
         otherWorkout.close()
 
         let otherSettings = ConnectionSettings.preview()
@@ -47,7 +51,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         defer { otherScope.close() }
         try await settle()
         let wrongScope = try otherScope.renderedText(test: self, name: "workout-detail-wrong-account-result")
-        XCTAssertFalse(wrongScope.contains("view result"), wrongScope)
+        XCTAssertNil(wrongScope.range(of: Self.viewResult, options: .regularExpression), wrongScope)
         let exactReads = await api.outcomeRequestCount()
         let lists = await api.listRequestCount()
         XCTAssertEqual(exactReads, 0, "The link must not introduce a separate canonical lookup request.")
@@ -89,7 +93,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         inbox.presentedDetail = nil
         try await settle()
         let returned = try host.renderedText(test: self, name: "workout-detail-seen-result-remains-available")
-        XCTAssertTrue(returned.contains("view result"), returned)
+        XCTAssertNotNil(returned.range(of: Self.viewResult, options: .regularExpression), returned)
         let seen = try XCTUnwrap(inbox.canonicalWorkout(for: workoutID, connection: .current(settings)))
         inbox.open(seen, identity: inbox.presentationIdentity)
         try await settle()
@@ -362,7 +366,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             ("Plank", .init(index: 0, type: "normal", weightKilograms: nil,
                 repetitions: nil, distanceMetres: nil, durationSeconds: 60, rpe: nil,
                 attributions: [], isScored: false, message: "Duration-only sets do not award lifting XP."),
-                "duration-only sets do not award lifting xp")
+                "duration-only sets do not award lif ?ting xp")
         ]
         for (title, set, expected) in fixtures {
             let host = try WorkoutViewHost(NavigationStack {
@@ -370,7 +374,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             })
             try await settle()
             let text = try host.renderedText(test: self, name: "workout-source-" + title)
-            XCTAssertTrue(text.contains(expected), text)
+            XCTAssertNotNil(text.range(of: expected, options: .regularExpression), text)
             if !set.isScored { XCTAssertTrue(text.contains("set not scored"), text) }
             host.close()
         }

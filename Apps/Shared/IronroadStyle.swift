@@ -1,6 +1,9 @@
 import CoreText
 import IronroadCore
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 enum IronroadStyle {
     static let background = Color(hex: 0x141109)
@@ -70,35 +73,107 @@ enum IronroadStyle {
     static let diaryBarEmptyBorder = Color(hex: 0x171109)
     static let diaryBarGap = Color(hex: 0x0A0906)
 
+    /// The house face at a fixed size: Ironroad has no layouts that change
+    /// with the system text size (owner decision, 4 Oct 2026). At each
+    /// device's default size this is what `relativeTo: .body` drew (measured:
+    /// iPhone at large and the Watch at xLarge both scale by exactly 1), so
+    /// nothing changes there.
     static func gameFont(size: CGFloat) -> Font {
-        if let runeScapeFontName {
-            return .custom(runeScapeFontName, size: size, relativeTo: .body)
+        houseFont(size: size)
+    }
+
+    /// The house's named text styles (app audit 3 Oct 2026, root R1). Every
+    /// player screen sets its words in the one house face; a style names what
+    /// the words are for, and its size is the one the audited screens settled
+    /// on. A container too tight for the usual size may pass its own
+    /// (`font(.body, size: 13)`), but the face is never anything else. The
+    /// sizes are fixed: Ironroad has no layouts that change with the system
+    /// text size (owner decision, 4 Oct 2026). Guarded by
+    /// `PlayerTypographyScanTests`.
+    enum TypeStyle: CaseIterable, Sendable {
+        /// A screen, panel or card title.
+        case title
+        /// A small section label or caption, letter-spaced; `SectionLabel`
+        /// sets it in capitals.
+        case label
+        /// Running text and row text.
+        case body
+        /// A figure the player reads at a glance: a level, a count, XP.
+        case number
+        /// A tappable line of text that opens something.
+        case link
+
+        var size: CGFloat {
+            switch self {
+            case .title: 22
+            case .label: 13
+            case .body: 15
+            case .number: 18
+            case .link: 15
+            }
         }
 
+        var tracking: CGFloat {
+            switch self {
+            case .label: 1
+            case .title, .body, .number, .link: 0
+            }
+        }
+    }
+
+    static func font(_ style: TypeStyle, size: CGFloat? = nil) -> Font {
+        houseFont(size: size ?? style.size)
+    }
+
+    /// The house face at a fixed point size, which the system text size never
+    /// scales. The named styles, `numberText` and `HouseComma` all draw at
+    /// this size, so a figure's pixel commas always match its digits.
+    static func houseFont(size: CGFloat) -> Font {
+        if let runeScapeFontName {
+            return .custom(runeScapeFontName, fixedSize: size)
+        }
         // Keep previews and development builds usable if the bundled resource
         // is ever removed or damaged.
         return .system(size: size, weight: .regular, design: .monospaced)
     }
 
-    /// The diary celebration's type (nt-diary-celebration): Pixelify Sans,
-    /// the face the approved prototype is drawn in, bundled under
-    /// `Apps/Shared/Fonts` (SIL Open Font License, `PixelifySans-OFL.txt`).
-    /// Scales with Dynamic Type like `gameFont`; falls back to it if the
-    /// resource is missing.
-    static func celebrationFont(size: CGFloat) -> Font {
-        if let pixelifyFontName {
-            return .custom(pixelifyFontName, size: size, relativeTo: .body)
+    /// A figure in the house face with each thousands separator drawn as a
+    /// pixel comma with a tail (`HouseComma`). The face's own comma is a 2 by
+    /// 4 pixel block on the baseline, so "16,435" read as "16.435" (owner
+    /// review of release 1, 4 Oct 2026); the font file may not be edited
+    /// (its licence is No Derivatives), so the comma is drawn here instead.
+    /// Only a comma between two digits is replaced: "+1,234 XP" gets one,
+    /// "Power, Kinetics" none. The result is a `Text`, so it can carry its
+    /// own colour and sit inside another `Text`.
+    static func numberText(_ figure: String, size: CGFloat) -> Text {
+        let characters = Array(figure)
+        var text = Text(verbatim: "")
+        var run = ""
+        for (index, character) in characters.enumerated() {
+            let groups = character == ","
+                && index > 0 && characters[index - 1].isASCIIDigit
+                && index + 1 < characters.count && characters[index + 1].isASCIIDigit
+            if groups {
+                // Word joiners either side: an image in Text is otherwise a
+                // line-break opportunity, so "+95,440 XP" could wrap after
+                // the comma instead of before "XP".
+                text = Text("\(text)\(Text(verbatim: run + "\u{2060}"))\(HouseComma.text(size: size))")
+                run = "\u{2060}"
+            } else {
+                run.append(character)
+            }
         }
-        return gameFont(size: size)
+        return Text("\(text)\(Text(verbatim: run))").font(houseFont(size: size))
     }
 
-    static let pixelifyFontName: String? = registerBundledFont("PixelifySans")
+    /// The house face's PostScript name once registered, or nil when the
+    /// bundled file is missing (then `gameFont` falls back to monospace).
+    /// Not private so the app tests can prove the face ships and registers.
+    static let runeScapeFontName: String? = registerBundledFont("runescape_uf")
 
     /// Registers the bundled bitmap typeface in each app process. Runtime
     /// registration keeps the shared iOS/watchOS setup in one place instead
     /// of maintaining separate generated Info.plist font arrays.
-    private static let runeScapeFontName: String? = registerBundledFont("runescape_uf")
-
     private static func registerBundledFont(_ resource: String) -> String? {
         guard let url = Bundle.main.url(
             forResource: resource,
@@ -153,6 +228,12 @@ extension View {
         background { Color.clear.allowsHitTesting(false).accessibilityIdentifier(identifier) }
     }
 
+    /// Sets a named house text style: the face, its size and its spacing.
+    func ironroadText(_ style: IronroadStyle.TypeStyle, size: CGFloat? = nil) -> some View {
+        font(IronroadStyle.font(style, size: size))
+            .tracking(style.tracking)
+    }
+
     func stoneSurface(
         _ colour: Color,
         border: Color = IronroadStyle.tileEdge,
@@ -186,6 +267,99 @@ extension View {
                 cornerCut: cornerCut
             )
         )
+    }
+}
+
+/// The thousands separator drawn on the house face's pixel grid (owner
+/// review of release 1, 4 Oct 2026). Measured with CoreText from
+/// `runescape_uf.ttf`: the face is drawn on a grid of 16 pixels to the em;
+/// digits are 6 by 10 pixels with a 7-pixel advance, and its comma is a 2 by
+/// 4 pixel block standing on the baseline, a full stop (2 by 1) drawn taller,
+/// so the two read alike. This comma is the face's own apostrophe shape (a
+/// 2 by 2 head, then a tail of one pixel down and one down-left) lowered so
+/// the head sits on the baseline and the tail hangs two pixels below it,
+/// inside the face's 4-pixel descent. It keeps the font comma's 3-pixel
+/// advance, so a figure is exactly as wide as before.
+enum HouseComma {
+    static let rows = ["##.", "##.", ".#.", "#.."]
+    /// The tail's depth below the baseline, in pixels.
+    static let pixelsBelowBaseline = 2
+    static let pixelsPerEm: CGFloat = 16
+
+    static func text(size: CGFloat) -> Text {
+        Text(image(size: size))
+    }
+
+    /// Image pixels per pixel of the face. Text does not honour an image's
+    /// interpolation setting, so a 3 by 4 bitmap would be smoothed into a
+    /// blur; drawn eight times larger it scales down with edges as sharp as
+    /// the face's own glyphs.
+    static let oversample = 8
+
+    static func image(size: CGFloat) -> Image {
+        let scale = pixelsPerEm * CGFloat(oversample) / size
+        let below = CGFloat(pixelsBelowBaseline) * size / pixelsPerEm
+        #if canImport(UIKit)
+        // A UIImage's own baseline lets the tail hang below the text's
+        // baseline without making the line taller, which `baselineOffset`
+        // on the Text would.
+        let drawn = UIImage(cgImage: cgImage, scale: scale, orientation: .up)
+            .withRenderingMode(.alwaysTemplate)
+            .withBaselineOffset(fromBottom: below)
+        return Image(uiImage: drawn)
+        #else
+        return Image(decorative: cgImage, scale: scale).renderingMode(.template)
+        #endif
+    }
+
+    /// White on clear, `oversample` image pixels to each pixel of the face;
+    /// the text's colour tints it. Drawn once: the pill and the island
+    /// re-render often. Immutable after creation, so sharing it is safe.
+    nonisolated(unsafe) static let cgImage: CGImage = drawCGImage()
+
+    private static func drawCGImage() -> CGImage {
+        let width = rows[0].count * oversample, height = rows.count * oversample
+        let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        for (y, row) in rows.enumerated() {
+            for (x, cell) in row.enumerated() where cell == "#" {
+                // Core Graphics counts rows up from the bottom.
+                context.fill(CGRect(x: x * oversample, y: (rows.count - 1 - y) * oversample,
+                                    width: oversample, height: oversample))
+            }
+        }
+        return context.makeImage()!
+    }
+}
+
+private extension Character {
+    var isASCIIDigit: Bool { ("0"..."9").contains(self) }
+}
+
+/// A small letter-spaced section label in the house face, in capitals
+/// (audit F07). It replaces the hand-written `.font(.system(...)).tracking()`
+/// labels that sat beside pixel labels on the same card.
+struct SectionLabel: View {
+    let text: String
+    let colour: Color
+    let size: CGFloat?
+
+    init(_ text: String, colour: Color = IronroadStyle.header, size: CGFloat? = nil) {
+        self.text = text
+        self.colour = colour
+        self.size = size
+    }
+
+    var body: some View {
+        IronroadStyle.numberText(text.uppercased(), size: size ?? IronroadStyle.TypeStyle.label.size)
+            .tracking(IronroadStyle.TypeStyle.label.tracking)
+            .foregroundStyle(colour)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 }
 
@@ -402,8 +576,9 @@ private struct StoneRandom {
     }
 }
 
-/// XP as the player reads it: "+1,234 XP", whole and grouped, in the game font
-/// at one of three sizes so XP never appears in a fourth type style.
+/// XP as the player reads it: "+1,234 XP", whole and grouped, in the house
+/// face at one of three fixed sizes so XP never appears in a fourth type
+/// style, with its grouping commas drawn as `HouseComma`.
 struct XPAmount: View {
     enum Size {
         case small, medium, large
@@ -416,7 +591,6 @@ struct XPAmount: View {
             }
         }
 
-        var font: Font { IronroadStyle.gameFont(size: points) }
     }
 
     enum Sign {
@@ -450,8 +624,7 @@ struct XPAmount: View {
     }
 
     var body: some View {
-        Text(text)
-            .font(size.font)
+        IronroadStyle.numberText(text, size: size.points)
             .foregroundStyle(colour)
             .lineLimit(1)
             .fixedSize()

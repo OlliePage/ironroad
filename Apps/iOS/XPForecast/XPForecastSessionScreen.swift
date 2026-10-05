@@ -12,14 +12,14 @@ struct XPForecastSessionScreen: View {
         XPForecastScreen(title: session.title, subtitle: dateLine, identifier: "phone.forecast.session") {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 XPForecastEstimateBadge(xp: session.xp, size: 30)
-                Text("XP ·").font(.system(size: 12, weight: .bold)).foregroundStyle(IronroadStyle.muted)
+                Text("XP ·").font(IronroadStyle.font(.label, size: 16)).foregroundStyle(IronroadStyle.muted)
                 XPForecastKinetics(text: "+\(session.kineticsForged)", size: 22)
                 Spacer(minLength: 0)
             }
             if !session.coverage.isComplete {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(session.coverage.notEstimated.enumerated()), id: \.offset) { _, gap in
-                        Text("\(gap.exerciseTitle): \(gap.reason)").font(.system(size: 12)).foregroundStyle(IronroadStyle.lagging)
+                        IronroadStyle.numberText("\(gap.exerciseTitle): \(gap.reason)", size: 16).foregroundStyle(IronroadStyle.lagging)
                     }
                 }
             }
@@ -27,7 +27,7 @@ struct XPForecastSessionScreen: View {
             XPForecastHeading(title: "LEVEL UPS", detail: session.levelUps.isEmpty ? "NONE THIS TIME" : nil)
             if session.levelUps.isEmpty {
                 Text("No level-ups this time, but every skill below moves closer.")
-                    .font(.system(size: 13)).foregroundStyle(IronroadStyle.muted)
+                    .font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6),
                                 GridItem(.flexible(), spacing: 6)], spacing: 6) {
@@ -77,7 +77,7 @@ struct XPForecastSessionScreen: View {
             if !session.assumptions.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(session.assumptions, id: \.self) { line in
-                        Text(line).font(.system(size: 11)).foregroundStyle(IronroadStyle.subdued)
+                        Text(line).font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.subdued)
                     }
                 }
             }
@@ -114,13 +114,13 @@ struct XPForecastSessionScreen: View {
     private func exerciseRow(title: String, detail: String, xp: Double, link: Bool) -> some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 15)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
-                Text(detail).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
+                Text(title).font(IronroadStyle.font(.body, size: 20)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
+                Text(detail).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
             }
             Spacer(minLength: 4)
-            Text(XPForecastText.whole(xp)).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.levelUp)
+            IronroadStyle.numberText(XPForecastText.whole(xp), size: 17).foregroundStyle(IronroadStyle.levelUp)
             if link {
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundStyle(IronroadStyle.header)
+                PhoneLinkChevron().foregroundStyle(IronroadStyle.header)
             }
         }
         .padding(.horizontal, 12)
@@ -157,18 +157,18 @@ struct XPForecastSetScreen: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(exercise.title).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
                         Spacer(minLength: 4)
-                        Text(XPForecastText.whole(scored.exercise)).font(IronroadStyle.gameFont(size: 22))
+                        IronroadStyle.numberText(XPForecastText.whole(scored.exercise), size: 22)
                             .foregroundStyle(IronroadStyle.levelUp)
                     }
                     HStack {
                         if let best = context.bestEstimate(exerciseID: exerciseID) {
                             Text("Best estimate \(XPForecastText.number((best * 10).rounded() / 10)) kg")
-                                .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
+                                .font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
                         }
                         Spacer(minLength: 4)
                         delta(scored.exercise - planned.exercise)
                     }
-                    Text("YOUR PLAN ONLY").font(.system(size: 10, weight: .bold)).tracking(1.6).foregroundStyle(IronroadStyle.subdued)
+                    Text("YOUR PLAN ONLY").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.subdued)
                 }
 
                 header
@@ -179,8 +179,7 @@ struct XPForecastSetScreen: View {
                 }
 
                 Button { addSet() } label: {
-                    Text("+ Add set  (\(addSetDelta(current: scored.exercise)) XP)")
-                        .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
+                    IronroadStyle.numberText("+ Add set  (\(addSetDelta(current: scored.exercise)) XP)", size: 15).foregroundStyle(IronroadStyle.figure)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .overlay {
                             RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.phoneBronze, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
@@ -215,7 +214,7 @@ struct XPForecastSetScreen: View {
             Text("REPS").frame(width: 44)
             Text("XP").frame(width: 70, alignment: .trailing)
         }
-        .font(.system(size: 10, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+        .font(IronroadStyle.font(.label, size: 13)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
     }
 
     private func row(_ index: Int, _ set: XPForecastScoringContextPayload.SetInput, xp: Double, plannedXP: Double,
@@ -224,7 +223,7 @@ struct XPForecastSetScreen: View {
             Text(badge(index)).font(IronroadStyle.gameFont(size: 14)).foregroundStyle(badgeInk(set.kind))
                 .frame(width: 28, height: 24).background(badgeFill(set.kind), in: RoundedRectangle(cornerRadius: 4))
                 .frame(width: 34, alignment: .leading)
-            Text(previous).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
+            Text(previous).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
                 .frame(maxWidth: .infinity, alignment: .leading).lineLimit(1)
             field(exercise?.usesBodyMass == true ? "BW" : XPForecastText.number(set.weightKilograms),
                   active: selected == index && editingWeight) {
@@ -240,9 +239,9 @@ struct XPForecastSetScreen: View {
             .frame(width: 44)
             .accessibilityIdentifier("phone.forecast.sets.reps.\(index)")
             VStack(alignment: .trailing, spacing: 0) {
-                Text(XPForecastText.whole(xp)).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.levelUp)
+                IronroadStyle.numberText(XPForecastText.whole(xp), size: 15).foregroundStyle(IronroadStyle.levelUp)
                 if abs(xp - plannedXP) >= 0.5 {
-                    Text("(\(signed(xp - plannedXP)))").font(.system(size: 10, weight: .semibold)).foregroundStyle(ink(xp - plannedXP))
+                    IronroadStyle.numberText("(\(signed(xp - plannedXP)))", size: 13).foregroundStyle(ink(xp - plannedXP))
                 }
             }
             .frame(width: 70, alignment: .trailing)
@@ -279,7 +278,7 @@ struct XPForecastSetScreen: View {
                 VStack(spacing: 0) {
                     Text(XPForecastText.number(editingWeight ? sets[index].weightKilograms : sets[index].repetitions))
                         .font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.figure)
-                    Text(editingWeight ? "KG" : "REPS").font(.system(size: 10, weight: .bold)).foregroundStyle(IronroadStyle.muted)
+                    Text(editingWeight ? "KG" : "REPS").font(IronroadStyle.font(.label, size: 13)).foregroundStyle(IronroadStyle.muted)
                 }
                 .frame(maxWidth: .infinity)
                 stepButton(editingWeight ? "+2.5 kg" : "+1 rep", delta: score(more).exercise - current) { sets = more; dirty = true }
@@ -294,8 +293,8 @@ struct XPForecastSetScreen: View {
                         dirty = true
                     } label: {
                         VStack(spacing: 1) {
-                            Text(label).font(.system(size: 12, weight: .semibold))
-                            Text(on ? "now" : "(\(signed(score(changed).exercise - current)))").font(.system(size: 10))
+                            IronroadStyle.numberText(label, size: 16)
+                            IronroadStyle.numberText(on ? "now" : "(\(signed(score(changed).exercise - current)))", size: 13)
                                 .foregroundStyle(on ? IronroadStyle.figure : ink(score(changed).exercise - current))
                         }
                         .foregroundStyle(on ? IronroadStyle.figure : IronroadStyle.cream)
@@ -316,7 +315,7 @@ struct XPForecastSetScreen: View {
         Button(action: action) {
             VStack(spacing: 1) {
                 Text(title).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
-                Text("(\(signed(delta)) XP)").font(.system(size: 10, weight: .semibold)).foregroundStyle(ink(delta))
+                IronroadStyle.numberText("(\(signed(delta)) XP)", size: 13).foregroundStyle(ink(delta))
             }
             .frame(width: 92, height: 50)
             .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 6))
@@ -439,7 +438,7 @@ struct XPForecastSetScreen: View {
     }
 
     private func delta(_ value: Double) -> some View {
-        Text(abs(value) < 0.5 ? "" : "(\(signed(value)))").font(.system(size: 12, weight: .semibold)).foregroundStyle(ink(value))
+        IronroadStyle.numberText(abs(value) < 0.5 ? "" : "(\(signed(value)))", size: 16).foregroundStyle(ink(value))
     }
 }
 
@@ -476,7 +475,7 @@ struct XPForecastMonthScreen: View {
         VStack(spacing: 4) {
             HStack(spacing: 4) {
                 ForEach(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], id: \.self) { day in
-                    Text(day).font(.system(size: 9, weight: .bold)).foregroundStyle(IronroadStyle.muted).frame(maxWidth: .infinity)
+                    Text(day).font(IronroadStyle.font(.label, size: 12)).foregroundStyle(IronroadStyle.muted).frame(maxWidth: .infinity)
                 }
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
@@ -501,7 +500,7 @@ struct XPForecastMonthScreen: View {
             Text("\(cell.day.day)").font(IronroadStyle.gameFont(size: 13))
                 .foregroundStyle(cell.inMonth ? IronroadStyle.cream : IronroadStyle.subdued)
             if let top { SkillIcon(skill: top).frame(width: 20, height: 20) } else { Color.clear.frame(height: 20) }
-            Text(tag(cell)).font(.system(size: 9, weight: .bold))
+            Text(tag(cell)).font(IronroadStyle.font(.label, size: 12))
                 .foregroundStyle(cell.isToday && top == nil ? IronroadStyle.figure : IronroadStyle.progress)
         }
         .frame(maxWidth: .infinity, minHeight: 50)
@@ -541,7 +540,7 @@ struct XPForecastMonthScreen: View {
             swatch(IronroadStyle.well, Color(hex: 0x4A3D2A), "Free", dashed: true)
             swatch(IronroadStyle.frame, Color(hex: 0xC8A060), "Power up")
         }
-        .font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+        .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.muted)
     }
 
     private func swatch(_ fill: Color, _ edge: Color, _ label: String, dashed: Bool = false) -> some View {
@@ -556,7 +555,7 @@ struct XPForecastMonthScreen: View {
         HStack(spacing: 14) {
             if model.showsEndFigures {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("END OF MONTH").font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+                    Text("END OF MONTH").font(IronroadStyle.font(.label, size: 12)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
                     HStack(spacing: 6) {
                         Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 18, height: 22)
                         Text("\(model.endPower)").font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
@@ -567,7 +566,7 @@ struct XPForecastMonthScreen: View {
             Spacer(minLength: 4)
             if let milestone = model.milestone {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("NEXT MILESTONE").font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+                    Text("NEXT MILESTONE").font(IronroadStyle.font(.label, size: 12)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
                     Text(milestone).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.levelUp)
                 }
             }
@@ -582,20 +581,20 @@ struct XPForecastMonthScreen: View {
         let title = store.calendar.dayTitle(cell.day)
         if let actual = cell.actual {
             VStack(alignment: .leading, spacing: 6) {
-                Text("DONE").font(.system(size: 10, weight: .bold)).tracking(1.6).foregroundStyle(IronroadStyle.progress)
+                Text("DONE").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.progress)
                 HStack {
                     Text(actual.titles.joined(separator: " · ")).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream)
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     XPForecastEarnedBadge(xp: actual.xp)
                 }
-                Text(title).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
+                Text(title).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
             }
             .padding(10)
             .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
         } else if cell.sessions.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("NOTHING PLANNED").font(.system(size: 10, weight: .bold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                Text("NOTHING PLANNED").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
                 Text("Rest day · \(title)").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
                 NavigationLink {
                     XPForecastPlanScreen(store: store, initialDay: cell.day.start)
@@ -617,13 +616,13 @@ struct XPForecastMonthScreen: View {
                         .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("PLANNED").font(.system(size: 10, weight: .bold)).tracking(1.6).foregroundStyle(IronroadStyle.figure)
+                        Text("PLANNED").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.figure)
                         HStack {
                             Text(session.title).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
                             Spacer(minLength: 4)
                             XPForecastEstimateBadge(xp: session.xp)
                         }
-                        Text(title).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
+                        Text(title).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
                         if session.raisesPower {
                             Text("This session takes Power to \(session.powerAfter)")
                                 .font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.figure)

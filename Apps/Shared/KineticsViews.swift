@@ -23,11 +23,11 @@ struct KineticsWalletView: View {
                 .shadow(color: .orange.opacity(0.3), radius: 7)
             #endif
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(wallet.balance.formatted()) Kinetics")
-                    .font(IronroadStyle.gameFont(size: walletFontSize)).foregroundStyle(IronroadStyle.figure)
+                IronroadStyle.numberText("\(CountFormat.whole(wallet.balance)) Kinetics", size: walletFontSize)
+                    .foregroundStyle(IronroadStyle.figure)
                 ProgressView(value: wallet.progress).tint(IronroadStyle.figure)
-                Text("\(XPFormat.whole(wallet.progressXP)) / 4,000 XP")
-                    .font(.system(size: 11)).foregroundStyle(IronroadStyle.cream)
+                IronroadStyle.numberText("\(XPFormat.whole(wallet.progressXP)) / 4,000 XP", size: 13)
+                    .foregroundStyle(IronroadStyle.cream)
             }
         }
         .padding(10)
@@ -53,8 +53,8 @@ struct KineticsRewardView: View {
                     Text(receipt.forged > 0 ? "YOU FORGED" : "FORGE PROGRESS")
                         .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.cream)
                     if receipt.forged > 0 {
-                        Text("+\(receipt.forged.formatted()) Kinetics")
-                            .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
+                        IronroadStyle.numberText("+\(CountFormat.whole(receipt.forged)) Kinetics", size: 18)
+                            .foregroundStyle(IronroadStyle.figure)
                             .minimumScaleFactor(0.6).lineLimit(1)
                     }
                 }
@@ -66,8 +66,8 @@ struct KineticsRewardView: View {
             Text(receipt.forged > 0 ? "YOU FORGED" : "FORGE PROGRESS")
                 .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.cream)
             if receipt.forged > 0 {
-                Text("+\(receipt.forged.formatted()) Kinetics")
-                    .font(IronroadStyle.gameFont(size: 25)).foregroundStyle(IronroadStyle.figure)
+                IronroadStyle.numberText("+\(CountFormat.whole(receipt.forged)) Kinetics", size: 25)
+                    .foregroundStyle(IronroadStyle.figure)
                     .minimumScaleFactor(0.6).lineLimit(1)
             }
             #endif

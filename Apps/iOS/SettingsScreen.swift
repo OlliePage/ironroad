@@ -227,8 +227,8 @@ struct SettingsScreen: View {
 
                     VStack(alignment: .leading, spacing: 5) {
                         Text("IRONROAD").font(IronroadStyle.gameFont(size: 17))
-                        Text(AppBuildInfo.current.versionLabel).font(.system(size: 12))
-                        Text("Build \(AppBuildInfo.current.sourceLabel)").font(.system(size: 10, design: .monospaced))
+                        Text(AppBuildInfo.current.versionLabel).font(IronroadStyle.font(.body, size: 16))
+                        Text("Build \(AppBuildInfo.current.sourceLabel)").font(IronroadStyle.font(.body, size: 14))
                     }
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.horizontal, 4)
@@ -252,7 +252,7 @@ struct SettingsScreen: View {
     }
 
     private func settingsHeading(_ title: String) -> some View {
-        Text(title).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.header)
+        IronroadStyle.numberText(title, size: 18).foregroundStyle(IronroadStyle.header)
             .padding(.horizontal, 4)
     }
 
@@ -267,8 +267,8 @@ struct SettingsScreen: View {
                 Image(systemName: icon).font(.system(size: 21, weight: .regular))
                     .foregroundStyle(IronroadStyle.header).frame(width: 29)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                    Text(detail).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                    IronroadStyle.numberText(title, size: 21).foregroundStyle(IronroadStyle.cream)
+                    IronroadStyle.numberText(detail, size: 15).foregroundStyle(IronroadStyle.muted)
                 }
                 Spacer(minLength: 0)
             }
@@ -313,7 +313,7 @@ struct SettingsScreen: View {
                             "Access is included in this build.",
                             systemImage: "checkmark.circle.fill"
                         )
-                        .font(.footnote)
+                        .font(IronroadStyle.font(.body))
                         .foregroundStyle(IronroadStyle.progress)
                         .accessibilityIdentifier("phone.settings.stored-keys")
                     }
@@ -334,7 +334,7 @@ struct SettingsScreen: View {
                     if let error = settings.persistenceErrorMessage {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
-                            .font(.footnote)
+                            .font(IronroadStyle.font(.body))
                             .accessibilityIdentifier("phone.settings.error")
                     }
 
@@ -457,7 +457,7 @@ struct SettingsScreen: View {
                             Text(note).foregroundStyle(IronroadStyle.cream)
                         }
                     } header: {
-                        Text(whatsNewSectionHeader(for: release)).font(IronroadStyle.gameFont(size: 17))
+                        IronroadStyle.numberText(whatsNewSectionHeader(for: release), size: 17)
                     }
                     .listRowBackground(IronroadStyle.inset)
                 }
@@ -489,7 +489,7 @@ struct SettingsScreen: View {
                             Text(
                                 "Get an alert when your workout rewards are ready."
                             )
-                            .font(.system(size: 12))
+                            .font(IronroadStyle.font(.body))
                             .foregroundStyle(IronroadStyle.muted)
 
                             Button("Enable workout notifications") {
@@ -629,8 +629,7 @@ private struct SettingsEnergySection: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Sleep recovery")
                                     .foregroundStyle(IronroadStyle.cream)
-                                Text(energyStore.sleepState.title)
-                                    .font(.system(size: 11))
+                                IronroadStyle.numberText(energyStore.sleepState.title, size: 14)
                                     .lineLimit(2, reservesSpace: true)
                                     .foregroundStyle(IronroadStyle.muted)
                             }
@@ -677,7 +676,7 @@ struct CelebrationSoundsRow: View {
                     .foregroundStyle(IronroadStyle.header).frame(width: 29)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(DiaryCopy.celebrationSoundsSetting).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                    Text(DiaryCopy.celebrationSoundsSettingSubtitle).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                    Text(DiaryCopy.celebrationSoundsSettingSubtitle).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.muted)
                 }
             }
         }
@@ -707,15 +706,12 @@ struct SettingsCardioSection: View {
                 )
             ) {
                 HStack(spacing: 10) {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 22))
-                        .foregroundStyle(IronroadStyle.decayText)
+                    IconAsset(.heart)
                         .frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Recorded workouts")
                             .foregroundStyle(IronroadStyle.cream)
-                        Text(store.state.title)
-                            .font(.system(size: 11))
+                        IronroadStyle.numberText(store.state.title, size: 14)
                             .lineLimit(2, reservesSpace: true)
                             .foregroundStyle(IronroadStyle.muted)
                     }
@@ -782,8 +778,7 @@ struct SettingsCardioSection: View {
                     }
                     .accessibilityIdentifier("phone.settings.cardio.last")
                     if let detail = Self.detail(for: last) {
-                        Text(detail)
-                            .font(.system(size: 11))
+                        IronroadStyle.numberText(detail, size: 14)
                             .foregroundStyle(IronroadStyle.muted)
                             .accessibilityIdentifier("phone.settings.cardio.last-detail")
                     }
@@ -898,13 +893,13 @@ struct PhoneSettingsPage<Content: View>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.panel.back")
-                Text(title.uppercased()).font(IronroadStyle.gameFont(size: 21)).lineLimit(2)
+                IronroadStyle.numberText(title.uppercased(), size: 21).lineLimit(2)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(IronroadStyle.figure)
             .padding(.horizontal, 14)
             Form { content() }
-                .font(.system(size: 14))
+                .font(IronroadStyle.font(.body, size: 17))
                 .foregroundStyle(IronroadStyle.cream)
                 .listSectionSpacing(14)
                 .scrollContentBackground(.hidden)

@@ -22,27 +22,6 @@ private enum ParchmentInk {
     static let struckRed = Color(red: 0x8B / 255, green: 0x1A / 255, blue: 0x10 / 255)
 }
 
-/// The Achievements tab's icon for one of `ContentChecker.diaryIcons`
-/// (`DiariesPresentation.icon` has already folded any unknown name to
-/// `"book"`, so this always matches).
-enum DiarySymbol {
-    static func name(for icon: String) -> String {
-        switch icon {
-        case "barbell": "figure.strengthtraining.traditional"
-        case "dumbbell": "dumbbell.fill"
-        case "rings": "figure.gymnastics"
-        case "road": "road.lanes"
-        case "hills": "mountain.2.fill"
-        case "water": "figure.pool.swim"
-        case "lotus": "figure.mind.and.body"
-        case "star": "star.fill"
-        case "flame": "flame.fill"
-        case "shield": "shield.fill"
-        case "compass": "safari.fill"
-        default: "book.closed.fill"
-        }
-    }
-}
 
 /// Challenges opens achievements directly. A Visitor tab exists only while the
 /// store has a current encounter, including an unfinished granted reward.
@@ -244,10 +223,11 @@ struct DiaryListRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
-                Image(systemName: DiarySymbol.name(for: row.icon))
-                    .font(.system(size: 13))
-                    .foregroundStyle(IronroadStyle.phoneBronze)
-                    .frame(width: 16)
+                // The diary's pixel crest, as the celebration draws it, not
+                // an outline system symbol (audit F44). Two thirds of a
+                // point per cell keeps the row compact.
+                DiaryCrestView(glyph: PixelSprite.glyph(forDiaryIcon: row.icon), gold: row.isComplete,
+                               scale: 2.0 / 3.0)
                 Text(row.name)
                     .font(IronroadStyle.gameFont(size: 13))
                     .foregroundStyle(row.isComplete ? IronroadStyle.progress : IronroadStyle.cream)
@@ -373,9 +353,9 @@ struct PhoneDiaryPageScreen: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                Image(systemName: DiarySymbol.name(for: page.icon))
-                    .font(.largeTitle)
-                    .foregroundStyle(IronroadStyle.phoneBronze)
+                DiaryCrestView(glyph: PixelSprite.glyph(forDiaryIcon: page.icon),
+                               gold: !page.tiers.isEmpty && page.tiers.allSatisfy(\.isComplete),
+                               scale: 4.0 / 3.0)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(page.name).font(.system(.title, design: .serif).bold())
                         .foregroundStyle(IronroadStyle.darkLabel)
