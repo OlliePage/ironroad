@@ -49,6 +49,13 @@ kill_timeout = 300
   # lever were fixed; all three, and the should-fix items alongside them,
   # are now in on this branch, ahead of this commit.
   ACTIVITY_SCORING_ENABLED = "true"
+  # Ollie switched the XP Forecast on on 4 October 2026, after the screens
+  # were built and merged (PRs #301 and #305): plans, forecasts and the
+  # routine library are served, and the planner nudges ride the level-ups
+  # notification switch. Planning never awards XP, spends Energy or resets
+  # Atrophy.
+  IRONROAD_XP_FORECAST = "true"
+  IRONROAD_XP_FORECAST_NUDGES = "true"
 
 [http_service]
   internal_port = 8080

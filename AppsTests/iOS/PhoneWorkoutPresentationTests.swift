@@ -6,6 +6,10 @@ import XCTest
 
 @MainActor
 final class PhoneWorkoutPresentationTests: XCTestCase {
+    /// The house pixel face's V reads to OCR as y ("yiew result"), as
+    /// `[vy]iew le[vy]els` below already allows.
+    static let viewResult = "[vy]iew result"
+
     func testSharedWorkoutDetailOnlyOffersAnActualScopedResult() async throws {
         let settings = ConnectionSettings.preview()
         settings.serverURLString = "https://workout-result-\(UUID().uuidString.lowercased()).invalid"
@@ -19,14 +23,14 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         defer { host.close() }
         try await settle()
         let absent = try host.renderedText(test: self, name: "workout-detail-without-canonical-result")
-        XCTAssertFalse(absent.contains("view result"), absent)
+        XCTAssertNil(absent.range(of: Self.viewResult, options: .regularExpression), absent)
 
         // Arrival updates the same mounted detail through its observed inbox.
         await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
         await inbox.refresh()
         try await settle()
         let matched = try host.renderedText(test: self, name: "workout-detail-known-canonical-result")
-        XCTAssertTrue(matched.contains("view result"), matched)
+        XCTAssertNotNil(matched.range(of: Self.viewResult, options: .regularExpression), matched)
         let marks = await api.markedEventIDs()
         XCTAssertTrue(marks.isEmpty, "Showing the result link is not a canonical render.")
         host.close()
@@ -36,7 +40,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             settings: settings, inbox: inbox))
         try await settle()
         let unmatched = try otherWorkout.renderedText(test: self, name: "workout-detail-unmatched-workout-id")
-        XCTAssertFalse(unmatched.contains("view result"), unmatched)
+        XCTAssertNil(unmatched.range(of: Self.viewResult, options: .regularExpression), unmatched)
         otherWorkout.close()
 
         let otherSettings = ConnectionSettings.preview()
@@ -47,7 +51,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         defer { otherScope.close() }
         try await settle()
         let wrongScope = try otherScope.renderedText(test: self, name: "workout-detail-wrong-account-result")
-        XCTAssertFalse(wrongScope.contains("view result"), wrongScope)
+        XCTAssertNil(wrongScope.range(of: Self.viewResult, options: .regularExpression), wrongScope)
         let exactReads = await api.outcomeRequestCount()
         let lists = await api.listRequestCount()
         XCTAssertEqual(exactReads, 0, "The link must not introduce a separate canonical lookup request.")
@@ -89,7 +93,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         inbox.presentedDetail = nil
         try await settle()
         let returned = try host.renderedText(test: self, name: "workout-detail-seen-result-remains-available")
-        XCTAssertTrue(returned.contains("view result"), returned)
+        XCTAssertNotNil(returned.range(of: Self.viewResult, options: .regularExpression), returned)
         let seen = try XCTUnwrap(inbox.canonicalWorkout(for: workoutID, connection: .current(settings)))
         inbox.open(seen, identity: inbox.presentationIdentity)
         try await settle()
@@ -362,7 +366,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             ("Plank", .init(index: 0, type: "normal", weightKilograms: nil,
                 repetitions: nil, distanceMetres: nil, durationSeconds: 60, rpe: nil,
                 attributions: [], isScored: false, message: "Duration-only sets do not award lifting XP."),
-                "duration-only sets do not award lifting xp")
+                "duration-only sets do not award lif ?ting xp")
         ]
         for (title, set, expected) in fixtures {
             let host = try WorkoutViewHost(NavigationStack {
@@ -370,7 +374,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             })
             try await settle()
             let text = try host.renderedText(test: self, name: "workout-source-" + title)
-            XCTAssertTrue(text.contains(expected), text)
+            XCTAssertNotNil(text.range(of: expected, options: .regularExpression), text)
             if !set.isScored { XCTAssertTrue(text.contains("set not scored"), text) }
             host.close()
         }
@@ -647,21 +651,66 @@ final class WorkoutViewHost {
     }
 
     private func recognizedText() throws -> (image: UIImage, text: String) {
-        window.layoutIfNeeded()
-        let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
-        let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        request.recognitionLanguages = ["en-GB"]
-        try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-        let text = request.results?.compactMap { $0.topCandidates(1).first?.string }
-            .joined(separator: " ").lowercased() ?? ""
-        return (image, text)
+        let (image, lines) = try recognizedWindowLines(window)
+        return (image, lines.map(\.text).joined(separator: " "))
     }
 
     private func attach(_ image: UIImage, to test: XCTestCase, name: String) {
         let attachment = XCTAttachment(image: image)
         attachment.name = name; attachment.lifetime = .keepAlways; test.add(attachment)
     }
+}
+
+/// Reads `window`'s text a line at a time, lowercased, with each line's
+/// normalized bottom-left-origin box, and returns the screen-scale image for
+/// attaching. On the iOS 27 simulator (Xcode 27.0, 4 Oct 2026) Vision misreads
+/// a correct render differently by image size. From 1.5x up it runs words
+/// together ("levelis now 30") and reads the pixel-font stat tiles as
+/// upside-down text ("52+ 8i <li"); at 1x those read word for word, but print
+/// under about 15 points is too few pixels tall ("visiton"). So each line comes
+/// from the 1x reading unless it is that small, when the screen-scale reading
+/// of the same place replaces it. Each line on screen is still read once.
+@MainActor
+func recognizedWindowLines(_ window: UIWindow) throws -> (image: UIImage, lines: [(text: String, box: CGRect)]) {
+    let screen = windowSnapshot(window, scale: window.traitCollection.displayScale)
+    let fine = try textLines(in: screen)
+    let lines = try textLines(in: windowSnapshot(window, scale: 1)).map { line in
+        guard line.box.height * window.bounds.height < 15 else { return line }
+        // Only lines that fit inside this one, so a screen-scale line spanning
+        // several 1x lines (a row of tab labels) never repeats its neighbours.
+        let sharper = fine.filter { line.box.insetBy(dx: -0.01, dy: -0.01).contains($0.box) }
+            .sorted { $0.box.minX < $1.box.minX }
+        return sharper.isEmpty ? line : (sharper.map(\.text).joined(separator: " "), line.box)
+    }
+    return (screen, lines)
+}
+
+@MainActor
+private func windowSnapshot(_ window: UIWindow, scale: CGFloat) -> UIImage {
+    window.layoutIfNeeded()
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = scale
+    return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+        window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+    }
+}
+
+private func textLines(in image: UIImage) throws -> [(text: String, box: CGRect)] {
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    request.recognitionLanguages = ["en-GB"]
+    try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
+    return (request.results ?? []).compactMap { observation in
+        observation.topCandidates(1).first.map { (latinLookalikes($0.string.lowercased()), observation.boundingBox) }
+    }
+}
+
+/// Vision sometimes returns Cyrillic lookalikes for the pixel font's Latin
+/// letters ("+83 хр" for "+83 xp"). The app draws only English, so each is a
+/// misread of the Latin letter it resembles.
+private func latinLookalikes(_ text: String) -> String {
+    let latin: [Character: Character] = ["а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y",
+                                         "х": "x", "к": "k", "м": "m", "т": "t", "н": "h", "і": "i"]
+    return String(text.map { latin[$0] ?? $0 })
 }

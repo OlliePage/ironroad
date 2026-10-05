@@ -409,7 +409,7 @@ struct WatchEquipmentScreen: View {
                         HStack(spacing: 6) {
                             WatchMasterIcon(name: item.item.assetName, size: 29)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(item.item.name).font(IronroadStyle.gameFont(size: 16))
+                                IronroadStyle.numberText(item.item.name, size: 16)
                                     .foregroundStyle(WatchMasterStyle.gold)
                                 Text("Weapon · equipped").font(.caption2)
                             }
@@ -421,7 +421,7 @@ struct WatchEquipmentScreen: View {
                 .accessibilityIdentifier("watch.equipment.item.\(item.id)")
             } else {
                 WatchMasterPanel {
-                    Text(selected.title).font(IronroadStyle.gameFont(size: 17))
+                    IronroadStyle.numberText(selected.title, size: 17)
                         .foregroundStyle(WatchMasterStyle.gold)
                     Text(model.hasLoadedOnce ? "Nothing equipped" : "Equipment not received")
                         .foregroundStyle(WatchMasterStyle.muted)

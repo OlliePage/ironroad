@@ -59,7 +59,7 @@ struct RoutineTitleCaseScanTests {
             reason: "exercise.title is an exercise name from the Hevy template, not a routine"),
         Allowed(
             path: "Apps/watchOS/WatchSkillGridScreen.swift",
-            line: "Text(exercise.title.uppercased())",
+            line: "IronroadStyle.numberText(exercise.title.uppercased(), size: 12)",
             reason: "exercise.title is an exercise name, not a routine"),
         Allowed(
             path: "Apps/iOS/WorldMap/PhoneShellOverlay.swift",

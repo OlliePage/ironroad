@@ -29,10 +29,7 @@ struct PhoneEnergyCard: View {
                 .frame(width: 62, height: 62)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("ENERGY")
-                        .font(.system(size: 9, weight: .bold))
-                        .tracking(1.2)
-                        .foregroundStyle(IronroadStyle.header)
+                    SectionLabel("Energy")
 
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text(store.balance, format: .number.grouping(.never))
@@ -44,15 +41,11 @@ struct PhoneEnergyCard: View {
                             .foregroundStyle(IronroadStyle.muted)
                     }
 
-                    Text(store.band.displayName.uppercased())
-                        .font(.system(size: 9, weight: .heavy))
-                        .tracking(0.8)
-                        .foregroundStyle(store.band.colour)
+                    SectionLabel(store.band.displayName, colour: store.band.colour)
 
                     if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy) {
                         Text(headline)
-                            .font(.system(size: 8, weight: .heavy))
-                            .tracking(0.35)
+                            .ironroadText(.label, size: 12)
                             .foregroundStyle(xpTier.colour)
                     }
                 }
@@ -63,20 +56,18 @@ struct PhoneEnergyCard: View {
                     if let latest = latestMaterialEntry {
                         RecoveryEnergySourceIcon(kind: latest.kind)
                             .frame(width: 25, height: 25)
-                        Text(changeText(latest))
-                            .font(.system(size: 10, weight: .semibold))
+                        IronroadStyle.numberText(changeText(latest), size: 14)
                             .foregroundStyle(IronroadStyle.cream)
                             .multilineTextAlignment(.trailing)
                             .lineLimit(2)
                     } else {
                         Text("REST RESTORES\nWORKOUTS SPEND")
-                            .font(.system(size: 9, weight: .bold))
+                            .ironroadText(.label, size: 12)
                             .foregroundStyle(IronroadStyle.muted)
                             .multilineTextAlignment(.trailing)
                     }
 
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
+                    PhoneLinkChevron()
                         .foregroundStyle(IronroadStyle.subdued)
                 }
             }

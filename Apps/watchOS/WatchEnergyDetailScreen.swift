@@ -62,7 +62,7 @@ struct WatchRecoveryScreen: View {
                 Text(latest == nil ? "Rest & recover" : "Rest restored").font(IronroadStyle.gameFont(size: 23))
                     .foregroundStyle(WatchMasterStyle.gold)
                 if let entry = latest {
-                    Text("\(entry.signedAppliedChange) Energy").font(IronroadStyle.gameFont(size: 27))
+                    IronroadStyle.numberText("\(entry.signedAppliedChange) Energy", size: 27)
                         .foregroundStyle(WatchMasterStyle.cream)
                 }
             }.frame(maxWidth: .infinity).padding(.vertical, 5)

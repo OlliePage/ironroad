@@ -87,7 +87,7 @@ struct XPForecastPlanScreen: View {
             Spacer(minLength: 4)
             if tile.sessions.isEmpty && tile.actual == nil {
                 Text(tile.canPlan ? "NOTHING PLANNED" : "REST DAY")
-                    .font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                    .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
             } else if let actual = tile.actual {
                 XPForecastEarnedBadge(xp: actual.xp)
             } else {
@@ -156,25 +156,25 @@ struct XPForecastPlanScreen: View {
                         .overlay { Rectangle().stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(session.title).font(.system(size: 17)).foregroundStyle(IronroadStyle.cream)
+                    Text(session.title).font(IronroadStyle.font(.body, size: 23)).foregroundStyle(IronroadStyle.cream)
                         .lineLimit(1).truncationMode(.tail)
                     Text(meta(session))
-                        .font(.system(size: 12))
+                        .font(IronroadStyle.font(.body, size: 16))
                         .foregroundStyle(session.coverage.isComplete ? IronroadStyle.muted : IronroadStyle.lagging)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 if session.coverage.estimatedExerciseCount == 0 {
-                    Text("Not estimated").font(.system(size: 12, weight: .semibold)).foregroundStyle(IronroadStyle.lagging)
+                    Text("Not estimated").font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
                 } else {
                     XPForecastEstimateBadge(xp: session.xp, size: 15)
                 }
             }
             if let top = topSkillProgress(session) {
                 HStack(spacing: 6) {
-                    Text(top.name).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
+                    Text(top.name).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 2)
-                    Text("to \(top.nextLevel)").font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                    Text("to \(top.nextLevel)").font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.muted)
                 }
                 XPForecastProgressBar(earned: top.from, planned: max(0, top.to - top.from))
             }
@@ -198,7 +198,7 @@ struct XPForecastPlanScreen: View {
             if let plan = store.plan(id: session.planID), plan.source != .current {
                 Text(plan.source == .deleted ? "This routine was deleted; the saved copy still counts."
                                               : "This routine has changed since you planned it.")
-                    .font(.system(size: 11)).foregroundStyle(IronroadStyle.lagging)
+                    .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.lagging)
             }
         }
         .padding(10)
@@ -242,7 +242,7 @@ struct XPForecastPlanScreen: View {
                         Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 24, height: 30)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(store.weekOffset == 0 ? "THIS WEEK" : "THAT WEEK")
-                                .font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                                .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
                             HStack(spacing: 4) {
                                 Text("Power \(week.now.power) ›").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
                                 Text("\(week.plan.end.power)").font(IronroadStyle.gameFont(size: 18))
@@ -252,7 +252,7 @@ struct XPForecastPlanScreen: View {
                         Spacer(minLength: 4)
                         XPForecastEstimateBadge(xp: week.plan.xpEarned)
                         XPForecastKinetics(text: "+\(week.plan.kineticsForged)", size: 16)
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundStyle(IronroadStyle.header)
+                        PhoneLinkChevron().foregroundStyle(IronroadStyle.header)
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
@@ -315,7 +315,8 @@ struct XPForecastRoutinePicker: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("ADD TO \(store.calendar.dayTitle(store.calendar.day(containing: day)).uppercased())")
-                    .font(.system(size: 11, weight: .semibold)).tracking(1.4).foregroundStyle(IronroadStyle.muted)
+                    .font(IronroadStyle.font(.body, size: 15)).tracking(1.4).foregroundStyle(IronroadStyle.muted)
+                    .lineLimit(1)
                 Text("Your routines").font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
             }
             Spacer(minLength: 0)
@@ -338,24 +339,23 @@ struct XPForecastRoutinePicker: View {
         let estimate = store.pickedEstimate
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("SELECTED").font(.system(size: 10, weight: .bold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                Text("SELECTED").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(XPForecastText.estimate(estimate.xp))
-                        .font(IronroadStyle.gameFont(size: 32)).foregroundStyle(IronroadStyle.levelUp)
+                    IronroadStyle.numberText(XPForecastText.estimate(estimate.xp), size: 32).foregroundStyle(IronroadStyle.levelUp)
                         .contentTransition(.numericText())
                         .animation(.easeOut(duration: 0.4), value: estimate.xp)
-                    Text("XP").font(.system(size: 11, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+                    Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
                 }
                 if estimate.notEstimated > 0 {
                     Text("+ \(estimate.notEstimated) routine\(estimate.notEstimated == 1 ? "" : "s") not estimated")
-                        .font(.system(size: 12)).foregroundStyle(IronroadStyle.lagging)
+                        .font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
                 }
             }
             Spacer(minLength: 4)
             if let weekXP = estimate.weekXP {
                 VStack(alignment: .trailing, spacing: 4) {
-                    Text("THIS WEEK").font(.system(size: 10, weight: .bold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
-                    Text(XPForecastText.estimate(weekXP)).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.cream)
+                    Text("THIS WEEK").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                    IronroadStyle.numberText(XPForecastText.estimate(weekXP), size: 17).foregroundStyle(IronroadStyle.cream)
                     if let kinetics = estimate.weekKinetics { XPForecastKinetics(text: "+\(kinetics)", size: 16) }
                 }
                 .padding(.leading, 12)
@@ -377,7 +377,7 @@ struct XPForecastRoutinePicker: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(IronroadStyle.header)
                 TextField("Search routines", text: $search)
-                    .font(.system(size: 15))
+                    .font(IronroadStyle.font(.body, size: 20))
                     .foregroundStyle(IronroadStyle.cream)
                     .textInputAutocapitalization(.never)
                     .accessibilityIdentifier("phone.forecast.picker.search")
@@ -390,7 +390,7 @@ struct XPForecastRoutinePicker: View {
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .heavy))
                     if let fetchedAt = store.library?.fetchedAt {
-                        Text(fetchedAt.formatted(date: .omitted, time: .shortened)).font(.system(size: 11, weight: .bold))
+                        Text(fetchedAt.formatted(date: .omitted, time: .shortened)).font(IronroadStyle.font(.label, size: 15))
                     }
                 }
                 .foregroundStyle(IronroadStyle.muted)
@@ -476,15 +476,14 @@ struct XPForecastRoutinePicker: View {
                     .background(Color(hex: 0x1B160E))
                     .overlay { Rectangle().stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(routine.title).font(.system(size: 17)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
-                        Text(meta(routine)).font(.system(size: 12))
+                        Text(routine.title).font(IronroadStyle.font(.body, size: 23)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
+                        Text(meta(routine)).font(IronroadStyle.font(.body, size: 16))
                             .foregroundStyle(complete || routine.estimate == nil ? IronroadStyle.muted : IronroadStyle.lagging)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 4)
                     if let estimate = routine.estimate {
-                        Text(estimate.coverage.estimatedExerciseCount == 0 ? "?" : XPForecastText.estimate(estimate.xp))
-                            .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.levelUp)
+                        IronroadStyle.numberText(estimate.coverage.estimatedExerciseCount == 0 ? "?" : XPForecastText.estimate(estimate.xp), size: 16).foregroundStyle(IronroadStyle.levelUp)
                     }
                 }
                 .padding(.horizontal, 10)
@@ -494,7 +493,7 @@ struct XPForecastRoutinePicker: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("phone.forecast.picker.routine.\(routine.id)")
             Button { detailRoutineID = routine.id } label: {
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .heavy)).foregroundStyle(IronroadStyle.header)
+                PhoneLinkChevron().foregroundStyle(IronroadStyle.header)
                     .frame(width: 44)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())

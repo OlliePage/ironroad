@@ -241,7 +241,7 @@ struct PhoneAdventureLogScreen: View {
                     .navigationTitle("Item collection")
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
             } label: {
-                collectionRow("ITEM COLLECTION", detail: "Items and pet drops you have found.", icon: "book.closed")
+                collectionRow("ITEM COLLECTION", detail: "Items and pet drops you have found.", icon: .itemCollection)
             }
             .buttonStyle(.plain)
             .phoneLinkIndicatorHidden()
@@ -252,7 +252,7 @@ struct PhoneAdventureLogScreen: View {
                     .navigationTitle("Pets")
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
             } label: {
-                collectionRow("PETS", detail: "Your pet collection and the pet you show on Skills.", icon: "pawprint")
+                collectionRow("PETS", detail: "Your pet collection and the pet you show on Skills.", icon: .pets)
             }
             .buttonStyle(.plain)
             .phoneLinkIndicatorHidden()
@@ -260,12 +260,12 @@ struct PhoneAdventureLogScreen: View {
         }
     }
 
-    private func collectionRow(_ title: String, detail: String, icon: String) -> some View {
+    private func collectionRow(_ title: String, detail: String, icon: IconAsset.Name) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).font(.title2)
+            IconAsset(icon).frame(width: 30, height: 30)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).font(IronroadStyle.gameFont(size: 17))
-                Text(detail).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
+                Text(detail).ironroadText(.body, size: 14).foregroundStyle(IronroadStyle.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             PhoneLinkChevron().foregroundStyle(.secondary)
@@ -409,7 +409,7 @@ private struct PhoneAdventureLogHero: View {
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
 
                 Text(subtitle)
-                    .font(.system(size: 10, weight: .heavy))
+                    .font(IronroadStyle.font(.label))
                     .tracking(0.7)
                     .foregroundStyle(IronroadStyle.header)
             }
@@ -417,11 +417,10 @@ private struct PhoneAdventureLogHero: View {
             Spacer(minLength: 6)
 
             VStack(spacing: -2) {
-                Text(workoutCount, format: .number)
-                    .font(IronroadStyle.gameFont(size: 25))
+                IronroadStyle.numberText(CountFormat.whole(workoutCount), size: 25)
                     .foregroundStyle(IronroadStyle.cream)
                 Text(workoutCount == 1 ? "ENTRY" : "ENTRIES")
-                    .font(.system(size: 8, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.5)
                     .foregroundStyle(IronroadStyle.header)
             }
@@ -456,13 +455,12 @@ private struct PhoneWorkoutRow: View {
                         .multilineTextAlignment(.leading)
 
                     Text(PhoneLogFormat.workoutDate(workout.endedAt))
-                        .font(.system(size: 10, weight: .bold))
+                        .font(IronroadStyle.font(.label))
                         .tracking(0.3)
                         .foregroundStyle(IronroadStyle.header)
                         .multilineTextAlignment(.leading)
 
-                    Text(metadata)
-                        .font(.system(size: 11, weight: .semibold))
+                    IronroadStyle.numberText(metadata, size: 15)
                         .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.leading)
                 }
@@ -473,8 +471,7 @@ private struct PhoneWorkoutRow: View {
                     state: workout.totalXP > 0 ? .awarded : .noAward
                 )
 
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .black))
+                PhoneLinkChevron()
                     .foregroundStyle(IronroadStyle.header)
                     .padding(.top, 15)
             }
@@ -585,8 +582,7 @@ struct PhoneWorkoutDetailScreen: View {
                             Text("Equipment found in this workout")
                                 .font(IronroadStyle.gameFont(size: 14))
                             Spacer(minLength: 8)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .bold))
+                            PhoneLinkChevron()
                         }
                         .foregroundStyle(IronroadStyle.figure)
                         .padding(.horizontal, 14)
@@ -810,10 +806,9 @@ private struct PhoneWorkoutResultButton: View {
             } label: {
                 HStack {
                     Text("View result")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(IronroadStyle.font(.link, size: 14))
                     Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .bold))
+                    PhoneLinkChevron()
                 }
                 .foregroundStyle(IronroadStyle.figure)
                 .padding(.horizontal, 14)
@@ -846,10 +841,9 @@ struct PhoneWorkoutXPContext: View {
     private func processingNotice(_ outcome: RecoveryEnergyXPOutcomePayload) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(outcome.headline)
-                .font(.system(size: 10, weight: .heavy))
+                .ironroadText(.body, size: 14)
                 .foregroundStyle(IronroadStyle.cream)
-            Text(outcome.explanation)
-                .font(.system(size: 11))
+            IronroadStyle.numberText(outcome.explanation, size: 15)
                 .foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -877,7 +871,7 @@ private struct PhoneWorkoutEnergyCost: View {
                 .frame(width: 29, height: 29)
             VStack(alignment: .leading, spacing: 2) {
                 Text("ENERGY COST")
-                    .font(.system(size: 8, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.8)
                     .foregroundStyle(IronroadStyle.header)
                 Text("-\(debit.cost) Energy")
@@ -888,10 +882,9 @@ private struct PhoneWorkoutEnergyCost: View {
             if let resolvedOutcome {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(resolvedOutcome.headline)
-                        .font(.system(size: 8, weight: .heavy))
+                        .ironroadText(.body, size: 14)
                         .foregroundStyle(resolvedOutcome.colour)
-                    Text(resolvedOutcome.explanation)
-                        .font(.system(size: 8, weight: .semibold))
+                    IronroadStyle.numberText(resolvedOutcome.explanation, size: 15)
                         .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.trailing)
                 }
@@ -1051,14 +1044,13 @@ private struct PhoneExerciseRow: View {
                 let setCount = exercise.sets.count
                 let scoredCount = exercise.sets.filter(\.isScored).count
                 Text("\(setCount) \(setCount == 1 ? "set" : "sets")  ·  \(scoredCount) scored")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(IronroadStyle.font(.body))
                     .foregroundStyle(IronroadStyle.muted)
             }
 
             Spacer(minLength: 6)
             PhoneXPBadge(xp: displayXP, state: badgeState)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .black))
+            PhoneLinkChevron()
                 .foregroundStyle(IronroadStyle.header)
         }
         .padding(12)
@@ -1161,8 +1153,7 @@ private struct PhoneSetRow: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            Text(set.index + 1, format: .number)
-                .font(IronroadStyle.gameFont(size: 25))
+            IronroadStyle.numberText(CountFormat.whole(set.index + 1), size: 25)
                 .foregroundStyle(set.isScored ? IronroadStyle.figure : IronroadStyle.subdued)
                 .frame(width: 40, height: 40)
                 .background(IronroadStyle.inset)
@@ -1171,13 +1162,13 @@ private struct PhoneSetRow: View {
                 }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(PhoneLogFormat.primaryMetric(set))
-                    .font(IronroadStyle.gameFont(size: 18))
+                IronroadStyle.numberText(PhoneLogFormat.primaryMetric(set), size: 18)
                     .foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.leading)
 
                 Text(set.type.replacingOccurrences(of: "_", with: " ").uppercased())
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
+                    .lineLimit(1)
                     .tracking(0.45)
                     .foregroundStyle(IronroadStyle.header)
             }
@@ -1189,8 +1180,7 @@ private struct PhoneSetRow: View {
                     ? (set.totalXP > 0 ? .awarded : .noAward)
                     : .notScored
             )
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .black))
+            PhoneLinkChevron()
                 .foregroundStyle(IronroadStyle.header)
         }
         .padding(12)
@@ -1299,11 +1289,10 @@ private struct PhoneSetMetricPanel: View {
             ForEach(metrics) { metric in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(metric.label)
-                        .font(.system(size: 9, weight: .heavy))
+                        .font(IronroadStyle.font(.label, size: 12))
                         .tracking(0.5)
                         .foregroundStyle(IronroadStyle.header)
-                    Text(metric.value)
-                        .font(IronroadStyle.gameFont(size: 19))
+                    IronroadStyle.numberText(metric.value, size: 19)
                         .foregroundStyle(IronroadStyle.cream)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -1378,7 +1367,8 @@ private struct PhoneLogHeroCard: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(eyebrow.uppercased())
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
+                    .lineLimit(1)
                     .tracking(0.65)
                     .foregroundStyle(IronroadStyle.header)
                 Text(title.uppercased())
@@ -1387,8 +1377,7 @@ private struct PhoneLogHeroCard: View {
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
-                Text(metadata)
-                    .font(.system(size: 10, weight: .bold))
+                IronroadStyle.numberText(metadata, size: 14)
                     .foregroundStyle(IronroadStyle.muted)
                     .multilineTextAlignment(.leading)
             }
@@ -1428,13 +1417,12 @@ private struct PhoneXPBadge: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: -2) {
-            Text(primaryText)
-                .font(IronroadStyle.gameFont(size: prominent ? 25 : 19))
+            IronroadStyle.numberText(primaryText, size: prominent ? 25 : 19)
                 .foregroundStyle(valueColour)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
             Text(secondaryText)
-                .font(.system(size: 8, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.55)
                 .foregroundStyle(IronroadStyle.header)
         }
@@ -1494,7 +1482,7 @@ private struct PhoneAttributionGrid: View {
     var body: some View {
         if attributions.isEmpty {
             Text(emptyMessage)
-                .font(.system(size: 12, weight: .semibold))
+                .font(IronroadStyle.font(.body, size: 16))
                 .foregroundStyle(IronroadStyle.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
@@ -1557,7 +1545,7 @@ private struct PhoneLogSectionTitle: View {
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
             Spacer(minLength: 8)
             Text(detail)
-                .font(.system(size: 9, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.55)
                 .foregroundStyle(IronroadStyle.header)
         }
@@ -1572,7 +1560,7 @@ private struct PhoneLogRecordFlag: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 8, weight: .heavy))
+            .font(IronroadStyle.font(.label, size: 12))
             .tracking(0.6)
             .foregroundStyle(colour)
             .padding(.horizontal, 7)
@@ -1617,11 +1605,11 @@ private struct PhoneLogStatusBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(.system(size: 9, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.55)
                 .foregroundStyle(colour)
             Text(message)
-                .font(.system(size: 11, weight: .semibold))
+                .font(IronroadStyle.font(.body))
                 .foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1668,7 +1656,7 @@ private struct PhoneLogMessagePanel: View {
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
                 .multilineTextAlignment(.center)
             Text(message)
-                .font(.system(size: 13, weight: .medium))
+                .font(IronroadStyle.font(.body, size: 18))
                 .foregroundStyle(IronroadStyle.muted)
                 .multilineTextAlignment(.center)
 
@@ -1833,7 +1821,7 @@ private struct PhoneWorkoutDropButton: View {
                     .frame(width: 29, height: 29)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("SESSION DROP")
-                        .font(.system(size: 8, weight: .heavy))
+                        .font(IronroadStyle.font(.label, size: 12))
                         .tracking(0.8)
                         .foregroundStyle(IronroadStyle.header)
                     Text("Unopened")
@@ -1938,7 +1926,7 @@ struct PhoneWorkoutDropResultSheet: View {
                         Text(opened.alreadyOpened
                              ? "Already opened. These items are in your inventory."
                              : "Added to your inventory.")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(IronroadStyle.font(.body, size: 18))
                             .foregroundStyle(IronroadStyle.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 3)
@@ -1979,7 +1967,7 @@ struct PhoneWorkoutDropResultSheet: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(eyebrow)
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.65)
                     .foregroundStyle(IronroadStyle.header)
                 Text(workoutTitle)
@@ -1989,7 +1977,7 @@ struct PhoneWorkoutDropResultSheet: View {
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
                 Text(opened.alreadyOpened ? "ALREADY OPENED" : "OPENED")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(IronroadStyle.font(.body, size: 14))
                     .foregroundStyle(IronroadStyle.muted)
             }
 
@@ -2094,7 +2082,7 @@ struct PhoneWorkoutDropDemoScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             Text("WORKOUT LOG · DEMO DATA · DEBUG")
-                .font(.system(size: 9, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.6)
                 .foregroundStyle(IronroadStyle.levelUp)
                 .frame(maxWidth: .infinity, minHeight: 24)

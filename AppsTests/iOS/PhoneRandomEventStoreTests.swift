@@ -320,7 +320,12 @@ private actor VisitorNoticeReceipts {
 }
 
 extension PhoneVisitorLifecycleTests {
-    func testNoticeDelayCancelsWhenHiddenAndVisitorSelectedThenRestartsOnAchievements() async throws {
+    // The board once marked every notice seen four seconds after Achievements
+    // showed. Since 2 Oct the diary celebration (PhoneDiaryCelebrationQueue)
+    // acknowledges each notice itself on advance or close, and a board timer
+    // racing it could mark a notice seen before the celebration showed it, so
+    // the board must leave notices alone however long any section stays up.
+    func testNoticeBoardLeavesNoticesForTheCelebrationWhetherHiddenOnVisitorOrOnAchievements() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
         let settings = fixture.reads.settings
@@ -353,15 +358,12 @@ extension PhoneVisitorLifecycleTests {
         let visitorIDs = await receipts.values()
         XCTAssertEqual(visitorIDs, [])
         visibility.presentation.select(.achievements)
-        try await Task.sleep(for: .seconds(1))
-        let earlyIDs = await receipts.values()
-        XCTAssertEqual(earlyIDs, [], "A return must start a full new delay")
-        let deadline = ContinuousClock.now.advanced(by: .seconds(6))
-        while diaries.book?.notices.isEmpty != true, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        let finalIDs = await receipts.values()
-        XCTAssertEqual(finalIDs, ["completed-task"])
-        XCTAssertTrue(diaries.book?.notices.isEmpty == true)
+        let returned = try await host.renderedText(test: self, name: "notice-delay-achievements",
+            until: { $0.contains("task is complete") })
+        XCTAssertTrue(returned.contains("task is complete"), returned)
+        try await Task.sleep(for: .milliseconds(4_200))
+        let achievementsIDs = await receipts.values()
+        XCTAssertEqual(achievementsIDs, [], "Only the celebration acknowledges a notice")
+        XCTAssertEqual(diaries.book?.notices.map(\.taskID), ["completed-task"])
     }
 }
