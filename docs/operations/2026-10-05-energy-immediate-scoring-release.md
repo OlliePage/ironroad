@@ -45,8 +45,15 @@ pending counts recorded by the rehearsal.
 The merged changes since the preceding v28 receipt are the cached-scoring
 slice, its tests and qualification documents. Its new player behaviour remains
 behind the off policy, so no additional player note is due. Today's existing
-entry is relabelled **Server v29**. The matching slice-3 TestFlight release is
-next; build 3578 is the preceding snapshot build, not this release's app proof.
+entry is relabelled **Server v29**. The matching slice-3 TestFlight **3579** is now available to the existing
+automatic Internal Testing group. It was built from merged source
+`cfcc71f1e4d3a307a6f6753296708a0f2b68ed6e`; the clean release run passed
+228 tooling tests and all 3,724 Swift tests, followed by signed archive and
+six-bundle IPA audits. Apple build `9091d327-41aa-4022-9aac-b9a618ca5ad6` is
+`VALID` and `IN_BETA_TESTING`; the uploader exited successfully. Its evidence
+is in `Scratch/ironroad/testflight/runs/20261005T221831Z-52ddc9bf` under
+MacOffload. Availability is not physical installation: the last observed
+phone installation was build 3578, the preceding snapshot build.
 
 Corrections, level protection, history and monitoring remain in draft PR #343.
 Before that stage deploys, the plan requires five distinct real shadow workouts,
