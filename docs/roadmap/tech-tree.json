@@ -9490,7 +9490,7 @@
       "id": "sh-house-face",
       "area": "shell",
       "title": "One house face and named text styles",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Every player screen uses the cleared RuneScape UF face through named IronroadStyle text styles at fixed sizes; the second pixel font goes; a scan stops system fonts and SF Symbols returning; the separator comma reads as a comma.",
       "depends": [
@@ -9500,7 +9500,8 @@
         "Tests/IronroadCoreTests/HouseNumberCommaScanTests.swift",
         "design/reviews/2026-10-03-app-audit/after/PC1/forecast-session-after.png",
         "teardown 2026-10-05: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
-        "teardown 2026-10-05: kept resources — teardown retried after the TestFlight upload; build output on SSD scratch"
+        "teardown 2026-10-05: kept resources — teardown retried after the TestFlight upload; build output on SSD scratch",
+        "teardown 2026-10-05: kept resources — TestFlight build 3575 carries it; teardown retried later"
       ],
       "updated": "2026-10-05"
     },
