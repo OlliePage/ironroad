@@ -39,13 +39,34 @@ repairs and new Python connection cleanup passed the scoped re-review at
 
 ## Release boundary and retained evidence
 
-The exact Linux image and production-snapshot migration/boot rehearsal remain
-required before deployment. The rollout table additionally requires a real
+After merge, the native production-snapshot migration and both exact Linux
+image boots passed on 5 October at 20:43 UTC. The source was
+`fdd931f22eff9daed1565da5a7cc535da3773c67`, already contained in master by
+PR #341's merge `29ae4fe89e911909db6edf6dbddd634ddb34cd21`. The immutable image
+digest is `sha256:7e61b0f16518f7211ed99a16cc34a139064c47dc6367fdf5d86369012fbd5e73`
+and its tag is `registry.fly.io/ironroad:rehearsed-fdd931f22eff`.
+Both boots used `immediateNeutral`, retained all protected data, passed
+integrity/foreign-key checks and shut down cleanly. Pending rows were zero
+both before and after boot. This image has **not been deployed**.
+
+Snapshot `vs_5PbmaMzQ1xxPUR02Ag5j`, taken at 20:15:19 UTC, contains zero
+Energy snapshots and zero pending outcomes for the owner. Its isolated
+rehearsal machine `80e9d4dc150e28` is stopped; volume
+`vol_r68lw5xnp7pl3yp4` and the local evidence remain retained for this rollout.
+The first image pull returned not found; a subsequent manifest read found the
+published tag, and resuming the saved rehearsal verified it without a rebuild.
+The registry login was removed and the idle local Docker VM stopped afterward.
+
+The rollout table still requires a real
 snapshot from Ollie's phone before this stage deploys, then five distinct real
 shadow workouts (at least four with snapshots under 24 hours old) before the
 following release stage. Corrections, floors, immutable-history readers and
 monitoring are Tasks 10–13; the switch remains Task 14. Source implementation
 can continue while these production observations are outstanding.
+A fresh production snapshot and the recorded rehearsal's pre-deploy check
+are required when the phone gate clears; the existing snapshot must not be
+treated as fresh indefinitely. Keep the later schema migration unmerged until
+the preceding stage is deployed and its rollout gate has passed.
 
 Reports and review packets are retained under the `en-immediate` worktree's
 `.superpowers/sdd/2026-10-05-en-multiplier-on/` directory. Test/QA evidence is

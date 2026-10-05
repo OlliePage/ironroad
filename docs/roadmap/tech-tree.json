@@ -817,7 +817,7 @@
       ],
       "updated": "2026-10-05",
       "branch": "codex/en-checks",
-      "session": "codex/en-checks — Implement phone Energy corrections and level protection; immediate scoring PR341 merged, rollout evidence pending"
+      "session": "codex/en-checks — Task 10 corrections and level protection pass 3747 tests and independent review; implementing sweep and history next. Production neutral; real phone rollout gates pending."
     },
     {
       "id": "en-snapshot-release",
