@@ -17,7 +17,7 @@ It does not enable Energy XP scoring. Production configuration remains
 | Phone | 45 focused tests passed across upload policy, lifecycle, workout coordinator and history reads. |
 | Actual upload | The real phone store, production network client, TLS QA server and protected-file persistence completed an upload. A corrected run explicitly using `immediateNeutral` executed one test, stored one snapshot and confirmed that policy through authenticated `/sync`. |
 | Complete package | 3,700 tests in 434 suites passed, exit 0. The native bundle was reused after verifying there were no package source/test changes since its build. Current source/release scans also passed. |
-| Review | Independent core, server and phone reviews approved their changes with no Critical or Important findings. Whole-slice review and release-image rehearsal are separate gates. |
+| Review | Independent core, server and phone reviews approved their changes with no Critical or Important findings. Whole-slice review at `76289633` also approved with no Critical or Important findings. Release-image rehearsal remains a separate deployment gate. |
 
 The phone tests cover failed-upload retry, unchanged revision after an
 acknowledgement, coalescing, newer local facts during a held upload,
@@ -44,7 +44,7 @@ and the fourteen-day window are protected now. A non-blocking review note
 records that body-collection transport failures currently share the oversized
 body response; existing compiler/test-harness diagnostics are also recorded.
 
-Before deployment: complete whole-slice review and rehearse the exact Linux
+Before deployment: rehearse the exact Linux
 release image against a verified snapshot. Deploy the server before uploading
 the phone build to TestFlight. The final multiplier switch remains subject to
 the scoring, reconciliation and real-workout gates in the implementation plan.
