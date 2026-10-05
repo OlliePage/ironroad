@@ -9307,7 +9307,7 @@
       "id": "sh-house-face",
       "area": "shell",
       "title": "One house face and named text styles",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Every player screen uses the cleared RuneScape UF face through named IronroadStyle text styles at fixed sizes; the second pixel font goes; a scan stops system fonts and SF Symbols returning; the separator comma reads as a comma.",
       "depends": [
@@ -9317,7 +9317,8 @@
         "Tests/IronroadCoreTests/HouseNumberCommaScanTests.swift"
       ],
       "updated": "2026-10-05",
-      "branch": "claude/sh-house-face"
+      "branch": "claude/sh-house-face",
+      "session": "claude/sh-house-face — Review fix round 2: pixel comma through variables, flow-following guard"
     },
     {
       "id": "nt-reward-own-screen",
