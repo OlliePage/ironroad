@@ -563,8 +563,21 @@ public enum RecoveryEnergyLedger {
         _ events: [RecoveryEnergyEvent],
         rules: RecoveryEnergyRules = .default
     ) throws -> RecoveryEnergySnapshot {
+        try replay(events, rules: rules, startingBalance: rules.initialBalance)
+    }
+
+    /// Replays a suffix from a validated balance, retaining the same IDs,
+    /// ordering and per-event clamping as a complete ledger replay.
+    public static func replay(
+        _ events: [RecoveryEnergyEvent],
+        rules: RecoveryEnergyRules = .default,
+        startingBalance: Int
+    ) throws -> RecoveryEnergySnapshot {
+        guard (rules.minimumBalance...rules.maximumBalance).contains(startingBalance) else {
+            throw RecoveryEnergySnapshotValidationError.invalidBalance(startingBalance)
+        }
         let events = try canonicalEvents(events, rules: rules)
-        var balance = rules.initialBalance
+        var balance = startingBalance
         var entries: [RecoveryEnergyLedgerEntry] = []
         entries.reserveCapacity(events.count)
 
