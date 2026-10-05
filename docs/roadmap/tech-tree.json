@@ -838,7 +838,7 @@
       "id": "en-immediate-release",
       "area": "energy",
       "title": "Immediate Energy scoring release receipt",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Record the exact-image cached-scoring server release and TestFlight qualification.",
       "depends": [
@@ -848,8 +848,7 @@
         "docs/operations/2026-10-05-energy-immediate-scoring-release.md"
       ],
       "updated": "2026-10-05",
-      "branch": "codex/en-immediate-release",
-      "session": "codex/en-immediate-release — Record TestFlight 3579 availability after verified Server v29 deployment."
+      "branch": "codex/en-immediate-release"
     },
     {
       "id": "nt-outcomes",
