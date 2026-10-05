@@ -84,8 +84,40 @@ struct MigrationLedgerTests {
         "v65-activity-correction-operation",
         "v66-xp-forecast",
         "v67-xp-forecast-nudges",
-        "v68-operator-item-grant"
+        "v68-operator-item-grant",
+        "v69-energy-snapshots"
     ]
+
+    @Test("v69 preserves every populated v68 table and schema")
+    func energySnapshotsAreAdditive() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v68-operator-item-grant")
+        try queue.write { db in
+            try db.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES ('owner', 'fixture', 'earned', 100)")
+            try db.execute(sql: "INSERT INTO workout_log (user_id, workout_id, title, started_at, ended_at) VALUES ('owner', 'fixture', 'Fixture', 90, 100)")
+            try db.execute(sql: "INSERT INTO recovery_energy_workout_debit (user_id, workout_id, occurred_at, title, cost, formula_version) VALUES ('owner', 'fixture', 100, 'Fixture', 10, 1)")
+            try db.execute(sql: "INSERT INTO operator_item_grant (user_id, item_id, quantity, operation_id, granted_at) VALUES ('owner', 'fixture', 2, 'test', 100)")
+        }
+        let before = try queue.read { db -> [(String, [Row])] in
+            try Row.fetchAll(db, sql: "SELECT name, sql, type FROM sqlite_schema WHERE type IN ('table', 'index', 'trigger') AND (name NOT LIKE 'sqlite_%' OR name = 'sqlite_sequence') AND name <> 'grdb_migrations' ORDER BY name").map { row in
+                let name: String = row["name"], sql: String? = row["sql"], type: String = row["type"]
+                return (name + ":" + (sql ?? ""), type == "table" ? try Row.fetchAll(db, sql: "SELECT * FROM \(name) ORDER BY rowid") : [])
+            }
+        }
+        try IronroadDatabase.migrator.migrate(queue)
+        try queue.read { db throws -> Void in
+            for (schema, rows) in before {
+                let name = String(schema.prefix { $0 != ":" })
+                let sql: String? = try String.fetchOne(db, sql: "SELECT sql FROM sqlite_schema WHERE name = ?", arguments: [name])
+                #expect(schema == name + ":" + (sql ?? ""))
+                if try String.fetchOne(db, sql: "SELECT type FROM sqlite_schema WHERE name = ?", arguments: [name]) == "table" {
+                    #expect(try Row.fetchAll(db, sql: "SELECT * FROM \(name) ORDER BY rowid") == rows)
+                }
+            }
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sqlite_schema WHERE name IN ('recovery_energy_snapshot', 'idx_recovery_energy_snapshot_user_as_of')") == 2)
+            #expect(try String.fetchOne(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY rowid DESC LIMIT 1") == "v69-energy-snapshots")
+        }
+    }
 
     @Test("The registered ledger is exactly the expected identifiers, in order")
     func registeredLedgerMatchesExpected() throws {

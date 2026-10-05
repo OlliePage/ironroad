@@ -2408,6 +2408,29 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+        migrator.registerMigration("v69-energy-snapshots") { db in
+            try db.execute(sql: """
+                CREATE TABLE recovery_energy_snapshot (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    snapshot_id TEXT NOT NULL CHECK (length(snapshot_id) = 36 AND snapshot_id = lower(snapshot_id)),
+                    schema_version INTEGER NOT NULL CHECK (schema_version = 1),
+                    store_instance_id TEXT NOT NULL CHECK (length(CAST(store_instance_id AS BLOB)) BETWEEN 1 AND 256),
+                    ledger_revision INTEGER NOT NULL CHECK (ledger_revision >= 0),
+                    energy_rules_version INTEGER NOT NULL CHECK (energy_rules_version > 0),
+                    balance INTEGER NOT NULL CHECK (balance BETWEEN 0 AND 100),
+                    as_of DOUBLE NOT NULL,
+                    workout_cursor INTEGER NOT NULL CHECK (workout_cursor >= 0),
+                    passive_anchor DOUBLE NOT NULL,
+                    received_at DOUBLE NOT NULL,
+                    body_sha256 TEXT NOT NULL CHECK (length(body_sha256) = 64),
+                    UNIQUE (user_id, snapshot_id),
+                    CHECK (passive_anchor <= as_of)
+                );
+                CREATE INDEX idx_recovery_energy_snapshot_user_as_of
+                    ON recovery_energy_snapshot (user_id, as_of DESC, id DESC);
+                """)
+        }
         return migrator
     }
 }
