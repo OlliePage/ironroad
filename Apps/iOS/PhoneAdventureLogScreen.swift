@@ -832,17 +832,19 @@ struct PhoneWorkoutXPContext: View {
     var body: some View {
         if let outcome, outcome.finalizationPolicy == .immediateNeutral {
             // Once settled the notice only restates the +XP figure above it.
-            if outcome.status == .pending { processingNotice(outcome) }
+            if outcome.status == .pending { outcomeNotice(outcome) }
         } else if let debit {
             PhoneWorkoutEnergyCost(debit: debit, outcome: outcome)
+        } else if let outcome, outcome.hasEstimatedOrProvisionalEnergyReceipt {
+            outcomeNotice(outcome)
         }
     }
 
-    private func processingNotice(_ outcome: RecoveryEnergyXPOutcomePayload) -> some View {
+    private func outcomeNotice(_ outcome: RecoveryEnergyXPOutcomePayload) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(outcome.headline)
                 .ironroadText(.body, size: 14)
-                .foregroundStyle(IronroadStyle.cream)
+                .foregroundStyle(outcome.status == .pending ? IronroadStyle.cream : outcome.colour)
             IronroadStyle.numberText(outcome.explanation, size: 15)
                 .foregroundStyle(IronroadStyle.muted)
         }
