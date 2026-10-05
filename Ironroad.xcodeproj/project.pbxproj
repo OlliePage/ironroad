@@ -19,6 +19,7 @@
 		0240DADAB6693BBD214D973B /* InventoryArrangement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AADD6EB6B57FAB651437DAB /* InventoryArrangement.swift */; };
 		02930F6BFC7DF8D939D036E8 /* LampRitualBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD0ECF0028E0B0CB3861984D /* LampRitualBar.swift */; };
 		02DAD3232862D9B87A1132BF /* IronroadInventoryNotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EF8C892B4B74950FDBAC528 /* IronroadInventoryNotificationTests.swift */; };
+		02F404EBDB7FCC018D46F409 /* RecoveryEnergySnapshotUploadPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26BD4056D130C57924612828 /* RecoveryEnergySnapshotUploadPolicyTests.swift */; };
 		032EA0DEA0B398748FEAA20B /* PhoneConnectPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF1C93C15AC25E99C3F1DB7C /* PhoneConnectPrompt.swift */; };
 		0346502BBA9916BB602F8644 /* WorkoutOutcomeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62CFDE504FB7B030A924BBCC /* WorkoutOutcomeClient.swift */; };
 		03FFA4A1A6CD4AADC73E3F96 /* WatchSkillGridScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73565DA740E3F81E7884D2AF /* WatchSkillGridScreen.swift */; };
@@ -775,6 +776,7 @@
 		25906001AAF72208C59167A4 /* ReadSnapshotCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadSnapshotCacheTests.swift; sourceTree = "<group>"; };
 		25BA3D130786FCD0420107FE /* AvatarProofArmour.usdz */ = {isa = PBXFileReference; lastKnownFileType = file.usdz; path = AvatarProofArmour.usdz; sourceTree = "<group>"; };
 		25DA76E2753D67174287FD71 /* RecoveryEnergyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyStore.swift; sourceTree = "<group>"; };
+		26BD4056D130C57924612828 /* RecoveryEnergySnapshotUploadPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergySnapshotUploadPolicyTests.swift; sourceTree = "<group>"; };
 		273FD3FF457F5B5815C16E83 /* XPForecastComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XPForecastComponents.swift; sourceTree = "<group>"; };
 		2785BBE441EB5305DB2163A0 /* PhoneFeedbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneFeedbackTests.swift; sourceTree = "<group>"; };
 		280BE26F75E3C921F87713BE /* UserNotificationsUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotificationsUI.framework; path = System/Library/Frameworks/UserNotificationsUI.framework; sourceTree = SDKROOT; };
@@ -1490,6 +1492,7 @@
 				0502C865AB2F0BF1E97AE9EB /* NotificationInstallationTests.swift */,
 				4BAD5673798C1472071B214F /* PreviewSkillStateGoldenVectorTests.swift */,
 				25906001AAF72208C59167A4 /* ReadSnapshotCacheTests.swift */,
+				26BD4056D130C57924612828 /* RecoveryEnergySnapshotUploadPolicyTests.swift */,
 				45B9D18A4950C9202D3F6B02 /* ReleaseLogTests.swift */,
 				A29A4FD5EBD8BA31AC610F71 /* RemoteNotificationRoutingTests.swift */,
 				E51289EE5ADAA8601B924F91 /* ServerWorldTests.swift */,
@@ -2489,6 +2492,7 @@
 				E1813896358A1C72431EBBC2 /* PrayerAwardStoreTests.swift in Sources */,
 				42EE0C04C6890AAF20379886 /* PreviewSkillStateGoldenVectorTests.swift in Sources */,
 				73A9C102358FB5A84DE5B2FA /* ReadSnapshotCacheTests.swift in Sources */,
+				02F404EBDB7FCC018D46F409 /* RecoveryEnergySnapshotUploadPolicyTests.swift in Sources */,
 				9BA7A985C80354356F616CF2 /* ReleaseLogTests.swift in Sources */,
 				444C60027B359F7A72210349 /* RemoteNotificationRoutingTests.swift in Sources */,
 				9FA45CA4A7DEDF5F8D96CF16 /* ServerWorldTests.swift in Sources */,

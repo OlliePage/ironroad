@@ -379,7 +379,7 @@ struct PhoneAdventureLogScreen: View {
         guard isMounted, scenePhase == .active else { return nil }
         managedRefreshTask?.cancel()
         viewModel.cancelRefresh()
-        let work = Task { await viewModel.refresh() }
+        let work = Task { _ = await viewModel.refresh() }
         managedRefreshTask = work
         return work
     }

@@ -660,6 +660,9 @@ struct PhoneRootScreen: View {
             if Self.previewsWorld { await journey.refresh() }
         }
         .onAppear {
+            workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
+                Task { await energyStore?.refresh() }
+            }
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive(runsLiveRefreshes && scenePhase == .active)

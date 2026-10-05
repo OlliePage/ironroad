@@ -23,6 +23,18 @@ final class RecoveryEnergyStore: ObservableObject {
     @Published private(set) var lastXPFinalization: RecoveryEnergyXPOutcomePayload?
     @Published private(set) var xpFinalizationRevision = 0
 
+    private struct SnapshotUploadCapture {
+        let scope: String
+        let configurationVersion: Int
+        let url: URL
+        let readKey: String
+        let writeKey: String
+        let payload: RecoveryEnergySnapshotUploadPayload
+    }
+
+    private var snapshotUploadTask: Task<Void, Never>?
+    private var pendingSnapshotUpload: SnapshotUploadCapture?
+    private let apiTransport: SkillsAPIClient.Transport?
     private let settings: ConnectionSettings
     private let persistence: RecoveryEnergyPersistence
     private let healthKit: HealthKitSleepClient
@@ -42,9 +54,11 @@ final class RecoveryEnergyStore: ObservableObject {
         persistence: RecoveryEnergyPersistence = RecoveryEnergyPersistence(),
         healthKit: HealthKitSleepClient = .shared,
         now: @escaping @Sendable () -> Date = Date.init,
-        permitsRefresh: @escaping @MainActor () -> Bool = { true }
+        permitsRefresh: @escaping @MainActor () -> Bool = { true },
+        apiTransport: SkillsAPIClient.Transport? = nil
     ) {
         let instant = now()
+        self.apiTransport = apiTransport
         self.settings = settings
         self.persistence = persistence
         self.healthKit = healthKit
@@ -66,7 +80,11 @@ final class RecoveryEnergyStore: ObservableObject {
 
     /// Retire a departing Journey instance. A newly selected Journey constructs
     /// its own store; the old instance cannot revive if a late read completes.
-    func suspend() { isSuspended = true }
+    func suspend() {
+        isSuspended = true
+        pendingSnapshotUpload = nil
+        snapshotUploadTask?.cancel()
+    }
 
     private var permitsWork: Bool {
         !isSuspended && permitsRefresh() && !Task.isCancelled
@@ -218,7 +236,88 @@ final class RecoveryEnergyStore: ObservableObject {
         ) else {
             return
         }
+        // Reads and XP finalization can cross a passive tick. Materialise the
+        // final clock boundary before stating the balance/cursor at that time.
+        if passiveRecoveryIsDurable {
+            for _ in 0..<3 {
+                let through = now()
+                guard await materialisePassiveRecovery(through: through),
+                      !refreshIdentityHasDrifted(refreshIdentity) else { return }
+                let asOf = now()
+                guard RecoveryEnergyCalculator.passiveEvents(
+                    activationAt: document.activationAt, after: document.lastPassiveIntervalIndex,
+                    through: asOf).isEmpty else { continue }
+                publishCurrentDocument(at: asOf)
+                enqueueSnapshotUpload(asOf: asOf)
+                return
+            }
+        }
         publishCurrentDocument(at: now())
+    }
+
+    private func enqueueSnapshotUpload(asOf: Date) {
+        guard permitsWork, activeScope == currentScope,
+              let read = settings.configuration, let write = settings.writeConfiguration,
+              read.url == write.url,
+              document.activationAt <= asOf,
+              document.events.allSatisfy({ $0.effectiveAt <= asOf }),
+              RecoveryEnergySnapshotUploadPolicy.shouldUpload(last: document.lastSnapshotUpload,
+                storeInstanceID: document.storeInstanceID, revision: document.revision,
+                now: asOf, passiveIsDurable: true, hasWriteConfiguration: true),
+              let balance = try? RecoveryEnergyLedger.replay(document.events).balance else { return }
+        pendingSnapshotUpload = SnapshotUploadCapture(scope: currentScope,
+            configurationVersion: settings.configurationVersion, url: write.url,
+            readKey: read.key, writeKey: write.key,
+            payload: RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: balance,
+                asOf: asOf, snapshotID: UUID().uuidString.lowercased()))
+        guard snapshotUploadTask == nil else { return }
+        snapshotUploadTask = Task { @MainActor [weak self] in
+            await self?.runSnapshotUploads()
+        }
+    }
+
+    private func acceptsSnapshotUpload(_ capture: SnapshotUploadCapture) -> Bool {
+        permitsWork && activeScope == capture.scope && currentScope == capture.scope
+            && settings.configurationVersion == capture.configurationVersion
+            && settings.configuration?.url == capture.url
+            && settings.configuration?.key == capture.readKey
+            && settings.writeConfiguration?.url == capture.url
+            && settings.writeConfiguration?.key == capture.writeKey
+            && document.storeInstanceID == capture.payload.storeInstanceID
+            && document.revision >= capture.payload.ledgerRevision
+    }
+
+    private func runSnapshotUploads() async {
+        defer { snapshotUploadTask = nil }
+        while let capture = pendingSnapshotUpload {
+            pendingSnapshotUpload = nil
+            guard acceptsSnapshotUpload(capture),
+                  RecoveryEnergySnapshotUploadPolicy.shouldUpload(last: document.lastSnapshotUpload,
+                    storeInstanceID: capture.payload.storeInstanceID,
+                    revision: capture.payload.ledgerRevision, now: capture.payload.asOf,
+                    passiveIsDurable: true, hasWriteConfiguration: true) else { continue }
+            do {
+                _ = try await SkillsAPIClient(baseURL: capture.url, readKey: capture.readKey,
+                    appWriteKey: capture.writeKey, transport: apiTransport)
+                    .putRecoveryEnergySnapshot(capture.payload)
+                guard acceptsSnapshotUpload(capture) else { continue }
+                // Network work never owns the refresh lock. Only the durable
+                // receipt merge joins serialized mutations, retaining newer
+                // facts and acknowledging the captured revision alone.
+                await acquireOperation()
+                if acceptsSnapshotUpload(capture) {
+                    var candidate = document
+                    candidate.lastSnapshotUpload = LastSnapshotUpload(
+                        storeInstanceID: capture.payload.storeInstanceID,
+                        revision: capture.payload.ledgerRevision, uploadedAt: capture.payload.asOf)
+                    do {
+                        try await persistence.save(candidate, scope: capture.scope)
+                        if acceptsSnapshotUpload(capture) { document = candidate }
+                    } catch { /* The next refresh retries without a receipt. */ }
+                }
+                releaseOperation()
+            } catch { /* Snapshots are superseded; visible Energy stays usable. */ }
+        }
     }
 
     private func switchScopeIfNeeded(force: Bool = false) async -> Bool {
@@ -362,6 +461,8 @@ final class RecoveryEnergyStore: ObservableObject {
     private func refreshWorkoutDebits() async -> Bool {
         guard permitsWork, let configuration = settings.configuration else { return false }
 
+        let scope = currentScope
+        let version = settings.configurationVersion
         do {
             var hasMore = true
             while hasMore {
@@ -369,11 +470,16 @@ final class RecoveryEnergyStore: ObservableObject {
                 let requestedCursor = document.workoutCursor
                 let page = try await SkillsAPIClient(
                     baseURL: configuration.url,
-                    readKey: configuration.key
+                    readKey: configuration.key, transport: apiTransport
                 ).recoveryEnergyWorkoutDebits(
                     after: requestedCursor,
                     limit: 50
                 )
+                guard permitsWork, activeScope == scope, currentScope == scope,
+                      settings.configurationVersion == version else {
+                    refreshOrchestration.queue(.scopeDrift)
+                    return false
+                }
                 try page.validated(after: requestedCursor)
 
                 var candidate = document
@@ -557,7 +663,7 @@ final class RecoveryEnergyStore: ObservableObject {
         let client = SkillsAPIClient(
             baseURL: readConfiguration.url,
             readKey: readConfiguration.key,
-            appWriteKey: writeConfiguration.key
+            appWriteKey: writeConfiguration.key, transport: apiTransport
         )
         // Retry a bounded snapshot of durable requests before asking for new
         // work. A retryable failure stays queued but cannot prevent later

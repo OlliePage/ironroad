@@ -4,6 +4,9 @@ import IronroadCore
 
 @MainActor
 final class PhoneWorkoutRefreshCoordinator: ObservableObject {
+    var onNewWorkouts: (@MainActor (Set<String>) -> Void)?
+    private var seenWorkoutIDs: Set<String>?
+
     let skills: SkillGridViewModel
     let history: PhoneAdventureLogViewModel
     let syncStatus: PhoneWorkoutSyncStatusViewModel
@@ -115,12 +118,22 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
             let readsOutcomes = includesOutcomes
             async let readCharacter: Void = refreshCharacter(owner: owner)
             async let readSkills: Void = skills.refresh()
-            async let readHistory: Void = history.refresh()
+            async let readHistory: Bool = history.refresh()
             async let readSync: Void = syncStatus.refresh()
             async let readBodyMass: Void = bodyMass.refresh()
             async let readOutcomes: Void = refreshOutcomes(ifNeeded: readsOutcomes)
-            _ = await (readSkills, readHistory, readSync, readBodyMass, readOutcomes, readCharacter)
+            let (_, historySucceeded, _, _, _, _) = await (readSkills, readHistory, readSync, readBodyMass, readOutcomes, readCharacter)
             guard isCurrent(owner) else { return }
+            if historySucceeded {
+                let ids = Set(history.workouts.map(\.id))
+                if let seenWorkoutIDs {
+                    let newIDs = ids.subtracting(seenWorkoutIDs)
+                    self.seenWorkoutIDs = seenWorkoutIDs.union(ids)
+                    if !newIDs.isEmpty { onNewWorkouts?(newIDs) }
+                } else {
+                    seenWorkoutIDs = ids
+                }
+            }
             includesOutcomes = false
         } while needsCanonicalFollowUp
 
@@ -185,6 +198,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
     }
 
     private func configurationDidChange(_ version: Int) {
+        seenWorkoutIDs = nil
         cancelOwnedWork()
         character = nil
         skills.configurationDidChange(version: version)
