@@ -280,9 +280,11 @@ func reconcileProtectedEnergyHistory(operation: EnergyHistoryOperation, in db: D
 
 ### Task 9: The rehearsal runs what ships; the QA rig proves 30 seconds (slice 3)
 
+**Rollout attribution:** add existing user/workout identifiers to cached, provisional and neutral shadow log lines, including unavailable estimates, so distinct owner workouts can be correlated with committed scoring. Do not log raw Health data or credentials, and preserve non-blocking shadow failures. This narrow observability change belongs to this gate; pin metadata with a focused log-capture test where supported.
+
 **Files:**
 - Modify: master `scripts/snapshot_rehearsal.py:1837` and its tests under `scripts/tests`, `docs/operations/qa-rig.md`
-- Test: the Python suite (`./scripts/test-python.sh`), `Tests/iOSUITests` scenario if the QA rig's UI tests cover receipts
+- Test: the release-tooling Python suite (`python3 -m unittest discover -s scripts/tests`), focused scoring/log tests and the cached receipt scenario in `Tests/iOSUITests`. The character/world/art suite in `scripts/test-python.sh` does not cover release tooling.
 
 - [ ] **Step 1: Write the failing test.** `rehearsalPolicyComesFromFlyToml`: with a temporary `fly.toml` setting `energyEvidence`, the generated env file carries it; with `immediateNeutral`, that. Also `rehearsalDisablesEnergyCheckSweep` (`ENERGY_CHECK_INTERVAL_SECONDS=0`, for Task 11).
 - [ ] **Step 2:** Run; it fails.

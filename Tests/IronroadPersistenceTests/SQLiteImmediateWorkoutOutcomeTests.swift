@@ -3,6 +3,7 @@ import GRDB
 import IronroadCore
 import IronroadServer
 import Testing
+import Logging
 
 @testable import IronroadPersistence
 
@@ -11,6 +12,43 @@ struct SQLiteImmediateWorkoutOutcomeTests {
     private let start = Date(timeIntervalSince1970: 10_000)
     private let end = Date(timeIntervalSince1970: 10_600)
     private let now = Date(timeIntervalSince1970: 20_000)
+
+    @Test("Energy rollout logs identify the committed account and workout", arguments: ["cached", "provisional", "shadow", "unavailable"])
+    func energyRolloutLogsHaveStableIdentity(scenario: String) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let user = try UserID("rollout-account-" + scenario)
+        try await seedEnergyTestNotificationPreferences(database, user: user)
+        if scenario != "provisional" {
+            let snapshot = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(),
+                storeInstanceID: "test-phone", ledgerRevision: 1, balance: 22,
+                asOf: start.addingTimeInterval(-1), workoutCursor: 0, passiveAnchor: start.addingTimeInterval(-100))
+            _ = try await SQLiteRecoveryEnergySnapshotStore(database: database).store(snapshot,
+                body: APIJSONCoding.encode(snapshot), receivedAt: start, for: user)
+        }
+        if scenario == "unavailable" {
+            try await database.writer.write { db in
+                try db.execute(sql: "UPDATE recovery_energy_snapshot SET energy_rules_version = 999")
+            }
+        }
+        let recorder = EnergyLogRecorder()
+        let store = SQLiteWorkoutScoreStore(database: database,
+            workoutXPFinalizationPolicy: scenario == "shadow" || scenario == "unavailable" ? .immediateNeutral : .energyEvidence,
+            now: { now }, user: user,
+            visitorLogger: Logger(label: "test.energy") { _ in EnergyCapturingLogHandler(recorder: recorder) },
+            pilotDropRoll: { 0.999 })
+        let workoutID = "rollout-" + scenario
+        try await score(database: database, id: workoutID, xpBySkill: [.chest: 120], store: store)
+        let expected = ["cached": "Workout scored from cached Energy", "provisional": "Workout scored provisionally",
+                        "shadow": "Energy shadow estimate", "unavailable": "Energy shadow estimate unavailable"][scenario]!
+        let entry = try #require(recorder.entries.first { $0.message == expected })
+        #expect(entry.metadata["user_id"] == .string(user.rawValue))
+        #expect(entry.metadata["workout_id"] == .string(workoutID))
+        let terminalCount = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event WHERE user_id = ? AND source_workout_id = ? AND state = 'terminal'",
+                             arguments: [user.rawValue, workoutID])
+        }
+        #expect(terminalCount == 1, "Even an unavailable shadow estimate must leave a committed terminal receipt.")
+    }
 
     @Test("History carries each workout's stored XP policy without inferring from the active mode")
     func historyExposesStoredPolicy() async throws {
@@ -673,5 +711,27 @@ struct SQLiteImmediateWorkoutOutcomeTests {
                 arguments: [id]) else { return nil }
             return try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
         }
+    }
+}
+
+private final class EnergyLogRecorder: @unchecked Sendable {
+    struct Entry { let message: String; let metadata: Logger.Metadata }
+    private let lock = NSLock()
+    private var recorded: [Entry] = []
+    var entries: [Entry] { lock.withLock { recorded } }
+    func record(_ entry: Entry) { lock.withLock { recorded.append(entry) } }
+}
+
+private struct EnergyCapturingLogHandler: LogHandler {
+    let recorder: EnergyLogRecorder
+    var metadata: Logger.Metadata = [:]
+    var logLevel: Logger.Level = .trace
+    subscript(metadataKey key: String) -> Logger.Metadata.Value? {
+        get { metadata[key] }
+        set { metadata[key] = newValue }
+    }
+    func log(level: Logger.Level, message: Logger.Message, metadata: Logger.Metadata?,
+             source: String, file: String, function: String, line: UInt) {
+        recorder.record(.init(message: message.description, metadata: self.metadata.merging(metadata ?? [:]) { _, new in new }))
     }
 }

@@ -571,6 +571,37 @@ class BootEnvironmentTests(unittest.TestCase):
         self.assertEqual(env["ACTIVITY_SCORING_ENABLED"], "true")
         self.assertEqual(env["DIARIES_ENABLED"], "true")
 
+    def test_rehearsal_policy_comes_from_fly_toml(self):
+        for policy in ["energyEvidence", "immediateNeutral"]:
+            with self.subTest(policy=policy):
+                env = self.read('[env]\n  WORKOUT_XP_FINALIZATION_POLICY = "' + policy + '"\n')
+                self.assertEqual(env["WORKOUT_XP_FINALIZATION_POLICY"], policy)
+
+    def test_rehearsal_disables_energy_check_sweep(self):
+        env = self.read('[env]\n  ENERGY_CHECK_INTERVAL_SECONDS = "300"\n')
+        self.assertEqual(env["ENERGY_CHECK_INTERVAL_SECONDS"], "0")
+
+    def test_pending_count_reads_only_pending_rows_in_the_copy(self):
+        with tempfile.TemporaryDirectory() as root:
+            database = Path(root, "copy.sqlite")
+            with sqlite3.connect(database) as connection:
+                connection.execute("CREATE TABLE recovery_energy_xp_outcome(status TEXT)")
+                connection.executemany("INSERT INTO recovery_energy_xp_outcome VALUES (?)",
+                                       [("pending",), ("applied",), ("pending",), ("neutralUnavailable",)])
+            self.assertEqual(rehearsal.pending_outcome_count(database), 2)
+
+    def test_report_names_actual_boot_policy_and_pending_count(self):
+        state = FakeState(Path("/unused"))
+        state.path = Path("/unused/state.json")
+        state.update(bootcheck={"status": "passed", "attempt": 1, "image": "test",
+                               "workout_xp_finalization_policy": "energyEvidence", "pending_outcome_count": 3},
+                     rehearsal_passed_attempt=1, rehearsal_exit=0)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            rehearsal.report(state, SimpleNamespace())
+        self.assertIn("Workout XP policy: energyEvidence", output.getvalue())
+        self.assertIn("Pending workout outcomes: 3", output.getvalue())
+
     def test_safety_overrides_win_over_fly_toml(self):
         env = self.read(
             '[env]\n  PUSH_ENABLED = "true"\n  IRONROAD_IMPORT_INTERVAL_SECONDS = "300"\n'

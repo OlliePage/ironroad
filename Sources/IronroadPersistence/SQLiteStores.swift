@@ -990,18 +990,22 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 do {
                     let shadow = try shadowEstimate(workoutID: workoutID, startedAt: recoveryEnergyDebit.startedAt,
                         at: committedAt, for: user, in: db)
-                    visitorLogger.info("Energy shadow estimate", metadata: ["tier": .string(shadow.tier?.rawValue ?? "none"),
+                    visitorLogger.info("Energy shadow estimate", metadata: ["user_id": .string(user.rawValue), "workout_id": .string(workoutID),
+                        "tier": .string(shadow.tier?.rawValue ?? "none"),
                         "snapshot_age_seconds": .string(shadow.snapshotAge.map { String($0) } ?? "none")])
                 } catch {
-                    visitorLogger.warning("Energy shadow estimate unavailable")
+                    visitorLogger.warning("Energy shadow estimate unavailable", metadata: [
+                        "user_id": .string(user.rawValue), "workout_id": .string(workoutID)])
                 }
             } else {
                 if let estimate = cachedEstimate, let tier = estimate.tier {
-                    visitorLogger.info("Workout scored from cached Energy", metadata: ["tier": .string(tier.rawValue),
+                    visitorLogger.info("Workout scored from cached Energy", metadata: ["user_id": .string(user.rawValue), "workout_id": .string(workoutID),
+                        "tier": .string(tier.rawValue),
                         "snapshot_age_minutes": .string(estimate.snapshotAge.map { String($0 / 60) } ?? "none"),
                         "ticks": .string(String(estimate.ticks)), "debits": .string(String(estimate.debits))])
                 } else {
                     visitorLogger.warning("Workout scored provisionally", metadata: [
+                        "user_id": .string(user.rawValue), "workout_id": .string(workoutID),
                         "reason": .string(recoveryEnergyDebit.startedAt == nil ? "no start time" : "no snapshot")])
                 }
             }
