@@ -62,10 +62,6 @@ struct RoutineTitleCaseScanTests {
             line: "IronroadStyle.numberText(exercise.title.uppercased(), size: 12)",
             reason: "exercise.title is an exercise name, not a routine"),
         Allowed(
-            path: "Apps/iOS/PhoneRootScreen.swift",
-            line: "IronroadStyle.numberText(destination.title.uppercased(), size: 27)",
-            reason: "destination.title is a fixed screen name"),
-        Allowed(
             path: "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
             line: #"Text(displayed?.title.uppercased() ?? "")"#,
             reason: "the world destination title is fixed copy"),

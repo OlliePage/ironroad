@@ -30,7 +30,7 @@ public enum LampSpendPresentation {
     public static let retryLevels = "Try again"
     public static let failureNotApplied = "Nothing was rubbed: your inventory or the skill has changed. Check them and choose again."
     public static let failureUnreachable = "Couldn't reach the server. Trying again is safe: the same lamps are never rubbed twice."
-    public static let failureWriteKey = "Add the app write key in Settings to rub lamps."
+    public static let failureWriteKey = ConnectionCopy.needsFullAccess(to: "rub lamps")
     public static let failureOther = "The server couldn't rub the lamps. Trying again is safe: the same lamps are never rubbed twice."
     public static let staticCopy = [menuVerb, pickSkill, lampsLabel, working, levelsLoading, levelsUnavailable,
                                     retryLevels, failureNotApplied,

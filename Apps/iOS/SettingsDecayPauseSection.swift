@@ -53,7 +53,7 @@ struct SettingsDecayPauseSection: View {
                 }
             }
         } header: {
-            Text("Atrophy").font(IronroadStyle.gameFont(size: 17))
+            Text("Decay").font(IronroadStyle.gameFont(size: 17))
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(

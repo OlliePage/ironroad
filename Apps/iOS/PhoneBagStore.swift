@@ -95,7 +95,7 @@ final class PhoneBagStore: ObservableObject {
             isLastKnown = false
             errorMessage = nil
             do { try cache.save(payload, at: Date(), scope: scope) }
-            catch { errorMessage = "Bag updated, but couldn't be saved for offline use." }
+            catch { errorMessage = "Inventory updated, but couldn't be saved for offline use." }
         } catch {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
             isLastKnown = snapshot != nil
@@ -123,7 +123,7 @@ final class PhoneBagStore: ObservableObject {
                 loadedReady = true
                 isLastKnown = true
             }
-        } catch { errorMessage = "Saved bag items couldn't be read. Connect to refresh them." }
+        } catch { errorMessage = "Saved inventory items couldn't be read. Connect to refresh them." }
     }
 
     private var currentScope: String {

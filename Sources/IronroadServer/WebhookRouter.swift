@@ -151,6 +151,7 @@ public enum WebhookRouter {
         reconciliationConfigured: Bool = true,
         workoutImport: (any WorkoutImportStore)? = nil,
         workoutImportConfigured: Bool = false,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .immediateNeutral,
         // The XP Forecast (`pr-xp-forecast-api`). Nil, or `xpForecastEnabled`
         // false, serves every `/forecast` route as 503.
         xpForecast: XPForecastService? = nil,
@@ -227,7 +228,7 @@ public enum WebhookRouter {
                     payload = WorkoutSyncPayload(configured: false)
                 }
                 var buffer = ByteBuffer()
-                try buffer.writeJSONEncodable(payload)
+                try buffer.writeJSONEncodable(payload.withLivePolicy(workoutXPFinalizationPolicy))
                 return Response(status: .ok, headers: [.contentType: "application/json"], body: .init(byteBuffer: buffer))
             } catch {
                 logger.error("Could not read workout sync status")

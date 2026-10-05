@@ -3,10 +3,12 @@ import SwiftUI
 
 struct PhoneEnergyCard: View {
     @ObservedObject var store: RecoveryEnergyStore
+    let latestPolicy: WorkoutXPFinalizationPolicy?
+    var canWrite: Bool = true
 
     var body: some View {
         NavigationLink {
-            PhoneEnergyDetailScreen(store: store)
+            PhoneEnergyDetailScreen(store: store, latestPolicy: latestPolicy, canWrite: canWrite)
                 .phoneShellNavigationDepth(
                     PhoneShellNavigationDepth.firstPush
                 )
@@ -42,9 +44,16 @@ struct PhoneEnergyCard: View {
 
                     SectionLabel(store.band.displayName, colour: store.band.colour)
 
-                    Text(xpTier.nextWorkoutHeadline)
-                        .ironroadText(.label, size: 12)
-                        .foregroundStyle(xpTier.colour)
+                    if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy, canWrite: canWrite) {
+                        Text(headline)
+                            .ironroadText(.label, size: 12)
+                            .foregroundStyle(xpTier.colour)
+                    }
+                    if latestPolicy == .energyEvidence && !canWrite {
+                        Text(EnergyExplainer.connectionRequired)
+                            .ironroadText(.label, size: 11)
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
                 }
 
                 Spacer(minLength: 4)
@@ -121,7 +130,8 @@ struct PhoneEnergyCard: View {
                                 store: .preview(
                                     snapshot: RecoveryEnergyPreviewFixtures
                                         .boundary(balance)
-                                )
+                                ),
+                                latestPolicy: .energyEvidence
                             )
                         }
                     }
@@ -144,7 +154,8 @@ struct PhoneEnergyCard: View {
             PhoneEnergyCard(
                 store: .preview(
                     snapshot: RecoveryEnergyPreviewFixtures.longWorkoutTitle
-                )
+                ),
+                latestPolicy: .energyEvidence
             )
             .padding(14)
             .background(IronroadStyle.background)

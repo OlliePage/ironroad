@@ -226,7 +226,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
 }
 
 enum WorkoutLogDropCopy {
-    static let writeKeyMissing = "Add the app write key in Settings to open drops."
+    static let writeKeyMissing = ConnectionCopy.needsFullAccess(to: "open drops")
     static let pending = "This workout's Energy result isn't final yet. Try again in a moment."
     static let missing = "This workout is no longer on the server, so its drop can't be opened."
     static let unavailable = "Couldn't open this drop. Please try again."

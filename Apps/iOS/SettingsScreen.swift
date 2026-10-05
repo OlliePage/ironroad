@@ -15,6 +15,8 @@ struct SettingsScreen: View {
     private let refreshWorkoutProgress: () async -> Void
     @ObservedObject var notifications: PhoneNotificationCoordinator
     private let onClose: (() -> Void)?
+    /// Where a full setup code takes the player once it has connected them.
+    private let onConnected: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var serverURLString: String
@@ -42,6 +44,9 @@ struct SettingsScreen: View {
     /// is blank -- and erases the keys the code had just supplied. The UI
     /// test caught this: Done then refused a form that looked complete.
     @State private var isApplyingSetupCode = false
+    /// Settings › Connection pushed on arrival: an unconnected screen's
+    /// CONNECT button opens Settings here, straight at the setup code.
+    @State private var showsConnection: Bool
 
     init(
         settings: ConnectionSettings,
@@ -53,6 +58,8 @@ struct SettingsScreen: View {
         syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
         refreshWorkoutProgress: @escaping () async -> Void = {},
         onClose: (() -> Void)? = nil,
+        onConnected: (() -> Void)? = nil,
+        opensConnection: Bool = false,
         cardioStore: CardioAwardStore? = nil,
         prayerStore: PrayerAwardStore? = nil,
         decayPauseStore: PhoneDecayPauseStore? = nil
@@ -69,6 +76,8 @@ struct SettingsScreen: View {
         self.refreshWorkoutProgress = refreshWorkoutProgress
         self.notifications = notifications
         self.onClose = onClose
+        self.onConnected = onConnected
+        _showsConnection = State(initialValue: opensConnection)
         let world = ServerWorld.world(matching: settings.serverURLString)
             ?? ServerWorld.production
         _selectedWorldID = State(initialValue: world.id)
@@ -106,34 +115,35 @@ struct SettingsScreen: View {
         notificationWriteKey = fields.notificationWriteKey
     }
 
-    /// Reads a pasted setup code into the fields. Nothing is saved here:
-    /// Done still does that, so a code can be pasted, looked at, and
-    /// abandoned exactly like a typed one.
+    /// One paste connects: the code is decoded and saved at once, through
+    /// the same save and remember calls as "Save connection". The fields and
+    /// the picker then show what was saved. A full code moves on to Home; a
+    /// read-only one stays here to say what it cannot do.
     private func applySetupCode(_ pasted: String) {
-        do {
-            let credentials = try SetupCode.decode(pasted)
-            serverURLString = credentials.urlString
-            readKey = credentials.readKey
-            appWriteKey = credentials.appWriteKey
-            notificationWriteKey = credentials.notificationWriteKey
+        switch SetupCodeConnector.connect(pasted, settings: settings) {
+        case .connected(let summary, let canWrite):
+            serverURLString = settings.serverURLString
+            readKey = settings.readKey
+            appWriteKey = settings.appWriteKey
+            notificationWriteKey = settings.notificationWriteKey
             // Follow the address to its world, so the picker agrees with the
             // fields instead of contradicting them. The flag covers the one
-            // change this makes, so the picker's handler does not undo the
-            // fill that just happened.
-            if let world = ServerWorld.world(matching: credentials.urlString),
+            // change this makes, so the picker's handler does not refill
+            // the fields that were just saved.
+            if let world = ServerWorld.world(matching: serverURLString),
                world.id != selectedWorldID {
                 isApplyingSetupCode = true
                 selectedWorldID = world.id
             }
             setupCodeFailed = false
-            setupCodeMessage = "Filled in \(ServerWorld.world(matching: credentials.urlString)?.name ?? "your server"). Save to connect."
+            setupCodeMessage = canWrite ? summary : summary + " " + ConnectionCopy.readOnlyCode
             setupCode = ""
-        } catch let error as SetupCode.DecodingError {
+            if canWrite {
+                if let onConnected { onConnected() } else { closeScreen() }
+            }
+        case .failed(let message):
             setupCodeFailed = true
-            setupCodeMessage = error.description
-        } catch {
-            setupCodeFailed = true
-            setupCodeMessage = "That setup code could not be read."
+            setupCodeMessage = message
         }
     }
 
@@ -175,8 +185,8 @@ struct SettingsScreen: View {
                             settingsDivider
                         }
                         if let decayPauseStore {
-                            settingsLink("Atrophy", detail: "Pause decay", icon: "pause.circle", id: "decay") {
-                                PhoneSettingsPage(title: "Atrophy", identifier: "phone.settings.decay.screen") {
+                            settingsLink("Decay", detail: "Pause decay", icon: "pause.circle", id: "decay") {
+                                PhoneSettingsPage(title: "Decay", identifier: "phone.settings.decay.screen") {
                                     SettingsDecayPauseSection(store: decayPauseStore)
                                         .task { await decayPauseStore.refresh() }
                                 }
@@ -241,6 +251,7 @@ struct SettingsScreen: View {
             .scrollIndicators(.hidden)
             .background { PhoneDestinationBackground() }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showsConnection) { connectionPage }
             .accessibilityIdentifier("phone.settings.screen")
             .task {
                 await notifications.refreshAuthorizationAndRegistration()
@@ -282,6 +293,55 @@ struct SettingsScreen: View {
 
     private var connectionPage: some View {
         PhoneSettingsPage(title: "Connection", identifier: "phone.settings.connection.screen") {
+                Section {
+                    HStack {
+                        TextField(ConnectionCopy.setupCodeField, text: $setupCode)
+                            .textContentType(.none)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .foregroundStyle(IronroadStyle.cream)
+                            .accessibilityIdentifier("phone.settings.setup-code")
+                            .submitLabel(.go)
+                            // Return connects. One less control to find, and
+                            // the button below can sit under the keyboard.
+                            .onSubmit { applySetupCode(setupCode) }
+
+                        Button("Paste") {
+                            guard let pasted = UIPasteboard.general.string else {
+                                setupCodeFailed = true
+                                setupCodeMessage = "There is nothing on the clipboard."
+                                return
+                            }
+                            applySetupCode(pasted)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("phone.settings.setup-code.paste")
+                    }
+
+                    if let message = setupCodeMessage {
+                        Label(
+                            message,
+                            systemImage: setupCodeFailed
+                                ? "exclamationmark.triangle.fill"
+                                : "checkmark.circle.fill"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
+                        .accessibilityIdentifier("phone.settings.setup-code.message")
+                    }
+
+                    if !setupCode.isEmpty {
+                        Button(ConnectionCopy.setupCodeConnect) {
+                            applySetupCode(setupCode)
+                        }
+                        .accessibilityIdentifier("phone.settings.setup-code.apply")
+                    }
+                } header: {
+                    Text(ConnectionCopy.setupCodeHeader).font(IronroadStyle.gameFont(size: 17))
+                } footer: {
+                    Text(ConnectionCopy.setupCodeHint)
+                }
+                .listRowBackground(IronroadStyle.inset)
                 Section {
                     Picker("World", selection: $selectedWorldID) {
                         ForEach(ServerWorld.all) { world in
@@ -338,10 +398,10 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("phone.settings.error")
                     }
 
-                    // Folded away, not removed. A setup code fills these
-                    // in, and the only reasons to open this are rotating one
-                    // key on its own and reading an error about a specific
-                    // one.
+                    // Folded away, not removed. A setup code above fills
+                    // these in, and the only reasons to open this are
+                    // rotating one key on its own and reading an error about
+                    // a specific one.
                     // An explicit button rather than a DisclosureGroup: the
                     // group's header did not reliably toggle under UI test,
                     // and a control whose only job is to show four fields
@@ -362,50 +422,6 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("phone.settings.keys-disclosure")
 
                     if showsIndividualKeys {
-                        HStack {
-                            TextField("Paste a setup code", text: $setupCode)
-                                .textContentType(.none)
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
-                                .foregroundStyle(IronroadStyle.cream)
-                                .accessibilityIdentifier("phone.settings.setup-code")
-                                .submitLabel(.done)
-                                // Return applies it. One less control to
-                                // find, and the button below can sit under
-                                // the keyboard where it is hard to reach.
-                                .onSubmit { applySetupCode(setupCode) }
-
-                            Button("Paste") {
-                                guard let pasted = UIPasteboard.general.string else {
-                                    setupCodeFailed = true
-                                    setupCodeMessage = "There is nothing on the clipboard."
-                                    return
-                                }
-                                applySetupCode(pasted)
-                            }
-                            .buttonStyle(.borderless)
-                            .accessibilityIdentifier("phone.settings.setup-code.paste")
-                        }
-
-                        if let message = setupCodeMessage {
-                            Label(
-                                message,
-                                systemImage: setupCodeFailed
-                                    ? "exclamationmark.triangle.fill"
-                                    : "checkmark.circle.fill"
-                            )
-                            .font(.footnote)
-                            .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
-                            .accessibilityIdentifier("phone.settings.setup-code.message")
-                        }
-
-                        if !setupCode.isEmpty {
-                            Button("Use this code") {
-                                applySetupCode(setupCode)
-                            }
-                            .accessibilityIdentifier("phone.settings.setup-code.apply")
-                        }
-
                         SecureField("Access key", text: $readKey)
                             .textContentType(.password)
                             .foregroundStyle(IronroadStyle.cream)
@@ -803,7 +819,7 @@ struct SettingsCardioSection: View {
                     "A workout recorded in Apple Health earns Endurance or Conditioning XP, scored on this iPhone from its heart rate."
                 )
                 Text(
-                    "Effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five are Fitness's zones two to five."
+                    "Effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five match the Apple Fitness app's zones two to five."
                 )
                 if let error = store.errorMessage {
                     Text(error)

@@ -39,6 +39,9 @@ enum PhoneWikiTopic: String, CaseIterable, Identifiable {
 struct PhoneWikiScreen: View {
     @ObservedObject var skills: SkillGridViewModel
     @Binding var topic: PhoneWikiTopic?
+    /// Move Points cannot be earned or spent in a release build, so their
+    /// topic only appears where the world is previewed.
+    var showsWorldTopics = false
     private var levels: [Skill: Int] { Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.level) }) }
 
     var body: some View {
@@ -57,7 +60,7 @@ struct PhoneWikiScreen: View {
                         PhoneWikiIcon().frame(width: 49, height: 43)
                         Text("A guide to Ironroad").font(IronroadStyle.gameFont(size: 21))
                     }.foregroundStyle(IronroadStyle.header).padding(.bottom, 3)
-                    ForEach(PhoneWikiTopic.allCases) { item in
+                    ForEach(PhoneWikiTopic.allCases.filter { $0 != .movement || showsWorldTopics }) { item in
                         Button { topic = item } label: {
                             HStack(spacing: 12) {
                                 Image(item.icon).resizable().interpolation(.none).scaledToFit().frame(width: 32, height: 32)
@@ -129,7 +132,7 @@ struct PhoneWikiScreen: View {
                 heading("Kinetics and pouches")
                 paragraph("Your Kinetics share one inventory slot. Small balances show a few coins; above 15 they become a light pouch. At 60 the pouch is full, and at 250 it overflows. Drag that slot to arrange your inventory.")
             case .energy:
-                paragraph("Energy is a game resource from 0 to 100. It represents your recovery reserves, separately from health, Kinetics and Move Points.")
+                paragraph("Energy is a game resource from 0 to 100. It represents your recovery reserves, separately from health and Kinetics.")
                 heading("Recovery")
                 paragraph("Energy can recover over time and through sleep when sleep sharing is enabled. Sleep restores this resource; it does not earn skill XP. You can inspect recovery in the Energy detail view.")
             case .movement:

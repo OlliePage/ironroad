@@ -148,12 +148,19 @@ extension RecoveryEnergyXPOutcomePayload {
 }
 
 extension RecoveryEnergyXPTier {
-    var nextWorkoutHeadline: String {
-        switch self {
-        case .freshLegs: "FRESH LEGS · 1.10× XP"
-        case .normal: "NEXT WORKOUT · FULL XP"
-        case .lowEnergy: "LOW ENERGY · 0.75× XP"
-        case .exhausted: "EXHAUSTED · 0.25× XP"
+    /// Uses the live policy when available, falling back to saved workouts.
+    func nextWorkoutHeadline(policy: WorkoutXPFinalizationPolicy?, canWrite: Bool = true) -> String? {
+        if policy == .energyEvidence && !canWrite { return EnergyExplainer.fullXPForNow }
+        return switch policy {
+        case .none: nil
+        case .immediateNeutral: "NEXT WORKOUT · FULL XP"
+        case .energyEvidence:
+            switch self {
+            case .freshLegs: "FRESH LEGS · 1.10× XP"
+            case .normal: "NEXT WORKOUT · FULL XP"
+            case .lowEnergy: "LOW ENERGY · 0.75× XP"
+            case .exhausted: "EXHAUSTED · 0.25× XP"
+            }
         }
     }
 
@@ -302,3 +309,43 @@ extension RecoveryEnergyXPTier {
         }
     }
 #endif
+
+enum EnergyExplainer {
+    static let fullXPForNow = "FULL XP FOR NOW"
+    static let connectionRequired = "Connect fully in Settings → Connection to use Energy."
+
+    static func effectivePolicy(live: WorkoutXPFinalizationPolicy?,
+                                workouts: [WorkoutSummaryPayload]) -> WorkoutXPFinalizationPolicy? {
+        live ?? newestSavedPolicy(in: workouts)
+    }
+
+    static func registerDisplayCopy() {
+        DisplayCopyRegistry.register(context: "energyForecast") {
+            [fullXPForNow, connectionRequired, evidenceParagraph]
+        }
+    }
+
+    /// The policy saved on the newest workout that carries one, from a list
+    /// ordered newest first. Health-only entries and older cached rows have
+    /// no Energy outcome and are passed over rather than read as "none".
+    static func newestSavedPolicy(in workouts: [WorkoutSummaryPayload]) -> WorkoutXPFinalizationPolicy? {
+        workouts.lazy.compactMap { $0.recoveryEnergyXP?.finalizationPolicy }.first
+    }
+
+    static func howItWorks(policy: WorkoutXPFinalizationPolicy?, canWrite: Bool = true) -> String {
+        if policy == .energyEvidence && !canWrite {
+            return "Every workout earns full XP for now. " + connectionRequired
+        }
+        return switch policy {
+        case .immediateNeutral:
+            "Energy is your recovery reserve. Workouts spend it; rest and sleep restore it. Energy bonuses are switched off, so every workout earns full XP. Energy never blocks a workout."
+        case .energyEvidence:
+            evidenceParagraph
+        case .none:
+            "When Energy bonuses are on: " + evidenceParagraph
+        }
+    }
+
+    static let evidenceParagraph =
+        "Completed workouts spend Energy. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3). Start at 100 for 1.10× Fresh legs XP; 30–99 earns full XP; 10–29 earns 0.75×; and below 10 earns 0.25×. Energy never blocks a workout."
+}

@@ -11,6 +11,7 @@ struct PhoneHomeScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var energyStore: RecoveryEnergyStore
     @ObservedObject var history: PhoneAdventureLogViewModel
+    @ObservedObject var syncStatus: PhoneWorkoutSyncStatusViewModel
     let unseenOutcomeCount: Int
     let openOutcomeInbox: () -> Void
     private let refreshWorkoutProgress: @MainActor () async -> Void
@@ -27,6 +28,7 @@ struct PhoneHomeScreen: View {
         settings: ConnectionSettings,
         energyStore: RecoveryEnergyStore,
         history: PhoneAdventureLogViewModel,
+        syncStatus: PhoneWorkoutSyncStatusViewModel,
         unseenOutcomeCount: Int,
         openOutcomeInbox: @escaping () -> Void,
         refreshWorkoutProgress: @escaping @MainActor () async -> Void,
@@ -40,6 +42,7 @@ struct PhoneHomeScreen: View {
         self.settings = settings
         self.energyStore = energyStore
         self.history = history
+        self.syncStatus = syncStatus
         self.unseenOutcomeCount = unseenOutcomeCount
         self.openOutcomeInbox = openOutcomeInbox
         self.refreshWorkoutProgress = refreshWorkoutProgress
@@ -56,11 +59,16 @@ struct PhoneHomeScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    // Unconnected, the first thing Home says is what is
+                    // missing, above the fold rather than under the cards.
+                    if settings.configuration == nil {
+                        PhoneConnectPrompt()
+                    }
                     headlinePanel
                     if let forecast {
                         XPForecastHomeBlock(store: forecast)
                     }
-                    PhoneEnergyCard(store: energyStore)
+                    PhoneEnergyCard(store: energyStore, latestPolicy: latestEnergyPolicy, canWrite: settings.writeConfiguration != nil)
                     progressPanel
                     latestWorkoutPanel
 
@@ -279,6 +287,14 @@ struct PhoneHomeScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.home.latest-workout")
                 .phoneLinkIndicatorHidden()
+            } else if settings.configuration == nil {
+                // Unconnected, there is no log to wait for; the prompt at
+                // the top of Home already says what is missing.
+                PhoneHomeStatePanel(
+                    title: "NO WORKOUTS YET",
+                    message: "Once Ironroad is connected, your latest workout appears here.",
+                    showsProgress: false
+                )
             } else if history.isLoading || (history.lastSuccessfulUpdate == nil && history.errorMessage == nil) {
                 PhoneHomeStatePanel(
                     title: "CHECKING THE LOG...",
@@ -287,8 +303,7 @@ struct PhoneHomeScreen: View {
                 )
             } else if let errorMessage = history.errorMessage {
                 PhoneHomeStatePanel(
-                    title: settings.configuration == nil
-                        ? "CONNECT IRONROAD" : "LOG UNAVAILABLE",
+                    title: "LOG UNAVAILABLE",
                     message: errorMessage,
                     showsProgress: false
                 )
@@ -304,6 +319,13 @@ struct PhoneHomeScreen: View {
 
     private var latestWorkout: WorkoutSummaryPayload? {
         history.workouts.first
+    }
+
+    /// Live or cached sync policy wins, including server rollbacks. Older
+    /// servers fall back to the newest saved workout policy.
+    private var latestEnergyPolicy: WorkoutXPFinalizationPolicy? {
+        EnergyExplainer.effectivePolicy(live: syncStatus.snapshot?.liveWorkoutXPFinalizationPolicy,
+                                        workouts: history.workouts)
     }
 
     private var highlightedSkills: [PhoneHomeSkillHighlight] {

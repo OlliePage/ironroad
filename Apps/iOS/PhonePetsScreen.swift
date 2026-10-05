@@ -23,12 +23,6 @@ struct PhonePetsScreen: View {
                         if let message = store.errorMessage {
                             Text(message).ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.cream)
                         }
-                        // Pets are meant to be their own creatures (spec
-                        // §Screens); until each is drawn, say so on screen.
-                        Text("Placeholder art: each pet shows its skill's icon until it is drawn.")
-                            .ironroadText(.body, size: 14).foregroundStyle(IronroadStyle.muted)
-                            .multilineTextAlignment(.center)
-                            .accessibilityIdentifier("phone.pets.placeholder-note")
                     }
                     .padding(.bottom, 12)
                 }

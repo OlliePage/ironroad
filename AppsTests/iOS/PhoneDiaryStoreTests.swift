@@ -252,6 +252,35 @@ struct PhoneDiaryStoreTests {
         #expect(afterOffTransportFailure.book == nil)
     }
 
+    /// Review I-5 (PR #318, 5 Oct 2026): unconnected, `refresh()` returns
+    /// before asking the server, so availability stayed unknown and
+    /// Achievements said "The diaries are not switched on yet." with no way
+    /// to connect. Only the server's own answer may say they are off.
+    @Test("Unconnected Achievements asks to connect; only the server's answer says the diaries are off")
+    func emptyStateFollowsTheConnection() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let persistence = PhoneDiaryPersistence(rootOverride: root)
+        let unconnected = PhoneDiaryStore(settings: ConnectionSettings.preview(), persistence: persistence,
+            fetchDiaries: { _, _ in Issue.record("an unconnected store must not fetch"); throw SkillsAPIError.notConfigured })
+        await unconnected.refresh()
+        #expect(unconnected.emptyState == .notConnected)
+
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        let off = PhoneDiaryStore(settings: settings, persistence: persistence,
+            fetchDiaries: { _, _ in throw SkillsAPIError.diariesDisabled })
+        await off.refresh()
+        #expect(off.emptyState == .switchedOff)
+
+        let unreachable = PhoneDiaryStore(settings: settings,
+            persistence: PhoneDiaryPersistence(rootOverride: root.appendingPathComponent("other")),
+            fetchDiaries: { _, _ in throw SkillsAPIError.transport })
+        await unreachable.refresh()
+        #expect(unreachable.emptyState == .unavailable)
+    }
+
     /// Review finding 2, second half: uploading must never even ask Health
     /// for outings while the server has diaries off — there would be
     /// nowhere for the server to put them, and it would be evidence-free
