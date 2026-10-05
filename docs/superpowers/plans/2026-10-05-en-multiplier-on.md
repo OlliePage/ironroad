@@ -360,7 +360,7 @@ enum EnergyCheckResult: Equatable { case confirmed, changed(checkID: Int64, floo
 
 ### Task 12: Energy-check lines in the Adventure Log and skill history (slice 4)
 
-Filter zero checkpoint rows and zero-net logical groups before counts, LIMIT and hasMore. Immutable after_amount/revision are precision evidence, never visible XP or progression input.
+Filter precision-only zero checkpoint rows and zero-net ordinary adjustment groups before counts, LIMIT and hasMore. Keep a genuine changed Energy-check entry even when its level-floor offset makes net XP zero; suppress unchanged confirmations. Use the immutable changed-check header to distinguish these cases, with per-skill entries only for affected skills. Immutable after_amount/revision are precision evidence, never visible XP or progression input.
 
 **Binding amendment:** [Energy history accounting](../specs/2026-10-05-energy-history-accounting.md); its accounting and floor rules govern this task.
 
