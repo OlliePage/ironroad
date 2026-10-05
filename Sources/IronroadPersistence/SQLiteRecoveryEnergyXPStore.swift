@@ -650,13 +650,95 @@ func readRecoveryEnergyXPOutcome(
     }
 }
 
+func readHistoricalRecoveryEnergyXPOutcome(
+    workoutID: String,
+    for user: UserID,
+    from db: Database
+) throws -> RecoveryEnergyXPOutcomePayload? {
+    guard try db.tableExists("energy_history_source") else {
+        return try readRecoveryEnergyXPOutcome(workoutID: workoutID, for: user, from: db)
+    }
+    let original = "outcome.scored_status IS NOT NULL"
+    guard let row = try Row.fetchOne(
+        db,
+        sql: """
+            SELECT outcome.scored_status AS original_status, CASE WHEN \(original) THEN outcome.scored_status ELSE outcome.status END AS status,
+                   CASE WHEN \(original) THEN outcome.scored_balance ELSE outcome.pre_workout_balance END AS pre_workout_balance,
+                   CASE WHEN \(original) THEN outcome.scored_tier ELSE outcome.tier END AS tier,
+                   CASE WHEN \(original) THEN outcome.scored_multiplier_numerator ELSE outcome.multiplier_numerator END AS multiplier_numerator,
+                   CASE WHEN \(original) THEN outcome.scored_multiplier_denominator ELSE outcome.multiplier_denominator END AS multiplier_denominator,
+                   outcome.formula_version, outcome.finalization_policy, outcome.evidence_source,
+                   COALESCE(SUM(event.xp), 0) AS base_xp
+            FROM recovery_energy_xp_outcome outcome
+            LEFT JOIN xp_event event
+              ON event.workout_id = outcome.workout_id
+             AND event.kind = 'earned'
+             AND event.user_id = outcome.user_id
+            WHERE outcome.workout_id = ? AND outcome.user_id = ?
+            GROUP BY outcome.workout_id
+            """,
+        arguments: [workoutID, user.rawValue]
+    ) else { return nil }
+
+    let finalizationPolicy = try readWorkoutXPFinalizationPolicy(row, workoutID: workoutID)
+    guard let status = RecoveryEnergyXPStatus(rawValue: row["status"]),
+          let multiplierNumerator: Int = row["multiplier_numerator"],
+          let multiplierDenominator: Int = row["multiplier_denominator"],
+          multiplierNumerator >= 0, multiplierDenominator > 0,
+          let formulaVersion: Int = row["formula_version"],
+          formulaVersion > 0
+    else {
+        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(
+            workoutID: workoutID
+        )
+    }
+    let rawTier: String? = row["tier"]
+    let tier = rawTier.flatMap(RecoveryEnergyXPTier.init)
+    if rawTier != nil, tier == nil {
+        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(
+            workoutID: workoutID
+        )
+    }
+    var baseXP: Double = row["base_xp"]
+    let multiplier = RecoveryEnergyXPMultiplier(
+        numerator: multiplierNumerator,
+        denominator: multiplierDenominator
+    )
+    let frozen = try readHistoricalEnergySources(in: db, for: user).first { $0.kind == "award" && $0.id == workoutID }
+    let awardedXP: Double
+    if let frozen {
+        awardedXP = try energyHistorySum(frozen.attributions(component: "earned").map(\.xp))
+        baseXP = awardedXP * Double(multiplier.denominator) / Double(multiplier.numerator)
+    } else { awardedXP = multiplier.applying(to: baseXP) }
+    let checks = try readHistoricalEnergyChecks(in: db, for: user).filter { $0.workoutID == workoutID }.map(\.payload)
+    let outcome = RecoveryEnergyXPOutcomePayload(
+        status: status,
+        preWorkoutBalance: row["pre_workout_balance"],
+        tier: tier,
+        multiplier: multiplier,
+        formulaVersion: formulaVersion,
+        baseXP: baseXP,
+        awardedXP: awardedXP,
+        finalizationPolicy: finalizationPolicy,
+        evidenceSource: row["evidence_source"],
+        energyChecks: (row["original_status"] as String?) == nil && checks.isEmpty ? nil : checks
+    )
+    do {
+        return try outcome.validated()
+    } catch {
+        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(
+            workoutID: workoutID
+        )
+    }
+}
+
 func readRecoveryEnergyXPOutcomes(
     workoutIDs: [String],
     for user: UserID,
     from db: Database
 ) throws -> [String: RecoveryEnergyXPOutcomePayload] {
     try workoutIDs.reduce(into: [:]) { result, workoutID in
-        if let outcome = try readRecoveryEnergyXPOutcome(
+        if let outcome = try readHistoricalRecoveryEnergyXPOutcome(
             workoutID: workoutID,
             for: user,
             from: db

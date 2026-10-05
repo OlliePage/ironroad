@@ -122,6 +122,63 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         }
     }
 
+    func testEnergyCheckRowsRenderSignedChangesWithoutClipping() async throws {
+        let checks: [RecoveryEnergyCheckPayload] = [
+            .init(id: "up", checkedAt: Date(), source: "phoneAttestation", fromTier: .lowEnergy, toTier: .normal,
+                  fromBalance: 22, toBalance: 48, xpChange: 113.08, levelKept: false),
+            .init(id: "down", checkedAt: Date(), source: "serverReestimate", fromTier: .normal, toTier: .exhausted,
+                  fromBalance: 44, fromProvisional: true, toBalance: 7, xpChange: -186.1, levelKept: true),
+            .init(id: "zero", checkedAt: Date(), source: "serverReestimate", fromTier: nil, toTier: .exhausted,
+                  fromProvisional: true, toBalance: 7, xpChange: 0, levelKept: true),
+            .init(id: "down-uncapped", checkedAt: Date(), source: "phoneAttestation", fromTier: .normal, toTier: .exhausted,
+                  fromBalance: 44, toBalance: 7, xpChange: -240, levelKept: false)
+        ]
+        XCTAssertEqual(checks[0].historyLine, "Energy check · started at 48, not 22 · +113 XP")
+        XCTAssertEqual(checks[1].historyLine, "Energy check · started at 7, not about 44 · −186 XP · level kept")
+        XCTAssertEqual(checks[0].historyDirection, .increase)
+        XCTAssertEqual(checks[1].historyDirection, .decrease)
+        XCTAssertEqual(checks[2].historyDirection, .unchanged)
+        let host = try WorkoutViewHost(VStack(spacing: 14) {
+            ForEach(checks) { PhoneEnergyCheckRow(check: $0) }
+        }.padding(16).frame(width: 320).background(IronroadStyle.background))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "task12-energy-check-up-down-zero", until: { $0.contains("186") && $0.contains("240") })
+            .replacingOccurrences(of: "\u{0440}", with: "p")
+        XCTAssertTrue(text.contains("113"), text)
+        XCTAssertTrue(text.contains("186"), text)
+        XCTAssertTrue(text.contains("about 44"), text)
+        XCTAssertNotNil(text.range(of: "le[vy]el\\s*kept", options: .regularExpression), text)
+    }
+
+    func testSkillHistoryRowsShowSignedCheckAndOrdinaryAdjustment() async throws {
+        let rows: [SkillLedgerEntryPayload] = [
+            .init(id: "down", workoutID: "w", workoutTitle: "Energy check", occurredAt: Date(), exerciseIndex: nil,
+                exerciseTitle: nil, setCount: 0, xp: -186, kind: "energy_check", detailsAvailable: false,
+                energyCheck: .init(id: "down", checkedAt: Date(), source: "phoneAttestation", fromTier: .normal,
+                    toTier: .exhausted, fromBalance: 44, toBalance: 7, xpChange: -186, levelKept: true)),
+            .init(id: "adjustment", workoutID: "projection:4", workoutTitle: "Progression adjustment", occurredAt: Date(),
+                exerciseIndex: nil, exerciseTitle: nil, setCount: 0, xp: -42, kind: "projection_adjustment", detailsAvailable: false)
+        ]
+        let host = try WorkoutViewHost(VStack(spacing: 14) {
+            ForEach(rows) { PhoneSkillLedgerEntryRow(entry: $0, skill: .chest) }
+        }.padding(16).frame(width: 320).background(IronroadStyle.background))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "task12-skill-history-signed", until: { $0.contains("186") })
+            .replacingOccurrences(of: "\u{0440}", with: "p")
+        XCTAssertTrue(text.contains("186"), text)
+        XCTAssertTrue(text.contains("42"), text)
+        XCTAssertNotNil(text.range(of: "le[vy]el\\s*kept", options: .regularExpression), text)
+        XCTAssertFalse(text.contains("+186") || text.contains("+42"), text)
+        XCTAssertEqual(EnergyHistoryPresentation.signedXP(0), "0")
+    }
+
+    func testEnergyHistoryCopyIsRegisteredAndPassesDisplayPolicy() {
+        _ = EnergyHistoryPresentation.registration
+        let strings = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "energyHistory" }
+        XCTAssertGreaterThan(strings.count, 10)
+        for string in strings { XCTAssertTrue(DisplayCopyPolicy.violations(in: string.text, context: string.context).isEmpty, string.text) }
+    }
+
     private func decodedOutcome(source: String?, status: RecoveryEnergyXPStatus,
                                 policy: WorkoutXPFinalizationPolicy? = .energyEvidence) throws
         -> RecoveryEnergyXPOutcomePayload {

@@ -59,6 +59,16 @@ struct WorkoutHistoryRouteTests {
         ))
     }
 
+    @Test func unsupportedFrozenHistoryDoesNotReturnLiveDetail() async throws {
+        let history = StubHistory(summaries: [], details: [:])
+        try await makeApplication(history: history).test(.router) { client in
+            try await client.execute(uri: "/workouts/w1?history=original", method: .get,
+                headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .badRequest)
+            }
+        }
+    }
+
     private actor RemovalHistory: WorkoutHistoryStore {
         var users: [UserID] = []
         func recentWorkouts(limit: Int, for user: UserID) async throws -> [WorkoutSummaryPayload] { [] }

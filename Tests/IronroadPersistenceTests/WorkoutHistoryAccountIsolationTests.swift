@@ -12,6 +12,7 @@ struct WorkoutHistoryAccountIsolationTests {
 
     private func commit(
         _ id: String, user: UserID, xp: Double = 100,
+        policy: WorkoutXPFinalizationPolicy = .energyEvidence,
         database: IronroadDatabase
     ) async throws -> WorkoutDetailPayload {
         let attributions = [WorkoutXPAttributionPayload(skill: .chest, xp: xp)]
@@ -33,7 +34,7 @@ struct WorkoutHistoryAccountIsolationTests {
             detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: debit
         )
         try await seedEnergyTestNotificationPreferences(database, user: user)
-        try await SQLiteWorkoutScoreStore(database: database, user: user, pilotDropRoll: { 0.999 }).commit(
+        try await SQLiteWorkoutScoreStore(database: database, workoutXPFinalizationPolicy: policy, user: user, pilotDropRoll: { 0.999 }).commit(
             workoutID: id, xpBySkill: [.chest: xp], kind: .earned,
             occurredAt: date, rollingBests: [:], workout: workout,
             recoveryEnergyDebit: debit
@@ -149,7 +150,7 @@ struct WorkoutHistoryAccountIsolationTests {
     ])
     func skillHistoryStaysScoped(_ rowKind: String) async throws {
         let database = try IronroadDatabase.inMemory()
-        _ = try await commit("own", user: .owner, database: database)
+        _ = try await commit("own", user: .owner, policy: .immediateNeutral, database: database)
         try await database.writer.write { db in
             if rowKind == "pendingOutcome" {
                 try db.execute(sql: """

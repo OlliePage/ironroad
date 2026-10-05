@@ -104,8 +104,8 @@ struct SQLiteEnergyCheckReplayTests {
         }
     }
 
-    private func process(_ database: IronroadDatabase, id: String, at end: Date, sets: Int,
-                         back: Bool = false, cardio: Bool = false, cached: Bool = false) async throws {
+    func process(_ database: IronroadDatabase, id: String, at end: Date, sets: Int,
+                         back: Bool = false, cardio: Bool = false, cached: Bool = false, user: UserID = .owner) async throws {
         let format = ISO8601DateFormatter()
         let liftingSets = (0..<sets).map { _ in HevySet(type: .normal, weightKg: 100, reps: 10) }
         var exercises = [HevyExercise(title: "Bench", exerciseTemplateID: "bench", sets: liftingSets)]
@@ -115,7 +115,7 @@ struct SQLiteEnergyCheckReplayTests {
             endTime: format.string(from: end), exercises: exercises)
         try await ScoringWorkoutProcessor(fetchWorkout: { _ in workout }, templates: EnergyCheckTemplates(),
             scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 },
-                workoutXPFinalizationPolicy: cached ? .energyEvidence : .immediateNeutral, now: { end }, user: .owner, pilotDropRoll: { 0.999 }),
+                workoutXPFinalizationPolicy: cached ? .energyEvidence : .immediateNeutral, now: { end }, user: user, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: .current, dropRoll: { 0.999 })
             .process(workoutID: id)
     }

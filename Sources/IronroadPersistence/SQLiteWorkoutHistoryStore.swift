@@ -91,9 +91,15 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
         let boundedLimit = min(limit, constants.recentWorkoutLimit)
 
         return try await database.writer.read { db in
+            // Genuine pre-v70 schemas retain the live activity placement path.
+            // A modern partial schema still fails instead of masking corruption.
+            let historySources = try db.tableExists("energy_history_source")
+                ? "SELECT user_id, source_kind, source_id, display_json FROM energy_history_source"
+                : "SELECT NULL AS user_id, NULL AS source_kind, NULL AS source_id, NULL AS display_json WHERE 0"
             let rows = try Row.fetchAll(
                 db,
                 sql: """
+                    WITH historical_source AS (\(historySources))
                     SELECT
                         award.workout_id,
                         award.occurred_at,
@@ -143,16 +149,20 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                       -- "Hevy edits and deletions remain detection-only")
                       -- keep counting.
                       AND NOT (
-                          award.workout_id LIKE 'activity-%' AND EXISTS(
-                              SELECT 1 FROM activity_record record
-                              JOIN workout_log parent_workout
-                                ON parent_workout.user_id = record.user_id
-                               AND parent_workout.workout_id = record.source_workout_id
-                              WHERE record.user_id = award.user_id
-                                AND record.activity_id = award.workout_id
-                                AND record.source = 'hevy'
-                                AND record.link_state IN ('founding', 'linked', 'pending', 'separated')
-                                AND parent_workout.deleted_at IS NULL
+                          award.workout_id LIKE 'activity-%' AND (
+                            EXISTS (SELECT 1 FROM historical_source source
+                              JOIN workout_log parent_workout ON parent_workout.user_id = source.user_id
+                                AND parent_workout.workout_id = json_extract(source.display_json, '$.activity.parentWorkoutID')
+                              WHERE source.user_id = award.user_id AND source.source_kind = 'award'
+                                AND source.source_id = award.workout_id AND parent_workout.deleted_at IS NULL)
+                            OR (NOT EXISTS (SELECT 1 FROM historical_source source
+                              WHERE source.user_id = award.user_id AND source.source_kind = 'award' AND source.source_id = award.workout_id)
+                              AND EXISTS (SELECT 1 FROM activity_record record
+                                JOIN workout_log parent_workout ON parent_workout.user_id = record.user_id
+                                  AND parent_workout.workout_id = record.source_workout_id
+                                WHERE record.user_id = award.user_id AND record.activity_id = award.workout_id
+                                  AND record.source = 'hevy' AND record.link_state IN ('founding', 'linked', 'pending', 'separated')
+                                  AND parent_workout.deleted_at IS NULL))
                           )
                       )
                     ORDER BY award.occurred_at DESC, award.workout_id ASC
@@ -185,6 +195,14 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
 
             return try rows.map { row in
                 let workoutID: String = row["workout_id"]
+                if let original = try readFrozenWorkout(id: workoutID, in: db, for: user) {
+                    return WorkoutSummaryPayload(id: original.id, title: original.title, startedAt: original.startedAt,
+                        endedAt: original.endedAt, exerciseCount: original.exercises.count,
+                        attributions: mergeAttributions(original.attributions, (original.activities ?? []).flatMap(\.credited)),
+                        detailsAvailable: original.detailsAvailable, recoveryEnergyDebit: original.recoveryEnergyDebit,
+                        recoveryEnergyXP: original.recoveryEnergyXP, bonusAttributions: original.bonusAttributions,
+                        historyAdjustments: original.historyAdjustments)
+                }
                 let occurredAt: Double = row["occurred_at"]
                 let endedAt: Double? = row["ended_at"]
                 let startedAt: Double? = row["started_at"]
@@ -208,7 +226,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     attributions: mergedAttributions,
                     detailsAvailable: detailsAvailable == 1,
                     recoveryEnergyDebit: recoveryEnergyDebit,
-                    recoveryEnergyXP: energyXP[workoutID]
+                    recoveryEnergyXP: energyXP[workoutID],
+                    bonusAttributions: try readHistoricalBonus(id: workoutID, in: db, for: user)
                 )
             }
         }
@@ -218,7 +237,12 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
         id: String,
         for user: UserID
     ) async throws -> WorkoutDetailPayload? {
+        try await workout(id: id, frozenOriginal: false, for: user)
+    }
+
+    public func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload? {
         try await database.writer.read { db in
+            if frozenOriginal { return try readFrozenWorkout(id: id, in: db, for: user) }
             guard let row = try Row.fetchOne(
                 db,
                 sql: """
@@ -248,6 +272,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             ) else { return nil }
 
             let workoutID: String = row["workout_id"]
+            if let original = try readFrozenWorkout(id: workoutID, in: db, for: user) { return original }
             let occurredAt: Double = row["occurred_at"]
             let endedAt: Double? = row["ended_at"]
             let startedAt: Double? = row["started_at"]
@@ -308,10 +333,10 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             var activities: [ActivityReceiptPayload]?
             if ActivityAwards.isActivityAwardID(workoutID) {
                 if try !activityHasAHevyRecord(activityID: workoutID, in: db, for: user) {
-                    activity = try readActivityReceipt(activityID: workoutID, in: db, for: user)
+                    activity = try readActivityReceipt(activityID: workoutID, in: db, for: user, historical: true)
                 }
             } else if !DerivedAwards.isDerivedAwardID(workoutID) {
-                let receipts = try readActivityReceiptsForHevyWorkout(workoutID: workoutID, in: db, for: user)
+                let receipts = try readHistoricalActivityReceiptsForWorkout(id: workoutID, in: db, for: user)
                 if !receipts.isEmpty { activities = receipts }
             }
             let detail = WorkoutDetailPayload(
@@ -326,7 +351,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 recoveryEnergyDebit: recoveryEnergyDebit,
                 recoveryEnergyXP: energyXP,
                 activity: activity,
-                activities: activities
+                activities: activities,
+                bonusAttributions: try readHistoricalBonus(id: workoutID, in: db, for: user)
             )
             if !isDerivedAward {
                 try validateReconciliation(detail, constants: constants)
@@ -613,45 +639,10 @@ private func readHevyWorkoutActivityCredit(
     for user: UserID,
     from db: Database
 ) throws -> [String: [WorkoutXPAttributionPayload]] {
-    guard !workoutIDs.isEmpty else { return [:] }
-    let placeholders = Array(repeating: "?", count: workoutIDs.count)
-        .joined(separator: ", ")
-    // Review fix (finding 5, PR #228, 28 Sep 2026): project through the
-    // same shared Energy rational `readActivityReceipt` and
-    // `readWorkoutAttributions` use, and filter `event.user_id` explicitly
-    // — see the comment at `readActivityReceipt`'s own xp_event read.
-    let rows = try Row.fetchAll(
-        db,
-        sql: """
-            SELECT record.source_workout_id AS hevy_workout_id, event.skill,
-                   SUM(event.xp * (\(recoveryEnergyXPProjectionSQL))) AS xp
-            FROM activity_record record
-            JOIN xp_event event
-              ON event.workout_id = record.activity_id AND event.kind = 'earned'
-              AND event.user_id = record.user_id
-            LEFT JOIN recovery_energy_xp_outcome outcome
-              ON \(activityAwareEnergyOutcomeJoinSQL())
-            WHERE record.user_id = ? AND record.source = 'hevy'
-              AND record.link_state IN ('founding', 'linked', 'pending', 'separated')
-              AND record.source_workout_id IN (\(placeholders))
-            GROUP BY record.source_workout_id, event.skill
-            """,
-        arguments: StatementArguments([user.rawValue] + workoutIDs)
-    )
-    var totals: [String: [Skill: Double]] = [:]
-    for row in rows {
-        let workoutID: String = row["hevy_workout_id"]
-        let rawSkill: String = row["skill"]
-        guard let skill = Skill(rawValue: rawSkill) else {
-            throw SQLiteWorkoutHistoryError.unknownStoredSkill(rawSkill)
-        }
-        totals[workoutID, default: [:]][skill] = row["xp"]
-    }
-    return totals.mapValues { values in
-        Skill.allCases.compactMap { skill in
-            values[skill].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
-        }
-    }
+    try Dictionary(uniqueKeysWithValues: workoutIDs.map { id in
+        let receipts = try readHistoricalActivityReceiptsForWorkout(id: id, in: db, for: user)
+        return (id, mergeAttributions([], receipts.flatMap(\.credited)))
+    })
 }
 
 /// `base` with `extra` folded in per skill — the same shape

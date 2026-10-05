@@ -198,12 +198,17 @@ public protocol WorkoutHistoryStore: Sendable {
         for user: UserID
     ) async throws -> [WorkoutSummaryPayload]
     func workout(id: String, for user: UserID) async throws -> WorkoutDetailPayload?
+    func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload?
     /// Excludes training and replays its progression atomically; source data is retained.
     func removeWorkout(id: String, for user: UserID) async throws -> Bool
 }
 
 public enum WorkoutRemovalError: Error { case unavailable }
 public extension WorkoutHistoryStore {
+    func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload? {
+        guard !frozenOriginal else { throw SkillLedgerContinuationError.unsupported }
+        return try await workout(id: id, for: user)
+    }
     func removeWorkout(id: String, for user: UserID) async throws -> Bool { throw WorkoutRemovalError.unavailable }
 }
 
@@ -390,12 +395,13 @@ public struct WorkoutEnergyDebitConstants: Sendable, Equatable {
 public struct SkillLedgerPage: Sendable, Equatable {
     public let entries: [SkillLedgerEntryPayload]
     public let hasMore: Bool
-
-    public init(entries: [SkillLedgerEntryPayload], hasMore: Bool) {
-        self.entries = entries
-        self.hasMore = hasMore
+    public let nextCursor: String?
+    public init(entries: [SkillLedgerEntryPayload], hasMore: Bool, nextCursor: String? = nil) {
+        self.entries = entries; self.hasMore = hasMore; self.nextCursor = nextCursor
     }
 }
+
+public enum SkillLedgerContinuationError: Error { case invalidCursor, unsupported }
 
 /// Read-only skill history, kept separate from the append-only write protocol.
 ///
@@ -406,12 +412,14 @@ public struct SkillLedgerPage: Sendable, Equatable {
 /// has no rendering for. The route, not the store, decides this from the
 /// request header, the same shape as `X-Ironroad-Decay-Forecast` on `/skills`.
 public protocol SkillLedgerStore: Sendable {
-    func entries(
-        for skill: Skill,
-        awardLimit: Int,
-        includeDecayEvents: Bool,
-        user: UserID
-    ) async throws -> SkillLedgerPage
+    func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool, user: UserID) async throws -> SkillLedgerPage
+    func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool, after: String?, user: UserID) async throws -> SkillLedgerPage
+}
+public extension SkillLedgerStore {
+    func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool, after: String?, user: UserID) async throws -> SkillLedgerPage {
+        guard after == nil else { throw SkillLedgerContinuationError.unsupported }
+        return try await entries(for: skill, awardLimit: awardLimit, includeDecayEvents: includeDecayEvents, user: user)
+    }
 }
 
 public struct SkillLedgerConstants: Sendable, Equatable {

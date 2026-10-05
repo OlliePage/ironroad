@@ -118,7 +118,7 @@ struct SQLiteWorkoutHistoryStoreTests {
             formulaVersion: 1,
             baseXP: 133,
             awardedXP: 133,
-            finalizationPolicy: .energyEvidence, evidenceSource: "none"
+            finalizationPolicy: .energyEvidence, evidenceSource: "none", energyChecks: []
         )
         let expected = WorkoutDetailPayload(
             id: workout.id,
@@ -130,7 +130,8 @@ struct SQLiteWorkoutHistoryStoreTests {
             detailsAvailable: workout.detailsAvailable,
             detailMessage: workout.detailMessage,
             recoveryEnergyDebit: workout.recoveryEnergyDebit,
-            recoveryEnergyXP: terminalOutcome
+            recoveryEnergyXP: terminalOutcome, bonusAttributions: [], historyAdjustments: [],
+            frozenOriginal: true, sourceRemoved: false
         )
         #expect(loaded == expected)
         #expect(loaded.recoveryEnergyDebit == debit)

@@ -389,3 +389,51 @@ enum EnergyExplainer {
     static let evidenceParagraph =
         "Completed workouts spend Energy. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3). Start at 100 for 1.10× Fresh legs XP; 30–99 earns full XP; 10–29 earns 0.75×; and below 10 earns 0.25×. Energy never blocks a workout."
 }
+
+/// One sign rule for checks and ordinary signed history adjustments.
+enum EnergyHistoryDirection: Equatable { case increase, decrease, unchanged }
+
+extension RecoveryEnergyCheckPayload {
+    var historyDirection: EnergyHistoryDirection {
+        xpChange > 0 ? .increase : xpChange < 0 ? .decrease : .unchanged
+    }
+    var historyComparison: String {
+        var text = "started at \(toBalance)"
+        if let fromBalance { text += ", not \(fromProvisional == true ? "about " : "")\(fromBalance)" }
+        return text
+    }
+    var historyLine: String {
+        _ = EnergyHistoryPresentation.registration
+        return "Energy check · \(historyComparison) · \(EnergyHistoryPresentation.signedXP(xpChange)) XP"
+            + (levelKept ? " · level kept" : "")
+    }
+    var historyColour: Color { EnergyHistoryPresentation.colour(xpChange) }
+}
+
+enum EnergyHistoryPresentation {
+    static let registration: Void = {
+        DisplayCopyRegistry.register(context: "energyHistory") {
+            let samples = [
+                RecoveryEnergyCheckPayload(id: "up", checkedAt: .distantPast, source: "phoneAttestation", fromTier: .lowEnergy,
+                    toTier: .normal, fromBalance: 22, toBalance: 48, xpChange: 113, levelKept: false),
+                RecoveryEnergyCheckPayload(id: "down", checkedAt: .distantPast, source: "phoneAttestation", fromTier: .normal,
+                    toTier: .exhausted, fromBalance: 44, fromProvisional: true, toBalance: 7, xpChange: -186, levelKept: true),
+                RecoveryEnergyCheckPayload(id: "zero", checkedAt: .distantPast, source: "phoneAttestation", fromTier: nil,
+                    toTier: .exhausted, toBalance: 7, xpChange: 0, levelKept: true)
+            ]
+            return samples.map(\.historyLine) + ["Includes related activity and later progression changes.",
+                "This entry was removed. Its original result is preserved here.", "Original result · removed",
+                "Original bonus XP", "Energy verified", "Saved balance change", "Muscle memory · +10 XP",
+                "Progression adjustment · −10 XP", "Award adjustment · +10 XP", "Decay adjustment · −10 XP",
+                "Balance adjustment", "LOAD OLDER HISTORY", "LOADING…", "Older history could not be loaded. Try again."]
+        }
+    }()
+    static func signedXP(_ xp: Double) -> String {
+        if xp > 0 { return "+\(XPFormat.whole(xp))" }
+        if xp < 0 { return "−\(XPFormat.whole(abs(xp)))" }
+        return "0"
+    }
+    static func colour(_ xp: Double) -> Color {
+        xp > 0 ? IronroadStyle.progress : xp < 0 ? IronroadStyle.decayText : IronroadStyle.muted
+    }
+}
