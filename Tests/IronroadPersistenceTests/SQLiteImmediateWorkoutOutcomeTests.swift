@@ -50,7 +50,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let challenges = try await SQLiteRecoveryEnergyXPStore(database: database)
             .pendingChallenges(limit: 50, for: .owner)
         #expect(challenges.challenges.isEmpty)
-        try await database.writer.read { db in
+        try await database.writer.read { db throws -> Void in
             let row = try #require(try Row.fetchOne(db, sql: "SELECT * FROM recovery_energy_xp_outcome"))
             #expect(row["evidence_status"] as String == "recoveryUnavailable")
             for field in ["pre_workout_balance", "tier", "energy_rules_version", "store_instance_id",
@@ -60,77 +60,275 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         }
     }
 
-    @Test("The default score still waits for evidence")
-    func evidenceDefaultStillWaits() async throws {
+    @Test("New evidence-policy scores are provisional and terminal without a snapshot")
+    func evidenceDefaultScoresProvisionally() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
         try await score(database: database, id: "workout", xpBySkill: [.chest: 120], store: store)
-        #expect(try await outcome(database: database, id: "workout") == nil)
-        #expect(try await SQLiteSkillXPStore(database: database).totals(for: .owner).allSatisfy { $0.total == 0 })
-        let challenges = try await SQLiteRecoveryEnergyXPStore(database: database)
-            .pendingChallenges(limit: 50, for: .owner).challenges
-        #expect(challenges.count == 1)
-        #expect(challenges.first?.deadlineAt == now.addingTimeInterval(86_400))
+        let receipt = try #require(try await outcome(database: database, id: "workout"))
+        #expect(receipt.totalXP == 120)
+        #expect(receipt.energyXP.status == .neutralUnavailable)
+        try await database.writer.read { db throws -> Void in
+            let row = try #require(try Row.fetchOne(db, sql: "SELECT * FROM recovery_energy_xp_outcome"))
+            #expect(row["evidence_source"] as String == "none")
+            #expect(row["scored_status"] as String == "neutralUnavailable")
+            #expect(row["scored_balance"] as Int? == nil)
+            #expect(row["check_closes_at"] as Double == start.timeIntervalSince1970 + 604800)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM energy_history_source WHERE source_id = 'workout'") == 1)
+            #expect(try Double.fetchOne(db, sql: "SELECT amount FROM energy_history_origin_amount WHERE source_id = 'workout' AND component = 'earned'") == 120)
+        }
+        #expect(try await SQLiteRecoveryEnergyXPStore(database: database).pendingChallenges(limit: 50, for: .owner).challenges.isEmpty)
     }
 
-    @Test("The existing event-shell failpoint still rolls immediate scoring back")
-    func immediateEventShellFailureRollsBack() async throws {
+    @Test("Cached low Energy is terminal and freezes the actual awarded amount")
+    func cachedScoreIsTerminalBeforeReturn() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedDecayedChest(database: database)
+        let snapshot = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(),
+            storeInstanceID: "phone", ledgerRevision: 1, balance: 22,
+            asOf: start.addingTimeInterval(-1), workoutCursor: 0, passiveAnchor: start.addingTimeInterval(-100))
+        _ = try await SQLiteRecoveryEnergySnapshotStore(database: database).store(snapshot,
+            body: JSONEncoder().encode(snapshot), receivedAt: start, for: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
+        try await score(database: database, id: "workout", xpBySkill: [.chest: 120], store: store)
+        let receipt = try #require(try await outcome(database: database, id: "workout"))
+        #expect(receipt.energyXP.status == .applied)
+        #expect(receipt.totalXP == 90)
+        try await database.writer.read { db throws -> Void in
+            let row = try #require(try Row.fetchOne(db, sql: "SELECT * FROM recovery_energy_xp_outcome"))
+            #expect(row["evidence_source"] as String == "cachedSnapshot")
+            #expect(row["scored_balance"] as Int == 22)
+            #expect(row["store_instance_id"] as String == snapshot.storeInstanceID)
+            #expect(row["ledger_revision"] as Int64 == snapshot.ledgerRevision)
+            #expect(row["workout_cursor"] as Int64 == snapshot.workoutCursor)
+            #expect(row["computed_at"] as Double == snapshot.asOf.timeIntervalSince1970)
+            #expect(row["energy_rules_version"] as Int == snapshot.energyRulesVersion)
+            #expect(try Double.fetchOne(db, sql: "SELECT amount FROM energy_history_origin_amount WHERE source_id = 'workout' AND component = 'earned'") == 90)
+        }
+    }
+
+    @Test("No-input score reconciles a protected clamp only after cached terminalization, including rollback and retry")
+    func cachedScoreReconcilesProtectedClampOnce() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "seed", xpBySkill: [.chest: 100],
+            kind: .granted, occurredAt: start.addingTimeInterval(-100), for: .owner)
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at) VALUES ('owner', 'chest', '0', 120, 9000)")
+            try captureInitialEnergyHistory(source: .init(kind: "balanceClamp", id: "chest", capturedAt: start), in: db, for: .owner)
+        }
+        let snapshot = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(),
+            storeInstanceID: "phone", ledgerRevision: 1, balance: 22,
+            asOf: start.addingTimeInterval(-1), workoutCursor: 0, passiveAnchor: start.addingTimeInterval(-100))
+        _ = try await SQLiteRecoveryEnergySnapshotStore(database: database).store(snapshot,
+            body: JSONEncoder().encode(snapshot), receivedAt: start, for: .owner)
         let before = try await scoreSnapshot(database: database)
-        let store = SQLiteWorkoutScoreStore(database: database,
-            workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
-            eventIDGenerator: { "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
-            initialScoreFailpoint: .afterEventShell,
-            pilotDropRoll: { 0.999 })
+        let failing = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner,
+            eventIDGenerator: { "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }, initialScoreFailpoint: .afterEnergyHistory, pilotDropRoll: { 0.999 })
         await #expect(throws: SQLiteInitialScoreInjectedFailure.self) {
-            try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
-                store: store, allStateWrites: true)
+            try await score(database: database, id: "clamped", xpBySkill: [.chest: 10], store: failing)
         }
         #expect(try await scoreSnapshot(database: database) == before)
-        try await score(database: database, id: "workout", xpBySkill: [.chest: 400], allStateWrites: true)
-        #expect(try await outcome(database: database, id: "workout")?.totalXP == 634.5)
+        let store = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
+        try await score(database: database, id: "clamped", xpBySkill: [.chest: 10], store: store)
+        try await database.writer.read { db throws -> Void in
+            #expect(try Double.fetchOne(db, sql: "SELECT amount FROM energy_history_adjustment WHERE source_kind = 'balanceClamp'") == -15)
+            #expect(try String.fetchOne(db, sql: "SELECT operation_key FROM energy_history_adjustment") == "award:earned:clamped")
+        }
+        let committed = try await scoreSnapshot(database: database)
+        await #expect(throws: DuplicateXPAppend.self) {
+            try await score(database: database, id: "clamped", xpBySkill: [.chest: 10], store: store)
+        }
+        #expect(try await scoreSnapshot(database: database) == committed)
+    }
+
+    @Test("Negative raw acceptance stays scoped to cached history and rejects nonfinite components")
+    func negativeRawAcceptanceIsScoped() async throws {
+        for otherAccountHistory in [false, true] {
+            let database = try IronroadDatabase.inMemory()
+            try await SQLiteSkillXPStore(database: database).append(workoutID: "seed", xpBySkill: [.chest: 100],
+                kind: .granted, occurredAt: start.addingTimeInterval(-100), for: .owner)
+            try await database.writer.write { db in
+                try db.execute(sql: "INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at) VALUES ('owner', 'chest', '0', 120, 9000)")
+                if otherAccountHistory {
+                    try captureInitialEnergyHistory(source: .init(kind: "balanceClamp", id: "chest", capturedAt: start), in: db, for: UserID("other"))
+                }
+            }
+            // Default helper uses immediateNeutral and has no own cached marker.
+            await #expect(throws: SQLiteWorkoutOutcomeFinalizerError.self) {
+                try await score(database: database, id: "legacy", xpBySkill: [.chest: 10])
+            }
+        }
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "seed", xpBySkill: [.chest: 100],
+            kind: .granted, occurredAt: start.addingTimeInterval(-100), for: .owner)
+        try await database.writer.write { db in
+            try captureInitialEnergyHistory(source: .init(kind: "balanceClamp", id: "chest", capturedAt: start), in: db, for: .owner)
+            try db.execute(sql: "UPDATE xp_event SET xp = 1e999 WHERE workout_id = 'seed'")
+        }
+        await #expect(throws: (any Error).self) {
+            try await score(database: database, id: "malformed", xpBySkill: [.chest: 10])
+        }
+    }
+
+    @Test("Worked example three rolls four passive ticks to Low Energy and scales the bench fixture")
+    func cachedScoreUsesWorkedExampleThree() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let snapshot = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(), storeInstanceID: "phone", ledgerRevision: 1,
+            balance: 18, asOf: start.addingTimeInterval(-34200), workoutCursor: 0, passiveAnchor: start.addingTimeInterval(-44400))
+        _ = try await SQLiteRecoveryEnergySnapshotStore(database: database).store(snapshot, body: APIJSONCoding.encode(snapshot), receivedAt: snapshot.asOf, for: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
+        let xp: [Skill: Double] = [.chest: 340.09717950828417, .triceps: 112.23206923773378]
+        try await score(database: database, id: "bench-example", xpBySkill: xp, store: store)
+        let receipt = try #require(try await outcome(database: database, id: "bench-example"))
+        #expect(abs(receipt.totalXP - xp.values.reduce(0, +) * 0.75) < 1e-10)
+        #expect(receipt.energyXP.tier == .lowEnergy)
+        try await database.writer.read { db throws -> Void in
+            let estimate = try shadowEstimate(workoutID: "bench-example", startedAt: start, at: now, for: .owner, in: db)
+            #expect(estimate.balance == 22 && estimate.ticks == 4 && estimate.debits == 0)
+        }
+    }
+
+    @Test("Initial cached history preserves earned sets, separate bonus and Journey base")
+    func cachedInitialBonusAndJourneyAreFrozen() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedDecayedChest(database: database)
+        let store = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
+        try await score(database: database, id: "returning", xpBySkill: [.chest: 400], store: store)
+        let receipt = try #require(try await outcome(database: database, id: "returning"))
+        try await database.writer.read { db throws -> Void in
+            #expect(try Double.fetchOne(db, sql: "SELECT amount FROM energy_history_origin_amount WHERE source_id = 'returning' AND component = 'earned'") == 400)
+            #expect(try Double.fetchOne(db, sql: "SELECT amount FROM energy_history_origin_amount WHERE source_id = 'returning' AND component = 'muscleMemory'") == receipt.skillAwards.first?.muscleMemoryBonusXP)
+            let json = try #require(try String.fetchOne(db, sql: "SELECT display_json FROM energy_history_source WHERE source_id = 'returning'"))
+            let display = try JSONDecoder().decode(EnergyHistoryDisplay.self, from: Data(json.utf8))
+            #expect(display.exercises.first?.sets.first?.totalXP == 400)
+            #expect(display.journeyMultiplierNumerator == 1)
+        }
+    }
+
+    @Test("Missing workout start stays provisional with no check window")
+    func noStartTimeHasNoCheckWindow() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
+        try await score(database: database, id: "no-start", xpBySkill: [.back: 120], store: store, hasStartTime: false)
+        try await database.writer.read { db throws -> Void in
+            let row = try #require(try Row.fetchOne(db, sql: "SELECT * FROM recovery_energy_xp_outcome"))
+            #expect(row["evidence_source"] as String == "none")
+            #expect(row["check_closes_at"] as Double? == nil)
+        }
+    }
+
+    @Test("Neutral shadow failures do not block scoring or write cached history")
+    func neutralShadowFailureIsNonblocking() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO recovery_energy_snapshot (user_id, snapshot_id, schema_version, store_instance_id,
+                    ledger_revision, energy_rules_version, balance, as_of, workout_cursor, passive_anchor, received_at, body_sha256)
+                VALUES ('owner', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 1, 'phone', 1, 999, 22, 9999, 0, 9900, 10000, ?)
+                """, arguments: [String(repeating: "0", count: 64)])
+        }
+        try await score(database: database, id: "neutral", xpBySkill: [.chest: 120])
+        #expect(try await outcome(database: database, id: "neutral")?.totalXP == 120)
+        try await database.writer.read { db throws -> Void in
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM energy_history_source") == 0)
+            #expect(try String.fetchOne(db, sql: "SELECT evidence_source FROM recovery_energy_xp_outcome") == nil)
+        }
+    }
+
+    @Test("Snapshots referenced by an outcome survive ordinary retention")
+    func retentionKeepsReferencedSnapshot() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let payload = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(), storeInstanceID: "phone", ledgerRevision: 1,
+            balance: 22, asOf: start.addingTimeInterval(-1), workoutCursor: 0, passiveAnchor: start.addingTimeInterval(-100))
+        let snapshots = SQLiteRecoveryEnergySnapshotStore(database: database)
+        _ = try await snapshots.store(payload, body: APIJSONCoding.encode(payload), receivedAt: start, for: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
+        try await score(database: database, id: "cached", xpBySkill: [.chest: 120], store: store)
+        let later = start.addingTimeInterval(20 * 86400)
+        let latest = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(), storeInstanceID: "phone", ledgerRevision: 2,
+            balance: 40, asOf: later, workoutCursor: 1, passiveAnchor: start.addingTimeInterval(-100))
+        _ = try await snapshots.store(latest, body: APIJSONCoding.encode(latest), receivedAt: later, for: .owner)
+        try await database.writer.read { db throws -> Void in
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM recovery_energy_snapshot") == 2)
+        }
+    }
+
+    @Test("Initial score failures roll back both policies")
+    func immediateEventShellFailureRollsBack() async throws {
+        for (policy, cached) in [(WorkoutXPFinalizationPolicy.immediateNeutral, false), (.energyEvidence, false), (.energyEvidence, true)] {
+            for failpoint in [SQLiteInitialScoreFailpoint.afterEventShell, .afterEnergyHistory] {
+                let database = try IronroadDatabase.inMemory()
+                try await seedDecayedChest(database: database)
+                if cached { try await seedLowEnergySnapshot(database: database) }
+                let before = try await scoreSnapshot(database: database)
+                let store = SQLiteWorkoutScoreStore(database: database,
+                    workoutXPFinalizationPolicy: policy, now: { now }, user: .owner,
+                    eventIDGenerator: { "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+                    initialScoreFailpoint: failpoint, pilotDropRoll: { 0.999 })
+                await #expect(throws: SQLiteInitialScoreInjectedFailure.self) {
+                    try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
+                        store: store, allStateWrites: true)
+                }
+                #expect(try await scoreSnapshot(database: database) == before)
+                let retry = SQLiteWorkoutScoreStore(database: database,
+                    workoutXPFinalizationPolicy: policy, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
+                try await score(database: database, id: "workout", xpBySkill: [.chest: 400], store: retry, allStateWrites: true)
+                #expect(try await outcome(database: database, id: "workout")?.totalXP == (cached ? 475.875 : 634.5))
+            }
+        }
     }
 
     @Test("Immediate terminal failpoints roll every initial-score write back", arguments: SQLiteTerminalOutcomeFailpoint.allCases.filter { $0 != .none })
     func immediateFailureRollsBackWholeScore(failpoint: SQLiteTerminalOutcomeFailpoint) async throws {
-        let database = try IronroadDatabase.inMemory()
-        try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
-        try await seedDecayedChest(database: database)
-        try await registerDevice(database: database)
-        let before = try await scoreSnapshot(database: database)
-        let failing = SQLiteWorkoutScoreStore(database: database,
-            workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
-            eventIDGenerator: { "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
-            deliveryCreationEnabled: true, terminalOutcomeFailpoint: failpoint,
-            pilotDropRoll: { 0.999 })
-        await #expect(throws: SQLiteTerminalOutcomeInjectedFailure.self) {
-            try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
-                store: failing, allStateWrites: true)
-        }
-        #expect(try await scoreSnapshot(database: database) == before)
-        let healthy = SQLiteWorkoutScoreStore(database: database,
-            workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
-            deliveryCreationEnabled: true,
-            pilotDropRoll: { 0.999 })
-        try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
-            store: healthy, allStateWrites: true)
-        let result = try #require(try await outcome(database: database, id: "workout"))
-        #expect(result.totalXP == 634.5)
-        let snapshot = try await scoreSnapshot(database: database)
-        for table in ["workout_log", "recovery_energy_xp_outcome", "muscle_memory_event",
-                      "equipment_drop", "skill_pet", "session_drop", "clue_scroll",
-                      "rolling_best", "event_receipt", "kinetics_forge"] {
-            #expect(snapshot[table]?.count == 1, "Missing successful retry write in \(table)")
-        }
-        #expect(snapshot["workout_level_up_notice"]?.count == 2)
-        #expect(snapshot["level_up_push_delivery"]?.count == 2)
-        #expect(snapshot["push_delivery"]?.count == 0)
-        await #expect(throws: DuplicateXPAppend.self) {
+        for (policy, cached) in [(WorkoutXPFinalizationPolicy.immediateNeutral, false), (.energyEvidence, false), (.energyEvidence, true)] {
+            let database = try IronroadDatabase.inMemory()
+            try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
+            try await seedDecayedChest(database: database)
+            if cached { try await seedLowEnergySnapshot(database: database) }
+            try await registerDevice(database: database)
+            let before = try await scoreSnapshot(database: database)
+            let failing = SQLiteWorkoutScoreStore(database: database,
+                workoutXPFinalizationPolicy: policy, now: { now }, user: .owner,
+                eventIDGenerator: { "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+                deliveryCreationEnabled: true, terminalOutcomeFailpoint: failpoint,
+                pilotDropRoll: { 0.999 })
+            await #expect(throws: SQLiteTerminalOutcomeInjectedFailure.self) {
+                try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
+                    store: failing, allStateWrites: true)
+            }
+            #expect(try await scoreSnapshot(database: database) == before)
+            let healthy = SQLiteWorkoutScoreStore(database: database,
+                workoutXPFinalizationPolicy: policy, now: { now }, user: .owner,
+                deliveryCreationEnabled: true,
+                pilotDropRoll: { 0.999 })
             try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
                 store: healthy, allStateWrites: true)
+            let result = try #require(try await outcome(database: database, id: "workout"))
+            #expect(result.totalXP == (cached ? 475.875 : 634.5))
+            if cached {
+                #expect(result.energyXP.status == .applied)
+                try await database.writer.read { db throws -> Void in
+                    let row = try #require(try Row.fetchOne(db, sql: "SELECT store_instance_id, ledger_revision, computed_at, evidence_source FROM recovery_energy_xp_outcome WHERE workout_id = 'workout'"))
+                    #expect(row["evidence_source"] as String == "cachedSnapshot")
+                    #expect(row["store_instance_id"] as String == "failpoint-phone")
+                    #expect(row["ledger_revision"] as Int64 == 7)
+                    #expect(row["computed_at"] as Double == start.addingTimeInterval(-1).timeIntervalSince1970)
+                }
+            }
+            let snapshot = try await scoreSnapshot(database: database)
+            for table in ["workout_log", "recovery_energy_xp_outcome", "muscle_memory_event",
+                          "equipment_drop", "skill_pet", "session_drop", "clue_scroll",
+                          "rolling_best", "event_receipt", "kinetics_forge"] {
+                #expect(snapshot[table]?.count == 1, "Missing successful retry write in \(table)")
+            }
+            #expect(snapshot["workout_level_up_notice"]?.count == 2)
+            #expect(snapshot["level_up_push_delivery"]?.count == 2)
+            #expect(snapshot["push_delivery"]?.count == 0)
+            await #expect(throws: DuplicateXPAppend.self) {
+                try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
+                    store: healthy, allStateWrites: true)
+            }
+            #expect(try await scoreSnapshot(database: database) == snapshot)
         }
-        #expect(try await scoreSnapshot(database: database) == snapshot)
     }
 
     @Test("Immediate bench levels and rendered copy include the stored bonus")
@@ -196,7 +394,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let database = try IronroadDatabase.inMemory()
         let evidenceScore = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
         let energyStore = SQLiteRecoveryEnergyXPStore(database: database, now: { now })
-        try await score(database: database, id: "evidence", xpBySkill: [.chest: 120], store: evidenceScore)
+        try await score(database: database, id: "evidence", xpBySkill: [.chest: 120], legacyPending: true)
         let original = try #require(try await energyStore.pendingChallenges(limit: 50, for: .owner).challenges.first)
         try await score(database: database, id: "immediate", xpBySkill: [.chest: 120], endedAt: end.addingTimeInterval(-100))
         let immediate = try #require(try await outcome(database: database, id: "immediate"))
@@ -216,7 +414,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(try await outcome(database: database, id: "immediate") == immediate)
         #expect(try await outcome(database: database, id: "evidence") == evidence)
         #expect(try await energyStore.pendingChallenges(limit: 50, for: .owner).challenges.map(\.workoutID)
-            == ["back-to-evidence"])
+            == [])
+        #expect(try await outcome(database: database, id: "back-to-evidence") != nil)
     }
 
     @Test("Late claims and wrong users cannot rewrite or read an immediate result")
@@ -381,22 +580,27 @@ struct SQLiteImmediateWorkoutOutcomeTests {
     private func score(
         database: IronroadDatabase, id: String, xpBySkill: [Skill: Double],
         store: SQLiteWorkoutScoreStore? = nil, endedAt: Date? = nil,
-        allStateWrites: Bool = false
+        allStateWrites: Bool = false, legacyPending: Bool = false, hasStartTime: Bool = true
     ) async throws {
         let endedAt = endedAt ?? end
         let attributions = Skill.allCases.compactMap { skill in
             xpBySkill[skill].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
         }
-        let debit = RecoveryEnergyWorkoutDebit(workoutID: id, startedAt: start,
+        let debit = RecoveryEnergyWorkoutDebit(workoutID: id, startedAt: hasStartTime ? start : nil,
             occurredAt: endedAt, title: "Bench", cost: 10, formulaVersion: 1)
         let workout = WorkoutDetailPayload(
-            id: id, title: "Bench", startedAt: start, endedAt: endedAt, attributions: attributions,
+            id: id, title: "Bench", startedAt: hasStartTime ? start : nil, endedAt: endedAt, attributions: attributions,
             exercises: [.init(index: 0, title: "Bench", templateID: "bench", sets: [
                 .init(index: 0, type: "normal", weightKilograms: 100, repetitions: 5,
                     distanceMetres: nil, durationSeconds: nil, rpe: nil, attributions: attributions,
                     isScored: true, message: nil)
             ])], detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: debit
         )
+        if legacyPending {
+            try await insertLegacyPendingEnergyFixture(database: database, workout: workout,
+                xpBySkill: xpBySkill, committedAt: now)
+            return
+        }
         let scoreStore = store ?? SQLiteWorkoutScoreStore(database: database,
             workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
             pilotDropRoll: { 0.999 })
@@ -410,6 +614,14 @@ struct SQLiteImmediateWorkoutOutcomeTests {
             petRolls: allStateWrites ? [.chest: 0] : [:],
             sessionDrops: allStateWrites ? [.init(itemID: "lamp_lesser", quantity: 1, roll: 0, chance: 0.2)] : [],
             clueScrollRoll: allStateWrites ? 0 : nil, clueScrollChance: allStateWrites ? 0.5 : nil)
+    }
+
+    private func seedLowEnergySnapshot(database: IronroadDatabase) async throws {
+        let snapshot = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(),
+            storeInstanceID: "failpoint-phone", ledgerRevision: 7, balance: 22,
+            asOf: start.addingTimeInterval(-1), workoutCursor: 0, passiveAnchor: start.addingTimeInterval(-100))
+        _ = try await SQLiteRecoveryEnergySnapshotStore(database: database).store(snapshot,
+            body: JSONEncoder().encode(snapshot), receivedAt: start, for: .owner)
     }
 
     private func seedDecayedChest(database: IronroadDatabase) async throws {
@@ -445,10 +657,11 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         try await database.writer.read { db in
             try Dictionary(uniqueKeysWithValues: [
                 "xp_award", "xp_event", "workout_log", "workout_exercise", "workout_set", "workout_set_xp",
-                "recovery_energy_workout_debit", "recovery_energy_xp_outcome", "muscle_memory_event",
+                "recovery_energy_workout_debit", "recovery_energy_xp_outcome", "recovery_energy_snapshot", "muscle_memory_event",
                 "equipment_drop", "skill_pet", "session_drop", "clue_scroll", "rolling_best",
                 "game_event", "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery",
-                "workout_level_up_notice", "level_up_push_delivery", "kinetics_forge"
+                "workout_level_up_notice", "level_up_push_delivery", "kinetics_forge",
+                "energy_history_source", "energy_history_origin_amount", "energy_history_adjustment"
             ].map { table in (table, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")) })
         }
     }

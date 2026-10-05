@@ -200,6 +200,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                 )
             }
 
+            let previouslyVisibleActivities = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let beforeTotals = try readTotals(in: db, for: user)
             // The server clock owns the boundary. At the exact deadline a
             // complete phone claim is already too late and neutral fallback
@@ -231,6 +232,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                     in: db,
                     beforeTotals: beforeTotals
                 )
+                try capturePublishedActivityEnergyHistory(excluding: previouslyVisibleActivities,
+                    at: transactionNow, in: db, for: user)
                 return .applied(outcome)
             }
 
@@ -326,6 +329,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                 in: db,
                 beforeTotals: beforeTotals
             )
+            try capturePublishedActivityEnergyHistory(excluding: previouslyVisibleActivities,
+                at: transactionNow, in: db, for: user)
             return .applied(outcome)
         }
     }
@@ -367,6 +372,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
             do {
                 let user = try UserID(rawUserID)
                 let finalized = try await database.writer.write { db in
+                    let previouslyVisibleActivities = try visibleEnergyHistoryActivityIDs(in: db, for: user)
                     let beforeTotals = try readTotals(in: db, for: user)
                     guard try finalizeNeutralUnavailable(
                         workoutID: workoutID,
@@ -393,6 +399,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                         in: db,
                         beforeTotals: beforeTotals
                     )
+                    try capturePublishedActivityEnergyHistory(excluding: previouslyVisibleActivities,
+                        at: now, in: db, for: user)
                     return true
                 }
                 if finalized { finalizedCount += 1 }
@@ -540,7 +548,7 @@ func readRecoveryEnergyXPOutcome(
         sql: """
             SELECT outcome.status, outcome.pre_workout_balance, outcome.tier,
                    outcome.multiplier_numerator,
-                   outcome.multiplier_denominator, outcome.formula_version, outcome.finalization_policy,
+                   outcome.multiplier_denominator, outcome.formula_version, outcome.finalization_policy, outcome.evidence_source,
                    COALESCE(SUM(event.xp), 0) AS base_xp
             FROM recovery_energy_xp_outcome outcome
             LEFT JOIN xp_event event
@@ -585,7 +593,8 @@ func readRecoveryEnergyXPOutcome(
         formulaVersion: formulaVersion,
         baseXP: baseXP,
         awardedXP: multiplier.applying(to: baseXP),
-        finalizationPolicy: finalizationPolicy
+        finalizationPolicy: finalizationPolicy,
+        evidenceSource: row["evidence_source"]
     )
     do {
         return try outcome.validated()
@@ -650,4 +659,83 @@ func readWorkoutXPFinalizationPolicy(
         throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
     }
     return policy
+}
+
+struct CachedEnergyEstimate: Equatable {
+    let balance: Int?
+    let tier: RecoveryEnergyXPTier?
+    let snapshotRow: Int64?
+    let snapshotAge: TimeInterval?
+    let ticks: Int
+    let debits: Int
+    let highWater: Int64
+}
+
+/// Read-only, including on the production neutral path. The strict snapshot
+/// boundary excludes a passive tick exactly at the workout's start.
+func shadowEstimate(workoutID: String, startedAt: Date?, at: Date,
+                    for user: UserID, in db: Database) throws -> CachedEnergyEstimate {
+    let highWater = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) FROM recovery_energy_workout_debit WHERE user_id = ?",
+        arguments: [user.rawValue]) ?? 0
+    guard let startedAt, let row = try Row.fetchOne(db, sql: """
+        SELECT * FROM recovery_energy_snapshot WHERE user_id = ? AND as_of < ?
+        ORDER BY as_of DESC, id DESC LIMIT 1
+        """, arguments: [user.rawValue, startedAt.timeIntervalSince1970]) else {
+        return CachedEnergyEstimate(balance: nil, tier: nil, snapshotRow: nil, snapshotAge: nil, ticks: 0, debits: 0, highWater: highWater)
+    }
+    let version: Int = row["energy_rules_version"]
+    guard let rules = RecoveryEnergyRules.supported(schemaVersion: version) else {
+        throw SQLiteRecoveryEnergyXPError.unsupportedEnergyRulesVersion(version)
+    }
+    let snapshot = RecoveryEnergyRollForward.Snapshot(balance: row["balance"],
+        asOf: Date(timeIntervalSince1970: row["as_of"]), workoutCursor: row["workout_cursor"],
+        passiveAnchor: Date(timeIntervalSince1970: row["passive_anchor"]))
+    let debits = try Row.fetchAll(db, sql: """
+        SELECT sequence, workout_id, occurred_at, cost FROM recovery_energy_workout_debit
+        WHERE user_id = ? AND sequence > ? AND workout_id <> ? AND occurred_at >= ? AND occurred_at < ?
+        ORDER BY sequence
+        """, arguments: [user.rawValue, snapshot.workoutCursor, workoutID,
+                           snapshot.passiveAnchor.timeIntervalSince1970, startedAt.timeIntervalSince1970]).map {
+        RecoveryEnergyRollForward.Debit(sequence: $0["sequence"], workoutID: $0["workout_id"],
+            occurredAt: Date(timeIntervalSince1970: $0["occurred_at"]), cost: $0["cost"])
+    }
+    let balance = try RecoveryEnergyRollForward.balance(from: snapshot, debits: debits,
+        excludingWorkoutID: workoutID, workoutStartedAt: startedAt, rules: rules)
+    let firstTick = floor(snapshot.asOf.timeIntervalSince(snapshot.passiveAnchor) / rules.passiveInterval) + 1
+    let exclusiveLastTick = ceil(startedAt.timeIntervalSince(snapshot.passiveAnchor) / rules.passiveInterval)
+    return CachedEnergyEstimate(balance: balance, tier: RecoveryEnergyXPCalculator.tier(for: balance),
+        snapshotRow: row["id"], snapshotAge: at.timeIntervalSince(snapshot.asOf),
+        ticks: max(0, Int(exclusiveLastTick - firstTick)), debits: debits.count, highWater: highWater)
+}
+
+@discardableResult
+func finalizeFromCachedEnergy(workoutID: String, startedAt: Date?, finalizedAt: Date,
+                              for user: UserID, in db: Database) throws -> CachedEnergyEstimate {
+    let estimate = try shadowEstimate(workoutID: workoutID, startedAt: startedAt, at: finalizedAt, for: user, in: db)
+    let multiplier = estimate.tier.map { RecoveryEnergyXPCalculator.multiplier(for: $0) }
+        ?? RecoveryEnergyXPMultiplier(numerator: 1, denominator: 1)
+    let snapshot = try estimate.snapshotRow.flatMap { id in
+        try Row.fetchOne(db, sql: "SELECT * FROM recovery_energy_snapshot WHERE user_id = ? AND id = ?", arguments: [user.rawValue, id])
+    }
+    // Copy actual snapshot provenance, not a fabricated phone attestation.
+    // The new marker distinguishes these
+    // terminal rows from historical pending/timeout rows forever.
+    try db.execute(sql: """
+        UPDATE recovery_energy_xp_outcome SET status = ?, pre_workout_balance = ?, tier = ?,
+            multiplier_numerator = ?, multiplier_denominator = ?, finalized_at = ?,
+            evidence_source = ?, energy_snapshot_row = ?, estimate_debit_high_water = ?, check_closes_at = ?,
+            evidence_status = ?, store_instance_id = ?, ledger_revision = ?, workout_cursor = ?,
+            computed_at = ?, energy_rules_version = ?
+        WHERE user_id = ? AND workout_id = ? AND status = 'pending'
+          AND finalization_policy = 'energyEvidence' AND evidence_source IS NULL AND deadline_at = ?
+        """, arguments: [estimate.tier == nil ? "neutralUnavailable" : "applied", estimate.balance, estimate.tier?.rawValue,
+            multiplier.numerator, multiplier.denominator, finalizedAt.timeIntervalSince1970,
+            estimate.snapshotRow == nil ? "none" : "cachedSnapshot", estimate.snapshotRow, estimate.highWater,
+            startedAt?.addingTimeInterval(604800).timeIntervalSince1970,
+            estimate.tier == nil ? "recoveryUnavailable" : "complete", snapshot?["store_instance_id"] as String?,
+            snapshot?["ledger_revision"] as Int64?, snapshot?["workout_cursor"] as Int64?,
+            snapshot?["as_of"] as Double?, snapshot?["energy_rules_version"] as Int?,
+            user.rawValue, workoutID, finalizedAt.timeIntervalSince1970])
+    guard db.changesCount == 1 else { throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID) }
+    return estimate
 }

@@ -260,13 +260,18 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
         for id in ids {
             do {
                 let cause = try await database.writer.write { db in
-                    try settleActivity(
+                    let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
+                    let cause = try settleActivity(
                         id, now: now,
                         rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
                         finalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
                         bodyMassResolver: bodyMassResolver, in: db, for: user
                     )
+                    if cause != nil {
+                        try capturePublishedActivityEnergyHistory(excluding: previouslyVisible, at: now, in: db, for: user)
+                    }
+                    return cause
                 }
                 if cause != nil { settled += 1 }
             } catch is CancellationError {

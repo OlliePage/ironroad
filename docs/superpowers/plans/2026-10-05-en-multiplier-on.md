@@ -221,6 +221,8 @@ var onNewWorkouts: (@MainActor (Set<String>) -> Void)?
 
 ### Task 7: Score at once from the cached reading (slice 3)
 
+Binding numerical ruling: sidecar adjustments carry finite immutable `after_amount` and explicit scoped per-key `revision`. Exact canonical comparison detects no-ops; deterministic compensated summation computes changed-key residuals. Permit invisible zero checkpoints, transactional revision allocation and immutable operation/key idempotency. Test cancellation, tiny changes, reopening, rollback and isolation.
+
 **Binding amendment:** [Energy history accounting](../specs/2026-10-05-energy-history-accounting.md); its accounting and floor rules govern this task.
 
 **Files:**
@@ -294,6 +296,8 @@ func reconcileProtectedEnergyHistory(operation: EnergyHistoryOperation, in db: D
 
 ### Task 10: Energy checks from the phone's attestation, with the level floor (slice 4)
 
+Every check adjustment must store actual final canonical `after_amount` and next scoped revision, including a zero checkpoint when canonical movement requires it. Preserve true after-before check deltas and check-owned replay suppression. Pin check-followed-by-ordinary no-op silence.
+
 **Binding amendment:** [Energy history accounting](../specs/2026-10-05-energy-history-accounting.md); its accounting and floor rules govern this task.
 
 **Files:**
@@ -353,6 +357,8 @@ enum EnergyCheckResult: Equatable { case confirmed, changed(checkID: Int64, floo
 **Acceptance:** a late debit corrects a later workout within one sweep; the sweep can be switched off from configuration.
 
 ### Task 12: Energy-check lines in the Adventure Log and skill history (slice 4)
+
+Filter zero checkpoint rows and zero-net logical groups before counts, LIMIT and hasMore. Immutable after_amount/revision are precision evidence, never visible XP or progression input.
 
 **Binding amendment:** [Energy history accounting](../specs/2026-10-05-energy-history-accounting.md); its accounting and floor rules govern this task.
 

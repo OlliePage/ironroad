@@ -2431,6 +2431,53 @@ public struct IronroadDatabase: Sendable {
                     ON recovery_energy_snapshot (user_id, as_of DESC, id DESC);
                 """)
         }
+        migrator.registerMigration("v70-energy-cached-scoring") { db in
+            for (name, type) in [
+                ("evidence_source", "TEXT"), ("energy_snapshot_row", "INTEGER"),
+                ("estimate_debit_high_water", "INTEGER"), ("check_closes_at", "DOUBLE"),
+                ("check_confirmed_at", "DOUBLE"), ("scored_status", "TEXT"),
+                ("scored_tier", "TEXT"), ("scored_balance", "INTEGER"),
+                ("scored_multiplier_numerator", "INTEGER"), ("scored_multiplier_denominator", "INTEGER")
+            ] {
+                try db.execute(sql: "ALTER TABLE recovery_energy_xp_outcome ADD COLUMN \(name) \(type)")
+            }
+            try db.execute(sql: """
+                CREATE TABLE energy_history_source (
+                    user_id TEXT NOT NULL, source_kind TEXT NOT NULL, source_id TEXT NOT NULL,
+                    schema_version INTEGER NOT NULL, captured_at DOUBLE NOT NULL, occurred_at DOUBLE NOT NULL,
+                    capture_reason TEXT NOT NULL CHECK (capture_reason IN ('initialScore', 'beforeEnergyCheck')),
+                    energy_workout_id TEXT, display_json TEXT NOT NULL,
+                    PRIMARY KEY (user_id, source_kind, source_id)
+                );
+                CREATE TABLE energy_history_origin_amount (
+                    user_id TEXT NOT NULL, source_kind TEXT NOT NULL, source_id TEXT NOT NULL,
+                    skill TEXT NOT NULL, component TEXT NOT NULL,
+                    amount DOUBLE NOT NULL CHECK (amount BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308),
+                    PRIMARY KEY (user_id, source_kind, source_id, skill, component),
+                    FOREIGN KEY (user_id, source_kind, source_id)
+                        REFERENCES energy_history_source(user_id, source_kind, source_id)
+                );
+                CREATE TABLE energy_history_adjustment (
+                    user_id TEXT NOT NULL, operation_key TEXT NOT NULL,
+                    operation_kind TEXT NOT NULL CHECK (operation_kind IN ('energyCheck', 'projection', 'award', 'decay')),
+                    occurred_at DOUBLE NOT NULL, projection_run_id INTEGER,
+                    source_kind TEXT NOT NULL, source_id TEXT NOT NULL, skill TEXT NOT NULL, component TEXT NOT NULL,
+                    amount DOUBLE NOT NULL CHECK (amount BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308),
+                    after_amount DOUBLE NOT NULL CHECK (after_amount BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308),
+                    revision INTEGER NOT NULL CHECK (revision > 0),
+                    PRIMARY KEY (user_id, operation_key, source_kind, source_id, skill, component),
+                    FOREIGN KEY (user_id, source_kind, source_id)
+                        REFERENCES energy_history_source(user_id, source_kind, source_id),
+                    FOREIGN KEY (user_id, projection_run_id) REFERENCES projection_run(user_id, id),
+                    CHECK (operation_kind NOT IN ('energyCheck', 'projection') OR projection_run_id IS NOT NULL),
+                    CHECK (operation_kind <> 'projection' OR operation_key = 'projection:' || projection_run_id)
+                );
+                CREATE UNIQUE INDEX idx_energy_history_adjustment_revision
+                    ON energy_history_adjustment(user_id, source_kind, source_id, skill, component, revision);
+                CREATE INDEX idx_energy_history_adjustment_skill
+                    ON energy_history_adjustment(user_id, skill, occurred_at, operation_key);
+                """)
+        }
         return migrator
     }
 }

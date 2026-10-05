@@ -285,7 +285,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 )
             }
 
-            let exercises = try readExercises(workoutID: workoutID, for: user, from: db)
+            let exercises = try readEnergyHistoryExercises(workoutID: workoutID, for: user, from: db)
             // A derived award (`SQLiteDerivedAwardStore`) is a `workout_log`
             // row with its earned XP recorded but deliberately no exercise
             // trace — Decision 1 of the derived-awards plan: Move Points
@@ -671,7 +671,7 @@ private func mergeAttributions(
     }
 }
 
-private func readExercises(
+func readEnergyHistoryExercises(
     workoutID: String,
     for user: UserID,
     from db: Database

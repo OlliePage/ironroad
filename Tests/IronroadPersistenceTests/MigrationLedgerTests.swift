@@ -85,8 +85,38 @@ struct MigrationLedgerTests {
         "v66-xp-forecast",
         "v67-xp-forecast-nudges",
         "v68-operator-item-grant",
-        "v69-energy-snapshots"
+        "v69-energy-snapshots",
+        "v70-energy-cached-scoring"
     ]
+
+    @Test("v70 adds nullable original evidence and empty immutable accounting without legacy backfill")
+    func cachedEnergyMigrationIsAdditive() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v69-energy-snapshots")
+        try queue.write { db in
+            try db.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES ('owner', 'legacy', 'earned', 100)")
+            try db.execute(sql: "INSERT INTO workout_log (user_id, workout_id, title, ended_at) VALUES ('owner', 'legacy', 'Legacy', 100)")
+            try db.execute(sql: "INSERT INTO recovery_energy_workout_debit (user_id, workout_id, occurred_at, title, cost, formula_version) VALUES ('owner', 'legacy', 100, 'Legacy', 10, 1)")
+            try db.execute(sql: "INSERT INTO recovery_energy_xp_outcome (user_id, workout_id, challenge, status, deadline_at, multiplier_numerator, multiplier_denominator, formula_version, evidence_version, issued_energy_rules_version, finalization_policy) VALUES ('owner', 'legacy', 'challenge', 'pending', 86500, 1, 1, 1, 1, 1, 'energyEvidence')")
+        }
+        let before = try queue.read { try Row.fetchOne($0, sql: "SELECT * FROM recovery_energy_xp_outcome")! }
+        try IronroadDatabase.migrator.migrate(queue)
+        try queue.write { db in
+            let after = try #require(try Row.fetchOne(db, sql: "SELECT * FROM recovery_energy_xp_outcome"))
+            for column in before.columnNames { #expect(after[column] as DatabaseValue == before[column] as DatabaseValue) }
+            for column in ["evidence_source", "energy_snapshot_row", "estimate_debit_high_water", "check_closes_at", "check_confirmed_at", "scored_status", "scored_tier", "scored_balance", "scored_multiplier_numerator", "scored_multiplier_denominator"] {
+                #expect(after[column] as DatabaseValue == .null)
+            }
+            for table in ["energy_history_source", "energy_history_origin_amount", "energy_history_adjustment"] {
+                #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table)") == 0)
+            }
+            try db.execute(sql: "INSERT INTO energy_history_source (user_id, source_kind, source_id, schema_version, captured_at, occurred_at, capture_reason, display_json) VALUES ('owner', 'balanceClamp', 'chest', 1, 100, 100, 'beforeEnergyCheck', '{}')")
+            for (index, kind) in ["award", "decay"].enumerated() {
+                try db.execute(sql: "INSERT INTO energy_history_adjustment (user_id, operation_key, operation_kind, occurred_at, source_kind, source_id, skill, component, amount, after_amount, revision) VALUES ('owner', ?, ?, 100, 'balanceClamp', 'chest', 'chest', 'clamp', -10, 0, ?)", arguments: [kind + ":fixture", kind, index + 1])
+            }
+            #expect(try Row.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+        }
+    }
 
     @Test("v69 preserves every populated v68 table and schema")
     func energySnapshotsAreAdditive() throws {
@@ -104,7 +134,7 @@ struct MigrationLedgerTests {
                 return (name + ":" + (sql ?? ""), type == "table" ? try Row.fetchAll(db, sql: "SELECT * FROM \(name) ORDER BY rowid") : [])
             }
         }
-        try IronroadDatabase.migrator.migrate(queue)
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v69-energy-snapshots")
         try queue.read { db throws -> Void in
             for (schema, rows) in before {
                 let name = String(schema.prefix { $0 != ":" })

@@ -152,7 +152,8 @@ func replayAfterEnergyFinalization(workoutID: String, at now: Date, in db: Datab
 func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Database, for user: UserID,
                    bodyMassResolver: ProjectionBodyMassResolver = { _, _, _ in nil },
                    beforeTotals: [SkillTotals]? = nil, causeKey: String? = nil,
-                   sourceWorkoutID: String? = nil, deliveryCreationEnabled: Bool = false) throws -> ProjectionRunReceipt {
+                   sourceWorkoutID: String? = nil, deliveryCreationEnabled: Bool = false,
+                   energyHistoryOwner: EnergyHistoryMutationOwner = .ordinary) throws -> ProjectionRunReceipt {
     try validate(occurredAt: now)
     if let anchor { try validate(occurredAt: anchor) }
     if let causeKey { try validateProjectionCause(causeKey) }
@@ -280,6 +281,8 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
                              before: before, after: after, deliveryCreationEnabled: deliveryCreationEnabled,
                              in: db, for: user)
     }
+    try reconcileProtectedEnergyHistory(operation: .projection(runID: receipt.runID, at: now),
+        in: db, for: user, owner: energyHistoryOwner)
     return receipt
 }
 

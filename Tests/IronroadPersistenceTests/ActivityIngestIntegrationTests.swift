@@ -126,16 +126,252 @@ struct ActivityIngestIntegrationTests {
     }
 
     private func processWithRealResolver(
-        _ workout: HevyWorkout, database: IronroadDatabase, resolver: @escaping ProjectionBodyMassResolver, now: Date
+        _ workout: HevyWorkout, database: IronroadDatabase, resolver: @escaping ProjectionBodyMassResolver, now: Date,
+        policy: WorkoutXPFinalizationPolicy = .immediateNeutral, user: UserID = .owner
     ) async throws {
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: Templates(values: ["bench": bench, "0222DB42": rowing]),
             scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: resolver,
-                workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner, pilotDropRoll: { 0.999 }),
+                workoutXPFinalizationPolicy: policy, now: { now }, user: user, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             scoringVersion: .v6, dropRoll: { 0.999 }
         ).process(workoutID: workout.id!)
+    }
+
+    @Test func initialHistoryCapturesFinalNestedReplay() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let now = HevyTimestamp.parse("2026-09-19T20:00:00Z")!
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "prior", xpBySkill: [.chest: 100],
+            kind: .granted, occurredAt: now.addingTimeInterval(-86400), for: .owner)
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at) VALUES ('owner', 'chest', '0', 120, 9000)")
+            try captureInitialEnergyHistory(source: .init(kind: "balanceClamp", id: "chest", capturedAt: now), in: db, for: .owner)
+        }
+        let start = HevyTimestamp.parse("2026-09-19T09:30:00Z")!
+        let snapshot = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(),
+            storeInstanceID: "phone", ledgerRevision: 1, balance: 22,
+            asOf: start.addingTimeInterval(-1), workoutCursor: 0, passiveAnchor: start.addingTimeInterval(-100))
+        _ = try await SQLiteRecoveryEnergySnapshotStore(database: database).store(snapshot,
+            body: JSONEncoder().encode(snapshot), receivedAt: start, for: .owner)
+        try await processWithRealResolver(incidentWorkout(), database: database, resolver: { _, _, _ in 80 }, now: now, policy: .energyEvidence)
+        try await database.writer.write { db in
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement") == 1)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM projection_run")! >= 2)
+            let current = try readEnergyHistoryContributions(in: db, for: .owner)
+            for row in try Row.fetchAll(db, sql: "SELECT * FROM energy_history_origin_amount WHERE source_kind = 'award'") {
+                let key = EnergyHistoryKey(sourceKind: row["source_kind"], sourceID: row["source_id"], skill: Skill(rawValue: row["skill"])!, component: row["component"])
+                #expect(row["amount"] as Double == current[key]?.amount)
+            }
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM energy_history_source WHERE source_id IN ('incident', 'activity-hevy-incident-4')") == 2)
+            #expect(try Double.fetchOne(db, sql: "SELECT SUM(amount) FROM energy_history_adjustment WHERE source_kind = 'balanceClamp'") == -20)
+            let adjustments = try Row.fetchAll(db, sql: "SELECT * FROM energy_history_adjustment")
+            for id in ["incident", "activity-hevy-incident-4"] {
+                let json = try #require(try String.fetchOne(db, sql: "SELECT display_json FROM energy_history_source WHERE source_id = ?", arguments: [id]))
+                let display = try JSONDecoder().decode(EnergyHistoryDisplay.self, from: Data(json.utf8))
+                #expect(display.journeyBaseXP != nil)
+                #expect(display.journeyMultiplierNumerator == 3 && display.journeyMultiplierDenominator == 4)
+            }
+            let origins = try Row.fetchAll(db, sql: "SELECT * FROM energy_history_origin_amount")
+            _ = try performReplay(anchor: nil, reason: .devReplay, now: now, in: db, for: .owner, bodyMassResolver: { _, _, _ in 80 })
+            #expect(try Row.fetchAll(db, sql: "SELECT * FROM energy_history_origin_amount") == origins)
+            #expect(try Row.fetchAll(db, sql: "SELECT * FROM energy_history_adjustment") == adjustments)
+        }
+    }
+
+    private func recordEnergyHistoryHealth(_ database: IronroadDatabase, uuid: String, start: String, end: String) async throws -> String {
+        let startedAt = HevyTimestamp.parse(start)!, endedAt = HevyTimestamp.parse(end)!
+        let submission = HealthActivitySubmission(submissionID: "health-" + uuid, workoutUUID: uuid,
+            sourceRevision: 1, activity: .rowing, startedAt: startedAt, endedAt: endedAt,
+            activeSeconds: 300, distanceMetres: 1000, averageWatts: nil, method: .performanceDistance,
+            heartRateBaseXP: nil, formulaVersion: 6)
+        let receivedAt = endedAt.addingTimeInterval(60)
+        let record = try HealthActivities.validate(submission, now: receivedAt)
+        let store = SQLiteHealthActivityStore(database: database, bodyMassResolver: { _, _, _ in 80 }, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        _ = try await store.record(submission, record: record, receivedAt: receivedAt, for: .owner)
+        return ActivityAwards.activityID(foundingRecordID: record.recordID)
+    }
+
+    @Test func projectedDecayReconcilesProtectedCanonicalDays() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let end = HevyTimestamp.parse("2026-09-19T11:00:00Z")!
+        try await processWithRealResolver(incidentWorkout(), database: database, resolver: { _, _, _ in 80 },
+            now: end.addingTimeInterval(7 * 3600), policy: .energyEvidence)
+        let store = SQLiteSkillDecayStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+        let first = end.addingTimeInterval(30 * 86400)
+        _ = try await store.evaluate(at: first, for: .owner)
+        try await database.writer.write { db in
+            let ids = try String.fetchAll(db, sql: "SELECT skill || ':' || evaluated_day FROM skill_decay_event")
+            #expect(!ids.isEmpty)
+            for id in ids { try captureInitialEnergyHistory(source: .init(kind: "decay", id: id, capturedAt: first), in: db, for: .owner) }
+        }
+        let later = first.addingTimeInterval(3600)
+        _ = try await store.evaluate(at: later, for: .owner)
+        let count = try await database.writer.read { db throws -> Int in
+            let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM energy_history_adjustment WHERE source_kind = 'decay' AND operation_kind = 'projection'")!
+            #expect(count > 0)
+            let vector = try readEnergyHistoryContributions(in: db, for: .owner)
+            for total in try readTotals(in: db, for: .owner) {
+                let amount = vector.filter { $0.key.skill == total.skill }.values.reduce(0) { $0 + $1.amount }
+                #expect(abs(amount - total.total) <= max(1, total.total) * 1e-12)
+            }
+            return count
+        }
+        _ = try await store.evaluate(at: later, for: .owner)
+        #expect(try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM energy_history_adjustment WHERE source_kind = 'decay' AND operation_kind = 'projection'")
+        } == count)
+    }
+
+    @Test func laterActivityPublicationCapturesOnceBeforeSettlement() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await processWithRealResolver(incidentWorkout(), database: database, resolver: { _, _, _ in 80 },
+            now: HevyTimestamp.parse("2026-09-19T11:05:00Z")!, policy: .energyEvidence)
+        let activityID = try await recordEnergyHistoryHealth(database, uuid: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+            start: "2026-09-22T06:00:00Z", end: "2026-09-22T06:05:00Z")
+        let original = try await database.writer.read { db in
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement WHERE activity_id = ?", arguments: [activityID]) == 0)
+            return try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM energy_history_source WHERE source_id = ?", arguments: [activityID])
+        }
+        #expect(original.count == 1)
+        try await processWithRealResolver(cardioWorkout(id: "link-cached", start: "2026-09-22T06:00:00Z", end: "2026-09-22T06:05:00Z"),
+            database: database, resolver: { _, _, _ in 80 }, now: HevyTimestamp.parse("2026-09-22T06:10:00Z")!, policy: .energyEvidence)
+        try await database.writer.read { db throws -> Void in
+            #expect(try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM energy_history_source WHERE source_id = ?", arguments: [activityID]) == original)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement WHERE activity_id = ?", arguments: [activityID]) == 1)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func initialCachedPublicationProtectsOnlyTheLegacyActivityItPresents(settled: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let linked = try await recordEnergyHistoryHealth(database, uuid: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+            start: "2026-09-22T06:00:00Z", end: "2026-09-22T06:05:00Z")
+        let unrelated = try await recordEnergyHistoryHealth(database, uuid: "9f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+            start: "2026-09-21T06:00:00Z", end: "2026-09-21T06:05:00Z")
+        let publishedAt = HevyTimestamp.parse("2026-09-22T13:10:00Z")!
+        if settled {
+            _ = try await SQLiteActivitySettlementStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+                .settleDue(now: publishedAt, for: .owner)
+            try await SQLiteSkillXPStore(database: database).append(workoutID: "legacy-backdated-progression",
+                xpBySkill: [.back: 10_000], kind: .granted,
+                occurredAt: HevyTimestamp.parse("2026-09-20T00:00:00Z")!, for: .owner)
+            _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+                .replay(fromDate: nil, reason: .devReplay, now: publishedAt, for: .owner)
+        }
+        let oldReceipt = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM game_event_skill_award WHERE event_id IN (SELECT event_id FROM game_event WHERE source_workout_id = ?)", arguments: [linked])
+        }
+        if settled {
+            #expect(!oldReceipt.isEmpty)
+            try await database.writer.read { db throws -> Void in
+                let current = try readEnergyHistoryContributions(in: db, for: .owner)
+                let credited = current.filter { $0.key.sourceID == linked && $0.key.skill == .back }.values.reduce(0) { $0 + $1.amount }
+                let originallyAwarded: Double? = oldReceipt.first { ($0["skill"] as String) == "back" }?["xp_awarded"]
+                #expect(credited != originallyAwarded)
+            }
+        }
+        try await processWithRealResolver(cardioWorkout(id: "first-cached", start: "2026-09-22T06:00:00Z", end: "2026-09-22T06:05:00Z"),
+            database: database, resolver: { _, _, _ in 80 }, now: publishedAt, policy: .energyEvidence)
+        try await database.writer.read { db throws -> Void in
+            #expect(try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM game_event_skill_award WHERE event_id IN (SELECT event_id FROM game_event WHERE source_workout_id = ?)", arguments: [linked]) == oldReceipt)
+            let current = try readEnergyHistoryContributions(in: db, for: .owner)
+            for row in try Row.fetchAll(db, sql: "SELECT * FROM energy_history_origin_amount WHERE source_id = ?", arguments: [linked]) {
+                let key = EnergyHistoryKey(sourceKind: row["source_kind"], sourceID: linked, skill: Skill(rawValue: row["skill"])!, component: row["component"])
+                #expect(row["amount"] as Double == current[key]?.amount)
+            }
+            let source = try #require(try Row.fetchOne(db, sql: "SELECT * FROM energy_history_source WHERE user_id = 'owner' AND source_id = ?", arguments: [linked]))
+            #expect(source["capture_reason"] as String == "initialScore")
+            #expect(source["energy_workout_id"] as String? == nil)
+            let json: String = source["display_json"]
+            let display = try JSONDecoder().decode(EnergyHistoryDisplay.self, from: Data(json.utf8))
+            #expect(display.activity?.parentWorkoutID == "first-cached")
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM energy_history_source WHERE source_id = ?", arguments: [unrelated]) == 0)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func legacyPendingPublicationCapturesOnlyCachedAccounts(timeout: Bool) async throws {
+        for mode in ["legacy-only", "cached-owner", "cached-other"] {
+            let database = try IronroadDatabase.inMemory()
+            let workout = cardioWorkout(id: "legacy-pending", start: "2026-09-22T06:00:00Z", end: "2026-09-22T06:05:00Z")
+            let committedAt = HevyTimestamp.parse("2026-09-22T06:06:00Z")!
+            try await ScoringWorkoutProcessor(fetchWorkout: { _ in workout },
+                templates: Templates(values: ["0222DB42": rowing]),
+                scoreStore: LegacyPendingEnergyScoreStore(database: database, committedAt: committedAt),
+                configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: .v6, dropRoll: { 0.999 })
+                .process(workoutID: "legacy-pending")
+            if mode != "legacy-only" {
+                let user = try UserID(mode == "cached-owner" ? "owner" : "other")
+                try await seedEnergyTestNotificationPreferences(database, user: user)
+                try await processWithRealResolver(incidentWorkout(), database: database, resolver: { _, _, _ in 80 },
+                    now: committedAt, policy: .energyEvidence, user: user)
+            }
+            let activityID = "activity-hevy-legacy-pending-0"
+            let before = try await database.writer.read { db throws -> [SQLiteTestRowSnapshot] in
+                #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM energy_history_source WHERE user_id = 'owner' AND source_id = ?", arguments: [activityID]) == 0)
+                return try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT challenge, deadline_at, evidence_source, scored_status, check_closes_at FROM recovery_energy_xp_outcome WHERE user_id = 'owner' AND workout_id = 'legacy-pending'")
+            }
+            let finalizedAt = committedAt.addingTimeInterval(timeout ? 86401 : 60)
+            let energy = SQLiteRecoveryEnergyXPStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { finalizedAt })
+            if timeout {
+                #expect(try await energy.finalizeExpired(at: finalizedAt, limit: 50).finalizedCount == 1)
+            } else {
+                let challenge = try #require(try await energy.pendingChallenges(limit: 50, for: .owner).challenges.first)
+                let request = RecoveryEnergyXPAttestationPayload(formulaVersion: challenge.formulaVersion,
+                    evidenceVersion: challenge.evidenceVersion, workoutID: challenge.workoutID, challenge: challenge.challenge,
+                    preWorkoutBalance: 22, energyRulesVersion: challenge.energyRulesVersion,
+                    storeInstanceID: "legacy-phone", ledgerRevision: 1, workoutCursor: challenge.requiredDebitCursor,
+                    computedAt: finalizedAt, evidenceStatus: .complete)
+                guard case .applied = try await energy.apply(request, for: .owner) else {
+                    Issue.record("Expected legacy attestation to publish"); continue
+                }
+            }
+            let original = try await database.writer.read { db throws -> [SQLiteTestRowSnapshot] in
+                #expect(try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT challenge, deadline_at, evidence_source, scored_status, check_closes_at FROM recovery_energy_xp_outcome WHERE user_id = 'owner' AND workout_id = 'legacy-pending'") == before)
+                #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement WHERE user_id = 'owner' AND activity_id = ?", arguments: [activityID]) == 0)
+                let origins = try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM energy_history_origin_amount WHERE user_id = 'owner' AND source_id = ?", arguments: [activityID])
+                #expect(origins.isEmpty == (mode != "cached-owner"))
+                if mode == "cached-owner" {
+                    let source = try #require(try Row.fetchOne(db, sql: "SELECT * FROM energy_history_source WHERE user_id = 'owner' AND source_id = ?", arguments: [activityID]))
+                    #expect(source["captured_at"] as Double == finalizedAt.timeIntervalSince1970)
+                    #expect(source["energy_workout_id"] as String == "legacy-pending")
+                }
+                return origins
+            }
+            _ = try await SQLiteActivitySettlementStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+                .settleDue(now: finalizedAt.addingTimeInterval(7 * 3600), for: .owner)
+            #expect(try await database.writer.read { db in
+                try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM energy_history_origin_amount WHERE user_id = 'owner' AND source_id = ?", arguments: [activityID])
+            } == original)
+        }
+    }
+
+    @Test func directGrantThenReplayTelescopesAndNoOpReplayAddsNothing() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let now = HevyTimestamp.parse("2026-09-19T20:00:00Z")!
+        try await processWithRealResolver(incidentWorkout(), database: database, resolver: { _, _, _ in 80 }, now: now, policy: .energyEvidence)
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "backdated-grant", xpBySkill: [.chest: 10000], kind: .granted,
+            occurredAt: HevyTimestamp.parse("2026-09-19T08:00:00Z")!, for: .owner)
+        try await database.writer.write { db in
+            _ = try performReplay(anchor: nil, reason: .devReplay, now: now, in: db, for: .owner, bodyMassResolver: { _, _, _ in 80 })
+            let current = try readEnergyHistoryContributions(in: db, for: .owner)
+            for row in try Row.fetchAll(db, sql: """
+                SELECT origin.source_kind, origin.source_id, origin.skill, origin.component,
+                    origin.amount + COALESCE((SELECT SUM(a.amount) FROM energy_history_adjustment a
+                        WHERE a.user_id = origin.user_id AND a.source_kind = origin.source_kind AND a.source_id = origin.source_id
+                          AND a.skill = origin.skill AND a.component = origin.component), 0) AS reconciled
+                FROM energy_history_origin_amount origin WHERE user_id = 'owner'
+                """) {
+                let key = EnergyHistoryKey(sourceKind: row["source_kind"], sourceID: row["source_id"], skill: Skill(rawValue: row["skill"])!, component: row["component"])
+                let amount: Double = row["reconciled"]
+                #expect(abs(amount - (current[key]?.amount ?? 0)) < max(1, abs(amount)) * 1e-12)
+            }
+            let adjustments = try Row.fetchAll(db, sql: "SELECT * FROM energy_history_adjustment")
+            #expect(!adjustments.isEmpty)
+            _ = try performReplay(anchor: nil, reason: .devReplay, now: now, in: db, for: .owner, bodyMassResolver: { _, _, _ in 80 })
+            #expect(try Row.fetchAll(db, sql: "SELECT * FROM energy_history_adjustment") == adjustments)
+        }
     }
 
     @Test func hevyCommitSettlesAnActivityUnderProductionEnergyPolicy() async throws {

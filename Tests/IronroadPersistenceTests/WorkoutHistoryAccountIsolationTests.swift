@@ -32,6 +32,7 @@ struct WorkoutHistoryAccountIsolationTests {
             )],
             detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: debit
         )
+        try await seedEnergyTestNotificationPreferences(database, user: user)
         try await SQLiteWorkoutScoreStore(database: database, user: user, pilotDropRoll: { 0.999 }).commit(
             workoutID: id, xpBySkill: [.chest: xp], kind: .earned,
             occurredAt: date, rollingBests: [:], workout: workout,
