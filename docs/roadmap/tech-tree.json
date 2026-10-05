@@ -9288,13 +9288,14 @@
       "id": "pr-xp-forecast",
       "area": "progression",
       "title": "XP forecast and Hevy routine planner",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "The planner's engine and its Hevy input: planned sessions forecast through the live scoring path (levels, Power, Kinetics, Atrophy and Energy) beside no training over the same period, and saved routines and folders read from Hevy and turned into planned sessions with gaps marked not estimated. Planning never awards XP, spends Energy or resets Atrophy. The server API, screens and notifications are pr-xp-forecast-api, pr-xp-forecast-screens and pr-xp-forecast-nudges.",
       "depends": [
         "in-xp-engine"
       ],
       "evidence": [
+        "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
         "Sources/IronroadCore/XPForecast.swift",
         "Tests/HevyKitTests/HevyRoutineTests.swift",
         "Tests/IronroadCoreTests/XPForecastTests.swift",
@@ -9302,7 +9303,7 @@
         "https://github.com/OlliePage/ironroad/pull/301",
         "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-05"
     },
     {
       "id": "pr-presession-best",
@@ -9327,59 +9328,61 @@
       "id": "pr-xp-forecast-api",
       "area": "progression",
       "title": "XP forecast server API and saved plans",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Server side of the planner: read the player's Hevy routine library through the server-held key (cached, with last-updated time and a refresh), save plans (routine snapshot, source revision, planned instant and display time zone, set overrides) scoped to the resolved user, flag newer or deleted routines, and serve forecasts built from the replayed stream, today's Energy tier, latest body mass and the Kinetics wallet. Never writes XP, Energy, Atrophy or notifications.",
       "depends": [
         "pr-xp-forecast"
       ],
       "evidence": [
+        "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
         "Sources/IronroadServer/XPForecastService.swift",
         "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift",
         "https://github.com/OlliePage/ironroad/pull/301",
         "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-05"
     },
     {
       "id": "pr-xp-forecast-screens",
       "area": "progression",
       "title": "XP forecast screens on iPhone",
-      "status": "branch",
+      "status": "live",
       "size": "L",
       "summary": "The Power forecast flow from the design canvas, behind a flag: Home's folding XP Forecast block and the changed Your progress, the week strip with the house button, planning a day with the routine picker and running tally, routine detail, the first-save reveal, plan against rest, the XP breakdown and set-by-set screens, the Month view with its end-of-month card, done days showing actuals and missed days moving the forecast. Needs Xcode and a simulator.",
       "depends": [
         "pr-xp-forecast-api"
       ],
       "evidence": [
+        "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
         "Tests/iOSUITests/IronroadXPForecastCaptureTests.swift",
         "design/reviews/2026-10-04-xp-forecast-screens"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/iphone-watch-xcode-build-bc0492"
+      "updated": "2026-10-05"
     },
     {
       "id": "pr-xp-forecast-nudges",
       "area": "progression",
       "title": "XP forecast notifications and Watch",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Board 8 of the design canvas: planner nudges and their Watch presentation, each landing on the screen it names. Follows the screens.",
       "depends": [
         "pr-xp-forecast-screens"
       ],
       "evidence": [
+        "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
         "Tests/IronroadPersistenceTests/XPForecastNudgeServiceTests.swift",
         "https://github.com/OlliePage/ironroad/pull/301",
         "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-05"
     },
     {
       "id": "pr-xp-forecast-on",
       "area": "progression",
       "title": "XP Forecast switched on",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Switch the XP Forecast on for the player: IRONROAD_XP_FORECAST and IRONROAD_XP_FORECAST_NUDGES set true in fly.toml, the iPhone shows the forecast by default, and its What's new line. The server code is already live in Fly v26, so this release changes configuration and the app only.",
       "depends": [
@@ -9388,10 +9391,12 @@
       ],
       "evidence": [
         "AppsTests/iOS/XPForecastPhoneStoreTests.swift",
-        "fly.toml"
+        "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
+        "fly.toml",
+        "teardown 2026-10-05: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: tools/roadmap/__pycache__/)",
+        "teardown 2026-10-05: kept resources — release logs (rehearsal, deploy, TestFlight) kept as evidence for 90 days in Scratch/ironroad/pr-xp-forecast-on; worktree holds only tools/roadmap/__pycache__"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-on"
+      "updated": "2026-10-05"
     },
     {
       "id": "ch-traveller-model-polish",
@@ -9584,15 +9589,17 @@
       "id": "sh-first-run-truth-core",
       "area": "shell",
       "title": "First run without a dead end, minus the welcome",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "The parts of #283 that do not need the new welcome: the app opens on Home, every unconnected screen shows one connect prompt, setup codes paste in one step, the Energy forecast follows the server's real policy, and 24 copy fixes. The illustrated welcome follows in #283/#314.",
-      "session": "claude/sh-first-run-truth-core — Split of #283: ship Home-first launch, one connect prompt, Energy forecast by policy (multiplier on), truthful copy; welcome stays off until #314",
       "depends": [
         "sh-audit-punchcards"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "design/reviews/2026-10-03-app-audit/after/first-run-core/README.md"
+      ],
+      "updated": "2026-10-05",
+      "branch": "claude/sh-first-run-truth-core"
     },
     {
       "id": "sh-shell-floating-bar",
