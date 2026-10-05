@@ -311,6 +311,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             bodyMassKilograms: bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,
             archiveDirectory: archiveDirectory,
             workoutImportIntervalSeconds: workoutImportIntervalSeconds,
             activityScoringEnabled: activityScoringEnabled

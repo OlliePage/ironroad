@@ -148,11 +148,10 @@ extension RecoveryEnergyXPOutcomePayload {
 }
 
 extension RecoveryEnergyXPTier {
-    /// The forecast for the next workout. The phone cannot read the
-    /// server's policy ahead of time, so it follows the newest stored
-    /// workout's own policy; with none stored it promises nothing.
-    func nextWorkoutHeadline(policy: WorkoutXPFinalizationPolicy?) -> String? {
-        switch policy {
+    /// Uses the live policy when available, falling back to saved workouts.
+    func nextWorkoutHeadline(policy: WorkoutXPFinalizationPolicy?, canWrite: Bool = true) -> String? {
+        if policy == .energyEvidence && !canWrite { return EnergyExplainer.fullXPForNow }
+        return switch policy {
         case .none: nil
         case .immediateNeutral: "NEXT WORKOUT · FULL XP"
         case .energyEvidence:
@@ -312,6 +311,20 @@ extension RecoveryEnergyXPTier {
 #endif
 
 enum EnergyExplainer {
+    static let fullXPForNow = "FULL XP FOR NOW"
+    static let connectionRequired = "Connect fully in Settings → Connection to use Energy."
+
+    static func effectivePolicy(live: WorkoutXPFinalizationPolicy?,
+                                workouts: [WorkoutSummaryPayload]) -> WorkoutXPFinalizationPolicy? {
+        live ?? newestSavedPolicy(in: workouts)
+    }
+
+    static func registerDisplayCopy() {
+        DisplayCopyRegistry.register(context: "energyForecast") {
+            [fullXPForNow, connectionRequired, evidenceParagraph]
+        }
+    }
+
     /// The policy saved on the newest workout that carries one, from a list
     /// ordered newest first. Health-only entries and older cached rows have
     /// no Energy outcome and are passed over rather than read as "none".
@@ -319,8 +332,11 @@ enum EnergyExplainer {
         workouts.lazy.compactMap { $0.recoveryEnergyXP?.finalizationPolicy }.first
     }
 
-    static func howItWorks(policy: WorkoutXPFinalizationPolicy?) -> String {
-        switch policy {
+    static func howItWorks(policy: WorkoutXPFinalizationPolicy?, canWrite: Bool = true) -> String {
+        if policy == .energyEvidence && !canWrite {
+            return "Every workout earns full XP for now. " + connectionRequired
+        }
+        return switch policy {
         case .immediateNeutral:
             "Energy is your recovery reserve. Workouts spend it; rest and sleep restore it. Energy bonuses are switched off, so every workout earns full XP. Energy never blocks a workout."
         case .energyEvidence:

@@ -300,6 +300,7 @@ struct Entrypoint {
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
             archiveDirectory: configuration.archiveDirectory,
             workoutReconciliationInterval: .seconds(
                 configuration.workoutReconciliationIntervalSeconds

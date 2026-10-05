@@ -4,6 +4,7 @@ import SwiftUI
 struct PhoneEnergyDetailScreen: View {
     @ObservedObject var store: RecoveryEnergyStore
     let latestPolicy: WorkoutXPFinalizationPolicy?
+    var canWrite: Bool = true
 
     var body: some View {
         ZStack {
@@ -75,7 +76,7 @@ struct PhoneEnergyDetailScreen: View {
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(1.1)
                 .foregroundStyle(store.band.colour)
-            if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy) {
+            if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy, canWrite: canWrite) {
                 Text(headline)
                     .font(.system(size: 10, weight: .heavy))
                     .tracking(0.65)
@@ -161,7 +162,7 @@ struct PhoneEnergyDetailScreen: View {
     private var howItWorksPanel: some View {
         VStack(alignment: .leading, spacing: 7) {
             heading("HOW ENERGY WORKS")
-            Text(EnergyExplainer.howItWorks(policy: latestPolicy))
+            Text(EnergyExplainer.howItWorks(policy: latestPolicy, canWrite: canWrite))
                 .font(.system(size: 12))
                 .foregroundStyle(IronroadStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)

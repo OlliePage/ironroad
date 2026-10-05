@@ -1027,6 +1027,7 @@ struct PhoneRootScreen: View {
                     settings: settings,
                     energyStore: energyStore,
                     history: workoutHistory,
+                    syncStatus: workoutCoordinator.syncStatus,
                     unseenOutcomeCount: 0,
                     openOutcomeInbox: { outcomeInbox.openInbox() },
                     refreshWorkoutProgress: { await workoutCoordinator.refresh() },

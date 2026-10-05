@@ -4,10 +4,11 @@ import SwiftUI
 struct PhoneEnergyCard: View {
     @ObservedObject var store: RecoveryEnergyStore
     let latestPolicy: WorkoutXPFinalizationPolicy?
+    var canWrite: Bool = true
 
     var body: some View {
         NavigationLink {
-            PhoneEnergyDetailScreen(store: store, latestPolicy: latestPolicy)
+            PhoneEnergyDetailScreen(store: store, latestPolicy: latestPolicy, canWrite: canWrite)
                 .phoneShellNavigationDepth(
                     PhoneShellNavigationDepth.firstPush
                 )
@@ -43,10 +44,15 @@ struct PhoneEnergyCard: View {
 
                     SectionLabel(store.band.displayName, colour: store.band.colour)
 
-                    if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy) {
+                    if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy, canWrite: canWrite) {
                         Text(headline)
                             .ironroadText(.label, size: 12)
                             .foregroundStyle(xpTier.colour)
+                    }
+                    if latestPolicy == .energyEvidence && !canWrite {
+                        Text(EnergyExplainer.connectionRequired)
+                            .ironroadText(.label, size: 11)
+                            .foregroundStyle(IronroadStyle.muted)
                     }
                 }
 

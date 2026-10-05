@@ -51,4 +51,38 @@ struct EnergyForecastTests {
         #expect(EnergyExplainer.newestSavedPolicy(in: Array(workouts.dropFirst(3))) == .immediateNeutral)
         #expect(EnergyExplainer.newestSavedPolicy(in: Array(workouts.prefix(2))) == nil)
     }
+    @Test func livePolicyOnBeatsSavedNeutral() {
+        let policy = EnergyExplainer.effectivePolicy(live: .energyEvidence,
+            workouts: [workout("old", policy: .immediateNeutral)])
+        #expect(RecoveryEnergyXPCalculator.tier(for: 8).nextWorkoutHeadline(policy: policy) == "EXHAUSTED · 0.25× XP")
+    }
+    @Test func livePolicyOffBeatsSavedEvidence() {
+        let policy = EnergyExplainer.effectivePolicy(live: .immediateNeutral,
+            workouts: [workout("old", policy: .energyEvidence)])
+        #expect(RecoveryEnergyXPTier.exhausted.nextWorkoutHeadline(policy: policy) == "NEXT WORKOUT · FULL XP")
+        #expect(EnergyExplainer.howItWorks(policy: policy).contains("Energy bonuses are switched off"))
+    }
+    @Test func absentLivePolicyFallsBackToSaved() {
+        #expect(EnergyExplainer.effectivePolicy(live: nil,
+            workouts: [workout("old", policy: .energyEvidence)]) == .energyEvidence)
+        #expect(EnergyExplainer.effectivePolicy(live: nil, workouts: []) == nil)
+    }
+    @Test func unknownLivePolicyFallsBackToSaved() {
+        let payload = WorkoutSyncPayload(configured: true, workoutXPFinalizationPolicy: "future")
+        #expect(EnergyExplainer.effectivePolicy(live: payload.liveWorkoutXPFinalizationPolicy,
+            workouts: [workout("old", policy: .immediateNeutral)]) == .immediateNeutral)
+    }
+    @Test func connectionCopyIsRegistered() {
+        EnergyExplainer.registerDisplayCopy()
+        let copy = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "energyForecast" }.map(\.text)
+        #expect(copy.contains("FULL XP FOR NOW"))
+        #expect(copy.contains("Connect fully in Settings → Connection to use Energy."))
+    }
+
+    @Test func noWriteKeyUnderEvidenceSaysFullXPForNow() {
+        #expect(RecoveryEnergyXPTier.exhausted.nextWorkoutHeadline(policy: .energyEvidence, canWrite: false) == "FULL XP FOR NOW")
+        #expect(EnergyExplainer.howItWorks(policy: .energyEvidence, canWrite: false).contains("Connect fully in Settings → Connection to use Energy."))
+        #expect(RecoveryEnergyXPTier.exhausted.nextWorkoutHeadline(policy: .immediateNeutral, canWrite: false) == "NEXT WORKOUT · FULL XP")
+    }
+
 }
