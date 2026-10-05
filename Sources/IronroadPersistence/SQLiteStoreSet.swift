@@ -80,6 +80,7 @@ public struct SQLiteStoreSet: Sendable {
         user: UserID,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
+        energyChecksEnabled: Bool = true,
         now: @escaping @Sendable () -> Date = Date.init,
         exerciseTemplateTimeToLive: TimeInterval = SQLiteExerciseTemplateCache.defaultTimeToLive,
         deliveryCreationEnabled: Bool = false,
@@ -182,6 +183,7 @@ public struct SQLiteStoreSet: Sendable {
         self.workoutEnergyXP = SQLiteRecoveryEnergyXPStore(
             database: database,
             bodyMassResolver: datedBodyMassResolver,
+            checksEnabled: energyChecksEnabled,
             now: now,
             content: workoutOutcomeContent,
             deliveryCreationEnabled: deliveryCreationEnabled

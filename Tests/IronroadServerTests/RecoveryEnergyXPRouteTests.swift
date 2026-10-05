@@ -1,3 +1,5 @@
+import IronroadPersistence
+import GRDB
 import IronroadCore
 import Foundation
 import Hummingbird
@@ -71,6 +73,50 @@ struct RecoveryEnergyXPRouteTests {
             appWriteAPIKey: writeKey,
             workoutEnergyXP: store
         ))
+    }
+
+    @Test("Existing phone body checks a cached score; stale cursor is 412 and closed retries are terminal")
+    func realCachedCheckRoute() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let at = Date(timeIntervalSince1970: 20_000)
+        let debit = RecoveryEnergyWorkoutDebit(workoutID: "workout-1", startedAt: at.addingTimeInterval(-600),
+            occurredAt: at, title: "Route check", cost: 10, formulaVersion: 1)
+        let workout = WorkoutDetailPayload(id: "workout-1", title: "Route check", startedAt: debit.startedAt,
+            endedAt: at, attributions: [.init(skill: .chest, xp: 120)], exercises: [
+                .init(index: 0, title: "Bench", templateID: "bench", sets: [
+                    .init(index: 0, type: "normal", weightKilograms: 100, repetitions: 5, distanceMetres: nil,
+                        durationSeconds: nil, rpe: nil, attributions: [.init(skill: .chest, xp: 120)], isScored: true, message: nil)
+                ])], detailsAvailable: true,
+            detailMessage: nil, recoveryEnergyDebit: debit)
+        _ = try await SQLiteWorkoutScoreStore(database: database, now: { at }, user: .owner, pilotDropRoll: { 0.999 })
+            .commit(workoutID: "workout-1", xpBySkill: [.chest: 120], kind: .earned, occurredAt: at,
+                    rollingBests: [:], workout: workout, recoveryEnergyDebit: debit)
+        try await database.writer.write { db in
+            let input = WorkoutScoringInput(bodyMassAtIngestKilograms: 80, exercises: [
+                .init(sourceExerciseIndex: 0, exerciseType: "weight_reps", sets: [.init(sourceSetIndex: 0, effectiveLoadAtIngest: 100)], modifiersBySkill: [:])
+            ])
+            try db.execute(sql: "INSERT INTO workout_scoring_input(user_id,workout_id,input_json) VALUES ('owner','workout-1',?)",
+                arguments: [String(decoding: try JSONEncoder().encode(input), as: UTF8.self)])
+        }
+        let store = SQLiteRecoveryEnergyXPStore(database: database, now: { at })
+        let challenge = try #require(try await store.pendingChallenges(limit: 50, for: .owner).challenges.first)
+        try await makeApplication(store: store).test(.router) { client in
+            for (cursor, balance, expected) in [(Int64(0), 7, HTTPResponse.Status.preconditionFailed), (1, 7, .ok), (1, 48, .ok)] {
+                let evidence = RecoveryEnergyXPAttestationPayload(formulaVersion: 1, evidenceVersion: 1,
+                    workoutID: "workout-1", challenge: challenge.challenge, preWorkoutBalance: balance,
+                    energyRulesVersion: 1, storeInstanceID: "phone", ledgerRevision: 1, workoutCursor: cursor,
+                    computedAt: at, evidenceStatus: .complete)
+                try await client.execute(uri: "/energy/workouts/workout-1/xp-finalisation", method: .put,
+                    headers: [.authorization: Self.writeKey, .contentType: "application/json"], body: Self.body(evidence)) { response in
+                    #expect(response.status == expected)
+                }
+            }
+        }
+        let disabled = SQLiteRecoveryEnergyXPStore(database: database, checksEnabled: false, now: { at })
+        #expect(try await disabled.pendingChallenges(limit: 50, for: .owner).challenges.isEmpty)
+        let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
+        #expect(totals.first { $0.skill == .chest }?.level == 2)
+        #expect(totals.first { $0.skill == .chest }?.total == 83)
     }
 
     @Test("Read key lists pending challenges but cannot write XP")

@@ -51,6 +51,13 @@ private func expectSameErrorAsProduction(_ overrides: [String: String]) {
 
 @Suite("QA server configuration")
 struct QAServerConfigurationTests {
+    @Test func energyCheckFlagReachesQAComposition() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).energyChecksEnabled)
+        let configuration = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["ENERGY_CHECKS_ENABLED": "false"]), fileExists: alwaysExists)
+        #expect(!configuration.energyChecksEnabled)
+    }
+
     @Test(arguments: [IronroadCore.WorkoutXPFinalizationPolicy.immediateNeutral, .energyEvidence])
     func livePolicyReachesComposition(policy: IronroadCore.WorkoutXPFinalizationPolicy) throws {
         let configuration = try QAServerConfiguration.fromEnvironment(

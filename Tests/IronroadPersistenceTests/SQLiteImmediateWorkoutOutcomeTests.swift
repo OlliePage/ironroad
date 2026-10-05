@@ -452,7 +452,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(try await outcome(database: database, id: "immediate") == immediate)
         #expect(try await outcome(database: database, id: "evidence") == evidence)
         #expect(try await energyStore.pendingChallenges(limit: 50, for: .owner).challenges.map(\.workoutID)
-            == [])
+            == ["back-to-evidence"])
         #expect(try await outcome(database: database, id: "back-to-evidence") != nil)
     }
 

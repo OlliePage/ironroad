@@ -10,7 +10,7 @@ import Foundation
 /// randomness: the same stream always folds to the same `ProjectionState`
 /// (`ProjectionTests.replayIsDeterministic`), and folding does not depend on
 /// the order entries arrive in the input array — only on their
-/// `(occurredAt, id)` order, which `replay` establishes itself
+/// `(occurredAt, energyFloorRank, id, typeOrder)` order, which `replay` establishes itself
 /// (`ProjectionTests.replayIsPathIndependent`).
 ///
 /// `docs/product/2026-09-06-grill-session-decisions.md` decision 5 is why
@@ -55,7 +55,7 @@ public enum Projection {
         }
 
         /// Folds one source row. Entries must be supplied in non-decreasing
-        /// `(occurredAt, id, typeOrder)` order; batch callers should use
+        /// `(occurredAt, energyFloorRank, id, typeOrder)` order; batch callers should use
         /// `Projection.replay`, which establishes that order itself. If this
         /// method throws, discard the accumulator rather than trying another
         /// append or reading its state.
@@ -141,7 +141,7 @@ public enum Projection {
     ///
     /// - Parameters:
     ///   - stream: Every workout and derived award for one user, in any
-    ///     order — `replay` sorts by `(occurredAt, id)` itself.
+    ///     order — `replay` sorts by `(occurredAt, energyFloorRank, id, typeOrder)` itself.
     ///   - versions: The `ScoringVersion` registry, keyed by id
     ///     (`ScoringVersion.registry` in production). Each entry is scored
     ///     under *its own* stamped version, read from this map, never a
@@ -174,14 +174,14 @@ public enum Projection {
 // MARK: - Stream entries
 
 /// One row of the raw stream `Projection.replay` folds. Sorted by
-/// `(occurredAt, id)` before folding, so the array's own order never matters.
+/// `(occurredAt, energyFloorRank, id, typeOrder)` before folding, so the array's own order never matters.
 public enum ProjectionEntry: Sendable, Equatable {
     case workout(WorkoutEntry)
     case derivedAward(DerivedAwardEntry)
     case grant(GrantedXPEntry)
 
     public func precedes(_ other: ProjectionEntry) -> Bool {
-        (occurredAt, id, typeOrder) < (other.occurredAt, other.id, other.typeOrder)
+        (occurredAt, energyFloorRank, id, typeOrder) < (other.occurredAt, other.energyFloorRank, other.id, other.typeOrder)
     }
 
     var id: String {
@@ -200,6 +200,11 @@ public enum ProjectionEntry: Sendable, Equatable {
         }
     }
 
+    private var energyFloorRank: Int {
+        if case .grant(let grant) = self, grant.isEnergyFloor { return 1 }
+        return 0
+    }
+
     var typeOrder: Int {
         switch self { case .grant: 0; case .derivedAward: 1; case .workout: 2 }
     }
@@ -212,8 +217,11 @@ public struct GrantedXPEntry: Sendable, Equatable {
     public let occurredAt: Date
     public let xpBySkill: [Skill: Double]
 
-    public init(id: String, occurredAt: Date, xpBySkill: [Skill: Double]) {
+    public let isEnergyFloor: Bool
+
+    public init(id: String, occurredAt: Date, xpBySkill: [Skill: Double], isEnergyFloor: Bool = false) {
         self.id = id; self.occurredAt = occurredAt; self.xpBySkill = xpBySkill
+        self.isEnergyFloor = isEnergyFloor
     }
 }
 

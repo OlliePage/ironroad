@@ -28,6 +28,16 @@ private func environment(
 
 @Suite("Server configuration")
 struct ServerConfigurationTests {
+    @Test func energyChecksDefaultOnAndExplicitDisable() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).energyChecksEnabled)
+        for (value, enabled) in [("true", true), ("1", true), ("false", false), ("0", false)] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_CHECKS_ENABLED": value])).energyChecksEnabled == enabled)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_CHECKS_ENABLED": "yes"]))
+        }
+    }
+
     @Test("Roadwarden requires a valid explicit opt-in independent of lifting visitors")
     func roadwardenGate() throws {
         let defaults = try ServerConfiguration.fromEnvironment(environment())

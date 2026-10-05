@@ -121,14 +121,14 @@ struct SQLiteEnergyHistoryAccountingTests {
             try writeAward(xpBySkill: [.chest: 1e16, .back: 1], workoutID: "large", kind: .granted,
                 occurredAt: at, muscleMemoryRules: .default, to: db, for: .owner)
             try captureInitialEnergyHistory(source: .init(kind: "grant", id: "large", capturedAt: at), in: db, for: .owner)
-            // Model a real check's rounded before/after delta. Its canonical
+            // Model a rounded checkpoint delta. Its canonical
             // result is one even though origin + stored delta sums to zero.
             let run = try recordProjectionRun(reason: .devReplay, now: at, workoutsReplayed: 0, levelsChanged: [:], in: db, for: .owner)
             try db.execute(sql: """
                 INSERT INTO energy_history_adjustment (user_id, operation_key, operation_kind, occurred_at,
                     projection_run_id, source_kind, source_id, skill, component, amount, after_amount, revision)
-                VALUES ('owner', 'energy-check:fixture', 'energyCheck', 100, ?, 'grant', 'large', 'chest', 'granted', -1e16, 1, 1)
-                """, arguments: [run.runID])
+                VALUES ('owner', ?, 'projection', 100, ?, 'grant', 'large', 'chest', 'granted', -1e16, 1, 1)
+                """, arguments: ["projection:\(run.runID)", run.runID])
             try db.execute(sql: "UPDATE xp_event SET xp = 1 WHERE workout_id = 'large' AND skill = 'chest'")
             try reconcileProtectedEnergyHistory(operation: .decay(id: "z-noop", at: at), in: db, for: .owner)
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM energy_history_adjustment") == 1)

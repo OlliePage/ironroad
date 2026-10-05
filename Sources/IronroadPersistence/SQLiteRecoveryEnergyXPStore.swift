@@ -33,11 +33,13 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
     private let constants: WorkoutEnergyXPConstants
     private let now: @Sendable () -> Date
     private let outcomeFinalizer: SQLiteWorkoutOutcomeFinalizer
+    private let checksEnabled: Bool
 
     public init(
         database: IronroadDatabase,
         bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
         constants: WorkoutEnergyXPConstants = .default,
+        checksEnabled: Bool = true,
         now: @escaping @Sendable () -> Date = Date.init,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false
@@ -45,6 +47,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
         self.database = database
         self.bodyMassResolver = bodyMassResolver
         self.constants = constants
+        self.checksEnabled = checksEnabled
         self.now = now
         self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
             content: content,
@@ -56,6 +59,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
         database: IronroadDatabase,
         bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
         constants: WorkoutEnergyXPConstants = .default,
+        checksEnabled: Bool = true,
         now: @escaping @Sendable () -> Date = Date.init,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
@@ -66,6 +70,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
         self.database = database
         self.bodyMassResolver = bodyMassResolver
         self.constants = constants
+        self.checksEnabled = checksEnabled
         self.now = now
         self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
             content: content,
@@ -88,7 +93,9 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                 db,
                 sql: """
                     SELECT outcome.workout_id, outcome.challenge,
-                           outcome.deadline_at, outcome.formula_version, outcome.finalization_policy,
+                           CASE WHEN outcome.evidence_source IN ('cachedSnapshot', 'none')
+                                THEN outcome.check_closes_at ELSE outcome.deadline_at END AS deadline_at,
+                           outcome.formula_version, outcome.finalization_policy,
                            outcome.evidence_version,
                            outcome.issued_energy_rules_version,
                            debit.sequence, debit.started_at,
@@ -99,12 +106,15 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                     JOIN recovery_energy_workout_debit debit
                       ON debit.workout_id = outcome.workout_id
                      AND debit.user_id = outcome.user_id
-                    WHERE outcome.status = 'pending'
-                      AND outcome.user_id = ?
+                    WHERE outcome.user_id = ? AND (outcome.status = 'pending' OR
+                        (? AND outcome.finalization_policy = 'energyEvidence'
+                         AND outcome.evidence_source IN ('cachedSnapshot', 'none')
+                         AND outcome.scored_status IS NOT NULL AND outcome.check_confirmed_at IS NULL
+                         AND outcome.check_closes_at > ?))
                     ORDER BY debit.sequence ASC
                     LIMIT ?
                     """,
-                arguments: [user.rawValue, user.rawValue, limit]
+                arguments: [user.rawValue, user.rawValue, checksEnabled, now().timeIntervalSince1970, limit]
             ).map { row in
                 let workoutID: String = row["workout_id"]
                 _ = try readWorkoutXPFinalizationPolicy(row, workoutID: workoutID)
@@ -150,6 +160,32 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
 
             guard stored.challenge == attestation.challenge else {
                 return .conflict
+            }
+            if stored.evidenceSource == "cachedSnapshot" || stored.evidenceSource == "none" {
+                guard let outcome = try readRecoveryEnergyXPOutcome(workoutID: attestation.workoutID, for: user, from: db) else {
+                    throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: attestation.workoutID)
+                }
+                let transactionNow = now()
+                guard transactionNow.timeIntervalSince1970.isFinite else { throw RecoveryEnergyXPValidationError.invalidComputedAt }
+                guard checksEnabled, stored.policy == .energyEvidence, stored.confirmedAt == nil,
+                      let closes = stored.checkClosesAt, transactionNow.timeIntervalSince1970 < closes else { return .duplicate(outcome) }
+                guard stored.formulaVersion == attestation.formulaVersion,
+                      stored.issuedEnergyRulesVersion == attestation.energyRulesVersion,
+                      stored.evidenceVersion == attestation.evidenceVersion else { return .invalid }
+                if attestation.evidenceStatus == .recoveryUnavailable { return .pending(outcome) }
+                let highWater = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) FROM recovery_energy_workout_debit WHERE user_id = ?",
+                                                 arguments: [user.rawValue]) ?? 0
+                if attestation.workoutCursor < highWater { return .stale }
+                if attestation.workoutCursor > highWater { return .invalid }
+                guard let balance = attestation.preWorkoutBalance else { return .invalid }
+                let result = try applyEnergyCheck(workoutID: attestation.workoutID,
+                    evidence: .init(balance: balance, source: .phoneAttestation, attestation: attestation),
+                    at: transactionNow, for: user, in: db, bodyMassResolver: bodyMassResolver, checksEnabled: checksEnabled)
+                if result == .notOpen { return .pending(outcome) }
+                guard let checked = try readRecoveryEnergyXPOutcome(workoutID: attestation.workoutID, for: user, from: db) else {
+                    throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: attestation.workoutID)
+                }
+                return .applied(checked)
             }
             if stored.status != .pending {
                 let outcome = try readRecoveryEnergyXPOutcome(
@@ -431,8 +467,16 @@ private struct StoredEnergyXPRow {
     let workoutCursor: Int64?
     let computedAt: Double?
     let evidenceStatus: RecoveryEnergyXPEvidenceStatus?
+    let evidenceSource: String?
+    let checkClosesAt: Double?
+    let confirmedAt: Double?
 
     static func fetch(workoutID: String, for user: UserID, from db: Database) throws -> Self? {
+        // Historical migration builders finalize genuine legacy outcomes before
+        // v70 exists. Those schemas have no cached-check state to read.
+        let hasCachedEvidence = try db.columns(in: "recovery_energy_xp_outcome").contains { $0.name == "evidence_source" }
+        let checkColumns = hasCachedEvidence ? "evidence_source, check_closes_at, check_confirmed_at"
+            : "NULL AS evidence_source, NULL AS check_closes_at, NULL AS check_confirmed_at"
         guard let row = try Row.fetchOne(
             db,
             sql: """
@@ -441,7 +485,7 @@ private struct StoredEnergyXPRow {
                        evidence_version, issued_energy_rules_version,
                        store_instance_id,
                        ledger_revision, workout_cursor, computed_at,
-                       evidence_status
+                       evidence_status, \(checkColumns)
                 FROM recovery_energy_xp_outcome
                 WHERE workout_id = ? AND user_id = ?
                 """,
@@ -473,7 +517,8 @@ private struct StoredEnergyXPRow {
             ledgerRevision: row["ledger_revision"],
             workoutCursor: row["workout_cursor"],
             computedAt: row["computed_at"],
-            evidenceStatus: evidence
+            evidenceStatus: evidence, evidenceSource: row["evidence_source"],
+            checkClosesAt: row["check_closes_at"], confirmedAt: row["check_confirmed_at"]
         )
     }
 

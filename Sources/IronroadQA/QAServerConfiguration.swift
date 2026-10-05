@@ -180,6 +180,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let failedIngestRetryIntervalSeconds: Int
     public let workoutImportIntervalSeconds: Int
     public let energyXPGracePeriodSeconds: Int
+    public let energyChecksEnabled: Bool
     public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     public let decayDigestEnabled: Bool
     /// Unlike every other flag here, this one's *default* is QA's own
@@ -216,6 +217,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         workoutImportIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy,
+        energyChecksEnabled: Bool = true,
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
@@ -239,6 +241,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
+        self.energyChecksEnabled = energyChecksEnabled
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
@@ -425,6 +428,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             workoutImportIntervalSeconds: base.workoutImportIntervalSeconds,
             energyXPGracePeriodSeconds: base.energyXPGracePeriodSeconds,
             workoutXPFinalizationPolicy: base.workoutXPFinalizationPolicy,
+            energyChecksEnabled: base.energyChecksEnabled,
             decayDigestEnabled: base.decayDigestEnabled,
             diariesEnabled: base.diariesEnabled,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
