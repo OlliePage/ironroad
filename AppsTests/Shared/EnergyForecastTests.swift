@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Ironroad
 import IronroadCore
@@ -26,5 +27,28 @@ struct EnergyForecastTests {
         let text = EnergyExplainer.howItWorks(policy: .immediateNeutral)
         #expect(text.contains("Energy bonuses are switched off, so every workout earns full XP."))
         #expect(!text.contains("1.10"))
+    }
+
+    private func workout(_ id: String, policy: WorkoutXPFinalizationPolicy?, hasOutcome: Bool = true) -> WorkoutSummaryPayload {
+        let outcome = hasOutcome ? RecoveryEnergyXPOutcomePayload(
+            status: .neutralUnavailable, preWorkoutBalance: nil, tier: nil,
+            multiplier: RecoveryEnergyXPRules.default.normalMultiplier,
+            formulaVersion: 1, baseXP: 10, awardedXP: 10, finalizationPolicy: policy) : nil
+        return WorkoutSummaryPayload(id: id, title: id, startedAt: nil, endedAt: Date(timeIntervalSince1970: 0),
+                                     exerciseCount: 0, attributions: [], detailsAvailable: false,
+                                     recoveryEnergyXP: outcome)
+    }
+
+    @Test("The card follows the newest workout that saved a policy, passing over rows without one")
+    func newestSavedPolicy() {
+        let workouts = [
+            workout("health-only", policy: nil, hasOutcome: false),
+            workout("cached-before-policies", policy: nil),
+            workout("newest-scored", policy: .energyEvidence),
+            workout("older", policy: .immediateNeutral)
+        ]
+        #expect(EnergyExplainer.newestSavedPolicy(in: workouts) == .energyEvidence)
+        #expect(EnergyExplainer.newestSavedPolicy(in: Array(workouts.dropFirst(3))) == .immediateNeutral)
+        #expect(EnergyExplainer.newestSavedPolicy(in: Array(workouts.prefix(2))) == nil)
     }
 }

@@ -312,6 +312,13 @@ extension RecoveryEnergyXPTier {
 #endif
 
 enum EnergyExplainer {
+    /// The policy saved on the newest workout that carries one, from a list
+    /// ordered newest first. Health-only entries and older cached rows have
+    /// no Energy outcome and are passed over rather than read as "none".
+    static func newestSavedPolicy(in workouts: [WorkoutSummaryPayload]) -> WorkoutXPFinalizationPolicy? {
+        workouts.lazy.compactMap { $0.recoveryEnergyXP?.finalizationPolicy }.first
+    }
+
     static func howItWorks(policy: WorkoutXPFinalizationPolicy?) -> String {
         switch policy {
         case .immediateNeutral:

@@ -322,7 +322,7 @@ struct PhoneHomeScreen: View {
     /// workout that carries one; a Health-only entry has no Energy outcome,
     /// so it is passed over rather than read as "no policy".
     private var latestEnergyPolicy: WorkoutXPFinalizationPolicy? {
-        history.workouts.lazy.compactMap { $0.recoveryEnergyXP?.finalizationPolicy }.first
+        EnergyExplainer.newestSavedPolicy(in: history.workouts)
     }
 
     private var highlightedSkills: [PhoneHomeSkillHighlight] {
