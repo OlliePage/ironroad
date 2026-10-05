@@ -389,6 +389,12 @@ public struct RecoveryEnergyCheckPayload: Codable, Sendable, Equatable {
 
 **Required additional proof:** `historySurvivesHevyEditAndDelete`, `activityPublicationThenSeparationKeepsOneOrigin`, `historyReconcilesAfterWeighInRescoreAndBothDecayPaths`, `protectedClampAfterDirectGrant`, `mixedSignedHistoryPaginationCountsBeforeExpansion`, `oldCheckBytesSurviveLaterReplay`. Drain every page with decay included and assert complete history equals current totals; include current source keys that have disappeared.
 
+**Reader interface clarification (5 October):** The existing ledger only exposes the first 100 logical groups. Add optional scoped `after`/`nextCursor` continuation through the store, route, payload, client and load-more presentation, with nil defaults for existing callers. Validate user, skill and decay-mode scope. Filter and group before seeking/limiting; test real multi-page traversal, not an enlarged test-only limit.
+
+Protected skill entries select an explicit frozen-original mode on the existing workout-detail read, with optional history source identity. It returns original coordinates after edits or deletion; deleted evidence offers no live edit action. Default live reads, main-list deletion eligibility and activity questions/revisions remain separate. Historical readers must not replace current-state helpers used by scoring, capture or replay.
+
+Add optional check identity, fromBalance and provisional provenance from the immutable header, plus optional original bonus/history fields where needed. The owner workout shows the complete stored check net once; each skill shows its own scoped delta. Cached-history accounts also show unprotected current muscle-memory bonus so complete totals reconcile. These are backward-compatible reader/presentation extensions, with no new accounting schema.
+
 **Acceptance:** original protected workout amounts never change; each check and later mutation has its own dated line; complete history sums agree with totals. (Q4 overruled → add the notice here, after every tester's build has this task.)
 
 ### Task 13: Logs, health-report signals and runbook (slice 4)
