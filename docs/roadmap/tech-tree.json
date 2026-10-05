@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-05",
+    "asOf": "2026-10-06",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -816,9 +816,9 @@
         "https://github.com/OlliePage/ironroad/pull/341",
         "teardown 2026-10-05: kept resources — Slice 1 only merged in PR337. Retain its evidence/worktree pending release and the separate unmerged PR336 plan workspace; later scoring slices remain. Review verification outputs by 2026-10-19; preserve small evidence 90 days."
       ],
-      "updated": "2026-10-05",
+      "updated": "2026-10-06",
       "branch": "codex/en-checks",
-      "session": "codex/en-checks — Corrections, level protection, history and monitoring reviewed; final app-to-server cycle next. Server v29 neutral shadow scoring live; TestFlight 3579 building."
+      "session": "codex/en-checks — Corrections and level protection qualified: full 3787 tests, app cycle and final 59 covering tests passed; independent review clear. Await five real shadow workouts before correction release; Server v29 and TestFlight 3579 live with bonuses off."
     },
     {
       "id": "en-snapshot-release",
