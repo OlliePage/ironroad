@@ -806,7 +806,8 @@
       "depends": [
         "en-finalisation",
         "sh-first-run-truth-core",
-        "en-snapshot-release"
+        "en-snapshot-release",
+        "en-immediate-release"
       ],
       "evidence": [
         "docs/operations/2026-10-05-energy-immediate-scoring-validation.md",
@@ -832,6 +833,22 @@
         "teardown 2026-10-05: kept resources — Server v28 and TestFlight3578 are released. Retain snapshot/release worktrees and exact rehearsal/archive evidence for ongoing en-multiplier-on rollout and phone qualification; owner current Energy session, review by 2026-10-19, small receipts at least 90 days. Physical installation and real snapshot are separate pending gates."
       ],
       "updated": "2026-10-05"
+    },
+    {
+      "id": "en-immediate-release",
+      "area": "energy",
+      "title": "Immediate Energy scoring release receipt",
+      "status": "branch",
+      "size": "S",
+      "summary": "Record the exact-image cached-scoring server release and TestFlight qualification.",
+      "depends": [
+        "en-snapshot-release"
+      ],
+      "evidence": [
+        "docs/operations/2026-10-05-energy-immediate-scoring-release.md"
+      ],
+      "updated": "2026-10-05",
+      "branch": "codex/en-immediate-release"
     },
     {
       "id": "nt-outcomes",
