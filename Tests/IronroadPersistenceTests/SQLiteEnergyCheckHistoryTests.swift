@@ -115,7 +115,8 @@ struct SQLiteEnergyCheckHistoryTests {
         #expect(first.entries.count == 1 && first.entries[0].kind == "energy_check")
         #expect(first.entries.first?.xp == 0)
         #expect(first.entries.first?.energyCheck?.levelKept == true)
-        let second = try await ledger.entries(for: .chest, awardLimit: 1, after: #require(first.nextCursor), user: .owner)
+        let cursor = try #require(first.nextCursor)
+        let second = try await ledger.entries(for: .chest, awardLimit: 1, after: cursor, user: .owner)
         #expect(second.entries.first?.xp == 83 && !second.hasMore)
         #expect(try await ledger.entries(for: .back, awardLimit: 1, user: .owner).entries.isEmpty)
         let unchanged = try await fixture.fixture(balance: 22)
@@ -221,7 +222,7 @@ struct SQLiteEnergyCheckHistoryTests {
         let legacy = try IronroadDatabase.inMemory()
         try await SQLiteSkillXPStore(database: legacy).append(workoutID: "legacy", xpBySkill: [.chest: 1000],
             kind: .earned, occurredAt: fixture.at, for: .owner)
-        try await legacy.writer.write { db in
+        _ = try await legacy.writer.write { db in
             try captureInitialEnergyHistory(source: .init(kind: "award", id: "legacy", capturedAt: fixture.at), in: db, for: .owner)
         }
         _ = try await SQLiteSkillDecayStore(database: legacy).evaluate(at: fixture.at.addingTimeInterval(30 * 86400), for: .owner)
@@ -291,7 +292,8 @@ struct SQLiteEnergyCheckHistoryTests {
         let ledger = SQLiteSkillLedgerStore(database: database)
         let first = try await ledger.entries(for: .chest, awardLimit: 1, after: nil, user: .owner)
         #expect(first.entries.count == 1 && first.entries[0].kind == "granted")
-        let second = try await ledger.entries(for: .chest, awardLimit: 1, after: #require(first.nextCursor), user: .owner)
+        let cursor = try #require(first.nextCursor)
+        let second = try await ledger.entries(for: .chest, awardLimit: 1, after: cursor, user: .owner)
         #expect(second.entries.count == 1 && !second.hasMore && second.nextCursor == nil)
         #expect(first.entries[0].xp + second.entries[0].xp == 200)
     }
@@ -305,7 +307,7 @@ struct SQLiteEnergyCheckHistoryTests {
         #expect(entries.contains { $0.workoutID == "energy-floor:unowned" && $0.kind == "granted" && $0.xp == 10 })
     }
 
-    private func assertCompleteHistory(_ database: IronroadDatabase) async throws {
+    func assertCompleteHistory(_ database: IronroadDatabase) async throws {
         let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         let ledger = SQLiteSkillLedgerStore(database: database)
         for total in totals {

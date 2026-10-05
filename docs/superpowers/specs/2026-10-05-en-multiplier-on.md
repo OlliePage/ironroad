@@ -319,8 +319,10 @@ Notes on the algorithm:
 
 **What the player sees.** The original result screen, notice and Adventure Log entry stay as first shown. Underneath the workout's XP in the Adventure Log detail, and in each skill's XP history, a new line:
 
-- "Energy check · started at 48, not 22 · +113 XP" (upward);
+- "Energy check · started at 48, not about 22 · +113 XP" (upward);
 - "Energy check · started at 7, not about 44 · −186 XP · level kept" (capped).
+
+Numeric prior cached balances are estimates in either direction, with or without a floor. A server re-estimate also says "started at about 7"; only phone evidence uses "started at 7". `fromProvisional` retains its status meaning (an original neutral-unavailable score), not numeric uncertainty. Historical original receipts use an original-estimate label and past-tense explanation, without promising another phone check or treating server-check history as confirmation.
 
 In skill history, one `energy_check` row per skill/check aggregates stored immutable adjustments across every affected source, including later workout XP, muscle memory, activity credit, decay, zero-clamp effects and floor credit. Later ordinary mutations append their own adjustments; they never reprice a previous check. The floor's granted row is folded into that line rather than shown separately. An app build that predates this shows the row as "ENERGY CHECK" with a plus sign even when negative (master `PhoneSkillDetailScreen.swift:846-860`); cosmetic, and fixed by updating.
 

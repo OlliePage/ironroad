@@ -672,3 +672,11 @@ public struct WorkoutHistoryAdjustmentPayload: Codable, Sendable, Equatable, Ide
         self.id = id; self.occurredAt = occurredAt; self.kind = kind; self.xpChange = xpChange
     }
 }
+
+extension RecoveryEnergyCheckPayload {
+    public var historyComparison: String {
+        var text = "started at \(source == "serverReestimate" ? "about " : "")\(toBalance)"
+        if let fromBalance { text += ", not about \(fromBalance)" }
+        return text
+    }
+}

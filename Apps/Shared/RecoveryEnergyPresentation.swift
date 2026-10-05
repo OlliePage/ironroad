@@ -106,9 +106,10 @@ private enum EnergyReceiptCopy {
                     preWorkoutBalance: balance, tier: tier, multiplier: multiplier,
                     formulaVersion: 1, baseXP: 452, awardedXP: multiplier.applying(to: 452),
                     finalizationPolicy: .energyEvidence, evidenceSource: "cachedSnapshot")
-                return [sample.headline, sample.explanation]
+                return [sample.headline, sample.explanation, sample.historyHeadline, sample.historyExplanation]
             }
-            return estimates + [EnergyExplainer.fullXPForNow, provisionalExplanation]
+            return estimates + [EnergyExplainer.fullXPForNow, provisionalExplanation,
+                "ORIGINAL RESULT · FULL XP", "No Energy reading was available, so you earned full XP."]
         }
     }()
 }
@@ -177,6 +178,20 @@ extension RecoveryEnergyXPOutcomePayload {
                 ? receipt + ". Checked next time you open Ironroad."
                 : receipt
         }
+    }
+
+    /// History describes the immutable original, never the next phone action.
+    /// A server check can still be open; its presence is not confirmation.
+    var historyHeadline: String {
+        _ = EnergyReceiptCopy.registration
+        guard hasEstimatedOrProvisionalEnergyReceipt else { return headline }
+        return status == .neutralUnavailable ? "ORIGINAL RESULT · FULL XP" : "ORIGINAL ENERGY ESTIMATE"
+    }
+    var historyExplanation: String {
+        _ = EnergyReceiptCopy.registration
+        guard hasEstimatedOrProvisionalEnergyReceipt else { return explanation }
+        if status == .neutralUnavailable { return "No Energy reading was available, so you earned full XP." }
+        return "Started at about \(preWorkoutBalance ?? 0)/100 Energy · \(XPFormat.whole(baseXP)) → \(XPFormat.whole(awardedXP)) XP"
     }
 
     var pendingHistoryExplanation: String? {
@@ -397,11 +412,6 @@ extension RecoveryEnergyCheckPayload {
     var historyDirection: EnergyHistoryDirection {
         xpChange > 0 ? .increase : xpChange < 0 ? .decrease : .unchanged
     }
-    var historyComparison: String {
-        var text = "started at \(toBalance)"
-        if let fromBalance { text += ", not \(fromProvisional == true ? "about " : "")\(fromBalance)" }
-        return text
-    }
     var historyLine: String {
         _ = EnergyHistoryPresentation.registration
         return "Energy check · \(historyComparison) · \(EnergyHistoryPresentation.signedXP(xpChange)) XP"
@@ -417,7 +427,7 @@ enum EnergyHistoryPresentation {
                 RecoveryEnergyCheckPayload(id: "up", checkedAt: .distantPast, source: "phoneAttestation", fromTier: .lowEnergy,
                     toTier: .normal, fromBalance: 22, toBalance: 48, xpChange: 113, levelKept: false),
                 RecoveryEnergyCheckPayload(id: "down", checkedAt: .distantPast, source: "phoneAttestation", fromTier: .normal,
-                    toTier: .exhausted, fromBalance: 44, fromProvisional: true, toBalance: 7, xpChange: -186, levelKept: true),
+                    toTier: .exhausted, fromBalance: 44, fromProvisional: false, toBalance: 7, xpChange: -186, levelKept: true),
                 RecoveryEnergyCheckPayload(id: "zero", checkedAt: .distantPast, source: "phoneAttestation", fromTier: nil,
                     toTier: .exhausted, toBalance: 7, xpChange: 0, levelKept: true)
             ]

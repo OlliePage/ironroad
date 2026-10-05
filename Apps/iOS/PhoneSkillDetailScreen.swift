@@ -620,46 +620,25 @@ private struct PhoneSkillXPLedgerScreen: View {
                         }
                         .buttonStyle(.plain)
                         .phoneLinkIndicatorHidden()
-                    } else if entry.frozenOriginal == true, entry.kind == "earned" || entry.kind == SkillLedgerEntryKind.muscleMemory {
+                    } else if let destination = SkillLedgerWorkoutDestination(entry: entry) {
                         NavigationLink {
-                            PhoneWorkoutDetailScreen(summary: WorkoutSummaryPayload(id: entry.workoutID,
-                                title: entry.workoutTitle, startedAt: nil, endedAt: entry.occurredAt,
-                                exerciseCount: 0, attributions: [], detailsAvailable: true),
+                            PhoneWorkoutDetailScreen(
+                                summary: WorkoutSummaryPayload(id: destination.workoutID,
+                                    title: destination.title, startedAt: nil, endedAt: entry.occurredAt,
+                                    exerciseCount: 0, attributions: [], detailsAvailable: true),
                                 settings: settings, xpFinalizationRevision: 0,
-                                detailRequest: { url, key, id in
-                                    try await SkillsAPIClient(baseURL: url, readKey: key).workout(id: id, frozenOriginal: true)
+                                detailRequest: { url, key, _ in
+                                    let client = SkillsAPIClient(baseURL: url, readKey: key)
+                                    let detail = try await destination.load { id, original in
+                                        do { return try await client.workout(id: id, frozenOriginal: original) }
+                                        catch SkillsAPIError.server(status: 404) { return nil }
+                                    }
+                                    guard let detail else { throw SkillsAPIError.server(status: 404) }
+                                    return detail
                                 })
                                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
                         } label: { PhoneSkillLedgerEntryRow(entry: entry, skill: snapshot.skill) }
                         .buttonStyle(.plain).phoneLinkIndicatorHidden()
-                    } else if let parentWorkoutID = entry.parentWorkoutID {
-                        // Stage 5, Task 3, owner decision 6: a Hevy-held
-                        // activity's ledger entry names and opens the
-                        // workout that recorded it, not a separate activity
-                        // entry — its receipt sits inside that workout's own
-                        // detail (`activities`), not here.
-                        NavigationLink {
-                            PhoneWorkoutDetailScreen(
-                                summary: WorkoutSummaryPayload(
-                                    id: parentWorkoutID,
-                                    title: entry.parentWorkoutTitle ?? entry.workoutTitle,
-                                    startedAt: nil, endedAt: entry.occurredAt,
-                                    exerciseCount: 0, attributions: [], detailsAvailable: true
-                                ),
-                                settings: settings,
-                                xpFinalizationRevision: 0
-                            )
-                            .phoneShellNavigationDepth(
-                                PhoneShellNavigationDepth.secondPush
-                            )
-                        } label: {
-                            PhoneSkillLedgerEntryRow(
-                                entry: entry,
-                                skill: snapshot.skill
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .phoneLinkIndicatorHidden()
                     } else if entry.kind.lowercased() == "earned",
                               entry.exerciseIndex == nil,
                               DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [snapshot.skill]) == .mindfulSession,

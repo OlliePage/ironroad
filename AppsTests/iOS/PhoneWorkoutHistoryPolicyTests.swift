@@ -91,8 +91,8 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             let text = try await host.renderedText(test: self, name: "energy-history-\(source)",
                 until: { $0.contains(source == "none" ? "full" : "about") })
                 .replacingOccurrences(of: "\u{0440}", with: "p")
-            XCTAssertTrue(text.contains(source == "none" ? "full xp for now" : "about 22/100"), text)
-            XCTAssertTrue(text.contains("next time you open"), text)
+            XCTAssertTrue(text.contains(source == "none" ? "original result" : "about 22/100"), text)
+            XCTAssertFalse(text.contains("next time you open"), text)
             XCTAssertFalse(text.contains("energy cost"), text)
         }
     }
@@ -104,16 +104,36 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             let text = try await renderedHistory(policy: .energyEvidence, status: status,
                 name: "energy-history-with-debit-\(source)", outcome: outcome)
             XCTAssertTrue(text.contains("energy cost"), text)
-            XCTAssertNotNil(text.range(of: source == "none" ? "full xp for now" : "about\\s*22/100",
+            XCTAssertNotNil(text.range(of: source == "none" ? "original result" : "about\\s*22/100",
                 options: .regularExpression), text)
-            XCTAssertTrue(text.contains("next time you open"), text)
+            XCTAssertFalse(text.contains("next time you open"), text)
+        }
+    }
+
+    func testHistoricalOriginalUsesPastCopyRegardlessOfOpenServerChecksOrPhoneConfirmation() throws {
+        for source in ["serverReestimate", "phoneAttestation"] {
+            let original = try decodedOutcome(source: "cachedSnapshot", status: .applied)
+            let checked = RecoveryEnergyXPOutcomePayload(status: original.status,
+                preWorkoutBalance: original.preWorkoutBalance, tier: original.tier,
+                multiplier: original.multiplier, formulaVersion: original.formulaVersion,
+                baseXP: original.baseXP, awardedXP: original.awardedXP,
+                finalizationPolicy: original.finalizationPolicy, evidenceSource: original.evidenceSource,
+                energyChecks: [.init(id: "check", checkedAt: Date(), source: source, fromTier: .lowEnergy,
+                    toTier: .normal, fromBalance: 22, fromProvisional: false, toBalance: 48,
+                    xpChange: 113, levelKept: false)])
+            XCTAssertEqual(checked.historyHeadline, "ORIGINAL ENERGY ESTIMATE")
+            XCTAssertEqual(checked.historyExplanation, "Started at about 22/100 Energy · 452 → 339 XP")
+            XCTAssertFalse(checked.historyExplanation.lowercased().contains("confirmed"))
+            XCTAssertFalse(checked.historyExplanation.contains("next time"))
+            XCTAssertEqual(checked.awardedXP, original.awardedXP)
         }
     }
 
     func testEnergyReceiptCopyIsRegisteredAndPassesDisplayPolicy() throws {
         let estimated = try decodedOutcome(source: "cachedSnapshot", status: .applied)
         let provisional = try decodedOutcome(source: "none", status: .neutralUnavailable)
-        let expected = [estimated.headline, estimated.explanation, provisional.headline, provisional.explanation]
+        let expected = [estimated.headline, estimated.explanation, provisional.headline, provisional.explanation,
+            estimated.historyHeadline, estimated.historyExplanation, provisional.historyHeadline, provisional.historyExplanation]
         let registered = DisplayCopyRegistry.allDisplayStrings()
             .filter { $0.context == "energyReceipt" }.map(\.text)
         for text in expected {
@@ -127,14 +147,14 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             .init(id: "up", checkedAt: Date(), source: "phoneAttestation", fromTier: .lowEnergy, toTier: .normal,
                   fromBalance: 22, toBalance: 48, xpChange: 113.08, levelKept: false),
             .init(id: "down", checkedAt: Date(), source: "serverReestimate", fromTier: .normal, toTier: .exhausted,
-                  fromBalance: 44, fromProvisional: true, toBalance: 7, xpChange: -186.1, levelKept: true),
+                  fromBalance: 44, fromProvisional: false, toBalance: 7, xpChange: -186.1, levelKept: true),
             .init(id: "zero", checkedAt: Date(), source: "serverReestimate", fromTier: nil, toTier: .exhausted,
                   fromProvisional: true, toBalance: 7, xpChange: 0, levelKept: true),
             .init(id: "down-uncapped", checkedAt: Date(), source: "phoneAttestation", fromTier: .normal, toTier: .exhausted,
                   fromBalance: 44, toBalance: 7, xpChange: -240, levelKept: false)
         ]
-        XCTAssertEqual(checks[0].historyLine, "Energy check · started at 48, not 22 · +113 XP")
-        XCTAssertEqual(checks[1].historyLine, "Energy check · started at 7, not about 44 · −186 XP · level kept")
+        XCTAssertEqual(checks[0].historyLine, "Energy check · started at 48, not about 22 · +113 XP")
+        XCTAssertEqual(checks[1].historyLine, "Energy check · started at about 7, not about 44 · −186 XP · level kept")
         XCTAssertEqual(checks[0].historyDirection, .increase)
         XCTAssertEqual(checks[1].historyDirection, .decrease)
         XCTAssertEqual(checks[2].historyDirection, .unchanged)

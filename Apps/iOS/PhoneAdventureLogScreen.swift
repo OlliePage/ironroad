@@ -855,10 +855,10 @@ struct PhoneWorkoutXPContext: View {
 
     private func outcomeNotice(_ outcome: RecoveryEnergyXPOutcomePayload) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(outcome.headline)
+            Text(outcome.historyHeadline)
                 .ironroadText(.body, size: 14)
                 .foregroundStyle(outcome.status == .pending ? IronroadStyle.cream : outcome.colour)
-            IronroadStyle.numberText(outcome.explanation, size: 15)
+            IronroadStyle.numberText(outcome.historyExplanation, size: 15)
                 .foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -896,10 +896,10 @@ private struct PhoneWorkoutEnergyCost: View {
             Spacer(minLength: 4)
             if let resolvedOutcome {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(resolvedOutcome.headline)
+                    Text(resolvedOutcome.historyHeadline)
                         .ironroadText(.body, size: 14)
                         .foregroundStyle(resolvedOutcome.colour)
-                    IronroadStyle.numberText(resolvedOutcome.explanation, size: 15)
+                    IronroadStyle.numberText(resolvedOutcome.historyExplanation, size: 15)
                         .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.trailing)
                 }
