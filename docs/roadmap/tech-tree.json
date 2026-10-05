@@ -838,17 +838,17 @@
       "id": "en-immediate-release",
       "area": "energy",
       "title": "Immediate Energy scoring release receipt",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Record the exact-image cached-scoring server release and TestFlight qualification.",
       "depends": [
         "en-snapshot-release"
       ],
       "evidence": [
-        "docs/operations/2026-10-05-energy-immediate-scoring-release.md"
+        "docs/operations/2026-10-05-energy-immediate-scoring-release.md",
+        "teardown 2026-10-05: kept resources — Retain the release receipt worktree and exact-image evidence while the dependent correction-stage rollout remains unqualified; Energy controller owns cleanup after acceptance."
       ],
-      "updated": "2026-10-05",
-      "branch": "codex/en-immediate-release"
+      "updated": "2026-10-05"
     },
     {
       "id": "nt-outcomes",
