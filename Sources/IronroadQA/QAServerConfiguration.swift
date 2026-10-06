@@ -180,6 +180,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let failedIngestRetryIntervalSeconds: Int
     public let workoutImportIntervalSeconds: Int
     public let energyXPGracePeriodSeconds: Int
+    public let energyChecksEnabled: Bool
+    public let energyCheckIntervalSeconds: Int
     public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     public let decayDigestEnabled: Bool
     /// Unlike every other flag here, this one's *default* is QA's own
@@ -216,6 +218,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
         workoutImportIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy,
+        energyChecksEnabled: Bool = true,
+        energyCheckIntervalSeconds: Int = 300,
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
@@ -239,6 +243,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
+        self.energyChecksEnabled = energyChecksEnabled
+        self.energyCheckIntervalSeconds = energyCheckIntervalSeconds
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
@@ -312,6 +318,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,
+            energyChecksEnabled: energyChecksEnabled,
+            energyCheckIntervalSeconds: energyCheckIntervalSeconds,
             archiveDirectory: archiveDirectory,
             workoutImportIntervalSeconds: workoutImportIntervalSeconds,
             activityScoringEnabled: activityScoringEnabled
@@ -425,6 +433,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
             workoutImportIntervalSeconds: base.workoutImportIntervalSeconds,
             energyXPGracePeriodSeconds: base.energyXPGracePeriodSeconds,
             workoutXPFinalizationPolicy: base.workoutXPFinalizationPolicy,
+            energyChecksEnabled: base.energyChecksEnabled,
+            energyCheckIntervalSeconds: base.energyCheckIntervalSeconds,
             decayDigestEnabled: base.decayDigestEnabled,
             diariesEnabled: base.diariesEnabled,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,

@@ -45,6 +45,15 @@ enum EnergyHistoryMutationOwner {
     case ordinary
     case energyCheck(user: UserID, operationID: UUID)
 
+    func pendingFloorAwardID(for user: UserID) throws -> String? {
+        switch self {
+        case .ordinary: return nil
+        case .energyCheck(let owner, let operationID):
+            guard owner == user else { throw Projection.Error.invalidEntry }
+            return "energy-floor:" + operationID.uuidString.lowercased()
+        }
+    }
+
     func permitsOrdinaryReconciliation(for user: UserID) throws -> Bool {
         switch self {
         case .ordinary: return true
@@ -118,7 +127,21 @@ struct EnergyHistoryDisplay: Codable {
 @discardableResult
 func captureInitialEnergyHistory(source: EnergyHistorySource, in db: Database, for user: UserID) throws -> Bool {
     guard try !energyHistoryHasSource(kind: source.kind, id: source.id, in: db, for: user) else { return false }
-    let contributions = try readEnergyHistoryContributions(in: db, for: user).filter {
+    let snapshot = try readEnergyHistorySnapshot(source: source, in: db, for: user)
+    try insertEnergyHistorySnapshot(snapshot, in: db, for: user)
+    return true
+}
+
+struct EnergyHistorySnapshot {
+    let source: EnergyHistorySource
+    let occurredAt: Date
+    let displayJSON: String
+    let contributions: EnergyHistoryContributions
+}
+
+func readEnergyHistorySnapshot(source: EnergyHistorySource, contributions vector: EnergyHistoryContributions? = nil,
+                               in db: Database, for user: UserID) throws -> EnergyHistorySnapshot {
+    let contributions = try (vector ?? readEnergyHistoryContributions(in: db, for: user)).filter {
         $0.key.sourceKind == source.kind && $0.key.sourceID == source.id
     }
     let log = try Row.fetchOne(db, sql: "SELECT title, ended_at FROM workout_log WHERE user_id = ? AND workout_id = ?",
@@ -177,19 +200,23 @@ func captureInitialEnergyHistory(source: EnergyHistorySource, in db: Database, f
     let occurredAt = contributions.values.map(\.occurredAt).min() ?? source.capturedAt
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
+    return EnergyHistorySnapshot(source: source, occurredAt: occurredAt,
+        displayJSON: String(decoding: try encoder.encode(display), as: UTF8.self), contributions: contributions)
+}
+
+func insertEnergyHistorySnapshot(_ snapshot: EnergyHistorySnapshot, in db: Database, for user: UserID) throws {
+    let source = snapshot.source
     try db.execute(sql: """
         INSERT INTO energy_history_source (user_id, source_kind, source_id, schema_version, captured_at,
             occurred_at, capture_reason, energy_workout_id, display_json) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)
         """, arguments: [user.rawValue, source.kind, source.id, source.capturedAt.timeIntervalSince1970,
-            occurredAt.timeIntervalSince1970, source.reason, source.energyWorkoutID,
-            String(decoding: try encoder.encode(display), as: UTF8.self)])
-    for (key, value) in contributions {
+            snapshot.occurredAt.timeIntervalSince1970, source.reason, source.energyWorkoutID, snapshot.displayJSON])
+    for (key, value) in snapshot.contributions {
         try db.execute(sql: """
             INSERT INTO energy_history_origin_amount (user_id, source_kind, source_id, skill, component, amount)
             VALUES (?, ?, ?, ?, ?, ?)
             """, arguments: [user.rawValue, key.sourceKind, key.sourceID, key.skill.rawValue, key.component, value.amount])
     }
-    return true
 }
 
 func energyHistoryHasSource(kind: String, id: String, in db: Database, for user: UserID) throws -> Bool {

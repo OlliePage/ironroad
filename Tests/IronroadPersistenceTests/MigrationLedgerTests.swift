@@ -86,8 +86,37 @@ struct MigrationLedgerTests {
         "v67-xp-forecast-nudges",
         "v68-operator-item-grant",
         "v69-energy-snapshots",
-        "v70-energy-cached-scoring"
+        "v70-energy-cached-scoring",
+        "v71-energy-checks"
     ]
+
+    @Test func energyChecksMigrationPreservesPopulatedV70() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v70-energy-cached-scoring")
+        try queue.write { db in
+            for (id, status, policy, cached) in [("pending", "pending", "energyEvidence", false),
+                ("neutral", "neutralUnavailable", "immediateNeutral", false),
+                ("provisional", "neutralUnavailable", "energyEvidence", true)] {
+                try db.execute(sql: "INSERT INTO xp_award(user_id,workout_id,kind,occurred_at) VALUES ('owner',?,'earned',100)", arguments: [id])
+                try db.execute(sql: "INSERT INTO workout_log(user_id,workout_id,title,ended_at) VALUES ('owner',?,'Migration',100)", arguments: [id])
+                try db.execute(sql: "INSERT INTO recovery_energy_workout_debit(user_id,workout_id,occurred_at,title,cost,formula_version) VALUES ('owner',?,100,'Migration',10,1)", arguments: [id])
+                try db.execute(sql: """
+                    INSERT INTO recovery_energy_xp_outcome(user_id,workout_id,challenge,status,deadline_at,multiplier_numerator,multiplier_denominator,
+                        formula_version,evidence_version,issued_energy_rules_version,finalization_policy,evidence_status,finalized_at,evidence_source,
+                        scored_status,scored_multiplier_numerator,scored_multiplier_denominator,check_closes_at)
+                    VALUES ('owner',?,?,?,1000,1,1,1,1,1,?,?,?,?,?,?,?,?)
+                    """, arguments: [id,id,status,policy,status == "pending" ? nil : "recoveryUnavailable",status == "pending" ? nil : 100,
+                        cached ? "none" : nil,cached ? "neutralUnavailable" : nil,cached ? 1 : nil,cached ? 1 : nil,cached ? 604900 : nil])
+            }
+        }
+        let before = try queue.read { try SQLiteTestRowSnapshot.fetchAll($0, sql: "SELECT * FROM recovery_energy_xp_outcome ORDER BY workout_id") }
+        try IronroadDatabase.migrator.migrate(queue)
+        try queue.read { db throws -> Void in
+            #expect(try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM recovery_energy_xp_outcome ORDER BY workout_id") == before)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM recovery_energy_check") == 0)
+            #expect(try Row.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+        }
+    }
 
     @Test("v70 adds nullable original evidence and empty immutable accounting without legacy backfill")
     func cachedEnergyMigrationIsAdditive() throws {

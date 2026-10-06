@@ -185,7 +185,7 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
                                            levelsChanged: [:], in: db, for: user)
         }
     }
-    let (entries, context) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
+    let (entries, context) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver, energyHistoryOwner: energyHistoryOwner)
     let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: now)
     let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: now,
                                       decayPauses: pauses)
@@ -324,7 +324,8 @@ func validateScoringInput(_ input: WorkoutScoringInput, workoutID: String) throw
 }
 
 func readProjectionStream(from db: Database, for user: UserID,
-                          bodyMassResolver: ProjectionBodyMassResolver) throws -> ([ProjectionEntry], ProjectionStreamContext) {
+                          bodyMassResolver: ProjectionBodyMassResolver,
+                          energyHistoryOwner: EnergyHistoryMutationOwner = .ordinary) throws -> ([ProjectionEntry], ProjectionStreamContext) {
     // Earned rows without their source cannot silently vanish from P, peaks,
     // muscle memory and training context while still appearing in Stats.
     if let orphan = try String.fetchOne(db, sql: """
@@ -341,6 +342,10 @@ func readProjectionStream(from db: Database, for user: UserID,
     var entries: [ProjectionEntry] = []
     var context = ProjectionStreamContext()
     let grants = try Row.fetchAll(db, sql: "SELECT workout_id, skill, xp, occurred_at FROM xp_event WHERE user_id = ? AND kind = 'granted'", arguments: [user.rawValue])
+    let ownedFloors = Set(try String.fetchAll(db,
+        sql: "SELECT floor_award_id FROM recovery_energy_check WHERE user_id = ? AND floor_award_id IS NOT NULL",
+        arguments: [user.rawValue]))
+    let pendingFloor = try energyHistoryOwner.pendingFloorAwardID(for: user)
     var grantAmounts: [String: [Skill: Double]] = [:]
     var grantDates: [String: Date] = [:]
     for row in grants {
@@ -350,7 +355,8 @@ func readProjectionStream(from db: Database, for user: UserID,
         grantDates[id] = Date(timeIntervalSince1970: row["occurred_at"])
     }
     for id in grantAmounts.keys.sorted() {
-        entries.append(.grant(.init(id: id, occurredAt: grantDates[id]!, xpBySkill: grantAmounts[id]!)))
+        entries.append(.grant(.init(id: id, occurredAt: grantDates[id]!, xpBySkill: grantAmounts[id]!,
+                                    isEnergyFloor: ownedFloors.contains(id) || pendingFloor == id)))
     }
     let derived = try Row.fetchAll(db, sql: "SELECT award_id, source, skill, xp, occurred_at, scoring_version FROM derived_award WHERE user_id = ? AND NOT EXISTS (SELECT 1 FROM workout_log log WHERE log.user_id = derived_award.user_id AND log.workout_id = derived_award.award_id AND log.deleted_at IS NOT NULL)", arguments: [user.rawValue])
     var derivedIDs: Set<String> = []

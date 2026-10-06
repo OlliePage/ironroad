@@ -279,6 +279,26 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
         }
     }
 
+    func loadMore() async {
+        guard !isLoading, let current = payload, let cursor = current.nextCursor,
+              let configuration = settings.configuration,
+              payloadConfigurationVersion == settings.configurationVersion else { return }
+        let generation = refreshGeneration, version = settings.configurationVersion
+        isLoading = true
+        defer { if generation == refreshGeneration { isLoading = false } }
+        do {
+            let response = try await SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
+                .ledger(for: skill, after: cursor)
+            guard generation == refreshGeneration, version == settings.configurationVersion else { return }
+            guard response.skill == skill.rawValue, response.nextCursor != cursor else { throw SkillsAPIError.malformedResponse }
+            let known = Set(current.entries.map(\.id))
+            payload = SkillLedgerPayload(skill: current.skill, displayName: current.displayName,
+                activeEffects: response.activeEffects, entries: current.entries + response.entries.filter { !known.contains($0.id) },
+                hasMore: response.hasMore, nextCursor: response.nextCursor)
+            errorMessage = nil
+        } catch { if generation == refreshGeneration { errorMessage = "Older history could not be loaded. Try again." } }
+    }
+
     func refreshIfNeeded() async {
         let version = settings.configurationVersion
         if activeConfigurationVersion == version,
@@ -600,34 +620,25 @@ private struct PhoneSkillXPLedgerScreen: View {
                         }
                         .buttonStyle(.plain)
                         .phoneLinkIndicatorHidden()
-                    } else if let parentWorkoutID = entry.parentWorkoutID {
-                        // Stage 5, Task 3, owner decision 6: a Hevy-held
-                        // activity's ledger entry names and opens the
-                        // workout that recorded it, not a separate activity
-                        // entry — its receipt sits inside that workout's own
-                        // detail (`activities`), not here.
+                    } else if let destination = SkillLedgerWorkoutDestination(entry: entry) {
                         NavigationLink {
                             PhoneWorkoutDetailScreen(
-                                summary: WorkoutSummaryPayload(
-                                    id: parentWorkoutID,
-                                    title: entry.parentWorkoutTitle ?? entry.workoutTitle,
-                                    startedAt: nil, endedAt: entry.occurredAt,
-                                    exerciseCount: 0, attributions: [], detailsAvailable: true
-                                ),
-                                settings: settings,
-                                xpFinalizationRevision: 0
-                            )
-                            .phoneShellNavigationDepth(
-                                PhoneShellNavigationDepth.secondPush
-                            )
-                        } label: {
-                            PhoneSkillLedgerEntryRow(
-                                entry: entry,
-                                skill: snapshot.skill
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .phoneLinkIndicatorHidden()
+                                summary: WorkoutSummaryPayload(id: destination.workoutID,
+                                    title: destination.title, startedAt: nil, endedAt: entry.occurredAt,
+                                    exerciseCount: 0, attributions: [], detailsAvailable: true),
+                                settings: settings, xpFinalizationRevision: 0,
+                                detailRequest: { url, key, _ in
+                                    let client = SkillsAPIClient(baseURL: url, readKey: key)
+                                    let detail = try await destination.load { id, original in
+                                        do { return try await client.workout(id: id, frozenOriginal: original) }
+                                        catch SkillsAPIError.server(status: 404) { return nil }
+                                    }
+                                    guard let detail else { throw SkillsAPIError.server(status: 404) }
+                                    return detail
+                                })
+                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+                        } label: { PhoneSkillLedgerEntryRow(entry: entry, skill: snapshot.skill) }
+                        .buttonStyle(.plain).phoneLinkIndicatorHidden()
                     } else if entry.kind.lowercased() == "earned",
                               entry.exerciseIndex == nil,
                               DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [snapshot.skill]) == .mindfulSession,
@@ -642,13 +653,19 @@ private struct PhoneSkillXPLedgerScreen: View {
                     }
                 }
 
-                if payload.hasMore {
-                    PhoneSkillLedgerMessagePanel(
-                        title: "OLDER ENTRIES REMAIN",
-                        message: "This view shows the latest saved awards. Older XP remains safely included in your total balance.",
-                        colour: IronroadStyle.header,
-                        seed: snapshot.skill.designSeed &+ 2_613
-                    )
+                if payload.hasMore, payload.nextCursor != nil {
+                    Button(viewModel.isLoading ? "LOADING…" : "LOAD OLDER HISTORY") {
+                        Task { await viewModel.loadMore() }
+                    }
+                    .font(IronroadStyle.font(.label, size: 14))
+                    .foregroundStyle(IronroadStyle.header)
+                    .disabled(viewModel.isLoading)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity)
+                } else if payload.hasMore {
+                    PhoneSkillLedgerMessagePanel(title: "OLDER ENTRIES REMAIN",
+                        message: "Older XP remains included in your total balance.", colour: IronroadStyle.header,
+                        seed: snapshot.skill.designSeed &+ 2_613)
                 }
             }
         } else if let errorMessage = viewModel.errorMessage {
@@ -667,7 +684,7 @@ private struct PhoneSkillXPLedgerScreen: View {
     }
 }
 
-private struct PhoneSkillLedgerEntryRow: View {
+struct PhoneSkillLedgerEntryRow: View {
     let entry: SkillLedgerEntryPayload
     let skill: Skill
     var showsSetDisclosure = false
@@ -737,7 +754,7 @@ private struct PhoneSkillLedgerEntryRow: View {
 
                 Spacer(minLength: 0)
 
-                if let statusLabel {
+                if let statusLabel, awardKind == "earned" || awardKind == "granted" {
                     Text(statusLabel)
                         .font(IronroadStyle.font(.label, size: 12))
                         .lineLimit(1)
@@ -769,6 +786,10 @@ private struct PhoneSkillLedgerEntryRow: View {
 
     private var entryTitle: String {
         if let exerciseTitle = entry.exerciseTitle { return exerciseTitle }
+        if entry.energyCheck != nil { return "Energy check" }
+        if [SkillLedgerEntryKind.muscleMemory, SkillLedgerEntryKind.projectionAdjustment,
+            SkillLedgerEntryKind.awardAdjustment, SkillLedgerEntryKind.decayAdjustment,
+            SkillLedgerEntryKind.balanceAdjustment].contains(awardKind) { return entry.workoutTitle }
         if isDecayEntry { return "Decay" }
         if awardKind == "granted" { return "Granted XP" }
         // Stage 5, Task 3: a Hevy-held activity's headline is its own name
@@ -791,7 +812,7 @@ private struct PhoneSkillLedgerEntryRow: View {
     /// parented activity's receipt, or the entry's own workout title for
     /// everything else (unchanged behaviour).
     private var entrySubtitle: String {
-        entry.parentWorkoutTitle ?? entry.workoutTitle
+        entry.energyCheck?.historyComparison ?? entry.parentWorkoutTitle ?? entry.workoutTitle
     }
 
     private var entryDetail: String {
@@ -799,6 +820,10 @@ private struct PhoneSkillLedgerEntryRow: View {
         // own grace (7 to 21 days, per group) has fully elapsed, so a single
         // missed night is never the cause (third review, nit). Distinct from
         // the "Nightly decay" subtitle just above it, rather than repeating it.
+        if let check = entry.energyCheck { return check.levelKept ? "Level kept" : "Energy verified" }
+        if entry.sourceRemoved == true { return "Original result · removed" }
+        if awardKind == SkillLedgerEntryKind.muscleMemory { return "Original bonus XP" }
+        if awardKind.hasSuffix("_adjustment") { return "Saved balance change" }
         if isDecayEntry { return "After the grace period ended" }
         if awardKind == "granted" {
             return "Explicit award, not tied to an exercise"
@@ -842,17 +867,16 @@ private struct PhoneSkillLedgerEntryRow: View {
         awardKind == SkillLedgerEntryKind.decay
     }
 
-    private var signedAmountText: String {
-        isDecayEntry
-            ? "−\(XPFormat.whole(abs(entry.xp)))"
-            : "+\(XPFormat.whole(entry.xp))"
-    }
+    private var signedAmountText: String { EnergyHistoryPresentation.signedXP(entry.xp) }
 
     private var kindLabel: String {
         switch awardKind {
         case "earned": "EARNED"
         case "granted": "GRANTED"
         case SkillLedgerEntryKind.decay: "DECAY"
+        case SkillLedgerEntryKind.projectionAdjustment, SkillLedgerEntryKind.awardAdjustment,
+             SkillLedgerEntryKind.decayAdjustment, SkillLedgerEntryKind.balanceAdjustment: "ADJUSTED"
+        case SkillLedgerEntryKind.muscleMemory: "BONUS"
         default:
             entry.kind
                 .replacingOccurrences(of: "_", with: " ")
@@ -861,7 +885,10 @@ private struct PhoneSkillLedgerEntryRow: View {
     }
 
     private var entryColour: Color {
-        switch awardKind {
+        if entry.energyCheck != nil || awardKind.hasSuffix("_adjustment") {
+            return EnergyHistoryPresentation.colour(entry.xp)
+        }
+        return switch awardKind {
         case "earned": IronroadStyle.progress
         case "granted": IronroadStyle.levelUp
         case SkillLedgerEntryKind.decay: IronroadStyle.decayText
@@ -1287,7 +1314,7 @@ private final class PhoneSkillSetLedgerViewModel: ObservableObject {
                 workout = try await SkillsAPIClient(
                     baseURL: configuration.url,
                     readKey: configuration.key
-                ).workout(id: entry.workoutID)
+                ).workout(id: entry.workoutID, frozenOriginal: entry.frozenOriginal == true)
             }
             guard generation == refreshGeneration,
                   sourceConfigurationVersion == settings.configurationVersion

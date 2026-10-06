@@ -490,6 +490,9 @@ private struct PhoneWorkoutRow: View {
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
                                   outcome: workout.recoveryEnergyXP)
 
+            PhoneWorkoutHistoryChanges(outcome: workout.recoveryEnergyXP, bonus: workout.bonusAttributions,
+                                       adjustments: workout.historyAdjustments)
+
             PhoneAttributionGrid(
                 attributions: workout.attributions,
                 emptyMessage: workout.recoveryEnergyXP?.pendingHistoryExplanation
@@ -630,6 +633,14 @@ struct PhoneWorkoutDetailScreen: View {
             PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
                                   outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP)
 
+            if detail.sourceRemoved == true {
+                Text(detail.detailMessage ?? "This entry was removed. Its original result is preserved here.")
+                    .ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            PhoneWorkoutHistoryChanges(outcome: detail.recoveryEnergyXP, bonus: detail.bonusAttributions,
+                                       adjustments: detail.historyAdjustments)
+
             PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
             PhoneAttributionPanel(
                 attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
@@ -641,7 +652,9 @@ struct PhoneWorkoutDetailScreen: View {
                 seed: 3_402
             )
 
-            PhoneLiftCountsPanel(workoutID: summary.id, settings: settings)
+            if detail.sourceRemoved != true {
+                PhoneLiftCountsPanel(workoutID: summary.id, settings: settings)
+            }
 
             // Stage 5, Task 3, owner decision 6: an activity with no Hevy
             // record carries its receipt on its own detail — this is that
@@ -842,10 +855,10 @@ struct PhoneWorkoutXPContext: View {
 
     private func outcomeNotice(_ outcome: RecoveryEnergyXPOutcomePayload) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(outcome.headline)
+            Text(outcome.historyHeadline)
                 .ironroadText(.body, size: 14)
                 .foregroundStyle(outcome.status == .pending ? IronroadStyle.cream : outcome.colour)
-            IronroadStyle.numberText(outcome.explanation, size: 15)
+            IronroadStyle.numberText(outcome.historyExplanation, size: 15)
                 .foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -883,10 +896,10 @@ private struct PhoneWorkoutEnergyCost: View {
             Spacer(minLength: 4)
             if let resolvedOutcome {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(resolvedOutcome.headline)
+                    Text(resolvedOutcome.historyHeadline)
                         .ironroadText(.body, size: 14)
                         .foregroundStyle(resolvedOutcome.colour)
-                    IronroadStyle.numberText(resolvedOutcome.explanation, size: 15)
+                    IronroadStyle.numberText(resolvedOutcome.historyExplanation, size: 15)
                         .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.trailing)
                 }
@@ -2096,3 +2109,47 @@ struct PhoneWorkoutDropDemoScreen: View {
     }
 }
 #endif
+
+
+struct PhoneEnergyCheckRow: View {
+    let check: RecoveryEnergyCheckPayload
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            IronroadStyle.numberText(check.historyLine, size: 15)
+                .foregroundStyle(check.historyColour)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(check.checkedAt.formatted(date: .abbreviated, time: .shortened))
+                .font(IronroadStyle.font(.label, size: 12)).foregroundStyle(IronroadStyle.muted)
+            if check.includesLaterProgression == true {
+                Text("Includes related activity and later progression changes.")
+                    .ironroadText(.body, size: 13).foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .phoneLogSurface(colour: IronroadStyle.well, border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_398)
+    }
+}
+
+private struct PhoneWorkoutHistoryChanges: View {
+    let outcome: RecoveryEnergyXPOutcomePayload?
+    let bonus: [WorkoutXPAttributionPayload]?
+    let adjustments: [WorkoutHistoryAdjustmentPayload]?
+    var body: some View {
+        if let bonus, !bonus.isEmpty {
+            IronroadStyle.numberText("Muscle memory · +\(XPFormat.whole(bonus.reduce(0) { $0 + $1.xp })) XP", size: 15)
+                .foregroundStyle(IronroadStyle.progress)
+        }
+        ForEach(outcome?.energyChecks ?? []) { PhoneEnergyCheckRow(check: $0) }
+        ForEach(adjustments ?? []) { change in
+            VStack(alignment: .leading, spacing: 3) {
+                IronroadStyle.numberText("\(change.kind == "decay" ? "Decay" : change.kind == "award" ? "Award" : "Progression") adjustment · \(EnergyHistoryPresentation.signedXP(change.xpChange)) XP", size: 15)
+                    .foregroundStyle(EnergyHistoryPresentation.colour(change.xpChange))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(change.occurredAt.formatted(date: .abbreviated, time: .shortened))
+                    .font(IronroadStyle.font(.label, size: 12)).foregroundStyle(IronroadStyle.muted)
+            }
+        }
+    }
+}

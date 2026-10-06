@@ -76,6 +76,17 @@ struct SkillLedgerRouteTests {
         )
     }
 
+    @Test func unsupportedCursorIsRejectedInsteadOfRestarting() async throws {
+        let ledger = RecordingLedger(page: .init(entries: [], hasMore: false))
+        try await makeApplication(ledger: ledger).test(.router) { client in
+            try await client.execute(uri: "/skills/biceps/ledger?after=not-a-cursor", method: .get,
+                headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .badRequest)
+            }
+        }
+        #expect(await ledger.lastCall() == nil)
+    }
+
     @Test("The route returns the selected skill and an explicitly empty effects list")
     func returnsContract() async throws {
         let ledger = RecordingLedger(page: SkillLedgerPage(

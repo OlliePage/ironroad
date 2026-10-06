@@ -92,6 +92,112 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         capture("Real QA workout cached Energy tier visible")
     }
 
+    /// Three independently labelled proofs: app-owned upward confirmation,
+    /// synthetic lower confirmation, and an automatic late-debit re-estimate.
+    /// The external runner preserves each original before allowing activation.
+    func testSlice4CachedPhoneCapAndAutomaticSweepCycle() async throws {
+        guard ProcessInfo.processInfo.environment["IRONROAD_OUTCOME_ACCEPTANCE_SLICE4"] == "1" else {
+            throw XCTSkip("Requires the isolated slice4 cycle runner.")
+        }
+        try await Task.sleep(for: .seconds(3))
+        app.terminate()
+        print("SLICE4_PHASE ready-U")
+        let up = try await slice4Workout(title: "Slice4 U actual phone", checked: false)
+        // Runner reads the original row before logging its release marker.
+        try await Task.sleep(for: .seconds(2))
+        app.activate()
+        let confirmedUp = try await slice4Workout(title: up.title, checked: true)
+        let upCheck = try XCTUnwrap(confirmedUp.recoveryEnergyXP?.energyChecks?.first)
+        XCTAssertEqual(upCheck.source, "phoneAttestation")
+        XCTAssertEqual(upCheck.toBalance, 100)
+        XCTAssertGreaterThan(upCheck.xpChange, 0)
+        try slice4Visible(confirmedUp, comparison: "started at 100, not 22", phase: "U")
+        app.terminate()
+        print("SLICE4_PHASE ready-D")
+        let down = try await slice4Workout(title: "Slice4 D synthetic lower", checked: true)
+        let downCheck = try XCTUnwrap(down.recoveryEnergyXP?.energyChecks?.first)
+        XCTAssertEqual(downCheck.source, "phoneAttestation")
+        XCTAssertEqual(downCheck.toBalance, 7)
+        XCTAssertTrue(downCheck.levelKept)
+        app.activate()
+        try slice4Visible(down, comparison: "started at 7, not 100", phase: "D")
+        button("phone.navigation.skills").tap()
+        let chest = button("phone.skills.chest")
+        XCTAssertTrue(chest.waitForExistence(timeout: 10))
+        chest.tap()
+        let ledger = button("phone.skill.chest.xp-ledger")
+        for _ in 0..<8 where !ledger.exists || !ledger.isHittable { app.swipeUp() }
+        XCTAssertTrue(ledger.exists && ledger.isHittable)
+        ledger.tap()
+        let historyCheck = app.staticTexts["STARTED AT 7, NOT 100"].firstMatch
+        for _ in 0..<12 where !historyCheck.exists || !historyCheck.isHittable { app.swipeUp() }
+        XCTAssertTrue(historyCheck.exists && historyCheck.isHittable)
+        capture("Slice4 D actual chest skill history correction")
+        button("phone.navigation.home").tap()
+        app.terminate()
+        print("SLICE4_PHASE ready-S")
+        let sweep = try await slice4Workout(title: "Slice4 S automatic sweep", checked: true)
+        let sweepCheck = try XCTUnwrap(sweep.recoveryEnergyXP?.energyChecks?.first)
+        XCTAssertEqual(sweepCheck.source, "serverReestimate")
+        XCTAssertEqual(sweepCheck.toBalance, 92)
+        // Preserve the server-only result before ordinary activation may confirm it.
+        try await Task.sleep(for: .seconds(7))
+        app.activate()
+        try slice4Visible(sweep, comparison: "started at 92, not 100", phase: "S")
+        print("SLICE4_PHASE complete")
+    }
+
+    private func slice4Workout(title: String, checked: Bool) async throws -> CachedWorkout {
+        let deadline = Date().addingTimeInterval(100)
+        while Date() < deadline {
+            let page = try await read(CachedWorkouts.self, from: endpoint("/workouts"))
+            if let workout = page.workouts.first(where: { $0.title == title }) {
+                let detail = try await read(CachedWorkout.self, from: endpoint("/workouts/" + workout.id))
+                if !checked || !(detail.recoveryEnergyXP?.energyChecks ?? []).isEmpty { return detail }
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        throw AcceptanceFailure.terminalOutcomeTimedOut
+    }
+
+    private func slice4Visible(_ workout: CachedWorkout, comparison: String, phase: String) throws {
+        // A newly discovered receipt can arrive between a rail lookup and
+        // its tap. Close that ordinary presentation and retry navigation.
+        let history = element("phone.adventure-log.screen")
+        for _ in 0..<5 where !history.exists {
+            let close = app.buttons["Close"].firstMatch
+            if close.exists && close.isHittable { close.tap() }
+            dismissForegroundBanners()
+            button("phone.navigation.adventure-log").tap()
+            _ = history.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(history.exists)
+        let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", workout.title)).firstMatch
+        for _ in 0..<8 where !row.exists || !row.isHittable { history.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(timeout: 10) && row.isHittable)
+        row.tap()
+        let check = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Energy check · " + comparison)).firstMatch
+        _ = check.waitForExistence(timeout: 3)
+        for _ in 0..<24 where !check.exists || !check.isHittable {
+            // LazyVStack removes the result button once it scrolls away.
+            // Keep the gesture anchored to the visible content viewport.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.67))
+                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.51)))
+        }
+        XCTAssertTrue(check.exists && check.isHittable, "The saved correction must be visible in the real workout history.")
+        if phase == "D" { XCTAssertTrue(check.label.contains("level kept")) }
+        let proof = ["phase": phase, "sourceWorkoutID": workout.id, "visibleText": check.label,
+                     "observedAt": ISO8601DateFormatter().string(from: Date())]
+        let encoded = try JSONSerialization.data(withJSONObject: proof, options: [.sortedKeys])
+        let attachment = XCTAttachment(data: encoded, uniformTypeIdentifier: "public.json")
+        attachment.name = "Slice4 " + phase + " visible check"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        print("SLICE4_VISIBLE " + String(decoding: encoded, as: UTF8.self))
+        capture("Slice4 " + phase + " actual Adventure Log check")
+        button("phone.navigation.home").tap()
+    }
+
     func testRealWorkoutSkipAndStoredLevelActionReachStats() async throws {
         button("phone.navigation.skills").tap()
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
@@ -636,7 +742,14 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
 
     private struct CachedWorkouts: Decodable { let workouts: [CachedWorkout] }
     private struct CachedWorkout: Decodable {
-        struct Energy: Decodable { let evidenceSource: String?; let status: String; let tier: String? }
+        struct Energy: Decodable {
+            struct Check: Decodable {
+                let id: String; let source: String; let toBalance: Int
+                let xpChange: Double; let levelKept: Bool
+            }
+            let evidenceSource: String?; let status: String; let tier: String?
+            let energyChecks: [Check]?
+        }
         let id: String
         let title: String
         let recoveryEnergyXP: Energy?

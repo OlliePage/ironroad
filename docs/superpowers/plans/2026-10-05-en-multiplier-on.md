@@ -360,7 +360,7 @@ enum EnergyCheckResult: Equatable { case confirmed, changed(checkID: Int64, floo
 
 ### Task 12: Energy-check lines in the Adventure Log and skill history (slice 4)
 
-Filter zero checkpoint rows and zero-net logical groups before counts, LIMIT and hasMore. Immutable after_amount/revision are precision evidence, never visible XP or progression input.
+Filter precision-only zero checkpoint rows and zero-net ordinary adjustment groups before counts, LIMIT and hasMore. Keep a genuine changed Energy-check entry even when its level-floor offset makes net XP zero; suppress unchanged confirmations. Use the immutable changed-check header to distinguish these cases, with per-skill entries only for affected skills. Immutable after_amount/revision are precision evidence, never visible XP or progression input.
 
 **Binding amendment:** [Energy history accounting](../specs/2026-10-05-energy-history-accounting.md); its accounting and floor rules govern this task.
 
@@ -382,12 +382,18 @@ public struct RecoveryEnergyCheckPayload: Codable, Sendable, Equatable {
 }
 ```
 
-- [ ] **Step 1: Write the failing tests.** `workoutLineKeepsScoredXPAfterCheck`; `checkLineShowsNetChange` for up, capped and confirmation (a confirmation shows no line); `ledgerRowsSumToTotalsAfterCappedCheck` (sum of every skill-history row equals `SkillTotals.total` for all skills, including bonus, activity, decay, clamp and causal suffix effects); `floorAwardIsFoldedIntoCheckLine` (no separate granted row); `movePointsKeepInitialAwardedAmounts`; `progressionReadsFollowCurrentMultiplier` (totals, decay, Kinetics); phone: "Energy check · started at 48, not 22 · +113 XP" and "Energy check · started at 7, not about 44 · −186 XP · level kept" render with the right sign and colour.
+- [ ] **Step 1: Write the failing tests.** `workoutLineKeepsScoredXPAfterCheck`; `checkLineShowsNetChange` for up, capped and confirmation (a confirmation shows no line); `ledgerRowsSumToTotalsAfterCappedCheck` (sum of every skill-history row equals `SkillTotals.total` for all skills, including bonus, activity, decay, clamp and causal suffix effects); `floorAwardIsFoldedIntoCheckLine` (no separate granted row); `movePointsKeepInitialAwardedAmounts`; `progressionReadsFollowCurrentMultiplier` (totals, decay, Kinetics); phone: "Energy check · started at 48, not about 22 · +113 XP" and "Energy check · started at 7, not about 44 · −186 XP · level kept" render with the right sign and colour.
 - [ ] **Step 2:** Run; they fail.
 - [ ] **Step 3:** Implement the binding amendment's frozen-origin/stored-adjustment readers. Aggregate check XP from immutable deltas, never current workout rows. Include original bonus and later ordinary-operation adjustments; suppress live protected sources and floor grants before logical-group pagination/counting. Preserve removed-source evidence and live activity questions separately.
 - [ ] **Step 4:** Tests pass. Commit `history: show Energy checks as their own lines`.
 
 **Required additional proof:** `historySurvivesHevyEditAndDelete`, `activityPublicationThenSeparationKeepsOneOrigin`, `historyReconcilesAfterWeighInRescoreAndBothDecayPaths`, `protectedClampAfterDirectGrant`, `mixedSignedHistoryPaginationCountsBeforeExpansion`, `oldCheckBytesSurviveLaterReplay`. Drain every page with decay included and assert complete history equals current totals; include current source keys that have disappeared.
+
+**Reader interface clarification (5 October):** The existing ledger only exposes the first 100 logical groups. Add optional scoped `after`/`nextCursor` continuation through the store, route, payload, client and load-more presentation, with nil defaults for existing callers. Validate user, skill and decay-mode scope. Filter and group before seeking/limiting; test real multi-page traversal, not an enlarged test-only limit.
+
+Protected skill entries select an explicit frozen-original mode on the existing workout-detail read, with optional history source identity. It returns original coordinates after edits or deletion; deleted evidence offers no live edit action. Default live reads, main-list deletion eligibility and activity questions/revisions remain separate. Historical readers must not replace current-state helpers used by scoring, capture or replay.
+
+Add optional check identity, fromBalance and provisional provenance from the immutable header, plus optional original bonus/history fields where needed. The owner workout shows the complete stored check net once; each skill shows its own scoped delta. Cached-history accounts also show unprotected current muscle-memory bonus so complete totals reconcile. These are backward-compatible reader/presentation extensions, with no new accounting schema.
 
 **Acceptance:** original protected workout amounts never change; each check and later mutation has its own dated line; complete history sums agree with totals. (Q4 overruled → add the notice here, after every tester's build has this task.)
 

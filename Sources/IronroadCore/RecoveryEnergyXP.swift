@@ -521,6 +521,7 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
     public let finalizationPolicy: WorkoutXPFinalizationPolicy?
     /// Optional raw source keeps older and future clients compatible.
     public let evidenceSource: String?
+    public let energyChecks: [RecoveryEnergyCheckPayload]?
 
     public init(
         status: RecoveryEnergyXPStatus,
@@ -531,7 +532,8 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
         baseXP: Double,
         awardedXP: Double,
         finalizationPolicy: WorkoutXPFinalizationPolicy? = nil,
-        evidenceSource: String? = nil
+        evidenceSource: String? = nil,
+        energyChecks: [RecoveryEnergyCheckPayload]? = nil
     ) {
         self.status = status
         self.preWorkoutBalance = preWorkoutBalance
@@ -542,6 +544,7 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
         self.awardedXP = awardedXP
         self.finalizationPolicy = finalizationPolicy
         self.evidenceSource = evidenceSource
+        self.energyChecks = energyChecks
     }
 
     @discardableResult
@@ -633,5 +636,47 @@ public extension RecoveryEnergyLedger {
             },
             rules: rules
         )
+    }
+}
+
+/// A stored check's net effect, including its real floor and later progression.
+public struct RecoveryEnergyCheckPayload: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let checkedAt: Date
+    public let source: String
+    public let fromTier: RecoveryEnergyXPTier?
+    public let toTier: RecoveryEnergyXPTier
+    public let fromBalance: Int?
+    public let fromProvisional: Bool?
+    public let toBalance: Int
+    public let xpChange: Double
+    public let levelKept: Bool
+    public let includesLaterProgression: Bool?
+
+    public init(id: String, checkedAt: Date, source: String, fromTier: RecoveryEnergyXPTier?,
+                toTier: RecoveryEnergyXPTier, fromBalance: Int? = nil, fromProvisional: Bool? = nil,
+                toBalance: Int, xpChange: Double, levelKept: Bool, includesLaterProgression: Bool? = nil) {
+        self.id = id; self.checkedAt = checkedAt; self.source = source
+        self.fromTier = fromTier; self.toTier = toTier; self.fromBalance = fromBalance
+        self.fromProvisional = fromProvisional; self.toBalance = toBalance; self.xpChange = xpChange
+        self.levelKept = levelKept; self.includesLaterProgression = includesLaterProgression
+    }
+}
+
+public struct WorkoutHistoryAdjustmentPayload: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let occurredAt: Date
+    public let kind: String
+    public let xpChange: Double
+    public init(id: String, occurredAt: Date, kind: String, xpChange: Double) {
+        self.id = id; self.occurredAt = occurredAt; self.kind = kind; self.xpChange = xpChange
+    }
+}
+
+extension RecoveryEnergyCheckPayload {
+    public var historyComparison: String {
+        var text = "started at \(source == "serverReestimate" ? "about " : "")\(toBalance)"
+        if let fromBalance { text += ", not about \(fromBalance)" }
+        return text
     }
 }

@@ -307,6 +307,7 @@ public enum WebhookRouter {
                     for: skill,
                     awardLimit: requestedLimit,
                     includeDecayEvents: includeDecayEvents,
+                    after: request.uri.queryParameters["after"].map(String.init),
                     user: try currentUser.user(origin: .apiRequest)
                 )
                 let activeEffects: [SkillActiveEffectPayload]
@@ -324,7 +325,7 @@ public enum WebhookRouter {
                     displayName: skill.displayName,
                     activeEffects: activeEffects,
                     entries: page.entries,
-                    hasMore: page.hasMore
+                    hasMore: page.hasMore, nextCursor: page.nextCursor
                 )
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
@@ -333,6 +334,8 @@ public enum WebhookRouter {
                     headers: [.contentType: "application/json"],
                     body: .init(byteBuffer: buffer)
                 )
+            } catch is SkillLedgerContinuationError {
+                return Response(status: .badRequest)
             } catch {
                 logger.error("Could not read skill ledger", metadata: [
                     "skill": .string(skill.rawValue),
@@ -404,9 +407,11 @@ public enum WebhookRouter {
                 return Response(status: .badRequest)
             }
 
+            if let mode = request.uri.queryParameters["history"], mode != "original" { return Response(status: .badRequest) }
             do {
                 guard let workout = try await workoutHistory.workout(
                     id: workoutID,
+                    frozenOriginal: request.uri.queryParameters["history"] == "original",
                     for: try currentUser.user(origin: .apiRequest)
                 ) else {
                     return Response(status: .notFound)
@@ -418,6 +423,8 @@ public enum WebhookRouter {
                     headers: [.contentType: "application/json"],
                     body: .init(byteBuffer: buffer)
                 )
+            } catch is SkillLedgerContinuationError {
+                return Response(status: .badRequest)
             } catch {
                 logger.error("Could not read workout detail", metadata: [
                     "error": .string(String(describing: error))

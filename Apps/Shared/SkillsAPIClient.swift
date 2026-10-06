@@ -124,13 +124,10 @@ struct SkillsAPIClient: Sendable {
         try await get(baseURL.appendingPathComponent("sync"), as: WorkoutSyncPayload.self)
     }
 
-    func workout(id: String) async throws -> WorkoutDetailPayload {
-        try await get(
-            baseURL
-                .appendingPathComponent("workouts")
-                .appendingPathComponent(id),
-            as: WorkoutDetailPayload.self
-        )
+    func workout(id: String, frozenOriginal: Bool = false) async throws -> WorkoutDetailPayload {
+        var url = baseURL.appendingPathComponent("workouts").appendingPathComponent(id)
+        if frozenOriginal { url = url.appending(queryItems: [URLQueryItem(name: "history", value: "original")]) }
+        return try await get(url, as: WorkoutDetailPayload.self)
     }
 
     func removeWorkout(id: String) async throws {
@@ -150,13 +147,14 @@ struct SkillsAPIClient: Sendable {
         }
     }
 
-    func ledger(for skill: Skill) async throws -> SkillLedgerPayload {
+    func ledger(for skill: Skill, after: String? = nil) async throws -> SkillLedgerPayload {
         var request = readRequest(path: [
             "skills", skill.rawValue, "ledger"
         ])
         request.url = request.url?.appending(queryItems: [
             URLQueryItem(name: "limit", value: "100")
         ])
+        if let after { request.url = request.url?.appending(queryItems: [URLQueryItem(name: "after", value: after)]) }
         // This build renders Atrophy rows correctly (`nt-decay-warning-ux`,
         // blocker fix), so it opts in to receiving them.
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Ledger")

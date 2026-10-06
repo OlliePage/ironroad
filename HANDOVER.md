@@ -1,5 +1,19 @@
 # Ironroad — handover
 
+**ENERGY MONITORING AND RUNBOOK, 2026-10-05 (`en-multiplier-on`, Task 13).**
+`/health/report` now includes account-scoped `energySnapshotStale` (recent
+scores within 72 hours; snapshot `asOf` age warns at 72 hours, critical at
+seven days, missing reading critical) and `energyProvisionalScores` (original
+cached-era provisional scores in seven days, warn one/critical five, retained
+after correction). No recent scores leaves snapshot freshness `ok`/null.
+The sweep pass alert is `Could not run Energy checks`, with fixed error
+classes only; row failures also alert. The production runbook covers these
+signals, shadow-line interpretation and the three rollback levers. Task 13
+adds no enablement or deployment: production remains `immediateNeutral`.
+The controller still owns full-suite qualification, isolated full-cycle
+rehearsal, physical-phone build/timeline evidence and the first real-workout
+canary before claiming the multiplier live.
+
 **TRAVELLER REFERENCE PACK, 2026-10-04 (`ch-traveller-reference-pack`).**
 The [stored design artefact](design/character/reference-pack/2026-10-04/README.md)
 contains R01–R09, a portable gallery, original inputs, exact prompts, hashes

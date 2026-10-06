@@ -59,7 +59,7 @@ public struct SQLiteRecoveryEnergySnapshotStore: RecoveryEnergySnapshotStore {
         }
     }
 
-    /// Keep snapshots referenced by cached outcomes; Task 10 also protects check evidence.
+    /// Keep snapshots referenced by cached outcomes or immutable check evidence.
     /// Fourteen days is a cache pruning threshold, never an evidence expiry.
     static func prune(for user: UserID, receivedAt: Date, in db: Database) throws {
         try db.execute(sql: """
@@ -70,6 +70,9 @@ public struct SQLiteRecoveryEnergySnapshotStore: RecoveryEnergySnapshotStore {
               AND NOT EXISTS (SELECT 1 FROM recovery_energy_xp_outcome outcome
                               WHERE outcome.user_id = recovery_energy_snapshot.user_id
                                 AND outcome.energy_snapshot_row = recovery_energy_snapshot.id)
+              AND NOT EXISTS (SELECT 1 FROM recovery_energy_check check_row
+                              WHERE check_row.user_id = recovery_energy_snapshot.user_id
+                                AND check_row.snapshot_row = recovery_energy_snapshot.id)
             """, arguments: [user.rawValue, receivedAt.timeIntervalSince1970 - 14 * 86400, user.rawValue])
     }
 
