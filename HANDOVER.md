@@ -7,7 +7,7 @@ pending outcomes/challenges were zero and both Energy health signals pass.
 Existing six unscored-workout and one dead-letter-push alerts remain.
 Ollie's “merged, turn it on” waived the shadow-count and final-phone/day
 waiting gates; backup, exact-image rehearsal and live checks all passed.
-TestFlight 3580 is building from merged master. First natural-workout
+TestFlight 3580 uploaded from merged master; Apple processing is pending. First natural-workout
 receipt/card/log acceptance and physical installation are not yet observed.
 See [activation receipt](docs/operations/2026-10-06-energy-activation-release.md)
 for exact source/image, evidence, rollback and retained resources.
@@ -21,10 +21,9 @@ after correction). No recent scores leaves snapshot freshness `ok`/null.
 The sweep pass alert is `Could not run Energy checks`, with fixed error
 classes only; row failures also alert. The production runbook covers these
 signals, shadow-line interpretation and the three rollback levers. Task 13
-adds no enablement or deployment: production remains `immediateNeutral`.
-The controller still owns full-suite qualification, isolated full-cycle
-rehearsal, physical-phone build/timeline evidence and the first real-workout
-canary before claiming the multiplier live.
+did not enable or deploy Energy; Task 14 above supersedes its neutral-policy
+status. Full-suite qualification and isolated rehearsal are complete. The
+controller retains phone release and first natural-workout acceptance follow-up.
 
 **TRAVELLER REFERENCE PACK, 2026-10-04 (`ch-traveller-reference-pack`).**
 The [stored design artefact](design/character/reference-pack/2026-10-04/README.md)

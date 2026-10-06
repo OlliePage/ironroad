@@ -27,7 +27,9 @@ The overall health report remains 503 because of **six pre-existing unscored wor
 
 ## Phone release
 
-TestFlight run `20261006T064303Z-bf352417` is in progress for build 3580, pinned to merged source `cd91749bc408c3665210d2850479027f3a36e347`. Availability and physical installation are not yet claimed.
+TestFlight run `20261006T064303Z-bf352417` uploaded build 3580 from merged source `cd91749bc408c3665210d2850479027f3a36e347`. Its 3,790 native tests passed, the archive/export succeeded, and all six bundles passed the signed-package audit, including production push entitlements. Apple processing is pending; availability and physical installation are not yet claimed.
+
+Archive SHA-256: `ce3274908bc7ccb511b70a9dcbd9928bd99ec40353c8dddc8adf27adf9562a91`. IPA SHA-256: `ef80823b3d95ee5e0c301476c6630c20bf2ec09aa476c0d2f718c5de63b48e02`. The release run holds the upload state, package audit and logs; no duplicate upload was attempted.
 
 ## Evidence, retention and next check
 
