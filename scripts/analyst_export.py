@@ -108,7 +108,7 @@ def document_table(db, table, count):
         unit = ('UTC ISO-8601' if kind.endswith('@') else
                 'seconds' if name.endswith('_seconds') else
                 'kg' if name.endswith('_kg') else 'metres' if name.endswith('_metres') else
-                'XP' if 'xp' in name else '0-based index' if name.endswith('_index') else None)
+                'XP' if 'xp' in name and kind.rstrip('@') in ('REAL','INTEGER') else '0-based index' if name.endswith('_index') else None)
         meaning = name.replace('_', ' ').capitalize() + '. ' + table.semantics
         if kind.endswith('@'):
             meaning += ' Converted from Unix seconds; NULL remains unknown/not applicable.'
@@ -156,7 +156,7 @@ def document_auxiliary_tables(db):
     for table, source, _, semantics, _ in db.execute('SELECT * FROM table_dictionary').fetchall():
         for row in db.execute('PRAGMA table_info('+quote(table)+')').fetchall():
             name, kind, key = row[1], row[2], row[5]
-            unit = 'XP' if 'xp' in name else None
+            unit = 'XP' if 'xp' in name and kind in ('REAL','INTEGER') else None
             db.execute('INSERT OR IGNORE INTO column_dictionary VALUES (?,?,?,?,?,?,?)',
                        (table,name,source,kind,unit,name.replace('_',' ').capitalize()+'. '+semantics,key))
 

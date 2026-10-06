@@ -45,6 +45,7 @@ class AnalystExportTests(unittest.TestCase):
             self.assertEqual(db.execute('SELECT skill_code,xp_before_energy FROM workout_set_skill_xp_current').fetchall(),[('chest',100)])
             self.assertEqual(db.execute('SELECT capture_reason FROM history_sources').fetchone()[0],'beforeEnergyCheck')
             self.assertEqual(db.execute('SELECT COUNT(*) FROM workout_calculations').fetchone()[0],0)
+            self.assertIsNone(db.execute("SELECT unit FROM column_dictionary WHERE table_name='history_skill_adjustments' AND column_name='xp_component'").fetchone()[0])
             self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(),[])
             self.assertTrue(db.execute('PRAGMA foreign_key_list(workout_set_skill_xp_current)').fetchall())
             self.assertGreater(db.execute('SELECT COUNT(*) FROM source_column_dictionary').fetchone()[0],300)
