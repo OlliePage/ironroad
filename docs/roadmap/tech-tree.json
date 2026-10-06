@@ -819,7 +819,7 @@
       ],
       "updated": "2026-10-06",
       "branch": "codex/en-energy-release",
-      "session": "codex/en-energy-release — Activation config merged in PR346. Exact Energy-enabled image rehearsal and fresh backup underway; owner requested immediate activation instead of the observation delay."
+      "session": "codex/en-energy-release — Server v30 is ON with energyEvidence; exact image, migration and live Energy checks passed. TestFlight 3580 building. First real-workout receipt/card/log acceptance remains unobserved."
     },
     {
       "id": "en-snapshot-release",
