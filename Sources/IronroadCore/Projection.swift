@@ -40,9 +40,9 @@ public enum Projection {
         private var lastEntry: ProjectionEntry?
         private let versions: [Int: ScoringVersion]
 
-        public init(versions: [Int: ScoringVersion]) {
+        public init(versions: [Int: ScoringVersion], captureWorkoutID: String? = nil) {
             self.versions = versions
-            fold = Fold(versions: versions)
+            fold = Fold(versions: versions, captureWorkoutID: captureWorkoutID)
         }
 
         /// Atrophy's manual pause, as effective intervals
@@ -153,14 +153,15 @@ public enum Projection {
         stream: [ProjectionEntry],
         versions: [Int: ScoringVersion],
         evaluateDecayThrough: Date,
-        decayPauses: [SkillDecay.PauseInterval] = []
+        decayPauses: [SkillDecay.PauseInterval] = [],
+        captureWorkoutID: String? = nil
     ) throws -> ProjectionState {
         guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
         let sorted = stream.sorted { lhs, rhs in
             lhs.precedes(rhs)
         }
 
-        var accumulator = Accumulator(versions: versions)
+        var accumulator = Accumulator(versions: versions, captureWorkoutID: captureWorkoutID)
         accumulator.decayPauses = decayPauses
 
         for entry in sorted {
@@ -466,7 +467,17 @@ public struct ProjectedBaseAward: Sendable, Equatable {
 }
 
 /// Everything one call to `Projection.replay` produces.
+/// Optional observation from the authoritative fold, before crediting this workout.
+/// Captured only on request; replay and scoring semantics are unchanged.
+public struct WorkoutCalculationTrace: Sendable, Equatable {
+    public let workout: WorkoutEntry
+    public let exercises: [LiftingXP.Exercise]
+    public let totalsBefore: [Skill: SkillTotals]
+    public let result: WorkoutScoring.Result
+}
+
 public struct ProjectionState: Sendable, Equatable {
+    public let workoutCalculation: WorkoutCalculationTrace?
     public let xpEvents: [ProjectedXPEvent]
     public let muscleMemoryEvents: [ProjectedMuscleMemoryEvent]
     public let setXP: [ProjectedSetXP]
@@ -487,7 +498,8 @@ public struct ProjectionState: Sendable, Equatable {
         movePointAwards: [ProjectedMovePointAward],
         totals: [Skill: SkillTotals],
         baseAwards: [ProjectedBaseAward] = [],
-        setStates: [ProjectedSetState] = []
+        setStates: [ProjectedSetState] = [],
+        workoutCalculation: WorkoutCalculationTrace? = nil
     ) {
         self.xpEvents = xpEvents
         self.muscleMemoryEvents = muscleMemoryEvents
@@ -498,6 +510,7 @@ public struct ProjectionState: Sendable, Equatable {
         self.totals = totals
         self.baseAwards = baseAwards
         self.setStates = setStates
+        self.workoutCalculation = workoutCalculation
     }
 }
 
@@ -509,6 +522,8 @@ public struct ProjectionState: Sendable, Equatable {
 /// stream.
 private struct Fold {
     let versions: [Int: ScoringVersion]
+    var captureWorkoutID: String? = nil
+    var workoutCalculation: WorkoutCalculationTrace?
     /// Effective pause intervals (see `Projection.Accumulator.decayPauses`).
     var decayPauses: [SkillDecay.PauseInterval] = []
 
@@ -589,6 +604,10 @@ private struct Fold {
                 modifiersByExerciseID: workout.modifiersByExerciseID
             )
             lastWorkoutScoringResult = result
+            if captureWorkoutID == workout.id {
+                workoutCalculation = WorkoutCalculationTrace(workout: workout, exercises: exercises,
+                    totalsBefore: currentTotals(), result: result)
+            }
             rollingBests.merge(result.progressionBeforeEnergy.rollingBestsByExerciseID) { _, new in new }
             for skill in result.progressionBeforeEnergy.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
                 credit(skill: skill, progressionBeforeEnergy: result.progressionBeforeEnergy.xpBySkill[skill],
@@ -800,7 +819,8 @@ private struct Fold {
             movePointAwards: movePointAwards,
             totals: totals,
             baseAwards: baseAwards,
-            setStates: setStates
+            setStates: setStates,
+            workoutCalculation: workoutCalculation
         )
     }
 }

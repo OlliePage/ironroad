@@ -1,5 +1,17 @@
 # Ironroad — handover
 
+**WORKOUT CALCULATION RECEIPTS AND DATAGRIP AUDIT, 2026-10-06 (`da-workout-audit`).**
+Branch `codex/da-workout-audit` adds v72 immutable original-calculation evidence
+and a private account-scoped SQLite analyst exporter. The audit catalogues all
+98 application tables after v72; the first reporting mart covers workouts,
+activities, Energy and history, with other domains metadata-only. Full native
+gate: 3,798 tests passed; exporter: 12 tests passed. The new ownership index
+exposed a forecast scan-order assumption, repaired with explicit chronology.
+See [analyst guide](docs/analytics/README.md), [audit](docs/analytics/schema-audit.md)
+and [qualification](docs/analytics/qualification.md). No production deployment
+of v72 is claimed. The supplied local analyst extract uses a pre-activation
+snapshot and therefore has no new calculation receipts yet.
+
 **ENERGY ENABLED IN PRODUCTION, 2026-10-06 (`en-multiplier-on`, Task 14).**
 Server v30 runs the exact rehearsed v71 image with `energyEvidence`; runtime
 and `/sync` readbacks confirmed it at 07:42 BST. Levels stayed unchanged,

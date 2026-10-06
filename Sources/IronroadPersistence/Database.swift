@@ -2530,6 +2530,9 @@ public struct IronroadDatabase: Sendable {
                 ) BEGIN SELECT RAISE(ABORT, 'Energy check adjustment has no scoped owner'); END;
                 """)
         }
+        migrator.registerMigration("v72-workout-calculation-receipts") { db in
+            try migrateWorkoutCalculationReceipts(in: db)
+        }
         return migrator
     }
 }
