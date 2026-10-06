@@ -1,5 +1,22 @@
 # Ironroad — handover
 
+**ENERGY ACTIVATION READY TO DEPLOY, 2026-10-06 (`en-multiplier-on`, Task 14).**
+PR #343 is merged; this branch sets `fly.toml` to `energyEvidence` for the
+planned Server v30 release and adds the player-facing multiplier and later
+check/level-protection notes. This is prepared configuration, not a live
+production claim: the controller's latest production baseline is Server v29
+under `immediateNeutral`. After being told the gate timing, Ollie said
+**“merged, turn it on”**, explicitly waiving the five-shadow-workout count
+(four snapshots under 24 hours), final correction-stage physical-phone
+installation before activation and its one-day snapshot-timeline delay.
+The controller will deliver that phone build after the server release. These
+are authorised acceleration, not passed evidence. Review, full verification,
+fresh backup, exact-image isolated rehearsal, zero pending outcomes and
+production readback still apply. The controller owns those release actions,
+TestFlight and the first real workout's receipt/card/log agreement before
+marking the multiplier live. See the cached-Energy activation and three
+rollback levers in `docs/operations/production-runbook.md`.
+
 **ENERGY MONITORING AND RUNBOOK, 2026-10-05 (`en-multiplier-on`, Task 13).**
 `/health/report` now includes account-scoped `energySnapshotStale` (recent
 scores within 72 hours; snapshot `asOf` age warns at 72 hours, critical at

@@ -657,8 +657,35 @@ switch; previously immediate outcomes stay final.
 
 ### Cached Energy scoring and checks (slices 2–4)
 
-Production remains on `immediateNeutral` until the separately authorised
-slice 5 switch. Under `energyEvidence`, new workouts score immediately from
+**Task 14 activation prepared, 6 October 2026; ready to deploy, not live.**
+PR #343's corrections and level protection are merged. This branch sets
+`fly.toml` to `energyEvidence` for the next release (planned Server v30);
+the controller's latest production baseline is Server v29 on
+`immediateNeutral`. Merge or configuration edits alone do not change the
+serving Machine. The controller owns review, merge, fresh backup, exact-image
+snapshot-backed rehearsal, deployment and production readback.
+
+Ollie explicitly said **“merged, turn it on”** after being told the gate
+timing. This authorises acceleration past the five-shadow-workout count
+(four with snapshots under 24 hours) and the requirement to install the final
+correction-stage physical-phone build before activation and wait at least a
+day for its snapshot timeline. The controller will deliver that phone build
+after the server release. Those gates are waived by owner decision, not passed
+by evidence. Verification, fresh backup,
+isolated rehearsal, the no-pending-outcomes check and the first real workout's
+receipt/card/log agreement remain required. The original timing requirements
+below remain the reference for the recorded waiver.
+
+Before deployment, confirm `/health/report` has `overdueEnergy` and
+`energySnapshotStale` OK, and the rehearsal reports zero pending outcomes
+and `energyEvidence`. After deployment, read back the serving policy with
+`fly config show -a ironroad` and `/sync`; record the actual release and image,
+then observe the first real workout's tier receipt, cached-Energy log and
+matching Home card. Only that evidence supports a live acceptance claim.
+The three rollback levers are recorded in **Cached Energy rollback levers**
+below; returning new scores to neutral alone does not stop later checks.
+
+Under `energyEvidence`, new workouts score immediately from
 the newest account snapshot before the workout starts, rolled forward using
 known debits and passive recovery. No usable reading or start time pays
 provisional `1.00×`; it does not create a new 24-hour wait. Legacy pending
