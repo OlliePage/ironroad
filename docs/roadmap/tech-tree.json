@@ -9658,6 +9658,7 @@
         "en-multiplier-on"
       ],
       "evidence": [
+        "docs/analytics/README.md",
         "docs/analytics/qualification.md"
       ],
       "updated": "2026-10-06",
