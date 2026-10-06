@@ -473,7 +473,9 @@ public struct XPForecastService: Sendable {
         if folded.state.assumedPendingEnergy { assumptions.append(XPForecast.Assumption.pendingEnergyAtTodaysTier.copy) }
         if inputs.rawDecayPauses.contains(where: { $0.end == nil }) { assumptions.append(XPForecast.Assumption.pauseStaysOn.copy) }
         var previous: [String: XPForecastPreviousPayload] = [:]
-        for entry in inputs.stream.reversed() {
+        // Storage indexes and backdated imports may change scan order. Previous
+        // sets must use the same explicit chronology as the scoring projection.
+        for entry in inputs.stream.sorted(by: { $0.precedes($1) }).reversed() {
             guard case .workout(let workout) = entry, !workout.deleted, workout.occurredAt <= asOf else { continue }
             for exercise in workout.exercises where previous[exercise.id] == nil && !exercise.sets.isEmpty {
                 previous[exercise.id] = XPForecastPreviousPayload(

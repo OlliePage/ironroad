@@ -1009,6 +1009,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                         "reason": .string(recoveryEnergyDebit.startedAt == nil ? "no start time" : "no snapshot")])
                 }
             }
+            try writeWorkoutCalculationReceipt(workout: workout, scoringInput: scoringInput,
+                scoringVersion: scoringVersion, estimate: cachedEstimate, beforeTotals: beforeTotals,
+                recordedAt: committedAt, bodyMassResolver: bodyMassResolver, in: db, for: user)
             return (pets: wonPets, clueScrollOutcome: clueScrollOutcome)
         }
     }

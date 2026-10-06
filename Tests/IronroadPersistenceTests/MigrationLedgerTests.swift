@@ -87,7 +87,8 @@ struct MigrationLedgerTests {
         "v68-operator-item-grant",
         "v69-energy-snapshots",
         "v70-energy-cached-scoring",
-        "v71-energy-checks"
+        "v71-energy-checks",
+        "v72-workout-calculation-receipts"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

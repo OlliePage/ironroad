@@ -9651,15 +9651,17 @@
       "id": "da-workout-audit",
       "area": "platform",
       "title": "Workout calculation receipts and analyst data audit",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Immutable scoring evidence plus a schema, keys and analyst-readiness audit.",
-      "session": "codex/da-workout-audit — Capture permanent workout calculation evidence and audit the database for analyst access",
       "depends": [
         "en-multiplier-on"
       ],
-      "evidence": [],
-      "updated": "2026-10-06"
+      "evidence": [
+        "docs/analytics/qualification.md"
+      ],
+      "updated": "2026-10-06",
+      "branch": "codex/da-workout-audit"
     },
     {
       "id": "sh-welcome-frames",
