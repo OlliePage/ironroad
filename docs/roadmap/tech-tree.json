@@ -852,6 +852,20 @@
       "updated": "2026-10-05"
     },
     {
+      "id": "en-wiki-guide",
+      "area": "energy",
+      "title": "Energy guide in the app Wiki",
+      "status": "active",
+      "size": "S",
+      "summary": "Explain recovery, workout XP, immediate scoring and later level-protected checks.",
+      "session": "codex/en-wiki-guide — Write a player-friendly Energy article in the existing Wiki.",
+      "depends": [
+        "en-multiplier-on"
+      ],
+      "evidence": [],
+      "updated": "2026-10-06"
+    },
+    {
       "id": "nt-outcomes",
       "area": "outcomes",
       "title": "Workout outcomes",
@@ -4001,10 +4015,11 @@
         "nt-reward-own-screen",
         "nt-reward-opening-animation",
         "pl-testflight-workout-push",
-        "it-fragment-art"
+        "it-fragment-art",
+        "en-wiki-guide"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-06"
     },
     {
       "id": "qa-roadmap-pages",
