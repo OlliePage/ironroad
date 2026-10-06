@@ -855,15 +855,17 @@
       "id": "en-wiki-guide",
       "area": "energy",
       "title": "Energy guide in the app Wiki",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Explain recovery, workout XP, immediate scoring and later level-protected checks.",
-      "session": "codex/en-wiki-guide — Write a player-friendly Energy article in the existing Wiki.",
       "depends": [
         "en-multiplier-on"
       ],
-      "evidence": [],
-      "updated": "2026-10-06"
+      "evidence": [
+        "Apps/iOS/PhoneWikiScreen.swift"
+      ],
+      "updated": "2026-10-06",
+      "branch": "codex/en-wiki-guide"
     },
     {
       "id": "nt-outcomes",
