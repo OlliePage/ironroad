@@ -4015,10 +4015,11 @@
         "nt-reward-own-screen",
         "nt-reward-opening-animation",
         "pl-testflight-workout-push",
-        "it-fragment-art"
+        "it-fragment-art",
+        "en-wiki-guide"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-06"
     },
     {
       "id": "qa-roadmap-pages",
