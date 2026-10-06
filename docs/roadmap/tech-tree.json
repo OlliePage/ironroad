@@ -4021,7 +4021,8 @@
         "nt-reward-opening-animation",
         "pl-testflight-workout-push",
         "it-fragment-art",
-        "en-wiki-guide"
+        "en-wiki-guide",
+        "da-workout-audit"
       ],
       "evidence": [],
       "updated": "2026-10-06"
@@ -9645,6 +9646,20 @@
       ],
       "updated": "2026-10-04",
       "releaseExemption": "Operator-only developer testing tool; players never use it and the production game does not require it."
+    },
+    {
+      "id": "da-workout-audit",
+      "area": "platform",
+      "title": "Workout calculation receipts and analyst data audit",
+      "status": "active",
+      "size": "L",
+      "summary": "Immutable scoring evidence plus a schema, keys and analyst-readiness audit.",
+      "session": "codex/da-workout-audit — Capture permanent workout calculation evidence and audit the database for analyst access",
+      "depends": [
+        "en-multiplier-on"
+      ],
+      "evidence": [],
+      "updated": "2026-10-06"
     },
     {
       "id": "sh-welcome-frames",
