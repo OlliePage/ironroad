@@ -657,13 +657,14 @@ switch; previously immediate outcomes stay final.
 
 ### Cached Energy scoring and checks (slices 2–4)
 
-**Task 14 activation prepared, 6 October 2026; ready to deploy, not live.**
-PR #343's corrections and level protection are merged. This branch sets
-`fly.toml` to `energyEvidence` for the next release (planned Server v30);
-the controller's latest production baseline is Server v29 on
-`immediateNeutral`. Merge or configuration edits alone do not change the
-serving Machine. The controller owns review, merge, fresh backup, exact-image
-snapshot-backed rehearsal, deployment and production readback.
+**Energy enabled, 6 October 2026, Server v30.**
+PRs #343 and #346 are merged. The serving machine runs the exact rehearsed
+v71 image under `energyEvidence`; runtime and authenticated `/sync` readbacks
+confirmed activation at 07:42 BST. Zero pending outcomes, unchanged existing
+levels and both Energy health signals passing are recorded in the
+[release receipt](2026-10-06-energy-activation-release.md). First real-workout
+receipt/card/log acceptance remains pending; configured activation and that
+observed acceptance are distinct. The phone release is in progress.
 
 Ollie explicitly said **“merged, turn it on”** after being told the gate
 timing. This authorises acceleration past the five-shadow-workout count
