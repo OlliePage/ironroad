@@ -855,16 +855,18 @@
       "id": "en-wiki-guide",
       "area": "energy",
       "title": "Energy guide in the app Wiki",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Explain recovery, workout XP, immediate scoring and later level-protected checks.",
       "depends": [
         "en-multiplier-on"
       ],
       "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/en-wiki-guide/release-receipt.json",
         "Apps/iOS/PhoneWikiScreen.swift",
         "https://github.com/OlliePage/ironroad/pull/348",
-        "teardown 2026-10-06: kept resources — PR348 merged; TestFlight3581 run 20261006T082734Z-c562dd58 is active. Preserve worktree and release evidence until uploader completes; current session owns release and cleanup review."
+        "teardown 2026-10-06: kept resources — PR348 merged; TestFlight3581 run 20261006T082734Z-c562dd58 is active. Preserve worktree and release evidence until uploader completes; current session owns release and cleanup review.",
+        "teardown 2026-10-06: kept resources — TestFlight3581 is VALID and IN_BETA_TESTING; update-ready push accepted by Apple. Preserve uploader archive and source for recovery and receipt retention; physical installation is not observed. Current session owns later scoped cleanup review."
       ],
       "updated": "2026-10-06"
     },
