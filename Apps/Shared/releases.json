@@ -2,6 +2,14 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-06",
+      "label": "Server v30",
+      "notes": [
+        "Your Energy now raises or lowers the XP each workout earns, straight away.",
+        "Later Energy checks appear in your history and protect every level you've already reached."
+      ]
+    },
+    {
       "date": "2026-10-05",
       "notes": [
         "Tap Achievements again to return straight to your diary list.",
