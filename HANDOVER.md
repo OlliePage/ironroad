@@ -1,21 +1,16 @@
 # Ironroad — handover
 
-**ENERGY ACTIVATION READY TO DEPLOY, 2026-10-06 (`en-multiplier-on`, Task 14).**
-PR #343 is merged; this branch sets `fly.toml` to `energyEvidence` for the
-planned Server v30 release and adds the player-facing multiplier and later
-check/level-protection notes. This is prepared configuration, not a live
-production claim: the controller's latest production baseline is Server v29
-under `immediateNeutral`. After being told the gate timing, Ollie said
-**“merged, turn it on”**, explicitly waiving the five-shadow-workout count
-(four snapshots under 24 hours), final correction-stage physical-phone
-installation before activation and its one-day snapshot-timeline delay.
-The controller will deliver that phone build after the server release. These
-are authorised acceleration, not passed evidence. Review, full verification,
-fresh backup, exact-image isolated rehearsal, zero pending outcomes and
-production readback still apply. The controller owns those release actions,
-TestFlight and the first real workout's receipt/card/log agreement before
-marking the multiplier live. See the cached-Energy activation and three
-rollback levers in `docs/operations/production-runbook.md`.
+**ENERGY ENABLED IN PRODUCTION, 2026-10-06 (`en-multiplier-on`, Task 14).**
+Server v30 runs the exact rehearsed v71 image with `energyEvidence`; runtime
+and `/sync` readbacks confirmed it at 07:42 BST. Levels stayed unchanged,
+pending outcomes/challenges were zero and both Energy health signals pass.
+Existing six unscored-workout and one dead-letter-push alerts remain.
+Ollie's “merged, turn it on” waived the shadow-count and final-phone/day
+waiting gates; backup, exact-image rehearsal and live checks all passed.
+TestFlight 3580 uploaded from merged master; Apple processing is pending. First natural-workout
+receipt/card/log acceptance and physical installation are not yet observed.
+See [activation receipt](docs/operations/2026-10-06-energy-activation-release.md)
+for exact source/image, evidence, rollback and retained resources.
 
 **ENERGY MONITORING AND RUNBOOK, 2026-10-05 (`en-multiplier-on`, Task 13).**
 `/health/report` now includes account-scoped `energySnapshotStale` (recent
@@ -26,10 +21,9 @@ after correction). No recent scores leaves snapshot freshness `ok`/null.
 The sweep pass alert is `Could not run Energy checks`, with fixed error
 classes only; row failures also alert. The production runbook covers these
 signals, shadow-line interpretation and the three rollback levers. Task 13
-adds no enablement or deployment: production remains `immediateNeutral`.
-The controller still owns full-suite qualification, isolated full-cycle
-rehearsal, physical-phone build/timeline evidence and the first real-workout
-canary before claiming the multiplier live.
+did not enable or deploy Energy; Task 14 above supersedes its neutral-policy
+status. Full-suite qualification and isolated rehearsal are complete. The
+controller retains phone release and first natural-workout acceptance follow-up.
 
 **TRAVELLER REFERENCE PACK, 2026-10-04 (`ch-traveller-reference-pack`).**
 The [stored design artefact](design/character/reference-pack/2026-10-04/README.md)
