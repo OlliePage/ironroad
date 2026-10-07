@@ -9832,7 +9832,8 @@
         "sh-audit-punchcards"
       ],
       "evidence": [
-        "docs/qa/2026-10-07-strength-diaries.md"
+        "docs/qa/2026-10-07-strength-diaries.md",
+        "docs/qa/2026-10-07-unticked-diary-copy.md"
       ],
       "updated": "2026-10-07",
       "branch": "claude/sh-detail-screens"
