@@ -156,6 +156,7 @@ struct Entrypoint {
                 database: database, user: user,
                 energyXPDeadlinePolicy: energyXPDeadlinePolicy,
                 workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+                energyChecksEnabled: configuration.energyChecksEnabled,
                 deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
                 projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
@@ -264,6 +265,7 @@ struct Entrypoint {
             user: user,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+            energyChecksEnabled: configuration.energyChecksEnabled,
             now: Date.init,
             deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
@@ -300,6 +302,9 @@ struct Entrypoint {
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+            energyChecksEnabled: configuration.energyChecksEnabled,
+            energyCheckIntervalSeconds: configuration.energyCheckIntervalSeconds,
             archiveDirectory: configuration.archiveDirectory,
             workoutReconciliationInterval: .seconds(
                 configuration.workoutReconciliationIntervalSeconds

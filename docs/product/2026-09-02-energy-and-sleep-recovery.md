@@ -186,7 +186,7 @@ Apple Watch, manually entered sleep, and third-party trackers can all write slee
 
 The Hevy webhook and the iPhone do not share the same facts at the same instant: the server owns base workout scoring, while the iPhone owns the combined Energy ledger. Workout XP therefore uses two-phase finalisation. The server first records the immutable base score, workout trace, rolling-best observations, Energy debit, and a pending XP outcome exactly once. The cursor feed supplies a server-issued debit high-water mark. The iPhone later supplies a narrowly scoped, derived pre-workout Energy claim only after its server-scoped ledger has caught up through that mark, not merely through the target workout. In the terminal transaction, the server rejects the claim as stale if its current debit high-water mark has advanced; the phone must resynchronise or the neutral deadline remains available.
 
-If the phone is offline, on the wrong server scope, behind the required workout cursor, unable to open its protected ledger, missing a valid workout start, or otherwise cannot provide complete evidence, the absence is never treated as a zero balance. The server waits for a bounded finalisation window and then records `Neutral XP · 1.00x · Energy evidence unavailable`. It does not fabricate a Normal Energy balance or label. A late claim cannot reduce an already finalised neutral award. Workout history distinguishes an applied tier from this neutral fallback.
+If the phone is offline, on the wrong server scope, behind the required workout cursor, unable to open its protected ledger, missing a valid workout start, or otherwise cannot provide complete evidence, the absence is never treated as a zero balance. The server waits for a bounded finalisation window and then records `Neutral XP · 1.00x · Energy evidence unavailable`. It does not fabricate a Normal Energy balance or label. For legacy timeout awards, a late claim cannot reduce an already finalised neutral award. Under cached scoring, a provisional full-XP award remains open for an Energy check for seven days from its start; complete evidence can lower XP, while a granted credit preserves every skill level already shown. The original result stays unchanged and the check appears separately. Workout history distinguishes an applied tier from this neutral fallback.
 
 Finalisation is idempotent. A repeated Hevy webhook cannot create another base score or debit; an exact retry of the phone's claim is a no-op; a contradictory claim for an already finalised workout is rejected. The first terminal outcome wins a race between a valid phone claim and the neutral-timeout finaliser.
 
@@ -303,7 +303,7 @@ These are settled and must survive implementation:
 4. Sleep, passive rest, and the Deep-sleep top-up never award skill XP directly; only completed-workout base XP is multiplied.
 5. Workout XP v1 uses only the Energy balance immediately before `startedAt`: `100 -> 1.10x`, `30...99 -> 1.00x`, `10...29 -> 0.75x`, and `0...9 -> 0.25x`.
 6. Energy never blocks a workout or causes a workout to be discarded, including at balance `0`.
-7. Missing, stale, unavailable, or incomplete Energy evidence never produces a progression penalty; it finalises at the neutral `1.00x` fallback.
+7. Without a usable cached reading, new cached-path scores award provisional `1.00x` XP immediately. Later complete evidence can change XP within the seven-day check window, but the check preserves every level already shown and records its full signed effect separately. Unavailable evidence alone never applies a lower tier; legacy pending rows retain their neutral timeout.
 8. There is one canonical event bucket per night. Exact automatic Deep sleep at or above `90 minutes` adds a separate rounded top-up in that bucket; manual or unavailable stage data is neutral.
 9. A HealthKit update cannot restore the same base night or Deep top-up twice, and explicit corrections/deletions replace prior derived events.
 10. Raw HealthKit sleep data remains on-device; the XP endpoint accepts only a derived balance and non-HealthKit version/freshness facts.
@@ -373,7 +373,7 @@ Mockup balances and workout costs such as `-22` or `83/100` remain illustrative.
 - A workout beginning at exactly `100` Energy finalises at Fresh legs `1.10x`; a later workout naturally uses its lower pre-start balance after the first cost.
 - Exact XP boundaries are honoured at `100`, `99`, `30`, `29`, `10`, `9`, and `0`.
 - A workout begun at zero Energy is still accepted and finalises at Exhausted `0.25x` when complete evidence is available.
-- Missing, stale, incomplete, or unavailable pre-workout evidence finalises at neutral `1.00x`, never Low Energy or Exhausted.
+- Without a usable cached reading, cached-path scoring awards provisional `1.00x`; a later complete Energy check may correct XP with the level floor. Missing or unavailable evidence itself never means Low Energy or Exhausted; legacy rows keep their neutral fallback.
 - A phone that has seen the target workout but has not reached the server's debit high-water mark cannot submit an applied tier.
 - A repeated webhook, repeated phone claim, or claim/timeout race leaves one base workout, one Energy debit, and one terminal XP outcome.
 - Workout history shows the server-stored pre-workout tier and distinguishes an applied tier from neutral unavailable evidence.

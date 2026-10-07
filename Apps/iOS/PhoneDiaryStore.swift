@@ -38,6 +38,22 @@ final class PhoneDiaryStore: ObservableObject {
 
     var showsAchievementsSwitch: Bool { availability == .available }
 
+    /// What Achievements says when there is no book to show. Unconnected,
+    /// `refresh()` never asks the server, so availability stays unknown;
+    /// that must read as "connect", never as "switched off".
+    enum EmptyState: Equatable, Sendable {
+        case notConnected
+        case switchedOff
+        case unavailable
+    }
+
+    var emptyState: EmptyState {
+        if settings.configuration == nil { return .notConnected }
+        // Only the server's own answer may say the diaries are off; an
+        // unread or failed read says so instead.
+        return availability == .disabled ? .switchedOff : .unavailable
+    }
+
     private let settings: ConnectionSettings
     private let persistence: PhoneDiaryPersistence
     private let fetchDiaries: FetchDiaries

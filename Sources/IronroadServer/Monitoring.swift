@@ -2,14 +2,15 @@ import Foundation
 import IronroadCore
 import Logging
 
-/// The nine signals `GET /health/report` evaluates, matching the monitoring
-/// plan's Decision 1 table exactly. Raw values, matching each case's own
+/// The signals `GET /health/report` evaluates. Raw values match each case's own
 /// name, so `MonitoringSignalPayload.id` encodes verbatim.
 public enum MonitoringSignalID: String, Sendable, Equatable, Codable, CaseIterable {
     case webhookSilence
     case failedIngests
     case staleInFlight
     case overdueEnergy
+    case energySnapshotStale
+    case energyProvisionalScores
     case reconciliationStale
     case unscoredWorkouts
     case deadLetterPushes
@@ -71,6 +72,14 @@ public struct MonitoringThresholds: Sendable, Equatable {
     /// this, so a genuinely overdue row means the sweep itself is stuck.
     public var overdueGraceSeconds: TimeInterval
 
+    public var energySnapshotStaleWarnHours: Double
+    public var energySnapshotStaleCriticalHours: Double
+    /// Snapshot freshness matters only when a workout was scored in this window.
+    public var energyRecentScoreWindowHours: Double
+    public var energyProvisionalScoresWarnCount: Int
+    public var energyProvisionalScoresCriticalCount: Int
+    public var energyProvisionalScoreWindowDays: Int
+
     /// `reconciliationStale`'s warn/critical bounds are multiples of the
     /// configured reconciliation interval (Decision 1), not fixed numbers —
     /// the interval itself "comes from the existing setting" (Decision 5),
@@ -107,6 +116,12 @@ public struct MonitoringThresholds: Sendable, Equatable {
         overdueEnergyWarnCount: Int = 1,
         overdueEnergyCriticalCount: Int = 10,
         overdueGraceSeconds: TimeInterval = 3_600,
+        energySnapshotStaleWarnHours: Double = 72,
+        energySnapshotStaleCriticalHours: Double = 168,
+        energyRecentScoreWindowHours: Double = 72,
+        energyProvisionalScoresWarnCount: Int = 1,
+        energyProvisionalScoresCriticalCount: Int = 5,
+        energyProvisionalScoreWindowDays: Int = 7,
         reconciliationStaleWarnMultiplier: Double = 2,
         reconciliationStaleCriticalMultiplier: Double = 4,
         unscoredWorkoutsWarnCount: Int = 1,
@@ -130,6 +145,12 @@ public struct MonitoringThresholds: Sendable, Equatable {
         self.overdueEnergyWarnCount = overdueEnergyWarnCount
         self.overdueEnergyCriticalCount = overdueEnergyCriticalCount
         self.overdueGraceSeconds = overdueGraceSeconds
+        self.energySnapshotStaleWarnHours = energySnapshotStaleWarnHours
+        self.energySnapshotStaleCriticalHours = energySnapshotStaleCriticalHours
+        self.energyRecentScoreWindowHours = energyRecentScoreWindowHours
+        self.energyProvisionalScoresWarnCount = energyProvisionalScoresWarnCount
+        self.energyProvisionalScoresCriticalCount = energyProvisionalScoresCriticalCount
+        self.energyProvisionalScoreWindowDays = energyProvisionalScoreWindowDays
         self.reconciliationStaleWarnMultiplier = reconciliationStaleWarnMultiplier
         self.reconciliationStaleCriticalMultiplier = reconciliationStaleCriticalMultiplier
         self.unscoredWorkoutsWarnCount = unscoredWorkoutsWarnCount
@@ -176,6 +197,18 @@ public struct MonitoringThresholds: Sendable, Equatable {
         }
         guard overdueEnergyWarnCount < overdueEnergyCriticalCount else {
             throw ValidationError.warnNotBelowCritical(.overdueEnergy)
+        }
+        guard energySnapshotStaleWarnHours < energySnapshotStaleCriticalHours else {
+            throw ValidationError.warnNotBelowCritical(.energySnapshotStale)
+        }
+        guard energyProvisionalScoresWarnCount < energyProvisionalScoresCriticalCount else {
+            throw ValidationError.warnNotBelowCritical(.energyProvisionalScores)
+        }
+        guard energyRecentScoreWindowHours > 0 else {
+            throw ValidationError.nonPositiveWindow("energyRecentScoreWindowHours")
+        }
+        guard energyProvisionalScoreWindowDays > 0 else {
+            throw ValidationError.nonPositiveWindow("energyProvisionalScoreWindowDays")
         }
         guard reconciliationStaleWarnMultiplier < reconciliationStaleCriticalMultiplier else {
             throw ValidationError.warnNotBelowCritical(.reconciliationStale)
@@ -225,6 +258,13 @@ public struct MonitoringMeasurements: Sendable, Equatable {
     /// resolved user, already filtered to rows whose `deadline_at` is more
     /// than `MonitoringThresholds.overdueGraceSeconds` in the past.
     public var overdueEnergy: Int
+    /// Terminal scores in the recent-score window, by initial finalized_at.
+    public var energyRecentScoredWorkouts: Int
+    /// Newest account snapshot's as_of, never received_at.
+    public var energySnapshotAsOf: Date?
+    /// Originally provisional cached-era scores, by stable scored_status and
+    /// evidence_source, within the provisional-score window. Corrections do not erase this.
+    public var energyProvisionalScores: Int
     /// `reconciliation_cursor.last_pass_at` for the resolved user. Nil when
     /// no pass has ever completed.
     public var reconciliationLastPassAt: Date?
@@ -280,6 +320,9 @@ public struct MonitoringMeasurements: Sendable, Equatable {
         failedIngests: Int = 0,
         staleInFlight: Int = 0,
         overdueEnergy: Int = 0,
+        energyRecentScoredWorkouts: Int = 0,
+        energySnapshotAsOf: Date? = nil,
+        energyProvisionalScores: Int = 0,
         reconciliationLastPassAt: Date? = nil,
         reconciliationIntervalSeconds: TimeInterval? = nil,
         reconciliationReferenceAt: Date? = nil,
@@ -294,6 +337,9 @@ public struct MonitoringMeasurements: Sendable, Equatable {
         self.failedIngests = failedIngests
         self.staleInFlight = staleInFlight
         self.overdueEnergy = overdueEnergy
+        self.energyRecentScoredWorkouts = energyRecentScoredWorkouts
+        self.energySnapshotAsOf = energySnapshotAsOf
+        self.energyProvisionalScores = energyProvisionalScores
         self.reconciliationLastPassAt = reconciliationLastPassAt
         self.reconciliationIntervalSeconds = reconciliationIntervalSeconds
         self.reconciliationReferenceAt = reconciliationReferenceAt
@@ -323,7 +369,8 @@ public struct MonitoringSignalPayload: Codable, Sendable, Equatable {
     /// never yet completed a pass with no reference to fall back on
     /// (`reconciliationStale`); or `filesystemUse`/`archiveCount` when this
     /// deployment supplied no closure for it, or the closure it supplied
-    /// threw (fixer pass L5/L8). Never nil for any other signal.
+    /// threw (fixer pass L5/L8); or snapshot freshness with no recent score
+    /// or no snapshot. Never nil for a count signal.
     public let value: Double?
     public let unit: MonitoringUnit
     /// Nil only for `reconciliationStale` when reconciliation is not
@@ -338,7 +385,8 @@ public struct MonitoringSignalPayload: Codable, Sendable, Equatable {
     /// or `archiveCount` ("Not measured in this deployment."); or on either
     /// of those two when its own closure threw (that closure's error,
     /// marking only that signal critical rather than the whole report —
-    /// fixer pass L8). Nil otherwise.
+    /// fixer pass L8); or snapshot freshness with no recent score or a
+    /// missing reading. Nil otherwise.
     public let note: String?
 
     public init(
@@ -410,6 +458,13 @@ public enum MonitoringEvaluator {
                 count: measurements.overdueEnergy,
                 warn: thresholds.overdueEnergyWarnCount,
                 critical: thresholds.overdueEnergyCriticalCount
+            ),
+            energySnapshotStaleSignal(measurements: measurements, thresholds: thresholds, now: now),
+            countSignal(
+                id: .energyProvisionalScores,
+                count: measurements.energyProvisionalScores,
+                warn: thresholds.energyProvisionalScoresWarnCount,
+                critical: thresholds.energyProvisionalScoresCriticalCount
             ),
             reconciliationStaleSignal(measurements: measurements, thresholds: thresholds, now: now),
             countSignal(
@@ -488,6 +543,25 @@ public enum MonitoringEvaluator {
             warnAt: warn,
             criticalAt: critical
         )
+    }
+
+    private static func energySnapshotStaleSignal(
+        measurements: MonitoringMeasurements, thresholds: MonitoringThresholds, now: Date
+    ) -> MonitoringSignalPayload {
+        let warn = thresholds.energySnapshotStaleWarnHours
+        let critical = thresholds.energySnapshotStaleCriticalHours
+        guard measurements.energyRecentScoredWorkouts > 0 else {
+            return MonitoringSignalPayload(id: .energySnapshotStale, status: .ok, value: nil,
+                unit: .hours, warnAt: warn, criticalAt: critical,
+                note: "No workouts scored in the recent-score window.")
+        }
+        guard let asOf = measurements.energySnapshotAsOf else {
+            return MonitoringSignalPayload(id: .energySnapshotStale, status: .critical, value: nil,
+                unit: .hours, warnAt: warn, criticalAt: critical,
+                note: "Missing Energy snapshot for recently scored workouts.")
+        }
+        return fixedSignal(id: .energySnapshotStale, value: max(0, now.timeIntervalSince(asOf)) / 3_600,
+            unit: .hours, warn: warn, critical: critical)
     }
 
     private static func countSignal(
@@ -610,8 +684,8 @@ public enum MonitoringEvaluator {
         switch id {
         case .webhookSilence: .days
         case .failedIngests, .staleInFlight, .overdueEnergy,
-             .unscoredWorkouts, .deadLetterPushes, .archiveCount: .count
-        case .reconciliationStale: .hours
+             .unscoredWorkouts, .deadLetterPushes, .archiveCount, .energyProvisionalScores: .count
+        case .reconciliationStale, .energySnapshotStale: .hours
         case .filesystemUse: .percent
         }
     }

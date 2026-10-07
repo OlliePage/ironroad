@@ -114,6 +114,23 @@ private func everythingButForecast(_ database: IronroadDatabase) async throws ->
 @Suite("XP forecast service")
 struct XPForecastServiceTests {
 
+    @Test("Previous sets follow workout time rather than id or database scan order")
+    func previousSetsUseChronology() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await score(database, workout("a-recent", template: "BENCH", weight: 90, at: days(-1)), at: days(-1))
+        // Insert older history later, with a lexically later id as well.
+        try await score(database, workout("z-older", template: "BENCH", weight: 60, at: days(-5)), at: days(-5))
+        let source = LibrarySource(routines: [routine("push", title: "Push", template: "BENCH", weight: 85)])
+        let forecast = service(database, source: source)
+        _ = try await forecast.refreshLibrary(plannedAt: days(1), weekStart: days(-2), weekEnd: days(5),
+            timeZone: london, energy: .normal, for: .owner)
+        let detail = try await forecast.routineDetail(routineID: "push", planID: nil, plannedAt: days(1),
+            timeZone: london, energy: .normal, for: .owner)
+        let previous = try #require(detail.session?.exercises.first?.previous)
+        #expect(previous.occurredAt == days(-1))
+        #expect(previous.sets.allSatisfy { $0.weightKilograms == 90 })
+    }
+
     @Test("Browsing, refreshing, forecasting and saving or removing plans change nothing but plans and the library cache")
     func noLedgerMutation() async throws {
         let database = try await seededDatabase()

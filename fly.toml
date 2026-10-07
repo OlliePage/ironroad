@@ -13,9 +13,12 @@ kill_timeout = 300
 [env]
   PORT = "8080"
   FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"
-  # The workout slice grants levels at ingest and recovers missed webhooks.
-  # Saved policies on earlier workouts remain unchanged.
-  WORKOUT_XP_FINALIZATION_POLICY = "immediateNeutral"
+  # Cached Energy activation: docs/superpowers/plans/2026-10-05-en-multiplier-on.md,
+  # Task 14. Score at ingest; saved policies on earlier workouts stay unchanged.
+  # Rollback: immediateNeutral for new scores; ENERGY_CHECKS_ENABLED=false for
+  # later checks; a schema/scoring-compatible image (pair older scoring with
+  # immediateNeutral). See the production runbook's three rollback levers.
+  WORKOUT_XP_FINALIZATION_POLICY = "energyEvidence"
   IRONROAD_IMPORT_INTERVAL_SECONDS = "300"
   # Physical iPhone/Watch registrations and provider credentials were verified
   # during the September 9 rollout. This canonical deployment now sends alerts.

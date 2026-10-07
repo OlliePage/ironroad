@@ -84,6 +84,9 @@ struct PhoneRootScreen: View {
     }
     @State private var tabFrames: [ShellDestination: CGRect] = [:]
     @State private var settingsPresentationID = UUID()
+    /// Set for one presentation of Settings: the one a CONNECT button opens,
+    /// which arrives at Connection rather than the overview.
+    @State private var settingsOpensConnection = false
     @State private var skillsPresentationID = UUID()
     @State private var sceneRefreshTask: Task<Void, Never>?
 
@@ -211,7 +214,15 @@ struct PhoneRootScreen: View {
         _journey = StateObject(wrappedValue: journeyStore)
 
         var initialShell = ShellOverlayPresentation()
-        if let initialDestination, initialDestination != .map || Self.previewsWorld { initialShell.select(initialDestination) }
+        if let initialDestination, initialDestination != .map || Self.previewsWorld {
+            initialShell.select(initialDestination)
+        } else if initialDestination == nil,
+                  ShellLaunchPolicy.opensHome(arguments: ProcessInfo.processInfo.arguments) {
+            // Open on Home rather than the bare gate, connected or not, so
+            // the first thing a player sees says something. The gate stays
+            // behind every panel and shows whenever none is open.
+            initialShell.select(.home)
+        }
         #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
             if arguments.contains("--ironroad-demo-equipment") {
@@ -318,7 +329,10 @@ struct PhoneRootScreen: View {
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             shellOverlayVisible = false
-                            if $0 == .settings { settingsPresentationID = UUID() }
+                            if $0 == .settings {
+                                settingsOpensConnection = false
+                                settingsPresentationID = UUID()
+                            }
                         }
                     ) { displayed in
                         ZStack {
@@ -608,6 +622,7 @@ struct PhoneRootScreen: View {
     // remains tractable for the SwiftUI type checker as services are added.
     var body: some View {
         shellPresentation
+        .environment(\.openConnection, { openConnection() })
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.
         .task(id: "\(settings.configurationVersion)-\(scenePhase)") {
@@ -645,6 +660,9 @@ struct PhoneRootScreen: View {
             if Self.previewsWorld { await journey.refresh() }
         }
         .onAppear {
+            workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
+                Task { await energyStore?.refresh() }
+            }
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -895,6 +913,15 @@ struct PhoneRootScreen: View {
         }
     }
 
+    /// Every unconnected screen's CONNECT: Settings, opened fresh at
+    /// Connection, where the setup code goes at the top.
+    private func openConnection() {
+        fitnessGuideSource = nil
+        settingsOpensConnection = true
+        settingsPresentationID = UUID()
+        if shell.openDestination != .settings { shell.select(.settings) }
+    }
+
     private func openDestination(_ destination: ShellDestination) {
         fitnessGuideSource = nil
         if shell.openDestination != destination { shell.select(destination) }
@@ -982,6 +1009,15 @@ struct PhoneRootScreen: View {
                 onClose: {
                     shell.dismiss()
                 },
+                onConnected: {
+                    // A full setup code has connected the phone: show Home,
+                    // where the progress it unlocked appears, and start
+                    // Settings afresh for next time.
+                    settingsOpensConnection = false
+                    settingsPresentationID = UUID()
+                    openDestination(.home)
+                },
+                opensConnection: settingsOpensConnection,
                 cardioStore: cardioStore,
                 prayerStore: prayerStore,
                 decayPauseStore: decayPause
@@ -994,6 +1030,7 @@ struct PhoneRootScreen: View {
                     settings: settings,
                     energyStore: energyStore,
                     history: workoutHistory,
+                    syncStatus: workoutCoordinator.syncStatus,
                     unseenOutcomeCount: 0,
                     openOutcomeInbox: { outcomeInbox.openInbox() },
                     refreshWorkoutProgress: { await workoutCoordinator.refresh() },
@@ -1081,7 +1118,7 @@ struct PhoneRootScreen: View {
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
-            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic)
+            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld)
         case .wornEquipment:
             PhoneEquipmentScreen(viewModel: equipmentModel)
         case .bag:
@@ -1186,8 +1223,7 @@ struct PhoneRootScreen: View {
     ) -> some View {
         VStack(spacing: 10) {
             if let title {
-                Text(title)
-                    .font(IronroadStyle.gameFont(size: 18))
+                IronroadStyle.numberText(title, size: 18)
                     .foregroundStyle(IronroadStyle.levelUp)
                     .multilineTextAlignment(.center)
             }
@@ -1210,8 +1246,7 @@ struct PhoneRootScreen: View {
         _ title: String, id: String, prominent: Bool = false, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text(title.uppercased())
-                .font(IronroadStyle.gameFont(size: 15))
+            IronroadStyle.numberText(title.uppercased(), size: 15)
                 .lineLimit(2)
                 .foregroundStyle(prominent ? IronroadStyle.levelUp : IronroadStyle.cream)
                 .frame(maxWidth: .infinity)
@@ -1611,64 +1646,6 @@ private struct PhoneNavigationIcon: View {
     }
 }
 
-private struct PhoneLockedDestinationScreen: View {
-    let destination: ShellDestination
-
-    private var message: String {
-        switch destination {
-        case .quests:
-            "Challenges are not live yet. When they arrive, progress will be calculated from stored workouts rather than invented activity."
-        case .inventory:
-            "Rewards are locked until server-backed drops and collections ship. Nothing is missing from your account."
-        default:
-            "This destination is not available yet."
-        }
-    }
-
-    var body: some View {
-        ZStack {
-            PhoneDestinationBackground()
-
-            VStack(spacing: 14) {
-                PhoneNavigationIcon(
-                    assetName: destination.navigationAssetName,
-                    size: 86
-                )
-
-                Text(destination.title.uppercased())
-                    .font(IronroadStyle.gameFont(size: 27))
-                    .lineLimit(2)
-                    .foregroundStyle(IronroadStyle.figure)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-
-                Text("LOCKED FOR NOW")
-                    .font(.system(size: 10, weight: .heavy))
-                    .tracking(1.2)
-                    .foregroundStyle(IronroadStyle.header)
-
-                Text(message)
-                    .font(.system(size: 15))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(3)
-                    .frame(maxWidth: 290)
-            }
-            .padding(24)
-            .stoneSurface(
-                IronroadStyle.frame,
-                border: IronroadStyle.skillBevel,
-                cornerRadius: 7,
-                seed: destination.seed + 100,
-                shadow: true
-            )
-            .padding(24)
-        }
-        .accessibilityIdentifier(
-            "phone.\(destination.accessibilityIDComponent).screen"
-        )
-    }
-}
-
 private struct PhoneResourceIsland: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var skills: SkillGridViewModel
@@ -1701,7 +1678,9 @@ private struct PhoneResourceIsland: View {
             HStack(spacing: 4) {
                 Image(icon).resizable().interpolation(.none).scaledToFit().frame(width: 21, height: 21)
                     .blendMode(icon == "WatchHitPoints" ? .screen : .normal)
-                Text(value).font(IronroadStyle.gameFont(size: 18)).monospacedDigit()
+                // Grouping commas drawn as the house pixel comma, so "2,547"
+                // never reads as "2.547" (owner review, 4 Oct 2026).
+                IronroadStyle.numberText(value, size: 18)
                     .lineLimit(1).minimumScaleFactor(0.65)
             }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }

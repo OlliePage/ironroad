@@ -84,7 +84,7 @@ version/build numbers. The archive is re-audited before upload and its full dige
 must match the receipt. Xcode may re-sign during upload: the local IPA hash is
 not claimed to be the hash of Apple's uploaded bytes.
 
-Success prints **Available to the existing internal testing group** and exits 0.
+Success prints **TestFlight ready** with the version/build and Apple build ID, confirms that this app-only command leaves the server unchanged, and exits 0.
 `upload-state.json` records `phase: available`, the exact Apple build ID,
 `processingState: VALID` and `internalBuildState: IN_BETA_TESTING`. The API check
 also requires `INTERNAL_ONLY`, cleared exempt-encryption metadata and membership
@@ -104,6 +104,25 @@ A notice failure prints “Notification failed”, is saved as `noticeError` in
 `upload-state.json`, and leaves the release successful. Sending needs `fly` access
 and, the first time the registration helper's source changes, Docker (Colima) to
 compile it; the helper is cached by source digest after that.
+
+## Progress and diagnostic logs
+
+The console shows named checks, tests, archive, verification, export, upload and
+Apple-processing stages. Each finishes with elapsed time; a long stage reports
+activity every 20 seconds. These messages indicate activity, not a percentage or
+an estimated completion time. Full commands and routine tool/signing output stay
+in `upload.log`; failures show at most twelve diagnostic lines, shortened to
+300 characters each, including the first detected error when the tail would
+otherwise hide it.
+
+The command prints the retained log and existing receipt paths on completion,
+failure or interruption. A failure before a run directory exists says that no
+run log was created and shows available tool diagnostics. Later preflight errors
+also create `invocation-error.json`, without replacing the resumable upload
+ledger. Timeout and interruption preserve output already received from tools.
+An upload-command error explicitly proceeds to check whether Apple received the
+same build; it does not submit a second upload. Notification delivery remains a
+separate, non-fatal outcome after confirmed TestFlight availability.
 
 ## Resume a failed or interrupted run
 

@@ -3,6 +3,8 @@ import SwiftUI
 
 struct PhoneEnergyDetailScreen: View {
     @ObservedObject var store: RecoveryEnergyStore
+    let latestPolicy: WorkoutXPFinalizationPolicy?
+    var canWrite: Bool = true
 
     var body: some View {
         ZStack {
@@ -74,10 +76,12 @@ struct PhoneEnergyDetailScreen: View {
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(1.1)
                 .foregroundStyle(store.band.colour)
-            Text(xpTier.nextWorkoutHeadline)
-                .font(.system(size: 10, weight: .heavy))
-                .tracking(0.65)
-                .foregroundStyle(xpTier.colour)
+            if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy, canWrite: canWrite) {
+                Text(headline)
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(0.65)
+                    .foregroundStyle(xpTier.colour)
+            }
         }
         .padding(18)
         .frame(maxWidth: .infinity)
@@ -141,8 +145,7 @@ struct PhoneEnergyDetailScreen: View {
             Spacer(minLength: 4)
 
             VStack(alignment: .trailing, spacing: 2) {
-                Text(entry.signedAppliedChange)
-                    .font(IronroadStyle.gameFont(size: 17))
+                IronroadStyle.numberText(entry.signedAppliedChange, size: 17)
                     .foregroundStyle(entry.appliedDelta < 0
                         ? IronroadStyle.decayText
                         : IronroadStyle.progress)
@@ -159,12 +162,10 @@ struct PhoneEnergyDetailScreen: View {
     private var howItWorksPanel: some View {
         VStack(alignment: .leading, spacing: 7) {
             heading("HOW ENERGY WORKS")
-            Text(
-                "Completed workouts spend Energy. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3). Start at 100 for 1.10× Fresh legs XP; 30–99 earns full XP; 10–29 earns 0.75×; and below 10 earns 0.25×. Energy never blocks a workout."
-            )
-            .font(.system(size: 12))
-            .foregroundStyle(IronroadStyle.muted)
-            .fixedSize(horizontal: false, vertical: true)
+            Text(EnergyExplainer.howItWorks(policy: latestPolicy, canWrite: canWrite))
+                .font(.system(size: 12))
+                .foregroundStyle(IronroadStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(13)
         .stoneSurface(
@@ -233,7 +234,7 @@ struct PhoneEnergyDetailScreen: View {
 
         var body: some View {
             NavigationStack {
-                PhoneEnergyDetailScreen(store: store)
+                PhoneEnergyDetailScreen(store: store, latestPolicy: .energyEvidence)
             }
             .preferredColorScheme(.dark)
         }

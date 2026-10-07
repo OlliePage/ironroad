@@ -101,8 +101,7 @@ struct PhoneSkillDetailScreen: View {
                     .font(IronroadStyle.gameFont(size: 16))
                     .foregroundStyle(IronroadStyle.figure)
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .black))
+                PhoneLinkChevron()
                     .foregroundStyle(IronroadStyle.figure)
             }
             .padding(14)
@@ -146,7 +145,7 @@ struct PhoneSkillDetailScreen: View {
                     .lineLimit(1)
 
                 Text(snapshot.isAtMaximumLevel ? "MASTERED" : "CURRENT LEVEL")
-                    .font(.system(size: 11, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 14))
                     .tracking(1)
                     .foregroundStyle(IronroadStyle.header)
 
@@ -280,6 +279,26 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
         }
     }
 
+    func loadMore() async {
+        guard !isLoading, let current = payload, let cursor = current.nextCursor,
+              let configuration = settings.configuration,
+              payloadConfigurationVersion == settings.configurationVersion else { return }
+        let generation = refreshGeneration, version = settings.configurationVersion
+        isLoading = true
+        defer { if generation == refreshGeneration { isLoading = false } }
+        do {
+            let response = try await SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
+                .ledger(for: skill, after: cursor)
+            guard generation == refreshGeneration, version == settings.configurationVersion else { return }
+            guard response.skill == skill.rawValue, response.nextCursor != cursor else { throw SkillsAPIError.malformedResponse }
+            let known = Set(current.entries.map(\.id))
+            payload = SkillLedgerPayload(skill: current.skill, displayName: current.displayName,
+                activeEffects: response.activeEffects, entries: current.entries + response.entries.filter { !known.contains($0.id) },
+                hasMore: response.hasMore, nextCursor: response.nextCursor)
+            errorMessage = nil
+        } catch { if generation == refreshGeneration { errorMessage = "Older history could not be loaded. Try again." } }
+    }
+
     func refreshIfNeeded() async {
         let version = settings.configurationVersion
         if activeConfigurationVersion == version,
@@ -317,7 +336,7 @@ private struct PhoneSkillActiveEffectsPanel: View {
                 Spacer(minLength: 8)
 
                 Text(statusLabel)
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.55)
                     .foregroundStyle(statusColour)
             }
@@ -328,7 +347,7 @@ private struct PhoneSkillActiveEffectsPanel: View {
                         .controlSize(.small)
                         .tint(IronroadStyle.figure)
                     Text("CHECKING ACTIVE EFFECTS...")
-                        .font(.system(size: 10, weight: .heavy))
+                        .font(IronroadStyle.font(.label))
                         .tracking(0.45)
                         .foregroundStyle(IronroadStyle.muted)
                 }
@@ -337,11 +356,11 @@ private struct PhoneSkillActiveEffectsPanel: View {
             } else if let errorMessage {
                 VStack(alignment: .leading, spacing: 7) {
                     Text("BOOST STATUS UNAVAILABLE")
-                        .font(.system(size: 10, weight: .heavy))
+                        .font(IronroadStyle.font(.label))
                         .tracking(0.5)
                         .foregroundStyle(IronroadStyle.lagging)
                     Text(errorMessage)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(IronroadStyle.font(.body))
                         .foregroundStyle(IronroadStyle.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     Button(action: retry) {
@@ -375,8 +394,8 @@ private struct PhoneSkillActiveEffectsPanel: View {
                         Text("NO ACTIVE EFFECTS")
                             .font(IronroadStyle.gameFont(size: 16))
                             .foregroundStyle(IronroadStyle.cream)
-                        Text("Base XP rates apply. Server-approved boosts will appear here when active.")
-                            .font(.system(size: 10, weight: .medium))
+                        Text("Base XP rates apply. Active boosts appear here.")
+                            .font(IronroadStyle.font(.body, size: 14))
                             .foregroundStyle(IronroadStyle.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -434,11 +453,11 @@ private struct PhoneSkillActiveEffectRow: View {
                     .lineLimit(2)
                     .foregroundStyle(IronroadStyle.cream)
                 Text(effect.detail)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(IronroadStyle.font(.body))
                     .foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(effectMetadata)
-                    .font(.system(size: 8, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.45)
                     .foregroundStyle(IronroadStyle.progress)
             }
@@ -508,7 +527,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                 Text("TRAINING HISTORY")
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.65)
                     .foregroundStyle(IronroadStyle.header)
             }
@@ -516,13 +535,12 @@ private struct PhoneSkillXPLedgerScreen: View {
             Spacer(minLength: 6)
 
             VStack(alignment: .trailing, spacing: -2) {
-                Text(XPFormat.whole(snapshot.totalXP))
-                    .font(IronroadStyle.gameFont(size: 23))
+                IronroadStyle.numberText(XPFormat.whole(snapshot.totalXP), size: 23)
                     .foregroundStyle(IronroadStyle.cream)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
                 Text("TOTAL XP")
-                    .font(.system(size: 8, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.55)
                     .foregroundStyle(IronroadStyle.header)
             }
@@ -572,7 +590,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                         .foregroundStyle(IronroadStyle.figure)
                     Spacer()
                     Text("NEWEST FIRST")
-                        .font(.system(size: 9, weight: .heavy))
+                        .font(IronroadStyle.font(.label, size: 12))
                         .tracking(0.55)
                         .foregroundStyle(IronroadStyle.header)
                 }
@@ -602,34 +620,25 @@ private struct PhoneSkillXPLedgerScreen: View {
                         }
                         .buttonStyle(.plain)
                         .phoneLinkIndicatorHidden()
-                    } else if let parentWorkoutID = entry.parentWorkoutID {
-                        // Stage 5, Task 3, owner decision 6: a Hevy-held
-                        // activity's ledger entry names and opens the
-                        // workout that recorded it, not a separate activity
-                        // entry — its receipt sits inside that workout's own
-                        // detail (`activities`), not here.
+                    } else if let destination = SkillLedgerWorkoutDestination(entry: entry) {
                         NavigationLink {
                             PhoneWorkoutDetailScreen(
-                                summary: WorkoutSummaryPayload(
-                                    id: parentWorkoutID,
-                                    title: entry.parentWorkoutTitle ?? entry.workoutTitle,
-                                    startedAt: nil, endedAt: entry.occurredAt,
-                                    exerciseCount: 0, attributions: [], detailsAvailable: true
-                                ),
-                                settings: settings,
-                                xpFinalizationRevision: 0
-                            )
-                            .phoneShellNavigationDepth(
-                                PhoneShellNavigationDepth.secondPush
-                            )
-                        } label: {
-                            PhoneSkillLedgerEntryRow(
-                                entry: entry,
-                                skill: snapshot.skill
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .phoneLinkIndicatorHidden()
+                                summary: WorkoutSummaryPayload(id: destination.workoutID,
+                                    title: destination.title, startedAt: nil, endedAt: entry.occurredAt,
+                                    exerciseCount: 0, attributions: [], detailsAvailable: true),
+                                settings: settings, xpFinalizationRevision: 0,
+                                detailRequest: { url, key, _ in
+                                    let client = SkillsAPIClient(baseURL: url, readKey: key)
+                                    let detail = try await destination.load { id, original in
+                                        do { return try await client.workout(id: id, frozenOriginal: original) }
+                                        catch SkillsAPIError.server(status: 404) { return nil }
+                                    }
+                                    guard let detail else { throw SkillsAPIError.server(status: 404) }
+                                    return detail
+                                })
+                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+                        } label: { PhoneSkillLedgerEntryRow(entry: entry, skill: snapshot.skill) }
+                        .buttonStyle(.plain).phoneLinkIndicatorHidden()
                     } else if entry.kind.lowercased() == "earned",
                               entry.exerciseIndex == nil,
                               DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [snapshot.skill]) == .mindfulSession,
@@ -644,13 +653,19 @@ private struct PhoneSkillXPLedgerScreen: View {
                     }
                 }
 
-                if payload.hasMore {
-                    PhoneSkillLedgerMessagePanel(
-                        title: "OLDER ENTRIES REMAIN",
-                        message: "This view shows the latest saved awards. Older XP remains safely included in your total balance.",
-                        colour: IronroadStyle.header,
-                        seed: snapshot.skill.designSeed &+ 2_613
-                    )
+                if payload.hasMore, payload.nextCursor != nil {
+                    Button(viewModel.isLoading ? "LOADING…" : "LOAD OLDER HISTORY") {
+                        Task { await viewModel.loadMore() }
+                    }
+                    .font(IronroadStyle.font(.label, size: 14))
+                    .foregroundStyle(IronroadStyle.header)
+                    .disabled(viewModel.isLoading)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity)
+                } else if payload.hasMore {
+                    PhoneSkillLedgerMessagePanel(title: "OLDER ENTRIES REMAIN",
+                        message: "Older XP remains included in your total balance.", colour: IronroadStyle.header,
+                        seed: snapshot.skill.designSeed &+ 2_613)
                 }
             }
         } else if let errorMessage = viewModel.errorMessage {
@@ -669,7 +684,7 @@ private struct PhoneSkillXPLedgerScreen: View {
     }
 }
 
-private struct PhoneSkillLedgerEntryRow: View {
+struct PhoneSkillLedgerEntryRow: View {
     let entry: SkillLedgerEntryPayload
     let skill: Skill
     var showsSetDisclosure = false
@@ -688,21 +703,20 @@ private struct PhoneSkillLedgerEntryRow: View {
                     )
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entryTitle.uppercased())
-                        .font(IronroadStyle.gameFont(size: 18))
+                    IronroadStyle.numberText(entryTitle.uppercased(), size: 18)
                         .lineLimit(2)
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.leading)
 
                     Text(entrySubtitle.uppercased())
-                        .font(.system(size: 9, weight: .heavy))
+                        .font(IronroadStyle.font(.label, size: 12))
                         .lineLimit(1)
                         .tracking(0.35)
                         .foregroundStyle(IronroadStyle.header)
                         .multilineTextAlignment(.leading)
 
                     Text(PhoneSkillDetailFormat.ledgerDate(entry.occurredAt))
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(IronroadStyle.font(.body, size: 14))
                         .lineLimit(1)
                         .foregroundStyle(IronroadStyle.muted)
                 }
@@ -710,8 +724,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                 Spacer(minLength: 6)
 
                 VStack(alignment: .trailing, spacing: -2) {
-                    Text(signedAmountText)
-                        .font(IronroadStyle.gameFont(size: 23))
+                    IronroadStyle.numberText(signedAmountText, size: 23)
                         .foregroundStyle(entryColour)
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
@@ -725,7 +738,7 @@ private struct PhoneSkillLedgerEntryRow: View {
 
             HStack(spacing: 6) {
                 Text(kindLabel)
-                    .font(.system(size: 8, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .lineLimit(1)
                     .tracking(0.55)
                     .foregroundStyle(entryColour)
@@ -735,15 +748,15 @@ private struct PhoneSkillLedgerEntryRow: View {
                     .frame(width: 1, height: 10)
 
                 Text(entryDetail)
-                    .font(.system(size: 9, weight: .bold))
+                    .font(IronroadStyle.font(.body, size: 12))
                     .lineLimit(1)
                     .foregroundStyle(IronroadStyle.muted)
 
                 Spacer(minLength: 0)
 
-                if let statusLabel {
+                if let statusLabel, awardKind == "earned" || awardKind == "granted" {
                     Text(statusLabel)
-                        .font(.system(size: 8, weight: .heavy))
+                        .font(IronroadStyle.font(.label, size: 12))
                         .lineLimit(1)
                         .tracking(0.45)
                         .foregroundStyle(
@@ -755,8 +768,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                         )
 
                     if showsSetDisclosure || showsHealthDisclosure {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 9, weight: .black))
+                        PhoneLinkChevron()
                             .foregroundStyle(IronroadStyle.figure)
                     }
                 }
@@ -774,7 +786,11 @@ private struct PhoneSkillLedgerEntryRow: View {
 
     private var entryTitle: String {
         if let exerciseTitle = entry.exerciseTitle { return exerciseTitle }
-        if isDecayEntry { return "Atrophy" }
+        if entry.energyCheck != nil { return "Energy check" }
+        if [SkillLedgerEntryKind.muscleMemory, SkillLedgerEntryKind.projectionAdjustment,
+            SkillLedgerEntryKind.awardAdjustment, SkillLedgerEntryKind.decayAdjustment,
+            SkillLedgerEntryKind.balanceAdjustment].contains(awardKind) { return entry.workoutTitle }
+        if isDecayEntry { return "Decay" }
         if awardKind == "granted" { return "Granted XP" }
         // Stage 5, Task 3: a Hevy-held activity's headline is its own name
         // (already `entry.workoutTitle` — the subtitle line instead shows
@@ -796,7 +812,7 @@ private struct PhoneSkillLedgerEntryRow: View {
     /// parented activity's receipt, or the entry's own workout title for
     /// everything else (unchanged behaviour).
     private var entrySubtitle: String {
-        entry.parentWorkoutTitle ?? entry.workoutTitle
+        entry.energyCheck?.historyComparison ?? entry.parentWorkoutTitle ?? entry.workoutTitle
     }
 
     private var entryDetail: String {
@@ -804,6 +820,10 @@ private struct PhoneSkillLedgerEntryRow: View {
         // own grace (7 to 21 days, per group) has fully elapsed, so a single
         // missed night is never the cause (third review, nit). Distinct from
         // the "Nightly decay" subtitle just above it, rather than repeating it.
+        if let check = entry.energyCheck { return check.levelKept ? "Level kept" : "Energy verified" }
+        if entry.sourceRemoved == true { return "Original result · removed" }
+        if awardKind == SkillLedgerEntryKind.muscleMemory { return "Original bonus XP" }
+        if awardKind.hasSuffix("_adjustment") { return "Saved balance change" }
         if isDecayEntry { return "After the grace period ended" }
         if awardKind == "granted" {
             return "Explicit award, not tied to an exercise"
@@ -847,17 +867,16 @@ private struct PhoneSkillLedgerEntryRow: View {
         awardKind == SkillLedgerEntryKind.decay
     }
 
-    private var signedAmountText: String {
-        isDecayEntry
-            ? "−\(XPFormat.whole(abs(entry.xp)))"
-            : "+\(XPFormat.whole(entry.xp))"
-    }
+    private var signedAmountText: String { EnergyHistoryPresentation.signedXP(entry.xp) }
 
     private var kindLabel: String {
         switch awardKind {
         case "earned": "EARNED"
         case "granted": "GRANTED"
-        case SkillLedgerEntryKind.decay: "ATROPHY"
+        case SkillLedgerEntryKind.decay: "DECAY"
+        case SkillLedgerEntryKind.projectionAdjustment, SkillLedgerEntryKind.awardAdjustment,
+             SkillLedgerEntryKind.decayAdjustment, SkillLedgerEntryKind.balanceAdjustment: "ADJUSTED"
+        case SkillLedgerEntryKind.muscleMemory: "BONUS"
         default:
             entry.kind
                 .replacingOccurrences(of: "_", with: " ")
@@ -866,7 +885,10 @@ private struct PhoneSkillLedgerEntryRow: View {
     }
 
     private var entryColour: Color {
-        switch awardKind {
+        if entry.energyCheck != nil || awardKind.hasSuffix("_adjustment") {
+            return EnergyHistoryPresentation.colour(entry.xp)
+        }
+        return switch awardKind {
         case "earned": IronroadStyle.progress
         case "granted": IronroadStyle.levelUp
         case SkillLedgerEntryKind.decay: IronroadStyle.decayText
@@ -893,18 +915,28 @@ private struct PhoneSkillLedgerEntryRow: View {
         } else if awardKind == "granted" {
             Text("XP").font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
         } else {
-            Image(systemName: entryGlyph).font(.system(size: 18, weight: .bold))
+            entryGlyph
         }
     }
 
-    private var entryGlyph: String {
-        if isDecayEntry { return "arrow.down" }
-        if isActivity { return "figure.run" }
-        return switch healthAwardKind {
-        case .mindfulSession: "figure.mind.and.body"
-        case .mobilitySession: "figure.flexibility"
-        case .recordedWorkout: "heart.fill"
-        case nil: "dumbbell.fill"
+    /// The marker for a row with no exercise: pixel art the app already has
+    /// (audit F44), never an outline system symbol.
+    @ViewBuilder
+    private var entryGlyph: some View {
+        if isDecayEntry {
+            // Atrophy's arrow, as on the skill grid: there is no pixel arrow.
+            Image(systemName: "arrow.down").font(.system(size: 18, weight: .bold))
+        } else if isActivity {
+            SkillIcon(skill: skill).padding(4)
+        } else {
+            switch healthAwardKind {
+            case .mindfulSession, .mobilitySession:
+                SkillIcon(skill: skill).padding(4)
+            case .recordedWorkout:
+                IconAsset(.heart).padding(6)
+            case nil:
+                IconAsset(.lift).padding(5)
+            }
         }
     }
 
@@ -1055,12 +1087,12 @@ private struct PhoneSkillSetLedgerScreen: View {
 
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("\(skill.displayName.uppercased()) XP")
-                        .font(.system(size: 9, weight: .heavy))
+                        .font(IronroadStyle.font(.label, size: 12))
+                        .lineLimit(1)
                         .tracking(0.45)
                         .foregroundStyle(IronroadStyle.header)
                     Spacer(minLength: 8)
-                    Text("+\(XPFormat.whole(entry.xp))")
-                        .font(IronroadStyle.gameFont(size: 24))
+                    IronroadStyle.numberText("+\(XPFormat.whole(entry.xp))", size: 24)
                         .foregroundStyle(IronroadStyle.progress)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -1100,7 +1132,7 @@ private struct PhoneSkillSetLedgerScreen: View {
     private func exerciseIdentity(_ exercise: WorkoutExercisePayload) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("EXERCISE \((entry.exerciseIndex ?? 0) + 1)")
-                .font(.system(size: 9, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.6)
                 .foregroundStyle(IronroadStyle.header)
 
@@ -1111,26 +1143,26 @@ private struct PhoneSkillSetLedgerScreen: View {
                 .minimumScaleFactor(0.75)
 
             Text(entry.workoutTitle)
-                .font(.system(size: 8, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.35)
                 .foregroundStyle(IronroadStyle.muted)
                 .lineLimit(1)
 
             Text(PhoneSkillDetailFormat.ledgerDate(entry.occurredAt))
-                .font(.system(size: 9, weight: .semibold))
+                .font(IronroadStyle.font(.body, size: 12))
                 .foregroundStyle(IronroadStyle.muted)
         }
     }
 
     private var exerciseXPColumn: some View {
         VStack(alignment: .trailing, spacing: -2) {
-            Text("+\(XPFormat.whole(entry.xp))")
-                .font(IronroadStyle.gameFont(size: 24))
+            IronroadStyle.numberText("+\(XPFormat.whole(entry.xp))", size: 24)
                 .foregroundStyle(IronroadStyle.progress)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text("\(skill.displayName.uppercased()) XP")
-                .font(.system(size: 8, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
+                .lineLimit(1)
                 .tracking(0.45)
                 .foregroundStyle(IronroadStyle.header)
         }
@@ -1173,7 +1205,7 @@ private struct PhoneSkillSetLedgerScreen: View {
                 .fill(colour)
                 .frame(width: 6, height: 6)
             Text(title)
-                .font(.system(size: 8, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.45)
                 .foregroundStyle(colour)
         }
@@ -1186,7 +1218,7 @@ private struct PhoneSkillSetLedgerScreen: View {
                 .foregroundStyle(IronroadStyle.figure)
             Spacer()
             Text(setCountLabel(exercise))
-                .font(.system(size: 9, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.5)
                 .foregroundStyle(IronroadStyle.header)
         }
@@ -1202,13 +1234,12 @@ private struct PhoneSkillSetLedgerScreen: View {
                     .lineLimit(1)
                     .foregroundStyle(IronroadStyle.cream)
                 Label("CHECKED AGAINST HISTORY", systemImage: "checkmark.seal.fill")
-                    .font(.system(size: 8, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.45)
                     .foregroundStyle(IronroadStyle.progress)
             }
             Spacer(minLength: 8)
-            Text("+\(XPFormat.whole(selectedXP(in: exercise)))")
-                .font(IronroadStyle.gameFont(size: 22))
+            IronroadStyle.numberText("+\(XPFormat.whole(selectedXP(in: exercise)))", size: 22)
                 .foregroundStyle(IronroadStyle.progress)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -1283,7 +1314,7 @@ private final class PhoneSkillSetLedgerViewModel: ObservableObject {
                 workout = try await SkillsAPIClient(
                     baseURL: configuration.url,
                     readKey: configuration.key
-                ).workout(id: entry.workoutID)
+                ).workout(id: entry.workoutID, frozenOriginal: entry.frozenOriginal == true)
             }
             guard generation == refreshGeneration,
                   sourceConfigurationVersion == settings.configurationVersion
@@ -1350,12 +1381,12 @@ private struct PhoneSkillLedgerSetRow: View {
 
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("\(skill.displayName.uppercased()) XP")
-                            .font(.system(size: 8, weight: .heavy))
+                            .font(IronroadStyle.font(.label, size: 12))
+                            .lineLimit(1)
                             .tracking(0.4)
                             .foregroundStyle(IronroadStyle.header)
                         Spacer(minLength: 8)
-                        Text(xpValueText)
-                            .font(IronroadStyle.gameFont(size: 22))
+                        IronroadStyle.numberText(xpValueText, size: 22)
                             .foregroundStyle(statusColour)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -1368,15 +1399,14 @@ private struct PhoneSkillLedgerSetRow: View {
                     .fill(statusColour)
                     .frame(width: 6, height: 6)
                 Text(statusLabel)
-                    .font(.system(size: 8, weight: .heavy))
+                    .font(IronroadStyle.font(.label, size: 12))
                     .tracking(0.5)
                     .foregroundStyle(statusColour)
 
                 Spacer(minLength: 4)
 
                 if let rpe = set.rpe {
-                    Text("RPE \(PhoneSkillDetailFormat.number(rpe))")
-                        .font(.system(size: 9, weight: .heavy))
+                    IronroadStyle.numberText("RPE \(PhoneSkillDetailFormat.number(rpe))", size: 12)
                         .tracking(0.35)
                         .foregroundStyle(IronroadStyle.muted)
                 }
@@ -1384,7 +1414,7 @@ private struct PhoneSkillLedgerSetRow: View {
 
             if !set.isScored, let message = set.message {
                 Text(message)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(IronroadStyle.font(.body, size: 14))
                     .foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1402,8 +1432,7 @@ private struct PhoneSkillLedgerSetRow: View {
     }
 
     private var setMarker: some View {
-        Text(set.index + 1, format: .number)
-            .font(IronroadStyle.gameFont(size: 25))
+        IronroadStyle.numberText(CountFormat.whole(set.index + 1), size: 25)
             .foregroundStyle(
                 set.isScored ? IronroadStyle.figure : IronroadStyle.subdued
             )
@@ -1419,14 +1448,13 @@ private struct PhoneSkillLedgerSetRow: View {
 
     private var setIdentity: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(PhoneSkillDetailFormat.setMetric(set))
-                .font(IronroadStyle.gameFont(size: 18))
+            IronroadStyle.numberText(PhoneSkillDetailFormat.setMetric(set), size: 18)
                 .foregroundStyle(IronroadStyle.cream)
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
 
             Text(PhoneSkillDetailFormat.setType(set.type))
-                .font(.system(size: 9, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.45)
                 .foregroundStyle(IronroadStyle.header)
         }
@@ -1434,13 +1462,13 @@ private struct PhoneSkillLedgerSetRow: View {
 
     private var setXPColumn: some View {
         VStack(alignment: .trailing, spacing: -2) {
-            Text(xpValueText)
-                .font(IronroadStyle.gameFont(size: 22))
+            IronroadStyle.numberText(xpValueText, size: 22)
                 .foregroundStyle(statusColour)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text("\(skill.displayName.uppercased()) XP")
-                .font(.system(size: 8, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
+                .lineLimit(1)
                 .tracking(0.4)
                 .foregroundStyle(IronroadStyle.header)
         }
@@ -1507,7 +1535,7 @@ private struct PhoneSkillLedgerMessagePanel: View {
                 .foregroundStyle(colour)
                 .multilineTextAlignment(.center)
             Text(message)
-                .font(.system(size: 12, weight: .medium))
+                .font(IronroadStyle.font(.body, size: 16))
                 .foregroundStyle(IronroadStyle.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1548,7 +1576,7 @@ private struct PhoneSkillXPFact: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
-                .font(.system(size: 9, weight: .heavy))
+                .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.45)
                 .foregroundStyle(IronroadStyle.header)
                 .lineLimit(1)
@@ -1587,15 +1615,14 @@ private struct PhoneSkillLedgerRow: View {
                     .foregroundStyle(emphasised ? IronroadStyle.cream : colour)
 
                 Text(explanation)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(IronroadStyle.font(.body))
                     .foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 8)
 
-            Text(XPFormat.whole(value))
-                .font(IronroadStyle.gameFont(size: emphasised ? 21 : 18))
+            IronroadStyle.numberText(XPFormat.whole(value), size: emphasised ? 21 : 18)
                 .foregroundStyle(colour)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -1705,13 +1732,13 @@ private enum PhoneSkillDetailFormat {
                             .font(IronroadStyle.gameFont(size: 15))
                             .foregroundStyle(IronroadStyle.figure)
                         Text("PRODUCTION XP IS UNCHANGED")
-                            .font(.system(size: 8, weight: .heavy))
+                            .font(IronroadStyle.font(.label, size: 12))
                             .tracking(0.6)
                             .foregroundStyle(IronroadStyle.header)
                     }
                     Spacer(minLength: 8)
                     Text("DEBUG")
-                        .font(.system(size: 8, weight: .black))
+                        .font(IronroadStyle.font(.label, size: 12))
                         .tracking(0.6)
                         .foregroundStyle(IronroadStyle.levelUp)
                 }
@@ -1915,7 +1942,7 @@ struct PhoneMindfulDetailProofScreen: View {
                 PhoneDestinationBackground()
                 VStack(alignment: .leading, spacing: 16) {
                     Text("ISOLATED DEMO · NO HEALTH READS")
-                        .font(.system(size: 11, weight: .bold)).foregroundStyle(IronroadStyle.header)
+                        .font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.header)
                     PhoneMindfulLedgerLink(entry: entry, settings: settings,
                         sourceConfigurationVersion: settings.configurationVersion,
                         healthPreferences: healthPreferences)

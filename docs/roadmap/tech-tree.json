@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-05",
+    "asOf": "2026-10-07",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -474,7 +474,7 @@
       "id": "pr-bonus-events",
       "area": "progression",
       "title": "Bonus XP events",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Bonus weekends at 1.5× (never above 2×), roughly monthly, announced Friday. Every session multiplier (Fresh legs, comeback, muscle memory, weekend, gear) multiplies, uncapped. Decisions 1 and 2.",
       "depends": [
@@ -484,7 +484,8 @@
         "ironroad-app-spec.md#bonus-xp-events",
         "HANDOVER.md#still-open"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-10-05",
+      "session": "claude/pr-random-bonus-weekends — Backlog PR: brief written so this is built in due course (Bonus weekends that arrive at random, a few times a year)"
     },
     {
       "id": "pr-derived-awards",
@@ -780,6 +781,94 @@
         "https://github.com/OlliePage/ironroad/pull/55"
       ],
       "updated": "2026-09-09"
+    },
+    {
+      "id": "sh-energy-truth",
+      "area": "energy",
+      "title": "Energy that tells one story on every screen",
+      "status": "active",
+      "size": "M",
+      "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
+      "session": "claude/sh-energy-truth — Backlog PR: brief written so this is built in due course (Energy that tells one story on every screen)",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
+    },
+    {
+      "id": "en-multiplier-on",
+      "area": "energy",
+      "title": "Energy XP multiplier switched on in production",
+      "status": "merged",
+      "size": "M",
+      "summary": "Ollie, 4 Oct: switch the Energy multiplier on. Production pays 1.00x today (en-workout-only-xp). Switching WORKOUT_XP_FINALIZATION_POLICY to energyEvidence makes each Hevy workout wait for the iPhone's Energy reading (up to 24 h) before levels land; this card shortens that wait and makes the Energy card follow the server's live policy before the switch is deployed.",
+      "depends": [
+        "en-finalisation",
+        "sh-first-run-truth-core",
+        "en-snapshot-release",
+        "en-immediate-release"
+      ],
+      "evidence": [
+        "docs/operations/2026-10-05-energy-immediate-scoring-validation.md",
+        "docs/operations/2026-10-05-energy-live-policy-validation.md",
+        "docs/operations/2026-10-05-energy-snapshots-validation.md",
+        "docs/operations/2026-10-06-energy-activation-release.md",
+        "docs/operations/production-runbook.md",
+        "https://github.com/OlliePage/ironroad/pull/341",
+        "teardown 2026-10-05: kept resources — Slice 1 only merged in PR337. Retain its evidence/worktree pending release and the separate unmerged PR336 plan workspace; later scoring slices remain. Review verification outputs by 2026-10-19; preserve small evidence 90 days.",
+        "teardown 2026-10-06: kept resources — Server v30 Energy is enabled and verified. Preserve controller proof, stopped rehearsal resources and phone run 3580 while Apple availability and the first natural-workout acceptance remain pending; root owns follow-up and scoped cleanup."
+      ],
+      "updated": "2026-10-06"
+    },
+    {
+      "id": "en-snapshot-release",
+      "area": "energy",
+      "title": "Energy snapshot release",
+      "status": "live",
+      "size": "S",
+      "summary": "Release the reviewed snapshot server and phone, preserving neutral XP until immediate scoring and checks qualify. Recording the snapshot rehearsal, server rollout and TestFlight release; multiplier remains off.",
+      "depends": [],
+      "evidence": [
+        "docs/operations/2026-10-05-energy-snapshots-release.md",
+        "teardown 2026-10-05: kept resources — Server v28 and TestFlight3578 are released. Retain snapshot/release worktrees and exact rehearsal/archive evidence for ongoing en-multiplier-on rollout and phone qualification; owner current Energy session, review by 2026-10-19, small receipts at least 90 days. Physical installation and real snapshot are separate pending gates."
+      ],
+      "updated": "2026-10-05"
+    },
+    {
+      "id": "en-immediate-release",
+      "area": "energy",
+      "title": "Immediate Energy scoring release receipt",
+      "status": "live",
+      "size": "S",
+      "summary": "Record the exact-image cached-scoring server release and TestFlight qualification.",
+      "depends": [
+        "en-snapshot-release"
+      ],
+      "evidence": [
+        "docs/operations/2026-10-05-energy-immediate-scoring-release.md",
+        "teardown 2026-10-05: kept resources — Retain the release receipt worktree and exact-image evidence while the dependent correction-stage rollout remains unqualified; Energy controller owns cleanup after acceptance."
+      ],
+      "updated": "2026-10-05"
+    },
+    {
+      "id": "en-wiki-guide",
+      "area": "energy",
+      "title": "Energy guide in the app Wiki",
+      "status": "live",
+      "size": "S",
+      "summary": "Explain recovery, workout XP, immediate scoring and later level-protected checks.",
+      "depends": [
+        "en-multiplier-on"
+      ],
+      "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/en-wiki-guide/release-receipt.json",
+        "Apps/iOS/PhoneWikiScreen.swift",
+        "https://github.com/OlliePage/ironroad/pull/348",
+        "teardown 2026-10-06: kept resources — PR348 merged; TestFlight3581 run 20261006T082734Z-c562dd58 is active. Preserve worktree and release evidence until uploader completes; current session owns release and cleanup review.",
+        "teardown 2026-10-06: kept resources — TestFlight3581 is VALID and IN_BETA_TESTING; update-ready push accepted by Apple. Preserve uploader archive and source for recovery and receipt retention; physical installation is not observed. Current session owns later scoped cleanup review."
+      ],
+      "updated": "2026-10-06"
     },
     {
       "id": "nt-outcomes",
@@ -3812,7 +3901,16 @@
         "sh-house-face",
         "sh-first-run-truth-core",
         "sh-shell-floating-bar",
-        "sh-detail-screens"
+        "sh-detail-screens",
+        "sh-energy-truth",
+        "sh-connection-setup",
+        "it-catalogue-drops-and-art",
+        "it-wear-armour",
+        "ch-exercise-picture-coverage",
+        "sh-skill-page-history",
+        "nt-watch-stat-complications",
+        "qa-audit-closeout",
+        "en-multiplier-on"
       ],
       "evidence": [],
       "updated": "2026-10-04"
@@ -3922,10 +4020,30 @@
         "nt-reward-own-screen",
         "nt-reward-opening-animation",
         "pl-testflight-workout-push",
-        "it-fragment-art"
+        "it-fragment-art",
+        "en-wiki-guide",
+        "da-workout-audit",
+        "ui-testflight-small-fixes",
+        "sh-kinetic-forge-redesign",
+        "nt-inbox-skill-tiles"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-07"
+    },
+    {
+      "id": "go-update-progress",
+      "area": "quality",
+      "title": "Consistent update release progress",
+      "status": "branch",
+      "size": "S",
+      "summary": "Readable release stages and durable failure evidence for make update",
+      "depends": [],
+      "evidence": [
+        "docs/operations/2026-10-07-update-progress.md"
+      ],
+      "updated": "2026-10-07",
+      "releaseExemption": "Release tooling observability only; no player-facing capability.",
+      "branch": "codex/go-update-progress"
     },
     {
       "id": "qa-roadmap-pages",
@@ -6445,7 +6563,7 @@
       "id": "it-random-events-ui",
       "area": "items",
       "title": "The visitor cutscene and notice board",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board. The Quests panel is its home: the clue scroll lives in the bag (it-quests-ui), and between visits the panel shows the bare board. Ollie 24 Sep: design accepted; the five placeholder visitors are renamed with new art in keeping with the app's texture, protagonist and scenes (the Floating Llama stays); an expiring visitor bids farewell till next time (it-visitor-rework).",
       "depends": [
@@ -6455,7 +6573,8 @@
       "evidence": [
         "docs/product/2026-09-14-random-events.md"
       ],
-      "updated": "2026-09-14"
+      "updated": "2026-10-05",
+      "session": "claude/it-visitor-notice-board — Backlog PR: brief written so this is built in due course (A home for visitors: the live notice board with progress and days left)"
     },
     {
       "id": "it-roadwarden-native",
@@ -7220,7 +7339,7 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Ollie's idea, confirmed 24 Sep to come BEFORE the equipment ladder: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake); recipes are data rows, so new ones need no code; any mix that affects XP uses only ingredients that drop from workouts. The Armoury draft assumes four shake recipes.",
       "depends": [
@@ -7229,7 +7348,8 @@
       "evidence": [
         "docs/product/2026-09-23-item-concepts-and-drop-table.md"
       ],
-      "updated": "2026-09-24"
+      "updated": "2026-10-05",
+      "session": "claude/it-mixing — Backlog PR: brief written so this is built in due course (Mixing in the inventory: use one bag item on another, Old School style)"
     },
     {
       "id": "it-visitor-rework",
@@ -7518,6 +7638,27 @@
         "teardown 2026-10-04: freed 2.6 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "qa-audit-closeout",
+      "area": "quality",
+      "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
+      "status": "active",
+      "size": "M",
+      "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
+      "session": "claude/qa-audit-closeout — Backlog PR: brief written so this is built in due course (Close the 3 October audit: re-capture every screen and prove every finding fixed)",
+      "depends": [
+        "sh-shell-floating-bar",
+        "sh-detail-screens",
+        "sh-energy-truth",
+        "sh-connection-setup",
+        "it-catalogue-drops-and-art",
+        "it-wear-armour",
+        "sh-house-face",
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
     },
     {
       "id": "sh-watch-skill-grid-align",
@@ -8603,6 +8744,34 @@
       "branch": "claude/tf-fragment-art"
     },
     {
+      "id": "it-catalogue-drops-and-art",
+      "area": "items",
+      "title": "All 48 approved items can drop, and every item shows its picture",
+      "status": "active",
+      "size": "L",
+      "summary": "Audit card PC10, catalogue half: the approved armoury is registered in the drop table so finds vary, every catalogue tile resolves real art through one lookup (the barbell tile is blank today). Feeds it-self-serve-catalogue. Fragment names (F32) parked by Ollie.",
+      "session": "claude/it-catalogue-drops-and-art — Backlog PR: brief written so this is built in due course (All 48 approved items can drop, and every item shows its picture)",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
+    },
+    {
+      "id": "it-wear-armour",
+      "area": "items",
+      "title": "Boots, shields and other owned kit can be worn",
+      "status": "active",
+      "size": "L",
+      "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; builds on it-progression-contracts.",
+      "session": "claude/it-wear-armour — Backlog PR: brief written so this is built in due course (Boots, shields and other owned kit can be worn)",
+      "depends": [
+        "it-catalogue-drops-and-art"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
+    },
+    {
       "id": "sh-lift-badges-removed",
       "area": "shell",
       "title": "No equipment badges on lifts",
@@ -9214,13 +9383,14 @@
       "id": "pr-xp-forecast",
       "area": "progression",
       "title": "XP forecast and Hevy routine planner",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "The planner's engine and its Hevy input: planned sessions forecast through the live scoring path (levels, Power, Kinetics, Atrophy and Energy) beside no training over the same period, and saved routines and folders read from Hevy and turned into planned sessions with gaps marked not estimated. Planning never awards XP, spends Energy or resets Atrophy. The server API, screens and notifications are pr-xp-forecast-api, pr-xp-forecast-screens and pr-xp-forecast-nudges.",
       "depends": [
         "in-xp-engine"
       ],
       "evidence": [
+        "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
         "Sources/IronroadCore/XPForecast.swift",
         "Tests/HevyKitTests/HevyRoutineTests.swift",
         "Tests/IronroadCoreTests/XPForecastTests.swift",
@@ -9228,7 +9398,7 @@
         "https://github.com/OlliePage/ironroad/pull/301",
         "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-05"
     },
     {
       "id": "pr-presession-best",
@@ -9253,59 +9423,61 @@
       "id": "pr-xp-forecast-api",
       "area": "progression",
       "title": "XP forecast server API and saved plans",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Server side of the planner: read the player's Hevy routine library through the server-held key (cached, with last-updated time and a refresh), save plans (routine snapshot, source revision, planned instant and display time zone, set overrides) scoped to the resolved user, flag newer or deleted routines, and serve forecasts built from the replayed stream, today's Energy tier, latest body mass and the Kinetics wallet. Never writes XP, Energy, Atrophy or notifications.",
       "depends": [
         "pr-xp-forecast"
       ],
       "evidence": [
+        "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
         "Sources/IronroadServer/XPForecastService.swift",
         "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift",
         "https://github.com/OlliePage/ironroad/pull/301",
         "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-05"
     },
     {
       "id": "pr-xp-forecast-screens",
       "area": "progression",
       "title": "XP forecast screens on iPhone",
-      "status": "branch",
+      "status": "live",
       "size": "L",
       "summary": "The Power forecast flow from the design canvas, behind a flag: Home's folding XP Forecast block and the changed Your progress, the week strip with the house button, planning a day with the routine picker and running tally, routine detail, the first-save reveal, plan against rest, the XP breakdown and set-by-set screens, the Month view with its end-of-month card, done days showing actuals and missed days moving the forecast. Needs Xcode and a simulator.",
       "depends": [
         "pr-xp-forecast-api"
       ],
       "evidence": [
+        "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
         "Tests/iOSUITests/IronroadXPForecastCaptureTests.swift",
         "design/reviews/2026-10-04-xp-forecast-screens"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/iphone-watch-xcode-build-bc0492"
+      "updated": "2026-10-05"
     },
     {
       "id": "pr-xp-forecast-nudges",
       "area": "progression",
       "title": "XP forecast notifications and Watch",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Board 8 of the design canvas: planner nudges and their Watch presentation, each landing on the screen it names. Follows the screens.",
       "depends": [
         "pr-xp-forecast-screens"
       ],
       "evidence": [
+        "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
         "Tests/IronroadPersistenceTests/XPForecastNudgeServiceTests.swift",
         "https://github.com/OlliePage/ironroad/pull/301",
         "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-05"
     },
     {
       "id": "pr-xp-forecast-on",
       "area": "progression",
       "title": "XP Forecast switched on",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Switch the XP Forecast on for the player: IRONROAD_XP_FORECAST and IRONROAD_XP_FORECAST_NUDGES set true in fly.toml, the iPhone shows the forecast by default, and its What's new line. The server code is already live in Fly v26, so this release changes configuration and the app only.",
       "depends": [
@@ -9314,10 +9486,12 @@
       ],
       "evidence": [
         "AppsTests/iOS/XPForecastPhoneStoreTests.swift",
-        "fly.toml"
+        "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
+        "fly.toml",
+        "teardown 2026-10-05: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: tools/roadmap/__pycache__/)",
+        "teardown 2026-10-05: kept resources — release logs (rehearsal, deploy, TestFlight) kept as evidence for 90 days in Scratch/ironroad/pr-xp-forecast-on; worktree holds only tools/roadmap/__pycache__"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/xp-forecast-on"
+      "updated": "2026-10-05"
     },
     {
       "id": "ch-traveller-model-polish",
@@ -9362,6 +9536,20 @@
       "releaseExemption": "Design-reference preservation only; no runtime asset, model acceptance or production release gate is changed."
     },
     {
+      "id": "ch-exercise-picture-coverage",
+      "area": "character",
+      "title": "Every exercise has a picture, starting with Bench Press (Dumbbell)",
+      "status": "active",
+      "size": "M",
+      "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
+      "session": "claude/ch-exercise-picture-coverage — Backlog PR: brief written so this is built in due course (Every exercise has a picture, starting with Bench Press (Dumbbell))",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
+    },
+    {
       "id": "sh-settled-xp-card",
       "area": "shell",
       "title": "Workout detail drops the settled XP notice",
@@ -9381,15 +9569,20 @@
       "id": "sh-house-face",
       "area": "shell",
       "title": "One house face and named text styles",
-      "status": "active",
+      "status": "live",
       "size": "L",
       "summary": "Every player screen uses the cleared RuneScape UF face through named IronroadStyle text styles at fixed sizes; the second pixel font goes; a scan stops system fonts and SF Symbols returning; the separator comma reads as a comma.",
-      "session": "claude/sh-house-face — PC1: house face, text styles, comma that reads as a comma",
       "depends": [
         "sh-audit-punchcards"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "Tests/IronroadCoreTests/HouseNumberCommaScanTests.swift",
+        "design/reviews/2026-10-03-app-audit/after/PC1/forecast-session-after.png",
+        "teardown 2026-10-05: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
+        "teardown 2026-10-05: kept resources — teardown retried after the TestFlight upload; build output on SSD scratch",
+        "teardown 2026-10-05: kept resources — TestFlight build 3575 carries it; teardown retried later"
+      ],
+      "updated": "2026-10-05"
     },
     {
       "id": "nt-reward-own-screen",
@@ -9422,6 +9615,34 @@
       ],
       "evidence": [],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "nt-watch-stat-complications",
+      "area": "outcomes",
+      "title": "Watch complications for whichever stat the player wants",
+      "status": "active",
+      "size": "M",
+      "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
+      "session": "claude/nt-watch-stat-complications — Backlog PR: brief written so this is built in due course (Watch complications for whichever stat the player wants)",
+      "depends": [
+        "sh-headline-everywhere"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
+    },
+    {
+      "id": "nt-inbox-skill-tiles",
+      "area": "outcomes",
+      "title": "Compact inbox skill tiles with level transitions",
+      "status": "active",
+      "size": "M",
+      "summary": "Plan only: equally weighted skill tiles show recorded before-to-after levels in a compact phone inbox.",
+      "session": "Codex/nt-inbox-skill-tiles — Implement the selected compact inbox tiles and verify recorded level transitions",
+      "depends": [
+        "nt-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-10-07"
     },
     {
       "id": "pl-testflight-workout-push",
@@ -9459,6 +9680,23 @@
       "releaseExemption": "Operator-only developer testing tool; players never use it and the production game does not require it."
     },
     {
+      "id": "da-workout-audit",
+      "area": "platform",
+      "title": "Workout calculation receipts and analyst data audit",
+      "status": "branch",
+      "size": "L",
+      "summary": "Immutable scoring evidence plus a schema, keys and analyst-readiness audit.",
+      "depends": [
+        "en-multiplier-on"
+      ],
+      "evidence": [
+        "docs/analytics/README.md",
+        "docs/analytics/qualification.md"
+      ],
+      "updated": "2026-10-06",
+      "branch": "codex/da-workout-audit"
+    },
+    {
       "id": "sh-welcome-frames",
       "area": "shell",
       "title": "A welcome that shows rather than tells",
@@ -9479,15 +9717,19 @@
       "id": "sh-first-run-truth-core",
       "area": "shell",
       "title": "First run without a dead end, minus the welcome",
-      "status": "active",
+      "status": "live",
       "size": "M",
       "summary": "The parts of #283 that do not need the new welcome: the app opens on Home, every unconnected screen shows one connect prompt, setup codes paste in one step, the Energy forecast follows the server's real policy, and 24 copy fixes. The illustrated welcome follows in #283/#314.",
-      "session": "claude/sh-first-run-truth-core — Split of #283: ship Home-first launch, one connect prompt, Energy forecast by policy (multiplier on), truthful copy; welcome stays off until #314",
       "depends": [
         "sh-audit-punchcards"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "design/reviews/2026-10-03-app-audit/after/first-run-core/README.md",
+        "teardown 2026-10-05: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
+        "teardown 2026-10-05: kept resources — teardown retried after the TestFlight upload; build output on SSD scratch",
+        "teardown 2026-10-05: kept resources — TestFlight build 3576 carries it; teardown retried later"
+      ],
+      "updated": "2026-10-05"
     },
     {
       "id": "sh-shell-floating-bar",
@@ -9516,6 +9758,63 @@
       ],
       "evidence": [],
       "updated": "2026-10-05"
+    },
+    {
+      "id": "sh-connection-setup",
+      "area": "shell",
+      "title": "Connecting without a developer screen, including setup codes by link or QR",
+      "status": "active",
+      "size": "M",
+      "summary": "Audit card PC9 after the #283 split: no Prod/Dev switch or raw address for players, no three key fields, iOS password sheet never covers the field, inbox doesn't open itself with 20 cards, and a setup code can arrive by link or QR (Ollie, 4 Oct).",
+      "session": "claude/sh-connection-setup — Backlog PR: brief written so this is built in due course (Connecting without a developer screen, including setup codes by link or QR)",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
+    },
+    {
+      "id": "sh-skill-page-history",
+      "area": "shell",
+      "title": "A skill page that tells you where you stand: peak, decay, memory and twelve weeks",
+      "status": "active",
+      "size": "M",
+      "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
+      "session": "claude/sh-skill-page-history — Backlog PR: brief written so this is built in due course (A skill page that tells you where you stand: peak, decay, memory and twelve weeks)",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [],
+      "updated": "2026-10-05"
+    },
+    {
+      "id": "ui-testflight-small-fixes",
+      "area": "shell",
+      "title": "Simplify settings and tidy Home and inventory",
+      "status": "merged",
+      "size": "M",
+      "summary": "Inline simple toggles, centred pouch, remove Found equipment list and redundant Home receipt copy",
+      "depends": [],
+      "evidence": [
+        "QA-NOTES.md",
+        "https://github.com/OlliePage/ironroad/pull/351",
+        "teardown 2026-10-07: kept resources — Retain reviewed native captures, test bundles and worktree for PR351 release qualification; owner this chat, review retention after release. Temporary simulator already removed."
+      ],
+      "updated": "2026-10-07"
+    },
+    {
+      "id": "sh-kinetic-forge-redesign",
+      "area": "shell",
+      "title": "Kinetic forge interaction polish",
+      "status": "active",
+      "size": "M",
+      "summary": "Approved full-scene workout forge: XP gathers into metal, three weighted strikes, automatic recorded Kinetics reveal and a held View rewards action.",
+      "session": "codex/kinetic-forge-redesign — Implement and qualify the approved forge redesign on Simulator and the review page",
+      "depends": [
+        "sh-power-forge-feedback"
+      ],
+      "evidence": [],
+      "updated": "2026-10-07"
     }
   ],
   "branches": [

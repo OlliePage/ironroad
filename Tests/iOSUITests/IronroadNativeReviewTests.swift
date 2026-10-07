@@ -13,6 +13,30 @@ final class IronroadNativeReviewTests: XCTestCase {
         app.launchEnvironment["IRONROAD_REVIEW_BALANCE"] = "8"
         app.launch()
     }
+    func testSettingsSimpleControlsStayOnOverview() {
+        launch()
+        defer { app.terminate() }
+        open("settings", screen: "phone.settings.screen")
+        for name in ["sleep", "prayer", "decay"] {
+            XCTAssertTrue(app.switches["phone.settings.\(name).toggle"].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["phone.settings.\(name)"].exists)
+        }
+        capture("settings-inline-top")
+        let decay = app.switches["phone.settings.decay.toggle"]
+        let scroll = app.scrollViews["phone.settings.screen"]
+        let viewport = scroll.frame.intersection(app.frame).insetBy(dx: 0, dy: 24)
+        for _ in 0..<12 {
+            if decay.isHittable && viewport.contains(decay.frame) { break }
+            let movesUp = decay.frame.midY > viewport.midY
+            let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: movesUp ? 0.65 : 0.35))
+            let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: movesUp ? 0.45 : 0.55))
+            start.press(forDuration: 0.1, thenDragTo: end)
+        }
+        XCTAssertTrue(decay.isHittable)
+        XCTAssertTrue(viewport.contains(decay.frame))
+        capture("settings-inline-decay")
+    }
+
     private func element(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
@@ -158,10 +182,13 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(element("phone.settings.connection.screen").waitForExistence(timeout: 5))
         capture("21-settings-connection")
         app.buttons["phone.panel.back"].tap()
-        app.buttons["phone.settings.sleep"].tap()
-        XCTAssertTrue(element("phone.settings.sleep.screen").waitForExistence(timeout: 5))
-        capture("22-settings-sleep")
-        app.buttons["phone.panel.back"].tap()
+        XCTAssertTrue(app.switches["phone.settings.sleep.toggle"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["phone.settings.prayer.toggle"].exists)
+        XCTAssertTrue(app.switches["phone.settings.decay.toggle"].exists)
+        XCTAssertFalse(app.buttons["phone.settings.sleep"].exists)
+        XCTAssertFalse(app.buttons["phone.settings.prayer"].exists)
+        XCTAssertFalse(app.buttons["phone.settings.decay"].exists)
+        capture("22-settings-inline-toggles")
         app.buttons["phone.settings.whats-new"].tap()
         XCTAssertTrue(element("phone.settings.whats-new.screen").waitForExistence(timeout: 5))
         capture("23-settings-whats-new")

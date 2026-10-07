@@ -247,8 +247,7 @@ struct PhoneLiftRecordScreen: View {
 
     private func countColumn(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value)
-                .font(IronroadStyle.gameFont(size: 24))
+            IronroadStyle.numberText(value, size: 24)
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -266,8 +265,7 @@ struct PhoneLiftRecordScreen: View {
                 .font(.system(size: 9, weight: .heavy))
                 .tracking(0.4)
                 .foregroundStyle(IronroadStyle.header)
-            Text(bestText)
-                .font(IronroadStyle.gameFont(size: 20))
+            IronroadStyle.numberText(bestText, size: 20)
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -295,8 +293,7 @@ struct PhoneLiftRecordScreen: View {
                 .font(.system(size: 9, weight: .heavy))
                 .tracking(0.4)
                 .foregroundStyle(IronroadStyle.header)
-            Text(SkillLiftsPresentation.volume(record.lifetimeVolumeKilograms))
-                .font(IronroadStyle.gameFont(size: 20))
+            IronroadStyle.numberText(SkillLiftsPresentation.volume(record.lifetimeVolumeKilograms), size: 20)
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

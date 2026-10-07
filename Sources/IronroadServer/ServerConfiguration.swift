@@ -246,6 +246,8 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Server-clock window in which a phone may complete Energy-aware XP.
     /// Expiry records the neutral 1.00x fallback, never a tiredness penalty.
     public let energyXPGracePeriodSeconds: Int
+    public let energyChecksEnabled: Bool
+    public let energyCheckIntervalSeconds: Int
     public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
 
     /// Cadence for `WorkoutReconciliationService`'s pass against
@@ -307,6 +309,8 @@ public struct ServerConfiguration: Sendable, Equatable {
         failedIngestRetryIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
+        energyChecksEnabled: Bool = true,
+        energyCheckIntervalSeconds: Int = 300,
         workoutReconciliationIntervalSeconds: Int = Constants.default.defaultWorkoutReconciliationIntervalSeconds,
         workoutImportIntervalSeconds: Int = Int(WorkoutImportConstants.default.intervalSeconds),
         activitySettlementIntervalSeconds: Int = Constants.default.defaultActivitySettlementIntervalSeconds,
@@ -347,6 +351,8 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
+        self.energyChecksEnabled = energyChecksEnabled
+        self.energyCheckIntervalSeconds = energyCheckIntervalSeconds
         self.workoutReconciliationIntervalSeconds = workoutReconciliationIntervalSeconds
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.activitySettlementIntervalSeconds = activitySettlementIntervalSeconds
@@ -704,6 +710,16 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
+        let energyCheckIntervalRaw = environment["ENERGY_CHECK_INTERVAL_SECONDS"] ?? "300"
+        guard let energyCheckInterval = Int(energyCheckIntervalRaw), energyCheckInterval >= 0 else {
+            throw ConfigurationError.invalid(variable: "ENERGY_CHECK_INTERVAL_SECONDS", reason: "must be a non-negative whole number; 0 disables the sweep")
+        }
+        let energyChecksEnabled: Bool
+        switch environment["ENERGY_CHECKS_ENABLED"]?.lowercased() ?? "true" {
+        case "true", "1": energyChecksEnabled = true
+        case "false", "0": energyChecksEnabled = false
+        default: throw ConfigurationError.invalid(variable: "ENERGY_CHECKS_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
         let workoutXPPolicyRaw = environment["WORKOUT_XP_FINALIZATION_POLICY"]
             ?? WorkoutXPFinalizationPolicy.default.rawValue
         guard let workoutXPPolicy = WorkoutXPFinalizationPolicy(rawValue: workoutXPPolicyRaw) else {
@@ -846,6 +862,8 @@ public struct ServerConfiguration: Sendable, Equatable {
             failedIngestRetryIntervalSeconds: retryInterval,
             energyXPGracePeriodSeconds: energyXPGrace,
             workoutXPFinalizationPolicy: workoutXPPolicy,
+            energyChecksEnabled: energyChecksEnabled,
+            energyCheckIntervalSeconds: energyCheckInterval,
             workoutReconciliationIntervalSeconds: reconciliationInterval,
             workoutImportIntervalSeconds: importInterval,
             activitySettlementIntervalSeconds: activitySettlementInterval,

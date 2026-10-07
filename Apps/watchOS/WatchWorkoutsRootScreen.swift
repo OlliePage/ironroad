@@ -200,7 +200,7 @@ struct WatchSourceStatusCard: View {
     }
 
     static func summary(_ state: WorkoutSyncPayload) -> String {
-        if !state.configured { return "Hevy import is not configured on this server." }
+        if !state.configured { return "Hevy import is not configured." }
         if let failure = state.failureCode { return failure.message }
         if state.failedCount > 0 { return "\(state.failedCount) imports need a server retry." }
         if state.queuedCount > 0 || state.processingCount > 0 {

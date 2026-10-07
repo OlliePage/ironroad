@@ -290,26 +290,25 @@ final class IronroadUISmokeTests: XCTestCase {
         )
     }
 
-    func testOneSetupCodeFillsInEverything() {
-        // The whole point of the code: paste once, and the address and the
-        // keys are all there. Four separate pastes is what this replaced.
+    func testOneSetupCodeConnectsInOnePaste() {
+        // The whole point of the code: paste once and the phone is
+        // connected. Four separate pastes and then a Save is what this
+        // replaced.
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
 
-        // Nothing to type is the point: the keys and the paste field are
-        // folded away until someone asks for them.
+        // The keys stay folded away; the place to paste is the first thing
+        // on the page, not inside the fold.
         XCTAssertFalse(
             app.secureTextFields["phone.settings.read-key"].firstMatch.exists,
             "the three keys should start folded away, not in the owner's face"
         )
-
-        openTheManualRoute()
         let field = app.textFields["phone.settings.setup-code"].firstMatch
         XCTAssertTrue(
-            field.waitForExistence(timeout: 5),
-            "the fold should hold one place to paste a setup code"
+            field.waitForExistence(timeout: 5) && field.isHittable,
+            "the setup code field should be at the top of Connection, without opening anything"
         )
         field.tap()
         // Built by tools/connection/setup_code.py; the same vector
@@ -319,33 +318,26 @@ final class IronroadUISmokeTests: XCTestCase {
             + "\n"
         )
 
-        // Back to the top: the address and the picker are above the fold the
-        // code was typed into, and a Form does not keep off-screen rows.
-        scrollSettingsToTop()
+        // No Save step: a full code connects and moves on to Home.
+        assertVisible("phone.home.screen")
+        XCTAssertFalse(element("phone.settings.connection.screen").isHittable)
 
+        // Connection now describes what was saved, with the picker on the
+        // code's own world rather than contradicting the address.
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+        button("phone.settings.connection").tap()
+        assertVisible("phone.settings.connection.screen")
         let serverField = app.textFields["phone.settings.server-url"].firstMatch
         reveal("phone.settings.server-url")
         XCTAssertTrue(
             waitFor(serverField, toHaveValue: "https://ironroad-dev.fly.dev"),
-            "the code should fill in the server address without any typing"
+            "the code should have saved its own server address"
         )
-        // And it should move the picker to match, rather than leaving the
-        // control contradicting the fields.
         let picker = app.segmentedControls
             .matching(identifier: "phone.settings.world")
             .firstMatch
         XCTAssertTrue(picker.buttons["Dev"].isSelected, "the code should select its own world")
-
-        // The keys landed too, proved by what they are for rather than by
-        // reading a secure field: Done refuses a form with no access key, so
-        // a panel that closes is a panel whose keys were filled in.
-        reveal("phone.settings.save")
-        button("phone.settings.save").tap()
-        XCTAssertTrue(
-            element("phone.shell.overlay").waitForNonExistence(timeout: 5),
-            "one pasted code should be enough to connect"
-        )
-        XCTAssertFalse(element("phone.settings.screen").isHittable)
     }
 
     func testABadSetupCodeSaysWhatIsWrong() {
@@ -356,7 +348,6 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
 
-        openTheManualRoute()
         let field = app.textFields["phone.settings.setup-code"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
@@ -537,13 +528,6 @@ final class IronroadUISmokeTests: XCTestCase {
         return target
     }
 
-    /// Scrolls the Settings form back to its first row.
-    private func scrollSettingsToTop() {
-        for _ in 0..<5 where !app.segmentedControls["phone.settings.world"].firstMatch.exists {
-            scrollSettingsStep(up: false)
-        }
-    }
-
     private func scrollSettingsStep(up: Bool) {
         let form = element("phone.settings.connection.screen")
         let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: up ? 0.80 : 0.45))
@@ -551,31 +535,6 @@ final class IronroadUISmokeTests: XCTestCase {
         // A full-speed swipe skips past the short Server section in the
         // retained panel. A bounded drag preserves reachable rows.
         start.press(forDuration: 0.1, thenDragTo: end)
-    }
-
-    /// Opens the fold that holds the setup code and the three key fields.
-    /// They are behind it because the ordinary way to connect is to pick a
-    /// server, not to type anything.
-    private func openTheManualRoute() {
-        let disclosure = button("phone.settings.keys-disclosure")
-        // Body weight and connection status precede this control. Scroll
-        // through the form to materialize its rows below the first viewport.
-        for _ in 0..<6 where !disclosure.exists || !disclosure.isHittable {
-            scrollSettingsStep(up: true)
-        }
-        XCTAssertTrue(
-            disclosure.waitForExistence(timeout: 5),
-            "the manual route should still be reachable, just not first"
-        )
-        disclosure.tap()
-
-        // A Form renders only the rows on screen, so what the fold reveals
-        // does not exist until it is scrolled to. Nothing to do with whether
-        // the fold opened.
-        let field = app.textFields["phone.settings.setup-code"].firstMatch
-        for _ in 0..<5 where !field.exists {
-            scrollSettingsStep(up: true)
-        }
     }
 
     /// A text field's value settles a beat after the picker changes, so this
@@ -646,6 +605,41 @@ final class IronroadClosedGateTests: XCTestCase {
         XCTAssertTrue(gate.isHittable)
         XCTAssertFalse(element("phone.route-map.screen").exists)
         XCTAssertTrue(element("phone.resources.island").exists)
+    }
+
+    func testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked() {
+        // A player's launch carries no development arguments; this one
+        // forces that path beside the smoke profile, which is unconnected.
+        app.terminate()
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-home-first"]
+        app.launch()
+
+        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 10),
+                      "the app should open on Home, not the bare gate")
+        let connect = app.buttons["phone.connect-prompt.action"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 10), "an unconnected Home should offer CONNECT")
+        capture("Unconnected Home")
+
+        // The road is not open yet: the Map tab is there, and locked.
+        let map = app.buttons["phone.navigation.map"]
+        XCTAssertTrue(map.exists, "the Map tab stays visible")
+        XCTAssertFalse(map.isEnabled, "the Map tab stays locked until the road opens")
+
+        // CONNECT lands on the setup code, at the top of Connection.
+        connect.tap()
+        XCTAssertTrue(element("phone.settings.connection.screen").waitForExistence(timeout: 5))
+        let code = app.textFields["phone.settings.setup-code"].firstMatch
+        XCTAssertTrue(code.waitForExistence(timeout: 5) && code.isHittable,
+                      "the setup code field should be visible without opening Access details")
+        capture("Connection from CONNECT")
+
+        // Settings closed and reopened starts on its overview again.
+        app.buttons["phone.navigation.settings"].tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        app.buttons["phone.navigation.settings"].tap()
+        XCTAssertTrue(element("phone.settings.connection").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("phone.settings.connection.screen").isHittable)
     }
 
     func testReleasePanelsRemainReachableAndSkillsResets() {

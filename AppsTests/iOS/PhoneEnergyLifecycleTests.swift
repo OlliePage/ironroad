@@ -6,6 +6,156 @@ import Testing
 @Suite("Phone Energy lifecycle")
 @MainActor
 struct PhoneEnergyLifecycleTests {
+    @Test("The real phone store uploads to the isolated TLS QA server",
+          .enabled(if: ProcessInfo.processInfo.environment["IRONROAD_TASK6_QA_URL"] != nil))
+    func realPhoneStoreUploadsToQAServer() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let defaults = try #require(UserDefaults(suiteName: "task6-qa-" + UUID().uuidString))
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil })
+        settings.serverURLString = try #require(environment["IRONROAD_TASK6_QA_URL"])
+        settings.readKey = try #require(environment["IRONROAD_TASK6_QA_READ_KEY"])
+        settings.appWriteKey = try #require(environment["IRONROAD_TASK6_QA_WRITE_KEY"])
+        let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        let persistence = RecoveryEnergyPersistence(rootOverride: directory)
+        // Default SkillsAPIClient/URLSession, real server, and protected-file
+        // persistence. The external QA receipt independently inspects its DB.
+        let store = RecoveryEnergyStore(settings: settings, persistence: persistence)
+        await store.start()
+        #expect(!store.isRefreshing)
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        var acknowledged = false
+        while !acknowledged && ContinuousClock.now < deadline {
+            if case .loaded(let saved) = try await persistence.load(scope: scope) {
+                acknowledged = saved.lastSnapshotUpload?.storeInstanceID == saved.storeInstanceID
+                    && saved.lastSnapshotUpload?.revision == saved.revision
+            }
+            if !acknowledged { try await Task.sleep(for: .milliseconds(25)) }
+        }
+        #expect(acknowledged)
+        #expect(store.errorMessage == nil)
+        store.suspend()
+    }
+
+    @Test("A 404 records no upload and the next refresh retries; acknowledgement never changes Energy revision")
+    func failedSnapshotRetriesAndSuccessPersists() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        await fixture.api.setUploadStatus(404)
+        let store = fixture.store()
+        await store.start()
+        try await fixture.api.waitForUploads(1)
+        for _ in 0..<100 { await Task.yield() }
+        #expect(try await fixture.saved().lastSnapshotUpload == nil)
+        await fixture.api.setUploadStatus(200)
+        await store.refresh()
+        try await fixture.waitForAcknowledgement(revision: store.deviceSnapshot.revision)
+        #expect(await fixture.api.uploads.count == 2)
+        let revision = store.deviceSnapshot.revision
+        await store.refresh()
+        #expect(store.deviceSnapshot.revision == revision)
+        #expect(await fixture.api.uploads.count == 2)
+    }
+
+    @Test("Final capture includes debits and passive ticks that arrived across a suspended read")
+    func coherentSnapshotAfterDelayedRead() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let anchor = fixture.clock.value
+        var initial = RecoveryEnergyLocalDocument(activationAt: anchor)
+        initial.events = [RecoveryEnergyWorkoutDebit(workoutID: "old", occurredAt: anchor,
+            title: "Old", cost: 10, formulaVersion: 1).event]
+        try await fixture.persistence.save(initial, scope: fixture.scope)
+        fixture.clock.value = anchor.addingTimeInterval(10799)
+        await fixture.api.holdRead()
+        let store = fixture.store()
+        let refresh = Task { await store.start() }
+        try await fixture.api.waitForReadHold()
+        fixture.clock.value = anchor.addingTimeInterval(10801)
+        await fixture.api.setDebit(occurredAt: anchor.addingTimeInterval(10800), cost: 3)
+        await fixture.api.releaseRead()
+        await refresh.value
+        try await fixture.waitForAcknowledgement(revision: store.deviceSnapshot.revision)
+        let payload = try #require(await fixture.api.uploads.first)
+        #expect(payload.asOf == anchor.addingTimeInterval(10801))
+        #expect(payload.balance == 88) // 100 - 10 + one passive point - 3
+        #expect(payload.workoutCursor == 1)
+        #expect(payload.passiveAnchor == anchor)
+    }
+
+    @Test("A future-effective debit prevents a snapshot claiming those facts today")
+    func futureFactsCannotUpload() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        await fixture.api.setDebit(occurredAt: fixture.clock.value.addingTimeInterval(60), cost: 3)
+        let store = fixture.store()
+        await store.start()
+        for _ in 0..<100 { await Task.yield() }
+        #expect(await fixture.api.uploads.isEmpty)
+    }
+
+    @Test("A held upload is independent, coalesces refreshes, and merges its receipt into the latest document")
+    func heldUploadPreservesNewerFacts() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        await fixture.api.holdUpload()
+        let store = fixture.store()
+        await store.start()
+        #expect(!store.isRefreshing)
+        try await fixture.api.waitForUploads(1)
+        await fixture.api.setDebit(occurredAt: fixture.clock.value, cost: 7)
+        await store.refresh()
+        await store.refresh()
+        let newerRevision = store.deviceSnapshot.revision
+        #expect(store.balance == 93)
+        #expect(await fixture.api.uploads.count == 1)
+        await fixture.api.releaseUpload()
+        try await fixture.waitForAcknowledgement(revision: newerRevision)
+        let saved = try await fixture.saved()
+        #expect(saved.workoutCursor == 1)
+        #expect(saved.revision == newerRevision)
+        #expect(store.balance == 93)
+        #expect(await fixture.api.uploads.count == 2)
+    }
+
+    @Test("Switching write/account identity while a PUT awaits cannot acknowledge the old capture")
+    func switchedScopeRejectsStaleAcknowledgement() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        await fixture.api.holdUpload()
+        let store = fixture.store()
+        await store.start()
+        try await fixture.api.waitForUploads(1)
+        fixture.settings.readKey = "account-b"
+        fixture.settings.appWriteKey = "write-b"
+        await store.refresh()
+        await fixture.api.releaseUpload()
+        try await fixture.waitForAcknowledgement(revision: store.deviceSnapshot.revision)
+        let prior = try await fixture.saved(scope: fixture.originalScope)
+        #expect(prior.lastSnapshotUpload == nil)
+        let latest = try await fixture.saved()
+        #expect(latest.storeInstanceID != prior.storeInstanceID)
+        #expect(latest.lastSnapshotUpload?.storeInstanceID == latest.storeInstanceID)
+        #expect(await fixture.api.authorizations == ["write-a", "write-b"])
+    }
+
+    @Test("Changing just the write credential while a PUT awaits cannot acknowledge an old writer")
+    func changedWriterRejectsStaleAcknowledgement() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        await fixture.api.holdUpload()
+        let store = fixture.store()
+        await store.start()
+        try await fixture.api.waitForUploads(1)
+        fixture.settings.appWriteKey = "write-b"
+        await store.refresh()
+        await fixture.api.releaseUpload()
+        try await fixture.waitForAcknowledgement(revision: store.deviceSnapshot.revision)
+        #expect(await fixture.api.authorizations == ["write-a", "write-b"])
+    }
+
     @Test("A cancelled task cannot create an Energy ledger")
     func cancelledWorkCannotStartEnergy() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -51,5 +201,122 @@ struct PhoneEnergyLifecycleTests {
             persistence: RecoveryEnergyPersistence(rootOverride: directory), permitsRefresh: { true })
         await store.start()
         #expect(FileManager.default.fileExists(atPath: directory.path))
+    }
+}
+
+private final class EnergyUploadClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var instant = Date(timeIntervalSince1970: 1_800_000_000)
+    var value: Date {
+        get { lock.withLock { instant } }
+        set { lock.withLock { instant = newValue } }
+    }
+}
+
+@MainActor
+private struct EnergyUploadFixture {
+    let settings: ConnectionSettings
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let clock = EnergyUploadClock()
+    let api = EnergyUploadHTTP()
+    let persistence: RecoveryEnergyPersistence
+    let originalScope: String
+    var scope: String { RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey) }
+    init() {
+        let defaults = UserDefaults(suiteName: "task6-energy-" + UUID().uuidString)!
+        settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil })
+        settings.serverURLString = "https://energy.invalid"
+        settings.readKey = "account-a"
+        settings.appWriteKey = "write-a"
+        persistence = RecoveryEnergyPersistence(rootOverride: directory)
+        originalScope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+    }
+    func store() -> RecoveryEnergyStore {
+        let api = api, clock = clock
+        return RecoveryEnergyStore(settings: settings, persistence: persistence, now: { clock.value },
+            apiTransport: { try await api.send($0) })
+    }
+    func saved(scope override: String? = nil) async throws -> RecoveryEnergyLocalDocument {
+        guard case .loaded(let document) = try await persistence.load(scope: override ?? scope) else {
+            throw WorkoutReadTestError.timedOut
+        }
+        return document
+    }
+    func waitForAcknowledgement(revision: Int64) async throws {
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while try await saved().lastSnapshotUpload?.revision != revision {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+    func close() { try? FileManager.default.removeItem(at: directory) }
+}
+
+private actor EnergyUploadHTTP {
+    private(set) var uploads: [RecoveryEnergySnapshotUploadPayload] = []
+    private(set) var authorizations: [String] = []
+    private var status = 200
+    private var debit: RecoveryEnergyWorkoutDebitPayload?
+    private var holdNextRead = false
+    private var readHold: CheckedContinuation<Void, Never>?
+    private var holdNextUpload = false
+    private var uploadHold: CheckedContinuation<Void, Never>?
+    func setUploadStatus(_ value: Int) { status = value }
+    func setDebit(occurredAt: Date, cost: Int) {
+        debit = .init(sequence: 1, workoutID: "new", occurredAt: occurredAt, title: "New", cost: cost, formulaVersion: 1)
+    }
+    func holdRead() { holdNextRead = true }
+    func releaseRead() { readHold?.resume(); readHold = nil }
+    func holdUpload() { holdNextUpload = true }
+    func releaseUpload() { uploadHold?.resume(); uploadHold = nil }
+    func waitForReadHold() async throws {
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while readHold == nil {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+    func waitForUploads(_ count: Int) async throws {
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while uploads.count < count || (holdNextUpload && uploadHold == nil) {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let url = try #require(request.url)
+        if url.path.contains("/snapshots/") {
+            #expect(request.httpMethod == "PUT")
+            #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+            let payload = try APIJSONCoding.decode(RecoveryEnergySnapshotUploadPayload.self,
+                from: #require(request.httpBody))
+            #expect(url.lastPathComponent == payload.snapshotID)
+            uploads.append(payload)
+            authorizations.append(request.value(forHTTPHeaderField: "Authorization") ?? "")
+            let responseStatus = status
+            if holdNextUpload {
+                holdNextUpload = false
+                await withCheckedContinuation { uploadHold = $0 }
+            }
+            let receipt = RecoveryEnergySnapshotReceiptPayload(snapshotID: payload.snapshotID,
+                disposition: .stored, receivedAt: payload.asOf)
+            return (try APIJSONCoding.encode(receipt), HTTPURLResponse(url: url, statusCode: responseStatus,
+                httpVersion: nil, headerFields: nil)!)
+        }
+        if url.path.hasSuffix("workout-debits") {
+            if holdNextRead {
+                holdNextRead = false
+                await withCheckedContinuation { readHold = $0 }
+            }
+            let cursor = Int64(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first(where: { $0.name == "after" })?.value ?? "0") ?? 0
+            let rows = debit.map { $0.sequence > cursor ? [$0] : [] } ?? []
+            return (try JSONEncoder().encode(RecoveryEnergyWorkoutDebitPagePayload(debits: rows,
+                nextCursor: rows.last?.sequence ?? cursor, hasMore: false)), HTTPURLResponse(url: url,
+                statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        return (Data("{\"schemaVersion\":1,\"challenges\":[]}".utf8), HTTPURLResponse(url: url,
+            statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
 }

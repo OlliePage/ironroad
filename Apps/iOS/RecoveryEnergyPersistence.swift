@@ -5,6 +5,8 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
     static let currentSchemaVersion = 1
     static let currentSleepSampleModelVersion = 2
 
+    var lastSnapshotUpload: LastSnapshotUpload?
+
     var schemaVersion: Int
     var storeInstanceID: String
     var revision: Int64
@@ -36,6 +38,7 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
         [String: RecoveryEnergyXPOutboxRequest]?
 
     init(activationAt: Date) {
+        lastSnapshotUpload = nil
         schemaVersion = Self.currentSchemaVersion
         storeInstanceID = UUID().uuidString.lowercased()
         revision = 0
@@ -66,6 +69,14 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
               )
         else {
             throw RecoveryEnergyPersistenceError.invalidDocument
+        }
+        if let lastSnapshotUpload {
+            guard lastSnapshotUpload.storeInstanceID == storeInstanceID,
+                  lastSnapshotUpload.revision >= 0,
+                  lastSnapshotUpload.revision <= revision,
+                  lastSnapshotUpload.uploadedAt.timeIntervalSince1970.isFinite else {
+                throw RecoveryEnergyPersistenceError.invalidDocument
+            }
         }
         _ = try RecoveryEnergyLedger.replay(events)
         let outbox = xpAttestationOutboxByWorkoutID ?? [:]
@@ -199,5 +210,29 @@ actor RecoveryEnergyPersistence {
             hash &*= 1_099_511_628_211
         }
         return String(hash, radix: 16)
+    }
+}
+
+/// Acknowledges only the facts captured by the successful PUT. Bookkeeping
+/// lives outside Energy revision changes, so it cannot create an upload loop.
+struct LastSnapshotUpload: Codable, Sendable, Equatable {
+    let storeInstanceID: String
+    let revision: Int64
+    let uploadedAt: Date
+}
+
+struct RecoveryEnergySnapshotUploadPolicy {
+    static func shouldUpload(last: LastSnapshotUpload?, storeInstanceID: String, revision: Int64,
+                             now: Date, passiveIsDurable: Bool, hasWriteConfiguration: Bool) -> Bool {
+        guard passiveIsDurable, hasWriteConfiguration else { return false }
+        guard let last, last.storeInstanceID == storeInstanceID else { return true }
+        return revision > last.revision || now.timeIntervalSince(last.uploadedAt) >= 3600
+    }
+
+    static func payload(from document: RecoveryEnergyLocalDocument, balance: Int, asOf: Date,
+                        snapshotID: String) -> RecoveryEnergySnapshotUploadPayload {
+        RecoveryEnergySnapshotUploadPayload(snapshotID: snapshotID, storeInstanceID: document.storeInstanceID,
+            ledgerRevision: document.revision, balance: balance, asOf: asOf,
+            workoutCursor: document.workoutCursor, passiveAnchor: document.activationAt)
     }
 }

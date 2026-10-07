@@ -2408,6 +2408,131 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+        migrator.registerMigration("v69-energy-snapshots") { db in
+            try db.execute(sql: """
+                CREATE TABLE recovery_energy_snapshot (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    snapshot_id TEXT NOT NULL CHECK (length(snapshot_id) = 36 AND snapshot_id = lower(snapshot_id)),
+                    schema_version INTEGER NOT NULL CHECK (schema_version = 1),
+                    store_instance_id TEXT NOT NULL CHECK (length(CAST(store_instance_id AS BLOB)) BETWEEN 1 AND 256),
+                    ledger_revision INTEGER NOT NULL CHECK (ledger_revision >= 0),
+                    energy_rules_version INTEGER NOT NULL CHECK (energy_rules_version > 0),
+                    balance INTEGER NOT NULL CHECK (balance BETWEEN 0 AND 100),
+                    as_of DOUBLE NOT NULL,
+                    workout_cursor INTEGER NOT NULL CHECK (workout_cursor >= 0),
+                    passive_anchor DOUBLE NOT NULL,
+                    received_at DOUBLE NOT NULL,
+                    body_sha256 TEXT NOT NULL CHECK (length(body_sha256) = 64),
+                    UNIQUE (user_id, snapshot_id),
+                    CHECK (passive_anchor <= as_of)
+                );
+                CREATE INDEX idx_recovery_energy_snapshot_user_as_of
+                    ON recovery_energy_snapshot (user_id, as_of DESC, id DESC);
+                """)
+        }
+        migrator.registerMigration("v70-energy-cached-scoring") { db in
+            for (name, type) in [
+                ("evidence_source", "TEXT"), ("energy_snapshot_row", "INTEGER"),
+                ("estimate_debit_high_water", "INTEGER"), ("check_closes_at", "DOUBLE"),
+                ("check_confirmed_at", "DOUBLE"), ("scored_status", "TEXT"),
+                ("scored_tier", "TEXT"), ("scored_balance", "INTEGER"),
+                ("scored_multiplier_numerator", "INTEGER"), ("scored_multiplier_denominator", "INTEGER")
+            ] {
+                try db.execute(sql: "ALTER TABLE recovery_energy_xp_outcome ADD COLUMN \(name) \(type)")
+            }
+            try db.execute(sql: """
+                CREATE TABLE energy_history_source (
+                    user_id TEXT NOT NULL, source_kind TEXT NOT NULL, source_id TEXT NOT NULL,
+                    schema_version INTEGER NOT NULL, captured_at DOUBLE NOT NULL, occurred_at DOUBLE NOT NULL,
+                    capture_reason TEXT NOT NULL CHECK (capture_reason IN ('initialScore', 'beforeEnergyCheck')),
+                    energy_workout_id TEXT, display_json TEXT NOT NULL,
+                    PRIMARY KEY (user_id, source_kind, source_id)
+                );
+                CREATE TABLE energy_history_origin_amount (
+                    user_id TEXT NOT NULL, source_kind TEXT NOT NULL, source_id TEXT NOT NULL,
+                    skill TEXT NOT NULL, component TEXT NOT NULL,
+                    amount DOUBLE NOT NULL CHECK (amount BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308),
+                    PRIMARY KEY (user_id, source_kind, source_id, skill, component),
+                    FOREIGN KEY (user_id, source_kind, source_id)
+                        REFERENCES energy_history_source(user_id, source_kind, source_id)
+                );
+                CREATE TABLE energy_history_adjustment (
+                    user_id TEXT NOT NULL, operation_key TEXT NOT NULL,
+                    operation_kind TEXT NOT NULL CHECK (operation_kind IN ('energyCheck', 'projection', 'award', 'decay')),
+                    occurred_at DOUBLE NOT NULL, projection_run_id INTEGER,
+                    source_kind TEXT NOT NULL, source_id TEXT NOT NULL, skill TEXT NOT NULL, component TEXT NOT NULL,
+                    amount DOUBLE NOT NULL CHECK (amount BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308),
+                    after_amount DOUBLE NOT NULL CHECK (after_amount BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308),
+                    revision INTEGER NOT NULL CHECK (revision > 0),
+                    PRIMARY KEY (user_id, operation_key, source_kind, source_id, skill, component),
+                    FOREIGN KEY (user_id, source_kind, source_id)
+                        REFERENCES energy_history_source(user_id, source_kind, source_id),
+                    FOREIGN KEY (user_id, projection_run_id) REFERENCES projection_run(user_id, id),
+                    CHECK (operation_kind NOT IN ('energyCheck', 'projection') OR projection_run_id IS NOT NULL),
+                    CHECK (operation_kind <> 'projection' OR operation_key = 'projection:' || projection_run_id)
+                );
+                CREATE UNIQUE INDEX idx_energy_history_adjustment_revision
+                    ON energy_history_adjustment(user_id, source_kind, source_id, skill, component, revision);
+                CREATE INDEX idx_energy_history_adjustment_skill
+                    ON energy_history_adjustment(user_id, skill, occurred_at, operation_key);
+                """)
+        }
+        migrator.registerMigration("v71-energy-checks") { db in
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_energy_outcome_user_workout ON recovery_energy_xp_outcome(user_id, workout_id);
+                CREATE TABLE recovery_energy_check (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    operation_key TEXT NOT NULL,
+                    evidence_sha256 TEXT NOT NULL CHECK (length(evidence_sha256) = 64),
+                    final_totals_json TEXT NOT NULL,
+                    source TEXT NOT NULL CHECK (source IN ('phoneAttestation', 'serverReestimate')),
+                    changed INTEGER NOT NULL CHECK (changed IN (0, 1)),
+                    from_status TEXT NOT NULL CHECK (from_status IN ('applied', 'neutralUnavailable')),
+                    from_tier TEXT CHECK (from_tier IN ('freshLegs', 'normal', 'lowEnergy', 'exhausted')),
+                    from_balance INTEGER CHECK (from_balance BETWEEN 0 AND 100),
+                    from_multiplier_numerator INTEGER NOT NULL CHECK (from_multiplier_numerator >= 0),
+                    from_multiplier_denominator INTEGER NOT NULL CHECK (from_multiplier_denominator > 0),
+                    to_tier TEXT NOT NULL CHECK (to_tier IN ('freshLegs', 'normal', 'lowEnergy', 'exhausted')),
+                    to_balance INTEGER NOT NULL CHECK (to_balance BETWEEN 0 AND 100),
+                    to_multiplier_numerator INTEGER NOT NULL CHECK (to_multiplier_numerator >= 0),
+                    to_multiplier_denominator INTEGER NOT NULL CHECK (to_multiplier_denominator > 0),
+                    snapshot_row INTEGER,
+                    debit_high_water INTEGER NOT NULL CHECK (debit_high_water >= 0),
+                    challenge TEXT,
+                    store_instance_id TEXT,
+                    ledger_revision INTEGER,
+                    workout_cursor INTEGER,
+                    computed_at DOUBLE,
+                    projection_run_id INTEGER,
+                    floor_award_id TEXT,
+                    checked_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, operation_key),
+                    UNIQUE (user_id, floor_award_id),
+                    UNIQUE (user_id, projection_run_id),
+                    FOREIGN KEY (user_id, workout_id)
+                        REFERENCES recovery_energy_xp_outcome (user_id, workout_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT,
+                    FOREIGN KEY (user_id, projection_run_id) REFERENCES projection_run (user_id, id),
+                    CHECK (source <> 'phoneAttestation' OR (challenge IS NOT NULL AND store_instance_id IS NOT NULL
+                        AND ledger_revision IS NOT NULL AND workout_cursor IS NOT NULL AND computed_at IS NOT NULL)),
+                    CHECK (source <> 'serverReestimate' OR snapshot_row IS NOT NULL),
+                    CHECK ((changed = 1 AND projection_run_id IS NOT NULL) OR
+                           (changed = 0 AND projection_run_id IS NULL AND floor_award_id IS NULL))
+                );
+                CREATE INDEX idx_recovery_energy_check_workout ON recovery_energy_check (user_id, workout_id, id);
+                CREATE TRIGGER energy_check_adjustment_owner BEFORE INSERT ON energy_history_adjustment
+                WHEN NEW.operation_kind = 'energyCheck' AND NOT EXISTS (
+                    SELECT 1 FROM recovery_energy_check c WHERE c.user_id = NEW.user_id
+                      AND c.operation_key = NEW.operation_key AND c.projection_run_id = NEW.projection_run_id AND c.changed = 1
+                ) BEGIN SELECT RAISE(ABORT, 'Energy check adjustment has no scoped owner'); END;
+                """)
+        }
+        migrator.registerMigration("v72-workout-calculation-receipts") { db in
+            try migrateWorkoutCalculationReceipts(in: db)
+        }
         return migrator
     }
 }

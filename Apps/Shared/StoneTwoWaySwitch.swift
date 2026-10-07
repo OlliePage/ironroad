@@ -8,7 +8,9 @@ import SwiftUI
 struct StoneTwoWaySwitch<Tab: Hashable>: View {
     let tabs: [Tab]
     @Binding var selection: Tab
-    var font: Font = .system(size: 10, weight: .heavy)
+    /// The house label face (app audit PC1); the Log's tabs were the last
+    /// system-font words on Collections.
+    var font: Font = IronroadStyle.font(.label, size: 14)
     let label: (Tab) -> String
     let identifier: (Tab) -> String
     var seedBase: UInt64 = 2_900

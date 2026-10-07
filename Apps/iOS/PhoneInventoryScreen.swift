@@ -18,7 +18,6 @@ struct PhoneInventoryScreen: View {
     @State private var selectedBagItem: EventBagSelection?
     @State private var rubbingLamp: EventBagSelection?
     @State private var showsOverflow = false
-    @State private var showsFinds = false
     @State private var showsLampRecovery = false
     @State private var arrangement = InventoryArrangement()
     @State private var arrangementScope: String?
@@ -74,19 +73,15 @@ struct PhoneInventoryScreen: View {
                 }
                 .accessibilityIdentifier("phone.inventory.grid")
                 Text("\(arrangement.slots.compactMap { $0 }.count) OF 28 SLOTS USED")
-                    .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
+                    .ironroadText(.number).foregroundStyle(IronroadStyle.figure)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityIdentifier("phone.inventory.summary")
                     .frame(maxWidth: .infinity, minHeight: 32)
                     .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
-                    .accessibilityIdentifier("phone.inventory.summary")
-                    .overlay(alignment: .trailing) {
-                        Button("Finds") { showsFinds = true }
-                            .font(.caption.bold())
-                            .foregroundStyle(IronroadStyle.figure)
-                            .padding(.trailing, 5)
-                            .accessibilityIdentifier("phone.inventory.finds")
-                    }
-                if let error = viewModel.errorMessage {
-                    Text(error).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
+                if SkillsAPIError.isNotConfiguredMessage(viewModel.errorMessage) {
+                    PhoneConnectPrompt()
+                } else if let error = viewModel.errorMessage {
+                    Text(error).ironroadText(.body, size: 14).foregroundStyle(IronroadStyle.cream)
                 }
             }
             // The whole bag, summary line included, is one coordinate space so
@@ -143,14 +138,14 @@ struct PhoneInventoryScreen: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 if lampSpends.needsRecovery {
-                    Button("Check unfinished lamp spend") { showsLampRecovery = true }
-                        .font(.headline).frame(minHeight: 44).padding(.horizontal, 12)
+                    Button("Finish an interrupted lamp rub") { showsLampRecovery = true }
+                        .ironroadText(.link, size: 17).frame(minHeight: 44).padding(.horizontal, 12)
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("phone.inventory.lamp-recovery")
                 }
                 if availableIDs.count > InventoryArrangement.capacity {
                     Button("More items (\(availableIDs.count - InventoryArrangement.capacity))") { menuIndex = nil; showsOverflow = true }
-                        .font(.headline).frame(minHeight: 44).padding(.horizontal, 12)
+                        .ironroadText(.link, size: 17).frame(minHeight: 44).padding(.horizontal, 12)
                         .foregroundStyle(IronroadStyle.cream)
                 }
             }
@@ -158,14 +153,11 @@ struct PhoneInventoryScreen: View {
         .sheet(isPresented: $showsLampRecovery) {
             NavigationStack {
                 ScrollView { PhoneLampRecoveryPanel(book: lampSpends, onRecovered: onBagChanged).padding() }
-                    .background(IronroadStyle.background).navigationTitle("Lamp recovery")
+                    .background(IronroadStyle.background).navigationTitle("Interrupted lamp")
                     .toolbar { Button("Done") { showsLampRecovery = false }.frame(minWidth: 44, minHeight: 44) }
             }
         }
         .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack) }
-        .sheet(isPresented: $showsFinds) {
-            PhoneEquipmentDiscoveryDestination(settings: settings)
-        }
         .fullScreenCover(item: $rubbingLamp) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
                 PhoneLampRitualScreen(grade: grade,
@@ -210,7 +202,7 @@ struct PhoneInventoryScreen: View {
                             Text(PhoneClueScrollArt.label(for: entry))
                         }.frame(minHeight: 44)
                     }
-                }.navigationTitle("Bag")
+                }.navigationTitle("Inventory")
                     .toolbar { Button("Done") { showsOverflow = false }.frame(minWidth: 44, minHeight: 44) }
             }
         }
