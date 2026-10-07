@@ -7,91 +7,103 @@ struct PhoneNotificationOverlay: View {
     let topInset: CGFloat
     let availableHeight: CGFloat
 
+    @State private var contentHeight: CGFloat = 155
+    @State private var headerHeight: CGFloat = 83
+    @State private var footerHeight: CGFloat = 0
+
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            if inbox.isShowingInbox {
-                Color.black.opacity(0.45).ignoresSafeArea()
-                    .contentShape(Rectangle())
-                    .onTapGesture { inbox.isShowingInbox = false }
-                    .accessibilityIdentifier("phone.notifications.dismiss")
-                panel
-                    .frame(maxWidth: 390)
-                    .frame(height: min(availableHeight, max(280,
-                        min(540, 140 + CGFloat(inbox.notifications.count) * 130))))
-                    .padding(.horizontal, 12)
-                    .padding(.top, topInset + 48)
-                    .transition(.scale(scale: 0.94, anchor: .topTrailing).combined(with: .opacity))
-            }
-            if showsBell || inbox.isShowingInbox {
-                Button { inbox.isShowingInbox.toggle() } label: {
-                    Image(systemName: inbox.isShowingInbox ? "bell.fill" : "bell")
-                        .font(.system(size: 23, weight: .regular))
-                        .foregroundStyle(IronroadStyle.cream)
-                        .frame(width: 44, height: 44)
-                        .overlay(alignment: .topTrailing) {
-                            if inbox.unreadNotificationCount > 0 {
-                                PhoneOutcomeCountBadge(count: inbox.unreadNotificationCount)
-                            }
-                        }
+        GeometryReader { geometry in
+            ZStack(alignment: .topTrailing) {
+                if inbox.isShowingInbox {
+                    Color.black.opacity(0.45).ignoresSafeArea()
+                        .contentShape(Rectangle())
+                        .onTapGesture { inbox.isShowingInbox = false }
+                        .accessibilityIdentifier("phone.notifications.dismiss")
+                    panel(maxHeight: max(0, min(availableHeight, geometry.size.height - topInset - 48)))
+                        .frame(maxWidth: 390)
+                        .padding(.horizontal, 12)
+                        .padding(.top, topInset + 48)
+                        .transition(.scale(scale: 0.94, anchor: .topTrailing).combined(with: .opacity))
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.notifications.bell")
-                .padding(.top, topInset).padding(.trailing, 16)
+                if showsBell || inbox.isShowingInbox {
+                    Button { inbox.isShowingInbox.toggle() } label: {
+                        Image(systemName: inbox.isShowingInbox ? "bell.fill" : "bell")
+                            .font(.system(size: 23, weight: .regular))
+                            .foregroundStyle(IronroadStyle.cream)
+                            .frame(width: 44, height: 44)
+                            .overlay(alignment: .topTrailing) {
+                                if inbox.unreadNotificationCount > 0 {
+                                    PhoneOutcomeCountBadge(count: inbox.unreadNotificationCount)
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("phone.notifications.bell")
+                    .padding(.top, topInset).padding(.trailing, 16)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .animation(.easeOut(duration: 0.22), value: inbox.isShowingInbox)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-        .animation(.easeOut(duration: 0.22), value: inbox.isShowingInbox)
     }
 
-    private var panel: some View {
+    private func panel(maxHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("NOTIFICATIONS").font(IronroadStyle.gameFont(size: 26))
-                .foregroundStyle(IronroadStyle.figure).padding(.top, 17)
-            Text(inbox.unreadNotificationCount == 0 ? "You're up to date" : "\(inbox.unreadNotificationCount) unread")
-                .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted).padding(.top, 3)
-            HStack {
-                Button { inbox.markAllNotificationsRead() } label: {
-                    Text("Mark all as read").frame(minHeight: 44)
-                }
-                    .disabled(inbox.unreadNotificationCount == 0)
-                    .accessibilityIdentifier("phone.notifications.mark-all-read")
-                Spacer()
-                Button { inbox.clearNotifications() } label: {
-                    Text("Clear all").frame(minHeight: 44)
-                }
-                    .disabled(inbox.notifications.isEmpty)
-                    .accessibilityIdentifier("phone.notifications.clear-all")
-            }
-            .font(.system(size: 12)).tint(IronroadStyle.cream)
-            .frame(minHeight: 44)
-            Divider().overlay(IronroadStyle.phoneBronze.opacity(0.5))
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if inbox.notifications.isEmpty {
-                        VStack(spacing: 14) {
-                            Image(systemName: "bell").font(.system(size: 30))
-                            Text("All clear").font(IronroadStyle.gameFont(size: 23))
-                        }
-                        .foregroundStyle(IronroadStyle.muted)
-                        .frame(maxWidth: .infinity, minHeight: 155)
-                    }
-                    ForEach(inbox.notifications) { item in
-                        notificationRow(item)
-                    }
-                }
-            }
-            .scrollIndicators(.hidden)
-            if inbox.canUndoClear {
+            VStack(spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("NOTIFICATIONS").font(IronroadStyle.gameFont(size: 24))
+                        .foregroundStyle(IronroadStyle.figure)
+                    Spacer(minLength: 0)
+                    Text(inbox.unreadNotificationCount == 0 ? "Up to date" : "\(inbox.unreadNotificationCount) unread")
+                        .font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                }.padding(.top, 12)
                 HStack {
-                    Text("Notifications cleared")
+                    Button { inbox.markAllNotificationsRead() } label: {
+                        Text("Mark all as read").frame(minHeight: 44)
+                    }
+                        .disabled(inbox.unreadNotificationCount == 0)
+                        .accessibilityIdentifier("phone.notifications.mark-all-read")
                     Spacer()
-                    Button("Undo") { inbox.undoClearNotifications() }
-                        .accessibilityIdentifier("phone.notifications.undo")
-                }.font(.system(size: 12)).padding(.vertical, 12)
+                    Button { inbox.clearNotifications() } label: {
+                        Text("Clear all").frame(minHeight: 44)
+                    }
+                        .disabled(inbox.notifications.isEmpty)
+                        .accessibilityIdentifier("phone.notifications.clear-all")
+                }
+                .font(.system(size: 12)).tint(IronroadStyle.cream)
+                .frame(minHeight: 44)
+                Divider().overlay(IronroadStyle.phoneBronze.opacity(0.5))
             }
-            if let message = inbox.notificationHistoryError {
-                Text(message).font(.system(size: 12)).padding(.vertical, 8)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+            // Measure only a bounded short history. Retained history has no
+            // count limit, so long histories fill the available well lazily.
+            let longHistory = inbox.notifications.count > 8
+            let contentLimit = max(0, maxHeight - headerHeight - footerHeight - 10)
+            ScrollView {
+                if longHistory {
+                    LazyVStack(alignment: .leading, spacing: 0) { entries }
+                } else {
+                    VStack(alignment: .leading, spacing: 0) { entries }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                }
             }
+            .frame(height: longHistory ? contentLimit : min(contentHeight, contentLimit))
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+            VStack(spacing: 0) {
+                if inbox.canUndoClear {
+                    HStack {
+                        Text("Notifications cleared")
+                        Spacer()
+                        Button("Undo") { inbox.undoClearNotifications() }
+                            .accessibilityIdentifier("phone.notifications.undo")
+                    }.font(.system(size: 12)).padding(.vertical, 12)
+                }
+                if let message = inbox.notificationHistoryError {
+                    Text(message).font(.system(size: 12)).padding(.vertical, 8)
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
         }
         .padding(.horizontal, 17).padding(.bottom, 10)
         .background(LinearGradient(colors: [Color(red: 0.188, green: 0.2, blue: 0.16),
@@ -102,45 +114,53 @@ struct PhoneNotificationOverlay: View {
         .containerIdentifier("phone.notifications.panel")
     }
 
-    /// A raised-level row shows the same congratulations as its banners and
-    /// pushes, led by the biggest gain. The stored aggregate title counts
-    /// levels, which Ollie rejected as noise; other rows keep their stored copy.
-    private func rowCopy(_ item: ProgressionInboxItem) -> PhoneLevelUpSequence.HistoryCopy {
-        let gains = PhoneLevelUpSequence.gains(in: item)
-        if item.presentation.category == .levelUp, let copy = PhoneLevelUpSequence.historyCopy(for: gains) {
-            return copy
+    @ViewBuilder
+    private var entries: some View {
+        if inbox.notifications.isEmpty {
+            VStack(spacing: 14) {
+                Image(systemName: "bell").font(.system(size: 30))
+                Text("All clear").font(IronroadStyle.gameFont(size: 23))
+            }
+            .foregroundStyle(IronroadStyle.muted)
+            .frame(maxWidth: .infinity, minHeight: 155)
         }
-        return .init(title: item.presentation.title, headline: item.presentation.body, others: nil, power: nil,
-                     icon: .token(item.presentation.iconToken))
+        ForEach(inbox.notifications) { item in notificationRow(item) }
     }
 
     private func notificationRow(_ item: ProgressionInboxItem) -> some View {
         let isRead = inbox.notificationHistory.readIDs.contains(item.id)
-        let copy = rowCopy(item)
+        let gains = PhoneLevelUpSequence.gains(in: item)
         return Button { inbox.openNotification(item) } label: {
-            HStack(spacing: 12) {
-                rowIcon(copy.icon).frame(width: 40, height: 40)
-                    .opacity(isRead ? 0.7 : 1)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(copy.title).font(IronroadStyle.gameFont(size: 19))
-                        .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
-                    Text(copy.headline).font(.system(size: 12))
-                        .foregroundStyle(IronroadStyle.cream).fixedSize(horizontal: false, vertical: true)
-                    if let others = copy.others {
-                        Text(others).font(.system(size: 12)).lineLimit(2)
-                            .foregroundStyle(IronroadStyle.cream).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 8) {
+                if item.presentation.category == .levelUp, !gains.isEmpty {
+                    HStack(spacing: 7) {
+                        unreadDot(isRead: isRead)
+                        Text("Congratulations!").font(IronroadStyle.gameFont(size: 19))
+                            .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
                     }
-                    if let power = copy.power {
-                        Text(power).font(.system(size: 12))
-                            .foregroundStyle(IronroadStyle.cream).fixedSize(horizontal: false, vertical: true)
+                    PhoneNotificationLevelTiles(gains: gains)
+                } else {
+                    HStack(spacing: 12) {
+                        PhoneOutcomeIcon(token: item.presentation.iconToken)
+                            .frame(width: 40, height: 40).opacity(isRead ? 0.7 : 1)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(item.presentation.title).font(IronroadStyle.gameFont(size: 19))
+                                .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
+                            Text(item.presentation.body).font(.system(size: 12))
+                                .foregroundStyle(IronroadStyle.cream).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                        unreadDot(isRead: isRead)
                     }
-                    Text(item.finalizedAt, format: .dateTime.month(.abbreviated).day().hour().minute())
-                        .font(.system(size: 10)).foregroundStyle(IronroadStyle.muted)
                 }
-                Spacer(minLength: 0)
-                Circle().fill(IronroadStyle.figure).frame(width: 5, height: 5).opacity(isRead ? 0 : 1)
+                HStack {
+                    Text(item.finalizedAt, format: .dateTime.month(.abbreviated).day().hour().minute())
+                        .font(.system(size: 10))
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 11))
+                }.foregroundStyle(IronroadStyle.muted)
             }
-            .padding(.vertical, 18)
+            .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .bottom) { Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.25)).frame(height: 1) }
             .contentShape(Rectangle())
@@ -149,13 +169,64 @@ struct PhoneNotificationOverlay: View {
         .accessibilityIdentifier("phone.notifications.entry." + item.id)
     }
 
-    @ViewBuilder
-    private func rowIcon(_ icon: PhoneLevelUpSequence.HistoryIcon) -> some View {
-        switch icon {
-        case .token(let token):
-            PhoneOutcomeIcon(token: token)
-        case .levels:
-            Image("NavSkills").resizable().interpolation(.none).scaledToFit()
+    private func unreadDot(isRead: Bool) -> some View {
+        Circle().fill(IronroadStyle.figure).frame(width: 5, height: 5).opacity(isRead ? 0 : 1)
+    }
+}
+
+/// Receipt facts in Stats order. Power stands apart from the skill grid;
+/// tiles are part of the enclosing notification's single tap target.
+struct PhoneNotificationLevelTiles: View {
+    let gains: [PhoneLevelUpSequence.Gain]
+
+    var body: some View {
+        VStack(spacing: 6) {
+            let skills = gains.filter { $0.subject.skill != nil }
+            if !skills.isEmpty {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                    ForEach(skills, id: \.subject) { gain in
+                        if let skill = gain.subject.skill {
+                            HStack(spacing: 7) {
+                                SkillIcon(skill: skill).frame(width: 34, height: 34)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(skill.displayName).font(IronroadStyle.gameFont(size: 13))
+                                        .foregroundStyle(IronroadStyle.cream)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    transition(gain)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                            .background(tileBackground)
+                            .accessibilityIdentifier("phone.notifications.skill." + skill.rawValue)
+                        }
+                    }
+                }
+            }
+            if let power = gains.first(where: { $0.subject == .fitness }) {
+                HStack {
+                    Text("Power level").font(IronroadStyle.gameFont(size: 15))
+                        .foregroundStyle(IronroadStyle.cream)
+                    Spacer()
+                    transition(power)
+                }
+                .padding(.horizontal, 12).frame(minHeight: 34)
+                .background(tileBackground)
+                .accessibilityIdentifier("phone.notifications.power")
+            }
         }
+    }
+
+    private var tileBackground: some View {
+        RoundedRectangle(cornerRadius: 5).fill(Color.black.opacity(0.12))
+            .overlay { RoundedRectangle(cornerRadius: 5).stroke(IronroadStyle.phoneBronze.opacity(0.8), lineWidth: 1) }
+    }
+
+    private func transition(_ gain: PhoneLevelUpSequence.Gain) -> some View {
+        (Text("\(gain.before)").foregroundStyle(IronroadStyle.muted)
+            + Text(" → ").font(.system(size: 15)).foregroundStyle(IronroadStyle.muted)
+            + Text("\(gain.after)").foregroundStyle(IronroadStyle.figure))
+            .font(IronroadStyle.gameFont(size: 19))
+            .fixedSize()
     }
 }

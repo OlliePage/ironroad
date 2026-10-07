@@ -147,3 +147,29 @@ func phoneLevelUpFixture(multiple: Bool = false, noLevel: Bool = false,
             actionTitle: noLevel ? "View workout" : "View levels", route: .workoutOutcome),
         seenAt: nil, progression: .init(asOf: date, skills: rows)).validated()
 }
+
+/// Deterministic inbox receipts with recorded transitions, including jumps.
+func phoneInboxTileFixture(_ levels: [Skill: (Int, Int)], id: String = phoneEventID(901),
+                          legacy: Bool = false, validates: Bool = true) throws -> WorkoutOutcomePayload {
+    let base = try phoneLevelUpFixture(id: id)
+    let rows = Skill.allCases.map { skill in
+        let (before, after) = levels[skill] ?? (1, 1)
+        return WorkoutOutcomeSkillProgression(skill: skill,
+            totalXPBefore: Double(LevelCurve.xp(forLevel: before)),
+            totalXPAfter: Double(LevelCurve.xp(forLevel: after)), levelBefore: before, levelAfter: after)
+    }
+    let awards = rows.filter { $0.totalXPAfter > $0.totalXPBefore }.map {
+        WorkoutOutcomeSkillAward(skill: $0.skill, xpAwarded: $0.totalXPAfter - $0.totalXPBefore,
+            totalXPBefore: $0.totalXPBefore, totalXPAfter: $0.totalXPAfter,
+            levelBefore: $0.levelBefore, levelAfter: $0.levelAfter)
+    }
+    let result = WorkoutOutcomePayload(schemaVersion: legacy ? 1 : 2, id: id, source: base.source,
+        sourceWorkoutID: base.sourceWorkoutID, workoutID: base.workoutID, workoutTitle: base.workoutTitle,
+        occurredAt: base.occurredAt, finalizedAt: base.finalizedAt, energyXP: base.energyXP,
+        totalXP: awards.reduce(0) { $0 + $1.xpAwarded },
+        totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore },
+        totalLevelAfter: rows.reduce(0) { $0 + $1.levelAfter }, skillAwards: awards, reward: nil,
+        presentation: base.presentation, seenAt: nil,
+        progression: legacy ? nil : .init(asOf: base.finalizedAt, skills: rows))
+    return validates ? try result.validated() : result
+}

@@ -1,7 +1,7 @@
 # Compact notification inbox with skill level transitions
 
-Status: proposed implementation plan; design direction selected, no product code changed.
-Roadmap: `nt-inbox-skill-tiles` (active, plan only).
+Status: implementation authorised and completed on the draft branch; qualification recorded separately.
+Roadmap: `nt-inbox-skill-tiles`. See [branch qualification](../../qa/2026-10-07-notification-inbox-skill-tiles.md).
 App: Iron Road, `6817876444`, `uk.co.ollie.ironroad`.
 Source inspected: `cdbaf02f36faa561af63daa0df9186c6ed1c95e6` on 7 October 2026.
 
@@ -92,9 +92,8 @@ References below are at the inspected commit.
 
 ## Implementation sequence and acceptance
 
-Implementation requires a separate selection by the owner; this PR is draft
-planning only. Continue this branch once authorised, after re-reading the PR
-and reconciling current master and neighbouring notification work.
+The owner selected option 2 (implementation) on 7 October 2026. The branch
+continues as a draft PR; merge, release and feedback deletion remain separate.
 
 - Extend [PhoneLevelUpSequenceTests.swift](../../../AppsTests/iOS/PhoneLevelUpSequenceTests.swift)
   and relevant presentation tests to prove exact before/after facts, Stats
@@ -127,9 +126,9 @@ No product decision blocks the plan. Exact tile metrics and narrow-screen
 scrolling remain implementation qualification items; escalate only if readable
 layout cannot meet the compactness direction.
 
-## Plan verification and limits
+## Original plan verification and limits
 
-This PR is documentation plus its roadmap claim. Validate local document links,
+At the planning checkpoint this PR contained documentation and its roadmap claim. Validate local document links,
 evidence/concept hashes, `git diff --check` and generated roadmap freshness.
 No application tests or simulator runs are claimed for the plan. Keep the node
 active as plan-only until implementing evidence exists; do not release it as
