@@ -9634,14 +9634,16 @@
       "id": "nt-inbox-skill-tiles",
       "area": "outcomes",
       "title": "Compact inbox skill tiles with level transitions",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Plan only: equally weighted skill tiles show recorded before-to-after levels in a compact phone inbox.",
-      "session": "Codex/nt-inbox-skill-tiles — Implement the selected compact inbox tiles and verify recorded level transitions",
       "depends": [
         "nt-iphone"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/qa/2026-10-07-notification-inbox-skill-tiles.md",
+        "teardown 2026-10-07: kept resources — Retain native simulator evidence and the execution ledger for follow-up review until 2026-10-21; owned by the compact inbox session. No active builds; teardown follows evidence preservation."
+      ],
       "updated": "2026-10-07"
     },
     {
@@ -9749,15 +9751,16 @@
       "id": "sh-detail-screens",
       "area": "shell",
       "title": "Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries",
-      "status": "active",
+      "status": "designed",
       "size": "L",
       "summary": "Audit card PC6: a casket opened from the bag uses the loot-box screen and reveal, Collections becomes more than two links, strength standards fold into the diaries' tiers.",
-      "session": "claude/sh-detail-screens — Brief written 5 Oct 2026 (docs/superpowers/specs/2026-10-05-sh-detail-screens.md); ready to build on this branch",
       "depends": [
         "sh-audit-punchcards",
         "ui-strength-diary"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/superpowers/specs/2026-10-05-sh-detail-screens.md"
+      ],
       "updated": "2026-10-07"
     },
     {
@@ -9807,15 +9810,17 @@
       "id": "sh-kinetic-forge-redesign",
       "area": "shell",
       "title": "Kinetic forge interaction polish",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Approved full-scene workout forge: XP gathers into metal, three weighted strikes, automatic recorded Kinetics reveal and a held View rewards action.",
-      "session": "codex/kinetic-forge-redesign — Implement and qualify the approved forge redesign on Simulator and the review page",
       "depends": [
         "sh-power-forge-feedback"
       ],
-      "evidence": [],
-      "updated": "2026-10-07"
+      "evidence": [
+        "design/reviews/2026-10-07-kinetic-forge/README.md"
+      ],
+      "updated": "2026-10-07",
+      "branch": "codex/kinetic-forge-redesign"
     },
     {
       "id": "ui-strength-diary",
