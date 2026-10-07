@@ -9810,7 +9810,7 @@
       "id": "sh-kinetic-forge-redesign",
       "area": "shell",
       "title": "Kinetic forge interaction polish",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Approved full-scene workout forge: XP gathers into metal, three weighted strikes, automatic recorded Kinetics reveal and a held View rewards action.",
       "depends": [
@@ -9819,10 +9819,11 @@
       "evidence": [
         "design/reviews/2026-10-07-kinetic-forge/README.md",
         "design/reviews/2026-10-07-kinetic-forge/anvil-art/receipt.json",
-        "design/reviews/2026-10-07-kinetic-forge/stills-receipt.json"
+        "design/reviews/2026-10-07-kinetic-forge/merge-receipt.json",
+        "design/reviews/2026-10-07-kinetic-forge/stills-receipt.json",
+        "teardown 2026-10-07: kept resources — Retain the active local review page, dedicated simulator and external worktree/build evidence until 2026-10-21 for owner review. This chat owns cleanup after the review page is no longer in use; no deployment or live acceptance is claimed."
       ],
-      "updated": "2026-10-07",
-      "branch": "codex/kinetic-forge-redesign"
+      "updated": "2026-10-07"
     },
     {
       "id": "ui-strength-diary",
