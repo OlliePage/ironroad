@@ -20,63 +20,63 @@
     {
       "id": "live",
       "label": "Live",
-      "glyph": "●",
+      "glyph": "\u25cf",
       "progress": 1.0,
       "meaning": "On master and deployed or proven for this node: server behaviour verified on Fly, app behaviour demonstrated on a signed physical device."
     },
     {
       "id": "merged",
       "label": "Merged",
-      "glyph": "◉",
+      "glyph": "\u25c9",
       "progress": 0.85,
       "meaning": "On master with tests; not yet deployed or proven on a device."
     },
     {
       "id": "branch",
       "label": "Branch",
-      "glyph": "◆",
+      "glyph": "\u25c6",
       "progress": 0.6,
       "meaning": "Built and verified on a branch that is not master."
     },
     {
       "id": "active",
       "label": "Active",
-      "glyph": "▶",
+      "glyph": "\u25b6",
       "progress": 0.4,
       "meaning": "Being worked in a session now; partial."
     },
     {
       "id": "paused",
       "label": "Paused",
-      "glyph": "Ⅱ",
+      "glyph": "\u2161",
       "progress": 0.4,
       "meaning": "Partial work preserved on a named branch, with a checkpoint and next step; no current session claim. This is unfinished work, not a completed branch."
     },
     {
       "id": "designed",
       "label": "Designed",
-      "glyph": "◇",
+      "glyph": "\u25c7",
       "progress": 0.15,
       "meaning": "An approved design or plan exists; no code."
     },
     {
       "id": "open",
       "label": "Open",
-      "glyph": "○",
+      "glyph": "\u25cb",
       "progress": 0.0,
       "meaning": "A known gap with no design."
     },
     {
       "id": "blocked",
       "label": "Blocked",
-      "glyph": "■",
+      "glyph": "\u25a0",
       "progress": 0.0,
       "meaning": "Waiting on a named decision or external action."
     },
     {
       "id": "out",
       "label": "Out",
-      "glyph": "—",
+      "glyph": "\u2014",
       "progress": null,
       "meaning": "Deliberately out of scope for production-ready."
     }
@@ -98,7 +98,7 @@
       "id": "energy",
       "code": "EN",
       "name": "Energy & Recovery",
-      "mission": "The 0–100 balance: workout cost, rest, sleep, the XP tier."
+      "mission": "The 0\u2013100 balance: workout cost, rest, sleep, the XP tier."
     },
     {
       "id": "outcomes",
@@ -219,7 +219,7 @@
       "title": "Lifting XP engine",
       "status": "live",
       "size": "L",
-      "summary": "Set XP = reps × base × I^2.5 with rolling e1RM bests (21-day hold, 4 per cent a month decay, floor 15 per cent below peak), primary 100 per cent and secondary 33 per cent attribution, bodyweight loads from body mass. Unknown set types stay visible and score nothing. The base constant and P are pr-level-multiplier; the strength term is in-strength-term; replay is in-projection.",
+      "summary": "Set XP = reps \u00d7 base \u00d7 I^2.5 with rolling e1RM bests (21-day hold, 4 per cent a month decay, floor 15 per cent below peak), primary 100 per cent and secondary 33 per cent attribution, bodyweight loads from body mass. Unknown set types stay visible and score nothing. The base constant and P are pr-level-multiplier; the strength term is in-strength-term; replay is in-projection.",
       "depends": [
         "in-hevy-client"
       ],
@@ -350,7 +350,7 @@
       "title": "Absolute-strength term",
       "status": "merged",
       "size": "M",
-      "summary": "setXP gains × (e1RM / bodyMass)^0.5 under the new scoring version; body mass is the seven-day rolling average of readings, the last known figure as fallback; a reading dated before scored workouts re-scores them, bounded to a week by the average. Decisions 6 and 35. Assumption A1: the term is part of base XP, so Move Points and drop odds read it. A2: bodyweight exercises get no special case.",
+      "summary": "setXP gains \u00d7 (e1RM / bodyMass)^0.5 under the new scoring version; body mass is the seven-day rolling average of readings, the last known figure as fallback; a reading dated before scored workouts re-scores them, bounded to a week by the average. Decisions 6 and 35. Assumption A1: the term is part of base XP, so Move Points and drop odds read it. A2: bodyweight exercises get no special case.",
       "depends": [
         "in-scoring-version",
         "pr-weigh-ins"
@@ -476,7 +476,7 @@
       "title": "Bonus XP events",
       "status": "active",
       "size": "M",
-      "summary": "Bonus weekends at 1.5× (never above 2×), roughly monthly, announced Friday. Every session multiplier (Fresh legs, comeback, muscle memory, weekend, gear) multiplies, uncapped. Decisions 1 and 2.",
+      "summary": "Bonus weekends at 1.5\u00d7 (never above 2\u00d7), roughly monthly, announced Friday. Every session multiplier (Fresh legs, comeback, muscle memory, weekend, gear) multiplies, uncapped. Decisions 1 and 2.",
       "depends": [
         "pr-skills"
       ],
@@ -485,7 +485,7 @@
         "HANDOVER.md#still-open"
       ],
       "updated": "2026-10-05",
-      "session": "claude/pr-random-bonus-weekends — Backlog PR: brief written so this is built in due course (Bonus weekends that arrive at random, a few times a year)"
+      "session": "claude/pr-random-bonus-weekends \u2014 Backlog PR: brief written so this is built in due course (Bonus weekends that arrive at random, a few times a year)"
     },
     {
       "id": "pr-derived-awards",
@@ -512,7 +512,7 @@
       "title": "Cardio XP from HealthKit",
       "status": "live",
       "size": "L",
-      "summary": "Endurance and conditioning from MyZone bands over heart-rate minutes inside a recorded Health workout only, ambient heart rate never; the kilocalorie path is the fallback for a session without heart-rate data, not a second method; the median-heart-rate split stands. Computed on device. Decision 16. Built: CardioWorkoutScoring in IronroadCore turns a recorded workout's bounded heart-rate samples into one DerivedAwardRequest (id derived-<Health UUID>, occurredAt the workout's end); on the phone HealthKitWorkoutClient and CardioAwardStore read the last fortnight of recorded workouts behind Settings › Your preferences › Workouts from Health and post each award once to /awards/derived, and the Adventure Log names them as recorded in Health. The modality map, ascent deletion and widened route stay with pr-cardio-attribution.",
+      "summary": "Endurance and conditioning from MyZone bands over heart-rate minutes inside a recorded Health workout only, ambient heart rate never; the kilocalorie path is the fallback for a session without heart-rate data, not a second method; the median-heart-rate split stands. Computed on device. Decision 16. Built: CardioWorkoutScoring in IronroadCore turns a recorded workout's bounded heart-rate samples into one DerivedAwardRequest (id derived-<Health UUID>, occurredAt the workout's end); on the phone HealthKitWorkoutClient and CardioAwardStore read the last fortnight of recorded workouts behind Settings \u203a Your preferences \u203a Workouts from Health and post each award once to /awards/derived, and the Adventure Log names them as recorded in Health. The modality map, ascent deletion and widened route stay with pr-cardio-attribution.",
       "depends": [
         "pr-derived-awards"
       ],
@@ -584,7 +584,7 @@
       "title": "Comeback and neglect bonuses",
       "status": "designed",
       "size": "M",
-      "summary": "The comeback bonus (2× on the first session after seven idle days) and the neglect bonus (a skill more than ten levels below the lifting average earns at the average's P), both permitted by decision 1 and stacking multiplicatively by decision 2. Neglect needs P.",
+      "summary": "The comeback bonus (2\u00d7 on the first session after seven idle days) and the neglect bonus (a skill more than ten levels below the lifting average earns at the average's P), both permitted by decision 1 and stacking multiplicatively by decision 2. Neglect needs P.",
       "depends": [
         "pr-muscle-memory",
         "pr-bonus-events",
@@ -601,7 +601,7 @@
       "title": "Level multiplier P",
       "status": "merged",
       "size": "M",
-      "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Ollie retained the current formula on 2026-09-09 and deferred pacing calibration; the older milestone estimates are not first-slice release targets. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
+      "summary": "P = 1 + 9 \u00d7 (level/99)\u00b2, a maximum of ten, with the lifting base constant raised 2.5\u00d7 (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Ollie retained the current formula on 2026-09-09 and deferred pacing calibration; the older milestone estimates are not first-slice release targets. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
       "depends": [
         "in-xp-engine"
       ],
@@ -675,7 +675,7 @@
       "title": "Energy ledger on the iPhone",
       "status": "merged",
       "size": "L",
-      "summary": "Workout cost clamp(8, 35, 8 + minutes/5), one passive point per three hours, every change clamped to 0–100; the event ledger replays deterministically from IronroadCore.",
+      "summary": "Workout cost clamp(8, 35, 8 + minutes/5), one passive point per three hours, every change clamped to 0\u2013100; the event ledger replays deterministically from IronroadCore.",
       "depends": [
         "in-read-api"
       ],
@@ -707,7 +707,7 @@
       "title": "XP finalisation by tier",
       "status": "merged",
       "size": "M",
-      "summary": "PUT xp-finalisation with the app-write key: Fresh legs 1.10×, Normal 1.00×, Low 0.75×, Exhausted 0.25×. Missing evidence goes neutral after the grace period; it is never read as exhausted.",
+      "summary": "PUT xp-finalisation with the app-write key: Fresh legs 1.10\u00d7, Normal 1.00\u00d7, Low 0.75\u00d7, Exhausted 0.25\u00d7. Missing evidence goes neutral after the grace period; it is never read as exhausted.",
       "depends": [
         "en-ledger",
         "en-debits"
@@ -789,7 +789,7 @@
       "status": "active",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
-      "session": "claude/sh-energy-truth — Backlog PR: brief written so this is built in due course (Energy that tells one story on every screen)",
+      "session": "claude/sh-energy-truth \u2014 Backlog PR: brief written so this is built in due course (Energy that tells one story on every screen)",
       "depends": [
         "sh-first-run-truth-core"
       ],
@@ -816,8 +816,8 @@
         "docs/operations/2026-10-06-energy-activation-release.md",
         "docs/operations/production-runbook.md",
         "https://github.com/OlliePage/ironroad/pull/341",
-        "teardown 2026-10-05: kept resources — Slice 1 only merged in PR337. Retain its evidence/worktree pending release and the separate unmerged PR336 plan workspace; later scoring slices remain. Review verification outputs by 2026-10-19; preserve small evidence 90 days.",
-        "teardown 2026-10-06: kept resources — Server v30 Energy is enabled and verified. Preserve controller proof, stopped rehearsal resources and phone run 3580 while Apple availability and the first natural-workout acceptance remain pending; root owns follow-up and scoped cleanup."
+        "teardown 2026-10-05: kept resources \u2014 Slice 1 only merged in PR337. Retain its evidence/worktree pending release and the separate unmerged PR336 plan workspace; later scoring slices remain. Review verification outputs by 2026-10-19; preserve small evidence 90 days.",
+        "teardown 2026-10-06: kept resources \u2014 Server v30 Energy is enabled and verified. Preserve controller proof, stopped rehearsal resources and phone run 3580 while Apple availability and the first natural-workout acceptance remain pending; root owns follow-up and scoped cleanup."
       ],
       "updated": "2026-10-06"
     },
@@ -831,7 +831,7 @@
       "depends": [],
       "evidence": [
         "docs/operations/2026-10-05-energy-snapshots-release.md",
-        "teardown 2026-10-05: kept resources — Server v28 and TestFlight3578 are released. Retain snapshot/release worktrees and exact rehearsal/archive evidence for ongoing en-multiplier-on rollout and phone qualification; owner current Energy session, review by 2026-10-19, small receipts at least 90 days. Physical installation and real snapshot are separate pending gates."
+        "teardown 2026-10-05: kept resources \u2014 Server v28 and TestFlight3578 are released. Retain snapshot/release worktrees and exact rehearsal/archive evidence for ongoing en-multiplier-on rollout and phone qualification; owner current Energy session, review by 2026-10-19, small receipts at least 90 days. Physical installation and real snapshot are separate pending gates."
       ],
       "updated": "2026-10-05"
     },
@@ -847,7 +847,7 @@
       ],
       "evidence": [
         "docs/operations/2026-10-05-energy-immediate-scoring-release.md",
-        "teardown 2026-10-05: kept resources — Retain the release receipt worktree and exact-image evidence while the dependent correction-stage rollout remains unqualified; Energy controller owns cleanup after acceptance."
+        "teardown 2026-10-05: kept resources \u2014 Retain the release receipt worktree and exact-image evidence while the dependent correction-stage rollout remains unqualified; Energy controller owns cleanup after acceptance."
       ],
       "updated": "2026-10-05"
     },
@@ -865,8 +865,8 @@
         "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/en-wiki-guide/release-receipt.json",
         "Apps/iOS/PhoneWikiScreen.swift",
         "https://github.com/OlliePage/ironroad/pull/348",
-        "teardown 2026-10-06: kept resources — PR348 merged; TestFlight3581 run 20261006T082734Z-c562dd58 is active. Preserve worktree and release evidence until uploader completes; current session owns release and cleanup review.",
-        "teardown 2026-10-06: kept resources — TestFlight3581 is VALID and IN_BETA_TESTING; update-ready push accepted by Apple. Preserve uploader archive and source for recovery and receipt retention; physical installation is not observed. Current session owns later scoped cleanup review."
+        "teardown 2026-10-06: kept resources \u2014 PR348 merged; TestFlight3581 run 20261006T082734Z-c562dd58 is active. Preserve worktree and release evidence until uploader completes; current session owns release and cleanup review.",
+        "teardown 2026-10-06: kept resources \u2014 TestFlight3581 is VALID and IN_BETA_TESTING; update-ready push accepted by Apple. Preserve uploader archive and source for recovery and receipt retention; physical installation is not observed. Current session owns later scoped cleanup review."
       ],
       "updated": "2026-10-06"
     },
@@ -1053,7 +1053,7 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#24-corrections-are-a-second-kind-of-notification",
         "https://github.com/OlliePage/ironroad/pull/60",
-        "teardown 2026-09-28: kept resources — Status audit only. Existing SSD worktrees and unique verification receipts remain in use by this continuation; no resource deletion authorised by this release."
+        "teardown 2026-09-28: kept resources \u2014 Status audit only. Existing SSD worktrees and unique verification receipts remain in use by this continuation; no resource deletion authorised by this release."
       ],
       "updated": "2026-09-28"
     },
@@ -1245,7 +1245,7 @@
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "https://github.com/OlliePage/ironroad/pull/238",
         "ironroad-app-spec.md#collection-log",
-        "teardown 2026-09-28: kept resources — Coordinator retains external checkout and shared qualification output through Flee and Watch verification; accepted build outputs eligible for review after 48 hours, failed-test evidence retained 14 days, reports 90 days. No cleanup performed."
+        "teardown 2026-09-28: kept resources \u2014 Coordinator retains external checkout and shared qualification output through Flee and Watch verification; accepted build outputs eligible for review after 48 hours, failed-test evidence retained 14 days, reports 90 days. No cleanup performed."
       ],
       "updated": "2026-09-28"
     },
@@ -1255,7 +1255,7 @@
       "title": "Pets",
       "status": "live",
       "size": "M",
-      "summary": "Fifteen slots presented like a Pokémon card, one set active in the header and optionally on the complication. Concept art exists.",
+      "summary": "Fifteen slots presented like a Pok\u00e9mon card, one set active in the header and optionally on the complication. Concept art exists.",
       "depends": [
         "it-drop-table"
       ],
@@ -1445,7 +1445,7 @@
         "Tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger",
         "https://github.com/OlliePage/ironroad/pull/60",
-        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
+        "teardown 2026-09-28: kept resources \u2014 Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
       "updated": "2026-09-28"
     },
@@ -1483,7 +1483,7 @@
       "evidence": [
         "docs/analysis/2026-09-28-canonical-lift-records.md",
         "docs/product/2026-09-06-grill-session-decisions.md#21-the-collection-log-is-a-curated-movement-table",
-        "teardown 2026-09-28: kept resources — Shared verification outputs and worktree retained for the active lamp and strength integration checks; owner current continuation session."
+        "teardown 2026-09-28: kept resources \u2014 Shared verification outputs and worktree retained for the active lamp and strength integration checks; owner current continuation session."
       ],
       "updated": "2026-09-28"
     },
@@ -1532,7 +1532,7 @@
       "title": "Move Points and the spend log",
       "status": "merged",
       "size": "L",
-      "summary": "Journey in IronroadCore: round(baseSessionXP × energyMultiplier / 1,000) into legs, and the append-only spend log (v13) every projection replays from; GET /journey and POST /journey/spend with ordinal idempotency. The phone is wd-journey-phone.",
+      "summary": "Journey in IronroadCore: round(baseSessionXP \u00d7 energyMultiplier / 1,000) into legs, and the append-only spend log (v13) every projection replays from; GET /journey and POST /journey/spend with ordinal idempotency. The phone is wd-journey-phone.",
       "depends": [
         "wd-shell",
         "in-ledger"
@@ -1685,7 +1685,7 @@
       "title": "Skill-gated shortcuts",
       "status": "designed",
       "size": "M",
-      "summary": "A specific level opens a specific route, permanently; the gate may name the skill (Haul · Back 60) since decision 1. Deliberately late: it needs several regions before an unlock feels like anything.",
+      "summary": "A specific level opens a specific route, permanently; the gate may name the skill (Haul \u00b7 Back 60) since decision 1. Deliberately late: it needs several regions before an unlock feels like anything.",
       "depends": [
         "wd-generator-swift"
       ],
@@ -1784,7 +1784,7 @@
       "title": "Campfire services",
       "status": "designed",
       "size": "S",
-      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, priced in Move Points, so mending competes with walking. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. Needs it-degradation, since nothing degrades yet.",
+      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, priced in Move Points, so mending competes with walking. It does not restore Energy \u2014 Energy is a real-world cooldown and recovery is not the world's to write. Needs it-degradation, since nothing degrades yet.",
       "depends": [
         "it-degradation",
         "wd-nodes"
@@ -1816,7 +1816,7 @@
       "title": "Move Points as a projection",
       "status": "merged",
       "size": "M",
-      "summary": "The balance is the replayed award history minus the spend log plus recorded sales; after a correction it may go negative, and walking resumes only when training has brought it back above zero. Income rises 2.5× under decision 27 and spans 10× across a career. Decisions 4 and 27. Scope note 2026-09-28: item sales now pay Kinetics, not Move Points (wd-move-point-economy, Ollie 24 Sep), so the balance is replayed awards minus the spend log; the sales term is retired.",
+      "summary": "The balance is the replayed award history minus the spend log plus recorded sales; after a correction it may go negative, and walking resumes only when training has brought it back above zero. Income rises 2.5\u00d7 under decision 27 and spans 10\u00d7 across a career. Decisions 4 and 27. Scope note 2026-09-28: item sales now pay Kinetics, not Move Points (wd-move-point-economy, Ollie 24 Sep), so the balance is replayed awards minus the spend log; the sales term is retired.",
       "depends": [
         "in-projection",
         "wd-move-points"
@@ -1833,7 +1833,7 @@
       "title": "Regions tiered behind bosses",
       "status": "designed",
       "size": "L",
-      "summary": "Defeating a region's boss opens the next terrain, with harder species and a higher Move Point cost per leg; bosses gate the next tier and nothing else; the current region never runs dry. Region progression is world state and never replays. Leg costs must span the 10× career range decision 27 creates (still open). Decisions 9 and 27.",
+      "summary": "Defeating a region's boss opens the next terrain, with harder species and a higher Move Point cost per leg; bosses gate the next tier and nothing else; the current region never runs dry. Region progression is world state and never replays. Leg costs must span the 10\u00d7 career range decision 27 creates (still open). Decisions 9 and 27.",
       "depends": [
         "wd-move-points-projection",
         "wd-nodes",
@@ -1850,7 +1850,7 @@
       "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
       "status": "designed",
       "size": "L",
-      "summary": "Coins are retired on a branch, not yet merged (see it-coins-removed, claude/remove-coins): the server's fight submission stops crediting coin drops to the bag, the shop closes every sell/buy with 409 shop_closed, and a migration deletes existing coin balances. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer.",
+      "summary": "Coins are retired on a branch, not yet merged (see it-coins-removed, claude/remove-coins): the server's fight submission stops crediting coin drops to the bag, the shop closes every sell/buy with 409 shop_closed, and a migration deletes existing coin balances. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over \u2014 common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier \u2014 priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer.",
       "depends": [
         "wd-coins-shop",
         "wd-move-points-projection",
@@ -1887,7 +1887,7 @@
       "title": "Hero world assets by the generated-mesh route",
       "status": "open",
       "size": "L",
-      "summary": "Ruins, stalls, carts, gates and the six boss assets: the complex, one-off, non-repeating world art a script is bad at. Generated mesh in, script decimates to the §11.3 budget and exports. Shape depends on whether props are drawn or modelled.",
+      "summary": "Ruins, stalls, carts, gates and the six boss assets: the complex, one-off, non-repeating world art a script is bad at. Generated mesh in, script decimates to the \u00a711.3 budget and exports. Shape depends on whether props are drawn or modelled.",
       "depends": [
         "wd-props-2d",
         "ch-mesh-inputs"
@@ -1912,10 +1912,10 @@
     {
       "id": "ch-contract",
       "area": "character",
-      "title": "Character contract v1.0.0 (§13.22)",
+      "title": "Character contract v1.0.0 (\u00a713.22)",
       "status": "merged",
       "size": "L",
-      "summary": "26-joint skeleton at registry rest, 17 regions, five growth axes, eleven slots, halo, camp states, pipeline rules. Decide-once; §13 lists what not to reopen.",
+      "summary": "26-joint skeleton at registry rest, 17 regions, five growth axes, eleven slots, halo, camp states, pipeline rules. Decide-once; \u00a713 lists what not to reopen.",
       "depends": [],
       "evidence": [
         "docs/character/character-contract.md",
@@ -2024,7 +2024,7 @@
       "title": "S3 determinism port",
       "status": "merged",
       "size": "M",
-      "summary": "levels → channels → appearance key → bake id, and camp state, in IronroadCore against the Python golden vectors.",
+      "summary": "levels \u2192 channels \u2192 appearance key \u2192 bake id, and camp state, in IronroadCore against the Python golden vectors.",
       "depends": [
         "ch-contract"
       ],
@@ -2287,7 +2287,7 @@
       "title": "Generated meshes as script inputs",
       "status": "merged",
       "size": "M",
-      "summary": "Meshy, CC0 kits and any generated mesh may be a committed input to a script or a drawing, never an exported source: provenance sidecar, licence in the decision log, a script does every downstream step, the manifest hashes the script's output. Amends art contract §6.",
+      "summary": "Meshy, CC0 kits and any generated mesh may be a committed input to a script or a drawing, never an exported source: provenance sidecar, licence in the decision log, a script does every downstream step, the manifest hashes the script's output. Amends art contract \u00a76.",
       "depends": [
         "ch-art-contract"
       ],
@@ -2653,7 +2653,7 @@
         "docs/operations/2026-09-28-flee-review.md",
         "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble",
         "https://github.com/OlliePage/ironroad/pull/237",
-        "teardown 2026-09-28: kept resources — Coordinator retains external checkout and shared qualification output through final Watch checks; review successful rebuildable output after 48 hours, resolved failures after 14 days, reports retained 90 days. No cleanup performed."
+        "teardown 2026-09-28: kept resources \u2014 Coordinator retains external checkout and shared qualification output through final Watch checks; review successful rebuildable output after 48 hours, resolved failures after 14 days, reports retained 90 days. No cleanup performed."
       ],
       "updated": "2026-09-28"
     },
@@ -2682,7 +2682,7 @@
       "title": "Hit points from lifting and body mass",
       "status": "designed",
       "size": "S",
-      "summary": "hitPoints = base + perLevel × mean(lifting) × (bodyMass / 80 kg)^0.5 (Assumption A7; base 20, perLevel 4, mass clamped 40 to 160 kg), body mass the seven-day average; fitness level reads nothing in combat. Decisions 19 and 35.",
+      "summary": "hitPoints = base + perLevel \u00d7 mean(lifting) \u00d7 (bodyMass / 80 kg)^0.5 (Assumption A7; base 20, perLevel 4, mass clamped 40 to 160 kg), body mass the seven-day average; fitness level reads nothing in combat. Decisions 19 and 35.",
       "depends": [
         "fi-core",
         "pr-weigh-ins"
@@ -2754,7 +2754,7 @@
       "title": "One creature blockout, end to end",
       "status": "open",
       "size": "S",
-      "summary": "The go/no-go spike: one creature through the whole generated-mesh route — image, mesh, decimate, pose to the fight camera, drawn over — scored blind against the rubric before twenty-seven blockouts are commissioned. Decides whether the subscription is bought.",
+      "summary": "The go/no-go spike: one creature through the whole generated-mesh route \u2014 image, mesh, decimate, pose to the fight camera, drawn over \u2014 scored blind against the rubric before twenty-seven blockouts are commissioned. Decides whether the subscription is bought.",
       "depends": [
         "ch-mesh-inputs",
         "ch-style-anchor"
@@ -2911,7 +2911,7 @@
         "docs/product/2026-09-28-iphone-skills-widget.md",
         "https://github.com/OlliePage/ironroad/pull/244",
         "ironroad-app-spec.md#build-order",
-        "teardown 2026-09-28: kept resources — Retain this reusable worktree and external native proof for signed widget device acceptance; no teardown authorised in this continuation."
+        "teardown 2026-09-28: kept resources \u2014 Retain this reusable worktree and external native proof for signed widget device acceptance; no teardown authorised in this continuation."
       ],
       "updated": "2026-09-28"
     },
@@ -3133,7 +3133,7 @@
       "title": "Monitoring and alerts",
       "status": "merged",
       "size": "M",
-      "summary": "Runbook §9 states the policy. No alert is wired: a silent Hevy failure would still go a fortnight unnoticed, which is the one failure the spec forbids.",
+      "summary": "Runbook \u00a79 states the policy. No alert is wired: a silent Hevy failure would still go a fortnight unnoticed, which is the one failure the spec forbids.",
       "depends": [
         "pl-fly"
       ],
@@ -4029,15 +4029,16 @@
     },
     {
       "id": "go-update-progress",
-      "area": "goal",
+      "area": "quality",
       "title": "Consistent update release progress",
       "status": "active",
       "size": "S",
       "summary": "Readable release stages and durable failure evidence for make update",
-      "session": "codex/go-update-progress — Implement approved cross-project release logging standard",
+      "session": "codex/go-update-progress \u2014 Implement approved cross-project release logging standard",
       "depends": [],
       "evidence": [],
-      "updated": "2026-10-07"
+      "updated": "2026-10-07",
+      "releaseExemption": "Release tooling observability only; no player-facing capability."
     },
     {
       "id": "qa-roadmap-pages",
@@ -4208,7 +4209,7 @@
       "title": "The speech rule, enforced",
       "status": "merged",
       "size": "S",
-      "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief §4. Enforced across every IronroadCore string table, which a registry test requires to be registered and clean; the fight surface has its own stricter rule. Honest limit: the SwiftUI literals under Apps/ were scoped out of this plan and are not scanned, and the whole-branch review found real violations there that no tier exempts (the watch's daily and weekly quest headers, and the Energy spend line). Registration is a convention, not yet a mechanism: nothing forces the next string table to register.",
+      "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief \u00a74. Enforced across every IronroadCore string table, which a registry test requires to be registered and clean; the fight surface has its own stricter rule. Honest limit: the SwiftUI literals under Apps/ were scoped out of this plan and are not scanned, and the whole-branch review found real violations there that no tier exempts (the watch's daily and weekly quest headers, and the Energy spend line). Registration is a convention, not yet a mechanism: nothing forces the next string table to register.",
       "depends": [
         "qa-fight-suite"
       ],
@@ -4330,7 +4331,7 @@
       "title": "Pick a world, not an address",
       "status": "merged",
       "size": "M",
-      "summary": "Settings offers the servers by name — Real and Dev — pre-filling the address and remembering each world's keys in the Keychain, so switching is a tap rather than typing an address and three credentials. Asked for after the placeholder mistake made typing an address the evening's most expensive act.",
+      "summary": "Settings offers the servers by name \u2014 Real and Dev \u2014 pre-filling the address and remembering each world's keys in the Keychain, so switching is a tap rather than typing an address and three credentials. Asked for after the placeholder mistake made typing an address the evening's most expensive act.",
       "depends": [
         "sh-connection-ux"
       ],
@@ -5372,7 +5373,7 @@
         "Sources/IronroadCore/LevelUpNotificationPreview.swift",
         "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md",
         "https://github.com/OlliePage/ironroad/pull/60",
-        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
+        "teardown 2026-09-28: kept resources \u2014 Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
       "updated": "2026-09-28"
     },
@@ -5391,7 +5392,7 @@
         "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md",
         "https://github.com/OlliePage/ironroad/pull/60",
         "https://github.com/OlliePage/ironroad/pull/63",
-        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
+        "teardown 2026-09-28: kept resources \u2014 Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
       "updated": "2026-09-28"
     },
@@ -5476,7 +5477,7 @@
       "title": "Decay warnings: named, definite, explained",
       "status": "merged",
       "size": "M",
-      "summary": "Ollie's 22 Sep design review of the built decay warnings, closed out by his 24 Sep answers (qa-owner-answers-0924): no hedged copy (it will drop unless you practise), pushes name the skill(s) with the skill's own pixel art via the shared notification-thumbnail path (reverses decision 23), XP history shows a row for every nightly decay, gated behind a capability header (excluding a paused night's 0-XP rows), and the tile arrow and push appear within the hour of each other, after that day's 03:00 UTC decay run, subject to the at-most-weekly push limit (answer g). Declined: a rich press-and-hold view with a Pause action (answer d); a notice when a level actually drops (answer e) — a drop stays silent, its only trace is the atrophy XP-history row. Muscle memory on the workout result is tracked separately (sh-muscle-memory-tag). Known, documented gap: the ledger's row sum excludes muscle-memory bonus XP. Deadline copy (push, receipt, both on-device headings) is anchored to Europe/London, not the device's own zone. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
+      "summary": "Ollie's 22 Sep design review of the built decay warnings, closed out by his 24 Sep answers (qa-owner-answers-0924): no hedged copy (it will drop unless you practise), pushes name the skill(s) with the skill's own pixel art via the shared notification-thumbnail path (reverses decision 23), XP history shows a row for every nightly decay, gated behind a capability header (excluding a paused night's 0-XP rows), and the tile arrow and push appear within the hour of each other, after that day's 03:00 UTC decay run, subject to the at-most-weekly push limit (answer g). Declined: a rich press-and-hold view with a Pause action (answer d); a notice when a level actually drops (answer e) \u2014 a drop stays silent, its only trace is the atrophy XP-history row. Muscle memory on the workout result is tracked separately (sh-muscle-memory-tag). Known, documented gap: the ledger's row sum excludes muscle-memory bonus XP. Deadline copy (push, receipt, both on-device headings) is anchored to Europe/London, not the device's own zone. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
       "depends": [
         "nt-decay-warnings",
         "nt-level-up-art-payload"
@@ -6001,7 +6002,7 @@
         "docs/product/2026-09-10-personal-record-xp-bonus.md"
       ],
       "updated": "2026-10-05",
-      "session": "claude/pr-new-best-rosette — Backlog PR: brief written so this is built in due course (New-best rosette: a sheen across the workout row and a rosette kept only for personal bests)"
+      "session": "claude/pr-new-best-rosette \u2014 Backlog PR: brief written so this is built in due course (New-best rosette: a sheen across the workout row and a rosette kept only for personal bests)"
     },
     {
       "id": "pr-kinetics-conversion-contract",
@@ -6141,7 +6142,7 @@
       "title": "Inventory and notification tray design review",
       "status": "merged",
       "size": "S",
-      "summary": "Interactive review for a 28-slot Inventory with persistent drag-and-drop arrangement, equipped gear outside the bag, and six currency stages. Top-right notification bell appears only on Home and Adventure Log; entries remain until cleared, with separate read/clear actions and Undo. No runtime changes; final styling and detailed drop rules await Ollie’s review.",
+      "summary": "Interactive review for a 28-slot Inventory with persistent drag-and-drop arrangement, equipped gear outside the bag, and six currency stages. Top-right notification bell appears only on Home and Adventure Log; entries remain until cleared, with separate read/clear actions and Undo. No runtime changes; final styling and detailed drop rules await Ollie\u2019s review.",
       "depends": [
         "sh-phone-feedback"
       ],
@@ -6263,7 +6264,7 @@
       "title": "Watch complication token art",
       "status": "merged",
       "size": "M",
-      "summary": "Minted Kinetics coin and larger symbol/value Fitness and Energy complications merged in PR #86 and installed/verified on Watch 1363. Native sizes, tint, Always On and regression checks pass. Physical face appearance awaits Ollie’s review.",
+      "summary": "Minted Kinetics coin and larger symbol/value Fitness and Energy complications merged in PR #86 and installed/verified on Watch 1363. Native sizes, tint, Always On and regression checks pass. Physical face appearance awaits Ollie\u2019s review.",
       "depends": [
         "sh-complication",
         "pl-watch-complication-release"
@@ -6297,7 +6298,7 @@
       "status": "active",
       "size": "M",
       "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
-      "session": "Codex/cardio-workout-details — Restore descriptive cardio history and local Health details on phone and paired Watch",
+      "session": "Codex/cardio-workout-details \u2014 Restore descriptive cardio history and local Health details on phone and paired Watch",
       "depends": [
         "pr-cardio"
       ],
@@ -6568,7 +6569,7 @@
         "docs/product/2026-09-14-random-events.md"
       ],
       "updated": "2026-10-05",
-      "session": "claude/it-visitor-notice-board — Backlog PR: brief written so this is built in due course (A home for visitors: the live notice board with progress and days left)"
+      "session": "claude/it-visitor-notice-board \u2014 Backlog PR: brief written so this is built in due course (A home for visitors: the live notice board with progress and days left)"
     },
     {
       "id": "it-roadwarden-native",
@@ -6630,7 +6631,7 @@
       "title": "Cardio bands on heart-rate reserve",
       "status": "merged",
       "size": "M",
-      "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate − resting) ÷ (maximum − resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
+      "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate \u2212 resting) \u00f7 (maximum \u2212 resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
       "depends": [
         "pr-cardio-maximum-heart-rate"
       ],
@@ -6649,7 +6650,7 @@
       "title": "Account-scoped legacy XP decay",
       "status": "merged",
       "size": "S",
-      "summary": "Prevent another account’s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
+      "summary": "Prevent another account\u2019s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
       "depends": [
         "pr-decay"
       ],
@@ -6994,7 +6995,7 @@
         "docs/qa/2026-09-30-mindful-award-inspection.md",
         "docs/qa/2026-10-01-mindful-native-verification.md",
         "https://github.com/OlliePage/ironroad/pull/260",
-        "teardown 2026-10-01: kept resources — Retain physical-device result bundles, failure diagnostics and reproducibility helpers through 15 October review; passing summaries and screenshots for 90 days. Root task owns cleanup after active-user checks; preserve this clean review worktree pending receipt merge."
+        "teardown 2026-10-01: kept resources \u2014 Retain physical-device result bundles, failure diagnostics and reproducibility helpers through 15 October review; passing summaries and screenshots for 90 days. Root task owns cleanup after active-user checks; preserve this clean review worktree pending receipt merge."
       ],
       "updated": "2026-10-01"
     },
@@ -7343,7 +7344,7 @@
         "docs/product/2026-09-23-item-concepts-and-drop-table.md"
       ],
       "updated": "2026-10-05",
-      "session": "claude/it-mixing — Backlog PR: brief written so this is built in due course (Mixing in the inventory: use one bag item on another, Old School style)"
+      "session": "claude/it-mixing \u2014 Backlog PR: brief written so this is built in due course (Mixing in the inventory: use one bag item on another, Old School style)"
     },
     {
       "id": "it-visitor-rework",
@@ -7543,7 +7544,7 @@
       ],
       "evidence": [
         "docs/operations/2026-09-28-lamp-restart-recovery.md",
-        "teardown 2026-09-28: kept resources — Retain this session worktree and shared verification receipts for physical-device acceptance and recoverable handover; no cleanup of concurrent workers authorized."
+        "teardown 2026-09-28: kept resources \u2014 Retain this session worktree and shared verification receipts for physical-device acceptance and recoverable handover; no cleanup of concurrent workers authorized."
       ],
       "updated": "2026-09-28"
     },
@@ -7593,7 +7594,7 @@
       "evidence": [
         "Ironroad.xcodeproj/project.pbxproj",
         "scripts/regenerate-project.sh",
-        "teardown 2026-10-04: kept resources — release checkout still in use for the TestFlight upload"
+        "teardown 2026-10-04: kept resources \u2014 release checkout still in use for the TestFlight upload"
       ],
       "updated": "2026-10-04"
     },
@@ -7607,7 +7608,7 @@
       "depends": [],
       "evidence": [
         "Apps/watchOS/IronroadWatchApp.swift",
-        "teardown 2026-10-04: kept resources — small fix; checkout cleared by the nightly teardown"
+        "teardown 2026-10-04: kept resources \u2014 small fix; checkout cleared by the nightly teardown"
       ],
       "updated": "2026-10-04"
     },
@@ -7640,7 +7641,7 @@
       "status": "active",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
-      "session": "claude/qa-audit-closeout — Backlog PR: brief written so this is built in due course (Close the 3 October audit: re-capture every screen and prove every finding fixed)",
+      "session": "claude/qa-audit-closeout \u2014 Backlog PR: brief written so this is built in due course (Close the 3 October audit: re-capture every screen and prove every finding fixed)",
       "depends": [
         "sh-shell-floating-bar",
         "sh-detail-screens",
@@ -7800,7 +7801,7 @@
       "evidence": [
         "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
         "https://github.com/OlliePage/ironroad/pull/182",
-        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
+        "teardown 2026-09-28: kept resources \u2014 Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
       "updated": "2026-09-28"
     },
@@ -7905,7 +7906,7 @@
         "Sources/IronroadCore/ItemExamine.swift",
         "docs/operations/2026-09-30-examine-native-qualification.md",
         "https://github.com/OlliePage/ironroad/pull/235",
-        "teardown 2026-09-30: kept resources — Preserve original other-owner worktree and native qualification evidence. Retain current 159 MiB harness output for active-user review by 14 October and small logs for 90 days; clean managed checkout remains reusable."
+        "teardown 2026-09-30: kept resources \u2014 Preserve original other-owner worktree and native qualification evidence. Retain current 159 MiB harness output for active-user review by 14 October and small logs for 90 days; clean managed checkout remains reusable."
       ],
       "updated": "2026-09-30"
     },
@@ -7922,7 +7923,7 @@
       ],
       "evidence": [
         "docs/operations/2026-09-28-strength-achievements.md",
-        "teardown 2026-09-28: kept resources — Shared native verification outputs and worktree retained for the active lamp integration and physical-device acceptance; owner current continuation session."
+        "teardown 2026-09-28: kept resources \u2014 Shared native verification outputs and worktree retained for the active lamp integration and physical-device acceptance; owner current continuation session."
       ],
       "updated": "2026-09-28"
     },
@@ -7941,7 +7942,7 @@
         "AppsTests/watchOS/WatchOutcomeReducerTests.swift",
         "docs/operations/2026-09-28-watch-muscle-memory-tag.md",
         "https://github.com/OlliePage/ironroad/pull/243",
-        "teardown 2026-09-28: kept resources — Coordinator retains clean external checkout, native results and reviewed renders for follow-up. Review rebuildable output after 48 hours with active-user checks; preserve resolved failure evidence 14 days and reports at least 90 days. No cleanup performed."
+        "teardown 2026-09-28: kept resources \u2014 Coordinator retains clean external checkout, native results and reviewed renders for follow-up. Review rebuildable output after 48 hours with active-user checks; preserve resolved failure evidence 14 days and reports at least 90 days. No cleanup performed."
       ],
       "updated": "2026-09-28"
     },
@@ -8042,7 +8043,7 @@
       "evidence": [
         "docs/operations/2026-09-28-teardown-review.md",
         "https://github.com/OlliePage/ironroad/pull/232",
-        "teardown 2026-09-28: kept resources — Coordinator retains clean review worktree for ongoing roadmap follow-up; 3.8 MiB test logs held until acceptance review, due 2026-10-12. No deletion or schedule authorized."
+        "teardown 2026-09-28: kept resources \u2014 Coordinator retains clean review worktree for ongoing roadmap follow-up; 3.8 MiB test logs held until acceptance review, due 2026-10-12. No deletion or schedule authorized."
       ],
       "updated": "2026-09-28"
     },
@@ -8556,7 +8557,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-27 — Generate eight batch 27 exercise art candidates and review gallery; owner approval before integration",
+      "session": "codex/lift-art-batch-27 \u2014 Generate eight batch 27 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -8570,7 +8571,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight forearm calf and conditioning lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-26 — Generate and review eight batch 26 forearm calf and conditioning candidates with 64px icons; integration pending owner approval",
+      "session": "codex/lift-art-batch-26 \u2014 Generate and review eight batch 26 forearm calf and conditioning candidates with 64px icons; integration pending owner approval",
       "depends": [
         "ch-exercise-pictures"
       ],
@@ -8584,7 +8585,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight full-body exercise candidates with original and 64px review assets.",
-      "session": "codex/lift-art-batch-28 — QA HOLD after owner anatomy rejection: eight raw candidates preserved; barbell and limb geometry audit required. No integration or approval qualification.",
+      "session": "codex/lift-art-batch-28 \u2014 QA HOLD after owner anatomy rejection: eight raw candidates preserved; barbell and limb geometry audit required. No integration or approval qualification.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -8638,7 +8639,7 @@
       "evidence": [
         "Apps/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png",
         "design/concepts/skill-flexibility/selection.json",
-        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+        "teardown 2026-10-04: kept resources \u2014 kept until the TestFlight release that carries it"
       ],
       "updated": "2026-10-04"
     },
@@ -8655,7 +8656,7 @@
       "evidence": [
         "Apps/Shared/SkillIcon.swift",
         "Tests/IronroadAppOrchestrationTests/SkillIconScaleTests.swift",
-        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+        "teardown 2026-10-04: kept resources \u2014 kept until the TestFlight release that carries it"
       ],
       "updated": "2026-10-04"
     },
@@ -8702,7 +8703,7 @@
       "status": "active",
       "size": "L",
       "summary": "Replace the form-like lamp sheet with a skill-first ritual: lamp scene over the skill grid with level-up hints, hold to rub, confirmed light reveal and result card; the Watch rubs lamps by relaying to the iPhone, which keeps the write key.",
-      "session": "claude/lamp-ritual-design — merged with master; all gates green; shipping to TestFlight",
+      "session": "claude/lamp-ritual-design \u2014 merged with master; all gates green; shipping to TestFlight",
       "depends": [],
       "evidence": [],
       "updated": "2026-10-04"
@@ -8714,7 +8715,7 @@
       "status": "active",
       "size": "M",
       "summary": "The Watch rubs lamps by asking the iPhone, which spends through the same spend book; stable operation IDs make lost replies and duplicates safe; crown chooser, hold, ring reward and phone-away screens.",
-      "session": "claude/lamp-ritual-design — Final review fixes in; ready for device testing",
+      "session": "claude/lamp-ritual-design \u2014 Final review fixes in; ready for device testing",
       "depends": [
         "it-lamp-ritual"
       ],
@@ -8744,7 +8745,7 @@
       "status": "active",
       "size": "L",
       "summary": "Audit card PC10, catalogue half: the approved armoury is registered in the drop table so finds vary, every catalogue tile resolves real art through one lookup (the barbell tile is blank today). Feeds it-self-serve-catalogue. Fragment names (F32) parked by Ollie.",
-      "session": "claude/it-catalogue-drops-and-art — Backlog PR: brief written so this is built in due course (All 48 approved items can drop, and every item shows its picture)",
+      "session": "claude/it-catalogue-drops-and-art \u2014 Backlog PR: brief written so this is built in due course (All 48 approved items can drop, and every item shows its picture)",
       "depends": [
         "sh-audit-punchcards"
       ],
@@ -8758,7 +8759,7 @@
       "status": "active",
       "size": "L",
       "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; builds on it-progression-contracts.",
-      "session": "claude/it-wear-armour — Backlog PR: brief written so this is built in due course (Boots, shields and other owned kit can be worn)",
+      "session": "claude/it-wear-armour \u2014 Backlog PR: brief written so this is built in due course (Boots, shields and other owned kit can be worn)",
       "depends": [
         "it-catalogue-drops-and-art"
       ],
@@ -8810,7 +8811,7 @@
       "evidence": [
         "docs/operations/2026-09-30-inventory-log-placement.md",
         "https://github.com/OlliePage/ironroad/pull/256",
-        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
+        "teardown 2026-09-30: kept resources \u2014 Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
       "updated": "2026-09-30"
     },
@@ -8846,7 +8847,7 @@
         "docs/operations/2026-09-30-log-tab-blur.md#merge-qualification",
         "https://github.com/OlliePage/ironroad/pull/255",
         "native 2026-09-30: 14 iOS27 presentation tests, 3 iOS26.5 regressions and reviewed full-shell UI test passed; physical blur/refresh acceptance pending",
-        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
+        "teardown 2026-09-30: kept resources \u2014 Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
       "updated": "2026-09-30"
     },
@@ -8866,7 +8867,7 @@
         "docs/operations/2026-09-30-widget-avatar-persistence.md#owner-confirmed-physical-hour-boundary--30-september",
         "https://github.com/OlliePage/ironroad/pull/254",
         "native 2026-09-30: 11 widget tests passed on iOS 27; signed device build and deep signature verification passed; physical Home Screen acceptance pending",
-        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
+        "teardown 2026-09-30: kept resources \u2014 Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
       "updated": "2026-09-30"
     },
@@ -8883,7 +8884,7 @@
       "evidence": [
         "docs/operations/2026-09-30-ephemeral-visitors.md",
         "https://github.com/OlliePage/ironroad/pull/257",
-        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
+        "teardown 2026-09-30: kept resources \u2014 Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
       "updated": "2026-09-30"
     },
@@ -8914,7 +8915,7 @@
       "evidence": [
         "docs/operations/2026-10-02-blank-widget-after-identity-change.md",
         "https://github.com/OlliePage/ironroad/pull/274",
-        "teardown 2026-10-02: kept resources — Cloud session: no SSD scratch or worktree was ever created for this node; nothing to tear down"
+        "teardown 2026-10-02: kept resources \u2014 Cloud session: no SSD scratch or worktree was ever created for this node; nothing to tear down"
       ],
       "updated": "2026-10-02"
     },
@@ -8931,7 +8932,7 @@
       "evidence": [
         "docs/operations/2026-09-30-content-ssd-qualification.md",
         "https://github.com/OlliePage/ironroad/pull/190",
-        "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
+        "teardown 2026-09-30: kept resources \u2014 Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
       "updated": "2026-09-30"
     },
@@ -8949,7 +8950,7 @@
         "docs/operations/2026-09-30-updater-verification-repair.md",
         "docs/operations/2026-09-30-updater-verification-repair.md#physical-update-notice-confirmation",
         "https://github.com/OlliePage/ironroad/pull/258",
-        "teardown 2026-09-30: kept resources — Retain updater configuration and other-owner source worktrees; preserve this run review logs for 90 days. Clean managed review checkout is available for reuse; no secrets or active-owner resources are removed."
+        "teardown 2026-09-30: kept resources \u2014 Retain updater configuration and other-owner source worktrees; preserve this run review logs for 90 days. Clean managed review checkout is available for reuse; no secrets or active-owner resources are removed."
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Owner-only updater verification and local push configuration repair; no game feature or server deployment."
@@ -8985,7 +8986,7 @@
         "docs/operations/2026-09-30-updater-unlock-window.md",
         "https://github.com/OlliePage/ironroad/pull/261",
         "scripts/tests/test_update_apps.py",
-        "teardown 2026-09-30: kept resources — Codex retains the review worktree and small external test logs for owner physical-device follow-up; preserve the durable receipt through 2026-12-29. No build cache or device installation was created."
+        "teardown 2026-09-30: kept resources \u2014 Codex retains the review worktree and small external test logs for owner physical-device follow-up; preserve the durable receipt through 2026-12-29. No build cache or device installation was created."
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Owner-only updater guidance, not a distributed game capability."
@@ -9003,7 +9004,7 @@
       "evidence": [
         "docs/operations/2026-09-30-testflight-preparation-evidence.md",
         "https://github.com/OlliePage/ironroad/pull/262",
-        "teardown 2026-09-30: kept resources — Owner-authorised first native TestFlight archive/export is in progress; retain worktree, archive and receipts for upload and physical acceptance, with small evidence retained at least 90 days."
+        "teardown 2026-09-30: kept resources \u2014 Owner-authorised first native TestFlight archive/export is in progress; retain worktree, archive and receipts for upload and physical acceptance, with small evidence retained at least 90 days."
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Owner-only distribution preparation tooling; Apple upload and device qualification remain separate."
@@ -9020,7 +9021,7 @@
       ],
       "evidence": [
         "docs/operations/testflight.md",
-        "teardown 2026-09-30: kept resources — Retain source worktree and small validation receipts for corrected build3554 and physical widget migration follow-up; receipt retention90days."
+        "teardown 2026-09-30: kept resources \u2014 Retain source worktree and small validation receipts for corrected build3554 and physical widget migration follow-up; receipt retention90days."
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Distribution validation correction; Apple processing and physical migration qualification follow separately."
@@ -9037,7 +9038,7 @@
       ],
       "evidence": [
         "docs/operations/testflight.md",
-        "teardown 2026-09-30: kept resources — Preserve source worktree and validation receipts for API-key signing/upload live qualification; small receipts retained90days, no new native output this change."
+        "teardown 2026-09-30: kept resources \u2014 Preserve source worktree and validation receipts for API-key signing/upload live qualification; small receipts retained90days, no new native output this change."
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Distribution tooling; live API-key signing/upload and physical-device qualification are recorded separately."
@@ -9054,7 +9055,7 @@
       ],
       "evidence": [
         "docs/operations/testflight.md",
-        "teardown 2026-09-30: kept resources — Retain uploader worktree for queued3555 live qualification; preserve small regression and readonly API evidence90days."
+        "teardown 2026-09-30: kept resources \u2014 Retain uploader worktree for queued3555 live qualification; preserve small regression and readonly API evidence90days."
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Read-only distribution status verification; no product gameplay change."
@@ -9071,7 +9072,7 @@
       ],
       "evidence": [
         "docs/operations/testflight.md",
-        "teardown 2026-09-30: kept resources — Retain CLI source worktree and small validation receipts for queued native signing qualification after owner certificate approval; no new native outputs."
+        "teardown 2026-09-30: kept resources \u2014 Retain CLI source worktree and small validation receipts for queued native signing qualification after owner certificate approval; no new native outputs."
       ],
       "updated": "2026-09-30",
       "releaseExemption": "Distribution retry tooling; native signing and upload remain separate live evidence."
@@ -9088,7 +9089,7 @@
       ],
       "evidence": [
         "docs/operations/testflight.md",
-        "teardown 2026-10-01: kept resources — Retain uploader worktree and build3555 archive/source/proofs for 90-day receipt and physical TestFlight follow-up."
+        "teardown 2026-10-01: kept resources \u2014 Retain uploader worktree and build3555 archive/source/proofs for 90-day receipt and physical TestFlight follow-up."
       ],
       "updated": "2026-10-01",
       "releaseExemption": "Post-upload bookkeeping verification; no new app payload or upload."
@@ -9105,7 +9106,7 @@
       ],
       "evidence": [
         "docs/operations/testflight.md",
-        "teardown 2026-10-01: kept resources — Retain documented CLI entrypoint and build3555 recovery artefacts pending physical acceptance and 90-day receipt retention."
+        "teardown 2026-10-01: kept resources \u2014 Retain documented CLI entrypoint and build3555 recovery artefacts pending physical acceptance and 90-day receipt retention."
       ],
       "updated": "2026-10-01",
       "releaseExemption": "Documentation of the verified release workflow; no app payload change."
@@ -9228,7 +9229,7 @@
       "status": "active",
       "size": "M",
       "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
-      "session": "claude/sh-first-run-truth — Tasks 1-8 built and pushed; welcome to be redone as visual frames, accessibility code to be removed before merge",
+      "session": "claude/sh-first-run-truth \u2014 Tasks 1-8 built and pushed; welcome to be redone as visual frames, accessibility code to be removed before merge",
       "depends": [
         "sh-iphone",
         "sh-connection",
@@ -9269,8 +9270,8 @@
         "design/reviews/2026-10-03-app-audit/after",
         "design/reviews/2026-10-03-app-audit/after/routes/13-home-routes.jpg",
         "docs/product/2026-10-03-app-audit-register.json",
-        "teardown 2026-10-04: kept resources — the plan continues: later cards, the SDD ledger and captures live in this worktree",
-        "teardown 2026-10-04: kept resources — docs-only capture; worktree removed after merge"
+        "teardown 2026-10-04: kept resources \u2014 the plan continues: later cards, the SDD ledger and captures live in this worktree",
+        "teardown 2026-10-04: kept resources \u2014 docs-only capture; worktree removed after merge"
       ],
       "updated": "2026-10-04"
     },
@@ -9287,7 +9288,7 @@
       "evidence": [
         "AppsTests/iOS/PhoneSkillsWidgetPresentationTests.swift",
         "Tests/IronroadCoreTests/HomeHeadlineTests.swift",
-        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+        "teardown 2026-10-04: kept resources \u2014 kept until the TestFlight release that carries it"
       ],
       "updated": "2026-10-04"
     },
@@ -9301,7 +9302,7 @@
       "depends": [],
       "evidence": [
         "Tests/IronroadCoreTests/FitnessLevelGuideTests.swift",
-        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+        "teardown 2026-10-04: kept resources \u2014 kept until the TestFlight release that carries it"
       ],
       "updated": "2026-10-04"
     },
@@ -9317,8 +9318,8 @@
         "Tests/IronroadCoreTests/NoAccessibilityScanTests.swift",
         "migrate_accessibility/README.md",
         "teardown 2026-10-04: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
-        "teardown 2026-10-04: kept resources — teardown held: worktree reported in use; retried after the TestFlight upload",
-        "teardown 2026-10-04: kept resources — TestFlight build 3573 carries it; teardown held because Xcode's shared DTService still has the old worktree open; retry later"
+        "teardown 2026-10-04: kept resources \u2014 teardown held: worktree reported in use; retried after the TestFlight upload",
+        "teardown 2026-10-04: kept resources \u2014 TestFlight build 3573 carries it; teardown held because Xcode's shared DTService still has the old worktree open; retry later"
       ],
       "updated": "2026-10-04"
     },
@@ -9365,7 +9366,7 @@
       "status": "active",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
-      "session": "claude/push-registration-recovery — Draft fix plan from TestFlight feedback: iPhone stops getting workout notifications",
+      "session": "claude/push-registration-recovery \u2014 Draft fix plan from TestFlight feedback: iPhone stops getting workout notifications",
       "depends": [
         "nt-apns",
         "nt-outbox"
@@ -9390,7 +9391,7 @@
         "Tests/IronroadCoreTests/XPForecastTests.swift",
         "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md",
         "https://github.com/OlliePage/ironroad/pull/301",
-        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
+        "teardown 2026-10-04: kept resources \u2014 built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
       "updated": "2026-10-05"
     },
@@ -9408,8 +9409,8 @@
         "Tests/IronroadCoreTests/LiftingXPPreSessionBestTests.swift",
         "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md",
         "https://github.com/OlliePage/ironroad/pull/291",
-        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove",
-        "teardown 2026-10-04: kept resources — Built and tested in a cloud container; no MacOffload scratch or worktree exists for this node"
+        "teardown 2026-10-04: kept resources \u2014 built in a cloud container; no SSD Scratch or worktree exists to remove",
+        "teardown 2026-10-04: kept resources \u2014 Built and tested in a cloud container; no MacOffload scratch or worktree exists for this node"
       ],
       "updated": "2026-10-04"
     },
@@ -9428,7 +9429,7 @@
         "Sources/IronroadServer/XPForecastService.swift",
         "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift",
         "https://github.com/OlliePage/ironroad/pull/301",
-        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
+        "teardown 2026-10-04: kept resources \u2014 built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
       "updated": "2026-10-05"
     },
@@ -9463,7 +9464,7 @@
         "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
         "Tests/IronroadPersistenceTests/XPForecastNudgeServiceTests.swift",
         "https://github.com/OlliePage/ironroad/pull/301",
-        "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove"
+        "teardown 2026-10-04: kept resources \u2014 built in a cloud container; no SSD Scratch or worktree exists to remove"
       ],
       "updated": "2026-10-05"
     },
@@ -9483,7 +9484,7 @@
         "Fly v27 (2026-10-04 22:56 UTC) image rehearsed-2f3ae5b9c279, snapshot rehearsal xpf1004 and boot check passed, pre-deploy snapshot vs_4BwK6MbJYxxBfYYk52M58; live /forecast/routines/refresh read the real Hevy library (200); TestFlight 0.1.0 (3574) from dee1d3a8 available to the internal group 2026-10-05 03:20 BST",
         "fly.toml",
         "teardown 2026-10-05: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: tools/roadmap/__pycache__/)",
-        "teardown 2026-10-05: kept resources — release logs (rehearsal, deploy, TestFlight) kept as evidence for 90 days in Scratch/ironroad/pr-xp-forecast-on; worktree holds only tools/roadmap/__pycache__"
+        "teardown 2026-10-05: kept resources \u2014 release logs (rehearsal, deploy, TestFlight) kept as evidence for 90 days in Scratch/ironroad/pr-xp-forecast-on; worktree holds only tools/roadmap/__pycache__"
       ],
       "updated": "2026-10-05"
     },
@@ -9536,7 +9537,7 @@
       "status": "active",
       "size": "M",
       "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
-      "session": "claude/ch-exercise-picture-coverage — Backlog PR: brief written so this is built in due course (Every exercise has a picture, starting with Bench Press (Dumbbell))",
+      "session": "claude/ch-exercise-picture-coverage \u2014 Backlog PR: brief written so this is built in due course (Every exercise has a picture, starting with Bench Press (Dumbbell))",
       "depends": [
         "sh-audit-punchcards"
       ],
@@ -9573,8 +9574,8 @@
         "Tests/IronroadCoreTests/HouseNumberCommaScanTests.swift",
         "design/reviews/2026-10-03-app-audit/after/PC1/forecast-session-after.png",
         "teardown 2026-10-05: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
-        "teardown 2026-10-05: kept resources — teardown retried after the TestFlight upload; build output on SSD scratch",
-        "teardown 2026-10-05: kept resources — TestFlight build 3575 carries it; teardown retried later"
+        "teardown 2026-10-05: kept resources \u2014 teardown retried after the TestFlight upload; build output on SSD scratch",
+        "teardown 2026-10-05: kept resources \u2014 TestFlight build 3575 carries it; teardown retried later"
       ],
       "updated": "2026-10-05"
     },
@@ -9602,7 +9603,7 @@
       "status": "active",
       "size": "S",
       "summary": "Full-screen chest opening on the loot-box screen: lid, gold light, items rising in an arc. TestFlight 4 Oct 2026.",
-      "session": "claude/tf-loot-animation — implement chest opening animation",
+      "session": "claude/tf-loot-animation \u2014 implement chest opening animation",
       "depends": [
         "nt-reward-reveal",
         "nt-celebrations"
@@ -9617,7 +9618,7 @@
       "status": "active",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
-      "session": "claude/nt-watch-stat-complications — Backlog PR: brief written so this is built in due course (Watch complications for whichever stat the player wants)",
+      "session": "claude/nt-watch-stat-complications \u2014 Backlog PR: brief written so this is built in due course (Watch complications for whichever stat the player wants)",
       "depends": [
         "sh-headline-everywhere"
       ],
@@ -9706,8 +9707,8 @@
       "evidence": [
         "design/reviews/2026-10-03-app-audit/after/first-run-core/README.md",
         "teardown 2026-10-05: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
-        "teardown 2026-10-05: kept resources — teardown retried after the TestFlight upload; build output on SSD scratch",
-        "teardown 2026-10-05: kept resources — TestFlight build 3576 carries it; teardown retried later"
+        "teardown 2026-10-05: kept resources \u2014 teardown retried after the TestFlight upload; build output on SSD scratch",
+        "teardown 2026-10-05: kept resources \u2014 TestFlight build 3576 carries it; teardown retried later"
       ],
       "updated": "2026-10-05"
     },
@@ -9718,7 +9719,7 @@
       "status": "active",
       "size": "L",
       "summary": "Audit card PC5: the four-number bar floats on every tab, fixed while content scrolls beneath, draggable between the two tab rows; headings no longer clipped by the panel; keyboard no longer squashes the panel; no dashes before connecting.",
-      "session": "claude/sh-shell-floating-bar — Backlog PR: brief written so this is built in due course (A floating resource bar on every screen, and a shell that never clips or squashes)",
+      "session": "claude/sh-shell-floating-bar \u2014 Backlog PR: brief written so this is built in due course (A floating resource bar on every screen, and a shell that never clips or squashes)",
       "depends": [
         "sh-audit-punchcards"
       ],
@@ -9732,7 +9733,7 @@
       "status": "active",
       "size": "L",
       "summary": "Audit card PC6: a casket opened from the bag uses the loot-box screen and reveal, Collections becomes more than two links, strength standards fold into the diaries' tiers.",
-      "session": "claude/sh-detail-screens — Backlog PR: brief written so this is built in due course (Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries)",
+      "session": "claude/sh-detail-screens \u2014 Backlog PR: brief written so this is built in due course (Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries)",
       "depends": [
         "sh-audit-punchcards"
       ],
@@ -9746,7 +9747,7 @@
       "status": "active",
       "size": "M",
       "summary": "Audit card PC9 after the #283 split: no Prod/Dev switch or raw address for players, no three key fields, iOS password sheet never covers the field, inbox doesn't open itself with 20 cards, and a setup code can arrive by link or QR (Ollie, 4 Oct).",
-      "session": "claude/sh-connection-setup — Backlog PR: brief written so this is built in due course (Connecting without a developer screen, including setup codes by link or QR)",
+      "session": "claude/sh-connection-setup \u2014 Backlog PR: brief written so this is built in due course (Connecting without a developer screen, including setup codes by link or QR)",
       "depends": [
         "sh-first-run-truth-core"
       ],
@@ -9760,7 +9761,7 @@
       "status": "active",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
-      "session": "claude/sh-skill-page-history — Backlog PR: brief written so this is built in due course (A skill page that tells you where you stand: peak, decay, memory and twelve weeks)",
+      "session": "claude/sh-skill-page-history \u2014 Backlog PR: brief written so this is built in due course (A skill page that tells you where you stand: peak, decay, memory and twelve weeks)",
       "depends": [
         "sh-audit-punchcards"
       ],
