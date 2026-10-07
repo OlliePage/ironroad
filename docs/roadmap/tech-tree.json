@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-06",
+    "asOf": "2026-10-07",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -4026,6 +4026,18 @@
       ],
       "evidence": [],
       "updated": "2026-10-06"
+    },
+    {
+      "id": "go-update-progress",
+      "area": "goal",
+      "title": "Consistent update release progress",
+      "status": "active",
+      "size": "S",
+      "summary": "Readable release stages and durable failure evidence for make update",
+      "session": "codex/go-update-progress — Implement approved cross-project release logging standard",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-10-07"
     },
     {
       "id": "qa-roadmap-pages",
