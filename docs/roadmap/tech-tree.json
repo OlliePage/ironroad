@@ -4031,14 +4031,16 @@
       "id": "go-update-progress",
       "area": "quality",
       "title": "Consistent update release progress",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Readable release stages and durable failure evidence for make update",
-      "session": "codex/go-update-progress — Implement approved cross-project release logging standard",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-10-07-update-progress.md"
+      ],
       "updated": "2026-10-07",
-      "releaseExemption": "Release tooling observability only; no player-facing capability."
+      "releaseExemption": "Release tooling observability only; no player-facing capability.",
+      "branch": "codex/go-update-progress"
     },
     {
       "id": "qa-roadmap-pages",
