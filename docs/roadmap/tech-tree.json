@@ -4024,7 +4024,8 @@
         "en-wiki-guide",
         "da-workout-audit",
         "ui-testflight-small-fixes",
-        "sh-kinetic-forge-redesign"
+        "sh-kinetic-forge-redesign",
+        "nt-inbox-skill-tiles"
       ],
       "evidence": [],
       "updated": "2026-10-07"
@@ -9628,6 +9629,20 @@
       ],
       "evidence": [],
       "updated": "2026-10-05"
+    },
+    {
+      "id": "nt-inbox-skill-tiles",
+      "area": "outcomes",
+      "title": "Compact inbox skill tiles with level transitions",
+      "status": "active",
+      "size": "M",
+      "summary": "Plan only: equally weighted skill tiles show recorded before-to-after levels in a compact phone inbox.",
+      "session": "Codex/nt-inbox-skill-tiles — Draft the approved compact notification inbox plan only",
+      "depends": [
+        "nt-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-10-07"
     },
     {
       "id": "pl-testflight-workout-push",
