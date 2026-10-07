@@ -187,7 +187,7 @@ public enum DiaryCopy {
 
     public static let untick = "Untick"
     public static let restore = "Restore"
-    public static let struckHint = "This won't count for this task. Swipe back to restore."
+    public static let struckHint = "Unticked · Swipe right to restore"
     public static let swipeOfflineMessage = "Couldn't reach the server. Try again when you're connected."
     /// Shown when a strike/restore is refused because the task's evidence
     /// has already moved on the server since the phone's last read (another
@@ -195,12 +195,6 @@ public enum DiaryCopy {
     /// distinct from `swipeOfflineMessage`, since the server did answer, and
     /// followed by a refresh so the row shows the real state, not the guess.
     public static let taskChangedMessage = "This task has changed since your last refresh. Refreshing…"
-
-    /// The small "struck out" note on a task whose evidence has been
-    /// ignored: names what was ignored, then the standing hint.
-    public static func struckNote(evidenceLine: String) -> String {
-        "Ignored: \(evidenceLine). \(struckHint)"
-    }
 
     public static func taskCount(completed: Int, of total: Int) -> String { "\(completed) of \(total) tasks" }
 
@@ -268,7 +262,6 @@ public enum DiaryCopy {
             endedAt: Date(timeIntervalSince1970: 2_700), durationSeconds: 2_700, distanceMetres: nil, ascentMetres: nil)
         strings += [
             DiaryJudge.summary(of: bench), DiaryJudge.summary(of: run), DiaryJudge.summary(of: yoga),
-            struckNote(evidenceLine: "3 Sep 2026 · \(DiaryJudge.summary(of: bench))"),
             "Pull Up, 12 repetitions", "Handstand Hold, 31 seconds", "10 different lifts",
             "5,250 kg in one sitting", "250,400 kg in all", "1,000 repetitions in all",
             "Squat 1.62 + bench press 1.21 + deadlift 2.2 = 5.03 × body mass",

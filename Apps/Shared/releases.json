@@ -4,6 +4,8 @@
     {
       "date": "2026-10-07",
       "notes": [
+        "Unticked diary tasks show a shorter message explaining how to restore them.",
+        "Strength milestones now sit inside the Barbell and Calisthenics diary tiers.",
         "Notifications show compact skill tiles with each level change from before to after.",
         "Settings switches are easier to reach, with a tidier Home card and centred inventory pouch."
       ]

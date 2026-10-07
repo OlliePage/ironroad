@@ -55,7 +55,7 @@ struct PhoneNotificationOverlay: View {
                         .foregroundStyle(IronroadStyle.figure)
                     Spacer(minLength: 0)
                     Text(inbox.unreadNotificationCount == 0 ? "Up to date" : "\(inbox.unreadNotificationCount) unread")
-                        .font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                        .font(IronroadStyle.font(.label, size: 11)).foregroundStyle(IronroadStyle.muted)
                 }.padding(.top, 12)
                 HStack {
                     Button { inbox.markAllNotificationsRead() } label: {
@@ -157,7 +157,7 @@ struct PhoneNotificationOverlay: View {
                     Text(item.finalizedAt, format: .dateTime.month(.abbreviated).day().hour().minute())
                         .font(.system(size: 10))
                     Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 11))
+                    Image(systemName: "chevron.right").resizable().scaledToFit().frame(width: 11, height: 11)
                 }.foregroundStyle(IronroadStyle.muted)
             }
             .padding(.vertical, 10)
@@ -224,7 +224,7 @@ struct PhoneNotificationLevelTiles: View {
 
     private func transition(_ gain: PhoneLevelUpSequence.Gain) -> some View {
         (Text("\(gain.before)").foregroundStyle(IronroadStyle.muted)
-            + Text(" → ").font(.system(size: 15)).foregroundStyle(IronroadStyle.muted)
+            + Text(" → ").font(IronroadStyle.font(.label, size: 15)).foregroundStyle(IronroadStyle.muted)
             + Text("\(gain.after)").foregroundStyle(IronroadStyle.figure))
             .font(IronroadStyle.gameFont(size: 19))
             .fixedSize()

@@ -147,8 +147,16 @@ extension MovementRow {
     /// diverge on how a row becomes a matcher.
     func matcher() -> DiaryLiftMatcher {
         let muscles = ContentList.split(primaryMuscles)
+        // These dedicated movement rows carry the former standards' captured
+        // identities. Existing diary movements deliberately retain their
+        // title-based matching and therefore their historic task semantics.
         return DiaryLiftMatcher(
             id: id,
+            canonicalMovementKey: [
+                "standard-bench-press": "bench-press", "standard-squat": "squat",
+                "standard-deadlift": "deadlift", "standard-overhead-press": "overhead-press",
+                "standard-pull-up": "pull-up"
+            ][id],
             anyOf: ContentList.split(anyOf),
             allOf: ContentList.split(allOf),
             noneOf: ContentList.split(noneOf),

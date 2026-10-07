@@ -231,6 +231,8 @@ private struct Context {
         case .addedLoadForRepetitions(let matcher, let ratio, let repetitions):
             loadForRepetitions(matcher, ratio: ratio, repetitions: repetitions, added: true)
         case .estimatedMax(let matcher, let ratio): estimatedMax(matcher, ratio: ratio)
+        case .estimatedMaxWithRepLimit(let matcher, let ratio, let maximumRepetitions):
+            estimatedMax(matcher, ratio: ratio, maximumRepetitions: maximumRepetitions)
         case .estimatedTotal(let matchers, let ratio): estimatedTotal(matchers, ratio: ratio)
         case .holdSeconds(let matcher, let seconds): holdSeconds(matcher, seconds)
         case .volumeInSitting(let matcher, let kilograms): volumeInSitting(matcher, kilograms)
@@ -328,9 +330,9 @@ private struct Context {
             text: "best \(DiaryFormat.ratio(best)) of \(DiaryFormat.ratio(target)) \(noun) for \(DiaryFormat.count(repetitions))"))
     }
 
-    private func estimatedRatio(_ set: DiarySetEvidence) -> Double?? {
+    private func estimatedRatio(_ set: DiarySetEvidence, maximumRepetitions: Double? = nil) -> Double?? {
         guard let reps = value(set.repetitions), reps >= rules.minimumRepetitionsForEstimate,
-              reps <= rules.maximumRepetitionsForEstimate,
+              reps <= min(rules.maximumRepetitionsForEstimate, maximumRepetitions ?? rules.maximumRepetitionsForEstimate),
               let weight = value(set.weightKilograms),
               let estimate = try? LiftingXP.estimatedOneRepMax(weightKilograms: weight, repetitions: reps)
         else { return nil }
@@ -338,11 +340,11 @@ private struct Context {
         return .some(estimate / mass)
     }
 
-    private func estimatedMax(_ matcher: DiaryLiftMatcher, ratio target: Double) -> (DiaryCompletion?, DiaryProgress?) {
+    private func estimatedMax(_ matcher: DiaryLiftMatcher, ratio target: Double, maximumRepetitions: Double? = nil) -> (DiaryCompletion?, DiaryProgress?) {
         var best = 0.0
         var sawUnverified = false
         for set in sets where matcher.matches(set) {
-            guard let outcome = estimatedRatio(set) else { continue }
+            guard let outcome = estimatedRatio(set, maximumRepetitions: maximumRepetitions) else { continue }
             guard let ratio = outcome else { sawUnverified = true; continue }
             best = max(best, ratio)
             if ratio >= target { return (completion(set), nil) }

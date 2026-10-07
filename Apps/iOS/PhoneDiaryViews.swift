@@ -27,7 +27,6 @@ private enum ParchmentInk {
 /// store has a current encounter, including an unfinished granted reward.
 struct PhoneNoticeBoardScreen<Board: View>: View {
     @ObservedObject var diaries: PhoneDiaryStore
-    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @Binding var presentation: ChallengesPresentation
     var isActive: Bool
     /// nt-diary-notices: set when a tapped tier/diary push is already
@@ -73,7 +72,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
             if presentation.showsVisitor {
                 board()
             } else {
-                PhoneAchievementsScreen(diaries: diaries, strengthStandards: strengthStandards, path: $achievementsPath)
+                PhoneAchievementsScreen(diaries: diaries, path: $achievementsPath)
             }
         }
         .background(IronroadStyle.background)
@@ -106,7 +105,6 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
 /// tapping Achievements in the temporary switch or the contextual return control.
 struct PhoneAchievementsScreen: View {
     @ObservedObject var diaries: PhoneDiaryStore
-    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @Binding var path: [DiaryID]
     // DEBUG-only: a full-shell review screenshot can push straight to a
     // diary page (and scroll it to a task or reward) with no simulator
@@ -159,8 +157,6 @@ struct PhoneAchievementsScreen: View {
                             .foregroundStyle(IronroadStyle.muted)
                             .padding(.top, 40)
                     }
-                    PhoneStrengthStandardsView(store: strengthStandards)
-                        .padding(.top, 16)
                     if let message = diaries.actionMessage {
                         Text(message).font(.caption).foregroundStyle(IronroadStyle.decayText)
                     }

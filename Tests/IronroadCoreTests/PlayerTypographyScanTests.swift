@@ -44,7 +44,6 @@ struct PlayerTypographyScanTests {
         "Apps/iOS/PhoneAdventureLogScreen.swift",
         "Apps/iOS/PhoneItemLogScreen.swift",
         "Apps/iOS/PhonePetsScreen.swift",
-        "Apps/iOS/PhoneStrengthStandardsView.swift",
         "Apps/watchOS/WatchResourceIsland.swift",
     ]
 

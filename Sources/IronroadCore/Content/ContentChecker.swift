@@ -344,6 +344,9 @@ public enum ContentChecker {
             }
             return nil
         case .repetitions:
+            if kind == .estimatedMaxWithRepLimit, let repetitions = row.repetitions, repetitions < 2 {
+                return problem("diary_task", id, "estimated_max_with_rep_limit needs a repetitions limit of at least 2")
+            }
             guard let repetitions = row.repetitions, repetitions > 0 else {
                 return problem("diary_task", id, "\(column.rawValue) must be a positive number")
             }

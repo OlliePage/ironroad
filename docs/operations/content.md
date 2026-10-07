@@ -58,6 +58,7 @@ row for every kind, exactly as it sits in the file today.
 | `load_for_reps` | `barbell.medium.bench-75pc-x5`: "Bench press three quarters of your body mass for five repetitions in one set." (`movement=bench`, `repetitions=5`, `body_mass_ratio=0.75`) | one set lifts `body_mass_ratio` × body mass for `repetitions` |
 | `added_load_for_reps` | `calisthenics.hard.weighted-pull-25pc-x5`: "Do five pull-ups or chin-ups with a quarter of your body mass added." (`movement=weighted-pull-or-chin-up`, `repetitions=5`, `body_mass_ratio=0.25`) | one set adds `body_mass_ratio` × body mass for `repetitions` |
 | `estimated_max` | `barbell.hard.bench-125pc`: "Reach an estimated one-rep max of 1.25 × body mass on the bench press." (`movement=bench`, `body_mass_ratio=1.25`) | an estimated one-rep max reaches `body_mass_ratio` × body mass |
+| `estimated_max_with_rep_limit` | `barbell.medium.standard-bench-100pc`: `movement=standard-bench-press`, `body_mass_ratio=1`, `repetitions=10` | estimated one-rep max from working sets of 2 through `repetitions` reps; `repetitions` is the upper limit, within the diary judge's existing 12-rep ceiling |
 | `estimated_total` | `barbell.hard.total-500pc`: "Reach a barbell total of 5 × body mass: your best estimated squat, bench press and deadlift added together." (`movements=squat\|bench\|deadlift`, `body_mass_ratio=5.0`) | the best estimated maxima of `movements` add up to `body_mass_ratio` × body mass |
 | `hold` | `calisthenics.easy.hang-30s`: "Hang from a bar for 30 seconds." (`movement=hang`, `seconds=30`) | one hold lasts `seconds` |
 | `volume_in_one_sitting` | `barbell.medium.sitting-5000kg`: "Move 5,000 kg on the bar in one sitting." (`movement=barbell-any`, `kilograms=5000`) | one workout moves `kilograms` |
@@ -201,3 +202,21 @@ normal pull request:
 
 Everything else — new diaries, new tasks, retimed targets, reworded text, new movements, new rewards — is
 editing rows, then `check`, commit, `publish`.
+
+
+### Strength standards in diaries: rollout order
+
+Deploy a server that understands `estimated_max_with_rep_limit` before publishing
+this content. Publish and verify the five new tasks before releasing the app
+that removes the standalone strength-standards panel. Old content still loads;
+new content is not supported by older servers. Publishing remains an explicit
+operator action, separate from checking this file.
+
+The four new barbell tasks use a 2–10 repetition estimate window; existing
+`estimated_max` tasks retain their 2–12 window. The dedicated `standard-*`
+movements preserve strict strength-standard variants and captured Hevy movement
+identities without changing older diary movement rows. Ten strict pull-ups
+require an unweighted working set. Existing tasks, completions and tier reward
+claims are retained; no old tier is paid again. An achievement shown by the old
+standards screen from more than ten repetitions is not imported as completion
+of a new task: the new task is evaluated from its qualifying evidence.
