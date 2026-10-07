@@ -1,7 +1,7 @@
 {
-  "created": "2026-10-07T15:49:42.927095+00:00",
-  "sourceRevision": "6d07f10d88d65f12de20b36f9a4ac294a8ebd2a0",
-  "sourceSHA256": "29e411d0162c35f57669c3fe24256705c4c0f98674aeef71021084325d31bb86",
+  "created": "2026-10-07T16:02:15.086083+00:00",
+  "sourceRevision": "e48e9e6c408fe4cae959a3ad33839954eaf6e2b5",
+  "sourceSHA256": "04d7ebfe17d46a0869d73ddbc453925fdff375f6bc81ce549ff7d9e87d08d789",
   "device": "2E09647E-4178-4A1E-BC69-8C3312D06185",
   "kind": "stills",
   "fixture": {
@@ -11,43 +11,43 @@
     "remainderXP": 1083.02
   },
   "temporaryInternalReason": "Simulator IO service refuses direct external writes on this Mac.",
-  "temporaryInternalPath": "/private/tmp/ironroad-sh-kinetic-forge-7i_98ljp",
+  "temporaryInternalPath": "/private/tmp/ironroad-sh-kinetic-forge-tykautnk",
   "temporaryInternalCleanup": "Verified SSD copies; internal captures removed and temporary directory closed.",
   "outputs": [
     {
       "path": "ready.png",
-      "bytes": 2726935,
-      "sha256": "8da018e86669b0741da8044c174c400f440caa70745cdb1c0f9618edb7d79edc"
+      "bytes": 2759485,
+      "sha256": "c0ffaa22c649412b0fc7d704bce289a99099393f2d4365e6a015b35d5612aa3c"
     },
     {
       "path": "gathering.png",
-      "bytes": 2899133,
-      "sha256": "5bc8c3c5ae47d7152cf33d9a0759c2c58bfd088562feef888d66f8036b598e5d"
+      "bytes": 2895499,
+      "sha256": "83bdc017b222cbc98ad8f41934353670b060401f9444e02532f629b99bac9796"
     },
     {
       "path": "strike.png",
-      "bytes": 2969457,
-      "sha256": "da17a8e7fe05e51e6812bcc8ee3efd9eaa04c11ddc0ac4885bddfbc53459d4c5"
+      "bytes": 2965579,
+      "sha256": "2bcd8d5fb02037fdd1164d6e9b7b1566e76eff265049422faf87f4fe0bbea7f7"
     },
     {
       "path": "blank.png",
-      "bytes": 3025947,
-      "sha256": "d8129fc70e51fe6a532e6a50dd83a9c0dba2e80b904012c6552ae9fa61630b58"
+      "bytes": 3021970,
+      "sha256": "caf1a6e77ef5d9739ced93c1bb27b568777028effecb209cd4ae8d76c7ab692f"
     },
     {
       "path": "turning.png",
-      "bytes": 2964695,
-      "sha256": "b5e29db8786b6738827ceacc518fa7a34c8d8c49f71be4762c2263d513235925"
+      "bytes": 2960244,
+      "sha256": "95e36eba50246edc45612addf8ad6319f9f419b0e26711cd86fc5afab744f813"
     },
     {
       "path": "result.png",
-      "bytes": 2865012,
-      "sha256": "ac9469aaabb7ed8fdadb9a4e4979b84c70ddeb0abcb977d9da2ad73fbc2f2e2d"
+      "bytes": 2899029,
+      "sha256": "d59932620531425d5c3c6dc50849377162ac6a990228bc1d98eeaca58d56a395"
     },
     {
       "path": "carry.png",
-      "bytes": 2832936,
-      "sha256": "0474017dd7b71a408825b8a32fb63f869db98629ebbeb34078bf63391185b610"
+      "bytes": 2867103,
+      "sha256": "ea9267d9986e56b2cf93d3e5f6dbb408e9938268afc13a718215b50ca35c584f"
     }
   ]
 }

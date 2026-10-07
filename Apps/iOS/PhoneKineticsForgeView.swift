@@ -186,10 +186,6 @@ struct PhoneKineticsForgeView: View {
 
             VStack(spacing: 12) {
                 Spacer()
-                Text(displayedStage == .workout ? "Every workout leaves its mark." : displayedStage == .banked
-                     ? receipt.forged > 0 ? "Ready for the road." : "Your next Kinetic is closer."
-                     : motion.caption)
-                    .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.cream)
                 walletSummary.opacity(reveal)
                 Button(displayedStage.actionTitle, action: advance)
                     .font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.cream)
@@ -200,8 +196,6 @@ struct PhoneKineticsForgeView: View {
                     .buttonStyle(.plain).disabled(displayedStage == .forging)
                     .opacity(displayedStage == .forging ? 0.5 : 1)
                     .accessibilityIdentifier("phone.forge.advance")
-                IronroadStyle.numberText(displayedStage == .banked ? "Your skill XP stays with your skills."
-                    : "4,000 workout XP forges one Kinetic.", size: 15).foregroundStyle(IronroadStyle.muted)
             }.padding(.horizontal, 24).padding(.bottom, 18)
         }
         .frame(width: width, height: height, alignment: .top).clipped()
