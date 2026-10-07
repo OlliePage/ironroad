@@ -9637,7 +9637,7 @@
       "status": "active",
       "size": "M",
       "summary": "Plan only: equally weighted skill tiles show recorded before-to-after levels in a compact phone inbox.",
-      "session": "Codex/nt-inbox-skill-tiles — Draft the approved compact notification inbox plan only",
+      "session": "Codex/nt-inbox-skill-tiles — Draft plan reviewed; recorded before-to-after data, compact layout and missing-gains fallback specified; implementation pending",
       "depends": [
         "nt-iphone"
       ],
