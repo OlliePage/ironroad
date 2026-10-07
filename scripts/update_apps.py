@@ -26,6 +26,8 @@ import sys
 import time
 import uuid
 
+from release_progress import stage_active
+
 from update_push import PushError, send as send_update_push
 
 
@@ -68,13 +70,17 @@ def raw_output(value):
         log.flush()
 
 
-def command_diagnostics(args, tail):
-    logger.error("%s failed. Recent command output follows; the full log is saved.", Path(args[0]).name)
+def command_diagnostics(args, tail, first_error=None, *, lines=ERROR_TAIL_LINES):
+    saved = "the full log is saved" if getattr(sys.stdout, 'log', None) is not None else "no run log exists yet"
+    logger.error("%s failed. Recent command output follows; %s.", Path(args[0]).name, saved)
     # This output is already in the raw log. Replay it only to the terminal.
     terminal = sys.stdout.terminal if isinstance(sys.stdout, RunOutput) else sys.stdout
     if terminal is not None:
-        excerpt = "\n".join(tail.splitlines()[-ERROR_TAIL_LINES:]) or "(No command output received.)"
-        terminal.write("--- Failed command: " + shlex.join([str(arg) for arg in args]) + " ---\n")
+        excerpt = "\n".join(tail.splitlines()[-lines:]) or "(No command output received.)"
+        if first_error and first_error not in excerpt:
+            excerpt = first_error + "\n" + excerpt
+        terminal.write("--- Failed command: " + Path(args[0]).name + " ---\n")
+        excerpt = "\n".join(line[:297] + "..." if len(line) > 300 else line for line in excerpt.splitlines())
         terminal.write(excerpt + "\n--- End of recent command output ---\n")
         terminal.flush()
 
@@ -94,7 +100,7 @@ def atomic_json(path, value):
     temporary.replace(path)
 
 
-def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=None, stdin=None):
+def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=None, stdin=None, diagnostics_lines=ERROR_TAIL_LINES):
     env = os.environ.copy()
     env.pop("GH_TOKEN", None)
     env.pop("GITHUB_TOKEN", None)
@@ -106,6 +112,8 @@ def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=
     raw_output("+ " + shlex.join([str(arg) for arg in args]) + "\n")
     captured = []
     tail = ""
+    first_error = None
+    diagnostic_line = ""
     try:
         with subprocess.Popen([str(arg) for arg in args], cwd=cwd, env=env, stdin=stdin,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -123,8 +131,9 @@ def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=
                             raise subprocess.TimeoutExpired(args, timeout)
                         events = ready.select(min(remaining, max(0, next_progress - time.monotonic())))
                         if time.monotonic() >= next_progress:
-                            logger.info("Still %s… (%ds elapsed)", activity or ("building the apps" if build else "working"),
-                                        int(time.monotonic() - started))
+                            if not stage_active():
+                                logger.info("Still %s… (%ds elapsed)", activity or ("building the apps" if build else "working"),
+                                            int(time.monotonic() - started))
                             next_progress = time.monotonic() + PROGRESS_INTERVAL
                         if not events:
                             continue
@@ -132,6 +141,17 @@ def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=
                         output = decoder.decode(chunk, final=not chunk)
                         raw_output(output)
                         tail = (tail + output)[-ERROR_TAIL_CHARACTERS:]
+                        if first_error is None:
+                            lines = (diagnostic_line + output).splitlines(keepends=True)
+                            diagnostic_line = ""
+                            if chunk and lines and not lines[-1].endswith(("\n", "\r")):
+                                # Wait for a complete line before selecting a diagnostic.
+                                # Keep its start bounded even for malformed tool output.
+                                diagnostic_line = lines.pop()[:12000]
+                            for line in lines:
+                                if re.search(r"\b(error|fatal|failed|failure|exception|traceback)\b", line, re.I):
+                                    first_error = line.strip()[:300]
+                                    break
                         if not build:
                             captured.append(output)
                         if not chunk:
@@ -149,13 +169,13 @@ def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=
         if retryable:
             raw_output(f"Retryable command could not finish: {error}\n")
         else:
-            command_diagnostics(args, tail)
+            command_diagnostics(args, tail, first_error, lines=diagnostics_lines)
         raise UpdateError(f"{args[0]} could not finish; check the run log and device connection.") from error
     if returncode:
         if retryable:
             raw_output(f"Retryable command failed with exit {returncode}.\n")
         else:
-            command_diagnostics(args, tail)
+            command_diagnostics(args, tail, first_error, lines=diagnostics_lines)
         raise UpdateError(f"{args[0]} failed with exit {returncode}; see the run log.")
     return "".join(captured).strip()
 
