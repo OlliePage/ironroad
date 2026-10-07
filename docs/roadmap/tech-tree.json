@@ -9791,7 +9791,7 @@
       "id": "sh-kinetic-forge-redesign",
       "area": "shell",
       "title": "Kinetic forge interaction polish",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Approved full-scene workout forge: XP gathers into metal, three weighted strikes, automatic recorded Kinetics reveal and a held View rewards action.",
       "depends": [
@@ -9801,7 +9801,8 @@
         "design/reviews/2026-10-07-kinetic-forge/README.md"
       ],
       "updated": "2026-10-07",
-      "branch": "codex/kinetic-forge-redesign"
+      "branch": "codex/kinetic-forge-redesign",
+      "session": "codex/kinetic-forge-redesign — Remove descriptive forge captions; retain three impact haptics"
     }
   ],
   "branches": [
