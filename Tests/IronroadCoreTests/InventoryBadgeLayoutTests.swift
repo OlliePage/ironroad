@@ -35,10 +35,10 @@ struct InventoryBadgeLayoutTests {
             badgeWidth: size.width, badgeHeight: size.height)
     }
 
-    @Test("the art never intersects the count, for every count and slot size")
+    @Test("normal-height slots keep the art clear of the count")
     func noOverlap() {
         for slot in Self.slots {
-            for count in Self.counts {
+            for count in Self.counts where slot.h >= 48 {
                 let result = Self.result(slot, text: count)
                 #expect(!result.art.intersects(result.badge), "\(slot.name) count \(count)")
                 #expect(result.art.width > 0, "\(slot.name) count \(count) left no room for art")
@@ -49,20 +49,38 @@ struct InventoryBadgeLayoutTests {
         }
     }
 
-    /// The count is 17pt on the phone and 13pt on the Watch, its box measured
-    /// from the face's own advances, so even the widest four-digit count
-    /// leaves the art at least half the shorter side of every slot.
-    @Test("art keeps at least half the slot's shorter side, on every slot and count")
-    func artKeepsUsableSize() {
-        var smallest = 1.0
+    @Test("coin artwork stays horizontally centred and inside its slot")
+    func artStaysCentred() {
         for slot in Self.slots {
-            for count in Self.counts {
-                let ratio = Self.result(slot, text: count).art.width / min(slot.w, slot.h)
-                smallest = min(smallest, ratio)
-                #expect(ratio >= 0.50, "\(slot.name) count \(count): art is \(ratio) of the slot")
+            for count in Self.counts + ["71", "999m"] {
+                let result = Self.result(slot, text: count)
+                #expect(abs(result.art.x + result.art.width / 2 - slot.w / 2) < 0.001,
+                        "\(slot.name) count \(count) shifted the artwork sideways")
+                #expect(result.art.x >= 0 && result.art.y >= 0)
+                #expect(result.art.maxX <= slot.w + 0.001 && result.art.maxY <= slot.h + 0.001)
+                if slot.h >= 48 { #expect(!result.art.intersects(result.badge)) }
+                #expect(result.art.width >= min(slot.w, slot.h) * 0.5)
+                #expect(result.art.width > 0)
             }
         }
-        #expect(smallest < 0.60, "raise the floor above: the smallest case is \(smallest)")
+    }
+
+    @Test("a colliding pouch uses all the available height below its readable count")
+    func centredPouchKeepsAvailableSize() {
+        let phone = Self.result(Self.slots[0], text: "71")
+        #expect(abs(phone.art.width - 30.8) < 0.001)
+        #expect(abs(phone.art.y - 25) < 0.001)
+        let watch = Self.result(Self.slots[5], text: "4444")
+        #expect(abs(watch.art.width - 27) < 0.001)
+        #expect(abs(watch.art.y - 21) < 0.001)
+    }
+
+    @Test("a short phone slot keeps a recognisable pouch behind a readable count")
+    func shortSlotKeepsRecognisableArt() {
+        let result = Self.result(Self.slots[2], text: "4444")
+        #expect(result.art.width >= 15)
+        #expect(result.art.intersects(result.badge))
+        #expect(abs(result.art.x + result.art.width / 2 - 35) < 0.001)
     }
 
     @Test("the box is the count's measured width, not a per-character estimate")

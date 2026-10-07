@@ -578,24 +578,6 @@ struct PhoneWorkoutDetailScreen: View {
                         PhoneWorkoutResultButton(workoutID: summary.id,
                             settings: settings, inbox: outcomeInbox)
                     }
-                    NavigationLink {
-                        PhoneEquipmentDiscoveryDestination(settings: settings, workoutID: summary.id)
-                    } label: {
-                        HStack {
-                            Text("Equipment found in this workout")
-                                .font(IronroadStyle.gameFont(size: 14))
-                            Spacer(minLength: 8)
-                            PhoneLinkChevron()
-                        }
-                        .foregroundStyle(IronroadStyle.figure)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 48)
-                        .phoneLogSurface(colour: IronroadStyle.phoneRail,
-                            border: IronroadStyle.phoneBronze, seed: 3_410)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("phone.workout.equipment-finds")
-                    .phoneLinkIndicatorHidden()
                     detailContent
                 }
                 .frame(maxWidth: 700)

@@ -161,11 +161,7 @@ struct SettingsScreen: View {
                             settingsDivider
                         }
                         if let energyStore {
-                            settingsLink("Sleep recovery", detail: "Apple Health & Energy", icon: "moon", id: "sleep") {
-                                PhoneSettingsPage(title: "Sleep recovery", identifier: "phone.settings.sleep.screen") {
-                                    SettingsEnergySection(energyStore: energyStore)
-                                }
-                            }
+                            SettingsEnergySection(energyStore: energyStore)
                             settingsDivider
                         }
                         if let cardioStore {
@@ -177,20 +173,12 @@ struct SettingsScreen: View {
                             settingsDivider
                         }
                         if let prayerStore {
-                            settingsLink("Mindfulness from Health", detail: "Apple Health & Prayer XP", icon: "sparkles", id: "prayer") {
-                                PhoneSettingsPage(title: "Mindfulness from Health", identifier: "phone.settings.prayer.screen") {
-                                    SettingsPrayerSection(store: prayerStore)
-                                }
-                            }
+                            SettingsPrayerSection(store: prayerStore)
                             settingsDivider
                         }
                         if let decayPauseStore {
-                            settingsLink("Decay", detail: "Pause decay", icon: "pause.circle", id: "decay") {
-                                PhoneSettingsPage(title: "Decay", identifier: "phone.settings.decay.screen") {
-                                    SettingsDecayPauseSection(store: decayPauseStore)
-                                        .task { await decayPauseStore.refresh() }
-                                }
-                            }
+                            SettingsDecayPauseSection(store: decayPauseStore)
+                                .task { await decayPauseStore.refresh() }
                             settingsDivider
                         }
                         settingsLink("Notifications", detail: "Choose your workout alerts", icon: "bell", id: "notifications") {
@@ -275,12 +263,7 @@ struct SettingsScreen: View {
         icon: String, id: String, @ViewBuilder destination: () -> Destination) -> some View {
         NavigationLink(destination: destination) {
             HStack(spacing: 13) {
-                Image(systemName: icon).font(.system(size: 21, weight: .regular))
-                    .foregroundStyle(IronroadStyle.header).frame(width: 29)
-                VStack(alignment: .leading, spacing: 4) {
-                    IronroadStyle.numberText(title, size: 21).foregroundStyle(IronroadStyle.cream)
-                    IronroadStyle.numberText(detail, size: 15).foregroundStyle(IronroadStyle.muted)
-                }
+                SettingsPreferenceLabel(title: title, detail: detail, icon: icon)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 14).padding(.vertical, 15)
@@ -623,59 +606,83 @@ struct SettingsScreen: View {
     }
 }
 
+/// The same label metrics as the neighbouring settings links and celebration toggle.
+struct SettingsPreferenceLabel: View {
+    let title: String
+    let detail: String
+    let icon: String
+    var detailIdentifier: String? = nil
+
+    var body: some View {
+        HStack(spacing: 13) {
+            Image(systemName: icon).font(.system(size: 21, weight: .regular))
+                .foregroundStyle(IronroadStyle.header).frame(width: 29)
+            VStack(alignment: .leading, spacing: 4) {
+                IronroadStyle.numberText(title, size: 21).foregroundStyle(IronroadStyle.cream)
+                    .fixedSize(horizontal: false, vertical: true)
+                Group {
+                    if let detailIdentifier {
+                        IronroadStyle.numberText(detail, size: 15).accessibilityIdentifier(detailIdentifier)
+                    } else {
+                        IronroadStyle.numberText(detail, size: 15)
+                    }
+                }
+                .foregroundStyle(IronroadStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
 private struct SettingsEnergySection: View {
     @ObservedObject var energyStore: RecoveryEnergyStore
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-                Section {
-                    Toggle(
-                        isOn: Binding(
-                            get: { energyStore.sleepRecoveryEnabled },
-                            set: { enabled in
-                                Task {
-                                    await energyStore.setSleepRecoveryEnabled(enabled)
-                                }
-                            }
-                        )
-                    ) {
-                        HStack(spacing: 10) {
-                            RecoverySleepMoonIcon()
-                                .frame(width: 30, height: 30)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Sleep recovery")
-                                    .foregroundStyle(IronroadStyle.cream)
-                                IronroadStyle.numberText(energyStore.sleepState.title, size: 14)
-                                    .lineLimit(2, reservesSpace: true)
-                                    .foregroundStyle(IronroadStyle.muted)
-                            }
-                        }
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle(
+                isOn: Binding(
+                    get: { energyStore.sleepRecoveryEnabled },
+                    set: { enabled in
+                        Task { await energyStore.setSleepRecoveryEnabled(enabled) }
                     }
-                    .tint(IronroadStyle.progress)
+                )
+            ) {
+                SettingsPreferenceLabel(title: "Sleep recovery", detail: "Apple Health & Energy", icon: "moon")
+            }
+            .tint(IronroadStyle.phoneBronze)
+            .accessibilityIdentifier("phone.settings.sleep.toggle")
 
-                    if energyStore.sleepRecoveryEnabled {
-                        Button("Review Apple Health access") {
-                            guard let url = URL(
-                                string: UIApplication.openSettingsURLString
-                            ) else { return }
-                            openURL(url)
-                        }
-                    }
-                } header: {
-                    Text("Energy").font(IronroadStyle.gameFont(size: 17))
-                } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                IronroadStyle.numberText(energyStore.sleepState.title, size: 14)
+                DisclosureGroup("About sleep recovery") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(energyStore.sleepState.detail).lineLimit(3, reservesSpace: true)
-                        Text(
-                            "Sleep restores Energy. It does not award skill XP."
-                        )
-                        if let error = energyStore.errorMessage {
-                            Text(error)
-                                .foregroundStyle(.red)
-                        }
+                        Text(energyStore.sleepState.detail)
+                        Text("Sleep restores Energy. It does not award skill XP.")
                     }
+                    .padding(.top, 4)
                 }
-                .listRowBackground(IronroadStyle.well)
+                .tint(IronroadStyle.header)
+                if energyStore.sleepRecoveryEnabled {
+                    Button {
+                        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                        openURL(url)
+                    } label: {
+                        Text("Review Apple Health access").underline()
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(IronroadStyle.header)
+                    .accessibilityIdentifier("phone.settings.sleep.health-access")
+                }
+                if let error = energyStore.errorMessage {
+                    Text(error).foregroundStyle(.red)
+                }
+            }
+            .font(IronroadStyle.font(.body))
+            .foregroundStyle(IronroadStyle.muted)
+            .padding(.leading, 42)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 15)
     }
 }
 

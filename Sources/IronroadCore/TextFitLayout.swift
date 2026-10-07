@@ -35,7 +35,7 @@ public enum TileLabelMetrics {
 }
 
 /// Where the art and the count badge go inside an inventory slot, with the
-/// room for the count reserved first so the two never overlap.
+/// room for the count reserved first wherever the slot height allows.
 public enum InventoryBadgeLayout {
     public struct Rect: Equatable, Sendable {
         public var x, y, width, height: Double
@@ -95,7 +95,9 @@ public enum InventoryBadgeLayout {
     }
 
     /// The art keeps its requested size when the badge leaves room for it.
-    /// Otherwise it shrinks to the larger free strip below or beside the badge.
+    /// Otherwise it sits below the badge, remaining horizontally centred like
+    /// the other inventory items. Very short slots keep the art at least half
+    /// their shorter side; the view backs the count when those boxes overlap.
     public static func layout(
         slotWidth: Double, slotHeight: Double,
         artScale: Double, relativeWidth: Double,
@@ -111,12 +113,7 @@ public enum InventoryBadgeLayout {
         if !natural.intersects(badge) { return Result(art: natural, badge: badge) }
 
         let below = max(0, min(slotHeight - badge.maxY - gap, slotWidth))
-        let beside = max(0, min(slotWidth - badge.maxX - gap, slotHeight))
-        if below >= beside {
-            let size = min(wanted, below)
-            return Result(art: Rect(x: (slotWidth - size) / 2, y: slotHeight - size, width: size, height: size), badge: badge)
-        }
-        let size = min(wanted, beside)
-        return Result(art: Rect(x: slotWidth - size, y: (slotHeight - size) / 2, width: size, height: size), badge: badge)
+        let size = min(wanted, max(below, available * 0.5))
+        return Result(art: Rect(x: (slotWidth - size) / 2, y: slotHeight - size, width: size, height: size), badge: badge)
     }
 }
