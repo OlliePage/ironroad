@@ -260,9 +260,12 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             capture("Canonical workout XP forges Kinetics")
             let continueForge = button("phone.forge.advance")
             XCTAssertTrue(continueForge.waitForExistence(timeout: 12))
+            XCTAssertEqual(continueForge.label, "Forge your effort")
+            continueForge.tap()
+            await fulfillment(of: [XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "label == %@ AND enabled == true", "View rewards"),
+                object: continueForge)], timeout: 10)
             capture("Forge completed with durable balance and carry")
-            continueForge.tap()
-            continueForge.tap()
             continueForge.tap()
         } else {
             XCTFail("The post-cutover workout must contain its forging receipt")

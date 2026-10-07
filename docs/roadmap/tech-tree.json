@@ -9791,15 +9791,17 @@
       "id": "sh-kinetic-forge-redesign",
       "area": "shell",
       "title": "Kinetic forge interaction polish",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Approved full-scene workout forge: XP gathers into metal, three weighted strikes, automatic recorded Kinetics reveal and a held View rewards action.",
-      "session": "codex/kinetic-forge-redesign — Implement and qualify the approved forge redesign on Simulator and the review page",
       "depends": [
         "sh-power-forge-feedback"
       ],
-      "evidence": [],
-      "updated": "2026-10-07"
+      "evidence": [
+        "design/reviews/2026-10-07-kinetic-forge/README.md"
+      ],
+      "updated": "2026-10-07",
+      "branch": "codex/kinetic-forge-redesign"
     }
   ],
   "branches": [

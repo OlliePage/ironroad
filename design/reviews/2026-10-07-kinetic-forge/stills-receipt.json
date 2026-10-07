@@ -1,0 +1,53 @@
+{
+  "created": "2026-10-07T15:49:42.927095+00:00",
+  "sourceRevision": "6d07f10d88d65f12de20b36f9a4ac294a8ebd2a0",
+  "sourceSHA256": "29e411d0162c35f57669c3fe24256705c4c0f98674aeef71021084325d31bb86",
+  "device": "2E09647E-4178-4A1E-BC69-8C3312D06185",
+  "kind": "stills",
+  "fixture": {
+    "xp": 46208.02,
+    "forged": 12,
+    "balanceAfter": 31,
+    "remainderXP": 1083.02
+  },
+  "temporaryInternalReason": "Simulator IO service refuses direct external writes on this Mac.",
+  "temporaryInternalPath": "/private/tmp/ironroad-sh-kinetic-forge-7i_98ljp",
+  "temporaryInternalCleanup": "Verified SSD copies; internal captures removed and temporary directory closed.",
+  "outputs": [
+    {
+      "path": "ready.png",
+      "bytes": 2726935,
+      "sha256": "8da018e86669b0741da8044c174c400f440caa70745cdb1c0f9618edb7d79edc"
+    },
+    {
+      "path": "gathering.png",
+      "bytes": 2899133,
+      "sha256": "5bc8c3c5ae47d7152cf33d9a0759c2c58bfd088562feef888d66f8036b598e5d"
+    },
+    {
+      "path": "strike.png",
+      "bytes": 2969457,
+      "sha256": "da17a8e7fe05e51e6812bcc8ee3efd9eaa04c11ddc0ac4885bddfbc53459d4c5"
+    },
+    {
+      "path": "blank.png",
+      "bytes": 3025947,
+      "sha256": "d8129fc70e51fe6a532e6a50dd83a9c0dba2e80b904012c6552ae9fa61630b58"
+    },
+    {
+      "path": "turning.png",
+      "bytes": 2964695,
+      "sha256": "b5e29db8786b6738827ceacc518fa7a34c8d8c49f71be4762c2263d513235925"
+    },
+    {
+      "path": "result.png",
+      "bytes": 2865012,
+      "sha256": "ac9469aaabb7ed8fdadb9a4e4979b84c70ddeb0abcb977d9da2ad73fbc2f2e2d"
+    },
+    {
+      "path": "carry.png",
+      "bytes": 2832936,
+      "sha256": "0474017dd7b71a408825b8a32fb63f869db98629ebbeb34078bf63391185b610"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "created": "2026-10-07T15:50:03.334035+00:00",
+  "sourceRevision": "6d07f10d88d65f12de20b36f9a4ac294a8ebd2a0",
+  "sourceSHA256": "29e411d0162c35f57669c3fe24256705c4c0f98674aeef71021084325d31bb86",
+  "device": "2E09647E-4178-4A1E-BC69-8C3312D06185",
+  "kind": "video",
+  "fixture": {
+    "xp": 46208.02,
+    "forged": 12,
+    "balanceAfter": 31,
+    "remainderXP": 1083.02
+  },
+  "temporaryInternalReason": "Simulator IO service refuses direct external writes on this Mac.",
+  "temporaryInternalPath": "/private/tmp/ironroad-sh-kinetic-forge-l8nra0_i",
+  "temporaryInternalCleanup": "Verified SSD copies; internal captures removed and temporary directory closed.",
+  "outputs": [
+    {
+      "path": "forge-sequence.mp4",
+      "bytes": 2408625,
+      "sha256": "723f49515c198144f3818feccd3ba90c8effebe30621bc552a243bf6322ea0be"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-kinetic-forge-redesign/forge-sequence-original.mov",
+      "bytes": 27591064,
+      "sha256": "758644bbee77676f3189dc6aa48caacef3453fddb3775cc937c75e153064a226",
+      "purpose": "Original native recording"
+    }
+  ]
+}
