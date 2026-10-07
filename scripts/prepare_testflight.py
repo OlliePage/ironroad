@@ -15,11 +15,13 @@ import plistlib
 import re
 import shutil
 import shlex
+import tempfile
 import subprocess
 import sys
 import uuid
 
-from update_apps import UpdateError, RunOutput, atomic_json, command
+from update_apps import UpdateError, RunOutput, atomic_json, command, raw_output, command_diagnostics
+from release_progress import Progress
 
 ROOT = Path(__file__).resolve().parents[1]
 # Each Mac has its own approved SSD (M5 Mac mini: 2 TB; Ollie's other Mac: 1 TB). The UUID
@@ -58,9 +60,37 @@ def build_number(value):
     return value
 
 
+def captured_command(arguments, *, timeout):
+    """Keep machine-readable stdout separate, with retained diagnostic output."""
+    arguments = list(map(str, arguments))
+    raw_output('+ ' + shlex.join(arguments) + '\n')
+    out = err = b''
+    try:
+        # A run's TMPDIR is external. Before run creation these small, anonymous
+        # files use the OS temporary location and are closed on every exit path.
+        with tempfile.TemporaryFile(dir=os.environ.get('TMPDIR')) as stdout, tempfile.TemporaryFile(dir=os.environ.get('TMPDIR')) as stderr:
+            try:
+                result = subprocess.run(arguments, stdout=stdout, stderr=stderr, timeout=timeout, check=True)
+                result.check_returncode()
+            finally:
+                stdout.seek(0); stderr.seek(0)
+                out, err = stdout.read(), stderr.read()
+                raw_output(out.decode(errors='replace'))
+                raw_output(err.decode(errors='replace'))
+        return out
+    except (OSError, subprocess.SubprocessError) as error:
+        detail = (err or out).decode(errors='replace')
+        first = next((line for line in detail.splitlines() if re.search(r'\b(error|fatal|failed|failure)\b', line, re.I)), None)
+        if getattr(sys.stdout, 'log', None) is None:
+            with redirect_stdout(sys.stderr):
+                command_diagnostics(arguments, detail, first, lines=11)
+        else:
+            command_diagnostics(arguments, detail, first, lines=11)
+        raise UpdateError(f'{Path(arguments[0]).name} could not finish; see the diagnostics above.') from error
+
+
 def volume_info():
-    return plistlib.loads(subprocess.check_output(
-        ['diskutil', 'info', '-plist', str(VOLUME)], stderr=subprocess.PIPE, timeout=15))
+    return plistlib.loads(captured_command(['diskutil', 'info', '-plist', VOLUME], timeout=15))
 
 
 def check_storage(minimum_free=MINIMUM_FREE):
@@ -102,11 +132,8 @@ def archive_command(run, revision, number):
 
 def signed_entitlements(bundle):
     # Strict verification covers every executable's code resources, including nested frameworks.
-    subprocess.run(['codesign', '--verify', '--deep', '--strict', str(bundle)],
-                   check=True, capture_output=True, timeout=60)
-    result = subprocess.run(['codesign', '--display', '--entitlements', ':-', str(bundle)],
-                            check=True, capture_output=True, timeout=30)
-    return plistlib.loads(result.stdout)
+    captured_command(['codesign', '--verify', '--deep', '--strict', bundle], timeout=60)
+    return plistlib.loads(captured_command(['codesign', '--display', '--entitlements', ':-', bundle], timeout=30))
 
 
 def audit(app, revision, number, *, distribution=False, signed=signed_entitlements):
@@ -164,7 +191,7 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
 
 
 def logged_command(arguments, **kwargs):
-    print('+ ' + shlex.join(list(map(str, arguments))), flush=True)
+    kwargs.setdefault('diagnostics_lines', 11)
     return command(arguments, **kwargs)
 
 
@@ -185,10 +212,24 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, before_archiv
         receipt['revision'] = prior['revision']
     if prior.get('archiveSHA256'):
         receipt['archiveSHA256'] = prior['archiveSHA256']
+    progress = Progress()
+    current_stage = None
+    labels = {'fetching': 'Checks: merged source', 'preparing': 'Checks: archive inputs',
+              'testing': 'Tests', 'archiving': 'Archive',
+              'auditing archive': 'Verify archive', 'auditing preserved archive': 'Verify preserved archive',
+              'exporting': 'Export', 'auditing export': 'Verify export'}
     def phase(value, **fields):
+        nonlocal current_stage
+        if current_stage is not None:
+            current_stage.__exit__(*(sys.exc_info() if value == 'failed' else (None, None, None)))
+            current_stage = None
+        if value in labels:
+            current_stage = progress.stage(labels[value])
+            current_stage.__enter__()
         receipt.update(phase=value, **fields)
         atomic_json(run / 'receipt.json', receipt)
-        print('TestFlight:', value, flush=True)
+        if value == 'failed':
+            print('TestFlight preparation stopped:', fields.get('failedPhase'), flush=True)
     try:
         source = run / 'source'
         if resume:
