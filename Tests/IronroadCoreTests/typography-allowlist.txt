@@ -112,7 +112,6 @@ Apps/iOS/PhoneEquipmentDiscovery.swift: Text(fact).font(.body).frame(maxWidth: .
 Apps/iOS/PhoneEquipmentDiscovery.swift: Text(find.item.name).font(.system(.title, design: .serif).bold())
 Apps/iOS/PhoneEquipmentDiscovery.swift: Text(message).font(.callout).foregroundStyle(IronroadStyle.decayText)
 Apps/iOS/PhoneEquipmentDiscovery.swift: Text(warning).font(.callout).foregroundStyle(IronroadStyle.figure)
-Apps/iOS/PhoneKineticsForgeView.swift: .font(.system(size: 13)).foregroundStyle(IronroadStyle.cream)
 Apps/iOS/PhoneLampSpendSheet.swift: .font(.subheadline).fixedSize(horizontal: false, vertical: true)
 Apps/iOS/PhoneLampSpendSheet.swift: Text("Unfinished lamp spend").font(.headline)
 Apps/iOS/PhoneLampSpendSheet.swift: Text(message).font(.headline).accessibilityIdentifier("phone.lamp.result")
