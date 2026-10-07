@@ -9752,12 +9752,13 @@
       "status": "active",
       "size": "L",
       "summary": "Audit card PC6: a casket opened from the bag uses the loot-box screen and reveal, Collections becomes more than two links, strength standards fold into the diaries' tiers.",
-      "session": "claude/sh-detail-screens — Backlog PR: brief written so this is built in due course (Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries)",
+      "session": "claude/sh-detail-screens — Brief written 5 Oct 2026 (docs/superpowers/specs/2026-10-05-sh-detail-screens.md); ready to build on this branch",
       "depends": [
-        "sh-audit-punchcards"
+        "sh-audit-punchcards",
+        "ui-strength-diary"
       ],
       "evidence": [],
-      "updated": "2026-10-05"
+      "updated": "2026-10-07"
     },
     {
       "id": "sh-connection-setup",
@@ -9812,6 +9813,20 @@
       "session": "codex/kinetic-forge-redesign — Implement and qualify the approved forge redesign on Simulator and the review page",
       "depends": [
         "sh-power-forge-feedback"
+      ],
+      "evidence": [],
+      "updated": "2026-10-07"
+    },
+    {
+      "id": "ui-strength-diary",
+      "area": "shell",
+      "title": "Strength milestones in diary tiers",
+      "status": "active",
+      "size": "M",
+      "summary": "Issue 10: retire the separate iPhone standards block and add five strict diary tasks; calibrated game-tier placement, existing rewards preserved.",
+      "session": "claude/sh-detail-screens — Fold approved strength milestones into diary tasks; preserve claims and strict evidence",
+      "depends": [
+        "sh-audit-punchcards"
       ],
       "evidence": [],
       "updated": "2026-10-07"
