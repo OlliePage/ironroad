@@ -247,6 +247,52 @@ enum BuiltInContent {
           "types" : "weight_reps"
         },
         {
+          "allOf" : "bench press|barbell",
+          "anyTitle" : false,
+          "id" : "standard-bench-press",
+          "noneOf" : "incline|decline|close grip|wide grip|feet up",
+          "note" : "Strict strength-standard variants; captured Hevy identities retain their original movement.",
+          "primaryMuscles" : "chest",
+          "types" : "weight_reps"
+        },
+        {
+          "allOf" : "deadlift|barbell",
+          "anyTitle" : false,
+          "id" : "standard-deadlift",
+          "noneOf" : "romanian|stiff|sumo|deficit|trap bar|hex|single leg|rdl",
+          "note" : "Strict strength-standard variants; captured Hevy identities retain their original movement.",
+          "primaryMuscles" : "glutes|lower_back|hamstrings",
+          "types" : "weight_reps"
+        },
+        {
+          "allOf" : "barbell",
+          "anyOf" : "overhead press|military press",
+          "anyTitle" : false,
+          "id" : "standard-overhead-press",
+          "noneOf" : "seated|push press",
+          "note" : "Strict strength-standard variants; captured Hevy identities retain their original movement.",
+          "primaryMuscles" : "shoulders",
+          "types" : "weight_reps"
+        },
+        {
+          "anyOf" : "pull up|pull-up|pullup",
+          "anyTitle" : false,
+          "id" : "standard-pull-up",
+          "noneOf" : "assisted|weighted|band|machine|negative|chin|kipping|scapular|wide|ring|sternum",
+          "note" : "Strict strength-standard variants; captured Hevy identities retain their original movement.",
+          "primaryMuscles" : "lats|upper_back",
+          "types" : "bodyweight_reps|reps_only"
+        },
+        {
+          "allOf" : "squat|barbell",
+          "anyTitle" : false,
+          "id" : "standard-squat",
+          "noneOf" : "front|box|pause|hack|split|bulgarian|goblet|zercher|sumo",
+          "note" : "Strict strength-standard variants; captured Hevy identities retain their original movement.",
+          "primaryMuscles" : "quadriceps",
+          "types" : "weight_reps"
+        },
+        {
           "anyTitle" : false,
           "exactTitles" : "Toes to Bar",
           "id" : "toes-to-bar",
@@ -611,6 +657,18 @@ enum BuiltInContent {
           "tier" : "elite"
         },
         {
+          "bodyMassRatio" : 1,
+          "checkKind" : "estimated_max_with_rep_limit",
+          "detail" : "Use a working set of 2–10 repetitions and a recorded body mass.",
+          "diaryID" : "barbell",
+          "id" : "barbell.elite.standard-overhead-100pc",
+          "movement" : "standard-overhead-press",
+          "position" : 7,
+          "repetitions" : 10,
+          "text" : "Reach an estimated one-rep max of your body mass on the overhead press.",
+          "tier" : "elite"
+        },
+        {
           "bodyMassRatio" : 6.5,
           "checkKind" : "estimated_total",
           "detail" : "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
@@ -687,6 +745,18 @@ enum BuiltInContent {
           "tier" : "hard"
         },
         {
+          "bodyMassRatio" : 2,
+          "checkKind" : "estimated_max_with_rep_limit",
+          "detail" : "Use a working set of 2–10 repetitions and a recorded body mass.",
+          "diaryID" : "barbell",
+          "id" : "barbell.hard.standard-deadlift-200pc",
+          "movement" : "standard-deadlift",
+          "position" : 8,
+          "repetitions" : 10,
+          "text" : "Reach an estimated one-rep max of 2 × body mass on the deadlift.",
+          "tier" : "hard"
+        },
+        {
           "bodyMassRatio" : 5,
           "checkKind" : "estimated_total",
           "detail" : "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
@@ -753,6 +823,30 @@ enum BuiltInContent {
           "position" : 3,
           "repetitions" : 5,
           "text" : "Squat your body mass for five repetitions in one set.",
+          "tier" : "medium"
+        },
+        {
+          "bodyMassRatio" : 1,
+          "checkKind" : "estimated_max_with_rep_limit",
+          "detail" : "Use a working set of 2–10 repetitions and a recorded body mass.",
+          "diaryID" : "barbell",
+          "id" : "barbell.medium.standard-bench-100pc",
+          "movement" : "standard-bench-press",
+          "position" : 7,
+          "repetitions" : 10,
+          "text" : "Reach an estimated one-rep max of your body mass on the bench press.",
+          "tier" : "medium"
+        },
+        {
+          "bodyMassRatio" : 1.5,
+          "checkKind" : "estimated_max_with_rep_limit",
+          "detail" : "Use a working set of 2–10 repetitions and a recorded body mass.",
+          "diaryID" : "barbell",
+          "id" : "barbell.medium.standard-squat-150pc",
+          "movement" : "standard-squat",
+          "position" : 8,
+          "repetitions" : 10,
+          "text" : "Reach an estimated one-rep max of 1.5 × body mass on the squat.",
           "tier" : "medium"
         },
         {
@@ -934,6 +1028,17 @@ enum BuiltInContent {
           "position" : 4,
           "repetitions" : 15,
           "text" : "Do 15 pull-ups in one set.",
+          "tier" : "hard"
+        },
+        {
+          "checkKind" : "reps_in_one_set",
+          "detail" : "No added load, assistance, kipping or grip variants.",
+          "diaryID" : "calisthenics",
+          "id" : "calisthenics.hard.standard-pull-ups-10",
+          "movement" : "standard-pull-up",
+          "position" : 7,
+          "repetitions" : 10,
+          "text" : "Do ten strict, unweighted pull-ups in one set.",
           "tier" : "hard"
         },
         {

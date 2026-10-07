@@ -22,6 +22,8 @@ Below-one-coin effort preserves the actual remainder without hammer contacts or 
 - `tools/design/capture_kinetic_forge.py` reproduces native stills and recording using dedicated, isolated DEBUG fixture routes. Receipts carry source hash, fixture values, output sizes and hashes.
 - Simulator visuals do not qualify physical-device haptics. No production account, merge or release was performed.
 
+Merge qualification: integrating `master` preserved all release notes and concurrent changes; 3,811 portable tests across 443 suites, eight native logic tests and four forge UI tests passed on the combined tree. Art validation and diff checks pass. See `merge-receipt.json`; scratch logs `merge-portable-gate.log`, `merge-native-gate.log` and `merge-qualified.xcresult`.
+
 ## Review fixture
 
 46,208.02 workout XP, 2,875 previous progress XP, 12 coins forged, pouch 19 → 31, 1,083.02 remainder XP. Skill amounts are proportionally normalised to the fixture total. Carry case: 600 workout XP + 100 previous XP, no new coin, pouch19, progress700.

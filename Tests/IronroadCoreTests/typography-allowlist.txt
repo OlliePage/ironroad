@@ -147,16 +147,13 @@ Apps/iOS/PhoneMindfulAwardDetailScreen.swift: .font(.system(size: 12)).foregroun
 Apps/iOS/PhoneMindfulAwardDetailScreen.swift: .font(.system(size: 13)).foregroundStyle(IronroadStyle.muted)
 Apps/iOS/PhoneMindfulAwardDetailScreen.swift: Text(label.uppercased()).font(.system(size: 10, weight: .heavy)).foregroundStyle(IronroadStyle.header)
 Apps/iOS/PhoneMindfulAwardDetailScreen.swift: Text(value).font(.system(size: 14, weight: .medium)).foregroundStyle(IronroadStyle.cream)
-Apps/iOS/PhoneNotificationOverlay.swift: .font(.system(size: 10)).foregroundStyle(IronroadStyle.muted)
-Apps/iOS/PhoneNotificationOverlay.swift: .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted).padding(.top, 3)
+Apps/iOS/PhoneNotificationOverlay.swift: .font(.system(size: 10)) # Existing timestamp font moved with PR352 layout.
 Apps/iOS/PhoneNotificationOverlay.swift: .font(.system(size: 12)).tint(IronroadStyle.cream)
 Apps/iOS/PhoneNotificationOverlay.swift: .font(.system(size: 23, weight: .regular))
 Apps/iOS/PhoneNotificationOverlay.swift: Image(systemName: "bell").font(.system(size: 30))
 Apps/iOS/PhoneNotificationOverlay.swift: Image(systemName: "bell").font(.system(size: 30))
-Apps/iOS/PhoneNotificationOverlay.swift: Text(copy.headline).font(.system(size: 12))
+Apps/iOS/PhoneNotificationOverlay.swift: Text(item.presentation.body).font(.system(size: 12)) # Existing non-level notification body font retained after PR352 rename.
 Apps/iOS/PhoneNotificationOverlay.swift: Text(message).font(.system(size: 12)).padding(.vertical, 8)
-Apps/iOS/PhoneNotificationOverlay.swift: Text(others).font(.system(size: 12)).lineLimit(2)
-Apps/iOS/PhoneNotificationOverlay.swift: Text(power).font(.system(size: 12))
 Apps/iOS/PhoneNotificationOverlay.swift: }.font(.system(size: 12)).padding(.vertical, 12)
 Apps/iOS/PhoneOutcomeBanner.swift: .font(.system(size: 10, weight: .black))
 Apps/iOS/PhoneOutcomeBanner.swift: .font(.system(size: 10, weight: .bold))

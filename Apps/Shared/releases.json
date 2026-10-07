@@ -5,6 +5,9 @@
       "date": "2026-10-07",
       "notes": [
         "Forging now fills the screen, with heavier hammer strikes and a clearer Kinetics reveal.",
+        "Unticked diary tasks show a shorter message explaining how to restore them.",
+        "Strength milestones now sit inside the Barbell and Calisthenics diary tiers.",
+        "Notifications show compact skill tiles with each level change from before to after.",
         "Settings switches are easier to reach, with a tidier Home card and centred inventory pouch."
       ]
     },
