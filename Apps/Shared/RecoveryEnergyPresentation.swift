@@ -115,6 +115,12 @@ private enum EnergyReceiptCopy {
 }
 
 extension RecoveryEnergyXPOutcomePayload {
+    /// A settled immediate award already has its XP total on Home. Keep
+    /// processing, provisional evidence and actual Energy adjustments visible.
+    var showsHomeEnergyContext: Bool {
+        !(finalizationPolicy == .immediateNeutral && status == .neutralUnavailable)
+    }
+
     /// Only recognised new evidence shapes receive the estimate wording.
     /// Absent or future sources keep the saved workout's existing explanation.
     var hasEstimatedOrProvisionalEnergyReceipt: Bool {

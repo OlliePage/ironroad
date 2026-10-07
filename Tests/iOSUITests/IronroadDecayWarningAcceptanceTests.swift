@@ -83,18 +83,12 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
 
     private func setPause(_ paused: Bool) throws {
         button("phone.navigation.settings").tap()
-        let page = element("phone.settings.decay.screen")
-        // Settings reopens on the page it last showed, so a second visit may land on Atrophy.
-        if !(page.waitForExistence(timeout: 2) && page.isHittable) {
-            let overview = element("phone.settings.screen")
-            XCTAssertTrue(overview.waitForExistence(timeout: 5))
-            let link = button("phone.settings.decay")
-            try reveal(link, in: overview)
-            link.tap()
-        }
-        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        let overview = element("phone.settings.screen")
+        XCTAssertTrue(overview.waitForExistence(timeout: 5))
         let toggle = app.switches["phone.settings.decay.toggle"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        try reveal(toggle, in: overview)
+        XCTAssertFalse(button("phone.settings.decay").exists)
         let target = paused ? "1" : "0"
         if toggle.value as? String != target {
             // The switch knob, not the label, is the control on iOS 26.

@@ -23,6 +23,11 @@ struct KineticsInventoryIcon: View {
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .lineLimit(1).fixedSize()
                     .frame(width: frames.badge.width, height: frames.badge.height)
+                    .background {
+                        if frames.art.intersects(frames.badge) {
+                            RoundedRectangle(cornerRadius: 3).fill(IronroadStyle.background)
+                        }
+                    }
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
         }

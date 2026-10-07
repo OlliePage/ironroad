@@ -5,6 +5,21 @@ import IronroadCore
 
 @Suite("Energy forecast")
 struct EnergyForecastTests {
+    @Test("Home hides only the redundant settled immediate receipt")
+    func homeReceiptVisibility() {
+        func outcome(_ status: RecoveryEnergyXPStatus,
+                     policy: WorkoutXPFinalizationPolicy?) -> RecoveryEnergyXPOutcomePayload {
+            RecoveryEnergyXPOutcomePayload(status: status, preWorkoutBalance: nil, tier: nil,
+                multiplier: RecoveryEnergyXPRules.default.normalMultiplier, formulaVersion: 1, baseXP: 10, awardedXP: 10,
+                finalizationPolicy: policy)
+        }
+        #expect(!outcome(.neutralUnavailable, policy: .immediateNeutral).showsHomeEnergyContext)
+        #expect(outcome(.pending, policy: .immediateNeutral).showsHomeEnergyContext)
+        #expect(outcome(.neutralUnavailable, policy: .energyEvidence).showsHomeEnergyContext)
+        #expect(outcome(.applied, policy: .energyEvidence).showsHomeEnergyContext)
+        #expect(outcome(.neutralUnavailable, policy: nil).showsHomeEnergyContext)
+    }
+
     @Test("With bonuses off, every balance forecasts full XP", arguments: [RecoveryEnergyXPTier.freshLegs, .normal, .lowEnergy, .exhausted])
     func neutral(tier: RecoveryEnergyXPTier) {
         #expect(tier.nextWorkoutHeadline(policy: .immediateNeutral) == "NEXT WORKOUT · FULL XP")
