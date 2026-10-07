@@ -38,5 +38,12 @@
     "test": "IronroadAchievementsTabTests/testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks()",
     "device": "iPhone 17 Pro, iOS 27 simulator",
     "fixture": "existing diary review shell, real catalogue and judge, sample workout evidence"
+  },
+  {
+    "file": "unticked-copy.png",
+    "sha256": "276d630b0ca23647727d53fb610cf19eab1c22ee7ad584a074de964c6bb58317",
+    "source": "simctl live screenshot after copy refinement",
+    "device": "Ironroad Strength Diaries Review, iPhone 17 Pro, iOS 27",
+    "fixture": "existing full-shell diary review; manually unticked sample; visually inspected"
   }
 ]

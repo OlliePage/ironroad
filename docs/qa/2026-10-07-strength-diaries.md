@@ -43,3 +43,7 @@ Five captures and SHA-256 provenance are under `design/reviews/2026-10-03-app-au
 Native result bundle: `ui-strength-diary/native-tests.xcresult` in the scratch root above. All 122 files (9,276,463 bytes) were hash-verified after transfer from `/tmp/ironroad-strength-diaries-20261007.xcresult`; that owned temporary original was removed. The dedicated simulator used approximately 2.1 GiB of internal storage before the run and is removed after captures; no other simulator is touched.
 
 Roadmap child `ui-strength-diary` is qualified on branch. Parent `sh-detail-screens` remains active for the unimplemented casket and Collections work. The legacy Claude artifact publisher is unavailable in this session; the supported Pages mirror is published through the repository script.
+
+## Unticked copy refinement
+
+User approved replacing the verbose ignored-evidence block with “Unticked · Swipe right to restore” and hiding the repeated task detail in this state. The existing presentation regression failed on both old text and detail, then passed after the change. All 14 focused presentation/copy tests pass; the iOS build passes. The updated app is installed in the retained review simulator D19470F3-252D-4642-B6AB-724EB15BF5A0. Live inspection confirms the concise row and absent duplicate explanation; `unticked-copy.png` and its hash preserve the result. Completion/strike/restore logic is unchanged. Full-suite evidence above covers the preceding implementation; this wording follow-up uses focused verification.
