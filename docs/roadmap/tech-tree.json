@@ -9634,15 +9634,17 @@
       "id": "nt-inbox-skill-tiles",
       "area": "outcomes",
       "title": "Compact inbox skill tiles with level transitions",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Plan only: equally weighted skill tiles show recorded before-to-after levels in a compact phone inbox.",
-      "session": "Codex/nt-inbox-skill-tiles — Implement the selected compact inbox tiles and verify recorded level transitions",
       "depends": [
         "nt-iphone"
       ],
-      "evidence": [],
-      "updated": "2026-10-07"
+      "evidence": [
+        "docs/qa/2026-10-07-notification-inbox-skill-tiles.md"
+      ],
+      "updated": "2026-10-07",
+      "branch": "Codex/nt-inbox-skill-tiles"
     },
     {
       "id": "pl-testflight-workout-push",

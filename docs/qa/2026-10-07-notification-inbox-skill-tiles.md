@@ -2,6 +2,9 @@
 
 7 October 2026 · `nt-inbox-skill-tiles` · draft PR #352.
 
+Verified implementation revision: `e0d07fc6` (test runs used identical source
+contents before commit; subsequent changes are qualification/roadmap records).
+
 ## Result
 
 Level-up history uses equally weighted skill tiles in Stats order. Each uses
