@@ -9816,7 +9816,8 @@
         "sh-power-forge-feedback"
       ],
       "evidence": [
-        "design/reviews/2026-10-07-kinetic-forge/README.md"
+        "design/reviews/2026-10-07-kinetic-forge/README.md",
+        "design/reviews/2026-10-07-kinetic-forge/stills-receipt.json"
       ],
       "updated": "2026-10-07",
       "branch": "codex/kinetic-forge-redesign"
