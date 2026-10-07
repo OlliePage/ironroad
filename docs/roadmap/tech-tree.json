@@ -4022,10 +4022,11 @@
         "pl-testflight-workout-push",
         "it-fragment-art",
         "en-wiki-guide",
-        "da-workout-audit"
+        "da-workout-audit",
+        "ui-testflight-small-fixes"
       ],
       "evidence": [],
-      "updated": "2026-10-06"
+      "updated": "2026-10-07"
     },
     {
       "id": "go-update-progress",
@@ -9769,6 +9770,18 @@
       ],
       "evidence": [],
       "updated": "2026-10-05"
+    },
+    {
+      "id": "ui-testflight-small-fixes",
+      "area": "shell",
+      "title": "Simplify settings and tidy Home and inventory",
+      "status": "active",
+      "size": "M",
+      "summary": "Inline simple toggles, centred pouch, remove Found equipment list and redundant Home receipt copy",
+      "session": "Codex/ui-testflight-small-fixes — Implement approved mockups for reports 15, 17, 12 and 8",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-10-07"
     }
   ],
   "branches": [
