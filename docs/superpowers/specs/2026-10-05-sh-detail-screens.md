@@ -4,7 +4,7 @@
 
 ## Summary
 
-Three screens still fall out of the game's stone-and-bronze look into stock iPhone styling. A casket tapped in the inventory should open on the loot-box screen with its lid-lifting reveal instead of a grey "Session drop" sheet. The Log's Collections tab, which today is two links over an empty panel, should open straight onto the item collection with Pets beneath it. And the five strength standards should stop being a separate grey block under the diaries and become ordinary tasks inside the Barbell and Calisthenics diaries' Easy, Medium, Hard and Elite tiers, as Ollie ruled on 4 October. This is audit card PC6 (a "punchcard" in the audit plan: one root-cause fix with a guard test and proof captures). The loot-box screen and reveal already exist, because they shipped for the after-workout path in PRs #310 and #307 (TestFlight build 3573), so this card only brings the inventory path onto them. It waits for nothing unbuilt; the strength-standards half is the largest part, and one product question about tiers (below) should be answered before that half starts.
+Three screens still fall out of the game's stone-and-bronze look into stock iPhone styling. A casket tapped in the inventory should open on the loot-box screen with its lid-lifting reveal instead of a grey "Session drop" sheet. The Log's Collections tab, which today is two links over an empty panel, should open straight onto the item collection with Pets beneath it. And the five strength standards should stop being a separate grey block under the diaries and become ordinary tasks inside the Barbell and Calisthenics diaries' Easy, Medium, Hard and Elite tiers, as Ollie ruled on 4 October. This is audit card PC6 (a "punchcard" in the audit plan: one root-cause fix with a guard test and proof captures). The loot-box screen and reveal already exist, because they shipped for the after-workout path in PRs #310 and #307 (TestFlight build 3573), so this card only brings the inventory path onto them. It waits for nothing unbuilt; the strength-standards half is the largest part, and its tier placement is recorded in the 7 October implementation scope below.
 
 ## What the player sees today
 
@@ -50,6 +50,21 @@ The COLLECTIONS tab opens directly onto the item collection (the "5 / 69 collect
 
 **3. Strength standards fold into the diaries (F47).**
 
+**Implementation scope, 7 October:** the owner requested issue 10 be completed after a benchmark review. Only this strength-diary section is being implemented in this pass; the casket and Collections sections remain planned. Source-backed comparisons inform the placement below, but these are Ironroad game tiers, not claims of an official fitness classification.
+
+| New diary task | Tier |
+|---|---|
+| Bench press: 1.0 × body mass estimated maximum | Barbell Medium |
+| Back squat: 1.5 × body mass estimated maximum | Barbell Medium |
+| Deadlift: 2.0 × body mass estimated maximum | Barbell Hard |
+| Overhead press: 1.0 × body mass estimated maximum | Barbell Elite |
+| Ten strict unweighted pull-ups in one set | Calisthenics Hard |
+
+The review uses [Strength Level's methodology](https://strengthlevel.com/about) and movement-specific bodyweight tables, cross-checked against [Kilgore's published standards](https://lonkilgore.com/journal/V7/Strength_Standard_Tables-Copyright-2023.pdf). These five milestones are not equally demanding. Existing tasks, tier IDs and reward rows remain unchanged; this is not a full rebalance or personalised normative scoring rollout. The new estimated-max tasks use an explicit 2–10 repetition limit; existing diary estimates retain their current range. Preserve strict variants and canonical exercise identity. Already-claimed rewards stay claimed, without a second payout.
+
+Release sequence: deploy server support for the new content requirement, publish the updated content catalogue, then ship the app that removes the separate standards screen. Built-in content alone does not replace an established server's published content. This PR does not claim those live release steps occurred.
+
+
 The "Strength standards" block, its refresh button and its explanatory paragraph go. The five standards become tasks in the existing diaries, shown in the diary page's tier lists with the same rows, bars, evidence lines and rewards as every other task, and with no mention that they were ever separate. The headline "N of 5 confirmed" counter is dropped.
 
 The five standards are defined in `Sources/IronroadCore/StrengthStandards.swift:154-215`: Bodyweight bench (1.0 times body mass), Bodyweight overhead press (1.0), 1.5 times squat, 2 times deadlift, and Ten strict pull-ups. They are judged on an estimated one-rep max from a working set of at least two repetitions against the body mass on the day of the lift, with stale body mass greying out instead of awarding.
@@ -59,8 +74,8 @@ The diary engine can already express all five without new requirement kinds. `Di
 Work:
 
 - Add five rows to the `diary_task` table (Barbell for the four lifts, Calisthenics for the pull-up), with wording in the diary style ("Reach an estimated one-rep max of 1.5 × body mass on the squat."), and keep the strict-variant matchers from `StrengthStandardsRegistry` (for example, the strict pull-up excludes kipping, assisted, weighted and chin-ups) so a task never ticks on a lift the standard rejected.
-- Decide, with Ollie's answer to the tier question below, which tier each task lands in. Check what happens to a player who has already claimed a tier's reward when a new task joins that tier; `Sources/IronroadCore/Diaries/DiaryBook.swift` (claims at `:66-71,:151`) decides, and the builder must read it and write a test for the outcome before choosing a tier.
-- Retire the screen: delete `PhoneStrengthStandardsView`, `PhoneStrengthStandardsStore` and their wiring in `PhoneAchievementsScreen` (`PhoneDiaryViews.swift:180`), `PhoneRootScreen.swift:47,163`, `PhoneDiaryReviewScreen.swift:18`, plus `AppsTests/iOS/PhoneStrengthStandardsTests.swift` and `PhoneStrengthStandardsPresentationTests.swift`. Leave the server's `GET /strength-standards` route and `SQLiteStrengthStandardsStore` alone unless nothing else reads them [ASSUMPTION: nothing else does; verify with a search before deleting anything server-side, and keep the route if the Watch or widgets read it].
+- Use the researched game-tier placements recorded above. Preserve existing claimed-tier receipts when new tasks join a tier, and cover historical completion, later completion and duplicate reward requests with persistence tests.
+- Retire the screen: delete `PhoneStrengthStandardsView`, `PhoneStrengthStandardsStore` and their wiring in `PhoneAchievementsScreen` (`PhoneDiaryViews.swift:180`), `PhoneRootScreen.swift:47,163`, `PhoneDiaryReviewScreen.swift:18`, and `PhoneStrengthStandardsPresentationTests.swift`. Keep the API compatibility cases in `AppsTests/iOS/PhoneStrengthStandardsTests.swift`, the server's `GET /strength-standards` route and `SQLiteStrengthStandardsStore` for older clients.
 - The reference branch (#286) did the opposite of Ollie's ruling: `Apps/iOS/PhoneStrengthStandardsView.swift:1-30` there is a single "STRENGTH STANDARDS" entry row beside the diaries. The comparison file flagged this as a design change Ollie had not seen, and his 4 October ruling now rules it out. Port only its pixel-row styling ideas, not its entry point.
 - The explanation that "No assessed lift yet" gave no reason when only dumbbell sets were logged (F48) belongs to `sh-energy-truth`; here, make sure the task's evidence or progress text can carry a reason line, so that node can fill it in.
 
@@ -96,14 +111,13 @@ Work:
 
 - Tapping Open on an inventory casket shows a sealed chest in the game's frame; tapping it plays the lid-lifting reveal and the items rise; the result is added to the inventory once, and a repeat open does not double-credit. A missing write key shows the existing error copy.
 - The Log's Collections tab shows the item collection and Pets in the game's look, with no link rows; with either store missing the other still shows.
-- There is no "Strength standards" block, heading or "N of 5 confirmed" anywhere. The five standards appear as tasks in the Barbell and Calisthenics diary pages, tick on the same evidence as before, and count towards tier progress.
+- There is no "Strength standards" block, heading or "N of 5 confirmed" anywhere. The five standards appear as tasks in the Barbell and Calisthenics diary pages, retain strict movement identity, use the explicit 2–10 repetition estimate window above, and count towards tier progress.
 - Guards (each fails if the problem returns): `PresentationScanTests` over `Apps/iOS` for `.sheet(` and `.fullScreenCover(` with a shrinking allowlist (this removes the casket sheet, the Log drop sheet and the item-log detail sheet from it); a unit test that a sealed clue casket reveal goes sealed, opening, opened through the shared sequence; a unit test that the collections presentation shows each section when the other store is missing; a diary-content test that every one of the five former standards has a task whose matcher rejects the variants `StrengthStandardsRegistry` rejects (kipping, assisted, sumo, and so on); a scan that no player-facing string contains "Strength standards".
 - After captures, saved to `design/reviews/2026-10-03-app-audit/after/PC6/` using the capture runbook: the sealed casket, mid-reveal and settled; Collections with both sections; Barbell and Calisthenics diary pages showing the folded tasks.
 - Release-log lines in `Apps/Shared/releases.json`, each 100 characters or fewer: "Caskets opened from your inventory now lift their lid with the loot-box reveal." and "Strength standards now count as tasks inside the achievement diaries."
 
-## Open questions for Ollie
+## Remaining question outside this implementation
 
-- Which tier should each standard sit in? Compared with the existing diary tasks, every standard falls between Medium and Hard: Bodyweight bench (1.0 times body mass) is above Medium's three-quarters-for-five and below Hard's 1.25 estimated max; the 1.5 times squat is above Medium's body-mass-for-five and below Hard's 1.75; the 2 times deadlift is above Medium's 1.25-for-five and below Hard's 2.25; the overhead press at 1.0 is above Hard's 0.8 and below Elite's 1.1, so it may belong in Hard; Ten strict pull-ups is above Medium's five and below Hard's fifteen. The builder will propose Hard for the overhead press and Medium for the others [ASSUMPTION], but this changes how hard tiers are to finish, so it is Ollie's call.
 - Should the Log's past-drop sheet (the row in the workout log) also become the loot-box screen, or only the inventory? This brief assumes both.
 
 ## Checklist
@@ -112,8 +126,8 @@ Work:
 - [ ] Extract the shared open-and-reveal sequence from `PhoneWorkoutOutcomeScreen.openReward(of:)`; split `PhoneClueScrollStore.openCasket` so the screen drives it; test the clue-casket state machine.
 - [ ] Present the reward screen from the inventory and the Log in-panel; delete `PhoneWorkoutDropResultSheet` and its two `.sheet` calls.
 - [ ] Rebuild Collections as one screen of two sections, independent of each other; move the item-log detail sheet in-panel; update the UI test.
-- [ ] Add the five diary tasks to `content/ironroad-content.sqlite` (and regenerate `BuiltInContent.swift`) once the tier question is answered; test the already-claimed-tier case.
-- [ ] Remove the standards screen, store, wiring and tests; keep the server route unless proven unused.
+- [x] Add five diary tasks to `content/ironroad-content.sqlite` and regenerate `BuiltInContent.swift`; claimed-tier regression tests added (execution recorded in the issue-10 QA receipt).
+- [x] Remove the standards screen, store and wiring; retain the read API and its compatibility tests.
 - [ ] Add `PresentationScanTests` with a shrinking allowlist; update the register statuses for F30, F33, F45, F47.
 - [ ] Take the after captures into `design/reviews/2026-10-03-app-audit/after/PC6/`.
 - [ ] Add the release-log lines, ship a TestFlight build, update the audit canvas, release the roadmap node.

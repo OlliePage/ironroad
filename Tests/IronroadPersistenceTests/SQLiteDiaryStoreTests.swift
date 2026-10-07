@@ -234,6 +234,64 @@ private func makeStore(_ database: IronroadDatabase, source: DiaryCatalogueSourc
 @Suite("SQLite diary store")
 struct SQLiteDiaryStoreTests {
 
+    @Test("Five added tasks rejudge history without reopening four claimed rewards", arguments: [false, true])
+    func expandedCataloguePreservesClaims(historicalEvidenceQualifies: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, [("press", "Press", "weight_reps", "chest", false)])
+        try await seedWorkout(database, id: "historical", endedAt: firstDay,
+            exercises: [("press", [(0, historicalEvidenceQualifies ? 10 : 5, "normal")])])
+        let tiers: [(diary: String, tier: String)] = [
+            ("upgrade", "medium"), ("upgrade", "hard"), ("upgrade", "elite"), ("body", "hard")
+        ]
+        let old = ContentDocument(
+            diaries: [DiaryRow(id: "upgrade", position: 1, name: "Upgrade", motto: "Keep going.", icon: "barbell"),
+                      DiaryRow(id: "body", position: 2, name: "Body", motto: "Keep going.", icon: "barbell")],
+            movements: [MovementRow(id: "press", types: "weight_reps", allOf: "press")],
+            tasks: tiers.map { row in
+                DiaryTaskRow(id: "\(row.diary).\(row.tier).old", diaryID: row.diary, tier: row.tier,
+                    position: 1, text: "Log a press.", checkKind: "log_lift", movement: "press")
+            },
+            rewards: tiers.map { DiaryRewardRow(diaryID: $0.diary, tier: $0.tier, itemID: "lamp_lesser", quantity: 3) })
+        let source = DiaryCatalogueSource(version: 1, catalogue: try DiaryCatalogue(document: old))
+        let store = makeStore(database, source: source)
+        for row in tiers {
+            _ = try await store.claimReward(diary: DiaryID(rawValue: row.diary)!,
+                tier: DiaryTier(rawValue: row.tier)!, at: now, for: .owner)
+        }
+        var expanded = old
+        for (index, row) in (tiers + [tiers[0]]).enumerated() {
+            expanded.tasks.append(DiaryTaskRow(id: "\(row.diary).\(row.tier).new-\(index)",
+                diaryID: row.diary, tier: row.tier, position: index + 2,
+                text: "Press ten times in one set.", checkKind: "reps_in_one_set", movement: "press", repetitions: 10))
+        }
+        source.replace(with: .init(version: 2, catalogue: try DiaryCatalogue(document: expanded)))
+        let after = try await store.diaries(at: now.addingTimeInterval(10), for: .owner)
+        let newTasks = after.diaries.flatMap(\.tiers).flatMap(\.tasks).filter { $0.id.contains(".new-") }
+        #expect(newTasks.count == 5)
+        #expect(newTasks.allSatisfy { $0.isComplete == historicalEvidenceQualifies })
+        if historicalEvidenceQualifies { #expect(newTasks.allSatisfy { $0.completedAt == firstDay }) }
+        #expect(after.diaries.flatMap(\.tiers).allSatisfy { $0.reward.claimedAt == now && !$0.reward.claimable })
+        if !historicalEvidenceQualifies {
+            try await seedWorkout(database, id: "later", endedAt: now.addingTimeInterval(20),
+                exercises: [("press", [(0, 10, "normal")])])
+        }
+        // Recreate the store to exercise durable claims, not an in-memory cache.
+        let restarted = makeStore(database, source: source)
+        let complete = try await restarted.diaries(at: now.addingTimeInterval(30), for: .owner)
+        #expect(complete.diaries.flatMap(\.tiers).flatMap(\.tasks).allSatisfy { $0.isComplete })
+        for row in tiers {
+            let receipt = try await restarted.claimReward(diary: DiaryID(rawValue: row.diary)!,
+                tier: DiaryTier(rawValue: row.tier)!, at: now.addingTimeInterval(40), for: .owner)
+            #expect(receipt.duplicate && receipt.claimedAt == now)
+            #expect(receipt.items.first?.quantity == 3)
+        }
+        _ = try await restarted.acknowledge(.init(taskIDs: newTasks.map(\.id)), at: now.addingTimeInterval(50), for: .owner)
+        let reread = try await restarted.diaries(at: now.addingTimeInterval(60), for: .owner)
+        #expect(reread.notices.allSatisfy { !newTasks.map(\.id).contains($0.taskID) })
+        #expect(try await claimRowCount(database) == 4)
+        #expect(try await bagQuantity(database, item: "lamp_lesser") == 12)
+    }
+
     @Test("A disabled store throws unavailable")
     func disabledStoreThrowsUnavailable() async throws {
         let database = try IronroadDatabase.inMemory()

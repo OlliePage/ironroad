@@ -32,6 +32,19 @@ struct BuiltInContentTests {
         #expect(try BuiltInContentExport.document(fromSwiftSource: source) == document)
     }
 
+    @Test("an estimate rep limit survives the compiled content export")
+    func estimateRepLimitRoundTrips() throws {
+        var document = Self.sampleDocument()
+        document.tasks = [DiaryTaskRow(id: "road.easy.estimate", diaryID: "road", tier: "easy", position: 1,
+                                       text: "Reach an estimated lift of your body mass.",
+                                       checkKind: "estimated_max_with_rep_limit", movement: "bench",
+                                       repetitions: 10, bodyMassRatio: 1)]
+        let source = try BuiltInContentExport.swiftSource(for: document)
+        let decoded = try BuiltInContentExport.document(fromSwiftSource: source)
+        #expect(decoded == document)
+        #expect(ContentChecker.problems(in: decoded).isEmpty)
+    }
+
     @Test("The generated source opens and closes its raw string literal correctly")
     func generatedSourceShape() throws {
         let source = try BuiltInContentExport.swiftSource(for: Self.sampleDocument())

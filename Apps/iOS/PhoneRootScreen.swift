@@ -44,7 +44,6 @@ struct PhoneRootScreen: View {
     /// unconditionally, since nothing ever passed the real one in
     /// (coordinator review 28 Sep, should-fix 11).
     @State private var lastWorkoutName = "Today"
-    @StateObject private var strengthStandards: PhoneStrengthStandardsStore
     /// The XP Forecast (`pr-xp-forecast-screens`); shown only while
     /// `XPForecastFeature` is on.
     @State private var xpForecast = XPForecastDemo.makeStore() ?? XPForecastPhoneStore()
@@ -163,7 +162,6 @@ struct PhoneRootScreen: View {
         }
         #endif
         _clueScrolls = StateObject(wrappedValue: clueStore)
-        _strengthStandards = StateObject(wrappedValue: PhoneStrengthStandardsStore(settings: settings))
         let sharedDiaries = diaries ?? PhoneDiaryStore(
             settings: settings, healthEnabled: { sharedCardioStore.enabled }
         )
@@ -1083,7 +1081,7 @@ struct PhoneRootScreen: View {
                 itemLog: itemLogStore
             )
         case .quests:
-            PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: strengthStandards,
+            PhoneNoticeBoardScreen(diaries: diaries,
                 presentation: $challengesPresentation,
                 isActive: shell.openDestination == .quests && !presentsRandomEvent && scenePhase == .active,
                 openDiaryID: $pendingDiaryPushRoute) {
