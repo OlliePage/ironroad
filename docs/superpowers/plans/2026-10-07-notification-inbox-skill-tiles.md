@@ -134,4 +134,3 @@ evidence/concept hashes, `git diff --check` and generated roadmap freshness.
 No application tests or simulator runs are claimed for the plan. Keep the node
 active as plan-only until implementing evidence exists; do not release it as
 branch/merged/live on the strength of this document.
-
