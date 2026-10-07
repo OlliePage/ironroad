@@ -4023,7 +4023,8 @@
         "it-fragment-art",
         "en-wiki-guide",
         "da-workout-audit",
-        "ui-testflight-small-fixes"
+        "ui-testflight-small-fixes",
+        "sh-kinetic-forge-redesign"
       ],
       "evidence": [],
       "updated": "2026-10-07"
@@ -9784,6 +9785,20 @@
         "https://github.com/OlliePage/ironroad/pull/351",
         "teardown 2026-10-07: kept resources — Retain reviewed native captures, test bundles and worktree for PR351 release qualification; owner this chat, review retention after release. Temporary simulator already removed."
       ],
+      "updated": "2026-10-07"
+    },
+    {
+      "id": "sh-kinetic-forge-redesign",
+      "area": "shell",
+      "title": "Kinetic forge interaction polish",
+      "status": "active",
+      "size": "M",
+      "summary": "Approved full-scene workout forge: XP gathers into metal, three weighted strikes, automatic recorded Kinetics reveal and a held View rewards action.",
+      "session": "codex/kinetic-forge-redesign — Implement and qualify the approved forge redesign on Simulator and the review page",
+      "depends": [
+        "sh-power-forge-feedback"
+      ],
+      "evidence": [],
       "updated": "2026-10-07"
     }
   ],
