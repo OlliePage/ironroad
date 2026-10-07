@@ -4022,10 +4022,11 @@
         "pl-testflight-workout-push",
         "it-fragment-art",
         "en-wiki-guide",
-        "da-workout-audit"
+        "da-workout-audit",
+        "ui-testflight-small-fixes"
       ],
       "evidence": [],
-      "updated": "2026-10-06"
+      "updated": "2026-10-07"
     },
     {
       "id": "go-update-progress",
