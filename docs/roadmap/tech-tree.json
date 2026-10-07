@@ -9821,7 +9821,7 @@
       "id": "ui-strength-diary",
       "area": "shell",
       "title": "Strength milestones in diary tiers",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Issue 10: retire the separate iPhone standards block and add five strict diary tasks; calibrated game-tier placement, existing rewards preserved.",
       "depends": [
@@ -9831,7 +9831,8 @@
         "docs/qa/2026-10-07-strength-diaries.md"
       ],
       "updated": "2026-10-07",
-      "branch": "claude/sh-detail-screens"
+      "branch": "claude/sh-detail-screens",
+      "session": "claude/sh-detail-screens — Shorten unticked diary state after simulator review"
     }
   ],
   "branches": [
