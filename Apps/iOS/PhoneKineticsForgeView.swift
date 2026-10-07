@@ -99,7 +99,7 @@ struct PhoneKineticsForgeView: View {
         let reveal = displayedStage == .banked ? 1.0 : motion.reveal
         return ZStack(alignment: .top) {
             ZStack {
-                Image("KineticsForge").resizable().interpolation(.none)
+                Image("KineticsForgeDie").resizable().interpolation(.none)
                     .frame(width: width, height: width * 1.5)
                     .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
                         .init(color: .white, location: 0.18), .init(color: .white, location: 0.72),
@@ -110,18 +110,15 @@ struct PhoneKineticsForgeView: View {
                     .init(color: IronroadStyle.background.opacity(0), location: 0.28),
                     .init(color: IronroadStyle.background.opacity(0), location: 0.70),
                     .init(color: IronroadStyle.background, location: 1)], startPoint: .top, endPoint: .bottom)
-                ForgeMould()
-                    .frame(width: 136 * scale, height: 44 * scale)
-                    .position(x: contact.x, y: contact.y - 6 * scale)
                 ForgeEnergy(motion: motion, contact: contact, sourceY: 240)
                 ForgeMetal(motion: motion)
-                    .frame(width: 128 * scale, height: 128 * scale)
-                    .position(x: contact.x, y: contact.y - 128 * scale * 0.275)
+                    .frame(width: 104 * scale, height: 104 * scale)
+                    .position(x: contact.x, y: contact.y - 104 * scale * 0.275)
                     .opacity(receipt.forged > 0 ? 1 : 1 - reveal * 0.6)
                 if receipt.forged > 0 {
                     ForgeBlank(motion: motion)
-                        .frame(width: 120 * scale, height: 120 * scale)
-                        .position(x: contact.x, y: contact.y - (18 + 78 * motion.coins) * scale)
+                        .frame(width: 96 * scale, height: 96 * scale)
+                        .position(x: contact.x, y: contact.y - (3 + 78 * motion.coins) * scale)
                         .opacity(motion.blank)
                 }
                 if motion.hammerOpacity > 0 {
@@ -339,19 +336,7 @@ private struct ForgeMetal: View {
 }
 
 /// Smooth upper face and canonical stamped underside share one silhouette.
-/// The die is below the blank; its mark becomes visible as the coin tips up.
-private struct ForgeMould: View {
-    var body: some View {
-        ZStack {
-            Ellipse().fill(Color(red: 0.12, green: 0.10, blue: 0.07))
-            Ellipse().stroke(IronroadStyle.phoneBronze, lineWidth: 5)
-            Ellipse().stroke(IronroadStyle.phoneBevelLight.opacity(0.6), lineWidth: 1).padding(5)
-            Text("K").font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.phoneBronze)
-                .scaleEffect(y: 0.45)
-        }
-    }
-}
-
+/// The textured die is baked into KineticsForgeDie; no mould shape overlays it.
 private struct ForgeBlank: View {
     let motion: ForgeMotion
     var body: some View {
