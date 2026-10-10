@@ -3718,7 +3718,9 @@
         "pr-xp-forecast-screens",
         "pr-xp-forecast-nudges",
         "pr-xp-forecast-on",
-        "tf-planned-workout-page"
+        "tf-planned-workout-page",
+        "tf-planner-folders",
+        "tf-planner-repeat"
       ],
       "evidence": [],
       "updated": "2026-10-10"
@@ -9898,6 +9900,34 @@
       "summary": "TestFlight: greyed Allow on the iOS 27 Health history page was Apple design (confirmed on device 10 Oct); add mindful minutes to the Health usage string.",
       "session": "claude/tf-health-allow — planning TestFlight fix",
       "depends": [],
+      "evidence": [],
+      "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-planner-folders",
+      "area": "progression",
+      "title": "Fold routine folders in the planner",
+      "status": "active",
+      "size": "S",
+      "summary": "Routine folders in the Add-to-day sheet start folded, show routine and ticked counts, remember each fold, and open while a search matches.",
+      "session": "claude/tf-planner-routines — planning TestFlight fix",
+      "depends": [
+        "pr-xp-forecast-on"
+      ],
+      "evidence": [],
+      "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-planner-repeat",
+      "area": "progression",
+      "title": "Plan a past session again",
+      "status": "active",
+      "size": "M",
+      "summary": "The Add-to-day sheet lists past Hevy workouts and Apple Health activities from the last 90 days so one can be planned again with an XP estimate.",
+      "session": "claude/tf-planner-routines — planning TestFlight fix",
+      "depends": [
+        "pr-xp-forecast-on"
+      ],
       "evidence": [],
       "updated": "2026-10-10"
     }
