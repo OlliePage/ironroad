@@ -10135,7 +10135,7 @@
       "id": "qa-inventory-slots-reachable",
       "area": "quality",
       "title": "Inventory slot reachability test green",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The iPhone smoke test that every one of the 28 inventory slots can be tapped fails on master (10 Oct 2026, iPhone 17 Pro, iOS 27). Root-cause whether the app or the test regressed and fix it at the source.",
       "depends": [
@@ -10143,10 +10143,11 @@
       ],
       "evidence": [
         "Tests/iOSUITests/IronroadUISmokeTests.swift",
-        "claude/fix-inventory-slot-uitest 6ba03f90: slot test green on iPhone 17 Pro iOS 27; screen marker identified as cause"
+        "claude/fix-inventory-slot-uitest 6ba03f90: slot test green on iPhone 17 Pro iOS 27; screen marker identified as cause",
+        "master 6fc36f4a (PR #370)",
+        "teardown 2026-10-10: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-10",
-      "branch": "claude/fix-inventory-slot-uitest"
+      "updated": "2026-10-10"
     }
   ],
   "branches": [
