@@ -55,35 +55,14 @@ struct PhoneLampRitualReveal: View {
         GeometryReader { proxy in
             let sx = proxy.size.width / 402, sy = proxy.size.height / 874
             let at = { (x: CGFloat, y: CGFloat) in CGPoint(x: x * sx, y: y * sy) }
+            let stage = LampRitualStage.reveal
             ZStack {
-                // The light starts where the stone plate does, leaving the status bar's band dark
-                // as the render does.
-                ZStack {
-                    PhoneLampRitualGlow(color: PhoneLampRitualPalette.revealGlow, radius: 530, strength: 0.63)
-                        .position(at(201, 380))
-                    PhoneLampRitualGlow(color: PhoneLampRitualPalette.revealCoreGlow, radius: 286, strength: 0.74)
-                        .position(at(201, 283))
-                    Image("LampRitualRewardLight").resizable()
-                        .frame(width: 478 * sx, height: 820 * sy)
-                        .opacity(0.95)
-                        .position(at(201, 434))
-                }
-                .mask(alignment: .top) {
-                    VStack(spacing: 0) {
-                        Color.clear.frame(height: PhoneLampRitualStoneBackdrop.plate(screenHeight: proxy.size.height, safeTop: safeTop).top)
-                        Rectangle()
-                    }
-                }
-                PhoneLampRitualMotes(source: at(205, 335), target: at(201, 622))
-                lamp.position(at(201, 255.5))
-                // Dark ink with a white-gold halo rather than the render's cream: cream on the
-                // brightest part of the plate was hard to read in the first build.
-                IronroadStyle.numberText(LampRitualCopy.gain(shownXP), size: 59).foregroundStyle(IronroadStyle.background)
-                    .shadow(color: PhoneLampRitualPalette.revealHalo, radius: 10)
-                    .shadow(color: PhoneLampRitualPalette.revealHalo, radius: 4)
-                    .contentTransition(.numericText(value: Double(shownXP)))
-                    .position(at(201, 451))
-                card.position(at(201, 698.5))
+                PhoneLampRitualRewardLight(size: proxy.size, safeTop: safeTop)
+                PhoneLampRitualLamp(grade: grade).position(CGPoint(stage.lamp.centre, sx: sx, sy: sy))
+                PhoneLampRitualXPFigure(text: LampRitualCopy.gain(shownXP), numericValue: Double(shownXP))
+                    .position(CGPoint(stage.xp.centre, sx: sx, sy: sy))
+                PhoneLampRitualSkillCard(skill: outcome.skill, levelBefore: outcome.levelBefore, bar: bar)
+                    .position(CGPoint(stage.card.centre, sx: sx, sy: sy))
                 if showsWaiting {
                     Text(LampRitualCopy.pending).font(.system(size: 14)).foregroundStyle(IronroadStyle.cream)
                         .shadow(color: .black.opacity(0.6), radius: 3)
@@ -101,8 +80,8 @@ struct PhoneLampRitualReveal: View {
         .task {
             player.start()
             player.playSingleTap(intensity: 1)
-            withAnimation(.easeOut(duration: 1.6)) { shownXP = outcome.xp }
-            try? await Task.sleep(for: .seconds(2))
+            withAnimation(.easeOut(duration: LampRitualStage.countUp)) { shownXP = outcome.xp }
+            try? await Task.sleep(for: .seconds(LampRitualStage.lightDuration))
             guard !Task.isCancelled else { return }
             complete()
         }
@@ -116,34 +95,5 @@ struct PhoneLampRitualReveal: View {
             withAnimation(.easeIn(duration: 0.3)) { showsWaiting = true }
         }
         .onDisappear { player.shutdown() }
-    }
-
-    @ViewBuilder private var lamp: some View {
-        if let name = ItemArtworkAsset.name(for: grade.itemID, imageExists: { UIImage(named: $0) != nil }) {
-            ItemTrimmedArtwork(assetName: name)
-                .frame(width: 272, height: 179)
-                .rotationEffect(.radians(-0.07))
-        } else {
-            ItemArtwork(itemID: grade.itemID).frame(width: 272, height: 179)
-        }
-    }
-
-    // The render's selected panel at 212 x 145: icon left, name and the level before the rub on
-    // the right, the bar along the bottom. The icon frame is enlarged by the art's transparent
-    // margin (16 of 256 px top and bottom) so the visible pixels fill the render's 65 pt box.
-    private var card: some View {
-        ZStack(alignment: .topLeading) {
-            SkillIcon(skill: outcome.skill).frame(width: 74, height: 74).position(x: 55, y: 57.5)
-            Text(outcome.skill.displayName).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                .lineLimit(1).minimumScaleFactor(0.6).frame(width: 110)
-                .position(x: 149, y: 28)
-            Text(String(outcome.levelBefore)).font(IronroadStyle.gameFont(size: 31)).foregroundStyle(IronroadStyle.figure)
-                .position(x: 149, y: 66)
-            if let bar {
-                PhoneLampRitualBarView(bar: bar, height: 9).frame(width: 176).position(x: 106, y: 120.5)
-            }
-        }
-        .frame(width: 212, height: 145)
-        .lampRitualPanel(selected: true, cornerRadius: 10)
     }
 }

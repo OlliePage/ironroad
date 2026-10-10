@@ -41,10 +41,16 @@ struct PhoneLampRitualScreen: View {
         GeometryReader { proxy in
             ZStack {
                 PhoneLampRitualStoneBackdrop(safeTop: proxy.safeAreaInsets.top)
-                content(railClearance: railClearance(proxy), safeTop: proxy.safeAreaInsets.top)
+                content(railClearance: railClearance(proxy), safeTop: proxy.safeAreaInsets.top, safeBottom: proxy.safeAreaInsets.bottom)
             }
             .overlay(alignment: .top) {
-                if phase.revealOutcome == nil { header }
+                // Absent during the reveal; it fades back in with the result's words rather than popping.
+                ZStack {
+                    if phase.revealOutcome == nil {
+                        header.transition(.asymmetric(insertion: .opacity, removal: .identity))
+                    }
+                }
+                .animation(.easeOut(duration: 0.4).delay(LampRitualStage.textDelay + 0.25), value: phase.revealOutcome == nil)
             }
         }
         .foregroundStyle(IronroadStyle.cream)
@@ -72,7 +78,7 @@ struct PhoneLampRitualScreen: View {
         return max(screenHeight - proxy.safeAreaInsets.bottom - rail + 4, 0)
     }
 
-    @ViewBuilder private func content(railClearance: CGFloat, safeTop: CGFloat) -> some View {
+    @ViewBuilder private func content(railClearance: CGFloat, safeTop: CGFloat, safeBottom: CGFloat) -> some View {
         switch phase {
         case .choosing, .selected:
             chooser(railClearance: railClearance)
@@ -88,6 +94,10 @@ struct PhoneLampRitualScreen: View {
         case .result(let outcome):
             PhoneLampRitualResult(
                 outcome: outcome,
+                grade: grade,
+                revealBar: revealBar,
+                safeTop: safeTop,
+                safeBottom: safeBottom,
                 railClearance: railClearance,
                 freshBar: levelsAreLive ? totals[outcome.skill].map { LampRitualBar.preview(totalXP: $0, outcome: nil) } : nil,
                 left: held > 0 ? held : nil,
