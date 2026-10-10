@@ -202,7 +202,8 @@ actor PhoneActivityReceiptDemoFixture {
             revisions: [ActivityRevisionPayload(revision: 1, cause: .initial, reason: nil, recordedAt: Self.endedAt)],
             question: nil,
             settled: true,
-            finds: [SessionDropItemPayload(itemID: "fragment_iron_frame", quantity: 1)]
+            finds: [SessionDropItemPayload(itemID: "fragment_iron_frame", quantity: 1)],
+            hevyExerciseIndex: Self.rowingExerciseIndex
         )
     }
 
@@ -253,7 +254,8 @@ actor PhoneActivityReceiptDemoFixture {
                 separateLabel: ActivityReceiptCopy.answerSeparate.message
             ),
             settled: false,
-            finds: []
+            finds: [],
+            hevyExerciseIndex: 0
         )
     }
 }
