@@ -3268,7 +3268,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Apps/iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, sleep, mindful minutes and weight from Apple Health to earn XP and restore Energy. Only your XP and weight leave this iPhone.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, sleep, mindful minutes and weight from Apple Health to earn XP and restore Energy.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad only reads the Health data you choose to share; it never changes your records.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -3335,7 +3335,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Apps/iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, sleep, mindful minutes and weight from Apple Health to earn XP and restore Energy. Only your XP and weight leave this iPhone.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, sleep, mindful minutes and weight from Apple Health to earn XP and restore Energy.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad only reads the Health data you choose to share; it never changes your records.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
