@@ -39,9 +39,9 @@ Expected behaviour: in the iPhone Skills grid each icon is 16% larger (about +35
 Change steps:
 - [x] Produce simulator renders of the iPhone Skills grid on an iPhone 17 Pro-class width (402 pt) at the current icon size, +12%, +16% and +20%, from a throwaway change, and put them in front of Ollie to pick one. Do not commit the throwaway variants.
 - [x] Record Ollie's chosen size in this plan: +16%.
-- [ ] In `PhoneSkillTile` (`Apps/iOS/PhoneSkillGridScreen.swift:86-104`), grow the icon box by 16%: 58 pt wide (from 50) and 1.16 × the old height (about 57 pt from 49 on iPhone 17 Pro). The extra height is paid for by the 2 pt name-to-row spacing and the 7 pt bottom padding, so the name and the tile size do not move; growth is capped at those 9 pt. Keep `.frame` on `SkillIcon`; do not touch `Skill.iconScale` or the PNGs.
-- [ ] Check that Calves and Prayer, which already fill their box, stay inside the tile and clear of the name at the chosen size. If they collide, take the height from the bottom rather than overlapping the name.
-- [ ] Add one line to `Apps/Shared/releases.json`, e.g. "Skill icons on the Skills tab are drawn larger, filling their tiles."
+- [x] In `PhoneSkillTile` (`Apps/iOS/PhoneSkillGridScreen.swift:86-104`), grow the icon box by 16%: 58 pt wide (from 50) and 1.16 × the old height (about 57 pt from 49 on iPhone 17 Pro). The extra height is paid for by the 2 pt name-to-row spacing and the 7 pt bottom padding, so the name and the tile size do not move; growth is capped at those 9 pt. Keep `.frame` on `SkillIcon`; do not touch `Skill.iconScale` or the PNGs.
+- [ ] Check that Calves and Prayer, which already fill their box, stay inside the tile and clear of the name at the chosen size. If they collide, take the height from the bottom rather than overlapping the name. (10 Oct capture: both are clear of the name and numbers, but the bottom outline of the Calves shoe and of the Prayer star's lower point sit directly on the progress bar's top edge, 0 px gap; the other 13 have clearance. This was also true of the +16% render Ollie chose. Waiting on Ollie: accept, or trim the growth slightly so those two clear the bar.)
+- [x] Add one line to `Apps/Shared/releases.json`, e.g. "Skill icons on the Skills tab are drawn larger, filling their tiles."
 - [ ] Move `tf-skill-icon-size` to branch/merged with evidence as the contract requires.
 
 Acceptance:
@@ -51,4 +51,5 @@ Acceptance:
 - No other `SkillIcon` call site changes.
 - No accessibility code added.
 
-Open questions: none.
+Open questions:
+1. Calves and Prayer touch the progress bar at +16% (0 px gap, iPhone 17 Pro). Accept as chosen, or trim the extra height by about 1 pt so they clear it (about +14% height, width unchanged)?
