@@ -1,3 +1,5 @@
+import UIKit
+import Vision
 import XCTest
 
 /// Full app renders, using isolated data and the production screen hierarchy.
@@ -100,6 +102,125 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(workouts.isHittable)
         XCTAssertTrue(lifts.isHittable)
         capture("log-reopened-in-shell")
+    }
+
+    /// TestFlight build 3581 (8 Oct 2026) showed the Log's tab row smeared by a
+    /// system scroll-edge blur after earlier work had already removed the empty
+    /// navigation bar. The composited screen (which includes system blur) is
+    /// cropped to the tab buttons after every navigation step; each crop must
+    /// stay nearly as sharp as the first and still read as the tab names.
+    func testAdventureLogTabsStaySharpThroughNavigation() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-activity-receipts"]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(element("phone.world.closed-gate").waitForExistence(timeout: 10))
+        open("adventure-log", screen: "phone.adventure-log.screen")
+
+        let workouts = app.buttons["phone.adventure-log.tab.workouts"]
+        let lifts = app.buttons["phone.adventure-log.tab.lifts"]
+        let collections = app.buttons["phone.adventure-log.tab.collections"]
+        XCTAssertTrue(collections.waitForExistence(timeout: 5), "The three-tab layout is the reported one.")
+        let back = app.buttons["phone.panel.back"]
+        let baseline = try assertTabsSharp("baseline", against: nil)
+
+        element("phone.adventure-log.screen").swipeUp()
+        element("phone.adventure-log.screen").swipeDown()
+        _ = try assertTabsSharp("after-scroll", against: baseline)
+
+        let workout = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Full body")).firstMatch
+        XCTAssertTrue(workout.waitForExistence(timeout: 10), app.debugDescription)
+        workout.tap()
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        XCTAssertTrue(workouts.waitForExistence(timeout: 5))
+        _ = try assertTabsSharp("after-workout-and-back", against: baseline)
+
+        workout.tap()
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)),
+                   withVelocity: .slow, thenHoldForDuration: 0.3)
+        if back.exists { back.tap() }
+        XCTAssertTrue(workouts.waitForExistence(timeout: 5))
+        _ = try assertTabsSharp("after-cancelled-swipe-back", against: baseline)
+
+        lifts.tap()
+        XCTAssertTrue(element("phone.log.lifts").waitForExistence(timeout: 5))
+        let lift = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "phone.log.lifts.lift.")).firstMatch
+        if lift.waitForExistence(timeout: 3) {
+            lift.tap()
+            XCTAssertTrue(back.waitForExistence(timeout: 5))
+            back.tap()
+        }
+        _ = try assertTabsSharp("after-lift-and-back", against: baseline)
+
+        workouts.tap()
+        collections.tap()
+        let items = element("phone.adventure-log.collection.items")
+        XCTAssertTrue(items.waitForExistence(timeout: 5))
+        items.tap()
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        _ = try assertTabsSharp("after-collection-and-back", against: baseline)
+
+        workouts.tap()
+        open("home", screen: "phone.home.screen")
+        open("adventure-log", screen: "phone.adventure-log.screen")
+        _ = try assertTabsSharp("after-home-and-reopen", against: baseline)
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(element("phone.adventure-log.screen").waitForExistence(timeout: 10))
+        _ = try assertTabsSharp("after-background", against: baseline)
+    }
+
+    /// Crops the composited screen to the union of the tab buttons, attaches it,
+    /// and returns its sharpness (mean absolute neighbouring-pixel difference).
+    @discardableResult
+    private func assertTabsSharp(_ step: String, against baseline: Double?) throws -> Double {
+        let frames = ["workouts", "lifts", "collections"].map { app.buttons["phone.adventure-log.tab.\($0)"].frame }
+        let union = frames.dropFirst().reduce(frames[0]) { $0.union($1) }
+        let screenshot = XCUIScreen.main.screenshot().image
+        let scale = screenshot.scale
+        let region = CGRect(x: union.minX * scale, y: union.minY * scale,
+                            width: union.width * scale, height: union.height * scale)
+        let cropped = try XCTUnwrap(screenshot.cgImage?.cropping(to: region.integral), step)
+        let attachment = XCTAttachment(image: UIImage(cgImage: cropped))
+        attachment.name = "log-tabs-\(step)"; attachment.lifetime = .keepAlways; add(attachment)
+
+        let sharpness = Self.sharpness(of: cropped)
+        if let baseline {
+            XCTAssertGreaterThanOrEqual(sharpness, baseline * 0.6,
+                "Tabs blurred \(step): sharpness \(sharpness) against baseline \(baseline)")
+        }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: cropped).perform([request])
+        let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string.lowercased() }.joined(separator: " ")
+        for name in ["workouts", "lifts", "collections"] {
+            XCTAssertTrue(text.contains(name), "Tabs unreadable \(step): \(text)")
+        }
+        return sharpness
+    }
+
+    private static func sharpness(of image: CGImage) -> Double {
+        let width = image.width, height = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height)
+        guard let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                                      bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return 0 }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var total = 0
+        for y in 0..<(height - 1) {
+            for x in 0..<(width - 1) {
+                let here = Int(pixels[y * width + x])
+                total += abs(here - Int(pixels[y * width + x + 1])) + abs(here - Int(pixels[(y + 1) * width + x]))
+            }
+        }
+        return Double(total) / Double(max(1, (width - 1) * (height - 1)))
     }
 
     func testFullAppScreenTour() {

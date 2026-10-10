@@ -326,6 +326,39 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertTrue(navigation.isNavigationBarHidden)
     }
 
+    func testAdventureLogTabsSitAboveTheListAndItsTopEdgeEffectIsHidden() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        await fixture.historyAPI.succeed(.init(workouts: (0..<12).flatMap {
+            workoutHistoryFixture(id: "log-pinned-\($0)").workouts
+        }))
+        await fixture.coordinator.history.refresh()
+        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.reads.settings,
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: fixture.coordinator.history,
+            pets: PhonePetStore(settings: fixture.reads.settings, skills: nil),
+            itemLog: PhoneItemLogStore(settings: fixture.reads.settings))
+            .environment(\.isPhoneShellOverlay, true))
+        defer { host.close() }
+        try await settle()
+
+        func views(_ root: UIView) -> [UIView] { [root] + root.subviews.flatMap(views) }
+        let (_, lines) = try recognizedWindowLines(host.window)
+        let tabs = lines.filter { $0.text.contains("workouts") || $0.text.contains("collections") }
+        XCTAssertFalse(tabs.isEmpty, "Three tabs (with Collections) must be readable: \(lines.map(\.text))")
+        // Vision's boxes are normalised with the origin at the bottom left.
+        let tabsBottom = tabs.map { (1 - $0.box.minY) * host.window.bounds.height }.max() ?? 0
+        let scroll = try XCTUnwrap(views(host.window).compactMap { $0 as? UIScrollView }
+            .filter { !$0.isHidden && $0.isScrollEnabled && $0.bounds.width > 0 && $0.bounds.height > 0 }
+            .max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height })
+        let listTop = scroll.convert(scroll.bounds, to: nil).minY
+        XCTAssertGreaterThanOrEqual(listTop, tabsBottom - 1,
+            "The tabs are pinned above the List, so its top edge has nothing of theirs under it.")
+        if #available(iOS 26, *) {
+            XCTAssertTrue(scroll.topEdgeEffect.isHidden,
+                          "The List's top scroll-edge blur must be off on the Log root.")
+        }
+    }
+
     func testCachedHistoryAndEmptyHistoryRenderTheirReadState() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
