@@ -10010,15 +10010,17 @@
       "id": "tf-lamp-ritual-pacing",
       "area": "items",
       "title": "Lamp result keeps the lamp; skill card beside the XP",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "TestFlight 3574: the reveal cuts hard to a big skill icon. Keep the lamp, put the skill on a small card left of the XP, lengthen the light to about 3 s and settle into the result; Watch adapted.",
-      "session": "claude/tf-lamp-ritual-pacing — planning TestFlight fix",
       "depends": [
         "it-lamp-ritual"
       ],
-      "evidence": [],
-      "updated": "2026-10-10"
+      "evidence": [
+        "docs/superpowers/plans/2026-10-10-tf-lamp-ritual-pacing.md"
+      ],
+      "updated": "2026-10-10",
+      "branch": "claude/tf-lamp-ritual-pacing"
     },
     {
       "id": "tf-planned-workout-breakdown-button",
