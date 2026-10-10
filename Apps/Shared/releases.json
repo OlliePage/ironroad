@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-10",
+      "notes": [
+        "Apple Health's permission screen is now shorter and mentions mindful minutes."
+      ]
+    },
+    {
       "date": "2026-10-07",
       "notes": [
         "Forging now fills the screen, with heavier hammer strikes and a clearer Kinetics reveal.",
