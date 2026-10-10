@@ -3721,7 +3721,8 @@
         "tf-planned-workout-page",
         "tf-planner-folders",
         "tf-planner-repeat",
-        "tf-workout-muscle-memory-per-skill"
+        "tf-workout-muscle-memory-per-skill",
+        "tf-planned-workout-breakdown-button"
       ],
       "evidence": [],
       "updated": "2026-10-10"
@@ -9986,6 +9987,20 @@
       "depends": [
         "it-diaries-live",
         "ui-strength-diary"
+      ],
+      "evidence": [],
+      "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-planned-workout-breakdown-button",
+      "area": "progression",
+      "title": "Home forecast: one XP breakdown button per day",
+      "status": "active",
+      "size": "S",
+      "summary": "Home's forecast day shows one XP breakdown button however many workouts are planned; several open that day's planning screen, and each title opens its own breakdown.",
+      "session": "claude/tf-planned-workout-breakdown-button — planning TestFlight fix",
+      "depends": [
+        "pr-xp-forecast-on"
       ],
       "evidence": [],
       "updated": "2026-10-10"
