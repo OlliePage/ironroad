@@ -597,21 +597,19 @@ private struct PhoneHomeLatestWorkoutCard: View {
             }
 
             if let debit = workout.recoveryEnergyDebit {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        RecoveryEnergyBootIcon()
-                            .frame(width: 23, height: 23)
-                        SectionLabel("\(debit.cost) Energy cost", colour: IronroadStyle.levelUp)
-                        Spacer(minLength: 0)
-                        if let outcome = workout.recoveryEnergyXP, outcome.showsHomeEnergyContext {
-                            Text(outcome.headline)
-                                .ironroadText(.label, size: 12)
-                                .foregroundStyle(outcome.colour)
-                        }
-                    }
+                HStack(spacing: 6) {
+                    RecoveryEnergyBootIcon()
+                        .frame(width: 23, height: 23)
+                    SectionLabel("\(debit.cost) Energy cost", colour: IronroadStyle.levelUp)
+                    Spacer(minLength: 0)
                     if let outcome = workout.recoveryEnergyXP, outcome.showsHomeEnergyContext {
-                        IronroadStyle.numberText(outcome.explanation, size: 13)
-                            .foregroundStyle(IronroadStyle.muted)
+                        HStack(spacing: 6) {
+                            SectionLabel("XP", size: 12)
+                            Text(outcome.multiplierLabel)
+                                .font(IronroadStyle.gameFont(size: 15))
+                                .foregroundStyle(outcome.multiplierColour)
+                        }
+                        .accessibilityIdentifier("phone.home.energy-multiplier")
                     }
                 }
             }

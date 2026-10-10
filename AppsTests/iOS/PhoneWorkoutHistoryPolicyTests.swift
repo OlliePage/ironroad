@@ -13,19 +13,14 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertFalse(text.contains("energy cost") || text.contains("recovery details"), text)
     }
 
-    func testLegacyAndEvidenceHistoryKeepTheirEnergyExplanation() async throws {
+    func testLegacyAndEvidenceHistoryShowOnlyTheMultiplier() async throws {
         for policy: WorkoutXPFinalizationPolicy? in [nil, .energyEvidence] {
             for status: RecoveryEnergyXPStatus in [.pending, .neutralUnavailable] {
                 let text = try await renderedHistory(policy: policy, status: status,
                     name: "evidence-history-\(policy?.rawValue ?? "legacy")-\(status.rawValue)")
                 XCTAssertTrue(text.contains("energy cost"), text)
-                if status == .pending {
-                    XCTAssertTrue(text.contains("energy xp pending"), text)
-                    XCTAssertNotNil(text.range(of: "verifies pre-\\s*workout energy",
-                                              options: .regularExpression), text)
-                } else {
-                    XCTAssertTrue(text.contains("recovery details were incomplete"), text)
-                }
+                XCTAssertEqual(text.contains("1.00"), status == .neutralUnavailable, text)
+                XCTAssertFalse(text.contains("verif") || text.contains("recovery details"), text)
                 XCTAssertFalse(text.contains("workout xp recorded"), text)
             }
         }
@@ -34,83 +29,87 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     func testImmediatePendingHistoryDoesNotAskForEnergyVerification() async throws {
         let text = try await renderedHistory(policy: .immediateNeutral, status: .pending,
             name: "immediate-history-processing")
-        XCTAssertTrue(text.contains("workout xp processing"), text)
         XCTAssertTrue(text.contains("your workout is being processed"), text)
         XCTAssertFalse(text.contains("energy") || text.contains("evidence"), text)
     }
 
-    func testAppliedEnergyLineShowsWholeGroupedXP() {
-        let outcome = RecoveryEnergyXPOutcomePayload(status: .applied, preWorkoutBalance: 80, tier: .normal,
+    func testMultiplierLabelsUseTwoDecimalsAndTierColour() {
+        let cases: [(RecoveryEnergyXPTier, Int, Int, String)] = [
+            (.freshLegs, 11, 10, "\u{00D7}1.10"), (.normal, 1, 1, "\u{00D7}1.00"),
+            (.lowEnergy, 3, 4, "\u{00D7}0.75"), (.exhausted, 1, 4, "\u{00D7}0.25")]
+        for (tier, numerator, denominator, label) in cases {
+            let outcome = RecoveryEnergyXPOutcomePayload(status: .applied, preWorkoutBalance: 80, tier: tier,
+                multiplier: .init(numerator: numerator, denominator: denominator), formulaVersion: 1,
+                baseXP: 1234.5, awardedXP: 1543.2, finalizationPolicy: nil)
+            XCTAssertEqual(outcome.multiplierLabel, label)
+            XCTAssertEqual(outcome.multiplierColour, outcome.colour)
+        }
+    }
+
+    func testPendingMultiplierIsAMutedDash() {
+        let outcome = RecoveryEnergyXPOutcomePayload(status: .pending, preWorkoutBalance: nil, tier: nil,
             multiplier: .init(numerator: 1, denominator: 1), formulaVersion: 1,
-            baseXP: 1234.5, awardedXP: 1543.2, finalizationPolicy: nil)
-        XCTAssertEqual(outcome.explanation, "Started at 80/100 Energy · 1,234 → 1,543 XP")
+            baseXP: 452, awardedXP: 452, finalizationPolicy: .energyEvidence)
+        XCTAssertEqual(outcome.multiplierLabel, "\u{00D7}\u{2014}")
+        XCTAssertEqual(outcome.multiplierColour, IronroadStyle.muted)
     }
 
-    func testCachedEnergyReceiptNamesEstimateAndCheck() throws {
-        let outcome = try decodedOutcome(source: "cachedSnapshot", status: .applied)
-        XCTAssertEqual(outcome.headline, "LOW ENERGY · 0.75× XP")
-        XCTAssertEqual(outcome.explanation,
-            "Started at about 22/100 Energy · 452 → 339 XP. Checked next time you open Ironroad.")
+    func testCachedEstimateReceiptIsOnlyTheMultiplierAtEveryBalance() {
+        for balance in [0, 22, 89, 100] {
+            let tier = RecoveryEnergyXPCalculator.tier(for: balance)
+            let multiplier = RecoveryEnergyXPCalculator.multiplier(for: tier)
+            let outcome = RecoveryEnergyXPOutcomePayload(status: .applied, preWorkoutBalance: balance,
+                tier: tier, multiplier: multiplier, formulaVersion: 1, baseXP: 452,
+                awardedXP: multiplier.applying(to: 452), finalizationPolicy: .energyEvidence,
+                evidenceSource: "cachedSnapshot")
+            XCTAssertEqual(outcome.multiplierLabel, "\u{00D7}" + String(format: "%.2f", multiplier.value))
+            for banned in ["Started at", "\u{2192}", "ORIGINAL", "/100"] {
+                XCTAssertFalse(outcome.multiplierLabel.contains(banned), banned)
+            }
+        }
     }
 
-    func testProvisionalEnergyReceiptExplainsFullXPForNow() throws {
+    func testProvisionalReceiptIsFullXPMultiplier() throws {
         let outcome = try decodedOutcome(source: "none", status: .neutralUnavailable)
-        XCTAssertEqual(outcome.headline, "FULL XP FOR NOW")
-        XCTAssertEqual(outcome.explanation,
-            "No Energy reading yet, so you earned full XP. Ironroad checks it next time you open the app.")
+        XCTAssertEqual(outcome.multiplierLabel, "\u{00D7}1.00")
+        XCTAssertEqual(outcome.multiplierColour, IronroadStyle.cream)
     }
 
-    func testUnknownAndLegacySourcesKeepExistingReceiptCopy() throws {
-        for source: String? in [nil, "futureSource"] {
+    func testEvidenceSourceDoesNotChangeTheMultiplier() throws {
+        for source: String? in [nil, "futureSource", "cachedSnapshot"] {
             let applied = try decodedOutcome(source: source, status: .applied)
-            XCTAssertEqual(applied.headline, "LOW ENERGY · 0.75× XP")
-            XCTAssertEqual(applied.explanation, "Started at 22/100 Energy · 452 → 339 XP")
-            let neutral = try decodedOutcome(source: source, status: .neutralUnavailable)
-            XCTAssertEqual(neutral.headline, "ENERGY UNAVAILABLE · BASE XP")
-            XCTAssertEqual(neutral.explanation,
-                "Recovery details were incomplete, so no bonus or reduction was applied.")
+            XCTAssertEqual(applied.multiplierLabel, "\u{00D7}0.75")
         }
     }
 
-    func testEvidenceSourceCannotRelabelLegacyOrImmediatePolicy() throws {
-        for policy: WorkoutXPFinalizationPolicy? in [nil, .immediateNeutral] {
-            let outcome = try decodedOutcome(source: "none", status: .neutralUnavailable, policy: policy)
-            XCTAssertEqual(outcome.headline, policy == .immediateNeutral
-                ? "WORKOUT XP RECORDED" : "ENERGY UNAVAILABLE · BASE XP")
-            XCTAssertFalse(outcome.explanation.contains("for now"))
-            XCTAssertFalse(outcome.explanation.contains("checks"))
-        }
-    }
-
-    func testCachedAndProvisionalHistoryRenderTheirReceiptWithoutAnEnergyDebit() async throws {
-        for (source, status) in [("cachedSnapshot", RecoveryEnergyXPStatus.applied),
-                                 ("none", RecoveryEnergyXPStatus.neutralUnavailable)] {
+    func testCachedAndProvisionalHistoryRenderTheirMultiplierWithoutAnEnergyDebit() async throws {
+        for (source, status, shown) in [("cachedSnapshot", RecoveryEnergyXPStatus.applied, "0.75"),
+                                        ("none", RecoveryEnergyXPStatus.neutralUnavailable, "1.00")] {
             let outcome = try decodedOutcome(source: source, status: status)
             let host = try WorkoutViewHost(PhoneWorkoutXPContext(debit: nil, outcome: outcome))
             defer { host.close() }
             let text = try await host.renderedText(test: self, name: "energy-history-\(source)",
-                until: { $0.contains(source == "none" ? "full" : "about") })
+                until: { $0.contains(shown) })
                 .replacingOccurrences(of: "\u{0440}", with: "p")
-            XCTAssertTrue(text.contains(source == "none" ? "original result" : "about 22/100"), text)
-            XCTAssertFalse(text.contains("next time you open"), text)
+            XCTAssertTrue(text.contains(shown), text)
+            XCTAssertFalse(text.contains("started at") || text.contains("original") || text.contains("/100"), text)
             XCTAssertFalse(text.contains("energy cost"), text)
         }
     }
 
-    func testCachedAndProvisionalHistoryKeepEnergyCostAndRenderReceipt() async throws {
-        for (source, status) in [("cachedSnapshot", RecoveryEnergyXPStatus.applied),
-                                 ("none", RecoveryEnergyXPStatus.neutralUnavailable)] {
+    func testCachedAndProvisionalHistoryKeepEnergyCostAndRenderMultiplier() async throws {
+        for (source, status, shown) in [("cachedSnapshot", RecoveryEnergyXPStatus.applied, "0.75"),
+                                        ("none", RecoveryEnergyXPStatus.neutralUnavailable, "1.00")] {
             let outcome = try decodedOutcome(source: source, status: status)
             let text = try await renderedHistory(policy: .energyEvidence, status: status,
                 name: "energy-history-with-debit-\(source)", outcome: outcome)
             XCTAssertTrue(text.contains("energy cost"), text)
-            XCTAssertNotNil(text.range(of: source == "none" ? "original result" : "about\\s*22/100",
-                options: .regularExpression), text)
-            XCTAssertFalse(text.contains("next time you open"), text)
+            XCTAssertTrue(text.contains(shown), text)
+            XCTAssertFalse(text.contains("started at") || text.contains("original") || text.contains("/100"), text)
         }
     }
 
-    func testHistoricalOriginalUsesPastCopyRegardlessOfOpenServerChecksOrPhoneConfirmation() throws {
+    func testEnergyChecksDoNotChangeTheOriginalMultiplier() throws {
         for source in ["serverReestimate", "phoneAttestation"] {
             let original = try decodedOutcome(source: "cachedSnapshot", status: .applied)
             let checked = RecoveryEnergyXPOutcomePayload(status: original.status,
@@ -121,22 +120,20 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
                 energyChecks: [.init(id: "check", checkedAt: Date(), source: source, fromTier: .lowEnergy,
                     toTier: .normal, fromBalance: 22, fromProvisional: false, toBalance: 48,
                     xpChange: 113, levelKept: false)])
-            XCTAssertEqual(checked.historyHeadline, "ORIGINAL ENERGY ESTIMATE")
-            XCTAssertEqual(checked.historyExplanation, "Started at about 22/100 Energy · 452 → 339 XP")
-            XCTAssertFalse(checked.historyExplanation.lowercased().contains("confirmed"))
-            XCTAssertFalse(checked.historyExplanation.contains("next time"))
+            XCTAssertEqual(checked.multiplierLabel, original.multiplierLabel)
             XCTAssertEqual(checked.awardedXP, original.awardedXP)
         }
     }
 
     func testEnergyReceiptCopyIsRegisteredAndPassesDisplayPolicy() throws {
-        let estimated = try decodedOutcome(source: "cachedSnapshot", status: .applied)
-        let provisional = try decodedOutcome(source: "none", status: .neutralUnavailable)
-        let expected = [estimated.headline, estimated.explanation, provisional.headline, provisional.explanation,
-            estimated.historyHeadline, estimated.historyExplanation, provisional.historyHeadline, provisional.historyExplanation]
+        let labels = try [decodedOutcome(source: "cachedSnapshot", status: .applied),
+            decodedOutcome(source: "none", status: .neutralUnavailable),
+            RecoveryEnergyXPOutcomePayload(status: .pending, preWorkoutBalance: nil, tier: nil,
+                multiplier: .init(numerator: 1, denominator: 1), formulaVersion: 1,
+                baseXP: 452, awardedXP: 452, finalizationPolicy: .energyEvidence)].map(\.multiplierLabel)
         let registered = DisplayCopyRegistry.allDisplayStrings()
             .filter { $0.context == "energyReceipt" }.map(\.text)
-        for text in expected {
+        for text in labels + [EnergyExplainer.fullXPForNow] {
             XCTAssertTrue(registered.contains(text), text)
             XCTAssertTrue(DisplayCopyPolicy.violations(in: text, context: "energyReceipt").isEmpty, text)
         }

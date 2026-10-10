@@ -94,22 +94,10 @@ extension RecoveryEnergyLedgerEntry {
 }
 
 private enum EnergyReceiptCopy {
-    static let provisionalExplanation =
-        "No Energy reading yet, so you earned full XP. Ironroad checks it next time you open the app."
-
     static let registration: Void = {
         DisplayCopyRegistry.register(context: "energyReceipt") {
-            let estimates = [0, 22, 80, 100].flatMap { balance -> [String] in
-                let tier = RecoveryEnergyXPCalculator.tier(for: balance)
-                let multiplier = RecoveryEnergyXPCalculator.multiplier(for: tier)
-                let sample = RecoveryEnergyXPOutcomePayload(status: .applied,
-                    preWorkoutBalance: balance, tier: tier, multiplier: multiplier,
-                    formulaVersion: 1, baseXP: 452, awardedXP: multiplier.applying(to: 452),
-                    finalizationPolicy: .energyEvidence, evidenceSource: "cachedSnapshot")
-                return [sample.headline, sample.explanation, sample.historyHeadline, sample.historyExplanation]
-            }
-            return estimates + [EnergyExplainer.fullXPForNow, provisionalExplanation,
-                "ORIGINAL RESULT · FULL XP", "No Energy reading was available, so you earned full XP."]
+            [1.10, 1.00, 0.75, 0.25].map { "\u{00D7}" + String(format: "%.2f", $0) }
+                + ["\u{00D7}\u{2014}", EnergyExplainer.fullXPForNow]
         }
     }()
 }
@@ -129,29 +117,6 @@ extension RecoveryEnergyXPOutcomePayload {
             || (evidenceSource == "none" && status == .neutralUnavailable)
     }
 
-    var headline: String {
-        _ = EnergyReceiptCopy.registration
-        if hasEstimatedOrProvisionalEnergyReceipt, status == .neutralUnavailable {
-            return EnergyExplainer.fullXPForNow
-        }
-        if finalizationPolicy == .immediateNeutral {
-            if status == .pending { return "WORKOUT XP PROCESSING" }
-            if status == .neutralUnavailable { return "WORKOUT XP RECORDED" }
-        }
-        return switch status {
-        case .pending: "ENERGY XP PENDING"
-        case .neutralUnavailable: "ENERGY UNAVAILABLE · BASE XP"
-        case .applied:
-            switch tier {
-            case .freshLegs: "FRESH LEGS · 1.10× XP"
-            case .normal: "NORMAL ENERGY · 1.00× XP"
-            case .lowEnergy: "LOW ENERGY · 0.75× XP"
-            case .exhausted: "EXHAUSTED · 0.25× XP"
-            case nil: "ENERGY XP"
-            }
-        }
-    }
-
     var colour: Color {
         switch tier {
         case .freshLegs: IronroadStyle.progress
@@ -162,42 +127,17 @@ extension RecoveryEnergyXPOutcomePayload {
         }
     }
 
-    var explanation: String {
+    /// The whole Energy receipt on a workout: just the multiplier that applied.
+    /// Pending Energy has no multiplier yet, so it shows a dash.
+    var multiplierLabel: String {
         _ = EnergyReceiptCopy.registration
-        if hasEstimatedOrProvisionalEnergyReceipt, status == .neutralUnavailable {
-            return EnergyReceiptCopy.provisionalExplanation
-        }
-        if finalizationPolicy == .immediateNeutral {
-            if status == .pending { return "Your workout is being processed." }
-            if status == .neutralUnavailable { return "XP was added when this workout arrived." }
-        }
-        switch status {
-        case .pending:
-            return "Base XP is safe while the iPhone verifies pre-workout Energy."
-        case .neutralUnavailable:
-            return "Recovery details were incomplete, so no bonus or reduction was applied."
-        case .applied:
-            let balance = preWorkoutBalance ?? 0
-            let startedAt = hasEstimatedOrProvisionalEnergyReceipt ? "about \(balance)" : "\(balance)"
-            let receipt = "Started at \(startedAt)/100 Energy · \(XPFormat.whole(baseXP)) → \(XPFormat.whole(awardedXP)) XP"
-            return hasEstimatedOrProvisionalEnergyReceipt
-                ? receipt + ". Checked next time you open Ironroad."
-                : receipt
-        }
+        if status == .pending { return "\u{00D7}\u{2014}" }
+        return "\u{00D7}" + String(format: "%.2f", multiplier.value)
     }
 
-    /// History describes the immutable original, never the next phone action.
-    /// A server check can still be open; its presence is not confirmation.
-    var historyHeadline: String {
-        _ = EnergyReceiptCopy.registration
-        guard hasEstimatedOrProvisionalEnergyReceipt else { return headline }
-        return status == .neutralUnavailable ? "ORIGINAL RESULT · FULL XP" : "ORIGINAL ENERGY ESTIMATE"
-    }
-    var historyExplanation: String {
-        _ = EnergyReceiptCopy.registration
-        guard hasEstimatedOrProvisionalEnergyReceipt else { return explanation }
-        if status == .neutralUnavailable { return "No Energy reading was available, so you earned full XP." }
-        return "Started at about \(preWorkoutBalance ?? 0)/100 Energy · \(XPFormat.whole(baseXP)) → \(XPFormat.whole(awardedXP)) XP"
+    var multiplierColour: Color {
+        if status == .pending { return IronroadStyle.muted }
+        return tier == nil ? IronroadStyle.cream : colour
     }
 
     var pendingHistoryExplanation: String? {

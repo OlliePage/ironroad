@@ -826,8 +826,9 @@ struct PhoneWorkoutXPContext: View {
 
     var body: some View {
         if let outcome, outcome.finalizationPolicy == .immediateNeutral {
-            // Once settled the notice only restates the +XP figure above it.
-            if outcome.status == .pending { outcomeNotice(outcome) }
+            // An immediate award has no Energy multiplier; the row's own
+            // "being processed" line covers the pending state.
+            EmptyView()
         } else if let debit {
             PhoneWorkoutEnergyCost(debit: debit, outcome: outcome)
         } else if let outcome, outcome.hasEstimatedOrProvisionalEnergyReceipt {
@@ -836,17 +837,32 @@ struct PhoneWorkoutXPContext: View {
     }
 
     private func outcomeNotice(_ outcome: RecoveryEnergyXPOutcomePayload) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(outcome.historyHeadline)
-                .ironroadText(.body, size: 14)
-                .foregroundStyle(outcome.status == .pending ? IronroadStyle.cream : outcome.colour)
-            IronroadStyle.numberText(outcome.historyExplanation, size: 15)
-                .foregroundStyle(IronroadStyle.muted)
+        HStack {
+            Spacer(minLength: 4)
+            PhoneWorkoutMultiplier(outcome: outcome)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
         .phoneLogSurface(colour: IronroadStyle.well,
                          border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_399)
+    }
+}
+
+/// A small "XP" caption over the multiplier that applied, mirroring the
+/// "ENERGY COST" pair beside it. The multiplier is the whole Energy receipt.
+private struct PhoneWorkoutMultiplier: View {
+    let outcome: RecoveryEnergyXPOutcomePayload
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text("XP")
+                .font(IronroadStyle.font(.label, size: 12))
+                .tracking(0.8)
+                .foregroundStyle(IronroadStyle.header)
+            Text(outcome.multiplierLabel)
+                .font(IronroadStyle.gameFont(size: 15))
+                .foregroundStyle(outcome.multiplierColour)
+        }
+        .accessibilityIdentifier("phone.workout.energy-multiplier")
     }
 }
 
@@ -877,14 +893,7 @@ private struct PhoneWorkoutEnergyCost: View {
             }
             Spacer(minLength: 4)
             if let resolvedOutcome {
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(resolvedOutcome.historyHeadline)
-                        .ironroadText(.body, size: 14)
-                        .foregroundStyle(resolvedOutcome.colour)
-                    IronroadStyle.numberText(resolvedOutcome.historyExplanation, size: 15)
-                        .foregroundStyle(IronroadStyle.muted)
-                        .multilineTextAlignment(.trailing)
-                }
+                PhoneWorkoutMultiplier(outcome: resolvedOutcome)
             }
         }
         .padding(.horizontal, 10)
