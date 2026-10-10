@@ -40,7 +40,7 @@ Hypotheses: none outstanding; the cause is confirmed in code.
 Decisions (Ollie, 10 Oct 2026):
 - When a planned exercise has no weight, the player gets an **empty** weight editor. No pre-fill from their last session. Whatever they enter is stored on the plan only and never written back to Hevy.
 - The page shows **one compact notice under the XP total** naming each left-out exercise once, and the EXERCISES list shows those exercises with "No weight yet" in place of an XP figure.
-- The notice speaks in the **game's voice with a short heading**. The wording below is a proposal for Ollie to approve before it ships.
+- The notice speaks in the **game's voice with a short heading**. Ollie set the heading and body text on 10 Oct 2026 (below).
 
 Expected behaviour:
 1. Under the XP total, the session screen shows at most one notice for everything the estimate leaves out. It names each exercise once, never once per set, and each name is tappable.
@@ -49,17 +49,16 @@ Expected behaviour:
 4. The level tiles stay visible without scrolling on an iPhone 17-class screen, however many exercises are missing weights.
 5. The scoring stays as it is. The XP total still leaves out any set without a weight.
 
-Proposed wording, for Ollie's approval:
-- Heading (small caps, house label style): **UNWEIGHED**
-- Body, plural: "6 lifts carry no weight yet, so they earn nothing in this forecast. Name the weight to count them." Singular: "1 lift carries no weight yet, so it earns nothing in this forecast. Name the weight to count it."
+Notice wording (Ollie, 10 Oct 2026):
+- Heading (small caps, house label style): **UNWEIGHED**. Decided.
+- Body: "No forecast available". Decided; Ollie's own wording, the same whatever the number of exercises.
 - Exercise rows: the exercise name, then a gold "Add weight ›".
 - In the EXERCISES list, in place of the XP figure: "No weight yet".
 - Other kinds, one line each under the same heading: custom exercise → "Not yet known to the road"; no sets planned → "No sets planned"; unrecognised set type → "A set type the road doesn't know".
-- Alternative headings, if UNWEIGHED doesn't suit: **UNCOUNTED**, **BARE BAR**.
 
 Change steps:
 - [ ] Core: give `XPForecast.NotEstimated` (`Sources/IronroadCore/XPForecast.swift:64`) a stable reason kind, for example the `IngestCopy` case plus a planner-only `noSetsPlanned`. Add it to `XPForecastNotEstimatedPayload` (`Sources/IronroadCore/XPForecastPayloads.swift:124`) as an optional field, so an older app reading a newer server, or the reverse, still decodes.
-- [ ] Core: add planner copy for each kind (the approved wording above), kept apart from `IngestCopy`, so the Adventure Log's wording for finished workouts does not change.
+- [ ] Core: add planner copy for each kind (the wording above), kept apart from `IngestCopy`, so the Adventure Log's wording for finished workouts does not change.
 - [ ] HevyKit: in `RoutinePlanAdapter.plannedSession` (`Sources/HevyKit/RoutinePlanAdapter.swift:127-179`), collapse per-set gaps into one entry per exercise and kind, keeping the affected set indices as a list. Update `missingWeight` in `Tests/HevyKitTests/HevyRoutineTests.swift:222-236` to expect the grouped entry and its kind.
 - [ ] Server and core: make an exercise with no estimable sets editable from a plan. Give it a scoring-context entry carrying its template id, planned reps, set kinds, empty weights and skill attribution, so `XPForecastSetScreen` (`Apps/iOS/XPForecast/XPForecastSessionScreen.swift:136`) can open it. Prove that unweighted sets still score nothing, using the existing engine unchanged.
 - [ ] iOS set editor: when a set's weight is empty, show "— kg" and open the weight field first. Do not pre-fill from PREVIOUS (Ollie's decision). Saving goes through the existing `saveOverrides` path (`XPForecastSessionScreen.swift:366-389`).
@@ -79,4 +78,4 @@ Acceptance:
 - `./scripts/test.sh` and `python3 tools/art/validate_art.py` pass.
 
 Open questions:
-- Ollie still needs to approve the notice wording and heading above, or replace them. The implementer can build with the proposed copy and change only the strings once he decides.
+- None. Ollie set the notice heading and body on 10 Oct 2026. The short lines for the rarer kinds (custom exercise, no sets planned, unrecognised set type) stay as proposed above; he did not ask to change them.
