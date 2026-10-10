@@ -506,8 +506,9 @@ private struct PhoneWorkoutRow: View {
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
                                   outcome: workout.recoveryEnergyXP)
 
-            PhoneWorkoutHistoryChanges(outcome: workout.recoveryEnergyXP,
-                                       adjustments: workout.historyAdjustments)
+            // Ollie, 10 Oct 2026: replay adjustment lines never show on a
+            // row; the workout detail keeps them inside a fold.
+            PhoneWorkoutHistoryChanges(outcome: workout.recoveryEnergyXP, adjustments: nil)
 
             PhoneAttributionGrid(
                 attributions: workout.attributions,
@@ -551,6 +552,7 @@ struct PhoneWorkoutDetailScreen: View {
     @ObservedObject var settings: ConnectionSettings
     let xpFinalizationRevision: Int
     private let outcomeInbox: PhoneOutcomeInbox?
+    private let foldsExpandedInitially: Bool
     @StateObject private var viewModel: PhoneWorkoutDetailViewModel
 
     init(
@@ -560,12 +562,14 @@ struct PhoneWorkoutDetailScreen: View {
         outcomeInbox: PhoneOutcomeInbox? = nil,
         detailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil,
         activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)? = nil,
-        onActivityAnswered: (@MainActor () async -> Void)? = nil
+        onActivityAnswered: (@MainActor () async -> Void)? = nil,
+        foldsExpandedInitially: Bool = false
     ) {
         self.summary = summary
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
         self.outcomeInbox = outcomeInbox
+        self.foldsExpandedInitially = foldsExpandedInitially
         _viewModel = StateObject(
             wrappedValue: PhoneWorkoutDetailViewModel(
                 workoutID: summary.id,
@@ -596,6 +600,9 @@ struct PhoneWorkoutDetailScreen: View {
                             settings: settings, inbox: outcomeInbox)
                     }
                     detailContent
+                    if let adjustments = viewModel.detail?.historyAdjustments, !adjustments.isEmpty {
+                        PhoneWorkoutAdjustmentFolds(adjustments: adjustments, expanded: foldsExpandedInitially)
+                    }
                 }
                 .frame(maxWidth: 700)
                 .padding(.horizontal, CGFloat(TileLabelMetrics.screenContentPadding))
@@ -637,8 +644,7 @@ struct PhoneWorkoutDetailScreen: View {
                     .ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            PhoneWorkoutHistoryChanges(outcome: detail.recoveryEnergyXP,
-                                       adjustments: detail.historyAdjustments)
+            PhoneWorkoutHistoryChanges(outcome: detail.recoveryEnergyXP, adjustments: nil)
 
             PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
             PhoneAttributionPanel(
@@ -2136,6 +2142,34 @@ struct PhoneEnergyCheckRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
         .phoneLogSurface(colour: IronroadStyle.well, border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_398)
+    }
+}
+
+/// Ollie, 10 Oct 2026: replay adjustment lines (Progression, Award, Decay)
+/// sit two folds deep at the bottom of the workout detail, both closed, so
+/// they are never seen without asking for them.
+private struct PhoneWorkoutAdjustmentFolds: View {
+    let adjustments: [WorkoutHistoryAdjustmentPayload]
+    @State private var detailsExpanded: Bool
+    @State private var adjustmentsExpanded: Bool
+
+    init(adjustments: [WorkoutHistoryAdjustmentPayload], expanded: Bool) {
+        self.adjustments = adjustments
+        _detailsExpanded = State(initialValue: expanded)
+        _adjustmentsExpanded = State(initialValue: expanded)
+    }
+
+    var body: some View {
+        PhoneFoldSection(title: "WORKOUT DETAILS", isExpanded: $detailsExpanded, seed: 3_420,
+                         toggleIdentifier: "phone.workout.details") {
+            PhoneFoldSection(title: "XP ADJUSTMENTS", isExpanded: $adjustmentsExpanded, seed: 3_421,
+                             toggleIdentifier: "phone.workout.adjustments") {
+                VStack(alignment: .leading, spacing: 8) {
+                    PhoneWorkoutHistoryChanges(outcome: nil, adjustments: adjustments)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 }
 
