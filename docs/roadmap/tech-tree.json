@@ -9999,15 +9999,17 @@
       "id": "tf-planner-repeat",
       "area": "progression",
       "title": "Plan a past session again",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "The Add-to-day sheet lists past Hevy workouts and Apple Health activities from the last 90 days so one can be planned again with an XP estimate.",
-      "session": "claude/tf-planner-repeat — implementing: past sessions in the planner sheet",
       "depends": [
         "pr-xp-forecast-on"
       ],
-      "evidence": [],
-      "updated": "2026-10-10"
+      "evidence": [
+        "docs/superpowers/plans/2026-10-10-tf-planner-routines.md"
+      ],
+      "updated": "2026-10-10",
+      "branch": "claude/tf-planner-repeat"
     },
     {
       "id": "tf-log-tabs-blur",
