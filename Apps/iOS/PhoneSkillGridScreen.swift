@@ -83,8 +83,29 @@ struct PhoneSkillTile: View {
     let height: CGFloat
     private let labelSize = 16.0
 
+    /// The icon box was sized before the equal-area scales shrank most icons,
+    /// which left them small in their tiles. Ollie chose 16% larger from
+    /// renders (10 Oct 2026). The extra height comes out of the name spacing
+    /// and the bottom padding, so the name and the tile do not move.
+    struct Layout {
+        static let growth: CGFloat = 1.16
+        let icon: CGSize
+        let spacing: CGFloat
+        let bottomPadding: CGFloat
+
+        init(height: CGFloat) {
+            let spacing: CGFloat = 2, bottomPadding: CGFloat = 7
+            let base = min(60, max(36, height - 34))
+            let extra = min(base * (Self.growth - 1), spacing + bottomPadding)
+            icon = CGSize(width: 50 * Self.growth, height: base + extra)
+            self.spacing = max(0, spacing - extra)
+            self.bottomPadding = bottomPadding - max(0, extra - spacing)
+        }
+    }
+
     var body: some View {
-        VStack(alignment: .trailing, spacing: 2) {
+        let layout = Layout(height: height)
+        VStack(alignment: .trailing, spacing: layout.spacing) {
             Text(snapshot.skill.displayName)
                 .font(IronroadStyle.gameFont(size: labelSize))
                 .foregroundStyle(IronroadStyle.figure)
@@ -92,7 +113,7 @@ struct PhoneSkillTile: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             HStack(alignment: .bottom, spacing: 0) {
                 SkillIcon(skill: snapshot.skill)
-                    .frame(width: 50, height: min(60, max(36, height - 34)))
+                    .frame(width: layout.icon.width, height: layout.icon.height)
                 Spacer(minLength: 0)
                 StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 20)
                     .frame(width: 40, height: 38)
@@ -101,7 +122,7 @@ struct PhoneSkillTile: View {
         }
         .padding(.horizontal, 5)
         .padding(.top, 6)
-        .padding(.bottom, 7)
+        .padding(.bottom, layout.bottomPadding)
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .modifier(PhonePanelCell())
