@@ -16,11 +16,11 @@ struct XPForecastSessionScreen: View {
                 XPForecastKinetics(text: "+\(session.kineticsForged)", size: 22)
                 Spacer(minLength: 0)
             }
-            if !session.coverage.isComplete {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(Array(session.coverage.notEstimated.enumerated()), id: \.offset) { _, gap in
-                        IronroadStyle.numberText("\(gap.exerciseTitle): \(gap.reason)", size: 16).foregroundStyle(IronroadStyle.lagging)
-                    }
+            let notice = XPForecastGapNotice(coverage: session.coverage, exercises: session.exercises)
+            if !notice.isEmpty {
+                XPForecastGapNoticeView(notice: notice) { exerciseID in
+                    XPForecastSetScreen(store: store, session: session, exerciseID: exerciseID)
+                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
                 }
             }
 
@@ -58,7 +58,8 @@ struct XPForecastSessionScreen: View {
                             XPForecastSetScreen(store: store, session: session, exerciseID: exercise.exerciseID)
                                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
                         } label: {
-                            exerciseRow(title: exercise.title, detail: XPForecastText.summary(exercise.sets), xp: exercise.xp, link: true)
+                            exerciseRow(title: exercise.title, detail: detail(exercise), xp: exercise.xp, link: true,
+                                        noWeight: exercise.unweightedSetCount == exercise.sets.count && !exercise.sets.isEmpty)
                         }
                         .buttonStyle(.plain)
                         .phoneLinkIndicatorHidden()
@@ -66,7 +67,7 @@ struct XPForecastSessionScreen: View {
                         Divider().overlay(IronroadStyle.frame)
                     }
                     ForEach(Array(session.activities.enumerated()), id: \.offset) { _, activity in
-                        exerciseRow(title: activity.title, detail: "Cardio", xp: activity.xp, link: false)
+                        exerciseRow(title: activity.title, detail: "Cardio", xp: activity.xp, link: false, noWeight: false)
                         Divider().overlay(IronroadStyle.frame)
                     }
                 }
@@ -111,14 +112,24 @@ struct XPForecastSessionScreen: View {
         }
     }
 
-    private func exerciseRow(title: String, detail: String, xp: Double, link: Bool) -> some View {
+    private func detail(_ exercise: XPForecastExercisePayload) -> String {
+        let summary = XPForecastText.summary(exercise.sets)
+        guard let missing = exercise.unweightedSetCount, missing > 0, missing < exercise.sets.count else { return summary }
+        return "\(summary) · \(missing) with no weight yet"
+    }
+
+    private func exerciseRow(title: String, detail: String, xp: Double, link: Bool, noWeight: Bool) -> some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(IronroadStyle.font(.body, size: 20)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
                 Text(detail).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
             }
             Spacer(minLength: 4)
-            IronroadStyle.numberText(XPForecastText.whole(xp), size: 17).foregroundStyle(IronroadStyle.levelUp)
+            if noWeight {
+                Text("No weight yet").font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
+            } else {
+                IronroadStyle.numberText(XPForecastText.whole(xp), size: 17).foregroundStyle(IronroadStyle.levelUp)
+            }
             if link {
                 PhoneLinkChevron().foregroundStyle(IronroadStyle.header)
             }
@@ -202,7 +213,16 @@ struct XPForecastSetScreen: View {
                 XPForecastStateView(title: "NOT ESTIMATED", message: "This exercise has no sets that can be estimated.")
             }
         }
-        .onAppear { if sets.isEmpty { sets = plannedSets } }
+        .onAppear {
+            if sets.isEmpty {
+                sets = plannedSets
+                // A set with no weight yet opens its empty weight field first; nothing is pre-filled.
+                if exercise?.usesBodyMass != true, let empty = sets.firstIndex(where: { $0.weightKilograms <= 0 }) {
+                    selected = empty
+                    editingWeight = true
+                }
+            }
+        }
         .onDisappear { save() }
     }
 
@@ -225,7 +245,7 @@ struct XPForecastSetScreen: View {
                 .frame(width: 34, alignment: .leading)
             Text(previous).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
                 .frame(maxWidth: .infinity, alignment: .leading).lineLimit(1)
-            field(exercise?.usesBodyMass == true ? "BW" : XPForecastText.number(set.weightKilograms),
+            field(exercise?.usesBodyMass == true ? "BW" : (set.weightKilograms > 0 ? XPForecastText.number(set.weightKilograms) : "— kg"),
                   active: selected == index && editingWeight) {
                 selected = index
                 editingWeight = exercise?.usesBodyMass != true
@@ -276,7 +296,8 @@ struct XPForecastSetScreen: View {
                 stepButton(editingWeight ? "−2.5 kg" : "−1 rep", delta: score(less).exercise - current) { sets = less; dirty = true }
                     .accessibilityIdentifier("phone.forecast.sets.less")
                 VStack(spacing: 0) {
-                    Text(XPForecastText.number(editingWeight ? sets[index].weightKilograms : sets[index].repetitions))
+                    Text(editingWeight && sets[index].weightKilograms <= 0
+                         ? "—" : XPForecastText.number(editingWeight ? sets[index].weightKilograms : sets[index].repetitions))
                         .font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.figure)
                     Text(editingWeight ? "KG" : "REPS").font(IronroadStyle.font(.label, size: 13)).foregroundStyle(IronroadStyle.muted)
                 }

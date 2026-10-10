@@ -162,6 +162,18 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("8 · Week ahead nudge: Home on that week")
     }
 
+    /// A planned day whose lifts have no weight in the routine: one notice
+    /// instead of a line per set, and the editor opens with empty weights.
+    func testUnweighedLifts() {
+        launchTapped("mid", nudge: "trainingDay:2026-10-09:plan-18")
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.session.gaps").waitForExistence(timeout: 10))
+        capture("9 · Unweighed lifts: one notice under the XP")
+        tap("phone.forecast.session.gaps.D04AC939")
+        XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
+        capture("9 · Unweighed lift: the empty weight editor")
+    }
+
     private func launchTapped(_ scenario: String, nudge: String) {
         app = XCUIApplication()
         app.launchArguments = [

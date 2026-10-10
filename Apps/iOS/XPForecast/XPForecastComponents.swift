@@ -350,6 +350,73 @@ struct XPForecastHeading: View {
     }
 }
 
+/// The one notice under a planned session's XP for everything the estimate
+/// leaves out: "UNWEIGHED", "No forecast available", then each exercise with
+/// no weight yet once, ending "Add weight ›", and any other gap on its own line.
+struct XPForecastGapNoticeView<Destination: View>: View {
+    let notice: XPForecastGapNotice
+    let destination: (String) -> Destination
+
+    private let rowHeight: CGFloat = 36
+    private let visibleRows = 4
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(notice.heading).font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.lagging)
+            if !notice.unweighed.isEmpty {
+                Text(XPForecastGapNotice.unweighedBody).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.cream)
+            }
+            if notice.unweighed.count > visibleRows {
+                ScrollView { rows }.frame(height: rowHeight * CGFloat(visibleRows))
+            } else {
+                rows
+            }
+            ForEach(Array(notice.others.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 6) {
+                    Text(row.title).foregroundStyle(IronroadStyle.cream).lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(row.line ?? "").foregroundStyle(IronroadStyle.muted).lineLimit(1)
+                }
+                .font(IronroadStyle.font(.body, size: 16))
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+        .accessibilityIdentifier("phone.forecast.session.gaps")
+    }
+
+    private var rows: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(notice.unweighed.enumerated()), id: \.offset) { index, row in
+                if let id = row.exerciseID {
+                    NavigationLink {
+                        destination(id)
+                    } label: { line(row) }
+                    .buttonStyle(.plain)
+                    .phoneLinkIndicatorHidden()
+                    .accessibilityIdentifier("phone.forecast.session.gaps.\(id)")
+                } else {
+                    line(row)
+                }
+            }
+        }
+    }
+
+    private func line(_ row: XPForecastGapNotice.Row) -> some View {
+        HStack(spacing: 8) {
+            Text(row.title).font(IronroadStyle.font(.body, size: 18)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
+            Spacer(minLength: 4)
+            if row.exerciseID != nil {
+                Text(XPForecastGapNotice.addWeight).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
+            }
+        }
+        .frame(minHeight: rowHeight)
+        .contentShape(Rectangle())
+    }
+}
+
 /// The primary bronze button: "Add to day", "Add", "Continue".
 struct XPForecastPrimaryButton: View {
     let title: String
