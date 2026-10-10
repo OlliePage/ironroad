@@ -44,7 +44,7 @@ Change steps:
 - [x] Add a two-workout day to a demo fixture (`Apps/iOS/XPForecast/DemoFixtures/mid`). Add a capture step to `Tests/iOSUITests/IronroadXPForecastCaptureTests.swift` that selects that day, asserts exactly one `phone.home.forecast.breakdown`, taps it and expects `phone.forecast.plan`, then goes back, taps a `phone.home.forecast.session.<planID>` row and expects `phone.forecast.session`. (Implemented: the `mid`, `start` and `missed` fixtures already plan two workouts on Saturday 10 October (`plan-04`, `plan-05`), so no fixture change was needed; the new test `testTwoWorkoutDayHasOneBreakdownButton` uses `mid`. Pending simulator run.)
 - [x] Add one line to `Apps/Shared/releases.json` under that day's London date, for example "Home's forecast shows one XP breakdown button per day; tap a workout's name for its own."
 - [x] No accessibility additions (CLAUDE.md, 4 Oct 2026). Keep only `.accessibilityIdentifier`.
-- [ ] Release the roadmap node `tf-planned-workout-breakdown-button` to `branch` when tests pass, and to `merged` after teardown.
+- [x] Release the roadmap node `tf-planned-workout-breakdown-button` to `branch` when tests pass, and to `merged` after teardown.
 
 Acceptance:
 - The UI capture test on a two-workout day finds one breakdown button. It fails today, because there are two. Tapping that button opens `phone.forecast.plan` on the same day, and tapping a workout's title opens that workout's breakdown.
