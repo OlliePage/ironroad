@@ -61,11 +61,9 @@ Coverage limitations: the screenshot shows a single folder; behaviour with sever
 - Folders start folded. With one folder, as in the screenshot, the player sees one heading and taps it to
   open it, so the folded heading must clearly say what is inside: the routine count ("7 routines") and,
   when any are ticked, how many ("2 ticked"), in the figure colour.
-- A player's fold choice persists across sheet openings and app relaunches. Reading the two answers
-  together: folded is the default for any folder the player has not opened, and a folder the player opens
-  stays open until they fold it again. [ASSUMPTION] If Ollie instead wants every folder folded each time
-  the sheet opens, persistence has nothing left to remember; this reading is the only one where both
-  answers apply.
+- A player's fold choice persists across sheet openings and app relaunches (Ollie confirmed, 10 October
+  2026): every folder starts folded the first time, and any folder he opens stays open next time,
+  including after a relaunch, until he folds it again.
 - While a search is typed, folders containing matches show those matches whatever their fold state; when
   the search is cleared, each folder returns to its remembered state.
 - Ticked routines in a folded folder stay ticked and Add still adds them.
@@ -222,9 +220,3 @@ demo history: typing "swim" in the sheet lists the swim with an estimate under P
 pressing Add puts it on the chosen day with an XP breakdown and the "Repeats your session" line; no XP,
 Energy or history changes until a real session is recorded. After the server deploy, the same on a device
 against real history.
-
----
-
-## Open questions
-- Part A: the reading of "start folded" together with "remember across openings" is marked [ASSUMPTION]
-  above; confirm or correct before building.
