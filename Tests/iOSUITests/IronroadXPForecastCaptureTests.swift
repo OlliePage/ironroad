@@ -94,6 +94,21 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("4c · Home, Thursday missed")
     }
 
+    func testTwoWorkoutDayHasOneBreakdownButton() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        tap("phone.forecast.day.10")
+        XCTAssertTrue(element("phone.home.forecast.breakdown").waitForExistence(timeout: 10))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "phone.home.forecast.breakdown").count, 1)
+        capture("4d · Home, two workouts on a day: one breakdown button")
+        tap("phone.home.forecast.breakdown")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.panel.back")
+        tap("phone.home.forecast.session.plan-04")
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+    }
+
     /// Board 8: where a tapped planner nudge lands. The debug launch switch
     /// stands in for the tap, which a UI test cannot reach on the system
     /// banner.

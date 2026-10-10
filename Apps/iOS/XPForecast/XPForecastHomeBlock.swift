@@ -322,14 +322,27 @@ struct XPForecastDayPanel: View {
                 }
             } else {
                 ForEach(tile.sessions, id: \.planID) { session in
-                    HStack(spacing: 8) {
-                        Text(session.title)
-                            .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
-                            .lineLimit(1).truncationMode(.tail)
-                        Spacer(minLength: 4)
-                        XPForecastEstimateBadge(xp: session.xp)
-                        if session.kineticsForged > 0 { XPForecastKinetics(text: "+\(session.kineticsForged)", size: 15) }
+                    if session.planID != tile.sessions.first?.planID {
+                        Rectangle().fill(Color(hex: 0x4A3D2A)).frame(height: 1)
                     }
+                    NavigationLink {
+                        XPForecastSessionScreen(store: store, session: session)
+                            .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(session.title)
+                                .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
+                                .lineLimit(1).truncationMode(.tail)
+                            Spacer(minLength: 4)
+                            XPForecastEstimateBadge(xp: session.xp)
+                            if session.kineticsForged > 0 { XPForecastKinetics(text: "+\(session.kineticsForged)", size: 15) }
+                            PhoneLinkChevron().foregroundStyle(IronroadStyle.muted)
+                        }
+                        .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .phoneLinkIndicatorHidden()
+                    .accessibilityIdentifier("phone.home.forecast.session.\(session.planID)")
                     if !session.coverage.isComplete {
                         Text(session.coverage.estimatedExerciseCount == 0 ? "Not estimated"
                              : "\(session.coverage.notEstimatedExerciseCount) not estimated")
@@ -337,20 +350,8 @@ struct XPForecastDayPanel: View {
                     }
                     if session.raisesPower { powerLine(session.powerAfter) }
                     levelUps(session.levelUps)
-                    NavigationLink {
-                        XPForecastSessionScreen(store: store, session: session)
-                            .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
-                    } label: {
-                        Text("XP breakdown ›").font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
-                            .shadow(color: .black, radius: 0, x: 1, y: 1)
-                            .frame(maxWidth: .infinity, minHeight: 46)
-                            .background(IronroadStyle.phoneSelectedTile, in: RoundedRectangle(cornerRadius: 8))
-                            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.figure, lineWidth: 2) }
-                    }
-                    .buttonStyle(.plain)
-                    .phoneLinkIndicatorHidden()
-                    .accessibilityIdentifier("phone.home.forecast.breakdown")
                 }
+                breakdownLink
             }
         }
         .padding(10)
@@ -359,6 +360,29 @@ struct XPForecastDayPanel: View {
         .overlay {
             RoundedRectangle(cornerRadius: 8).strokeBorder(tile.raisesPower ? IronroadStyle.figure : Color(hex: 0x4A3D2A), lineWidth: 2)
         }
+    }
+
+    /// One button for the whole day: a lone workout opens its own breakdown,
+    /// several open that day's planning screen, where each has its own link.
+    private var breakdownLink: some View {
+        NavigationLink {
+            if tile.sessions.count == 1, let only = tile.sessions.first {
+                XPForecastSessionScreen(store: store, session: only)
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+            } else {
+                XPForecastPlanScreen(store: store, initialDay: tile.day.start)
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+            }
+        } label: {
+            Text("XP breakdown ›").font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
+                .shadow(color: .black, radius: 0, x: 1, y: 1)
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .background(IronroadStyle.phoneSelectedTile, in: RoundedRectangle(cornerRadius: 8))
+                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.figure, lineWidth: 2) }
+        }
+        .buttonStyle(.plain)
+        .phoneLinkIndicatorHidden()
+        .accessibilityIdentifier("phone.home.forecast.breakdown")
     }
 
     private var dayLine: String {
