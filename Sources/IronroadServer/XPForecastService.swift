@@ -576,29 +576,38 @@ public struct XPForecastService: Sendable {
             },
             kineticsForged: result.kineticsForged, topSkill: result.topSkill?.rawValue,
             coverage: .init(result.coverage), assumptions: result.assumptions.map(\.copy),
-            exercises: result.exercises.map { exercise in
-                let coordinates = planned.sourceCoordinatesByExerciseID[exercise.exerciseID] ?? []
-                let inputs = planned.exercises.first { $0.id == exercise.exerciseID }?.sets ?? []
-                return XPForecastExercisePayload(
-                    exerciseID: exercise.exerciseID, title: exercise.title, xp: exercise.xp,
-                    skills: XPForecastSkillAmountPayload.rows(exercise.xpBySkill),
-                    sets: exercise.sets.enumerated().map { index, row in
-                        let input = inputs.indices.contains(row.setIndex) ? inputs[row.setIndex] : nil
-                        let coordinate = coordinates.indices.contains(index) ? coordinates[index] : nil
+            exercises: (result.exercises.map(\.exerciseID) + planned.editableExerciseIDs.filter { id in
+                !result.exercises.contains { $0.exerciseID == id }
+            }).map { id in
+                let forecast = result.exercises.first { $0.exerciseID == id }
+                var weighted = 0
+                let sets = planned.editableSets(exerciseID: id).map { set -> XPForecastPlannedSetPayload in
+                    let kind = XPForecastScoringContextPayload.kindName(set.kind)
+                    if set.isUnweighted {
+                        // No weight yet, so no XP: the engine never sees it.
                         return XPForecastPlannedSetPayload(
-                            exerciseIndex: coordinate?.exerciseIndex, setIndex: coordinate?.setIndex ?? row.setIndex,
-                            weightKilograms: input?.weightKilograms ?? 0, repetitions: input?.repetitions ?? 0,
-                            kind: input.map { XPForecastScoringContextPayload.kindName($0.kind) } ?? "normal",
-                            xp: row.xpBySkill.values.reduce(0, +), isScored: row.isScored, message: row.message)
-                    },
-                    previous: previous[exercise.exerciseID],
-                    usesBodyMass: planned.bodyMassExerciseIDs.contains(exercise.exerciseID))
+                            exerciseIndex: set.coordinate?.exerciseIndex, setIndex: set.coordinate?.setIndex ?? 0,
+                            weightKilograms: 0, repetitions: set.repetitions, kind: kind, xp: 0, isScored: false, message: nil)
+                    }
+                    defer { weighted += 1 }
+                    let row = forecast?.sets.indices.contains(weighted) == true ? forecast?.sets[weighted] : nil
+                    return XPForecastPlannedSetPayload(
+                        exerciseIndex: set.coordinate?.exerciseIndex, setIndex: set.coordinate?.setIndex ?? row?.setIndex ?? 0,
+                        weightKilograms: set.weightKilograms, repetitions: set.repetitions, kind: kind,
+                        xp: row?.xpBySkill.values.reduce(0, +) ?? 0, isScored: row?.isScored ?? false, message: row?.message)
+                }
+                return XPForecastExercisePayload(
+                    exerciseID: id, title: forecast?.title ?? planned.exerciseTitles[id] ?? id, xp: forecast?.xp ?? 0,
+                    skills: forecast.map { XPForecastSkillAmountPayload.rows($0.xpBySkill) } ?? [],
+                    sets: sets, previous: previous[id],
+                    usesBodyMass: planned.bodyMassExerciseIDs.contains(id),
+                    unweightedSetCount: planned.editableSets(exerciseID: id).filter(\.isUnweighted).count)
             },
             activities: result.activities.map {
                 XPForecastActivityPayload(title: $0.title, xp: Self.credited($0.baseXPBySkill, from: result),
                                           skills: XPForecastSkillAmountPayload.rows($0.baseXPBySkill))
             },
-            scoringContext: planned.exercises.isEmpty ? nil : XPForecastScoringContextPayload(
+            scoringContext: planned.editableExerciseIDs.isEmpty ? nil : XPForecastScoringContextPayload(
                 session: planned, totalsBefore: result.totalsBefore, rollingBests: result.rollingBestsBefore))
     }
 

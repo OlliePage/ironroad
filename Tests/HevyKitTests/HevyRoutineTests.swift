@@ -188,7 +188,8 @@ struct RoutinePlanAdapterTests {
         #expect(session.coverage.estimatedExerciseCount == 3)
         #expect(!session.coverage.isComplete)
         #expect(session.coverage.notEstimated.map(\.exerciseTitle) == ["My Cable Thing"])
-        #expect(session.coverage.notEstimated.first?.reason == IngestCopy.customExerciseNotScored.message)
+        #expect(session.coverage.notEstimated.first?.kind == .customExercise)
+        #expect(session.coverage.notEstimated.first?.reason == "Not yet known to the road")
         #expect(session.assumptions == [.energyAtTodaysTier, .repRangeFromBottom, .failureSetAtPlannedReps, .latestBodyMass])
         #expect(session.exerciseTitles["BENCH"] == "Bench Press (Barbell)")
     }
@@ -231,8 +232,81 @@ struct RoutinePlanAdapterTests {
         #expect(session.exercises[0].sets.count == 1)
         #expect(session.coverage.estimatedExerciseCount == 1)
         #expect(!session.coverage.isComplete)
+        #expect(session.coverage.notEstimated.count == 1)
         #expect(session.coverage.notEstimated.first?.sourceSetIndex == 1)
-        #expect(session.coverage.notEstimated.first?.reason == IngestCopy.noPositiveWeightLogged.message)
+        #expect(session.coverage.notEstimated.first?.setIndices == [1])
+        #expect(session.coverage.notEstimated.first?.kind == .noWeight)
+    }
+
+    private func unweightedRoutine(weights: [[Double?]]) -> HevyRoutine {
+        HevyRoutine(id: "r", title: "Upper", exercises: weights.enumerated().map { index, row in
+            .init(index: Double(index), title: "Lift \(index)", exerciseTemplateID: "BENCH",
+                  sets: row.enumerated().map { .init(index: Double($0.offset), type: .normal, weightKg: $0.element, reps: 8) })
+        })
+    }
+
+    @Test("Three exercises of three or four unweighted sets give three entries, not ten")
+    func unweightedSetsCollapse() {
+        let routine = unweightedRoutine(weights: [[nil, nil, nil, nil], [nil, nil, nil], [nil, nil, nil]])
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context())
+        #expect(session.coverage.notEstimated.count == 3)
+        #expect(session.coverage.notEstimated.allSatisfy { $0.kind == .noWeight })
+        #expect(session.coverage.notEstimated.map(\.sourceExerciseIndex) == [0, 1, 2])
+        // Every set of each exercise is covered, so each is a whole-exercise gap.
+        #expect(session.coverage.notEstimated.allSatisfy { $0.sourceSetIndex == nil })
+        #expect(session.coverage.notEstimated.map(\.setIndices) == [[0, 1, 2, 3], [0, 1, 2], [0, 1, 2]])
+        #expect(session.coverage.notEstimated.allSatisfy { $0.reason == "No weight yet" })
+        #expect(session.coverage.notEstimatedExerciseCount == 3)
+        #expect(session.exercises.isEmpty)
+    }
+
+    @Test("An unweighted exercise is editable with empty weights, scores nothing, then scores exactly what the engine does")
+    func unweightedExerciseIsEditable() throws {
+        let routine = unweightedRoutine(weights: [[nil, nil, nil]])
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context())
+        let empty = XPForecastScoringContextPayload(session: session, totalsBefore: [:], rollingBests: [:])
+        #expect(empty.exercises.count == 1)
+        #expect(empty.exercises[0].id == "BENCH")
+        #expect(empty.exercises[0].sets.map(\.weightKilograms) == [0, 0, 0])
+        #expect(empty.exercises[0].sets.map(\.repetitions) == [8, 8, 8])
+        #expect(!empty.exercises[0].attribution.isEmpty)
+        let none = try empty.creditedXP()
+        #expect(none.total == 0)
+        #expect(none.bySet["BENCH"] == [0, 0, 0])
+
+        let weighed = empty.exercises.map { exercise in
+            XPForecastScoringContextPayload.Exercise(
+                id: exercise.id, attribution: exercise.attribution,
+                sets: exercise.sets.map { .init(weightKilograms: 60, repetitions: $0.repetitions, kind: $0.kind) })
+        }
+        let afterEdit = try empty.creditedXP(exercises: weighed)
+        let overrides = (0..<3).map { RoutinePlanOverride(exerciseIndex: 0, setIndex: $0, weightKilograms: 60) }
+        let planned = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, overrides: overrides, context: context())
+        let reference = try XPForecastScoringContextPayload(session: planned, totalsBefore: [:], rollingBests: [:]).creditedXP()
+        #expect(afterEdit.total > 0)
+        #expect(abs(afterEdit.total - reference.total) < 1e-6, "\(afterEdit.total) vs \(reference.total)")
+        // Set order differs in the last bit between the two routes to the same sum.
+        #expect(zip(afterEdit.bySet["BENCH"] ?? [], reference.bySet["BENCH"] ?? []).allSatisfy { abs($0 - $1) < 1e-9 })
+        #expect(afterEdit.bySet["BENCH"]?.count == 3)
+        // The saved override is the only change: the exercise leaves the gaps.
+        #expect(planned.coverage.notEstimated.isEmpty)
+        #expect(planned.coverage.isComplete)
+    }
+
+    @Test("A partly weighed exercise keeps its empty sets in routine order and stays a gap until they are weighed")
+    func partlyWeighed() throws {
+        let routine = unweightedRoutine(weights: [[nil, 80, nil]])
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context())
+        #expect(session.coverage.notEstimated.count == 1)
+        #expect(session.coverage.notEstimated[0].setIndices == [0, 2])
+        #expect(session.coverage.notEstimated[0].sourceSetIndex == 0)
+        let sets = session.editableSets(exerciseID: "BENCH")
+        #expect(sets.map(\.weightKilograms) == [0, 80, 0])
+        #expect(sets.map { $0.coordinate?.setIndex } == [0, 1, 2])
+        let context = XPForecastScoringContextPayload(session: session, totalsBefore: [:], rollingBests: [:])
+        let rows = try context.creditedXP().bySet["BENCH"] ?? []
+        #expect(rows.count == 3)
+        #expect(rows[0] == 0 && rows[2] == 0 && rows[1] > 0)
     }
 
     @Test("An exercise with no sets planned says why it is not estimated")
@@ -243,7 +317,8 @@ struct RoutinePlanAdapterTests {
         ])
         let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context())
         #expect(session.coverage.estimatedExerciseCount == 1)
-        #expect(session.coverage.notEstimated == [.init(exerciseTitle: "Bench", reason: RoutinePlanAdapter.noSetsPlanned, sourceExerciseIndex: 0)])
+        #expect(session.coverage.notEstimated == [.init(exerciseTitle: "Bench", reason: RoutinePlanAdapter.noSetsPlanned, sourceExerciseIndex: 0, kind: .noSetsPlanned)])
+        #expect(RoutinePlanAdapter.noSetsPlanned == "No sets planned")
     }
 
     @Test("An assisted set with no assistance planned is labelled, not silently full body weight")

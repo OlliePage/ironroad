@@ -104,6 +104,13 @@ private let legs: [Line] = [
     .init(template: "NORDIC01", sets: 3, weight: nil, reps: 6),
     .init(template: "06745E58", sets: 3, weight: 80, reps: 15, rest: 60)
 ]
+/// A routine copied from Hevy with the lifts left unweighted, as the tester's was.
+private let upperBare: [Line] = [
+    .init(template: "D04AC939", sets: 4, weight: nil, reps: 8),
+    .init(template: "7B8D84E8", sets: 3, weight: nil, reps: 8),
+    .init(template: "F1E57334", sets: 3, weight: nil, reps: 10),
+    .init(template: "422B08F1", sets: 3, weight: 10, reps: 15)
+]
 private let easyRun: [Line] = [.init(template: "AC1BB830", sets: 1, weight: nil, reps: nil, rest: 0, distance: 5_000, duration: 1_620)]
 private let intervals: [Line] = [.init(template: "AC1BB830", sets: 8, weight: nil, reps: nil, rest: 90, distance: 250, duration: 60)]
 private let mobility: [Line] = [.init(template: "MOBILE01", sets: 4, weight: nil, reps: nil, rest: 0, duration: 60)]
@@ -131,7 +138,8 @@ private let library: [HevyRoutine] = [
     routine("r-easy-5k", "5 km easy", folder: 2, easyRun),
     routine("r-hills", "Hill intervals", folder: 2, intervals),
     routine("r-full-a", "Full Body A", folder: nil, Array(push.prefix(2)) + Array(legs.prefix(2))),
-    routine("r-mobility", "Mobility flow", folder: nil, mobility)
+    routine("r-mobility", "Mobility flow", folder: nil, mobility),
+    routine("r-upper-bare", "Day 1: Upper", folder: nil, upperBare)
 ]
 private let folders: [HevyRoutineFolder] = [.init(id: 1, index: 0, title: "Push Pull Legs"), .init(id: 2, index: 1, title: "Running")]
 
@@ -236,7 +244,9 @@ private func generate(_ scenario: Scenario) async throws -> [String: Data] {
     _ = try await planner.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: .normal, for: .owner)
     let store = SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 })
     let snapshot = try #require(try await store.cachedLibrary(for: .owner)).library
-    for (routineID, at) in scenario.name == "new" ? [] : planned {
+    // Mid-week also plans the unweighted routine on Friday, last so the other plans keep their ids.
+    let unweighted = scenario.name == "mid" ? [("r-upper-bare", "2026-10-09T17:00:00Z")] : []
+    for (routineID, at) in scenario.name == "new" ? [] : planned + unweighted {
         let stamp = isoFormatter("2026-10-04T12:00:00Z")
         try await store.insertPlan(XPForecastPlanRecord(
             id: await counter.id(), routineID: routineID,
