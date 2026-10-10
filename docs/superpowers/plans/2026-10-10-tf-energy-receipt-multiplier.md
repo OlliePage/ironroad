@@ -53,4 +53,9 @@ Acceptance:
 - Simulator capture of the Log row and workout detail on a 402-point-wide iPhone layout showing the two-column block fits on one line each side with no wrapping.
 - No change to any XP value: an existing XP total test for the same fixtures stays green.
 
+Simulator verification (iPhone 17 Pro, iOS 27.0, 10 Oct 2026):
+- [x] App-hosted `PhoneWorkoutHistoryPolicyTests` (15) and `EnergyForecastTests` (12) pass.
+- [x] 402-point captures of the Log row, workout detail and Home panel at ×1.00, ×1.10 and pending ×— (one line each side, no wrapping).
+- [ ] `IronroadWorkoutOutcomeAcceptanceTests` needs the disposable QA server runner; not run here.
+
 Open questions: none. Format, scope and pending state were settled by Ollie on 10 Oct 2026.

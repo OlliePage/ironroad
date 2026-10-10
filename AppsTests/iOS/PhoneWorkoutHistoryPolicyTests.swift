@@ -29,7 +29,6 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     func testImmediatePendingHistoryDoesNotAskForEnergyVerification() async throws {
         let text = try await renderedHistory(policy: .immediateNeutral, status: .pending,
             name: "immediate-history-processing")
-        XCTAssertTrue(text.contains("workout xp processing"), text)
         XCTAssertTrue(text.contains("your workout is being processed"), text)
         XCTAssertFalse(text.contains("energy") || text.contains("evidence"), text)
     }

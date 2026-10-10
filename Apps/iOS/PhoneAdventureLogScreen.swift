@@ -826,8 +826,9 @@ struct PhoneWorkoutXPContext: View {
 
     var body: some View {
         if let outcome, outcome.finalizationPolicy == .immediateNeutral {
-            // Once settled the notice only restates the +XP figure above it.
-            if outcome.status == .pending { outcomeNotice(outcome) }
+            // An immediate award has no Energy multiplier; the row's own
+            // "being processed" line covers the pending state.
+            EmptyView()
         } else if let debit {
             PhoneWorkoutEnergyCost(debit: debit, outcome: outcome)
         } else if let outcome, outcome.hasEstimatedOrProvisionalEnergyReceipt {
