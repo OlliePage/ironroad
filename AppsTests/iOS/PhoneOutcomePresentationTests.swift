@@ -67,7 +67,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         defer { host.close() }
         try await settle()
         let text = try host.renderedText(test: self, name: "power-rewards-top")
-        XCTAssertTrue(text.contains("power level"), text)
+        XCTAssertFalse(text.contains("power level"), text)
         XCTAssertTrue(text.contains("skills grown") && text.contains("chest") && text.contains("back"), text)
         XCTAssertFalse(text.contains("stats at this update") || text.contains(".02"), text)
         func scrollView(_ view: UIView) -> UIScrollView? {
@@ -82,11 +82,71 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertFalse(bottom.contains(".11") || bottom.contains(".24") || bottom.contains(".53"), bottom)
     }
 
+    /// Ollie, 10 Oct 2026: a raised-level result opens on its level-up cards
+    /// with nothing above them (no Kinetics line, no WORKOUT XP / TOTAL LEVEL
+    /// / POWER LEVEL tiles, no lift counts), and the per-skill XP list sits in
+    /// a fold that starts closed.
+    func testLevelUpResultOpensOnTheCardsWithTheXPListFolded() async throws {
+        let outcome = try powerRewardReviewFixture()
+        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
+            inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
+        defer { host.close() }
+        try await settle()
+        let top = try host.renderedText(test: self, name: "folded-result-top")
+        XCTAssertTrue(top.contains("skills grown") && top.contains("chest"), top)
+        for removed in ["power level", "total level", "kinetics forged", "in your pouch", "counts"] {
+            XCTAssertFalse(top.contains(removed), "\(removed) is no longer on the result: \(top)")
+        }
+        let bottom = try scrolledToBottom(host, name: "folded-result-bottom")
+        XCTAssertTrue(bottom.contains("workout xp by skill") && bottom.contains("workout details"), bottom)
+        // Back's +22,856 XP and Glutes' +7,236 XP rows stay folded away.
+        XCTAssertFalse(bottom.contains("856") || bottom.contains("236"), bottom)
+    }
+
+    func testOpeningTheFoldShowsEverySkillsXP() async throws {
+        let outcome = try powerRewardReviewFixture()
+        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
+            inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true,
+            xpBySkillExpandedInitially: true))
+        defer { host.close() }
+        try await settle()
+        func scrollView(_ view: UIView) -> UIScrollView? {
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
+            return view.subviews.lazy.compactMap { scrollView($0) }.first
+        }
+        let scroll = try XCTUnwrap(scrollView(host.window))
+        var seen = ""
+        for offset in stride(from: CGFloat(0), through: scroll.contentSize.height, by: scroll.bounds.height / 2) {
+            scroll.setContentOffset(CGPoint(x: 0, y: min(offset, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+            try await settle()
+            seen += " " + (try host.renderedText(test: self, name: "opened-fold-\(Int(offset))"))
+        }
+        // Chest +3,965, Back +22,856 and Glutes +7,236 XP rows.
+        XCTAssertTrue(seen.contains("965") && seen.contains("856") && seen.contains("236"), seen)
+    }
+
+    func testNoLevelResultKeepsItsHeadlineAndFoldsTheXP() async throws {
+        let outcome = try phoneSingleSkillRenderFixture(id: 905, beforeXP: 2_000, awardXP: 10,
+            title: "Workout complete!", body: "Chest earned XP.")
+        XCTAssertEqual(outcome.presentation.category, .workoutSummary)
+        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
+            inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "no-level-folded")
+        XCTAssertTrue(text.contains("workout complete") && text.contains("skill xp"), text)
+        XCTAssertFalse(text.contains("+10 xp") || text.contains("total level") || text.contains("workout xp "), text)
+    }
+
     func testMuscleMemoryBonusTagsOnlyTheBoostedSkill() async throws {
         let outcome = try phoneMuscleMemoryOutcomeFixture()
         let inbox = PhoneOutcomeInbox(clientProvider: { nil })
         let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true,
+            xpBySkillExpandedInitially: true))
         defer { host.close() }
         try await settle()
         // What *this* test pins is the pixel a person actually
@@ -134,7 +194,8 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         let unboosted = try phoneOutcomeFixture()
         let plainHost = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(
             detail: .canonical(unboosted), inbox: PhoneOutcomeInbox(clientProvider: { nil }),
-            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true,
+            xpBySkillExpandedInitially: true))
         defer { plainHost.close() }
         try await settle()
         try await scrollToSkillRows(plainHost)
@@ -182,13 +243,14 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("fitness level"), "A legacy receipt has no snapshot for a Fitness tile: \(text)")
         // The stored aggregate body ("Chest 1 → 4 · Triceps 1 → 2") is no
         // longer rendered; the level tiles carry the same recorded facts.
-        XCTAssertTrue(text.contains("skills grown") && text.contains("triceps"), text)
+        // OCR reads the card's "Triceps" in this face as "iriceps".
+        XCTAssertTrue(text.contains("skills grown") && text.contains("riceps"), text)
         XCTAssertTrue(text.contains("1 → 4") && text.contains("1 → 2"), text)
-        XCTAssertTrue(text.contains("498"), text)
-        XCTAssertTrue(text.contains("374"), text)
-        XCTAssertTrue(text.contains("123"), text)
-        XCTAssertTrue(text.contains("chest") && text.contains("triceps"), text)
-        XCTAssertTrue(text.contains("15") && text.contains("19"), text)
+        XCTAssertTrue(text.contains("chest"), text)
+        // Since 10 Oct 2026 the totals tiles are gone and the per-skill XP
+        // (+374 and +123) starts folded under its title.
+        XCTAssertTrue(text.contains("skill xp"), text)
+        XCTAssertFalse(text.contains("498") || text.contains("374") || text.contains("123"), text)
         let marked = await api.markedEventIDs()
         XCTAssertEqual(marked, [outcome.id])
     }
@@ -220,8 +282,11 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                 XCTAssertTrue(text.contains(outcome.presentation.title.lowercased()), text)
                 XCTAssertTrue(text.contains(outcome.presentation.body.lowercased()), text)
             }
-            XCTAssertTrue(text.contains("+\(Int(outcome.totalXP))"), text)
-            XCTAssertTrue(text.contains("\(outcome.totalLevelAfter)"), text)
+            // The XP list starts folded; a raised level shows on its card.
+            XCTAssertTrue(text.contains("skill xp"), text)
+            if let award = outcome.skillAwards.first, award.levelAfter > award.levelBefore {
+                XCTAssertTrue(text.contains("\(award.levelAfter)"), text)
+            }
             XCTAssertFalse(text.contains("100"), "The level cap must not invent a level 100: \(text)")
             host.close()
         }
@@ -369,7 +434,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         try await settle()
         try await settle()
         let text = try host.renderedText(test: self, name: "fallback-upgraded-in-place")
-        XCTAssertTrue(text.contains("498"), text)
+        XCTAssertTrue(text.contains("skills grown") && text.contains("riceps"), text)
         let marked = await api.markedEventIDs()
         XCTAssertEqual(marked, [outcome.id])
     }
@@ -512,6 +577,18 @@ final class PhoneOutcomePresentationTests: XCTestCase {
 
     private func settle() async throws {
         try await Task.sleep(for: .milliseconds(350))
+    }
+
+    private func scrolledToBottom(_ host: PhoneOutcomeTestHost, name: String) throws -> String {
+        func scrollView(_ view: UIView) -> UIScrollView? {
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
+            return view.subviews.lazy.compactMap { scrollView($0) }.first
+        }
+        if let scroll = scrollView(host.window) {
+            scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.35))
+        }
+        return try host.renderedText(test: self, name: name)
     }
 }
 

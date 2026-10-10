@@ -115,10 +115,6 @@ Apps/iOS/PhoneEquipmentDiscovery.swift: Text(warning).font(.callout).foregroundS
 Apps/iOS/PhoneLampSpendSheet.swift: .font(.subheadline).fixedSize(horizontal: false, vertical: true)
 Apps/iOS/PhoneLampSpendSheet.swift: Text("Unfinished lamp spend").font(.headline)
 Apps/iOS/PhoneLampSpendSheet.swift: Text(message).font(.headline).accessibilityIdentifier("phone.lamp.result")
-Apps/iOS/PhoneLiftCountsPanel.swift: .font(.system(size: 11, weight: .semibold))
-Apps/iOS/PhoneLiftCountsPanel.swift: .font(.system(size: 12, weight: .semibold))
-Apps/iOS/PhoneLiftCountsPanel.swift: .font(.system(size: 12, weight: .semibold))
-Apps/iOS/PhoneLiftCountsPanel.swift: .font(.system(size: 28))
 Apps/iOS/PhoneLiftRecordScreen.swift: .font(.system(size: 10, weight: .heavy))
 Apps/iOS/PhoneLiftRecordScreen.swift: .font(.system(size: 10, weight: .heavy))
 Apps/iOS/PhoneLiftRecordScreen.swift: .font(.system(size: 10, weight: .heavy))
@@ -217,7 +213,6 @@ Apps/iOS/PhoneWikiScreen.swift: Text(item.subtitle).font(.system(size: 11)).fore
 Apps/iOS/PhoneWikiScreen.swift: Text(label).font(.system(size: 11)).foregroundStyle(IronroadStyle.header)
 Apps/iOS/PhoneWikiScreen.swift: private func paragraph(_ text: String) -> some View { Text(text).font(.system(size: 13)).foregroundStyle(IronroadStyle.cream).lineSpacing(4).fixedSize(horizontal: false, vertical: true) }
 Apps/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 10, weight: .bold))
-Apps/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 10, weight: .bold))
 Apps/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 12))
 Apps/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 12))
 Apps/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 12))
@@ -230,7 +225,6 @@ Apps/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 13, weight: .semib
 Apps/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 15, weight: .medium))
 Apps/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 16, weight: .medium))
 Apps/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 8, weight: .heavy))
-Apps/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 9, weight: .bold))
 Apps/iOS/PhoneWorkoutSyncStatusView.swift: .font(.system(size: 12))
 Apps/iOS/SettingsBodyMassHealthSyncSection.swift: .font(.system(size: 11))
 Apps/iOS/SettingsBodyMassHealthSyncSection.swift: .font(.system(size: 11))
@@ -354,7 +348,6 @@ Apps/iOS/Fight/FightYourPlate.swift: Label("BLOCK \(session.block)", systemImage
 Apps/iOS/Fight/FightYourPlate.swift: Label(condition, systemImage: "sun.max.fill")
 Apps/iOS/PhoneDiaryViews.swift: Image(systemName: "checkmark.circle.fill").foregroundStyle(ParchmentInk.doneGreen)
 Apps/iOS/PhoneDiaryViews.swift: Image(systemName: task.isDone ? "checkmark.square.fill" : "square")
-Apps/iOS/PhoneLiftCountsPanel.swift: Image(systemName: "medal.fill")
 Apps/iOS/PhoneLogLiftsSection.swift: Image(systemName: "magnifyingglass")
 Apps/iOS/PhoneLogLiftsSection.swift: Image(systemName: "xmark.circle.fill")
 Apps/iOS/PhoneNotificationOverlay.swift: Image(systemName: inbox.isShowingInbox ? "bell.fill" : "bell")
@@ -387,7 +380,7 @@ Apps/iOS/XPForecast/XPForecastComponents.swift: Image(systemName: "sparkle").fon
 Apps/iOS/XPForecast/XPForecastComponents.swift: var systemImage: String? # the primary button's optional glyph parameter (callers pass "plus"), not drawn text
 Apps/iOS/XPForecast/XPForecastComponents.swift: if let systemImage { Image(systemName: systemImage).font(.system(size: 18, weight: .bold)) } # draws that optional button glyph; no pixel plus exists yet (needs art)
 Apps/iOS/XPForecast/XPForecastComponents.swift: if let systemImage { Image(systemName: systemImage).font(.system(size: 18, weight: .bold)) } # the same line, counted once for its glyph and once for its size
-Apps/iOS/XPForecast/XPForecastHomeBlock.swift: .font(.system(size: 12, weight: .heavy)) # sizes the fold's chevron.down glyph, not text
+Apps/iOS/PhoneFoldSection.swift: .font(.system(size: 12, weight: .heavy)) # sizes the shared fold's chevron.down glyph (Home's XP Forecast and the workout result), not text
 Apps/iOS/XPForecast/XPForecastHomeBlock.swift: Image(systemName: "pencil") # the edit-plan button glyph, a system control; no pixel pencil exists yet (needs art)
 Apps/iOS/XPForecast/XPForecastHomeBlock.swift: .font(.system(size: 13, weight: .bold)) # sizes the pencil glyph above, not text
 Apps/iOS/XPForecast/XPForecastHomeBlock.swift: Label("Add to day", systemImage: "plus") # the add button's plus glyph; its words are in the house face (needs a pixel plus)

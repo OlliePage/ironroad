@@ -6,8 +6,9 @@ import XCTest
 @MainActor
 final class PhoneLevelUpPresentationTests: XCTestCase {
     /// Since 14 September a raised-level receipt opens complete: no paged
-    /// parchment dialog, no level-count headline, and a Fitness tile. The
-    /// congratulations are the separate banners and notification rows.
+    /// parchment dialog and no level-count headline. Since 10 October it has
+    /// no Power tile either. The congratulations are the separate banners
+    /// and notification rows.
     func testSingleSkillReceiptOpensCompleteWithoutParchmentOrSummary() async throws {
         let outcome = try phoneLevelUpFixture()
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
@@ -23,7 +24,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("level up!") || text.contains("stored workout result"),
                        "A raised-level receipt has no summary card: \(text)")
         XCTAssertTrue(text.contains("workout xp by skill"), text)
-        XCTAssertTrue(text.contains("power level"), text)
+        XCTAssertFalse(text.contains("power level"), text)
         XCTAssertTrue(text.contains("workout details"), text)
         XCTAssertNotNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
         let marked = await api.markedEventIDs()
@@ -38,7 +39,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         await api.holdNextSeen()
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}))
+            performStoredAction: { _ in }, openAdventureLog: {}, xpBySkillExpandedInitially: true))
         defer { host.close(); Task { await api.releaseSeen() } }
         await api.waitForSeenRequest()
         try await Task.sleep(for: .milliseconds(200))
@@ -48,12 +49,15 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         XCTAssertTrue(facts.contains("workout xp by skill"), facts)
         XCTAssertTrue(facts.contains("+276 xp") && facts.contains("+83 xp"), facts)
         XCTAssertTrue(facts.contains("workout details"), facts)
-        XCTAssertTrue(facts.contains("power level"), facts)
+        XCTAssertFalse(facts.contains("power level"), facts)
         XCTAssertNotNil(facts.range(of: "[vy]iew levels", options: .regularExpression), facts)
         await api.releaseSeen()
     }
 
-    func testFitnessTileReportsTheRecordedChange() async throws {
+    /// Ollie, 10 Oct 2026: the result opens on the level-up cards. Power's
+    /// change is announced by its own banner and notification row, never by
+    /// a tile on the result.
+    func testResultShowsTheLevelCardWithoutAPowerTile() async throws {
         // Chest alone to level 60 lifts Power from 1 to 7.
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
         XCTAssertEqual(outcome.progression?.fitnessLevelChange, WorkoutOutcomeFitnessLevelChange(before: 1, after: 7))
@@ -65,10 +69,10 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
             performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(350))
-        let text = try renderedText(host, name: "level-up-fitness-tile")
+        let text = try renderedText(host, name: "level-up-no-power-tile")
             .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
-        XCTAssertTrue(text.contains("power level"), text)
-        XCTAssertTrue(text.contains("1 → 7"), text)
+        XCTAssertTrue(text.contains("chest") && text.contains("1 → 60"), text)
+        XCTAssertFalse(text.contains("power level") || text.contains("1 → 7"), text)
         XCTAssertFalse(text.contains("congratulations"), text)
     }
 
@@ -104,7 +108,8 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         XCTAssertFalse(initial.contains("congratulations") || initial.contains("tap here to continue"), initial)
         try await Task.sleep(for: .milliseconds(2200))
         let final = try renderedText(host, name: "no-level-completed-timed-reveal")
-        XCTAssertTrue(final.contains("+10 xp") && final.contains("view workout"), final)
+        XCTAssertTrue(final.contains("workout xp by skill") && final.contains("view workout"), final)
+        XCTAssertFalse(final.contains("+10 xp"), "The per-skill XP starts folded: \(final)")
         XCTAssertFalse(final.contains("skip") || final.contains("congratulations"), final)
     }
     private func renderedText(_ host: WorkoutViewHost, name: String) throws -> String {
