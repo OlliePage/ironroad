@@ -51,7 +51,9 @@ final class IronroadLampRitualCaptureTests: XCTestCase {
     }
 
     // Timeline from the start of the press: the hold completes at 1.0 s and the reveal starts at
-    // once, counts up for 1.6 s while the review reply lands, and moves on to the result at 3 s.
+    // once, counts up for 2.4 s while the review reply lands, and finishes at about 4.0 s (3.0 s
+    // of light). The lamp stays; the card then shrinks beside the XP over 0.6 s and the words fade
+    // in, so the result is fully settled at about 4.8 s.
     func testCaptureHoldRevealAndResult() {
         let app = launch()
         XCTAssertTrue(app.buttons["phone.lamp.ritual.skill.quads"].waitForExistence(timeout: 5))
@@ -65,9 +67,10 @@ final class IronroadLampRitualCaptureTests: XCTestCase {
         let shots = TimedShots()
         shots.schedule("phone-hold-in-progress", after: 0.6)
         // Three tries at the settled count, because timing drifts with the simulator's load; the
-        // README names the one kept.
-        let reveals = ["phone-reveal-at-2700ms", "phone-reveal-at-2800ms", "phone-reveal-at-2900ms"]
-        zip(reveals, [2.7, 2.8, 2.9]).forEach { shots.schedule($0, after: $1) }
+        // README names the one kept. Two more catch the card part-way to its place beside the XP.
+        let reveals = ["phone-reveal-at-3400ms", "phone-reveal-at-3700ms", "phone-reveal-at-3900ms",
+                       "phone-settle-at-4100ms", "phone-settle-at-4300ms"]
+        zip(reveals, [3.4, 3.7, 3.9, 4.1, 4.3]).forEach { shots.schedule($0, after: $1) }
         hold.press(forDuration: 1.5)
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
         sleep(1)
