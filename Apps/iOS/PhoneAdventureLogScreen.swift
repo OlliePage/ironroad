@@ -783,15 +783,7 @@ struct PhoneWorkoutDetailScreen: View {
     /// folded back in (review fix, finding 1, PR #187) — otherwise the
     /// workout total contradicts a row that shows its own receipt's figure.
     private var displayTotalXP: Double {
-        let base = viewModel.detail?.totalXP ?? summary.totalXP
-        let earned = base + (viewModel.detail?.activities ?? []).reduce(0) {
-            $0 + ActivityReceiptLookup.creditedTotalXP($1)
-        }
-        guard let detail = viewModel.detail else { return earned }
-        // Muscle memory is in the tiles, so it is in the total too (Ollie, 10 Oct).
-        return earned + WorkoutSkillTileFigure.bonusXP(
-            attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
-            bonus: detail.bonusAttributions)
+        PhoneWorkoutHeroTotal.xp(summary: summary, detail: viewModel.detail)
     }
 
     private var workoutMetadata: String {
@@ -2165,5 +2157,21 @@ private struct PhoneWorkoutHistoryChanges: View {
                     .font(IronroadStyle.font(.label, size: 12)).foregroundStyle(IronroadStyle.muted)
             }
         }
+    }
+}
+
+/// The hero card's total. Before the detail loads it is the list row's own
+/// total, which already carries activity credit and muscle memory, so the
+/// figure does not jump when the detail arrives.
+enum PhoneWorkoutHeroTotal {
+    static func xp(summary: WorkoutSummaryPayload, detail: WorkoutDetailPayload?) -> Double {
+        guard let detail else { return summary.totalXPIncludingMuscleMemory }
+        let earned = detail.totalXP + (detail.activities ?? []).reduce(0) {
+            $0 + ActivityReceiptLookup.creditedTotalXP($1)
+        }
+        // Muscle memory is in the tiles, so it is in the total too (Ollie, 10 Oct).
+        return earned + WorkoutSkillTileFigure.bonusXP(
+            attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
+            bonus: detail.bonusAttributions)
     }
 }
