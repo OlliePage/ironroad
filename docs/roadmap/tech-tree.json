@@ -9932,7 +9932,7 @@
       "status": "active",
       "size": "S",
       "summary": "Routine folders in the Add-to-day sheet start folded, show routine and ticked counts, remember each fold, and open while a search matches.",
-      "session": "claude/tf-planner-routines — fix plan drafted, draft PR for review",
+      "session": "claude/tf-planner-routines — fix plan settled with Ollie's fold decision, draft PR 361",
       "depends": [
         "pr-xp-forecast-on"
       ],
