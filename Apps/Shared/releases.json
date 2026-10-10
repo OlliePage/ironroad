@@ -4,6 +4,7 @@
     {
       "date": "2026-10-10",
       "notes": [
+        "Skill icons on the Skills tab are drawn larger, so they fill their tiles.",
         "Muscle memory shows as a green edge on its skill, and workout totals now include it.",
         "Routine folders in the planner now fold away; tap a folder to open it.",
         "Rubbing a lamp lets the light linger, and the lamp stays with the skill it fed beside your XP.",
@@ -11,8 +12,7 @@
         "Workout Energy now shows just its XP multiplier.",
         "Home's forecast shows one XP breakdown button per day; tap a workout's name for its own.",
         "Your item collection now shows the Barbell and lamp pictures.",
-        "Apple Health's permission screen is now shorter and mentions mindful minutes.",
-        "Skill icons on the Skills tab are drawn larger, so they fill their tiles."
+        "Apple Health's permission screen is now shorter and mentions mindful minutes."
       ]
     },
     {
