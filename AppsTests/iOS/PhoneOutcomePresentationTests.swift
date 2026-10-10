@@ -144,67 +144,54 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("total level"), text)
     }
 
-    func testMuscleMemoryBonusTagsOnlyTheBoostedSkill() async throws {
+    /// Ollie, 10 Oct 2026: muscle memory is marked by a green edge on the
+    /// boosted skill's level-up card, never by a text tag. Chest (left card)
+    /// carries a bonus in this fixture and Triceps (right card) does not, so
+    /// the edge's green may only appear on the left; an outcome with no bonus
+    /// draws none at all.
+    func testMuscleMemoryEdgeMarksOnlyTheBoostedSkillsCard() async throws {
         let outcome = try phoneMuscleMemoryOutcomeFixture()
-        let inbox = PhoneOutcomeInbox(clientProvider: { nil })
-        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true,
-            xpBySkillExpandedInitially: true))
+        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
+            inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { host.close() }
         try await settle()
-        // What *this* test pins is the pixel a person actually
-        // sees: the tag lands on the boosted skill's row and no other, the
-        // same way every other test in this file already does, by OCRing the
-        // rendered pixels, but keeping each recognized line's on-screen
-        // position (not just its text) so it can tell *which* row a floating
-        // "muscle memory" string sits under. This fixture's "SKILLS GROWN"
-        // tiles also say "chest" and "triceps" regardless of any tag, which
-        // is exactly why position (not just presence of the word "chest" on
-        // the page) is what is checked.
-        func scrollView(_ view: UIView) -> UIScrollView? {
-            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
-            return view.subviews.lazy.compactMap { scrollView($0) }.first
-        }
-        func scrollToSkillRows(_ host: PhoneOutcomeTestHost) async throws {
-            if let scroll = scrollView(host.window) {
-                scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
-                try await settle()
-            }
-        }
+        let (boostedImage, boostedLines) = try recognizedWindowLines(host.window)
+        XCTAssertFalse(boostedLines.contains { $0.text.lowercased().contains("muscle memory") },
+            "The text tag is gone: \(boostedLines.map(\.text))")
+        let boosted = try edgeGreenPixels(in: boostedImage)
+        XCTAssertGreaterThan(boosted.left, 200, "Chest's card should carry the green edge")
+        XCTAssertEqual(boosted.right, 0, "Triceps' card carries no bonus, so no green edge")
 
-        try await scrollToSkillRows(host)
-        let boostedLines = try host.recognizedLines(test: self, name: "muscle-memory-tag-present")
-        let tagLines = boostedLines.filter { $0.text.contains("muscle memory") }
-        XCTAssertEqual(tagLines.count, 1,
-            "Expected exactly one visible \"muscle memory\" tag, on chest's row only: \(boostedLines.map(\.text))")
-        if let tagLine = tagLines.first {
-            // `PhoneMuscleMemoryTag` renders directly under its own skill's
-            // name, in the same leading-aligned VStack, so the nearest
-            // skill-name line above the tag (larger `midY` — Vision's boxes
-            // are normalized with the origin at the bottom left, so a larger
-            // y sits higher on screen) is the row the tag actually landed on.
-            // A build that moved the tag to triceps' row, or tagged both
-            // rows, fails here instead of merely passing a whole-page count.
-            let skillNamesAboveTag = boostedLines
-                .filter { $0.text == "chest" || $0.text == "triceps" }
-                .filter { $0.box.midY > tagLine.box.midY }
-                .sorted { $0.box.midY < $1.box.midY }
-            let taggedSkill = try XCTUnwrap(skillNamesAboveTag.first?.text,
-                "No skill name line renders above the muscle memory tag: \(boostedLines.map(\.text))")
-            XCTAssertEqual(taggedSkill, "chest", "The tag rendered under \"\(taggedSkill)\" instead of chest")
-        }
-
-        let unboosted = try phoneOutcomeFixture()
         let plainHost = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(
-            detail: .canonical(unboosted), inbox: PhoneOutcomeInbox(clientProvider: { nil }),
-            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true,
-            xpBySkillExpandedInitially: true))
+            detail: .canonical(try phoneOutcomeFixture()), inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { plainHost.close() }
         try await settle()
-        try await scrollToSkillRows(plainHost)
-        let plainText = try plainHost.renderedText(test: self, name: "muscle-memory-tag-absent")
-        XCTAssertFalse(plainText.contains("muscle memory"),
-            "No skill in this outcome carries a bonus, so no tag should render: \(plainText)")
+        let plain = try edgeGreenPixels(in: recognizedWindowLines(plainHost.window).image)
+        XCTAssertEqual(plain.left + plain.right, 0, "No skill carries a bonus, so no edge is drawn")
+    }
+
+    /// Pixels within a small tolerance of `IronroadStyle.progress` (#4CE887),
+    /// split by which half of the screen they fall in.
+    private func edgeGreenPixels(in image: UIImage) throws -> (left: Int, right: Int) {
+        let cg = try XCTUnwrap(image.cgImage)
+        let width = cg.width, height = cg.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var left = 0, right = 0
+        for y in 0..<height {
+            for x in 0..<width {
+                let i = (y * width + x) * 4
+                let r = Int(pixels[i]), g = Int(pixels[i + 1]), b = Int(pixels[i + 2])
+                guard abs(r - 0x4C) < 24, abs(g - 0xE8) < 24, abs(b - 0x87) < 24 else { continue }
+                if x < width / 2 { left += 1 } else { right += 1 }
+            }
+        }
+        return (left, right)
     }
 
     func testContainedForgeReview() async throws {

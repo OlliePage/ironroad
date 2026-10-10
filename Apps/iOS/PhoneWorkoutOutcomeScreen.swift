@@ -474,9 +474,6 @@ struct PhoneWorkoutOutcomeScreen: View {
                             Text(award.skill.displayName)
                                 .font(IronroadStyle.gameFont(size: 18))
                                 .foregroundStyle(IronroadStyle.cream)
-                            if award.muscleMemoryBonusXP > 0 {
-                                PhoneMuscleMemoryTag()
-                            }
                         }
                         Spacer()
                         IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded)) XP", size: 19)
@@ -489,6 +486,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                         cornerRadius: 4,
                         seed: UInt64(9_200 + (Skill.allCases.firstIndex(of: award.skill) ?? 0))
                     )
+                    .muscleMemoryEdge(award.muscleMemoryBonusXP > 0, cornerCut: 4)
                     .accessibilityIdentifier("phone.outcome.skill-award.\(award.skill.rawValue)")
                 }
             }
@@ -505,6 +503,9 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     private func levelRewards(_ outcome: WorkoutOutcomePayload) -> some View {
         let rows = Self.levelIncreases(in: outcome)
+        // Ollie, 10 Oct 2026: a muscle-memory boost is marked on the card of
+        // the skill it applied to, with the same green edge as the Log tiles.
+        let boosted = Set(outcome.skillAwards.filter { $0.muscleMemoryBonusXP > 0 }.map(\.skill))
         return VStack(alignment: .leading, spacing: 10) {
             if !rows.isEmpty {
                 Text("SKILLS GROWN")
@@ -530,6 +531,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                         .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze,
                                       cornerRadius: 5, seed: 9_500 + UInt64(Skill.allCases.firstIndex(of: row.skill) ?? 0))
+                        .muscleMemoryEdge(boosted.contains(row.skill), cornerCut: 5)
                         .accessibilityIdentifier("phone.outcome.level-reward.\(row.skill.rawValue)")
                     }
                 }
@@ -649,37 +651,5 @@ struct PhoneWorkoutOutcomeScreen: View {
         .padding(24)
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
-    }
-}
-
-/// A skill's own row in `skillAwards(_:)` carries this when
-/// that skill's XP this session was priced above 1× under `MuscleMemory`
-/// (`WorkoutOutcomeSkillAward.muscleMemoryBonusXP > 0`) — the level once held
-/// and lost is being regained faster than it was first earned. The
-/// multiplier shown reads `MuscleMemory.Rules.default`, which every current
-/// `ScoringVersion` uses as its own `muscleMemory` rate — the payload itself
-/// does not carry the rate, so a future per-version change would need to put
-/// it on the wire for this to keep matching what actually scored.
-private struct PhoneMuscleMemoryTag: View {
-    var body: some View {
-        Text("MUSCLE MEMORY ×\(Self.multiplierText)")
-            .font(.system(size: 8, weight: .heavy))
-            .tracking(0.6)
-            .foregroundStyle(IronroadStyle.progress)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(IronroadStyle.inset)
-            .clipShape(Capsule())
-            .overlay {
-                Capsule().stroke(IronroadStyle.progress.opacity(0.55), lineWidth: 1)
-            }
-    }
-
-    static var multiplierText: String {
-        let multiplier = MuscleMemory.Rules.default.multiplier
-        guard multiplier.truncatingRemainder(dividingBy: 1) != 0 else {
-            return String(Int(multiplier))
-        }
-        return multiplier.formatted(.number.precision(.fractionLength(1)))
     }
 }
