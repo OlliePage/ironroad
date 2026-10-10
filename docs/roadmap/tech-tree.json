@@ -3722,7 +3722,8 @@
         "tf-planner-folders",
         "tf-planner-repeat",
         "tf-workout-muscle-memory-per-skill",
-        "tf-planned-workout-breakdown-button"
+        "tf-planned-workout-breakdown-button",
+        "tf-energy-balance-tuning"
       ],
       "evidence": [],
       "updated": "2026-10-10"
@@ -10014,6 +10015,18 @@
       "size": "S",
       "summary": "TestFlight 8 Oct: the Log, workout detail and Home replace the 'Original Energy estimate / Started at about N/100 Energy' sentence with the Energy cost and a multiplier such as ×1.00, muted ×— while pending. App only; no XP change.",
       "session": "claude/tf-energy-receipt-multiplier — planning TestFlight fix",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-energy-balance-tuning",
+      "area": "energy",
+      "title": "Hard workouts drain Energy; passive recovery slows",
+      "status": "active",
+      "size": "M",
+      "summary": "TestFlight 8 Oct: workout Energy cost follows the session's effort as pre-level-multiplier XP relative to the player's own recent sessions, so a hard session cannot be repeated next day at Normal tier; passive recovery becomes 1 point per 6 hours. Versioned Energy rules v2; iPhone build then server deploy. XP formula unchanged.",
+      "session": "claude/tf-energy-balance-tuning — planning TestFlight fix",
       "depends": [],
       "evidence": [],
       "updated": "2026-10-10"
