@@ -127,8 +127,16 @@ final class IronroadUISmokeTests: XCTestCase {
         assertVisible("phone.inventory.screen")
         let first = element("phone.inventory.slot.0")
         let last = element("phone.inventory.slot.27")
+        // The inventory screen's test marker is a clear layer over the whole
+        // grid, so XCUITest's hit check lands on it rather than on any slot.
+        // Reachable here means drawn whole inside the panel, above the
+        // summary line, without scrolling.
+        let panel = element("phone.shell.overlay").frame
+        let summary = element("phone.inventory.summary").frame
         for slot in 0..<28 {
-            XCTAssertTrue(element("phone.inventory.slot.\(slot)").isHittable)
+            let frame = element("phone.inventory.slot.\(slot)").frame
+            XCTAssertTrue(panel.contains(frame), "Slot \(slot) at \(frame) leaves the panel \(panel)")
+            XCTAssertLessThanOrEqual(frame.maxY, summary.minY, "Slot \(slot) runs under the summary line")
         }
         for tab in ["bag", "pets", "log"] {
             XCTAssertFalse(button("phone.inventory.tab.\(tab)").exists)
