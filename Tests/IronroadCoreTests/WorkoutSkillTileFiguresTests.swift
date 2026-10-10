@@ -29,4 +29,27 @@ struct WorkoutSkillTileFiguresTests {
         let figures = WorkoutSkillTileFigure.figures(attributions: split, bonus: [.init(skill: .chest, xp: 5)])
         #expect(figures.map(\.attribution) == split)
     }
+
+    @Test("Headline total and Log badge equal the sum of the tiles on a boosted Full body workout")
+    func totalsIncludeTheBonusOnce() {
+        let earned: [WorkoutXPAttributionPayload] = [
+            .init(skill: .back, xp: 156), .init(skill: .chest, xp: 83), .init(skill: .quads, xp: 96)
+        ]
+        let bonus: [WorkoutXPAttributionPayload] = [.init(skill: .back, xp: 29)]
+        let tileSum = WorkoutSkillTileFigure.figures(attributions: earned, bonus: bonus).reduce(0) { $0 + $1.attribution.xp }
+        let earnedTotal = earned.reduce(0) { $0 + $1.xp }
+        #expect(tileSum == 364)
+        #expect(earnedTotal + WorkoutSkillTileFigure.bonusXP(attributions: earned, bonus: bonus) == tileSum)
+        // A hero card that also folds in 701 of activity credit: 1,065 against tiles of 1,065.
+        let withActivity = earned + [.init(skill: .conditioning, xp: 701)]
+        let heroTotal = withActivity.reduce(0) { $0 + $1.xp } + WorkoutSkillTileFigure.bonusXP(attributions: withActivity, bonus: bonus)
+        #expect(heroTotal == 1_065)
+    }
+
+    @Test("No bonus, a zero bonus, or a bonus without a tile adds nothing to the total")
+    func noBonusAddsNothing() {
+        for bonus in [nil, [], [WorkoutXPAttributionPayload(skill: .back, xp: 0)], [.init(skill: .glutes, xp: 9)]] as [[WorkoutXPAttributionPayload]?] {
+            #expect(WorkoutSkillTileFigure.bonusXP(attributions: [.init(skill: .back, xp: 156)], bonus: bonus) == 0)
+        }
+    }
 }

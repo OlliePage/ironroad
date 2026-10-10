@@ -41,6 +41,7 @@ Verified source at 9932471a:
 - M1: mark a boosted tile with a coloured border or icon only, with no "MUSCLE MEMORY ×2" text. The result sheet's level-up cards use the same marker (companion plan).
 - M2: change the Log list rows as well as the detail page.
 - M3: the tile's XP figure includes the bonus.
+- M4 (10 Oct, after renders): the workout headline total and the Log list badge include the bonus too, so they equal the sum of the tiles (Full body 1,065 and 364).
 
 ## Proposed marker
 
@@ -55,7 +56,7 @@ Expected behaviour: the detail page and every Log list row show no separate musc
 - [x] 3. Write a fixture test first to prove whether `attributions` excludes the bonus (the [ASSUMPTION] above). If it does, show `attribution.xp + bonus` on the tile (M3). If it already includes the bonus, leave the figure alone. Never count the bonus twice.
 - [x] 4. Delete the total line at `PhoneAdventureLogScreen.swift:2121-2124`. Keep the energy-check and adjustment rows in `PhoneWorkoutHistoryChanges`, and drop its `bonus` parameter.
 - [x] 5. Pass `detail.bonusAttributions` to the detail panel (`:627`) and `workout.bonusAttributions` to the list row grid (`:496`).
-- [x] 6. Check that the workout hero card's total and the Log list badge still agree with the sum of the tiles after step 3. If they disagree, report it rather than adjusting either. **Result:** they now disagree by the bonus. `totalXP` on the hero card and list badge is the sum of `attributions`, which excludes the bonus (proved by `SQLiteWorkoutMuscleMemoryTileFigureTests`), while boosted tiles show earned plus bonus. Reported, not adjusted; for Ollie to decide whether the totals should include the bonus too.
+- [x] 6. Check that the workout hero card's total and the Log list badge still agree with the sum of the tiles after step 3. If they disagree, report it rather than adjusting either. **Result:** they now disagree by the bonus. `totalXP` on the hero card and list badge is the sum of `attributions`, which excludes the bonus (proved by `SQLiteWorkoutMuscleMemoryTileFigureTests`), while boosted tiles show earned plus bonus. Reported, then decided by Ollie (M4): the totals now include the bonus. `WorkoutSkillTileFigure.bonusXP` adds it once, only for skills that have a tile; the hero card and list badge use it.
 - [x] 7. Add a player-facing line to `Apps/Shared/releases.json`, for example "Muscle memory now shows on the skill it boosted, with a green edge, instead of a separate line."
 - [ ] 8. On the next TestFlight build, confirm that the "Equipment found in this workout" row (issue 19, removed by #351) is gone.
 - [x] 9. No accessibility additions (repo rule of 4 Oct 2026): no labels or hints for the border. Keep `.accessibilityIdentifier`, and add `phone.log.skill-tile.<skill>.muscle-memory` only if a UI test needs it.
@@ -69,11 +70,11 @@ Expected behaviour: the detail page and every Log list row show no separate musc
 
 ## Open questions
 
-None outstanding. M0 to M3 are settled above.
+None outstanding. M0 to M4 are settled above.
 
 ## Simulator verification (10 Oct 2026, iPhone 17 Pro, iOS 27.0)
 
 - [x] Captures of a Cycling activity detail, a Hevy workout detail with one boosted skill, and the Log list, each with and without a boost (so only the edge and figure change). Rendered through an uncommitted throwaway change to `PhoneActivityReceiptDemoFixture` (adds `bonusAttributions`: Back +29 on "Full body", Conditioning +29 on "Leg day") and a throwaway UI test; neither is committed (diff kept in the scratch folder). No "Muscle memory" line appears; the boosted tile has the 2 pt green edge and shows earned plus 29 (Back 156 to 185, Conditioning 140 to 169); unboosted tiles unchanged.
 - [x] Existing suites touching the tile or Log: `PhoneWorkoutPresentationTests` 14/14, `PhoneWorkoutHistoryPolicyTests`, `WorkoutReadModelTests`, `PhoneActivityReceiptPresentationTests` all pass.
 - Not caused by this PR: `IronroadActivityReceiptAcceptanceTests` has 2 of 3 failing (`testTheNineteenSeptemberRowExplainsItself`, `testAPendingQuestionCanBeAnsweredSeparate`: receipt elements not found). The identical 2 failures occur on a clean origin/master build.
-- Still open for Ollie: the hero total and Log row badge exclude the bonus, so on a boosted workout they sit below the tile sum (Full body +1,036 against tiles summing to 1,065). Not changed.
+- Closed (M4): headline total and Log badge now include the bonus (Full body +1,065 and +364, matching the tiles). Final captures: `muscle-memory-totals/final-detail.png`, `final-list.png`.

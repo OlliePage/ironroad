@@ -25,4 +25,16 @@ public struct WorkoutSkillTileFigure: Equatable, Identifiable, Sendable {
                 isMuscleMemoryBoosted: true)
         }
     }
+
+    /// The muscle-memory XP that the tiles above add, summed. A workout's headline
+    /// total and its Log badge add this to the earned total so they equal the sum
+    /// of the tiles. It counts only skills that have a tile, exactly as `figures`
+    /// does, so the bonus is never counted twice or without a tile to show it.
+    public static func bonusXP(
+        attributions: [WorkoutXPAttributionPayload],
+        bonus: [WorkoutXPAttributionPayload]?
+    ) -> Double {
+        let boosted = figures(attributions: attributions, bonus: bonus)
+        return zip(attributions, boosted).reduce(0) { $0 + ($1.1.attribution.xp - $1.0.xp) }
+    }
 }

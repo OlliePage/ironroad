@@ -483,7 +483,8 @@ private struct PhoneWorkoutRow: View {
 
                 Spacer(minLength: 6)
                 PhoneXPBadge(
-                    xp: workout.totalXP,
+                    xp: workout.totalXP + WorkoutSkillTileFigure.bonusXP(
+                        attributions: workout.attributions, bonus: workout.bonusAttributions),
                     state: workout.totalXP > 0 ? .awarded : .noAward
                 )
 
@@ -784,9 +785,14 @@ struct PhoneWorkoutDetailScreen: View {
     /// workout total contradicts a row that shows its own receipt's figure.
     private var displayTotalXP: Double {
         let base = viewModel.detail?.totalXP ?? summary.totalXP
-        return base + (viewModel.detail?.activities ?? []).reduce(0) {
+        let earned = base + (viewModel.detail?.activities ?? []).reduce(0) {
             $0 + ActivityReceiptLookup.creditedTotalXP($1)
         }
+        guard let detail = viewModel.detail else { return earned }
+        // Muscle memory is in the tiles, so it is in the total too (Ollie, 10 Oct).
+        return earned + WorkoutSkillTileFigure.bonusXP(
+            attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
+            bonus: detail.bonusAttributions)
     }
 
     private var workoutMetadata: String {
