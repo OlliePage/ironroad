@@ -9957,7 +9957,7 @@
       "status": "active",
       "size": "S",
       "summary": "TestFlight build 3581 shows the Adventure Log tab row blurred again after #255. Pin the tabs above the List like Challenges, hide the List's top scroll-edge effect on iOS 26+, and add a full-shell UI test that measures tab sharpness through push/Back, shell switches and backgrounding.",
-      "session": "claude/tf-log-tabs-blur — planning TestFlight fix",
+      "session": "claude/tf-log-tabs-blur — plan drafted in docs/superpowers/plans/2026-10-10-tf-log-tabs-blur.md; implementation next",
       "depends": [
         "sh-log-tab-blur"
       ],
