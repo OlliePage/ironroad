@@ -4027,10 +4027,11 @@
         "da-workout-audit",
         "ui-testflight-small-fixes",
         "sh-kinetic-forge-redesign",
-        "nt-inbox-skill-tiles"
+        "nt-inbox-skill-tiles",
+        "tf-health-allow"
       ],
       "evidence": [],
-      "updated": "2026-10-07"
+      "updated": "2026-10-10"
     },
     {
       "id": "go-update-progress",
@@ -9870,6 +9871,18 @@
       "depends": [
         "ch-icon-equal-area"
       ],
+      "evidence": [],
+      "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-health-allow",
+      "area": "ingest",
+      "title": "Health permission text names mindful minutes",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight: greyed Allow on the iOS 27 Health history page was Apple design (confirmed on device 10 Oct); add mindful minutes to the Health usage string.",
+      "session": "claude/tf-health-allow — planning TestFlight fix",
+      "depends": [],
       "evidence": [],
       "updated": "2026-10-10"
     }
