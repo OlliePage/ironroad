@@ -9718,7 +9718,7 @@
       "status": "active",
       "size": "S",
       "summary": "TestFlight feedback (9 Oct): the result sheet carries too much. Drop the per-skill XP list on level-up results, move the muscle-memory mark onto the level-up card, and trim the top once Ollie picks from rendered options.",
-      "session": "claude/tf-workout-detail-trim — implementing: result opens on level-up cards, XP list folds (open when no level rose), lift counts removed",
+      "session": "claude/tf-workout-detail-trim — implemented and verified on iPhone 17 Pro; muscle-memory edge waits for #362",
       "depends": [
         "tf-workout-muscle-memory-per-skill"
       ],
