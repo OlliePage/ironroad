@@ -652,10 +652,6 @@ struct PhoneWorkoutDetailScreen: View {
                 seed: 3_402
             )
 
-            if detail.sourceRemoved != true {
-                PhoneLiftCountsPanel(workoutID: summary.id, settings: settings)
-            }
-
             // Stage 5, Task 3, owner decision 6: an activity with no Hevy
             // record carries its receipt on its own detail — this is that
             // entry's whole body, ahead of every other branch below (an

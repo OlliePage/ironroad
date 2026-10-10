@@ -84,7 +84,9 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         // The paged parchment dialog is gone (14 September): the known
         // canonical result opens straight onto its complete receipt.
         XCTAssertFalse(text.contains("congratulations") || text.contains("tap here to continue"), text)
-        XCTAssertTrue(text.contains("skill xp") && text.contains("total level"), text)
+        // Since 10 Oct 2026 it opens on the level-up cards, with no totals tiles.
+        XCTAssertTrue(text.contains("skills grown") && text.contains("skill xp"), text)
+        XCTAssertFalse(text.contains("total level"), text)
         XCTAssertNotNil(text.range(of: "[vy]iew le[vy]els", options: .regularExpression), text)
         let firstMarks = await api.markedEventIDs()
         XCTAssertEqual(firstMarks, [outcome.id])

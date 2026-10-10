@@ -271,7 +271,8 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
 
         // These are the actual stored increases, not a client-generated XP
         // fixture. Since 14 September the complete receipt follows the forge
-        // directly: no paged dialog, no level-count headline, a Fitness tile.
+        // directly: no paged dialog, no level-count headline. Since 10 October
+        // it opens on the level-up cards with the per-skill XP folded.
         let dialog = element("phone.outcome.level-up.dialog")
         let action = button("phone.outcome.action")
         XCTAssertTrue(action.waitForExistence(timeout: 5), "The detailed receipt must follow the forge directly.")
@@ -280,8 +281,9 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertFalse(button("phone.outcome.skip").exists, "A raised-level receipt opens complete.")
         XCTAssertFalse(app.staticTexts[outcome.presentation.title].exists,
                        "The stored level-count headline must not appear on the receipt.")
-        XCTAssertTrue(element("phone.outcome.fitness-level").exists)
-        capture("Complete canonical receipt with the Fitness tile")
+        XCTAssertTrue(button("phone.outcome.xp-by-skill").exists)
+        XCTAssertFalse(element("phone.outcome.fitness-level").exists, "The Power tile was removed on 10 October.")
+        capture("Complete canonical receipt opening on the level-up cards")
 
         let display = app.frame
         func actionIsVisible() -> Bool {
@@ -333,12 +335,11 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         viewResult.tap()
         let reopenedResult = element("phone.outcome.detail")
         XCTAssertTrue(reopenedResult.waitForExistence(timeout: 5))
-        XCTAssertTrue(element("phone.outcome.fitness-level").waitForExistence(timeout: 5),
+        XCTAssertTrue(button("phone.outcome.xp-by-skill").waitForExistence(timeout: 5),
                       "Saved workout detail must open its known canonical receipt, including after it was seen.")
         XCTAssertFalse(dialog.exists)
         XCTAssertFalse(app.staticTexts[outcome.presentation.title].exists)
-        XCTAssertTrue(reopenedResult.staticTexts["TOTAL LEVEL"].exists)
-        XCTAssertTrue(reopenedResult.staticTexts["\(outcome.totalLevelBefore) → \(outcome.totalLevelAfter)"].exists)
+        XCTAssertFalse(reopenedResult.staticTexts["TOTAL LEVEL"].exists)
         for _ in 0..<8 where !actionIsVisible() { reopenedResult.swipeUp() }
         XCTAssertTrue(actionIsVisible())
         XCTAssertTrue(reopenedResult.staticTexts[outcome.workoutTitle].exists)

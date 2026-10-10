@@ -331,16 +331,6 @@ struct SkillsAPIClient: Sendable {
         return try await get(url, as: LiftSessionsPayload.self)
     }
 
-    /// `GET /workouts/{id}/counts`. A 404 means the workout has no lift
-    /// lines (unknown, deleted, or nothing trained that maps to a lift);
-    /// callers treat that the same as an empty panel.
-    func workoutCounts(id: String) async throws -> WorkoutLiftCountsPayload {
-        try await get(
-            baseURL.appendingPathComponent("workouts").appendingPathComponent(id).appendingPathComponent("counts"),
-            as: WorkoutLiftCountsPayload.self
-        )
-    }
-
     /// This route uses Foundation's default date encoding, like the lift records.
     func strengthStandards() async throws -> StrengthStandardsPayload {
         let payload = try await send(readRequest(path: ["strength-standards"]), as: StrengthStandardsPayload.self)

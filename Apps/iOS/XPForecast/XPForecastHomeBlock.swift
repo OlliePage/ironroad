@@ -80,8 +80,7 @@ struct XPForecastHomeBlock: View {
                 closedHeader
             }
         }
-        .padding(12)
-        .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 3, seed: 4_150, shadow: true)
+        .phoneFoldSurface(seed: 4_150)
     }
 
     private func toggle() {
@@ -89,10 +88,7 @@ struct XPForecastHomeBlock: View {
     }
 
     private func chevron(_ color: Color) -> some View {
-        Image(systemName: "chevron.down")
-            .font(.system(size: 12, weight: .heavy))
-            .foregroundStyle(color)
-            .rotationEffect(.degrees(store.isHomeBlockOpen ? 180 : 0))
+        PhoneFoldChevron(isOpen: store.isHomeBlockOpen, colour: color)
     }
 
     /// Folded: one summary row of levels, Kinetics and total level.
