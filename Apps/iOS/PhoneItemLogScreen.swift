@@ -106,13 +106,21 @@ struct PhoneItemLogScreen: View {
 /// a locked slot.
 struct PhoneItemLogArt: View {
     let entry: ItemLogEntryPayload
+    var fit: ItemArtwork.Fit = .contained
+
+    /// The item whose picture a slot draws, or nil for a pet slot. The view and
+    /// its test share this, so the Log can never go back to guessing an asset
+    /// name that `ItemArtwork` does not know (the Barbell and the lamps).
+    static func artworkItemID(forSlotID id: String) -> ItemID? {
+        ItemLogCatalogue.slot(withID: id)?.itemID
+    }
 
     var body: some View {
         Group {
             if let petSkill = ItemLogCatalogue.slot(withID: entry.id)?.petSkill {
                 SkillIcon(skill: petSkill)
-            } else {
-                Image(entry.assetName).resizable().scaledToFit().padding(6)
+            } else if let itemID = Self.artworkItemID(forSlotID: entry.id) {
+                ItemArtwork(itemID: itemID, fit: fit)
             }
         }
         .colorMultiply(entry.obtained ? .white : .black)
@@ -125,7 +133,7 @@ struct PhoneItemLogCard: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            PhoneItemLogArt(entry: entry)
+            PhoneItemLogArt(entry: entry, fit: .slot)
                 .frame(height: 52)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
@@ -174,3 +182,26 @@ private struct PhoneItemLogDetail: View {
         .preferredColorScheme(.dark)
     }
 }
+
+#if DEBUG
+/// Developer-only proof of Log > Collections on a simulator, with a fixed
+/// find-count table and no server. Launched with `--ironroad-demo-item-log`;
+/// release builds contain none of it.
+struct PhoneItemLogDemoScreen: View {
+    @StateObject private var store: PhoneItemLogStore
+
+    init() {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://item-log-demo.invalid"
+        settings.readKey = "demo-read"
+        let payload = ItemLogBook.payload(counts: [
+            "ironbound_barbell": 1, "lamp_lesser": 4, "wood_axe": 1, "moor_cudgel": 2, "fragment_iron_frame": 3
+        ])
+        _store = StateObject(wrappedValue: PhoneItemLogStore(settings: settings, fetchItemLog: { _, _ in payload }))
+    }
+
+    var body: some View {
+        PhoneItemLogScreen(store: store).preferredColorScheme(.dark)
+    }
+}
+#endif
