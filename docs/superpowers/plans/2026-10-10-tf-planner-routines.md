@@ -92,10 +92,10 @@ are pending a simulator run, so they stay unticked (the capture-test edit is mad
 - [x] Store tests (fail today): a new store shows every folder folded; toggling opens one; a second store
       on the same defaults remembers it; the No folder group has its own key; a folder missing from a
       reloaded library is pruned.
-- [ ] UI test (fails today): after the sheet opens a routine id is not visible; tapping its folder heading
+- [x] UI test (fails today): after the sheet opens a routine id is not visible; tapping its folder heading
       shows it; tapping again hides it; typing part of a routine's title shows it inside a folded folder,
       and clearing the search hides it again.
-- [ ] Update `IronroadXPForecastCaptureTests.testFirstUseAndPlanningADay` to tap the folder heading before
+- [x] Update `IronroadXPForecastCaptureTests.testFirstUseAndPlanningADay` to tap the folder heading before
       `r-hills` and `r-legs-a`; recapture the picker board so it shows the folded heading.
 - [x] Add one line to `Apps/Shared/releases.json` under that day's London date, for example "Routine
       folders in the planner now fold away; tap a folder to open it."
