@@ -8789,15 +8789,17 @@
       "id": "tf-log-item-images",
       "area": "items",
       "title": "Item collection shows the pictures it already has",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "TestFlight 8 Oct: the Barbell and lamp tiles in Log > Collections are blank because the grid skips ItemArtwork. Draw every collection tile through ItemArtwork, bronze-box placeholder for items with no art yet. Narrow child of draft PR #322.",
-      "session": "claude/tf-log-item-images — planning TestFlight fix",
       "depends": [
         "it-collection-log"
       ],
-      "evidence": [],
-      "updated": "2026-10-10"
+      "evidence": [
+        "docs/superpowers/plans/2026-10-10-tf-log-item-images.md"
+      ],
+      "updated": "2026-10-10",
+      "branch": "claude/tf-log-item-images"
     },
     {
       "id": "sh-lift-badges-removed",
