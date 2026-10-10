@@ -10127,7 +10127,7 @@
       "status": "active",
       "size": "M",
       "summary": "TestFlight 8 Oct: workout Energy cost follows the session's effort as pre-level-multiplier XP relative to the player's own recent sessions, so a hard session cannot be repeated next day at Normal tier; passive recovery becomes 1 point per 6 hours. Versioned Energy rules v2; iPhone build then server deploy. XP formula unchanged.",
-      "session": "claude/tf-energy-balance-tuning — plan updated with Ollie's 10 Oct decisions (Energy debt to −25, negative display, own-median reference)",
+      "session": "claude/tf-energy-balance-tuning — implementing Energy rules v2 (effort cost, debt to -25, 6-hour passive)",
       "depends": [],
       "evidence": [],
       "updated": "2026-10-10"
