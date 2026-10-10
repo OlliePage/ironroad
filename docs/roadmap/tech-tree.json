@@ -3593,10 +3593,11 @@
         "pl-release-preapproval",
         "pl-release-0927",
         "pl-bootcheck-flags",
-        "pl-release-tests-stdin"
+        "pl-release-tests-stdin",
+        "pl-release-1010"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-10-10"
     },
     {
       "id": "go-devices",
@@ -9781,6 +9782,22 @@
       ],
       "updated": "2026-10-06",
       "branch": "codex/da-workout-audit"
+    },
+    {
+      "id": "pl-release-1010",
+      "area": "platform",
+      "title": "10 October release: Server v31",
+      "status": "live",
+      "size": "S",
+      "summary": "Rehearsed on a snapshot (label rel1010) through v72-workout-calculation-receipts and deployed as Fly v31 from d7fe611f. Carries calculation receipts, strength milestones in diary tiers (served from built-in content; catalogue not published), muscle-memory totals, routine folders and the planned-workout forecast change.",
+      "depends": [
+        "pl-release-0927",
+        "ui-strength-diary"
+      ],
+      "evidence": [
+        "docs/operations/2026-10-10-calculation-receipts-release.md"
+      ],
+      "updated": "2026-10-10"
     },
     {
       "id": "sh-welcome-frames",
