@@ -119,7 +119,7 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
         guard revision >= 0 else {
             throw RecoveryEnergyDeviceSnapshotError.invalidRevision(revision)
         }
-        guard (0...100).contains(balance) else {
+        guard RecoveryEnergyRules.supportedBalanceRange.contains(balance) else {
             throw RecoveryEnergyDeviceSnapshotError.invalidBalance(balance)
         }
         guard RecoveryEnergyCalculator.band(for: balance) == band else {
@@ -130,9 +130,11 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
         }
 
         for entry in entries {
-            try entry.event.validated()
-            guard (0...100).contains(entry.balanceBefore),
-                  (0...100).contains(entry.balanceAfter),
+            // The replica does not carry the rules schedule, so each row is
+            // checked against the widest supported bounds.
+            try entry.event.validated(rules: RecoveryEnergyRules.widestEventBounds)
+            guard RecoveryEnergyRules.supportedBalanceRange.contains(entry.balanceBefore),
+                  RecoveryEnergyRules.supportedBalanceRange.contains(entry.balanceAfter),
                   entry.appliedDelta == entry.balanceAfter - entry.balanceBefore
             else {
                 throw RecoveryEnergyDeviceSnapshotError.inconsistentEntries
