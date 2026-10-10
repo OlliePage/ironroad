@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-07",
+    "asOf": "2026-10-10",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3717,10 +3717,11 @@
         "pr-xp-forecast-api",
         "pr-xp-forecast-screens",
         "pr-xp-forecast-nudges",
-        "pr-xp-forecast-on"
+        "pr-xp-forecast-on",
+        "tf-planned-workout-page"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-10"
     },
     {
       "id": "go-game-loop",
@@ -9492,6 +9493,20 @@
         "teardown 2026-10-05: kept resources — release logs (rehearsal, deploy, TestFlight) kept as evidence for 90 days in Scratch/ironroad/pr-xp-forecast-on; worktree holds only tools/roadmap/__pycache__"
       ],
       "updated": "2026-10-05"
+    },
+    {
+      "id": "tf-planned-workout-page",
+      "area": "progression",
+      "title": "Planned workout: one in-game note for unweighted exercises",
+      "status": "active",
+      "size": "M",
+      "summary": "Replace the per-set ingest warnings on a planned session with one in-game notice naming each unweighted exercise once, and let the player add weights to the plan.",
+      "session": "claude/tf-planned-workout-page — planning TestFlight fix",
+      "depends": [
+        "pr-xp-forecast-on"
+      ],
+      "evidence": [],
+      "updated": "2026-10-10"
     },
     {
       "id": "ch-traveller-model-polish",
