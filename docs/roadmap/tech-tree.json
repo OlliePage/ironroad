@@ -9716,17 +9716,18 @@
       "id": "tf-workout-detail-trim",
       "area": "outcomes",
       "title": "Workout result sheet trimmed to the level-up cards",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "TestFlight feedback (9 Oct): the result sheet carries too much. Drop the per-skill XP list on level-up results, move the muscle-memory mark onto the level-up card, and trim the top once Ollie picks from rendered options.",
       "depends": [
         "tf-workout-muscle-memory-per-skill"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-10-10-tf-workout-detail-trim.md"
+        "docs/superpowers/plans/2026-10-10-tf-workout-detail-trim.md",
+        "https://github.com/OlliePage/ironroad/pull/364",
+        "teardown 2026-10-10: freed 5.2 GB; worktree removed"
       ],
-      "updated": "2026-10-10",
-      "branch": "claude/tf-workout-detail-trim"
+      "updated": "2026-10-10"
     },
     {
       "id": "pl-testflight-workout-push",
