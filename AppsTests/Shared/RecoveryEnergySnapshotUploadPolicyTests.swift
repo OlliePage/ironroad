@@ -44,6 +44,25 @@ struct RecoveryEnergySnapshotUploadPolicyTests {
         #expect(try payload.validated() == payload)
     }
 
+    @Test("After a rules switch the snapshot states v2 and the v2 passive anchor; the schedule round-trips")
+    func payloadAfterSwitch() throws {
+        var document = RecoveryEnergyLocalDocument(activationAt: instant.addingTimeInterval(-10800))
+        let switchAt = instant.addingTimeInterval(-3600)
+        document.rulesSchedule = RecoveryEnergyRulesSchedule(epochs: [.init(schemaVersion: 2, effectiveFrom: switchAt)])
+        let payload = RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: -12, asOf: instant,
+            snapshotID: "5b0df2de-c6e0-48ed-b150-512edb774af8")
+        #expect(payload.energyRulesVersion == 2)
+        #expect(payload.passiveAnchor == switchAt)
+        #expect(try payload.validated() == payload)
+        let before = RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: 40,
+            asOf: switchAt.addingTimeInterval(-1), snapshotID: "5b0df2de-c6e0-48ed-b150-512edb774af8")
+        #expect(before.energyRulesVersion == 1)
+        #expect(before.passiveAnchor == document.activationAt)
+        let decoded = try JSONDecoder().decode(RecoveryEnergyLocalDocument.self, from: JSONEncoder().encode(document))
+        #expect(decoded == document)
+        #expect(try decoded.validated() == decoded)
+    }
+
     @Test("Protected documents saved before snapshot upload bookkeeping still decode")
     func oldDocumentDecodes() throws {
         let data = try JSONEncoder().encode(RecoveryEnergyLocalDocument(activationAt: instant))

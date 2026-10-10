@@ -85,6 +85,54 @@ struct PhoneEnergyLifecycleTests {
         #expect(payload.passiveAnchor == anchor)
     }
 
+    @Test("After the server switches to rules v2 a hard workout puts Energy into debt and the snapshot says so")
+    func rulesV2DebtReachesTheSnapshot() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let anchor = fixture.clock.value
+        try await fixture.persistence.save(RecoveryEnergyLocalDocument(activationAt: anchor), scope: fixture.scope)
+        fixture.clock.value = anchor.addingTimeInterval(3_600)
+        let switchAt = anchor.addingTimeInterval(1_800)
+        await fixture.api.setEpochs([.init(schemaVersion: 2, effectiveFrom: switchAt)])
+        await fixture.api.setDebit(occurredAt: anchor.addingTimeInterval(2_700), cost: 130, formulaVersion: 2)
+        let store = fixture.store()
+        await store.start()
+        try await fixture.waitForAcknowledgement(revision: store.deviceSnapshot.revision)
+        #expect(store.balance == -25)
+        #expect(store.band == .low)
+        #expect((try? store.deviceSnapshot.validated()) != nil)
+        let payload = try #require(await fixture.api.uploads.last)
+        #expect(payload.energyRulesVersion == 2)
+        #expect(payload.balance == -25)
+        #expect(payload.passiveAnchor == switchAt)
+        let saved = try await fixture.saved()
+        #expect(saved.rulesSchedule == RecoveryEnergyRulesSchedule(epochs: [.init(schemaVersion: 2, effectiveFrom: switchAt)]))
+    }
+
+    @Test("Passive ticks saved under v1 after an unseen switch are withdrawn and replaced at the six-hour rate")
+    func lateSwitchRematerialisesPassive() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let anchor = fixture.clock.value
+        var initial = RecoveryEnergyLocalDocument(activationAt: anchor)
+        initial.events = [RecoveryEnergyWorkoutDebit(workoutID: "old", occurredAt: anchor.addingTimeInterval(3_600),
+            title: "Old", cost: 50, formulaVersion: 1).event]
+        try await fixture.persistence.save(initial, scope: fixture.scope)
+        fixture.clock.value = anchor.addingTimeInterval(10 * 3_600)
+        let store = fixture.store()
+        await store.start()
+        #expect(store.balance == 53) // v1 ticks at 3, 6 and 9 hours
+        await fixture.api.setEpochs([.init(schemaVersion: 2, effectiveFrom: anchor.addingTimeInterval(5 * 3_600))])
+        fixture.clock.value = anchor.addingTimeInterval(11 * 3_600)
+        await store.refresh()
+        // The 6 h and 9 h v1 ticks fell after the switch; v2 ticks at 11 h.
+        #expect(store.balance == 52)
+        let passive = try await fixture.saved().events.filter { $0.kind == .passiveRest }
+        #expect(passive.map(\.effectiveAt) == [3.0, 11.0].map { anchor.addingTimeInterval($0 * 3_600) })
+        #expect(passive.last?.id.hasPrefix("passive:v2:") == true)
+        #expect(passive.last?.detail == "Six hours elapsed")
+    }
+
     @Test("A future-effective debit prevents a snapshot claiming those facts today")
     func futureFactsCannotUpload() async throws {
         let fixture = EnergyUploadFixture()
@@ -263,9 +311,12 @@ private actor EnergyUploadHTTP {
     private var holdNextUpload = false
     private var uploadHold: CheckedContinuation<Void, Never>?
     func setUploadStatus(_ value: Int) { status = value }
-    func setDebit(occurredAt: Date, cost: Int) {
-        debit = .init(sequence: 1, workoutID: "new", occurredAt: occurredAt, title: "New", cost: cost, formulaVersion: 1)
+    private var epochs: [RecoveryEnergyRulesEpoch]?
+    func setDebit(occurredAt: Date, cost: Int, formulaVersion: Int = 1) {
+        debit = .init(sequence: 1, workoutID: "new", occurredAt: occurredAt, title: "New", cost: cost,
+                      formulaVersion: formulaVersion)
     }
+    func setEpochs(_ value: [RecoveryEnergyRulesEpoch]?) { epochs = value }
     func holdRead() { holdNextRead = true }
     func releaseRead() { readHold?.resume(); readHold = nil }
     func holdUpload() { holdNextUpload = true }
@@ -313,7 +364,7 @@ private actor EnergyUploadHTTP {
                 .first(where: { $0.name == "after" })?.value ?? "0") ?? 0
             let rows = debit.map { $0.sequence > cursor ? [$0] : [] } ?? []
             return (try JSONEncoder().encode(RecoveryEnergyWorkoutDebitPagePayload(debits: rows,
-                nextCursor: rows.last?.sequence ?? cursor, hasMore: false)), HTTPURLResponse(url: url,
+                nextCursor: rows.last?.sequence ?? cursor, hasMore: false, energyRulesEpochs: epochs)), HTTPURLResponse(url: url,
                 statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         return (Data("{\"schemaVersion\":1,\"challenges\":[]}".utf8), HTTPURLResponse(url: url,

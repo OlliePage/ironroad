@@ -36,6 +36,11 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
     /// shape; optional keeps pre-Energy-XP documents source-compatible.
     var xpAttestationOutboxByWorkoutID:
         [String: RecoveryEnergyXPOutboxRequest]?
+    /// The server's Energy rules history, from the newest debit page. Missing
+    /// means v1 throughout (older documents and servers before rules v2).
+    var rulesSchedule: RecoveryEnergyRulesSchedule?
+
+    var schedule: RecoveryEnergyRulesSchedule { rulesSchedule ?? .v1Only }
 
     init(activationAt: Date) {
         lastSnapshotUpload = nil
@@ -55,6 +60,7 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
         sleepStageBackfillPending = false
         sleepAuthoritativeReadPending = false
         xpAttestationOutboxByWorkoutID = [:]
+        rulesSchedule = nil
     }
 
     func validated() throws -> Self {
@@ -78,7 +84,12 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
                 throw RecoveryEnergyPersistenceError.invalidDocument
             }
         }
-        _ = try RecoveryEnergyLedger.replay(events)
+        do {
+            try schedule.validated()
+        } catch {
+            throw RecoveryEnergyPersistenceError.invalidDocument
+        }
+        _ = try RecoveryEnergyLedger.replay(events, schedule: schedule)
         let outbox = xpAttestationOutboxByWorkoutID ?? [:]
         guard outbox.count <= 1_000 else {
             throw RecoveryEnergyPersistenceError.invalidDocument
@@ -229,10 +240,15 @@ struct RecoveryEnergySnapshotUploadPolicy {
         return revision > last.revision || now.timeIntervalSince(last.uploadedAt) >= 3600
     }
 
+    /// States the rules in force at `asOf` and that era's passive anchor, so
+    /// the server's roll-forward ticks exactly where this phone will.
     static func payload(from document: RecoveryEnergyLocalDocument, balance: Int, asOf: Date,
                         snapshotID: String) -> RecoveryEnergySnapshotUploadPayload {
-        RecoveryEnergySnapshotUploadPayload(snapshotID: snapshotID, storeInstanceID: document.storeInstanceID,
-            ledgerRevision: document.revision, balance: balance, asOf: asOf,
-            workoutCursor: document.workoutCursor, passiveAnchor: document.activationAt)
+        let schedule = document.schedule
+        return RecoveryEnergySnapshotUploadPayload(snapshotID: snapshotID, storeInstanceID: document.storeInstanceID,
+            ledgerRevision: document.revision,
+            energyRulesVersion: schedule.rules(at: asOf).schemaVersion,
+            balance: balance, asOf: asOf, workoutCursor: document.workoutCursor,
+            passiveAnchor: schedule.passiveAnchor(for: document.activationAt, at: asOf))
     }
 }

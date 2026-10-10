@@ -258,6 +258,36 @@ public struct RecoveryEnergyRefreshOrchestration: Sendable {
         ).isEmpty
     }
 
+    /// Schedule-aware completeness: every passive tick due before the workout
+    /// start, under whichever rules were in force, is already in the ledger.
+    public static func hasCompletePassiveEvidence(
+        activationAt: Date,
+        schedule: RecoveryEnergyRulesSchedule,
+        events: [RecoveryEnergyEvent],
+        workoutStartedAt: Date,
+        materializedThrough: Date
+    ) -> Bool {
+        let activation = activationAt.timeIntervalSince1970
+        let started = workoutStartedAt.timeIntervalSince1970
+        let through = materializedThrough.timeIntervalSince1970
+        guard activation.isFinite, started.isFinite, through.isFinite,
+              started >= activation, started <= through else {
+            return false
+        }
+        return schedule.passiveEvents(
+            anchor: activationAt,
+            after: passiveWatermark(events: events, activationAt: activationAt),
+            through: workoutStartedAt
+        ).isEmpty
+    }
+
+    /// The newest materialised passive tick, or the activation itself. Passive
+    /// facts are never pruned, so the ledger is its own watermark.
+    public static func passiveWatermark(events: [RecoveryEnergyEvent], activationAt: Date) -> Date {
+        events.lazy.filter { $0.kind == .passiveRest }.map(\.effectiveAt).max().map { max($0, activationAt) }
+            ?? activationAt
+    }
+
     private static func canonicalSleepEvidence(
         samples: [SleepRecoverySample],
         activationAt: Date

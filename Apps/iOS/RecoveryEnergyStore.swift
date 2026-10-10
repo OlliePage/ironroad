@@ -208,12 +208,18 @@ final class RecoveryEnergyStore: ObservableObject {
         let presentationIsDurable = await synchronizeSleepPresentationState()
         guard permitsWork else { return }
         let passiveRecoveryThrough = now()
-        let passiveRecoveryIsDurable = await materialisePassiveRecovery(
+        var passiveRecoveryIsDurable = await materialisePassiveRecovery(
             through: passiveRecoveryThrough
         )
         guard permitsWork else { return }
         let workoutFeedIsComplete = await refreshWorkoutDebits()
         guard permitsWork else { return }
+        // A newly learnt rules switch withdraws passive ticks derived under
+        // the old rules; restore them under the new ones before any claim.
+        if passiveRecoveryIsDurable {
+            passiveRecoveryIsDurable = await materialisePassiveRecovery(through: passiveRecoveryThrough)
+            guard permitsWork else { return }
+        }
         var healthEvidenceIsComplete = true
         if document.sleepRecoveryEnabled {
             healthEvidenceIsComplete = await refreshHealthKit()
@@ -244,9 +250,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 guard await materialisePassiveRecovery(through: through),
                       !refreshIdentityHasDrifted(refreshIdentity) else { return }
                 let asOf = now()
-                guard RecoveryEnergyCalculator.passiveEvents(
-                    activationAt: document.activationAt, after: document.lastPassiveIntervalIndex,
-                    through: asOf).isEmpty else { continue }
+                guard pendingPassiveEvents(through: asOf).isEmpty else { continue }
                 publishCurrentDocument(at: asOf)
                 enqueueSnapshotUpload(asOf: asOf)
                 return
@@ -264,7 +268,8 @@ final class RecoveryEnergyStore: ObservableObject {
               RecoveryEnergySnapshotUploadPolicy.shouldUpload(last: document.lastSnapshotUpload,
                 storeInstanceID: document.storeInstanceID, revision: document.revision,
                 now: asOf, passiveIsDurable: true, hasWriteConfiguration: true),
-              let balance = try? RecoveryEnergyLedger.replay(document.events).balance else { return }
+              let balance = try? RecoveryEnergyLedger.replay(document.events, schedule: document.schedule).balance
+        else { return }
         pendingSnapshotUpload = SnapshotUploadCapture(scope: currentScope,
             configurationVersion: settings.configurationVersion, url: write.url,
             readKey: read.key, writeKey: write.key,
@@ -432,12 +437,17 @@ final class RecoveryEnergyStore: ObservableObject {
         return true
     }
 
-    private func materialisePassiveRecovery(through instant: Date) async -> Bool {
-        let passiveEvents = RecoveryEnergyCalculator.passiveEvents(
-            activationAt: document.activationAt,
-            after: document.lastPassiveIntervalIndex,
+    private func pendingPassiveEvents(through instant: Date) -> [RecoveryEnergyEvent] {
+        document.schedule.passiveEvents(
+            anchor: document.activationAt,
+            after: RecoveryEnergyRefreshOrchestration.passiveWatermark(
+                events: document.events, activationAt: document.activationAt),
             through: instant
         )
+    }
+
+    private func materialisePassiveRecovery(through instant: Date) async -> Bool {
+        let passiveEvents = pendingPassiveEvents(through: instant)
         guard !passiveEvents.isEmpty else { return true }
 
         do {
@@ -445,17 +455,36 @@ final class RecoveryEnergyStore: ObservableObject {
             for event in passiveEvents {
                 candidate.events = try RecoveryEnergyLedger.inserting(
                     event,
-                    into: candidate.events
+                    into: candidate.events,
+                    schedule: candidate.schedule
                 )
             }
-            candidate.lastPassiveIntervalIndex =
-                (candidate.lastPassiveIntervalIndex ?? -1) + passiveEvents.count
+            candidate.lastPassiveIntervalIndex = Self.legacyPassiveIndex(in: candidate)
             try await commit(candidate)
             return true
         } catch {
             errorMessage = "Passive Energy recovery couldn't be saved."
             return false
         }
+    }
+
+    /// Takes the server's rules history. Passive ticks from the first moment
+    /// the old and new histories disagree were derived under the wrong rules,
+    /// so they are withdrawn and rematerialised; every earlier fact stands.
+    static func adopt(_ schedule: RecoveryEnergyRulesSchedule, into document: inout RecoveryEnergyLocalDocument) {
+        guard let changedFrom = schedule.firstDifference(from: document.schedule) else { return }
+        document.events.removeAll { $0.kind == .passiveRest && $0.effectiveAt >= changedFrom }
+        document.rulesSchedule = schedule
+        document.lastPassiveIntervalIndex = legacyPassiveIndex(in: document)
+    }
+
+    /// The v1 index watermark kept for older builds: the newest tick of the
+    /// original activation-anchored v1 series.
+    static func legacyPassiveIndex(in document: RecoveryEnergyLocalDocument) -> Int? {
+        let prefix = "passive:v1:\(String(document.activationAt.timeIntervalSince1970.bitPattern, radix: 16)):"
+        return document.events.compactMap { event in
+            event.id.hasPrefix(prefix) ? Int(event.id.dropFirst(prefix.count)) : nil
+        }.max()
     }
 
     private func refreshWorkoutDebits() async -> Bool {
@@ -483,10 +512,14 @@ final class RecoveryEnergyStore: ObservableObject {
                 try page.validated(after: requestedCursor)
 
                 var candidate = document
+                if let schedule = page.energyRulesSchedule {
+                    Self.adopt(schedule, into: &candidate)
+                }
                 for debit in page.debits where debit.occurredAt >= candidate.activationAt {
                     candidate.events = try RecoveryEnergyLedger.inserting(
                         debit.event,
-                        into: candidate.events
+                        into: candidate.events,
+                        schedule: candidate.schedule
                     )
                 }
                 candidate.workoutCursor = page.nextCursor
@@ -589,7 +622,8 @@ final class RecoveryEnergyStore: ObservableObject {
             for event in reconciliation.upsertedEvents {
                 candidate.events = try RecoveryEnergyLedger.upsertingSleepEvent(
                     event,
-                    in: candidate.events
+                    in: candidate.events,
+                    schedule: candidate.schedule
                 )
             }
             if candidate != document {
@@ -981,13 +1015,16 @@ final class RecoveryEnergyStore: ObservableObject {
                 activationAt: document.activationAt,
                 workoutStartedAt: startedAt
             )
-        let passiveEvidenceIsComplete = RecoveryEnergyRefreshOrchestration
-            .hasCompletePassiveEvidence(
+        // The challenge names the rules in force at the workout's start; a
+        // phone whose schedule disagrees has not seen the switch yet and
+        // waits for the next debit page rather than attesting under the wrong era.
+        let passiveEvidenceIsComplete = document.schedule.rules(at: startedAt) == energyRules
+            && RecoveryEnergyRefreshOrchestration.hasCompletePassiveEvidence(
                 activationAt: document.activationAt,
-                lastMaterializedIntervalIndex: document.lastPassiveIntervalIndex,
+                schedule: document.schedule,
+                events: document.events,
                 workoutStartedAt: startedAt,
-                materializedThrough: passiveRecoveryThrough,
-                rules: energyRules
+                materializedThrough: passiveRecoveryThrough
             )
         guard sleepEvidenceIsComplete, passiveEvidenceIsComplete else {
             return nil
@@ -996,7 +1033,7 @@ final class RecoveryEnergyStore: ObservableObject {
             startedAt: startedAt,
             excludingWorkoutID: challenge.workoutID,
             events: document.events,
-            rules: energyRules
+            schedule: document.schedule
         ).balance
 
         let attestation = RecoveryEnergyXPAttestationPayload(
@@ -1068,7 +1105,7 @@ final class RecoveryEnergyStore: ObservableObject {
         guard permitsWork else { return }
         let snapshot: RecoveryEnergySnapshot
         do {
-            snapshot = try RecoveryEnergyLedger.replay(document.events)
+            snapshot = try RecoveryEnergyLedger.replay(document.events, schedule: document.schedule)
         } catch {
             snapshot = RecoveryEnergySnapshot(
                 balance: 100,
