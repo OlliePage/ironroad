@@ -98,6 +98,9 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         launch("mid")
         tap("phone.home.forecast.toggle")
         XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        tap("phone.forecast.day.8")
+        XCTAssertTrue(element("phone.home.forecast.breakdown").waitForExistence(timeout: 10))
+        capture("4c · Home, one workout on a day: one breakdown button")
         tap("phone.forecast.day.10")
         XCTAssertTrue(element("phone.home.forecast.breakdown").waitForExistence(timeout: 10))
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "phone.home.forecast.breakdown").count, 1)
@@ -105,6 +108,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.home.forecast.breakdown")
         XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
         tap("phone.panel.back")
+        sleep(1)
         tap("phone.home.forecast.session.plan-04")
         XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
     }

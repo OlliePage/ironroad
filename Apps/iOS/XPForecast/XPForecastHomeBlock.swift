@@ -339,6 +339,7 @@ struct XPForecastDayPanel: View {
                             PhoneLinkChevron().foregroundStyle(IronroadStyle.muted)
                         }
                         .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .phoneLinkIndicatorHidden()
