@@ -35,10 +35,10 @@ Expected behaviour: the explanation iOS shows beside Iron Road's Health request 
 
 ## Change steps
 
-- [ ] In `project.yml:96`, extend `INFOPLIST_KEY_NSHealthShareUsageDescription` to name mindful minutes and what they score. Suggested wording, keeping the rest of the sentence intact: "…reads the workouts you record there, with their heart rate and active energy, to score Endurance and Conditioning XP, reads your mindful minutes to score Prayer XP, and reads your recorded body weight to keep strength scoring current, all on this iPhone." Leave the closing privacy sentence as it is (only finished XP and recorded weight leave the phone, which stays true for prayer awards).
-- [ ] Run `scripts/regenerate-project.sh` so the committed `Ironroad.xcodeproj/project.pbxproj` carries the new string (it holds the `INFOPLIST_KEY_*` settings), then `scripts/regenerate-project.sh --check`.
-- [ ] Add one line to `Apps/Shared/releases.json` under today's London date, because the text appears on the Health permission sheet a player reads, for example "Apple Health's permission screen now mentions the mindful minutes used for Prayer XP." (100 characters or fewer, no PR or node references.)
-- [ ] No accessibility work (repository rule).
+- [x] In `project.yml:96`, extend `INFOPLIST_KEY_NSHealthShareUsageDescription` to name mindful minutes and what they score. Suggested wording, keeping the rest of the sentence intact: "…reads the workouts you record there, with their heart rate and active energy, to score Endurance and Conditioning XP, reads your mindful minutes to score Prayer XP, and reads your recorded body weight to keep strength scoring current, all on this iPhone." Leave the closing privacy sentence as it is (only finished XP and recorded weight leave the phone, which stays true for prayer awards).
+- [x] Run `scripts/regenerate-project.sh` so the committed `Ironroad.xcodeproj/project.pbxproj` carries the new string (it holds the `INFOPLIST_KEY_*` settings), then `scripts/regenerate-project.sh --check`.
+- [x] Add one line to `Apps/Shared/releases.json` under today's London date, because the text appears on the Health permission sheet a player reads, for example "Apple Health's permission screen now mentions the mindful minutes used for Prayer XP." (100 characters or fewer, no PR or node references.)
+- [x] No accessibility work (repository rule).
 - [ ] Release the roadmap node with `claim.py tf-health-allow --release branch|merged --evidence <path>` as the evidence moves.
 
 ## Acceptance
