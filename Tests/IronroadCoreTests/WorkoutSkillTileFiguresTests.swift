@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import IronroadCore
@@ -51,5 +52,18 @@ struct WorkoutSkillTileFiguresTests {
         for bonus in [nil, [], [WorkoutXPAttributionPayload(skill: .back, xp: 0)], [.init(skill: .glutes, xp: 9)]] as [[WorkoutXPAttributionPayload]?] {
             #expect(WorkoutSkillTileFigure.bonusXP(attributions: [.init(skill: .back, xp: 156)], bonus: bonus) == 0)
         }
+    }
+
+    @Test("A workout summary's shown total includes the bonus once; without a bonus it is the earned total")
+    func summaryTotalIncludesBonus() {
+        func summary(bonus: [WorkoutXPAttributionPayload]?) -> WorkoutSummaryPayload {
+            WorkoutSummaryPayload(
+                id: "w", title: "Full body", startedAt: nil, endedAt: Date(timeIntervalSince1970: 0), exerciseCount: 3,
+                attributions: [.init(skill: .back, xp: 156), .init(skill: .chest, xp: 83), .init(skill: .quads, xp: 96)],
+                detailsAvailable: true, bonusAttributions: bonus)
+        }
+        #expect(summary(bonus: [.init(skill: .back, xp: 29)]).totalXPIncludingMuscleMemory == 364)
+        #expect(summary(bonus: [.init(skill: .back, xp: 29)]).totalXP == 335)
+        #expect(summary(bonus: nil).totalXPIncludingMuscleMemory == 335)
     }
 }

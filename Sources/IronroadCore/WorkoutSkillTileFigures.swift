@@ -38,3 +38,11 @@ public struct WorkoutSkillTileFigure: Equatable, Identifiable, Sendable {
         return zip(attributions, boosted).reduce(0) { $0 + ($1.1.attribution.xp - $1.0.xp) }
     }
 }
+
+extension WorkoutSummaryPayload {
+    /// The one total every screen shows for a workout: earned XP plus the
+    /// muscle-memory bonus on the skills the workout's tiles show.
+    public var totalXPIncludingMuscleMemory: Double {
+        totalXP + WorkoutSkillTileFigure.bonusXP(attributions: attributions, bonus: bonusAttributions)
+    }
+}

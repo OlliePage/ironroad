@@ -483,8 +483,7 @@ private struct PhoneWorkoutRow: View {
 
                 Spacer(minLength: 6)
                 PhoneXPBadge(
-                    xp: workout.totalXP + WorkoutSkillTileFigure.bonusXP(
-                        attributions: workout.attributions, bonus: workout.bonusAttributions),
+                    xp: workout.totalXPIncludingMuscleMemory,
                     state: workout.totalXP > 0 ? .awarded : .noAward
                 )
 

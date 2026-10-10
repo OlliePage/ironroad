@@ -319,7 +319,7 @@ private struct WatchWorkoutRow: View {
             }
 
             Spacer(minLength: 2)
-            WatchXPBadge(xp: workout.totalXP)
+            WatchXPBadge(xp: workout.totalXPIncludingMuscleMemory)
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 6)
@@ -432,9 +432,15 @@ struct WatchWorkoutDetailScreen: View {
     /// workout total contradicts a row that shows its own receipt's figure.
     private var displayTotalXP: Double {
         let base = viewModel.detail?.totalXP ?? summary?.totalXP ?? 0
-        return base + (viewModel.detail?.activities ?? []).reduce(0) {
+        let earned = base + (viewModel.detail?.activities ?? []).reduce(0) {
             $0 + ActivityReceiptLookup.creditedTotalXP($1)
         }
+        guard let detail = viewModel.detail else {
+            return earned + (summary.map { $0.totalXPIncludingMuscleMemory - $0.totalXP } ?? 0)
+        }
+        return earned + WorkoutSkillTileFigure.bonusXP(
+            attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
+            bonus: detail.bonusAttributions)
     }
 
     @ViewBuilder
