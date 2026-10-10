@@ -71,6 +71,10 @@ final class XPForecastPhoneStore {
     private(set) var library: XPForecastRoutineLibraryPayload?
     private(set) var libraryLoad: Load = .idle
     var pickedRoutineIDs: Set<String> = []
+    /// Sessions done in the last 90 days that can be planned again; nil
+    /// until read, or when the server predates past sessions.
+    private(set) var pastSessions: XPForecastPastSessionListPayload?
+    var pickedPastSessionIDs: Set<String> = []
     /// Which routine folders the player has opened; remembered per player.
     private(set) var folderFolding: XPForecastFolderFolding
     private(set) var isSaving = false
@@ -106,6 +110,8 @@ final class XPForecastPhoneStore {
         plans = []
         library = nil
         pickedRoutineIDs = []
+        pastSessions = nil
+        pickedPastSessionIDs = []
         weekLoad = .idle
         monthLoad = .idle
         libraryLoad = .idle
@@ -285,8 +291,10 @@ final class XPForecastPhoneStore {
             library = payload
             libraryLoad = .ready
             if !payload.folders.isEmpty {
-                folderFolding.prune(keeping: Set(payload.folders.map { XPForecastFolderFolding.key(forFolderID: $0.folderID) }))
+                folderFolding.prune(keeping: Set(payload.folders.map { XPForecastFolderFolding.key(forFolderID: $0.folderID) })
+                    .union([XPForecastFolderFolding.pastSessionsKey]))
             }
+            await loadPastSessions(for: day, stamp: stamp)
             // Never read: read it now, once.
             if payload.fetchedAt == nil, payload.problem == nil, !refresh {
                 await loadLibrary(for: day, refresh: true)
@@ -297,21 +305,44 @@ final class XPForecastPhoneStore {
         }
     }
 
+    /// Past sessions are offered beside the routines. A server from before
+    /// them, or a failed read, leaves the group out; routines still work.
+    private func loadPastSessions(for day: Date, stamp: Int) async {
+        guard let connection else { return }
+        let week = calendar.week(containing: day)
+        let payload = try? await makeClient(connection).xpForecastPastSessions(
+            plannedAt: plannedInstant(for: day), weekStart: week.first?.start,
+            weekEnd: week.last.map { calendar.end(of: $0) }, timeZone: timeZone.identifier, energy: energy)
+        guard stamp == generation else { return }
+        if let payload { pastSessions = payload }
+        let listed = Set(pastSessions?.sessions.map(\.id) ?? [])
+        pickedPastSessionIDs.formIntersection(listed)
+    }
+
     func toggleFolder(_ key: String) { folderFolding.toggle(key) }
 
-    /// The picker's tally: what the ticked routines add, and the week with them.
+    func togglePastSession(_ id: String) {
+        if pickedPastSessionIDs.contains(id) { pickedPastSessionIDs.remove(id) } else { pickedPastSessionIDs.insert(id) }
+    }
+
+    var hasPicked: Bool { !pickedRoutineIDs.isEmpty || !pickedPastSessionIDs.isEmpty }
+
+    /// The picker's tally: what the ticked routines and past sessions add,
+    /// and the week with them.
     var pickedEstimate: (xp: Double, notEstimated: Int, weekXP: Double?, weekKinetics: Int64?) {
-        let routines = (library?.folders ?? []).flatMap(\.routines).filter { pickedRoutineIDs.contains($0.id) }
-        let xp = routines.reduce(0) { $0 + ($1.estimate?.xp ?? 0) }
-        let gaps = routines.filter { !($0.estimate?.coverage.isComplete ?? false) }.count
+        let routines = (library?.folders ?? []).flatMap(\.routines).filter { pickedRoutineIDs.contains($0.id) }.map(\.estimate)
+        let past = (pastSessions?.sessions ?? []).filter { pickedPastSessionIDs.contains($0.id) }.map(\.estimate)
+        let estimates = routines + past
+        let xp = estimates.reduce(0) { $0 + ($1?.xp ?? 0) }
+        let gaps = estimates.filter { !($0?.coverage.isComplete ?? false) }.count
         return (xp, gaps, library?.weekXP.map { $0 + xp }, library?.weekKinetics)
     }
 
-    /// Saves one plan per ticked routine on `day`. Returns true when every
-    /// one saved.
+    /// Saves one plan per ticked routine and past session on `day`. Returns
+    /// true when every one saved.
     @discardableResult
     func addPicked(to day: Date) async -> Bool {
-        guard let connection, !pickedRoutineIDs.isEmpty else { return false }
+        guard let connection, hasPicked else { return false }
         let stamp = generation
         isSaving = true
         defer { isSaving = false }
@@ -326,8 +357,18 @@ final class XPForecastPhoneStore {
                 actionMessage = Self.message(error)
             }
         }
+        for pastSessionID in pickedPastSessionIDs.sorted() {
+            do {
+                _ = try await client.createXPForecastPlan(.init(
+                    pastSessionID: pastSessionID, plannedAt: plannedInstant(for: day), timeZone: timeZone.identifier))
+            } catch {
+                failed = true
+                actionMessage = Self.message(error)
+            }
+        }
         guard stamp == generation else { return false }
         pickedRoutineIDs = []
+        pickedPastSessionIDs = []
         selectedDay = day
         await refreshWeek()
         return !failed
@@ -377,10 +418,11 @@ final class XPForecastPhoneStore {
         await refreshWeek()
     }
 
-    func routineDetail(routineID: String?, planID: String?, day: Date?) async throws -> XPForecastRoutineDetailPayload {
+    func routineDetail(routineID: String?, planID: String?, pastSessionID: String? = nil,
+                       day: Date?) async throws -> XPForecastRoutineDetailPayload {
         guard let connection else { throw SkillsAPIError.notConfigured }
         return try await makeClient(connection).xpForecastRoutine(
-            routineID: routineID, planID: planID, plannedAt: day.map(plannedInstant(for:)),
+            routineID: routineID, planID: planID, pastSessionID: pastSessionID, plannedAt: day.map(plannedInstant(for:)),
             timeZone: timeZone.identifier, energy: energy)
     }
 

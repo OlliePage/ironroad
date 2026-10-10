@@ -165,3 +165,31 @@ struct XPForecastPresentationTests {
         #expect(!far.showsEndFigures)
     }
 }
+
+@Suite("XP forecast past sessions copy")
+struct XPForecastPastSessionCopyTests {
+    private func session(_ source: XPForecastPastSessionSource, exercises: Int? = nil, seconds: Double? = nil,
+                         metres: Double? = nil) -> XPForecastPastSessionPayload {
+        .init(id: "x", source: source, title: "Swimming", occurredAt: iso.date(from: "2026-10-03T08:30:00Z")!,
+              exerciseCount: exercises, activeSeconds: seconds, distanceMetres: metres, estimate: nil)
+    }
+
+    @Test("A past session's line says when it was done and a short measure")
+    func meta() {
+        #expect(XPForecastText.pastSessionMeta(session(.workout, exercises: 5), calendar: calendar) == "Sat 3 Oct · 5 exercises")
+        #expect(XPForecastText.pastSessionMeta(session(.workout, exercises: 1), calendar: calendar) == "Sat 3 Oct · 1 exercise")
+        #expect(XPForecastText.pastSessionMeta(session(.activity, seconds: 2_100, metres: 1_500), calendar: calendar)
+                == "Sat 3 Oct · 1.5 km · 35 min")
+        #expect(XPForecastText.pastSessionMeta(session(.activity, seconds: 3_900, metres: 800), calendar: calendar)
+                == "Sat 3 Oct · 800 m · 1 h 5 min")
+        #expect(XPForecastText.pastSessionMeta(session(.activity, seconds: 1_800), calendar: calendar) == "Sat 3 Oct · 30 min")
+        #expect(XPForecastText.pastSessionMeta(session(.activity, seconds: 1_800, metres: 5_000), calendar: calendar)
+                == "Sat 3 Oct · 5 km · 30 min")
+    }
+
+    @Test("A plan that repeats a past session names the day it was done")
+    func repeats() {
+        #expect(XPForecastText.repeatsSession(from: iso.date(from: "2026-10-03T08:30:00Z")!, calendar: calendar)
+                == "Repeats your session from Sat 3 Oct.")
+    }
+}
