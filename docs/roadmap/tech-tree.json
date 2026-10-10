@@ -10126,13 +10126,15 @@
       "id": "tf-energy-balance-tuning",
       "area": "energy",
       "title": "Hard workouts drain Energy; passive recovery slows",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "TestFlight 8 Oct: workout Energy cost follows the session's effort as pre-level-multiplier XP relative to the player's own recent sessions, so a hard session cannot be repeated next day at Normal tier; passive recovery becomes 1 point per 6 hours. Versioned Energy rules v2; iPhone build then server deploy. XP formula unchanged.",
-      "session": "claude/tf-energy-balance-tuning — implementing Energy rules v2 (effort cost, debt to -25, 6-hour passive)",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-10-10"
+      "evidence": [
+        "docs/superpowers/plans/2026-10-10-tf-energy-balance-tuning.md"
+      ],
+      "updated": "2026-10-10",
+      "branch": "claude/tf-energy-balance-tuning"
     },
     {
       "id": "qa-inventory-slots-reachable",
