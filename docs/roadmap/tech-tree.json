@@ -8813,7 +8813,8 @@
         "it-collection-log"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-10-10-tf-log-item-images.md"
+        "docs/superpowers/plans/2026-10-10-tf-log-item-images.md",
+        "teardown 2026-10-10: freed 2.5 GB; worktree kept (resources remain in use, unverified, or failed to delete)"
       ],
       "updated": "2026-10-10",
       "branch": "claude/tf-log-item-images"
@@ -9957,17 +9958,18 @@
       "id": "tf-planner-folders",
       "area": "progression",
       "title": "Fold routine folders in the planner",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Routine folders in the Add-to-day sheet start folded, show routine and ticked counts, remember each fold, and open while a search matches.",
       "depends": [
         "pr-xp-forecast-on"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-10-10-tf-planner-routines.md"
+        "docs/superpowers/plans/2026-10-10-tf-planner-routines.md",
+        "https://github.com/OlliePage/ironroad/pull/361",
+        "teardown 2026-10-10: freed 5.9 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-10",
-      "branch": "claude/tf-planner-routines"
+      "updated": "2026-10-10"
     },
     {
       "id": "tf-planner-repeat",
@@ -9987,17 +9989,18 @@
       "id": "tf-log-tabs-blur",
       "area": "shell",
       "title": "Log tabs stay sharp in every navigation sequence",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "TestFlight build 3581 shows the Adventure Log tab row blurred again after #255. Pin the tabs above the List like Challenges, hide the List's top scroll-edge effect on iOS 26+, and add a full-shell UI test that measures tab sharpness through push/Back, shell switches and backgrounding.",
       "depends": [
         "sh-log-tab-blur"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-10-10-tf-log-tabs-blur.md"
+        "docs/superpowers/plans/2026-10-10-tf-log-tabs-blur.md",
+        "https://github.com/OlliePage/ironroad/pull/359",
+        "teardown 2026-10-10: freed 6.7 GB; worktree removed"
       ],
-      "updated": "2026-10-10",
-      "branch": "claude/tf-log-tabs-blur"
+      "updated": "2026-10-10"
     },
     {
       "id": "tf-workout-muscle-memory-per-skill",
@@ -10032,47 +10035,50 @@
       "id": "tf-lamp-ritual-pacing",
       "area": "items",
       "title": "Lamp result keeps the lamp; skill card beside the XP",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "TestFlight 3574: the reveal cuts hard to a big skill icon. Keep the lamp, put the skill on a small card left of the XP, lengthen the light to about 3 s and settle into the result; Watch adapted.",
       "depends": [
         "it-lamp-ritual"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-10-10-tf-lamp-ritual-pacing.md"
+        "docs/superpowers/plans/2026-10-10-tf-lamp-ritual-pacing.md",
+        "https://github.com/OlliePage/ironroad/pull/357",
+        "teardown 2026-10-10: freed 5.9 GB; worktree removed"
       ],
-      "updated": "2026-10-10",
-      "branch": "claude/tf-lamp-ritual-pacing"
+      "updated": "2026-10-10"
     },
     {
       "id": "tf-planned-workout-breakdown-button",
       "area": "progression",
       "title": "Home forecast: one XP breakdown button per day",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Home's forecast day shows one XP breakdown button however many workouts are planned; several open that day's planning screen, and each title opens its own breakdown.",
       "depends": [
         "pr-xp-forecast-on"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-10-10-tf-planned-workout-breakdown-button.md"
+        "docs/superpowers/plans/2026-10-10-tf-planned-workout-breakdown-button.md",
+        "https://github.com/OlliePage/ironroad/pull/360",
+        "teardown 2026-10-10: freed 5.9 GB; worktree removed"
       ],
-      "updated": "2026-10-10",
-      "branch": "claude/tf-planned-workout-breakdown-button"
+      "updated": "2026-10-10"
     },
     {
       "id": "tf-energy-receipt-multiplier",
       "area": "energy",
       "title": "Workout Energy shows only its XP multiplier",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "TestFlight 8 Oct: the Log, workout detail and Home replace the 'Original Energy estimate / Started at about N/100 Energy' sentence with the Energy cost and a multiplier such as ×1.00, muted ×— while pending. App only; no XP change.",
       "depends": [],
       "evidence": [
-        "docs/superpowers/plans/2026-10-10-tf-energy-receipt-multiplier.md"
+        "docs/superpowers/plans/2026-10-10-tf-energy-receipt-multiplier.md",
+        "https://github.com/OlliePage/ironroad/pull/365",
+        "teardown 2026-10-10: freed 5.9 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-10",
-      "branch": "claude/tf-energy-receipt-multiplier"
+      "updated": "2026-10-10"
     },
     {
       "id": "tf-energy-balance-tuning",
