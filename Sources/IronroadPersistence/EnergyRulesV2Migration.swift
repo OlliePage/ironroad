@@ -1,6 +1,5 @@
 import Foundation
 import GRDB
-import IronroadCore
 
 /// `v73-energy-rules-v2` (`tf-energy-balance-tuning`, 10 Oct 2026).
 ///
@@ -30,9 +29,11 @@ func migrateEnergyRulesV2(in db: Database) throws {
     try db.execute(sql: "ALTER TABLE recovery_energy_workout_debit ADD COLUMN effort_xp DOUBLE")
     try db.execute(sql: "ALTER TABLE recovery_energy_workout_debit ADD COLUMN effort_reference_xp DOUBLE")
 
-    let floor = RecoveryEnergyRules.supportedBalanceRange.lowerBound
-    let ceiling = RecoveryEnergyRules.supportedBalanceRange.upperBound
-    let maximumCost = RecoveryEnergyRules.supportedMaximumWorkoutCost
+    // Literal on purpose: a migration's SQL must never change with later
+    // rules constants, or fresh and upgraded databases would disagree.
+    let floor = -25
+    let ceiling = 100
+    let maximumCost = 150
     let widenings: [(table: String, replacements: [(String, String)])] = [
         ("recovery_energy_workout_debit", [
             ("cost BETWEEN 0 AND 100", "cost BETWEEN 0 AND \(maximumCost)")
