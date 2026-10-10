@@ -9527,15 +9527,17 @@
       "id": "tf-planned-workout-page",
       "area": "progression",
       "title": "Planned workout: one in-game note for unweighted exercises",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Replace the per-set ingest warnings on a planned session with one in-game notice naming each unweighted exercise once, and let the player add weights to the plan.",
-      "session": "claude/tf-planned-workout-page — plan updated with Ollie's notice wording",
       "depends": [
         "pr-xp-forecast-on"
       ],
-      "evidence": [],
-      "updated": "2026-10-10"
+      "evidence": [
+        "docs/superpowers/plans/2026-10-10-tf-planned-workout-page.md"
+      ],
+      "updated": "2026-10-10",
+      "branch": "claude/tf-planned-workout-page"
     },
     {
       "id": "ch-traveller-model-polish",
