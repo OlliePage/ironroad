@@ -4034,7 +4034,8 @@
         "ui-testflight-small-fixes",
         "sh-kinetic-forge-redesign",
         "nt-inbox-skill-tiles",
-        "tf-health-allow"
+        "tf-health-allow",
+        "tf-workout-detail-trim"
       ],
       "evidence": [],
       "updated": "2026-10-10"
@@ -9682,6 +9683,20 @@
         "teardown 2026-10-07: kept resources — Retain native simulator evidence and the execution ledger for follow-up review until 2026-10-21; owned by the compact inbox session. No active builds; teardown follows evidence preservation."
       ],
       "updated": "2026-10-07"
+    },
+    {
+      "id": "tf-workout-detail-trim",
+      "area": "outcomes",
+      "title": "Workout result sheet trimmed to the level-up cards",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight feedback (9 Oct): the result sheet carries too much. Drop the per-skill XP list on level-up results, move the muscle-memory mark onto the level-up card, and trim the top once Ollie picks from rendered options.",
+      "session": "claude/tf-workout-detail-trim — planning TestFlight fix",
+      "depends": [
+        "tf-workout-muscle-memory-per-skill"
+      ],
+      "evidence": [],
+      "updated": "2026-10-10"
     },
     {
       "id": "pl-testflight-workout-push",
