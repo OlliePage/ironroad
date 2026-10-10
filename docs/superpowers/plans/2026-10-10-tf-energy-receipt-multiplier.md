@@ -36,14 +36,14 @@ Expected behaviour (Ollie, TestFlight 8 Oct, answers 10 Oct): the Energy block o
 
 Change steps:
 - [x] Claim the roadmap node (`tf-energy-receipt-multiplier`, claimed 10 Oct 2026, pushed to master).
-- [ ] Add one shared multiplier label on `RecoveryEnergyXPOutcomePayload`, e.g. `multiplierLabel` → "×1.10" / "×1.00" / "×0.75" / "×0.25" from `multiplier` (exactly two decimals, leading ×), with tier colour from the existing `colour`.
-- [ ] Pending outcome: show a muted "×—" (IronroadStyle.muted) instead of "Base XP is recorded while Energy finalisation is pending." Also replace Home's separate pending sentence (`PhoneHomeScreen.swift:617-620`, "Base XP is recorded and will appear after pre-workout Energy is verified.") only if it sits in the Energy block; leave the skill-breakdown notice alone.
-- [ ] Provisional (no reading, paid full XP): show "×1.00" like any other Normal result; drop "ORIGINAL RESULT · FULL XP" and its sentence.
-- [ ] `PhoneWorkoutEnergyCost` (Log row and workout detail): right-hand side becomes a small "XP" caption over the multiplier value, mirroring the left-hand "ENERGY COST / −19 Energy" pair; remove the explanation line. Same for `outcomeNotice` (rows without a debit).
-- [ ] Home latest-workout panel (`PhoneHomeScreen.swift:598-615`): replace headline + explanation with the same multiplier label, keeping "N Energy cost" on the left.
-- [ ] Remove the now-unused `historyHeadline`/`historyExplanation`/`explanation` variants and update `EnergyReceiptCopy.registration` so the copy registry lists only what ships.
-- [ ] Update tests that pin the old sentences: `AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift:120-140`, `AppsTests/Shared/EnergyForecastTests.swift`, `Tests/iOSUITests/IronroadWorkoutOutcomeAcceptanceTests.swift`; keep `PlayerCopyDeveloperWordScanTests` green.
-- [ ] Release-log line in `Apps/Shared/releases.json` (implementer adds it, today's London date), e.g. "Workout Energy now shows just its XP multiplier."
+- [x] Add one shared multiplier label on `RecoveryEnergyXPOutcomePayload`, e.g. `multiplierLabel` → "×1.10" / "×1.00" / "×0.75" / "×0.25" from `multiplier` (exactly two decimals, leading ×), with tier colour from the existing `colour`.
+- [x] Pending outcome: show a muted "×—" (IronroadStyle.muted) instead of "Base XP is recorded while Energy finalisation is pending." Also replace Home's separate pending sentence (`PhoneHomeScreen.swift:617-620`, "Base XP is recorded and will appear after pre-workout Energy is verified.") only if it sits in the Energy block; leave the skill-breakdown notice alone.
+- [x] Provisional (no reading, paid full XP): show "×1.00" like any other Normal result; drop "ORIGINAL RESULT · FULL XP" and its sentence.
+- [x] `PhoneWorkoutEnergyCost` (Log row and workout detail): right-hand side becomes a small "XP" caption over the multiplier value, mirroring the left-hand "ENERGY COST / −19 Energy" pair; remove the explanation line. Same for `outcomeNotice` (rows without a debit).
+- [x] Home latest-workout panel (`PhoneHomeScreen.swift:598-615`): replace headline + explanation with the same multiplier label, keeping "N Energy cost" on the left.
+- [x] Remove the now-unused `historyHeadline`/`historyExplanation`/`explanation` variants and update `EnergyReceiptCopy.registration` so the copy registry lists only what ships.
+- [x] Update tests that pin the old sentences: `AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift:120-140`, `AppsTests/Shared/EnergyForecastTests.swift`, `Tests/iOSUITests/IronroadWorkoutOutcomeAcceptanceTests.swift`; keep `PlayerCopyDeveloperWordScanTests` green.
+- [x] Release-log line in `Apps/Shared/releases.json` (implementer adds it, today's London date), e.g. "Workout Energy now shows just its XP multiplier."
 - [ ] Add a note on draft PR #333 that the receipt wording is settled as multiplier-only.
 
 Acceptance:

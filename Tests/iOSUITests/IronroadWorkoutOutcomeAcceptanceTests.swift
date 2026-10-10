@@ -74,11 +74,9 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(row.isHittable)
         row.tap()
         let page = app.scrollViews.containing(.any, identifier: "phone.workout.view-result").firstMatch
-        let tier = page.staticTexts["FRESH LEGS · 1.10× XP"].firstMatch
-        for _ in 0..<8 where !tier.exists || !tier.isHittable { page.swipeUp() }
-        XCTAssertTrue(tier.exists && tier.isHittable, "The real workout detail must visibly show its cached tier.")
-        let explanation = page.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Started at about 100/100 Energy")).firstMatch
-        XCTAssertTrue(explanation.exists && explanation.isHittable)
+        let multiplier = page.descendants(matching: .any)["phone.workout.energy-multiplier"].firstMatch
+        for _ in 0..<8 where !multiplier.exists || !multiplier.isHittable { page.swipeUp() }
+        XCTAssertTrue(multiplier.exists && multiplier.isHittable, "The real workout detail must visibly show its XP multiplier.")
         let wallClock = ISO8601DateFormatter()
         wallClock.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let observedAt = wallClock.string(from: Date())
