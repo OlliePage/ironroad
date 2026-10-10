@@ -7675,6 +7675,20 @@
       "updated": "2026-10-05"
     },
     {
+      "id": "qa-activity-receipt-demo-placement",
+      "area": "quality",
+      "title": "Activity receipt demo places its receipts",
+      "status": "active",
+      "size": "S",
+      "summary": "The activity-receipt demo used by the UI acceptance tests gives each Hevy-held receipt its exercise position, so the receipts appear under their exercises again.",
+      "session": "claude/fix-activity-receipt-uitests — fix demo fixture missing hevyExerciseIndex",
+      "depends": [
+        "sh-activity-receipts"
+      ],
+      "evidence": [],
+      "updated": "2026-10-10"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
