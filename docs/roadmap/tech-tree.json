@@ -10002,7 +10002,7 @@
       "status": "active",
       "size": "M",
       "summary": "The Add-to-day sheet lists past Hevy workouts and Apple Health activities from the last 90 days so one can be planned again with an XP estimate.",
-      "session": "claude/tf-planner-routines — fix plan drafted, draft PR for review",
+      "session": "claude/tf-planner-repeat — implementing: past sessions in the planner sheet",
       "depends": [
         "pr-xp-forecast-on"
       ],
