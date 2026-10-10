@@ -53,15 +53,15 @@ Expected behaviour: a level-up result opens on "SKILLS GROWN" and the cards, fol
 ## Change steps
 
 - [x] 1. W1 renders: today's sheet and options a, b and c, plus the proposed fold closed and open (run dir `captures/result-sheet/01`–`06`). Ollie chose b with the fold.
-- [ ] 2. Extract Home's XP Forecast fold look into shared phone pieces (`PhoneFoldChevron`, `phoneFoldSurface(seed:)`, `PhoneFoldSection`) and switch Home's block to them, so it renders exactly as before.
-- [ ] 3. In `canonical(_:)`, remove the Kinetics line, `outcomeTotals` (with `factTile`) and the lift counts panel.
-- [ ] 4. Put `skillAwards` inside a `PhoneFoldSection` titled "WORKOUT XP BY SKILL" (closed by default; `xpBySkillExpandedInitially` for tests), and move "Workout details" to the same component.
-- [ ] 5. Delete `Apps/iOS/PhoneLiftCountsPanel.swift`, its use in the Log workout detail (`PhoneAdventureLogScreen.swift:637-639`), the app call `SkillsAPIClient.workoutCounts` and the five `typography-allowlist.txt` lines for that file; regenerate the Xcode project.
-- [ ] 6. Update every test that expected the removed parts (POWER LEVEL tile, Kinetics line, open XP list) to expect the new layout, and add the fold tests below.
+- [x] 2. Extract Home's XP Forecast fold look into shared phone pieces (`PhoneFoldChevron`, `phoneFoldSurface(seed:)`, `PhoneFoldSection`) and switch Home's block to them, so it renders exactly as before.
+- [x] 3. In `canonical(_:)`, remove the Kinetics line, `outcomeTotals` (with `factTile`) and the lift counts panel.
+- [x] 4. Put `skillAwards` inside a `PhoneFoldSection` titled "WORKOUT XP BY SKILL" (closed by default; `xpBySkillExpandedInitially` for tests), and move "Workout details" to the same component.
+- [x] 5. Delete `Apps/iOS/PhoneLiftCountsPanel.swift`, its use in the Log workout detail (`PhoneAdventureLogScreen.swift:637-639`), the app call `SkillsAPIClient.workoutCounts` and the five `typography-allowlist.txt` lines for that file; regenerate the Xcode project.
+- [x] 6. Update every test that expected the removed parts (POWER LEVEL tile, Kinetics line, open XP list) to expect the new layout, and add the fold tests below.
 - [ ] 7. W3, after #362 merges: apply `muscleMemoryEdge` to the boosted skill's level-up card and remove `PhoneMuscleMemoryTag`.
-- [ ] 8. Update `docs/product/2026-09-19-power-and-workout-rewards.md` with the new receipt order.
-- [ ] 9. Add a line to `Apps/Shared/releases.json`.
-- [ ] 10. No accessibility additions (repo rule of 4 Oct 2026); keep `.accessibilityIdentifier` values.
+- [x] 8. Update `docs/product/2026-09-19-power-and-workout-rewards.md` with the new receipt order.
+- [x] 9. Add a line to `Apps/Shared/releases.json`.
+- [x] 10. No accessibility additions (repo rule of 4 Oct 2026); keep `.accessibilityIdentifier` values.
 
 ## Acceptance
 
