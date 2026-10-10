@@ -506,8 +506,9 @@ private struct PhoneWorkoutRow: View {
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
                                   outcome: workout.recoveryEnergyXP)
 
-            PhoneWorkoutHistoryChanges(outcome: workout.recoveryEnergyXP,
-                                       adjustments: workout.historyAdjustments)
+            // Ollie, 10 Oct 2026: replay adjustment lines never show on a
+            // row; the workout detail keeps them inside a fold.
+            PhoneWorkoutHistoryChanges(outcome: workout.recoveryEnergyXP, adjustments: nil)
 
             PhoneAttributionGrid(
                 attributions: workout.attributions,

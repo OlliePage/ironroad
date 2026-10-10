@@ -45,7 +45,7 @@ Hide the adjustment lines (progression, award and decay) from the Log workout ro
 
 ## Change steps
 
-- [ ] 1. Log rows: stop passing `historyAdjustments` to `PhoneWorkoutHistoryChanges` on the row (`PhoneAdventureLogScreen.swift:509`); energy-check lines stay.
+- [x] 1. Log rows: stop passing `historyAdjustments` to `PhoneWorkoutHistoryChanges` on the row (`PhoneAdventureLogScreen.swift:509`); energy-check lines stay.
 - [ ] 2. Log workout detail: move the adjustment lines out of the always-visible block (`:640`) into the fold Ollie confirms (open question below), closed by default.
 - [ ] 3. When #364 merges, use its `PhoneFoldSection` for the fold so it matches the result screen and Home.
 - [ ] 4. Tests: a row with adjustments shows no "adjustment" text (fails today), and the detail shows none until its fold is opened.
@@ -54,7 +54,7 @@ Hide the adjustment lines (progression, award and decay) from the Log workout ro
 
 ## Acceptance
 
-- [ ] Log row with three progression adjustments: no "adjustment" text anywhere on the row.
+- [x] Log row with progression, award and decay adjustments: no "adjustment" text on the row (`testLogRowShowsNoHistoryAdjustmentLines`, failed first, passes on iPhone 17 Pro).
 - [ ] Log workout detail: no adjustment text until the fold is opened; opening it shows each line.
 - [ ] `./scripts/test.sh` passes; Log presentation suites pass on iPhone 17 Pro, iOS 27.0.
 - [ ] Before and after captures of the row and the detail on iPhone 17 Pro.

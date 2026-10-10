@@ -10,6 +10,32 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     /// `[vy]iew le[vy]els` below already allows.
     static let viewResult = "[vy]iew result"
 
+    /// Ollie, 10 Oct 2026 (TestFlight): replay "Progression / Award / Decay
+    /// adjustment" lines never appear on a Log row; they live only inside a
+    /// fold on the workout detail.
+    func testLogRowShowsNoHistoryAdjustmentLines() async throws {
+        let at = Date(timeIntervalSince1970: 1_791_615_480)
+        let adjustments = [("projection", 69.0), ("award", 700), ("decay", -14)].enumerated().map { i, item in
+            WorkoutHistoryAdjustmentPayload(id: "\(item.0):\(i)", occurredAt: at, kind: item.0, xpChange: item.1)
+        }
+        let ended = Date(timeIntervalSince1970: 1_791_612_000)
+        let summary = WorkoutSummaryPayload(id: "pull", title: "Pull day", startedAt: ended.addingTimeInterval(-3_600),
+            endedAt: ended, exerciseCount: 1, attributions: [.init(skill: .back, xp: 3_210)], detailsAvailable: true,
+            historyAdjustments: adjustments)
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://adjustment-row.invalid"
+        settings.readKey = "adjustment-row"
+        let viewModel = PhoneAdventureLogViewModel(settings: settings, request: { _, _ in WorkoutListPayload(workouts: [summary]) })
+        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: settings, unseenOutcomeCount: 0,
+            openOutcomeInbox: {}, viewModel: viewModel))
+        defer { host.close() }
+        await viewModel.refresh()
+        let text = try await host.renderedText(test: self, name: "log-row-without-adjustments", until: { $0.contains("pull day") })
+        XCTAssertTrue(text.contains("pull day") && text.contains("back"), text)
+        // The house face's "j" makes Vision read "ad justment".
+        XCTAssertFalse(text.contains("justment"), "Adjustment lines are folded away from Log rows: \(text)")
+    }
+
     func testSharedWorkoutDetailOnlyOffersAnActualScopedResult() async throws {
         let settings = ConnectionSettings.preview()
         settings.serverURLString = "https://workout-result-\(UUID().uuidString.lowercased()).invalid"
