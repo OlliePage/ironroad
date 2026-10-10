@@ -10060,16 +10060,18 @@
       "id": "tf-diary-plain-wording",
       "area": "items",
       "title": "Plain-English strength diary tasks",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Strength achievements say what to lift in plain words (body weight, reps, no estimated one-rep max), with matching progress lines; content publish plus server deploy.",
-      "session": "claude/tf-diary-plain-wording — planning TestFlight fix",
       "depends": [
         "it-diaries-live",
         "ui-strength-diary"
       ],
-      "evidence": [],
-      "updated": "2026-10-10"
+      "evidence": [
+        "docs/superpowers/plans/2026-10-10-tf-diary-plain-wording.md"
+      ],
+      "updated": "2026-10-10",
+      "branch": "claude/tf-diary-plain-wording"
     },
     {
       "id": "tf-lamp-ritual-pacing",
