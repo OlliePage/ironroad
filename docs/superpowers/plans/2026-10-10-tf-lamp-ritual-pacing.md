@@ -75,6 +75,7 @@ Acceptance:
 - Level-up result: gold headline and congratulation line still fit under the row without pushing the buttons onto the rail.
 - Duplicate result shows the lamp layout and no light.
 - Watch: captures on the 49 mm Ultra and the smallest supported Watch show the lamp, the small ring left of the XP, the reached line and "Rub another" without clipping; the chooser-to-reward change cross-fades with the lamp in place. `AppsTests/watchOS/WatchLampRitualStoreTests.swift` still passes unchanged.
+- Simulator results, 10 Oct 2026 (iPhone 17 Pro, iOS 27.0; Apple Watch Ultra 3 49 mm, watchOS 27.0 only): `IronroadLampRitualTests` 4 passed; `IronroadLampRitualCaptureTests` 2 passed; `WatchLampRitualStoreTests` 16 passed (Swift Testing). Level-up and duplicate results clear the buttons with nothing overlapping; the Watch reward shows lamp, 46 pt ring left of the XP and the reached line without clipping. Not run, by decision: other phone sizes, smallest Watch. Not shown in the Watch review fixture: "Rub another" (gated on a fresh bag read the fake relay never triggers).
 - Final acceptance is Ollie rubbing a lamp in a TestFlight build and agreeing the cut is gone.
 
 Open questions: none. Exact point sizes above are starting values for the implementer to tune against full-size captures.
