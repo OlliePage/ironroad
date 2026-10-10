@@ -4,6 +4,7 @@
     {
       "date": "2026-10-10",
       "notes": [
+        "The Adventure Log's tabs now stay in place and no longer blur.",
         "Workout Energy now shows just its XP multiplier.",
         "Home's forecast shows one XP breakdown button per day; tap a workout's name for its own.",
         "Your item collection now shows the Barbell and lamp pictures.",

@@ -94,54 +94,58 @@ struct PhoneAdventureLogScreen: View {
             ZStack {
                 PhoneDestinationBackground()
 
-                List {
+                // Pinned above the List, as Challenges does: the first row of a
+                // List sits on its top edge, where the system draws a scroll-edge
+                // blur (TestFlight build 3581, 8 Oct 2026).
+                VStack(spacing: 0) {
                     logTabSwitch
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 8, trailing: 2))
+                        .padding(EdgeInsets(top: 5, leading: 2, bottom: 8, trailing: 2))
 
-                    switch logTab {
-                    case .workouts:
-                        content
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
-                    case .lifts:
-                        PhoneLogLiftsSection(model: logLiftsViewModel,
-                                             openLift: { selectedLift = $0 }, diaries: diaries)
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
-                    case .collections:
-                        collectionLinks
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
-                    }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .scrollIndicators(.hidden)
-                .refreshable {
-                    switch logTab {
-                    case .workouts, .lifts:
-                        await beginRefresh()?.value
-                        if logLiftsViewModel.hasLoadedOnce {
-                            await logLiftsViewModel.refresh()
+                    List {
+                        switch logTab {
+                        case .workouts:
+                            content
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                        case .lifts:
+                            PhoneLogLiftsSection(model: logLiftsViewModel,
+                                                 openLift: { selectedLift = $0 }, diaries: diaries)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                        case .collections:
+                            collectionLinks
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
                         }
-                    case .collections:
-                        async let petRefresh: Void? = pets?.refresh()
-                        async let itemRefresh: Void? = itemLog?.refresh()
-                        _ = await (petRefresh, itemRefresh)
                     }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .scrollIndicators(.hidden)
+                    .hidingTopScrollEdgeEffect()
+                    .refreshable {
+                        switch logTab {
+                        case .workouts, .lifts:
+                            await beginRefresh()?.value
+                            if logLiftsViewModel.hasLoadedOnce {
+                                await logLiftsViewModel.refresh()
+                            }
+                        case .collections:
+                            async let petRefresh: Void? = pets?.refresh()
+                            async let itemRefresh: Void? = itemLog?.refresh()
+                            _ = await (petRefresh, itemRefresh)
+                        }
+                    }
+                    // Kept off the outer view: a second `.alert` beside the
+                    // removal alert on the same view would silence one of them.
+                    .alert("Drop not opened", isPresented: Binding(
+                        get: { viewModel.dropErrorMessage != nil },
+                        set: { if !$0 { viewModel.dropErrorMessage = nil } })) {
+                            Button("OK", role: .cancel) { viewModel.dropErrorMessage = nil }
+                        } message: { Text(viewModel.dropErrorMessage ?? "") }
                 }
-                // Kept off the outer view: a second `.alert` beside the
-                // removal alert on the same view would silence one of them.
-                .alert("Drop not opened", isPresented: Binding(
-                    get: { viewModel.dropErrorMessage != nil },
-                    set: { if !$0 { viewModel.dropErrorMessage = nil } })) {
-                        Button("OK", role: .cancel) { viewModel.dropErrorMessage = nil }
-                    } message: { Text(viewModel.dropErrorMessage ?? "") }
             }
             .tint(IronroadStyle.figure)
             .containerBackground(.clear, for: .navigation)
@@ -391,6 +395,18 @@ struct PhoneAdventureLogScreen: View {
     }
 }
 
+
+private extension View {
+    /// The Log pins its tabs above the List, so the List's own top edge has
+    /// nothing to soften; the iOS 26 effect would only blur the first card.
+    @ViewBuilder func hidingTopScrollEdgeEffect() -> some View {
+        if #available(iOS 26, *) {
+            scrollEdgeEffectHidden(true, for: .top)
+        } else {
+            self
+        }
+    }
+}
 
 private struct PhoneAdventureLogHero: View {
     let workoutCount: Int
