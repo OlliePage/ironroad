@@ -50,3 +50,7 @@ Expected behaviour: the explanation iOS shows beside Iron Road's Health request 
 ## Open questions
 
 None.
+
+## Revision (10 October 2026, Ollie: string too long for a game)
+
+`NSHealthShareUsageDescription` is replaced wholesale with: "Ironroad reads your workouts, sleep, mindful minutes and weight from Apple Health to earn XP and restore Energy. Only your XP and weight leave this iPhone." ("Ironroad" is the spelling used on screen.) `NSHealthUpdateUsageDescription` becomes: "Ironroad only reads the Health data you choose to share; it never changes your records." Release line: "Apple Health's permission screen is now shorter and mentions mindful minutes." There is no Watch-target Health string.
