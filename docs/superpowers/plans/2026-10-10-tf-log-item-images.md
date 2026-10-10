@@ -1,5 +1,5 @@
 # Item collection tiles stay blank for items whose art exists → every item with art shows it, found or not
-Status: proposed; no implementation or device verification claimed.
+Status: implemented on this branch; compiles and the free gate passes; the new app test and simulator checks are pending a simulator run.
 App: Iron Road (6817876444, uk.co.ollie.ironroad); inspected source: 9932471a (origin/master). The relevant files are unchanged between build 3581's commit 40b5e6a3 and 9932471a.
 Related PRs:
 - #322 (OPEN draft, "Backlog: All 48 approved items can drop, and every item shows its picture", branch `claude/it-catalogue-drops-and-art`, opened 5 Oct 2026 under Ollie's account by a Claude Code backlog session; roadmap node `it-catalogue-drops-and-art`). **Parent.** Its stage 1 already names this exact fix (route `PhoneItemLogArt` through `ItemArtwork(itemID:)`), plus a Core item-to-picture table and two catalogue guards; it is unbuilt. This plan is a narrow child that ships the Log-grid fix ahead of the rest of #322 and does not edit #322. When #322 stage 1 is built it should tick its `PhoneItemLogArt` step off against this change and keep the Core table and guards.
@@ -27,13 +27,13 @@ Hypotheses: single cause, confirmed in code: the Log is the one item screen that
 Expected behaviour: #322's acceptance line, "Every tile in the item collection that has art shows it, found or not (darkened until found), including the Barbell." Items with no art at all show the app's existing bronze-box placeholder: in full when found, darkened like any other silhouette when not, so the grid stays uniform.
 
 Change steps:
-- [ ] In `PhoneItemLogArt`, keep the pet branch; for any slot with `ItemLogCatalogue.slot(withID:)?.itemID`, draw `ItemArtwork(itemID:fit:)` instead of `Image(entry.assetName)`; keep the existing `.colorMultiply`/opacity silhouette treatment unchanged. Leave the server payload's `assetName` field alone (wire compatibility; #322 owns retiring it).
-- [ ] Grid tiles use `ItemArtwork(itemID:fit: .slot)`, trimmed to the item like Inventory tiles; the detail sheet (`PhoneItemLogDetail`, 110×110) keeps `.contained`.
-- [ ] Items with no art fall through to `ItemArtwork`'s bronze box, which takes the same darkening as every other unfound tile; no special case.
-- [ ] Add an app test (pattern of `AppsTests/Shared/FragmentArtTests.swift`, e.g. `AppsTests/iOS/ItemLogArtTests.swift`): for every `ItemLogCatalogue.all` item slot, `ItemArtworkAsset.name(for:imageExists: UIImage(named:))` returns a real name, or the slot is in an explicit in-test gap list of the 39 known no-art ids. It must name the Barbell and all four lamps as resolving. This fails today only if the Log ignores the lookup, so also add a view-level assertion that `PhoneItemLogArt` takes its picture from `ItemArtworkAsset` (e.g. expose the resolved name as a small helper the view and the test share), so the test fails on today's code.
-- [ ] Release-log line in `Apps/Shared/releases.json` (implementer adds): e.g. "Your item collection now shows the Barbell and lamp pictures." [ASSUMPTION: wording; #322 reserves "Every item in your collection now shows its picture." for when all art exists].
-- [ ] No accessibility additions; keep the existing `accessibilityIdentifier`s only.
-- [ ] Leave for #322: the Core `ItemArt.swift` table, `CatalogueArtTests` file allowlist on disk, `ApprovedArmouryRegisterTests`, and the 39 missing pictures.
+- [x] In `PhoneItemLogArt`, keep the pet branch; for any slot with `ItemLogCatalogue.slot(withID:)?.itemID`, draw `ItemArtwork(itemID:fit:)` instead of `Image(entry.assetName)`; keep the existing `.colorMultiply`/opacity silhouette treatment unchanged. Leave the server payload's `assetName` field alone (wire compatibility; #322 owns retiring it).
+- [x] Grid tiles use `ItemArtwork(itemID:fit: .slot)`, trimmed to the item like Inventory tiles; the detail sheet (`PhoneItemLogDetail`, 110×110) keeps `.contained`.
+- [x] Items with no art fall through to `ItemArtwork`'s bronze box, which takes the same darkening as every other unfound tile; no special case.
+- [x] Add an app test (pattern of `AppsTests/Shared/FragmentArtTests.swift`, e.g. `AppsTests/iOS/ItemLogArtTests.swift`): for every `ItemLogCatalogue.all` item slot, `ItemArtworkAsset.name(for:imageExists: UIImage(named:))` returns a real name, or the slot is in an explicit in-test gap list of the 39 known no-art ids. It must name the Barbell and all four lamps as resolving. This fails today only if the Log ignores the lookup, so also add a view-level assertion that `PhoneItemLogArt` takes its picture from `ItemArtworkAsset` (e.g. expose the resolved name as a small helper the view and the test share), so the test fails on today's code.
+- [x] Release-log line in `Apps/Shared/releases.json` (implementer adds): e.g. "Your item collection now shows the Barbell and lamp pictures." [ASSUMPTION: wording; #322 reserves "Every item in your collection now shows its picture." for when all art exists].
+- [x] No accessibility additions; keep the existing `accessibilityIdentifier`s only.
+- [x] Leave for #322: the Core `ItemArt.swift` table, `CatalogueArtTests` file allowlist on disk, `ApprovedArmouryRegisterTests`, and the 39 missing pictures.
 
 Acceptance:
 - The new test fails on 9932471a (Log path does not consult `ItemArtworkAsset`) and passes after.
