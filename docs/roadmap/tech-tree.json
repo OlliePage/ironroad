@@ -7678,17 +7678,18 @@
       "id": "qa-activity-receipt-demo-placement",
       "area": "quality",
       "title": "Activity receipt demo places its receipts",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The activity-receipt demo used by the UI acceptance tests gives each Hevy-held receipt its exercise position, so the receipts appear under their exercises again.",
       "depends": [
         "sh-activity-receipts"
       ],
       "evidence": [
-        "AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift"
+        "AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift",
+        "master ec33ff40 (PR #367)",
+        "teardown 2026-10-10: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-10",
-      "branch": "claude/fix-activity-receipt-uitests"
+      "updated": "2026-10-10"
     },
     {
       "id": "sh-watch-skill-grid-align",
