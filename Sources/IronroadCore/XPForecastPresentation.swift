@@ -113,6 +113,51 @@ public enum XPForecastText {
     }
 }
 
+/// The one notice a planned session shows for everything its estimate leaves
+/// out, in the game's voice: the exercises with no weight yet (each tappable
+/// into the weight editor) and, under the same heading, any other gap on a
+/// line of its own.
+public struct XPForecastGapNotice: Equatable, Sendable {
+    public struct Row: Equatable, Sendable {
+        public let title: String
+        /// The exercise to open in the weight editor; nil when there is nothing to weigh.
+        public let exerciseID: String?
+        /// The short line for a gap that is not a missing weight.
+        public let line: String?
+    }
+
+    public static let unweighedHeading = "UNWEIGHED"
+    public static let notEstimatedHeading = "NOT ESTIMATED"
+    public static let unweighedBody = "No forecast available"
+    public static let addWeight = "Add weight ›"
+
+    public let unweighed: [Row]
+    public let others: [Row]
+
+    public init(coverage: XPForecastCoveragePayload, exercises: [XPForecastExercisePayload]) {
+        var unweighed: [Row] = []
+        var others: [Row] = []
+        var seen = Set<String>()
+        for gap in coverage.notEstimated {
+            let key = "\(gap.exerciseIndex ?? -1)|\(gap.notEstimatedKind?.rawValue ?? gap.reason)|\(gap.exerciseTitle)"
+            guard seen.insert(key).inserted else { continue }
+            if gap.notEstimatedKind == .noWeight {
+                let id = exercises.first { exercise in
+                    exercise.sets.contains { $0.exerciseIndex == gap.exerciseIndex }
+                }?.exerciseID
+                unweighed.append(Row(title: gap.exerciseTitle, exerciseID: id, line: nil))
+            } else {
+                others.append(Row(title: gap.exerciseTitle, exerciseID: nil, line: gap.notEstimatedKind?.shortLine ?? gap.reason))
+            }
+        }
+        self.unweighed = unweighed
+        self.others = others
+    }
+
+    public var isEmpty: Bool { unweighed.isEmpty && others.isEmpty }
+    public var heading: String { unweighed.isEmpty ? Self.notEstimatedHeading : Self.unweighedHeading }
+}
+
 /// How far Power is through its current level, 0 to 1, from the same
 /// weighted sum `HeadlineNumbers.powerLevel` rounds: Power ticks over when
 /// the sum passes the next half step.

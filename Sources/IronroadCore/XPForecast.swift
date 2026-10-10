@@ -60,18 +60,76 @@ public enum XPForecast {
     }
 
     /// Why part of a session could not be estimated, in the words the
-    /// planner shows. Built from the same skip reasons ingest records.
+    /// planner shows. Built from the same skip reasons ingest records, but
+    /// one entry per exercise and kind rather than one per set.
     public struct NotEstimated: Sendable, Equatable, Codable {
+        /// The kinds the planner words for itself. Planner copy lives here,
+        /// apart from `IngestCopy`, so the Adventure Log's wording for a
+        /// finished workout is not touched by how a plan describes a gap.
+        public enum Kind: String, Sendable, Equatable, Codable {
+            case noWeight
+            case customExercise
+            case noSetsPlanned
+            case unrecognisedSetType
+
+            /// The short line the planner shows for this kind.
+            public var shortLine: String {
+                switch self {
+                case .noWeight: "No weight yet"
+                case .customExercise: "Not yet known to the road"
+                case .noSetsPlanned: "No sets planned"
+                case .unrecognisedSetType: "A set type the road doesn't know"
+                }
+            }
+        }
+
         public let exerciseTitle: String
         public let reason: String
         public let sourceExerciseIndex: Int?
+        /// Nil when the whole exercise is left out; otherwise the first of
+        /// the sets listed in `setIndices`.
         public let sourceSetIndex: Int?
+        public let kind: Kind?
+        /// Every set of the exercise this entry covers, in routine order.
+        public let setIndices: [Int]?
 
-        public init(exerciseTitle: String, reason: String, sourceExerciseIndex: Int? = nil, sourceSetIndex: Int? = nil) {
+        public init(exerciseTitle: String, reason: String, sourceExerciseIndex: Int? = nil, sourceSetIndex: Int? = nil,
+                    kind: Kind? = nil, setIndices: [Int]? = nil) {
             self.exerciseTitle = exerciseTitle
             self.reason = reason
             self.sourceExerciseIndex = sourceExerciseIndex
             self.sourceSetIndex = sourceSetIndex
+            self.kind = kind
+            self.setIndices = setIndices
+        }
+    }
+
+    /// A planned lifting set with no weight yet. The engine refuses a
+    /// working set without a positive load, so these never enter the
+    /// forecast; they exist so the weight editor can open the exercise and
+    /// show every set the routine plans.
+    public struct UnweightedSet: Sendable, Equatable {
+        public let coordinate: WorkoutSetCoordinate
+        public let repetitions: Double
+        public let kind: LiftingXP.SetKind
+
+        public init(coordinate: WorkoutSetCoordinate, repetitions: Double, kind: LiftingXP.SetKind) {
+            self.coordinate = coordinate
+            self.repetitions = repetitions
+            self.kind = kind
+        }
+    }
+
+    /// An exercise (by template id) with at least one unweighted set.
+    public struct UnweightedExercise: Sendable, Equatable {
+        public let id: String
+        public let attribution: [LiftingXP.Attribution]
+        public let sets: [UnweightedSet]
+
+        public init(id: String, attribution: [LiftingXP.Attribution], sets: [UnweightedSet]) {
+            self.id = id
+            self.attribution = attribution
+            self.sets = sets
         }
     }
 
@@ -179,6 +237,8 @@ public enum XPForecast {
         public let sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]]
         /// Exercises whose load includes body mass.
         public let bodyMassExerciseIDs: Set<String>
+        /// Sets left out of `exercises` only because they have no weight.
+        public let unweightedExercises: [UnweightedExercise]
 
         public init(
             id: String, title: String, plannedAt: Date, scoringVersion: Int,
@@ -187,7 +247,8 @@ public enum XPForecast {
             activities: [PlannedActivity] = [], energyMultiplier: Double,
             coverage: Coverage, assumptions: [Assumption] = [], exerciseTitles: [String: String] = [:],
             sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:],
-            bodyMassExerciseIDs: Set<String> = []
+            bodyMassExerciseIDs: Set<String> = [],
+            unweightedExercises: [UnweightedExercise] = []
         ) {
             self.id = id
             self.title = title
@@ -203,6 +264,46 @@ public enum XPForecast {
             self.exerciseTitles = exerciseTitles
             self.sourceCoordinatesByExerciseID = sourceCoordinatesByExerciseID
             self.bodyMassExerciseIDs = bodyMassExerciseIDs
+            self.unweightedExercises = unweightedExercises
+        }
+
+        /// One planned set as the weight editor shows it.
+        public struct EditableSet: Sendable, Equatable {
+            public let coordinate: WorkoutSetCoordinate?
+            /// Zero when the set has no weight yet.
+            public let weightKilograms: Double
+            public let repetitions: Double
+            public let kind: LiftingXP.SetKind
+            public let isUnweighted: Bool
+        }
+
+        /// An exercise's weighted and unweighted sets together, in routine
+        /// order. The weighted ones keep the engine's order, so the Nth
+        /// weighted entry is the engine's Nth set row.
+        public func editableSets(exerciseID: String) -> [EditableSet] {
+            let weighted = exercises.first { $0.id == exerciseID }?.sets ?? []
+            let coordinates = sourceCoordinatesByExerciseID[exerciseID] ?? []
+            var rows: [EditableSet] = weighted.enumerated().map { index, set in
+                EditableSet(coordinate: coordinates.indices.contains(index) ? coordinates[index] : nil,
+                            weightKilograms: set.weightKilograms, repetitions: set.repetitions, kind: set.kind,
+                            isUnweighted: false)
+            }
+            for set in unweightedExercises.first(where: { $0.id == exerciseID })?.sets ?? [] {
+                let row = EditableSet(coordinate: set.coordinate, weightKilograms: 0, repetitions: set.repetitions,
+                                      kind: set.kind, isUnweighted: true)
+                let position = rows.firstIndex { other in
+                    guard let c = other.coordinate else { return false }
+                    return (c.exerciseIndex, c.setIndex) > (set.coordinate.exerciseIndex, set.coordinate.setIndex)
+                } ?? rows.endIndex
+                rows.insert(row, at: position)
+            }
+            return rows
+        }
+
+        /// Every exercise the weight editor can open: the adapted ones, then
+        /// those with only unweighted sets.
+        public var editableExerciseIDs: [String] {
+            exercises.map(\.id) + unweightedExercises.map(\.id).filter { id in !exercises.contains { $0.id == id } }
         }
 
         /// The same session on another day, for reschedules and repeats.
@@ -213,7 +314,7 @@ public enum XPForecast {
                 modifiersByExerciseID: modifiersByExerciseID, activities: activities,
                 energyMultiplier: energyMultiplier, coverage: coverage, assumptions: assumptions,
                 exerciseTitles: exerciseTitles, sourceCoordinatesByExerciseID: sourceCoordinatesByExerciseID,
-                bodyMassExerciseIDs: bodyMassExerciseIDs
+                bodyMassExerciseIDs: bodyMassExerciseIDs, unweightedExercises: unweightedExercises
             )
         }
     }

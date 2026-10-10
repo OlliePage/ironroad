@@ -126,13 +126,22 @@ public struct XPForecastNotEstimatedPayload: Codable, Sendable, Equatable {
     public let reason: String
     public let exerciseIndex: Int?
     public let setIndex: Int?
+    /// A `XPForecast.NotEstimated.Kind` raw value; absent from older servers.
+    public let kind: String?
+    /// Every set this entry covers; absent from older servers.
+    public let setIndices: [Int]?
 
-    public init(exerciseTitle: String, reason: String, exerciseIndex: Int?, setIndex: Int?) {
+    public init(exerciseTitle: String, reason: String, exerciseIndex: Int?, setIndex: Int?,
+                kind: String? = nil, setIndices: [Int]? = nil) {
         self.exerciseTitle = exerciseTitle
         self.reason = reason
         self.exerciseIndex = exerciseIndex
         self.setIndex = setIndex
+        self.kind = kind
+        self.setIndices = setIndices
     }
+
+    public var notEstimatedKind: XPForecast.NotEstimated.Kind? { kind.flatMap(XPForecast.NotEstimated.Kind.init(rawValue:)) }
 }
 
 public struct XPForecastCoveragePayload: Codable, Sendable, Equatable {
@@ -153,7 +162,8 @@ public struct XPForecastCoveragePayload: Codable, Sendable, Equatable {
                   isComplete: coverage.isComplete,
                   notEstimated: coverage.notEstimated.map {
                       .init(exerciseTitle: $0.exerciseTitle, reason: $0.reason,
-                            exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex)
+                            exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex,
+                            kind: $0.kind?.rawValue, setIndices: $0.setIndices)
                   })
     }
 
@@ -266,7 +276,7 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
             return Totals(skill: skill.rawValue, earned: row.earned, granted: row.granted,
                           decayed: row.decayed, muscleMemory: row.muscleMemory)
         }
-        let ids = Set(session.exercises.map(\.id))
+        let ids = Set(session.editableExerciseIDs)
         self.rollingBests = rollingBests.keys.sorted().filter(ids.contains).map { id in
             let best = rollingBests[id]!
             return Best(exerciseID: id, peak: best.peak, referenceValue: best.referenceValue,
@@ -277,12 +287,16 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
                 session.modifiersByExerciseID[id]?[skill].map { Modifier(exerciseID: id, skill: skill.rawValue, multiplier: $0) }
             }
         }
-        exercises = session.exercises.map { exercise in
-            Exercise(id: exercise.id,
-                     attribution: exercise.attribution.map { Share(skill: $0.skill.rawValue, share: $0.share) },
-                     sets: exercise.sets.map { SetInput(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions,
-                                                        kind: Self.kindName($0.kind)) })
+        let editable = session.editableExerciseIDs.map { id -> Exercise in
+            let attribution = session.exercises.first { $0.id == id }?.attribution
+                ?? session.unweightedExercises.first { $0.id == id }?.attribution ?? []
+            return Exercise(
+                id: id, attribution: attribution.map { Share(skill: $0.skill.rawValue, share: $0.share) },
+                sets: session.editableSets(exerciseID: id).map {
+                    SetInput(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, kind: Self.kindName($0.kind))
+                })
         }
+        exercises = editable
     }
 
     public static func kindName(_ kind: LiftingXP.SetKind) -> String {
@@ -327,11 +341,17 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
             guard let skill = Skill(rawValue: row.skill) else { continue }
             modifiersByExerciseID[row.exerciseID, default: [:]][skill] = row.multiplier
         }
-        let lifting = (replacement ?? exercises).filter { !$0.sets.isEmpty }.map { exercise in
-            LiftingXP.Exercise(
+        // A set with no weight yet (zero) is not scored: the engine refuses a
+        // working set without a positive load, and a plan never guesses one.
+        // Its row is put back as zero XP so rows still match the editor.
+        let source = replacement ?? exercises
+        let lifting = source.compactMap { exercise -> LiftingXP.Exercise? in
+            let weighted = exercise.sets.filter { $0.weightKilograms > 0 }
+            guard !weighted.isEmpty else { return nil }
+            return LiftingXP.Exercise(
                 id: exercise.id,
-                sets: exercise.sets.map { .init(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions,
-                                                kind: Self.kind(named: $0.kind)) },
+                sets: weighted.map { .init(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions,
+                                           kind: Self.kind(named: $0.kind)) },
                 attribution: exercise.attribution.compactMap { share in
                     Skill(rawValue: share.skill).map { LiftingXP.Attribution(skill: $0, share: share.share) }
                 },
@@ -340,9 +360,16 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
         let result = try WorkoutScoring.calculate(
             exercises: lifting, at: occurredAt, version: version, totalsBefore: totals,
             bodyMassKilograms: bodyMassKilograms, modifiersByExerciseID: modifiersByExerciseID)
-        var bySet: [String: [Double]] = [:]
+        var scoredRows: [String: [Double]] = [:]
         for row in result.progressionBeforeEnergy.setResults {
-            bySet[row.exerciseID, default: []].append(row.xpBySkill.values.reduce(0, +) * energyMultiplier)
+            scoredRows[row.exerciseID, default: []].append(row.xpBySkill.values.reduce(0, +) * energyMultiplier)
+        }
+        var bySet: [String: [Double]] = [:]
+        for exercise in source {
+            var scored = (scoredRows[exercise.id] ?? [])[...]
+            bySet[exercise.id] = exercise.sets.map { set in
+                set.weightKilograms > 0 ? (scored.popFirst() ?? 0) : 0
+            }
         }
         let progression = result.progressionBeforeEnergy.xpBySkill.values.reduce(0, +)
         let memory = result.rawMuscleMemoryBonus.values.reduce(0, +)
@@ -422,10 +449,15 @@ public struct XPForecastExercisePayload: Codable, Sendable, Equatable {
     /// assisted or timed work): the set weights are then effective loads,
     /// not barbell weights, so the phone does not offer them for editing.
     public let usesBodyMass: Bool
+    /// How many of `sets` have no weight yet (they score nothing until the
+    /// player gives them one); absent from older servers.
+    public let unweightedSetCount: Int?
 
     public init(exerciseID: String, title: String, xp: Double, skills: [XPForecastSkillAmountPayload],
-                sets: [XPForecastPlannedSetPayload], previous: XPForecastPreviousPayload?, usesBodyMass: Bool = false) {
+                sets: [XPForecastPlannedSetPayload], previous: XPForecastPreviousPayload?, usesBodyMass: Bool = false,
+                unweightedSetCount: Int? = nil) {
         self.usesBodyMass = usesBodyMass
+        self.unweightedSetCount = unweightedSetCount
         self.exerciseID = exerciseID
         self.title = title
         self.xp = xp
