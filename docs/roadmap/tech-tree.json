@@ -3863,7 +3863,8 @@
         "ch-flexibility-icon",
         "ch-icon-equal-area",
         "tf-skill-icon-size",
-        "tf-log-item-images"
+        "tf-log-item-images",
+        "tf-diary-plain-wording"
       ],
       "evidence": [],
       "updated": "2026-10-10"
@@ -9942,6 +9943,21 @@
       "session": "claude/tf-log-tabs-blur — planning TestFlight fix",
       "depends": [
         "sh-log-tab-blur"
+      ],
+      "evidence": [],
+      "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-diary-plain-wording",
+      "area": "items",
+      "title": "Plain-English strength diary tasks",
+      "status": "active",
+      "size": "S",
+      "summary": "Strength achievements say what to lift in plain words (body weight, reps, no estimated one-rep max), with matching progress lines; content publish plus server deploy.",
+      "session": "claude/tf-diary-plain-wording — planning TestFlight fix",
+      "depends": [
+        "it-diaries-live",
+        "ui-strength-diary"
       ],
       "evidence": [],
       "updated": "2026-10-10"
