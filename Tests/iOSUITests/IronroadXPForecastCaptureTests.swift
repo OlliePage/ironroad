@@ -41,12 +41,44 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("2 · Plan: a day with nothing on it")
         tap("phone.forecast.plan.add")
         XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        capture("2a · Your routines: folders folded")
+        openFolder("f2", showing: "r-hills")
         tap("phone.forecast.picker.routine.r-hills")
+        openFolder("f1", showing: "r-legs-a")
         sleep(1) // let the running tally finish counting
         capture("2a · Pick from your routines")
         tap("phone.forecast.picker.detail.r-legs-a")
         XCTAssertTrue(element("phone.forecast.routine").waitForExistence(timeout: 10))
         capture("2d · A routine (from the picker's ›)")
+    }
+
+    func testRoutineFoldersFoldAndSearchRevealsMatches() {
+        launch("new")
+        tap("phone.home.forecast.toggle")
+        tap("phone.home.forecast.set-up")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.add")
+        XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        // A folder remembered as open from an earlier run is folded first.
+        if element("phone.forecast.picker.routine.r-hills").exists { tap("phone.forecast.picker.folder.f2") }
+        XCTAssertFalse(element("phone.forecast.picker.routine.r-hills").exists)
+        capture("2a · Folders folded, counts visible")
+        tap("phone.forecast.picker.folder.f2")
+        XCTAssertTrue(element("phone.forecast.picker.routine.r-hills").waitForExistence(timeout: 5))
+        sleep(1)
+        capture("2a · One folder opened")
+        tap("phone.forecast.picker.folder.f2")
+        XCTAssertFalse(element("phone.forecast.picker.routine.r-hills").waitForExistence(timeout: 1))
+        // The sheet's own identifier overrides the field's, so find it by its placeholder.
+        let search = app.textFields["Search routines"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "Missing the search field")
+        search.tap()
+        search.typeText("Hill")
+        XCTAssertTrue(element("phone.forecast.picker.routine.r-hills").waitForExistence(timeout: 5))
+        sleep(1)
+        capture("2a · Search shows a match inside a folded folder")
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
+        XCTAssertFalse(element("phone.forecast.picker.routine.r-hills").waitForExistence(timeout: 1))
     }
 
     func testAPlannedWeek() {
@@ -150,6 +182,14 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(target.waitForExistence(timeout: 10), "Missing \(identifier)")
         if !target.isHittable { app.swipeUp() }
         target.tap()
+    }
+
+    /// Opens a routine folder in the picker unless it is already open.
+    private func openFolder(_ key: String, showing routineID: String) {
+        if !element("phone.forecast.picker.routine.\(routineID)").exists {
+            tap("phone.forecast.picker.folder.\(key)")
+        }
+        XCTAssertTrue(element("phone.forecast.picker.routine.\(routineID)").waitForExistence(timeout: 5))
     }
 
     private func tapFirst(prefix: String) {

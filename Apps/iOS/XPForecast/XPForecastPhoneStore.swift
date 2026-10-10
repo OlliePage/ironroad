@@ -71,6 +71,8 @@ final class XPForecastPhoneStore {
     private(set) var library: XPForecastRoutineLibraryPayload?
     private(set) var libraryLoad: Load = .idle
     var pickedRoutineIDs: Set<String> = []
+    /// Which routine folders the player has opened; remembered per player.
+    private(set) var folderFolding: XPForecastFolderFolding
     private(set) var isSaving = false
     var actionMessage: String?
 
@@ -84,6 +86,7 @@ final class XPForecastPhoneStore {
         self.timeZone = timeZone
         self.calendar = XPForecastCalendar(timeZone: timeZone)
         self.defaults = defaults
+        self.folderFolding = XPForecastFolderFolding(defaults: defaults, storageKey: nil)
         self.now = now
         self.makeClient = makeClient ?? { SkillsAPIClient(baseURL: $0.baseURL, readKey: $0.readKey, appWriteKey: $0.writeKey) }
     }
@@ -110,6 +113,8 @@ final class XPForecastPhoneStore {
         monthOffset = 0
         selectedDay = nil
         let scope = connection?.scope
+        folderFolding = XPForecastFolderFolding(defaults: defaults,
+                                                storageKey: scope.map { "ironroad.xpForecast.openFolders.\($0)" })
         isHomeBlockOpen = scope.map { defaults.bool(forKey: "ironroad.xpForecast.open.\($0)") } ?? false
         hasSeenReveal = scope.map { defaults.bool(forKey: "ironroad.xpForecast.revealSeen.\($0)") } ?? true
     }
@@ -279,6 +284,9 @@ final class XPForecastPhoneStore {
             guard stamp == generation else { return }
             library = payload
             libraryLoad = .ready
+            if !payload.folders.isEmpty {
+                folderFolding.prune(keeping: Set(payload.folders.map { XPForecastFolderFolding.key(forFolderID: $0.folderID) }))
+            }
             // Never read: read it now, once.
             if payload.fetchedAt == nil, payload.problem == nil, !refresh {
                 await loadLibrary(for: day, refresh: true)
@@ -288,6 +296,8 @@ final class XPForecastPhoneStore {
             libraryLoad = .failed(Self.message(error))
         }
     }
+
+    func toggleFolder(_ key: String) { folderFolding.toggle(key) }
 
     /// The picker's tally: what the ticked routines add, and the week with them.
     var pickedEstimate: (xp: Double, notEstimated: Int, weekXP: Double?, weekKinetics: Int64?) {

@@ -423,12 +423,13 @@ struct XPForecastRoutinePicker: View {
                             search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)
                         }
                         if !routines.isEmpty {
+                            let key = XPForecastFolderFolding.key(forFolderID: folder.folderID)
+                            let open = store.folderFolding.showsRoutines(forKey: key, searching: !search.isEmpty)
                             VStack(alignment: .leading, spacing: 6) {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(Color(hex: 0xC8A060))
-                                    Text(folder.title).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
+                                folderHeading(folder, key: key, open: open)
+                                if open {
+                                    ForEach(routines) { routine in row(routine) }
                                 }
-                                ForEach(routines) { routine in row(routine) }
                             }
                         }
                     }
@@ -447,6 +448,30 @@ struct XPForecastRoutinePicker: View {
                 .padding(.horizontal, 14)
             Spacer()
         }
+    }
+
+    private func folderHeading(_ folder: XPForecastRoutineFolderPayload, key: String, open: Bool) -> some View {
+        let ticked = folder.routines.filter { store.pickedRoutineIDs.contains($0.id) }.count
+        return Button {
+            withAnimation(.easeOut(duration: 0.18)) { store.toggleFolder(key) }
+        } label: {
+            HStack(spacing: 8) {
+                PhoneLinkChevron().foregroundStyle(IronroadStyle.header)
+                    .rotationEffect(.degrees(open ? 90 : 0))
+                    .frame(width: 14)
+                Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(Color(hex: 0xC8A060))
+                Text(folder.title).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
+                Spacer(minLength: 4)
+                Text(XPForecastFolderFolding.summary(routineCount: folder.routines.count, tickedCount: ticked))
+                    .font(IronroadStyle.font(.body, size: 16))
+                    .foregroundStyle(ticked > 0 ? IronroadStyle.figure : IronroadStyle.muted)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("phone.forecast.picker.folder.\(key)")
     }
 
     private func row(_ routine: XPForecastRoutineSummaryPayload) -> some View {
