@@ -51,7 +51,7 @@ Recovery in 24 h with the agreed passive rate (1 per 6 h = 4) and unchanged slee
 - 8 h good night with ≥ 90 min Deep: 24 + 4 = 28, top-up +3 → 31; plus 4 passive = **35**.
 - 7.5 h, good continuity, no Deep top-up: 23 + 4 = 27; plus 4 = **31**.
 
-With the balance floored at 0, the lowest possible next-day balance is 0 + 31…35 = **31–35, which is Normal**, however big the cost. So either the balance must be allowed below zero (Energy debt), or sleep must restore less (which Ollie ruled out on 10 Oct), or the target relaxes. This plan recommends a small Energy debt; the choice is open question 1.
+With the balance floored at 0, the lowest possible next-day balance is 0 + 31…35 = **31–35, which is Normal**, however big the cost. So either the balance must be allowed below zero (Energy debt), or sleep must restore less (which Ollie ruled out on 10 Oct), or the target relaxes. Ollie chose a small Energy debt (decision 1, 10 Oct 2026).
 
 ## Proposed design (Energy rules v2)
 
@@ -86,12 +86,12 @@ The XP formula and multipliers do not change, but which multiplier a workout get
 
 ## Change steps
 - [x] Claim the roadmap node (`tf-energy-balance-tuning`, claimed 10 Oct 2026, pushed to master).
-- [ ] Ollie answers the open questions below on this PR; update the constants table if he changes any.
+- [x] Ollie answered the open questions on this PR (10 Oct 2026); see Decisions.
 - [ ] `RecoveryEnergyRules.v2` (schemaVersion 2, workoutFormulaVersion 2): `minimumBalance −25`, `passiveInterval 6 h`, effort-cost constants (reference cost 110, clamp 2…150, window 10 sessions / 42 days, minimum 3). Keep `v1` frozen; extend `supported(schemaVersion:)`. Relax the v1-only preconditions (`minimumBalance == 0`, `maximumWorkoutCost <= maximumBalance`) per version, not globally.
 - [ ] Pure cost function `RecoveryEnergyCalculator.effortWorkoutCost(effortXP:referenceEfforts:rules:)` with the v1 duration fallback; unit tests for each worked example.
 - [ ] Server: in `ScoringWorkoutProcessor` pass `scoring.unmodified` total and the player's recent `workout_base_award.unmodified_base_xp` (previous Hevy workouts only, chronological, excluding this one) into the debit; migration adding `effort_xp` and `effort_reference_xp` to `recovery_energy_workout_debit`; widen the cost validation from 0…100 to the version's clamp.
 - [ ] Negative balances through every bounded boundary: ledger replay and clamp (`RecoveryEnergyLedger`), snapshot validation (`RecoveryEnergySnapshot.swift:58` onwards), pre-workout balance payload validation (`Sources/IronroadCore/RecoveryEnergyXP.swift:486-487`), the server's `recovery_energy_snapshot`/outcome columns, Energy checks (#343), the Watch replica and complications (`Apps/WatchComplicationSupport`), and the bands (`RecoveryEnergyCalculator.band(for:)` → `.low` for negatives). Each boundary gets a test with −25 and with a v1 payload.
-- [ ] Display of debt per open question 2 (Home Energy card, Energy detail, Watch, HUD bar).
+- [ ] Display debt as the negative number (e.g. "−12") in the decay colour on the Home Energy card, Energy detail, Watch and HUD bar (decision 2).
 - [ ] Passive cutover on the phone: start a new passive anchor at the switch with ids `passive:v2:…` so v1 interval indices are never reinterpreted; v1 passive events already in the ledger keep their +1. Detail text "Six hours elapsed" for v2 events (`RecoveryEnergy.swift:490`).
 - [ ] Server snapshot projection across the switch: a v1 snapshot projected to a workout after the switch uses v1 ticks up to the switch instant and v2 ticks after it; test a snapshot taken before and a workout after.
 - [ ] Copy: Wiki `Apps/iOS/PhoneWikiScreen.swift:141-142` and `EnergyExplainer.evidenceParagraph` `Apps/Shared/RecoveryEnergyPresentation.swift:411` say that harder workouts (by XP earned before bonuses) use more Energy, that Energy can go below zero after a very hard session, and that rest restores one point every six hours plus sleep. Keep the tier table text unchanged.
@@ -109,7 +109,10 @@ The XP formula and multipliers do not change, but which multiplier a workout get
 - Wiki/explainer copy assertions updated; `DisplayCopyRegistry` and developer-word scans green.
 - After deploy: `/health/report` Energy signals stay `ok`; the first natural hard workout shows the larger cost in the Log row and the next-day workout shows ×0.75.
 
-## Open questions (Ollie can answer on this PR)
-1. How should the "cannot get back to Normal overnight" target be met, given unchanged sleep restores 31–35 a day? (a) Allow Energy debt down to −25 (Recommended: meets the target, worst case two rest days back to Normal, sleep untouched); (b) reduce sleep restoration to about 20 + continuity so a drained balance ends the day at about 26 (keeps 0–100, reverses the 10 Oct sleep answer); (c) keep 0–100 and accept that the day after a hard session lands at 31–35 (×1.00), so the penalty starts on the third consecutive day.
-2. If debt is chosen, how should a balance below zero look? (a) Show the negative number in the decay colour, e.g. "−12" (Recommended: honest, explains why sleep's +31 did not reach Normal); (b) show 0 and hide the debt; (c) show 0 with a small "in debt" note.
-3. What effort should count as a full-price session? (a) His own median session in the last 10 sessions / 42 days costs 110 (Recommended: self-calibrating as levels and strength grow); (b) a fixed XP-per-point constant on pre-multiplier XP (simpler, but costs creep up as he gets stronger); (c) his own top-quartile session costs 110, so a median session costs less and only his hardest days bite.
+## Decisions (Ollie, 10 Oct 2026, answered on this PR)
+1. Overnight target: allow Energy debt down to −25 (sleep restoration unchanged). The balance range for rules v2 is −25…100.
+2. Debt display: show the negative number (for example "−12") in the decay colour on every Energy surface (Home card, Energy detail, Watch, HUD bar).
+3. Full-price session: the player's own median pre-multiplier XP over the last 10 sessions within 42 days costs 110 Energy.
+
+## Open questions
+None. The calibration constants above stand unless the first week of natural workouts shows a problem.
