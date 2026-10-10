@@ -173,6 +173,20 @@ Watch pool and open-water swims normally do) or were scored by heart rate is unk
   plan keeps its own copy, appears in Plan your week with XP breakdown and Remove, and is labelled
   "Repeats your session from <date>."
 
+### Implementation note (Part B)
+Ollie's decisions of 10 October 2026 refine three steps below. The plan kind is a single new
+`pastSession` (`XPForecastPlanKind`: `routine`, `pastSession`); whether it repeats a workout or an
+activity is carried by the saved copy. Past sessions are served by their own read-only endpoint,
+`GET /forecast/past-sessions` (with `GET /forecast/past-sessions/{id}` for a past workout's ›), rather
+than inside the routine library payload, so the library response is unchanged. The phone keeps a
+second picked set (`pickedPastSessionIDs`) beside `pickedRoutineIDs` instead of one keyed set; the
+behaviour is the same. Every API change is additive: an older app never calls the new endpoint and
+decodes the new plan fields as unknown keys (past-session plans keep `routineID` filled with the
+past session's id); this app treats a 404 from an older server as "no past sessions" and hides the
+group, and a past-session plan is only ever requested after the new endpoint has listed it. The
+server and the app can therefore be deployed in either order. The demo gains a `repeat` scenario
+(Wednesday 7 October, a pool swim recorded on Saturday 3) that switches to `repeat-planned` after Add.
+
 ### Change steps
 - [ ] Core payloads: add `XPForecastPlanSourceKind` (`routine`, `pastWorkout`, `pastActivity`).
       `XPForecastPlanCreateRequest` gains an optional `pastSessionID`; exactly one of `routineID` and
