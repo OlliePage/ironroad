@@ -468,7 +468,7 @@ struct SQLiteDiaryStoreTests {
         let pressRatio = task(payload, "test.medium.press-ratio")
 
         #expect(pressRatio?.completedAt == nil)
-        #expect(pressRatio?.progress?.text == "Needs a recorded body mass")
+        #expect(pressRatio?.progress?.text == "Add your body weight in Settings to count this")
     }
 
     // MARK: - Pauses
