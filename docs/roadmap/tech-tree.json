@@ -3720,7 +3720,8 @@
         "pr-xp-forecast-on",
         "tf-planned-workout-page",
         "tf-planner-folders",
-        "tf-planner-repeat"
+        "tf-planner-repeat",
+        "tf-workout-muscle-memory-per-skill"
       ],
       "evidence": [],
       "updated": "2026-10-10"
@@ -9944,6 +9945,18 @@
       "depends": [
         "sh-log-tab-blur"
       ],
+      "evidence": [],
+      "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-workout-muscle-memory-per-skill",
+      "area": "shell",
+      "title": "Muscle memory marked on the skill it boosted, in the Adventure Log",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight feedback (9 Oct): the Log shows muscle memory as one green total line. Remove it and mark each boosted skill tile with a green border instead, on the workout detail and the Log list rows; tile XP includes the bonus.",
+      "session": "claude/tf-workout-muscle-memory-per-skill — planning TestFlight fix",
+      "depends": [],
       "evidence": [],
       "updated": "2026-10-10"
     },
