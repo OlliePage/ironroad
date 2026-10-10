@@ -363,6 +363,8 @@ struct XPForecastGapNoticeView<Destination: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(notice.heading).font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.lagging)
+                // On the heading, not the card: an identifier on the container would mask the rows' own.
+                .accessibilityIdentifier("phone.forecast.session.gaps")
             if !notice.unweighed.isEmpty {
                 Text(XPForecastGapNotice.unweighedBody).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.cream)
             }
@@ -384,7 +386,6 @@ struct XPForecastGapNoticeView<Destination: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
         .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
-        .accessibilityIdentifier("phone.forecast.session.gaps")
     }
 
     private var rows: some View {

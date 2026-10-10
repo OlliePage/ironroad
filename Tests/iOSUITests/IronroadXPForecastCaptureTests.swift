@@ -174,6 +174,34 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("9 · Unweighed lift: the empty weight editor")
     }
 
+    /// The routine behind the unweighed day: its all-unweighted lifts read "Not estimated".
+    func testUnweighedRoutineScreen() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        tap("phone.home.forecast.edit")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.add")
+        XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        tap("phone.forecast.picker.detail.r-upper-bare")
+        XCTAssertTrue(element("phone.forecast.routine").waitForExistence(timeout: 10))
+        capture("9 · Unweighed routine: Not estimated")
+    }
+
+    /// Entering a weight on an empty editor raises the lift's XP at once. The server-free demo keeps
+    /// nothing, so leaving the notice after a save is covered by the core tests, not here.
+    func testWeighingALiftRaisesItsXP() {
+        launchTapped("mid", nudge: "trainingDay:2026-10-09:plan-18")
+        XCTAssertTrue(element("phone.forecast.session.gaps").waitForExistence(timeout: 10))
+        tap("phone.forecast.session.gaps.F1E57334")
+        XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
+        capture("9 · Seated Cable Row before any weight")
+        for index in 0..<3 {
+            tap("phone.forecast.sets.kg.\(index)")
+            for _ in 0..<8 { tap("phone.forecast.sets.more") }
+        }
+        capture("9 · Seated Cable Row, 20 kg on every set: XP up")
+    }
+
     private func launchTapped(_ scenario: String, nudge: String) {
         app = XCUIApplication()
         app.launchArguments = [
