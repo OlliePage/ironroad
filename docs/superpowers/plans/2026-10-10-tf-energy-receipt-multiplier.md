@@ -44,7 +44,7 @@ Change steps:
 - [x] Remove the now-unused `historyHeadline`/`historyExplanation`/`explanation` variants and update `EnergyReceiptCopy.registration` so the copy registry lists only what ships.
 - [x] Update tests that pin the old sentences: `AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift:120-140`, `AppsTests/Shared/EnergyForecastTests.swift`, `Tests/iOSUITests/IronroadWorkoutOutcomeAcceptanceTests.swift`; keep `PlayerCopyDeveloperWordScanTests` green.
 - [x] Release-log line in `Apps/Shared/releases.json` (implementer adds it, today's London date), e.g. "Workout Energy now shows just its XP multiplier."
-- [ ] Add a note on draft PR #333 that the receipt wording is settled as multiplier-only.
+- [x] Add a note on draft PR #333 that the receipt wording is settled as multiplier-only.
 
 Acceptance:
 - A presentation test that fails today: for an applied cached-estimate outcome at balances 0, 22, 89 and 100, the Log row's strings are exactly "−N Energy" and the multiplier label, and contain neither "Started at", "→", "ORIGINAL" nor "/100".
