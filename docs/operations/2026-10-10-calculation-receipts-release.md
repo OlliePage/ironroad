@@ -66,3 +66,15 @@ Private evidence root: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/
 The rehearsal build cache is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/snapshot-rehearsal/rel1010` (3.5 GB, rebuildable). The source worktree is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/release-1010` (1.1 GB, detached at `d7fe611f`). Colima's disk is on the SSD through `~/.colima/_lima/_disks`. The script's internal-disk warning comes from the socket folder, not the disk. No material internal storage was used.
 
 Isolated machine `811d231b9ee768` is stopped, with volume `vol_vp23zn5m6oz1jze4`. Both are kept for the reviewed cleanup alongside the earlier rehearsal machines; nothing was destroyed. No monitoring automation was created.
+
+## Addendum: content publishing enabled and catalogue published (Server v32)
+
+Ollie then approved creating the content publishing credential and publishing the diary catalogue. A new random 64-character `CONTENT_PUBLISH_API_KEY` is stored outside any repository at `~/.config/ironroad/content-publish-api-key` (mode 0600). The publish tool reads it from the environment, for example `CONTENT_PUBLISH_API_KEY="$(cat ~/.config/ironroad/content-publish-api-key)" python3 tools/content/content.py publish`. Copy it into the password manager as "Ironroad CONTENT_PUBLISH_API_KEY". The key was staged with `fly secrets import --stage` through stdin; Fly digest `5e17d220d6aa6054`.
+
+- Safety snapshot `vs_YnvZoeYVgjjnc2Rqv51Z`, 17:53:59 UTC. No migration was involved.
+- 17:54:32 UTC: the same boot-tested image (`rehearsed-d7fe611f562c`, digest `sha256:3abf5704…5e17`) was redeployed to serving machine `7811d23eb2e278` only, with `--only-machines … --ha=false --strategy immediate`, applying the staged secret as release **v32**. The post-deploy check passed on its first run: same digest, health checks passing, other machines untouched. The secret now shows as deployed.
+- `/content` without a key returns 401; an authenticated malformed body returns 400 `invalid_request`, so publishing is switched on and no longer refused with 503.
+- 17:56 UTC: `python3 tools/content/content.py publish` (live, `PUBLISH` typed) ran from the deployed `d7fe611f` source, whose content file matches master. It checked 8 diaries, 167 tasks, 37 movements and 39 rewards, and the server answered "Published version 1: no changes from what was already live (8 diaries, 167 tasks)". The QA-rig test publish was skipped because the content was identical to what was already live.
+- After the publish, `/diaries` reports catalogue version 1 with the same five `standard-*` task IDs. Every diary tier's completed count, task count and claimable flag is identical to before, and no tier is claimable, so nothing could be paid twice. No diary push was logged. Skills (15, total level 467), the latest workout, 0 pending challenges, `/sync` and all health signals (still only the six pre-existing unscored workouts) are unchanged.
+
+From now on, deploying a build no longer changes diary content; only a publish does. To undo, publish an earlier `content/ironroad-content.sqlite` as `docs/operations/content.md` describes.
