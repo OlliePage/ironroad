@@ -22,6 +22,8 @@ struct WatchLampRitualScreen: View {
     /// True only once a bag read started after the last spend has succeeded.
     @State private var stockFresh = false
     @State private var ring = 0.0
+    /// The reward's lamp starts exactly where the chooser's was and eases up to its smaller size.
+    @State private var lampSettled = false
 
     private var totals: [Skill: Double] {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
@@ -41,6 +43,7 @@ struct WatchLampRitualScreen: View {
     }
     private var crownActive: Bool { !holding && store.status == .idle && ordered.count > 1 }
     private var title: String { "\(LampSpendPresentation.lampName(grade)) ×\(held.map(String.init) ?? "–")" }
+    private var isRewarding: Bool { if case .confirmed = store.status { return true }; return false }
     private var lampAsset: String? {
         WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: grade.itemID))?.assetName
     }
@@ -66,6 +69,9 @@ struct WatchLampRitualScreen: View {
                         id: "watch.lamp.try-again") { store.acknowledgeAway() }
             }
         }
+        // The chooser and the reward cross-fade; the lamp itself is drawn identically in both, so
+        // nothing visibly jumps.
+        .animation(.easeInOut(duration: 0.4), value: isRewarding)
         .focusable(crownActive)
         .digitalCrownRotation($crown, from: 0, through: Double(max(1, ordered.count - 1)), by: 1,
                               sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
@@ -82,7 +88,13 @@ struct WatchLampRitualScreen: View {
         }
         .onChange(of: store.status) { _, status in
             if status != .sending { endHold() }
-            if case .confirmed = status { ring = 0; withAnimation(.easeOut(duration: 0.9).delay(0.15)) { ring = 1 } }
+            if case .confirmed = status {
+                ring = 0
+                withAnimation(.easeOut(duration: 0.9).delay(0.15)) { ring = 1 }
+                withAnimation(.easeInOut(duration: 0.4)) { lampSettled = true }
+            } else {
+                lampSettled = false
+            }
         }
     }
 
@@ -95,6 +107,7 @@ struct WatchLampRitualScreen: View {
         lampImage
             .rotationEffect(.radians(holding || store.status == .sending ? -0.1 : 0))
             .position(x: 103.4, y: 77.6)
+            .transition(.identity)
             .animation(.easeOut(duration: 0.2), value: holding)
         if ordered.isEmpty {
             levelsState
@@ -106,9 +119,11 @@ struct WatchLampRitualScreen: View {
         }
     }
 
-    @ViewBuilder private var lampImage: some View {
+    @ViewBuilder private var lampImage: some View { lampPicture(size: 109.5) }
+
+    @ViewBuilder private func lampPicture(size: CGFloat) -> some View {
         if let lampAsset {
-            Image(lampAsset).resizable().scaledToFit().frame(width: 109.5, height: 109.5)
+            Image(lampAsset).resizable().scaledToFit().frame(width: size, height: size)
         }
     }
 
@@ -280,29 +295,33 @@ struct WatchLampRitualScreen: View {
         }
         LampGlow(color: Color(hex: 0xFFDDA0), radius: 192, strength: 0.67).position(x: 102.5, y: 112)
         LampGlow(color: Color(hex: 0xFFF6D6), radius: 80, strength: 0.6).position(x: 102.5, y: 64)
+        // The lamp stays at the top of the reward; the skill's ring sits left of the gain.
+        lampPicture(size: lampSettled ? 96 : 109.5)
+            .position(x: 103.4, y: lampSettled ? 66 : 77.6)
+            .transition(.identity)
         ZStack {
             Circle().trim(from: 0, to: min(ring, 0.98))
-                .stroke(Color(hex: 0x6F853E), style: StrokeStyle(lineWidth: 7))
+                .stroke(Color(hex: 0x6F853E), style: StrokeStyle(lineWidth: 4))
             Circle().trim(from: 0.98, to: max(0.98, ring))
-                .stroke(Color(hex: 0xFFE487), style: StrokeStyle(lineWidth: 7))
-                .shadow(color: IronroadStyle.figure, radius: 4)
+                .stroke(Color(hex: 0xFFE487), style: StrokeStyle(lineWidth: 4))
+                .shadow(color: IronroadStyle.figure, radius: 3)
         }
         .rotationEffect(.degrees(-90))
-        .frame(width: 86, height: 86)
-        .position(x: 102.5, y: 88)
-        Circle().fill(Color(hex: 0x191A12)).frame(width: 71.5, height: 71.5).position(x: 102.5, y: 88)
-        SkillIcon(skill: response.skill).frame(width: 56, height: 56).position(x: 102.5, y: 87.5)
-        IronroadStyle.numberText(LampRitualCopy.gain(response.xp), size: 31).foregroundStyle(Color(hex: 0xFFF4CE))
-            .lineLimit(1).minimumScaleFactor(0.6).frame(width: 190).position(x: 102.5, y: 153)
+        .frame(width: 46, height: 46)
+        .position(x: 44, y: 141)
+        Circle().fill(Color(hex: 0x191A12)).frame(width: 38.2, height: 38.2).position(x: 44, y: 141)
+        SkillIcon(skill: response.skill).frame(width: 30, height: 30).position(x: 44, y: 140.7)
+        IronroadStyle.numberText(LampRitualCopy.gain(response.xp), size: 28).foregroundStyle(Color(hex: 0xFFF4CE))
+            .lineLimit(1).minimumScaleFactor(0.5).frame(width: 124).position(x: 138, y: 141)
             .accessibilityIdentifier("watch.lamp.reward")
         Text(LampRitualCopy.watchReached(skill: response.skill, xp: response.xp, levelBefore: response.levelBefore,
                                          levelAfter: response.levelAfter))
             .font(.system(size: 12.5, weight: .heavy)).foregroundStyle(LampStyle.cream)
-            .lineLimit(1).minimumScaleFactor(0.6).frame(width: 190).position(x: 102.5, y: 181)
+            .lineLimit(1).minimumScaleFactor(0.6).frame(width: 190).position(x: 102.5, y: 176)
         if response.duplicate {
             Text(LampRitualCopy.earlierRubConfirmed).font(.system(size: 9.5, weight: .medium))
                 .foregroundStyle(LampStyle.muted).lineLimit(1).minimumScaleFactor(0.7)
-                .frame(width: 190).position(x: 102.5, y: 196)
+                .frame(width: 190).position(x: 102.5, y: 193)
         }
         if LampRitualFlow.offersRubAnother(left: held, stockFresh: stockFresh, levelsLive: levelsLive) {
             LampButton(text: LampRitualCopy.watchRubAnother, width: 165, height: 33)
