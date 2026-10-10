@@ -21,7 +21,8 @@ struct PhoneSkillDetailScreen: View {
         skillGridViewModel: SkillGridViewModel,
         settings: ConnectionSettings,
         xpFinalizationRevision: Int = 0,
-        refreshSkills: (@MainActor () async -> Void)? = nil
+        refreshSkills: (@MainActor () async -> Void)? = nil,
+        ledgerRequest: PhoneSkillLedgerRequest? = nil
     ) {
         initialSnapshot = snapshot
         self.skillGridViewModel = skillGridViewModel
@@ -31,7 +32,8 @@ struct PhoneSkillDetailScreen: View {
         _ledgerModel = StateObject(
             wrappedValue: PhoneSkillLedgerViewModel(
                 skill: snapshot.skill,
-                settings: settings
+                settings: settings,
+                request: ledgerRequest
             )
         )
         _liftsModel = StateObject(
@@ -208,6 +210,10 @@ struct PhoneSkillDetailScreen: View {
 
 }
 
+/// Tests and previews hand the skill page a fixed first page of history
+/// instead of a network read.
+typealias PhoneSkillLedgerRequest = @Sendable (Skill) async throws -> SkillLedgerPayload
+
 @MainActor
 private final class PhoneSkillLedgerViewModel: ObservableObject {
     @Published private(set) var payload: SkillLedgerPayload?
@@ -217,12 +223,14 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
 
     private let skill: Skill
     private let settings: ConnectionSettings
+    private let request: PhoneSkillLedgerRequest?
     private var refreshGeneration = 0
     private var activeConfigurationVersion: Int?
 
-    init(skill: Skill, settings: ConnectionSettings) {
+    init(skill: Skill, settings: ConnectionSettings, request: PhoneSkillLedgerRequest? = nil) {
         self.skill = skill
         self.settings = settings
+        self.request = request
     }
 
     func refresh() async {
@@ -245,9 +253,10 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
 
         isLoading = true
         let client = SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
-        let skill = skill
+        let skill = skill, request = request
         let outcome = await ServerReadRefresh.perform(classify: Self.failure) {
-            let response = try await client.ledger(for: skill)
+            let response: SkillLedgerPayload
+            if let request { response = try await request(skill) } else { response = try await client.ledger(for: skill) }
             guard response.skill == skill.rawValue else {
                 throw SkillsAPIError.malformedResponse
             }
@@ -597,7 +606,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                 .padding(.horizontal, 3)
                 .padding(.top, 4)
 
-                ForEach(payload.entries) { entry in
+                ForEach(payload.entries.filter { !SkillLedgerAdjustmentFold.folds($0) }) { entry in
                     if canOpenSetLedger(entry),
                        let sourceConfigurationVersion = viewModel.payloadConfigurationVersion
                     {
@@ -653,6 +662,11 @@ private struct PhoneSkillXPLedgerScreen: View {
                     }
                 }
 
+                let adjustments = payload.entries.filter(SkillLedgerAdjustmentFold.folds)
+                if !adjustments.isEmpty {
+                    SkillLedgerAdjustmentFold(entries: adjustments, skill: snapshot.skill)
+                }
+
                 if payload.hasMore, payload.nextCursor != nil {
                     Button(viewModel.isLoading ? "LOADING…" : "LOAD OLDER HISTORY") {
                         Task { await viewModel.loadMore() }
@@ -681,6 +695,26 @@ private struct PhoneSkillXPLedgerScreen: View {
 
     private func canOpenSetLedger(_ entry: SkillLedgerEntryPayload) -> Bool {
         SkillSetLedgerResolver.isEligible(entry)
+    }
+}
+
+/// Ollie, 10 Oct 2026: replay adjustments (Progression, Award, Decay) leave
+/// the XP history list and wait inside a closed fold after it.
+private struct SkillLedgerAdjustmentFold: View {
+    let entries: [SkillLedgerEntryPayload]
+    let skill: Skill
+    @State private var isExpanded = false
+
+    static func folds(_ entry: SkillLedgerEntryPayload) -> Bool {
+        [SkillLedgerEntryKind.projectionAdjustment, SkillLedgerEntryKind.awardAdjustment,
+         SkillLedgerEntryKind.decayAdjustment].contains(entry.kind)
+    }
+
+    var body: some View {
+        PhoneFoldSection(title: "XP ADJUSTMENTS", isExpanded: $isExpanded, seed: skill.designSeed &+ 2_620,
+                         toggleIdentifier: "phone.skill.\(skill.rawValue).adjustments") {
+            ForEach(entries) { PhoneSkillLedgerEntryRow(entry: $0, skill: skill) }
+        }
     }
 }
 

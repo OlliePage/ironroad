@@ -36,6 +36,102 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("justment"), "Adjustment lines are folded away from Log rows: \(text)")
     }
 
+    private static func adjustmentFixtures() -> (WorkoutSummaryPayload, WorkoutDetailPayload) {
+        let at = Date(timeIntervalSince1970: 1_791_615_480)
+        let adjustments = [("projection", 69.0), ("award", 700), ("decay", -14)].enumerated().map { i, item in
+            WorkoutHistoryAdjustmentPayload(id: "\(item.0):\(i)", occurredAt: at, kind: item.0, xpChange: item.1)
+        }
+        let ended = Date(timeIntervalSince1970: 1_791_612_000)
+        let attributions: [WorkoutXPAttributionPayload] = [.init(skill: .back, xp: 3_210)]
+        let summary = WorkoutSummaryPayload(id: "pull", title: "Pull day", startedAt: ended.addingTimeInterval(-3_600),
+            endedAt: ended, exerciseCount: 1, attributions: attributions, detailsAvailable: true,
+            historyAdjustments: adjustments)
+        let detail = WorkoutDetailPayload(id: "pull", title: "Pull day", startedAt: summary.startedAt, endedAt: ended,
+            attributions: attributions, exercises: [
+                .init(index: 0, title: "Bent Over Row (Barbell)", templateID: nil, sets: [
+                    .init(index: 0, type: "normal", weightKilograms: 70, repetitions: 8, distanceMetres: nil,
+                          durationSeconds: nil, rpe: nil, attributions: attributions, isScored: true, message: nil)])],
+            detailsAvailable: true, detailMessage: nil, historyAdjustments: adjustments)
+        return (summary, detail)
+    }
+
+    private static func adjustmentSettings() -> ConnectionSettings {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://adjustment-\(UUID().uuidString.lowercased()).invalid"
+        settings.readKey = "adjustment"
+        return settings
+    }
+
+    /// Ollie, 10 Oct 2026: on the workout detail the adjustment lines sit two
+    /// folds deep (WORKOUT DETAILS, then XP ADJUSTMENTS), both closed.
+    func testLogDetailKeepsAdjustmentsInsideClosedFolds() async throws {
+        let (summary, detail) = Self.adjustmentFixtures()
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutDetailScreen(summary: summary, settings: Self.adjustmentSettings(), xpFinalizationRevision: 0,
+                                     detailRequest: { _, _, _ in detail })
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "log-detail-folds-closed",
+            until: { $0.contains("bent over row") })
+        XCTAssertTrue(text.contains("workout details"), text)
+        // The house face's "j" makes Vision read "ad justment".
+        XCTAssertFalse(text.contains("justment"), "Adjustments stay folded: \(text)")
+    }
+
+    func testOpeningBothFoldsShowsEveryAdjustment() async throws {
+        let (summary, detail) = Self.adjustmentFixtures()
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutDetailScreen(summary: summary, settings: Self.adjustmentSettings(), xpFinalizationRevision: 0,
+                                     detailRequest: { _, _, _ in detail }, foldsExpandedInitially: true)
+        })
+        defer { host.close() }
+        func scrollView(_ view: UIView) -> UIScrollView? {
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
+            return view.subviews.lazy.compactMap { scrollView($0) }.first
+        }
+        _ = try await host.renderedText(test: self, name: "log-detail-folds-open-top", until: { $0.contains("bent over row") })
+        if let scroll = scrollView(host.window) {
+            scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+        }
+        let text = try await host.renderedText(test: self, name: "log-detail-folds-open", until: { $0.contains("700") })
+        XCTAssertTrue(text.contains("workout details") && text.contains("xp ad"), text)
+        XCTAssertTrue(text.contains("+69") && text.contains("+700") && text.contains("14"), text)
+    }
+
+    /// Ollie, 10 Oct 2026: a skill page's XP history keeps adjustment entries
+    /// out of the list, inside a closed XP ADJUSTMENTS fold.
+    func testSkillHistoryFoldsAdjustmentEntriesAway() async throws {
+        let at = Date(timeIntervalSince1970: 1_791_615_480)
+        let entries: [SkillLedgerEntryPayload] = [
+            .init(id: "w:conditioning", workoutID: "w", workoutTitle: "Morning run", occurredAt: at.addingTimeInterval(-7_200),
+                  exerciseIndex: nil, exerciseTitle: nil, setCount: 0, xp: 410, kind: "earned", detailsAvailable: false),
+            .init(id: "projection:1:conditioning", workoutID: "projection:1", workoutTitle: "Progression adjustment",
+                  occurredAt: at, exerciseIndex: nil, exerciseTitle: nil, setCount: 0, xp: 69,
+                  kind: SkillLedgerEntryKind.projectionAdjustment, detailsAvailable: false),
+            .init(id: "decay:1:conditioning", workoutID: "decay:1", workoutTitle: "Decay adjustment",
+                  occurredAt: at, exerciseIndex: nil, exerciseTitle: nil, setCount: 0, xp: -14,
+                  kind: SkillLedgerEntryKind.decayAdjustment, detailsAvailable: false)
+        ]
+        let ledger = SkillLedgerPayload(skill: Skill.conditioning.rawValue, displayName: "Conditioning",
+                                        activeEffects: [], entries: entries, hasMore: false)
+        let settings = Self.adjustmentSettings()
+        let cacheRoot = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: cacheRoot) }
+        let grid = SkillGridViewModel(settings: settings, cache: .skills(rootURL: cacheRoot),
+            request: { _, _ in SkillsPayload(skills: [], totalLevel: 15) })
+        let snapshot = SkillSnapshot(skill: .conditioning, level: 20, currentLevel: nil, progress: 0.5, earnedXP: 4_470,
+            grantedXP: 0, totalXP: 4_470, xpToNextLevel: 400, decayDaysRemaining: nil, hasPet: false, isLagging: false)
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneSkillDetailScreen(snapshot: snapshot, skillGridViewModel: grid, settings: settings,
+                                   refreshSkills: {}, ledgerRequest: { _ in ledger })
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "skill-history-adjustments-folded",
+            until: { $0.contains("morning run") })
+        XCTAssertTrue(text.contains("morning run") && text.contains("xp adjustments"), text)
+        XCTAssertFalse(text.contains("justment ·") || text.contains("progression ad") || text.contains("decay ad"), text)
+    }
+
     func testSharedWorkoutDetailOnlyOffersAnActualScopedResult() async throws {
         let settings = ConnectionSettings.preview()
         settings.serverURLString = "https://workout-result-\(UUID().uuidString.lowercased()).invalid"
