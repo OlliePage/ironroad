@@ -66,12 +66,12 @@ Expected behaviour: a level-up result opens on "SKILLS GROWN" and the cards, fol
 
 ## Acceptance
 
-- [ ] A level-up result shows "skills grown" and the fold titles, and no "power level", "workout xp" tile, "kinetics forged" or per-skill XP figure while the fold is closed. This test fails before the change.
-- [ ] The same result with the fold opened shows every per-skill XP row.
-- [ ] A result with no level-ups shows its headline card with the XP fold open.
-- [ ] The Log workout detail never asks for or shows lift counts (the component no longer exists; build proves it).
-- [ ] `./scripts/test.sh` passes; the iPhone app builds; the outcome presentation suites pass on iPhone 17 Pro, iOS 27.0.
-- [ ] Captures on iPhone 17 Pro: result sheet with the fold closed and open, and the Log workout detail.
+- [x] A level-up result shows "skills grown" and the fold titles, and no "power level", "workout xp" tile, "kinetics forged" or per-skill XP figure while the fold is closed. This test fails before the change.
+- [x] The same result with the fold opened shows every per-skill XP row.
+- [x] A result with no level-ups shows its headline card with the XP fold open.
+- [x] The Log workout detail never asks for or shows lift counts (the component no longer exists; build proves it).
+- [x] `./scripts/test.sh` passes; the iPhone app builds; the outcome presentation suites pass on iPhone 17 Pro, iOS 27.0.
+- [x] Captures on iPhone 17 Pro: result sheet with the fold closed and open, and the Log workout detail.
 
 ## Open questions
 
