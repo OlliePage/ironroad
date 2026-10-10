@@ -31,25 +31,24 @@ Hypotheses:
 
 Ollie's decisions (10 Oct 2026):
 - Scope: the iPhone Skills grid only. Home, skill page, Lamp Ritual, XP Forecast, Watch, widget and notifications keep their current icon sizes.
-- Size: he leans towards as large as the tile allows, about +20% linear, and accepts more crowding on 375 pt phones because neither he nor the friends he onboards play on them. He wants to choose the final size from simulator renders before it is committed.
+- Size: +16% linear (Ollie, 10 Oct 2026), chosen from simulator renders of the current size, +12%, +16% and +20% on iPhone 17 Pro. At +20% the Calves shoe and the Prayer star touched the progress bar; at +16% every icon stays clear of its bar and numbers.
+- Target device: Iron Road is built for iPhone 17 Pro on iOS 27 only (Ollie, 10 Oct 2026), so no layout work for narrower phones.
 
-Expected behaviour: in the iPhone Skills grid each icon is visibly larger (provisional target about +20% linear, about +44% area, final size chosen by Ollie from renders) while all fifteen still draw at equal area to each other, none is clipped, and the name, level figures and progress bar stay legible and unobstructed on a 402 pt phone. Other surfaces are unchanged.
+Expected behaviour: in the iPhone Skills grid each icon is 16% larger (about +35% area) while all fifteen still draw at equal area to each other, none is clipped, and the name, level figures and progress bar stay legible and unobstructed on a 402 pt phone. Other surfaces are unchanged.
 
 Change steps:
-- [ ] Produce simulator renders of the iPhone Skills grid on an iPhone 17 Pro-class width (402 pt) at the current icon size, +12%, +16% and +20%, from a throwaway change, and put them in front of Ollie to pick one. Do not commit the throwaway variants.
-- [ ] Record Ollie's chosen size in this plan.
-- [ ] In `PhoneSkillTile` (`Apps/iOS/PhoneSkillGridScreen.swift:86-104`), give the icon the chosen size. At +20% the box is about 60 × 59 pt on a 402 pt phone, so the room comes from: widening the icon slot into the about 11 pt of horizontal slack (never wider than tile inner width − 40 pt level column, so a 375 pt phone degrades rather than overflows); removing the 2 pt label-to-row spacing; and raising the height to about `min(64, max(36, height − 24))`, which uses the bottom padding and lets the icon's lower edge sit over the progress bar's line (the bar is an overlay 3 pt from the bottom). Keep `.frame` on `SkillIcon`; do not touch `Skill.iconScale` or the PNGs.
+- [x] Produce simulator renders of the iPhone Skills grid on an iPhone 17 Pro-class width (402 pt) at the current icon size, +12%, +16% and +20%, from a throwaway change, and put them in front of Ollie to pick one. Do not commit the throwaway variants.
+- [x] Record Ollie's chosen size in this plan: +16%.
+- [ ] In `PhoneSkillTile` (`Apps/iOS/PhoneSkillGridScreen.swift:86-104`), grow the icon box by 16%: 58 pt wide (from 50) and 1.16 × the old height (about 57 pt from 49 on iPhone 17 Pro). The extra height is paid for by the 2 pt name-to-row spacing and the 7 pt bottom padding, so the name and the tile size do not move; growth is capped at those 9 pt. Keep `.frame` on `SkillIcon`; do not touch `Skill.iconScale` or the PNGs.
 - [ ] Check that Calves and Prayer, which already fill their box, stay inside the tile and clear of the name at the chosen size. If they collide, take the height from the bottom rather than overlapping the name.
 - [ ] Add one line to `Apps/Shared/releases.json`, e.g. "Skill icons on the Skills tab are drawn larger, filling their tiles."
 - [ ] Move `tf-skill-icon-size` to branch/merged with evidence as the contract requires.
 
 Acceptance:
-- A layout check over the tile sizes the grid produces at 402 pt and 440 pt widths (five rows): the icon slot plus the 40 pt level column fits the tile's inner width, and the icon box height matches the chosen size (about 59 pt at +20% on 402 pt). This fails today because the box is 49 pt. At 375 pt the tile must still lay out without overflow, though crowding is accepted.
-- `SkillIconScaleTests` stays green unchanged, so the relative sizing is preserved.
-- Simulator screenshots of the Skills tab at 402 pt and Pro Max width: all fifteen icons at the chosen size, none clipped, Calves and Prayer clear of the name, progress bar still visible.
-- No other `SkillIcon` call site changes (a diff check on the other ~45 call sites).
-- `python3 tools/art/validate_art.py` passes, and no accessibility code is added.
-- Sequencing: if #331 lands first and changes the Skills grid height, re-measure the row height and re-render before applying the chosen size.
+- `PhoneSkillTileLayoutTests` (app-hosted, `AppsTests/iOS`): on an iPhone 17 Pro tile height the icon box is 58 × about 57 pt (fails today: 50 × 49), and the extra height is fully absorbed by the spacing and bottom padding, so the name stays put.
+- `SkillIconScaleTests` stays green unchanged (relative sizing preserved).
+- Simulator capture of the Skills tab on iPhone 17 Pro / iOS 27: all fifteen icons 16% larger, none touching its progress bar or level numbers.
+- No other `SkillIcon` call site changes.
+- No accessibility code added.
 
-Open questions:
-1. Final size: current, +12%, +16% or +20% (provisionally +20%). Ollie decides from the simulator renders.
+Open questions: none.
