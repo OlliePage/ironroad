@@ -42,6 +42,7 @@ Verified source at 9932471a:
 - M2: change the Log list rows as well as the detail page.
 - M3: the tile's XP figure includes the bonus.
 - M4 (10 Oct, after renders): the workout headline total and the Log list badge include the bonus too, so they equal the sum of the tiles (Full body 1,065 and 364).
+- M5 (10 Oct): every screen that shows one workout's total uses the same figure (`WorkoutSummaryPayload.totalXPIncludingMuscleMemory`): Home's latest-workout card (total, per-skill rows and share bars), the Log badge, and the Watch's latest-workout, history rows and workout header. Skill-level XP, the server, scoring, and the result sheet and notification totals (server award records) are unchanged.
 
 ## Proposed marker
 
@@ -78,3 +79,4 @@ None outstanding. M0 to M4 are settled above.
 - [x] Existing suites touching the tile or Log: `PhoneWorkoutPresentationTests` 14/14, `PhoneWorkoutHistoryPolicyTests`, `WorkoutReadModelTests`, `PhoneActivityReceiptPresentationTests` all pass.
 - Not caused by this PR: `IronroadActivityReceiptAcceptanceTests` has 2 of 3 failing (`testTheNineteenSeptemberRowExplainsItself`, `testAPendingQuestionCanBeAnsweredSeparate`: receipt elements not found). The identical 2 failures occur on a clean origin/master build.
 - Closed (M4): headline total and Log badge now include the bonus (Full body +1,065 and +364, matching the tiles). Final captures: `muscle-memory-totals/final-detail.png`, `final-list.png`.
+- Closed (M5): Home's latest-workout card shows +364 with Back +185, matching the Log (`final-home.png`). Its "Recent progress" skill tiles still show recent earned XP (Back +156); that is skill-level progress and was left alone.
