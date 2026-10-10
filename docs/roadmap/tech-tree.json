@@ -9795,6 +9795,7 @@
         "ui-strength-diary"
       ],
       "evidence": [
+        "content catalogue v1 published 2026-10-10 (Server v32); see docs/operations/2026-10-10-calculation-receipts-release.md addendum",
         "docs/operations/2026-10-10-calculation-receipts-release.md"
       ],
       "updated": "2026-10-10"
