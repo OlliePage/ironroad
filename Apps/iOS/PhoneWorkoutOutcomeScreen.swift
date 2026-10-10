@@ -55,7 +55,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         historyActionLabel: String = "Adventure Log",
         revealImmediately: Bool = false,
         detailsExpandedInitially: Bool = false,
-        xpBySkillExpandedInitially: Bool = false,
+        xpBySkillExpandedInitially: Bool? = nil,
         settings: ConnectionSettings? = nil
     ) {
         self.detail = detail
@@ -70,7 +70,15 @@ struct PhoneWorkoutOutcomeScreen: View {
         renderIdentity = inbox.presentationIdentity
         self.revealImmediately = revealImmediately
         _detailsExpanded = State(initialValue: detailsExpandedInitially)
-        _xpBySkillExpanded = State(initialValue: xpBySkillExpandedInitially)
+        // Ollie, 10 Oct 2026: with level-ups the cards lead and the XP list
+        // starts folded; with none, the list is the result, so it starts open.
+        let raisedLevels: Bool
+        if case .canonical(let outcome) = detail {
+            raisedLevels = !Self.levelIncreases(in: outcome).isEmpty
+        } else {
+            raisedLevels = false
+        }
+        _xpBySkillExpanded = State(initialValue: xpBySkillExpandedInitially ?? !raisedLevels)
         self.settings = settings
     }
 
@@ -487,12 +495,16 @@ struct PhoneWorkoutOutcomeScreen: View {
         }
     }
 
-    private func levelRewards(_ outcome: WorkoutOutcomePayload) -> some View {
-        let rows = outcome.progression?.levelIncreases ?? outcome.skillAwards.compactMap { award in
+    private static func levelIncreases(in outcome: WorkoutOutcomePayload) -> [WorkoutOutcomeSkillProgression] {
+        outcome.progression?.levelIncreases ?? outcome.skillAwards.compactMap { award in
             award.levelAfter > award.levelBefore ? WorkoutOutcomeSkillProgression(skill: award.skill,
                 totalXPBefore: award.totalXPBefore, totalXPAfter: award.totalXPAfter,
                 levelBefore: award.levelBefore, levelAfter: award.levelAfter) : nil
         }
+    }
+
+    private func levelRewards(_ outcome: WorkoutOutcomePayload) -> some View {
+        let rows = Self.levelIncreases(in: outcome)
         return VStack(alignment: .leading, spacing: 10) {
             if !rows.isEmpty {
                 Text("SKILLS GROWN")

@@ -44,11 +44,12 @@ Ollie saw renders of today's sheet and of three ways to trim the top (run-dir ca
 
 - W1: remove everything above the level-up cards. That means the Kinetics line, the three totals tiles (WORKOUT XP, TOTAL LEVEL, POWER LEVEL) and the lift counts box with its milestone banner. He added that the lift counts box "was never approved", so it goes everywhere, including the Adventure Log workout detail.
 - W2: keep the per-skill XP list, but behind a fold that starts closed. Both folds on the sheet ("Workout XP by skill" and the existing "Workout details") use the same look as Home's XP Forecast dropdown: the stone rail with a dark bevel, a game-font title and a rotating chevron. No new style.
+- W2a (10 Oct, later): when a workout raised no levels, the "Workout XP by skill" fold starts open, because the list is then the whole result; with level-ups it starts closed.
 - W3: the muscle-memory mark moves onto the matching level-up card as the green edge from PR #362 (`muscleMemoryEdge`). #362 has not merged yet, so this branch keeps the existing per-row tag inside the fold until it does. The edge is a follow-up commit here once #362 is on master; no stacked branches.
 - Kept: the headline card on a result with no level-ups, the Workout details content (recorded skill changes and the Kinetics wallet), the title and time, and the Continue/Next buttons.
 - Server side stays: the lift counts route and store (`Sources/IronroadServer/WebhookRouter.swift:580`, `SQLiteLiftRecordsStore.workoutCounts`, `LiftRecords.workoutCounts`) and `LiftRecordCopy` are untouched. Only the app stops asking for counts.
 
-Expected behaviour: a level-up result opens on "SKILLS GROWN" and the cards, followed by the closed "WORKOUT XP BY SKILL" fold, the closed "WORKOUT DETAILS" fold, the title and time, and the button. A result with no level-ups shows its headline card and then the same two closed folds. The Log workout detail no longer shows a counts box.
+Expected behaviour: a level-up result opens on "SKILLS GROWN" and the cards, followed by the closed "WORKOUT XP BY SKILL" fold, the closed "WORKOUT DETAILS" fold, the title and time, and the button. A result with no level-ups shows its headline card, the XP fold already open, and the closed Workout details fold. The Log workout detail no longer shows a counts box.
 
 ## Change steps
 
@@ -67,7 +68,7 @@ Expected behaviour: a level-up result opens on "SKILLS GROWN" and the cards, fol
 
 - [ ] A level-up result shows "skills grown" and the fold titles, and no "power level", "workout xp" tile, "kinetics forged" or per-skill XP figure while the fold is closed. This test fails before the change.
 - [ ] The same result with the fold opened shows every per-skill XP row.
-- [ ] A result with no level-ups shows its headline card and the closed fold.
+- [ ] A result with no level-ups shows its headline card with the XP fold open.
 - [ ] The Log workout detail never asks for or shows lift counts (the component no longer exists; build proves it).
 - [ ] `./scripts/test.sh` passes; the iPhone app builds; the outcome presentation suites pass on iPhone 17 Pro, iOS 27.0.
 - [ ] Captures on iPhone 17 Pro: result sheet with the fold closed and open, and the Log workout detail.

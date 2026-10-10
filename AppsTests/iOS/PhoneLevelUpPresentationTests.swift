@@ -109,7 +109,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(2200))
         let final = try renderedText(host, name: "no-level-completed-timed-reveal")
         XCTAssertTrue(final.contains("workout xp by skill") && final.contains("view workout"), final)
-        XCTAssertFalse(final.contains("+10 xp"), "The per-skill XP starts folded: \(final)")
+        XCTAssertTrue(final.contains("+10 xp"), "With no level-ups the XP list starts open: \(final)")
         XCTAssertFalse(final.contains("skip") || final.contains("congratulations"), final)
     }
     private func renderedText(_ host: WorkoutViewHost, name: String) throws -> String {

@@ -127,7 +127,9 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertTrue(seen.contains("965") && seen.contains("856") && seen.contains("236"), seen)
     }
 
-    func testNoLevelResultKeepsItsHeadlineAndFoldsTheXP() async throws {
+    /// Ollie, 10 Oct 2026: with no level-ups the XP list is the result, so
+    /// its fold starts open.
+    func testNoLevelResultKeepsItsHeadlineAndOpensTheXP() async throws {
         let outcome = try phoneSingleSkillRenderFixture(id: 905, beforeXP: 2_000, awardXP: 10,
             title: "Workout complete!", body: "Chest earned XP.")
         XCTAssertEqual(outcome.presentation.category, .workoutSummary)
@@ -136,9 +138,10 @@ final class PhoneOutcomePresentationTests: XCTestCase {
             performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { host.close() }
         try await settle()
-        let text = try host.renderedText(test: self, name: "no-level-folded")
+        let text = try host.renderedText(test: self, name: "no-level-open")
         XCTAssertTrue(text.contains("workout complete") && text.contains("skill xp"), text)
-        XCTAssertFalse(text.contains("+10 xp") || text.contains("total level") || text.contains("workout xp "), text)
+        XCTAssertTrue(text.contains("+10 xp"), "The no-level XP list starts open: \(text)")
+        XCTAssertFalse(text.contains("total level"), text)
     }
 
     func testMuscleMemoryBonusTagsOnlyTheBoostedSkill() async throws {
