@@ -9932,6 +9932,7 @@
         "ch-icon-equal-area"
       ],
       "evidence": [
+        "Apps/iOS/PhoneSkillGridScreen.swift",
         "AppsTests/iOS/PhoneSkillTileLayoutTests.swift",
         "docs/superpowers/plans/2026-10-10-tf-skill-icon-size.md"
       ],
