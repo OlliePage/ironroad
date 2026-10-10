@@ -1,6 +1,6 @@
 # Achievement diary strength tasks say "Reach an estimated one-rep max of 1.5 × body mass"; they should read in plain English a first-day gym-goer understands
 
-Status: proposed; no implementation or device verification claimed. Wording approved by Ollie on 10 Oct 2026 (decisions below).
+Status: implemented on the branch 10 Oct 2026; simulator captures taken; not yet deployed or published. Wording approved by Ollie on 10 Oct 2026 (decisions below).
 App: Iron Road (6817876444, uk.co.ollie.ironroad); inspected source: origin/master 9932471a.
 Roadmap node: `tf-diary-plain-wording` (area items, feeds `go-collections`).
 Related PRs:
@@ -106,12 +106,12 @@ Other diaries ("body mass" → "body weight", "repetitions" → "reps"; approved
 
 Change steps:
 - [x] Roadmap node `tf-diary-plain-wording` claimed (planning). The implementer re-claims it for the build and works in an external SSD worktree.
-- [ ] Edit `diary_task.text` and `diary_task.detail` in `content/ironroad-content.sqlite` to the approved wording (sqlite3 UPDATEs by task id, or DataGrip). Do not change ids, check kinds, ratios or rep limits: ticks and claimed tiers are keyed by id and must be untouched.
-- [ ] Run `python3 tools/content/content.py check` (SSD scratch, per docs/operations/content.md); confirm "0 added, N changed, 0 removed" and that `BuiltInContent.swift` regenerated. Commit both files together.
-- [ ] Reword the judge's progress, completion and missing-weigh-in strings in `Sources/IronroadCore/Diaries/DiaryJudge.swift` (:323, :327-330, :353, :356, :382, :387, :391) to the approved forms.
-- [ ] Update the sample strings in `DiaryCopy.recordStrings()` (`Sources/IronroadCore/Diaries/DiaryCopy.swift:267-273`) and the debug review samples in `Apps/iOS/PhoneDiaryCelebrationReviewScreen.swift:159-197`.
-- [ ] Update `Tests/IronroadCoreTests/DiaryJudgeLiftTests.swift` expectations; add one test asserting no built-in diary task text or detail contains "Reach", "estimated", "one-rep max", "body mass" or "repetitions" among the 39 body-weight tasks (fails today).
-- [ ] Add a player-facing line to `Apps/Shared/releases.json` ("Strength achievements now say plainly what to lift, in your body weight.").
+- [x] Edit `diary_task.text` and `diary_task.detail` in `content/ironroad-content.sqlite` to the approved wording (sqlite3 UPDATEs by task id, or DataGrip). Do not change ids, check kinds, ratios or rep limits: ticks and claimed tiers are keyed by id and must be untouched.
+- [x] Run `python3 tools/content/content.py check` (SSD scratch, per docs/operations/content.md); confirm "0 added, N changed, 0 removed" and that `BuiltInContent.swift` regenerated. Commit both files together.
+- [x] Reword the judge's progress, completion and missing-weigh-in strings in `Sources/IronroadCore/Diaries/DiaryJudge.swift` (:323, :327-330, :353, :356, :382, :387, :391) to the approved forms.
+- [x] Update the sample strings in `DiaryCopy.recordStrings()` (`Sources/IronroadCore/Diaries/DiaryCopy.swift:267-273`) and the debug review samples in `Apps/iOS/PhoneDiaryCelebrationReviewScreen.swift:159-197`.
+- [x] Update `Tests/IronroadCoreTests/DiaryJudgeLiftTests.swift` expectations; add one test asserting no built-in diary task text or detail contains "Reach", "estimated", "one-rep max", "body mass" or "repetitions" among the 39 body-weight tasks (fails today).
+- [x] Add a player-facing line to `Apps/Shared/releases.json` ("Strength achievements now say plainly what to lift, in your body weight.").
 - [ ] Release: deploy the server (progress lines), then `content.py publish` to the local QA server, read the receipt, then to the live server (titles and sub-lines). Record both receipts in the PR.
 
 Acceptance:
@@ -122,3 +122,11 @@ Acceptance:
 Out of scope: other progress lines that say "repetitions" for tasks not measured against body weight (for example "best 8 of 15 repetitions", from `DiaryFormat.repetitions`) stay as they are, since D3 covers the 39 body-weight tasks.
 
 Open questions: none. Wording is approved; the implementer may adjust only what the copy-policy scan or a three-line wrap check forces, and should record any such change in the PR.
+
+## Implementation notes (10 Oct 2026)
+
+- The real count is 36 body-weight tasks, not 39: 20 Barbell, 3 Calisthenics, 13 Dumbbell (the Dumbbell table above already lists 13). `content.py check` reported 0 added, 36 changed, 0 removed.
+- Three tests outside the plan's list pinned old judge strings and were updated: `Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift` (missing weigh-in line). `docs/operations/content.md`'s worked examples and the `DisplayCopyPolicy` doc-comment example were updated to the new wording.
+- The jargon test lives in `Tests/IronroadContentTests/BuiltInContentTests.swift` (`diaryTasksUsePlainWords`) and scans every task in the committed content file.
+- A local QA server publish rehearsed the live release: master's catalogue as version 1, then this branch's as version 2, receipt "36 changed", nothing added or removed.
+- No wording was adjusted from the approved table. A body-weight-ratio goal of exactly one reads "(goal 1 ×)".
