@@ -10029,7 +10029,7 @@
       "status": "active",
       "size": "S",
       "summary": "TestFlight 8 Oct: the Log, workout detail and Home replace the 'Original Energy estimate / Started at about N/100 Energy' sentence with the Energy cost and a multiplier such as ×1.00, muted ×— while pending. App only; no XP change.",
-      "session": "claude/tf-energy-receipt-multiplier — planning TestFlight fix",
+      "session": "claude/tf-energy-receipt-multiplier — implementing",
       "depends": [],
       "evidence": [],
       "updated": "2026-10-10"
