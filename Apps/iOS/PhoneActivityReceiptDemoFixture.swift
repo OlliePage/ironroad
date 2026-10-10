@@ -55,7 +55,7 @@ actor PhoneActivityReceiptDemoFixture {
                 id: Self.fullBodyWorkoutID, title: "Full body",
                 startedAt: Self.endedAt.addingTimeInterval(-3_600), endedAt: Self.endedAt,
                 exerciseCount: Self.fullBodyExercises.count,
-                attributions: Self.aggregatedAttributions(Self.fullBodyExercises),
+                attributions: Self.listAttributions(Self.fullBodyExercises, receipts: [rowingReceipt]),
                 detailsAvailable: true
             ),
             WorkoutSummaryPayload(
@@ -63,7 +63,7 @@ actor PhoneActivityReceiptDemoFixture {
                 startedAt: Self.endedAt.addingTimeInterval(-90_000),
                 endedAt: Self.endedAt.addingTimeInterval(-86_400),
                 exerciseCount: Self.legDayExercises.count,
-                attributions: Self.aggregatedAttributions(Self.legDayExercises),
+                attributions: Self.listAttributions(Self.legDayExercises, receipts: [legDayReceipt]),
                 detailsAvailable: true
             ),
             // A Health-only activity: no Hevy record, so its own entry
@@ -94,6 +94,20 @@ actor PhoneActivityReceiptDemoFixture {
         return totals.sorted { $0.key < $1.key }.compactMap { skill, xp in
             guard let known = Skill(rawValue: skill) else { return nil }
             return WorkoutXPAttributionPayload(skill: known, xp: xp)
+        }
+    }
+
+    /// What the server's list read does (`readHevyWorkoutActivityCredit`): a
+    /// summary's attributions already include its activities' credited XP.
+    private static func listAttributions(
+        _ exercises: [WorkoutExercisePayload], receipts: [ActivityReceiptPayload]
+    ) -> [WorkoutXPAttributionPayload] {
+        var totals: [String: Double] = [:]
+        for attribution in aggregatedAttributions(exercises) + receipts.flatMap(\.credited) {
+            totals[attribution.skill, default: 0] += attribution.xp
+        }
+        return totals.sorted { $0.key < $1.key }.compactMap { skill, xp in
+            Skill(rawValue: skill).map { WorkoutXPAttributionPayload(skill: $0, xp: xp) }
         }
     }
 

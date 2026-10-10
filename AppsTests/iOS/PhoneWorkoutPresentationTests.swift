@@ -557,6 +557,24 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         // the real UI acceptance also checks the exact accessibility label.
         XCTAssertNotNil(text.range(of: "\\btotal\\s*le[vy]el:\\s*\(expected)\\b", options: .regularExpression), text)
     }
+
+    func testHeroTotalDoesNotJumpWhenTheDetailArrivesOnABoostedWorkout() {
+        let credit = WorkoutXPAttributionPayload(skill: .conditioning, xp: 701)
+        let receipt = ActivityReceiptPayload(
+            activityID: "a", activity: .rowing, title: "Rowing", method: .performanceDistance, explanation: "",
+            evidenceLabel: "", speedFactor: nil, credited: [credit], sources: [], sourcesLine: "", revisions: [],
+            question: nil, settled: true, finds: [])
+        let earned: [WorkoutXPAttributionPayload] = [.init(skill: .back, xp: 156), .init(skill: .chest, xp: 83), .init(skill: .quads, xp: 96)]
+        let bonus: [WorkoutXPAttributionPayload] = [.init(skill: .back, xp: 29)]
+        let end = Date(timeIntervalSince1970: 0)
+        // The server's list row already folds the activity credit in.
+        let summary = WorkoutSummaryPayload(id: "w", title: "Full body", startedAt: nil, endedAt: end, exerciseCount: 4,
+            attributions: earned + [credit], detailsAvailable: true, bonusAttributions: bonus)
+        let detail = WorkoutDetailPayload(id: "w", title: "Full body", startedAt: nil, endedAt: end, attributions: earned,
+            exercises: [], detailsAvailable: true, detailMessage: nil, activities: [receipt], bonusAttributions: bonus)
+        XCTAssertEqual(PhoneWorkoutHeroTotal.xp(summary: summary, detail: nil), 1_065)
+        XCTAssertEqual(PhoneWorkoutHeroTotal.xp(summary: summary, detail: detail), 1_065)
+    }
 }
 
 @MainActor

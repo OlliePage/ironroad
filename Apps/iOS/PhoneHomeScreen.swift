@@ -542,7 +542,8 @@ private struct PhoneHomeLatestWorkoutCard: View {
     let workout: WorkoutSummaryPayload
 
     private var visibleAttributions: [WorkoutXPAttributionPayload] {
-        workout.attributions
+        WorkoutSkillTileFigure.figures(attributions: workout.attributions, bonus: workout.bonusAttributions)
+            .map(\.attribution)
             .filter { $0.xp > 0 }
             .sorted {
                 if $0.xp != $1.xp { return $0.xp > $1.xp }
@@ -627,7 +628,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                     ForEach(visibleAttributions) { attribution in
                         PhoneHomeAttributionRow(
                             attribution: attribution,
-                            workoutXP: workout.totalXP
+                            workoutXP: workout.totalXPIncludingMuscleMemory
                         )
                     }
                 }
@@ -664,7 +665,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                 .foregroundStyle(workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress)
         } else {
             XPAmount(
-                value: workout.totalXP, size: .large, showsUnit: false,
+                value: workout.totalXPIncludingMuscleMemory, size: .large, showsUnit: false,
                 colour: workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress
             )
         }

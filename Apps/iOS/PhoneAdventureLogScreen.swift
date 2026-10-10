@@ -483,7 +483,7 @@ private struct PhoneWorkoutRow: View {
 
                 Spacer(minLength: 6)
                 PhoneXPBadge(
-                    xp: workout.totalXP,
+                    xp: workout.totalXPIncludingMuscleMemory,
                     state: workout.totalXP > 0 ? .awarded : .noAward
                 )
 
@@ -506,11 +506,12 @@ private struct PhoneWorkoutRow: View {
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
                                   outcome: workout.recoveryEnergyXP)
 
-            PhoneWorkoutHistoryChanges(outcome: workout.recoveryEnergyXP, bonus: workout.bonusAttributions,
+            PhoneWorkoutHistoryChanges(outcome: workout.recoveryEnergyXP,
                                        adjustments: workout.historyAdjustments)
 
             PhoneAttributionGrid(
                 attributions: workout.attributions,
+                bonus: workout.bonusAttributions,
                 emptyMessage: workout.recoveryEnergyXP?.pendingHistoryExplanation
                     ?? (workout.totalXP > 0
                         ? "The saved award has no per-skill split."
@@ -636,12 +637,13 @@ struct PhoneWorkoutDetailScreen: View {
                     .ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            PhoneWorkoutHistoryChanges(outcome: detail.recoveryEnergyXP, bonus: detail.bonusAttributions,
+            PhoneWorkoutHistoryChanges(outcome: detail.recoveryEnergyXP,
                                        adjustments: detail.historyAdjustments)
 
             PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
             PhoneAttributionPanel(
                 attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
+                bonus: detail.bonusAttributions,
                 emptyMessage: (detail.recoveryEnergyXP
                     ?? summary.recoveryEnergyXP)?.pendingHistoryExplanation
                     ?? (detail.totalXP > 0
@@ -781,10 +783,7 @@ struct PhoneWorkoutDetailScreen: View {
     /// folded back in (review fix, finding 1, PR #187) — otherwise the
     /// workout total contradicts a row that shows its own receipt's figure.
     private var displayTotalXP: Double {
-        let base = viewModel.detail?.totalXP ?? summary.totalXP
-        return base + (viewModel.detail?.activities ?? []).reduce(0) {
-            $0 + ActivityReceiptLookup.creditedTotalXP($1)
-        }
+        PhoneWorkoutHeroTotal.xp(summary: summary, detail: viewModel.detail)
     }
 
     private var workoutMetadata: String {
@@ -1480,12 +1479,14 @@ private struct PhoneXPBadge: View {
 
 private struct PhoneAttributionPanel: View {
     let attributions: [WorkoutXPAttributionPayload]
+    var bonus: [WorkoutXPAttributionPayload]? = nil
     let emptyMessage: String
     let seed: UInt64
 
     var body: some View {
         PhoneAttributionGrid(
             attributions: attributions,
+            bonus: bonus,
             emptyMessage: emptyMessage
         )
         .padding(CGFloat(TileLabelMetrics.panelPadding))
@@ -1499,6 +1500,7 @@ private struct PhoneAttributionPanel: View {
 
 private struct PhoneAttributionGrid: View {
     let attributions: [WorkoutXPAttributionPayload]
+    var bonus: [WorkoutXPAttributionPayload]? = nil
     let emptyMessage: String
 
     var body: some View {
@@ -1513,8 +1515,8 @@ private struct PhoneAttributionGrid: View {
                                   spacing: CGFloat(TileLabelMetrics.gridSpacing))],
                 spacing: CGFloat(TileLabelMetrics.gridSpacing)
             ) {
-                ForEach(attributions) { attribution in
-                    PhoneAttributionTile(attribution: attribution)
+                ForEach(WorkoutSkillTileFigure.figures(attributions: attributions, bonus: bonus)) { figure in
+                    PhoneAttributionTile(attribution: figure.attribution, isMuscleMemoryBoosted: figure.isMuscleMemoryBoosted)
                 }
             }
         }
@@ -1523,6 +1525,7 @@ private struct PhoneAttributionGrid: View {
 
 private struct PhoneAttributionTile: View {
     let attribution: WorkoutXPAttributionPayload
+    var isMuscleMemoryBoosted = false
 
     var body: some View {
         HStack(spacing: CGFloat(TileLabelMetrics.iconGap)) {
@@ -1552,6 +1555,7 @@ private struct PhoneAttributionTile: View {
             seed: PhoneLogSeed.value(for: attribution.skill, base: 4_000),
             cornerCut: 5
         )
+        .muscleMemoryEdge(isMuscleMemoryBoosted, cornerCut: 5)
     }
 }
 
@@ -2141,13 +2145,8 @@ struct PhoneEnergyCheckRow: View {
 
 private struct PhoneWorkoutHistoryChanges: View {
     let outcome: RecoveryEnergyXPOutcomePayload?
-    let bonus: [WorkoutXPAttributionPayload]?
     let adjustments: [WorkoutHistoryAdjustmentPayload]?
     var body: some View {
-        if let bonus, !bonus.isEmpty {
-            IronroadStyle.numberText("Muscle memory · +\(XPFormat.whole(bonus.reduce(0) { $0 + $1.xp })) XP", size: 15)
-                .foregroundStyle(IronroadStyle.progress)
-        }
         ForEach(outcome?.energyChecks ?? []) { PhoneEnergyCheckRow(check: $0) }
         ForEach(adjustments ?? []) { change in
             VStack(alignment: .leading, spacing: 3) {
@@ -2158,5 +2157,21 @@ private struct PhoneWorkoutHistoryChanges: View {
                     .font(IronroadStyle.font(.label, size: 12)).foregroundStyle(IronroadStyle.muted)
             }
         }
+    }
+}
+
+/// The hero card's total. Before the detail loads it is the list row's own
+/// total, which already carries activity credit and muscle memory, so the
+/// figure does not jump when the detail arrives.
+enum PhoneWorkoutHeroTotal {
+    static func xp(summary: WorkoutSummaryPayload, detail: WorkoutDetailPayload?) -> Double {
+        guard let detail else { return summary.totalXPIncludingMuscleMemory }
+        let earned = detail.totalXP + (detail.activities ?? []).reduce(0) {
+            $0 + ActivityReceiptLookup.creditedTotalXP($1)
+        }
+        // Muscle memory is in the tiles, so it is in the total too (Ollie, 10 Oct).
+        return earned + WorkoutSkillTileFigure.bonusXP(
+            attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
+            bonus: detail.bonusAttributions)
     }
 }
