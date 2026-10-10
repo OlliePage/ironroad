@@ -10021,15 +10021,17 @@
       "id": "tf-planned-workout-breakdown-button",
       "area": "progression",
       "title": "Home forecast: one XP breakdown button per day",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Home's forecast day shows one XP breakdown button however many workouts are planned; several open that day's planning screen, and each title opens its own breakdown.",
-      "session": "claude/tf-planned-workout-breakdown-button — planning TestFlight fix",
       "depends": [
         "pr-xp-forecast-on"
       ],
-      "evidence": [],
-      "updated": "2026-10-10"
+      "evidence": [
+        "docs/superpowers/plans/2026-10-10-tf-planned-workout-breakdown-button.md"
+      ],
+      "updated": "2026-10-10",
+      "branch": "claude/tf-planned-workout-breakdown-button"
     },
     {
       "id": "tf-energy-receipt-multiplier",
