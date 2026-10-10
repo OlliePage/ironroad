@@ -89,6 +89,26 @@ struct BuiltInContentTests {
         #expect(!DiaryCatalogue.builtIn.tasks.isEmpty)
     }
 
+    /// TestFlight feedback (8 Oct 2026): a first-day lifter could not read
+    /// "Reach an estimated one-rep max of 1.5 × body mass". Ollie ruled that
+    /// diary tasks name the lift, the load in body weight and the reps, so no
+    /// task title or grey sub-line may fall back on the old jargon.
+    @Test("No diary task a player reads uses strength-coaching jargon")
+    func diaryTasksUsePlainWords() throws {
+        let sqliteURL = Self.repositoryRoot.appendingPathComponent(ContentFile.defaultPath, isDirectory: false)
+        let tasks = try ContentFile.read(at: sqliteURL).document.tasks
+        let jargon = ["estimated", "one-rep max", "body mass", "repetitions"]
+        for task in tasks {
+            for line in [task.text, task.detail ?? ""] {
+                let lowered = line.lowercased()
+                for word in jargon {
+                    #expect(!lowered.contains(word), "\(task.id) says \"\(word)\": \(line)")
+                }
+                #expect(!line.hasPrefix("Reach "), "\(task.id) starts with \"Reach\": \(line)")
+            }
+        }
+    }
+
     // MARK: - The Hevy library fixture
 
     private static func hevyLibrary() throws -> [HevyLibraryTemplate] {
