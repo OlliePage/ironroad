@@ -67,7 +67,7 @@ Change steps:
 - [x] Demo fixtures: add a session with several unweighted multi-set exercises to `Apps/iOS/XPForecast/DemoFixtures/mid`, and a capture step in `Tests/iOSUITests/IronroadXPForecastCaptureTests.swift` that opens it.
 - [x] Add one line to `Apps/Shared/releases.json` under that day's London date, for example "Planned workouts show one note for lifts with no weight, and you can add the weight there."
 - [x] No accessibility additions (CLAUDE.md, 4 Oct 2026). Keep only `.accessibilityIdentifier`.
-- [ ] Release the roadmap node `tf-planned-workout-page` to `branch` when tests pass, and to `merged` after teardown.
+- [x] Release the roadmap node `tf-planned-workout-page` to `branch` when tests pass (done 10 Oct 2026, simulator run on iPhone 17 Pro, iOS 27.0); `merged` follows teardown.
 
 Acceptance:
 - A HevyKit test with three exercises of three or four unweighted sets each fails today, because it produces ten entries. It passes with one entry per exercise, each carrying the no-weight kind.
