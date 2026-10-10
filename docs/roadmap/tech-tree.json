@@ -4039,7 +4039,8 @@
         "nt-inbox-skill-tiles",
         "tf-health-allow",
         "tf-workout-detail-trim",
-        "tf-lamp-ritual-pacing"
+        "tf-lamp-ritual-pacing",
+        "tf-progression-adjustments"
       ],
       "evidence": [],
       "updated": "2026-10-10"
@@ -10018,6 +10019,18 @@
         "https://github.com/OlliePage/ironroad/pull/362",
         "teardown 2026-10-10: freed 6.0 GB; worktree removed"
       ],
+      "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-progression-adjustments",
+      "area": "shell",
+      "title": "Progression adjustment lines hidden from Log rows, folded away on the workout detail",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight feedback (10 Oct): unexplained 'Progression adjustment · +N XP' lines repeat on Log workout rows. Remove adjustment lines (progression, award, decay) from rows and keep them only inside the deepest fold of the Log workout detail.",
+      "session": "claude/tf-progression-adjustments — planning TestFlight fix",
+      "depends": [],
+      "evidence": [],
       "updated": "2026-10-10"
     },
     {
