@@ -1,11 +1,11 @@
-# Workout result sheet carries too much: trim it to the level-up cards
+# Workout result sheet carries too much: open on the level-up cards, fold the XP list away
 
 Status: proposed; no implementation or device verification claimed.
 App: Iron Road (6817876444, uk.co.ollie.ironroad); inspected source: 9932471a (origin/master, 10 Oct 2026).
 Roadmap node: `tf-workout-detail-trim` (area outcomes, feeds `go-prod-ready`; depends on `tf-workout-muscle-memory-per-skill`).
 
 Related PRs:
-- #167 (merged 25 Sep) put the "MUSCLE MEMORY ×2" text tag on the per-skill XP rows. This plan removes those rows from level-up results and replaces the tag there with the green border built in the companion plan.
+- #167 (merged 25 Sep) put the "MUSCLE MEMORY ×2" text tag on the per-skill XP rows. This plan folds those rows away (closed by default) and, once #362 merges, marks the boosted level-up card with its green edge instead.
 - #309 (merged 4 Oct) and #351 (merged 7 Oct) trimmed the Adventure Log workout detail. Neither touched this sheet: `git log 40b5e6a3..origin/master -- Apps/iOS/PhoneWorkoutOutcomeScreen.swift` is empty.
 - Companion plan `docs/superpowers/plans/2026-10-10-tf-workout-muscle-memory-per-skill.md` (node `tf-workout-muscle-memory-per-skill`) builds the shared muscle-memory border. This plan reuses it, so it lands second.
 - Settled decision being revised: `docs/product/2026-09-19-power-and-workout-rewards.md:35-36` ("The receipt leads with skill level-up cards ... then whole-number workout XP by skill"). Ollie's 9 and 10 October answers change the second half for level-up results.
@@ -40,32 +40,38 @@ Verified source (`Apps/iOS/PhoneWorkoutOutcomeScreen.swift` at 9932471a unless s
 
 ## Ollie's decisions (10 Oct 2026)
 
-- W1, which part of the top goes: undecided. Ollie wants to see renders first. The options are (a) remove the Kinetics line and the totals tiles but keep the Hevy counts, (b) remove everything above the level-up cards, or (c) remove only the totals tiles.
-- W2: keep the per-skill XP list only for results with no level-ups. Level-up results lose it.
-- W3: move the muscle-memory mark onto the matching level-up card. Following M1 in the companion plan, the mark is the same green border used in the Log, with no "MUSCLE MEMORY ×2" text.
+Ollie saw renders of today's sheet and of three ways to trim the top (run-dir captures `01`–`06`), then decided:
 
-Expected behaviour: a level-up result shows the level-up cards (a boosted skill's card has a green edge), the details and the Continue/Next buttons, with the top trimmed as Ollie picks in W1. A result with no level-ups keeps its headline card and the per-skill XP list.
+- W1: remove everything above the level-up cards. That means the Kinetics line, the three totals tiles (WORKOUT XP, TOTAL LEVEL, POWER LEVEL) and the lift counts box with its milestone banner. He added that the lift counts box "was never approved", so it goes everywhere, including the Adventure Log workout detail.
+- W2: keep the per-skill XP list, but behind a fold that starts closed. Both folds on the sheet ("Workout XP by skill" and the existing "Workout details") use the same look as Home's XP Forecast dropdown: the stone rail with a dark bevel, a game-font title and a rotating chevron. No new style.
+- W3: the muscle-memory mark moves onto the matching level-up card as the green edge from PR #362 (`muscleMemoryEdge`). #362 has not merged yet, so this branch keeps the existing per-row tag inside the fold until it does. The edge is a follow-up commit here once #362 is on master; no stacked branches.
+- Kept: the headline card on a result with no level-ups, the Workout details content (recorded skill changes and the Kinetics wallet), the title and time, and the Continue/Next buttons.
+- Server side stays: the lift counts route and store (`Sources/IronroadServer/WebhookRouter.swift:580`, `SQLiteLiftRecordsStore.workoutCounts`, `LiftRecords.workoutCounts`) and `LiftRecordCopy` are untouched. Only the app stops asking for counts.
+
+Expected behaviour: a level-up result opens on "SKILLS GROWN" and the cards, followed by the closed "WORKOUT XP BY SKILL" fold, the closed "WORKOUT DETAILS" fold, the title and time, and the button. A result with no level-ups shows its headline card and then the same two closed folds. The Log workout detail no longer shows a counts box.
 
 ## Change steps
 
-- [ ] 1. W1 renders: produce simulator captures of a five-skill level-up result under options (a), (b) and (c), plus today's layout, and give them to Ollie to choose from. The captures come from uncommitted changes and are not part of this branch.
-- [ ] 2. Record Ollie's W1 choice in this plan, then remove those top items from `canonical(_:)` (`:249-272`). If the totals tiles go, ask whether POWER LEVEL should stay visible somewhere, since the Power headline is a settled 19 Sep feature.
-- [ ] 3. W2: show `skillAwards` (`:277-279`) only when the result has no level-up rows (when `levelRewards` would render nothing). Keep its "SKILL XP" heading for that case.
-- [ ] 4. W3: once `tf-workout-muscle-memory-per-skill` has merged, apply its shared `muscleMemoryEdge` modifier to a "SKILLS GROWN" card when the matching `WorkoutOutcomeSkillAward.muscleMemoryBonusXP > 0`. On a no-level result, apply the same edge to the boosted skill's row in the "SKILL XP" list instead of the text capsule.
-- [ ] 5. Delete `PhoneMuscleMemoryTag` (`:706-728`) once nothing on the phone uses it. The Watch keeps its own tag (`AppsTests/watchOS/WatchOutcomeReducerTests.swift:1382-1398`); this plan changes the phone only.
-- [ ] 6. Leave `finalFacts` and `outcomeActions` in place. Never remove Continue or Next.
-- [ ] 7. Rewrite `AppsTests/iOS/PhoneOutcomePresentationTests.swift:90-145`: a level-up fixture where Chest is boosted and Triceps is not must show no "WORKOUT XP BY SKILL" text and a green edge on the Chest card only. A no-level fixture must still show the per-skill list.
-- [ ] 8. Update `docs/product/2026-09-19-power-and-workout-rewards.md:35-40` to record the new order as Ollie's 9 and 10 Oct decision.
-- [ ] 9. Add a player-facing line to `Apps/Shared/releases.json`, for example "The workout result is shorter: level-ups first, with muscle memory marked on the skill it boosted."
-- [ ] 10. No accessibility additions (repo rule of 4 Oct 2026). Keep the existing `.accessibilityIdentifier` values.
+- [x] 1. W1 renders: today's sheet and options a, b and c, plus the proposed fold closed and open (run dir `captures/result-sheet/01`–`06`). Ollie chose b with the fold.
+- [ ] 2. Extract Home's XP Forecast fold look into shared phone pieces (`PhoneFoldChevron`, `phoneFoldSurface(seed:)`, `PhoneFoldSection`) and switch Home's block to them, so it renders exactly as before.
+- [ ] 3. In `canonical(_:)`, remove the Kinetics line, `outcomeTotals` (with `factTile`) and the lift counts panel.
+- [ ] 4. Put `skillAwards` inside a `PhoneFoldSection` titled "WORKOUT XP BY SKILL" (closed by default; `xpBySkillExpandedInitially` for tests), and move "Workout details" to the same component.
+- [ ] 5. Delete `Apps/iOS/PhoneLiftCountsPanel.swift`, its use in the Log workout detail (`PhoneAdventureLogScreen.swift:637-639`), the app call `SkillsAPIClient.workoutCounts` and the five `typography-allowlist.txt` lines for that file; regenerate the Xcode project.
+- [ ] 6. Update every test that expected the removed parts (POWER LEVEL tile, Kinetics line, open XP list) to expect the new layout, and add the fold tests below.
+- [ ] 7. W3, after #362 merges: apply `muscleMemoryEdge` to the boosted skill's level-up card and remove `PhoneMuscleMemoryTag`.
+- [ ] 8. Update `docs/product/2026-09-19-power-and-workout-rewards.md` with the new receipt order.
+- [ ] 9. Add a line to `Apps/Shared/releases.json`.
+- [ ] 10. No accessibility additions (repo rule of 4 Oct 2026); keep `.accessibilityIdentifier` values.
 
 ## Acceptance
 
-- The level-up fixture test from step 7 fails today, because the "WORKOUT XP BY SKILL" heading is present, and passes after the change.
-- A no-level result still shows its headline card and per-skill XP.
-- Continue to reward and Next still work, and the reward screen still opens.
-- Simulator capture of the chosen W1 layout for a five-skill level-up on an iPhone-sized screen, with the cards and the buttons visible after one short scroll at most.
+- [ ] A level-up result shows "skills grown" and the fold titles, and no "power level", "workout xp" tile, "kinetics forged" or per-skill XP figure while the fold is closed. This test fails before the change.
+- [ ] The same result with the fold opened shows every per-skill XP row.
+- [ ] A result with no level-ups shows its headline card and the closed fold.
+- [ ] The Log workout detail never asks for or shows lift counts (the component no longer exists; build proves it).
+- [ ] `./scripts/test.sh` passes; the iPhone app builds; the outcome presentation suites pass on iPhone 17 Pro, iOS 27.0.
+- [ ] Captures on iPhone 17 Pro: result sheet with the fold closed and open, and the Log workout detail.
 
 ## Open questions
 
-- W1: which top items go, (a), (b) or (c). Ollie decides from the step 1 renders.
+None. W1, W2 and W3 are settled above; only the timing of step 7 depends on #362.
