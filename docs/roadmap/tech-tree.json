@@ -9935,15 +9935,17 @@
       "id": "tf-planner-folders",
       "area": "progression",
       "title": "Fold routine folders in the planner",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Routine folders in the Add-to-day sheet start folded, show routine and ticked counts, remember each fold, and open while a search matches.",
-      "session": "claude/tf-planner-routines — fix plan settled with Ollie's fold decision, draft PR 361",
       "depends": [
         "pr-xp-forecast-on"
       ],
-      "evidence": [],
-      "updated": "2026-10-10"
+      "evidence": [
+        "docs/superpowers/plans/2026-10-10-tf-planner-routines.md"
+      ],
+      "updated": "2026-10-10",
+      "branch": "claude/tf-planner-routines"
     },
     {
       "id": "tf-planner-repeat",
