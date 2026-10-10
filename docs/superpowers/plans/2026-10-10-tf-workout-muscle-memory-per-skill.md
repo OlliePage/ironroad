@@ -1,6 +1,6 @@
 # Adventure Log shows muscle memory as one total line: mark the boosted skill tiles instead
 
-Status: implemented on branch; simulator and device checks pending.
+Status: implemented on branch; simulator checks passed 10 Oct 2026; device/TestFlight check (step 8) pending.
 App: Iron Road (6817876444, uk.co.ollie.ironroad); inspected source: 9932471a (origin/master, 10 Oct 2026).
 Roadmap node: `tf-workout-muscle-memory-per-skill` (area shell, feeds `go-progression`).
 
@@ -70,3 +70,10 @@ Expected behaviour: the detail page and every Log list row show no separate musc
 ## Open questions
 
 None outstanding. M0 to M3 are settled above.
+
+## Simulator verification (10 Oct 2026, iPhone 17 Pro, iOS 27.0)
+
+- [x] Captures of a Cycling activity detail, a Hevy workout detail with one boosted skill, and the Log list, each with and without a boost (so only the edge and figure change). Rendered through an uncommitted throwaway change to `PhoneActivityReceiptDemoFixture` (adds `bonusAttributions`: Back +29 on "Full body", Conditioning +29 on "Leg day") and a throwaway UI test; neither is committed (diff kept in the scratch folder). No "Muscle memory" line appears; the boosted tile has the 2 pt green edge and shows earned plus 29 (Back 156 to 185, Conditioning 140 to 169); unboosted tiles unchanged.
+- [x] Existing suites touching the tile or Log: `PhoneWorkoutPresentationTests` 14/14, `PhoneWorkoutHistoryPolicyTests`, `WorkoutReadModelTests`, `PhoneActivityReceiptPresentationTests` all pass.
+- Not caused by this PR: `IronroadActivityReceiptAcceptanceTests` has 2 of 3 failing (`testTheNineteenSeptemberRowExplainsItself`, `testAPendingQuestionCanBeAnsweredSeparate`: receipt elements not found). The identical 2 failures occur on a clean origin/master build.
+- Still open for Ollie: the hero total and Log row badge exclude the bonus, so on a boosted workout they sit below the tile sum (Full body +1,036 against tiles summing to 1,065). Not changed.
