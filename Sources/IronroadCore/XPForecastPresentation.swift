@@ -23,6 +23,41 @@ public enum XPForecastText {
         return "\(next.level) in \(repeats) workout\(repeats == 1 ? "" : "s")"
     }
 
+    /// "Sat 3 Oct", in the calendar's zone.
+    public static func shortDate(_ date: Date, calendar: XPForecastCalendar) -> String {
+        let day = calendar.day(containing: date)
+        let weekday = calendar.dayTitle(day).split(separator: " ").first.map { String($0.prefix(3)) } ?? ""
+        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        return "\(weekday) \(day.day) \(months[day.month - 1])"
+    }
+
+    /// A past session's line in the picker: when, then the exercise count
+    /// or the distance and time ("Sat 3 Oct · 1.5 km · 35 min").
+    public static func pastSessionMeta(_ session: XPForecastPastSessionPayload, calendar: XPForecastCalendar) -> String {
+        var parts = [shortDate(session.occurredAt, calendar: calendar)]
+        if let count = session.exerciseCount {
+            parts.append("\(count) exercise\(count == 1 ? "" : "s")")
+        }
+        if let metres = session.distanceMetres, metres > 0 {
+            if metres < 1_000 {
+                parts.append("\(Int(metres.rounded())) m")
+            } else {
+                let tenths = (metres / 100).rounded() / 10
+                parts.append((tenths == tenths.rounded() ? String(Int(tenths)) : String(format: "%.1f", tenths)) + " km")
+            }
+        }
+        if let seconds = session.activeSeconds, seconds > 0 {
+            let minutes = Int((seconds / 60).rounded())
+            parts.append(minutes >= 60 ? "\(minutes / 60) h \(minutes % 60) min" : "\(minutes) min")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Plan your week's line under a repeated past session.
+    public static func repeatsSession(from date: Date, calendar: XPForecastCalendar) -> String {
+        "Repeats your session from \(shortDate(date, calendar: calendar))."
+    }
+
     /// "+4 levels", "+1 level".
     public static func levels(_ count: Int) -> String { "+\(count) level\(count == 1 ? "" : "s")" }
 

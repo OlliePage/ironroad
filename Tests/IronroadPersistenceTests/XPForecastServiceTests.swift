@@ -19,7 +19,11 @@ private let benchTemplate = HevyExerciseTemplate(
 private let squatTemplate = HevyExerciseTemplate(
     id: "SQUAT", title: "Squat (Barbell)", type: "weight_reps", primaryMuscleGroup: .quadriceps,
     secondaryMuscleGroups: [.glutes], isCustom: false)
-private let templateValues = ["BENCH": benchTemplate, "SQUAT": squatTemplate]
+/// Hevy's own swimming template, so a swim logged in a workout founds an activity.
+private let swimTemplate = HevyExerciseTemplate(
+    id: "B60A678F", title: "Swimming", type: "distance_duration", primaryMuscleGroup: .cardio,
+    secondaryMuscleGroups: [], isCustom: false)
+private let templateValues = ["BENCH": benchTemplate, "SQUAT": squatTemplate, "B60A678F": swimTemplate]
 
 private struct FixedTemplates: ExerciseTemplateProviding {
     func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
@@ -359,6 +363,199 @@ struct XPForecastServiceTests {
     }
 }
 
+/// A Health swim as the phone sends it, recorded through the production store.
+@discardableResult
+private func recordHealthSwim(_ database: IronroadDatabase, uuid: String, endingAt end: Date, activeSeconds: Double = 1_800,
+                              distanceMetres: Double? = 1_500, heartRateBaseXP: Double? = nil) async throws -> ActivityRecord {
+    let submission = HealthActivitySubmission(
+        submissionID: "health-" + uuid, workoutUUID: uuid, sourceRevision: 1, activity: .swimming,
+        startedAt: end.addingTimeInterval(-2_100), endedAt: end, activeSeconds: activeSeconds,
+        distanceMetres: distanceMetres, averageWatts: nil,
+        method: heartRateBaseXP == nil ? .performanceDistance : .heartRateFallback,
+        heartRateBaseXP: heartRateBaseXP, formulaVersion: ScoringVersion.current.id)
+    let record = try HealthActivities.validate(submission, now: end.addingTimeInterval(60))
+    let store = SQLiteHealthActivityStore(database: database, bodyMassResolver: { _, _, _ in 80 },
+                                          dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+    _ = try await store.record(submission, record: record, receivedAt: end.addingTimeInterval(60), for: .owner)
+    return record
+}
+
+private func titled(_ id: String, _ title: String, template: String, weight: Double, at date: Date, reps: Double = 8) -> HevyWorkout {
+    let base = workout(id, template: template, weight: weight, at: date, reps: reps)
+    return HevyWorkout(id: id, title: title, startTime: base.startTime, endTime: base.endTime, exercises: base.exercises)
+}
+
+@Suite("XP forecast past sessions")
+struct XPForecastPastSessionTests {
+
+    @Test("A recorded Health swim is listed, plans onto a future day and forecasts what the scorer gives its evidence")
+    func healthSwim() async throws {
+        let database = try await seededDatabase()
+        let record = try await recordHealthSwim(database, uuid: "11111111-2222-4333-8444-555555555555", endingAt: days(-4))
+        let forecast = service(database, source: LibrarySource(routines: []))
+        let list = try await forecast.pastSessions(plannedAt: days(1), weekStart: days(-2.4), weekEnd: days(4.6),
+                                                   timeZone: london, energy: .normal, for: .owner)
+        #expect(list.days == 90)
+        let swim = try #require(list.sessions.first { $0.source == .activity })
+        #expect(swim.title == "Swimming")
+        #expect(swim.distanceMetres == 1_500 && swim.activeSeconds == 1_800)
+        #expect(swim.occurredAt == days(-4))
+        #expect((swim.estimate?.xp ?? 0) > 0)
+        #expect(swim.estimate?.coverage.isComplete == true)
+
+        let plan = try await forecast.createPlan(.init(pastSessionID: swim.id, plannedAt: days(1), timeZone: london), for: .owner)
+        #expect(plan.kind == .pastSession)
+        #expect(plan.sourceDate == days(-4))
+        #expect(plan.routineTitle == "Swimming")
+        #expect(plan.routineID == swim.id)
+        let week = try await forecast.forecast(from: days(-2.4), to: days(4.6), timeZone: london, energy: .normal, for: .owner)
+        let session = try #require(week.sessions.first { $0.planID == plan.id })
+        let expected = try ActivityScoring.score(record.evidence(), version: .current)
+        #expect(session.activities.count == 1)
+        // Base XP by skill, before Power and Energy, exactly as the scorer splits it.
+        let base = Dictionary(uniqueKeysWithValues: session.activities[0].skills.map { (Skill(rawValue: $0.skill)!, $0.xp) })
+        #expect(base == expected.skillShares)
+        #expect(expected.baseXP > 0)
+        #expect(session.xp > 0)
+        #expect(!session.assumptions.contains { $0.contains("heart-rate") })
+    }
+
+    @Test("A swim scored by heart rate repeats that effort and says so, with its date")
+    func heartRateSwim() async throws {
+        let database = try await seededDatabase()
+        let record = try await recordHealthSwim(database, uuid: "21111111-2222-4333-8444-555555555555", endingAt: days(-3),
+                                                distanceMetres: nil, heartRateBaseXP: 90)
+        let forecast = service(database, source: LibrarySource(routines: []))
+        let list = try await forecast.pastSessions(plannedAt: days(1), weekStart: nil, weekEnd: nil,
+                                                   timeZone: london, energy: .normal, for: .owner)
+        let swim = try #require(list.sessions.first { $0.source == .activity })
+        #expect((swim.estimate?.xp ?? 0) > 0)
+        let plan = try await forecast.createPlan(.init(pastSessionID: swim.id, plannedAt: days(1), timeZone: london), for: .owner)
+        let week = try await forecast.forecast(from: days(-2.4), to: days(4.6), timeZone: london, energy: .normal, for: .owner)
+        let session = try #require(week.sessions.first { $0.planID == plan.id })
+        #expect(session.assumptions.contains("Repeats the heart-rate effort of your session on Sun 4 Oct."))
+        let expected = try ActivityScoring.score(record.evidence(), version: .current)
+        #expect(expected.method == .heartRateFallback && expected.baseXP == 90)
+        let base = Dictionary(uniqueKeysWithValues: session.activities[0].skills.map { (Skill(rawValue: $0.skill)!, $0.xp) })
+        #expect(base == expected.skillShares)
+    }
+
+    @Test("A past workout forecasts the same as an identical routine")
+    func workoutMatchesRoutine() async throws {
+        let database = try await seededDatabase()
+        try await score(database, titled("pw-1", "Push A", template: "BENCH", weight: 80, at: days(-1)), at: days(-1))
+        let identical = HevyRoutine(id: "push", title: "Push A", folderID: 1, updatedAt: "r1", exercises: [
+            .init(index: 0, title: benchTemplate.title, exerciseTemplateID: "BENCH",
+                  sets: (0..<4).map { .init(index: Double($0), type: .normal, weightKg: 80, reps: 8) })
+        ])
+        let forecast = service(database, source: LibrarySource(routines: [identical]))
+        let library = try await forecast.refreshLibrary(plannedAt: days(1), weekStart: days(-2.4), weekEnd: days(4.6),
+                                                        timeZone: london, energy: .normal, for: .owner)
+        let list = try await forecast.pastSessions(plannedAt: days(1), weekStart: days(-2.4), weekEnd: days(4.6),
+                                                   timeZone: london, energy: .normal, for: .owner)
+        let past = try #require(list.sessions.first { $0.title == "Push A" })
+        #expect(past.source == .workout && past.exerciseCount == 1)
+        let routineXP = try #require(library.folders.first?.routines.first?.estimate?.xp)
+        #expect(routineXP > 0)
+        #expect(past.estimate?.xp == routineXP)
+        // The picker's › before anything is planned.
+        let preview = try await forecast.routineDetail(routineID: nil, planID: nil, pastSessionID: past.id, plannedAt: days(1),
+                                                       timeZone: london, energy: .normal, for: .owner)
+        #expect(preview.session?.xp == routineXP)
+
+        let plan = try await forecast.createPlan(.init(pastSessionID: past.id, plannedAt: days(1), timeZone: london), for: .owner)
+        let detail = try await forecast.routineDetail(routineID: nil, planID: plan.id, plannedAt: nil, timeZone: london,
+                                                      energy: .normal, for: .owner)
+        #expect(detail.exercises.first?.sets.count == 4)
+        #expect(detail.session?.xp == routineXP)
+        let plans = try await forecast.plans(timeZone: nil, for: .owner).plans
+        #expect(plans.first?.source == .current)
+        await #expect(throws: XPForecastServiceError.invalidRequest("refreshSource")) {
+            try await forecast.updatePlan(id: plan.id, .init(plannedAt: days(2), timeZone: london, overrides: [], refreshSource: true),
+                                          for: .owner)
+        }
+    }
+
+    @Test("Only the latest of each distinct session in the last 90 days, and a swim inside a workout only as that workout")
+    func whichSessions() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await score(database, titled("old-push", "Push A", template: "BENCH", weight: 70, at: days(-10)), at: days(-10))
+        try await score(database, titled("new-push", "Push A", template: "BENCH", weight: 75, at: days(-3)), at: days(-3))
+        try await score(database, titled("ancient", "Legs", template: "SQUAT", weight: 100, at: days(-95)), at: days(-95))
+        // A workout whose swim founds an activity of its own.
+        let formatter = ISO8601DateFormatter()
+        let poolDay = days(-2)
+        let pool = HevyWorkout(id: "pool", title: "Pool and press", startTime: formatter.string(from: poolDay.addingTimeInterval(-3_600)),
+                               endTime: formatter.string(from: poolDay), exercises: [
+            HevyExercise(title: "Swimming", exerciseTemplateID: "B60A678F",
+                         sets: [HevySet(type: .normal, distanceMeters: 1_000, durationSeconds: 1_500)]),
+            HevyExercise(title: benchTemplate.title, exerciseTemplateID: "BENCH",
+                         sets: [HevySet(type: .normal, weightKg: 60, reps: 10)])
+        ])
+        try await score(database, pool, at: poolDay)
+        // The watch recorded the same swim: it joins the workout's activity, not a session of its own.
+        try await recordHealthSwim(database, uuid: "71111111-2222-4333-8444-555555555555", endingAt: poolDay,
+                                   activeSeconds: 1_500, distanceMetres: 1_000)
+        let linked = try await database.writer.read { db in
+            try String.fetchOne(db, sql: "SELECT link_state FROM activity_record WHERE record_id = ?",
+                                arguments: ["health-71111111-2222-4333-8444-555555555555"])
+        }
+        #expect(linked == "linked" || linked == "pending")
+        try await recordHealthSwim(database, uuid: "31111111-2222-4333-8444-555555555555", endingAt: days(-6))
+        try await recordHealthSwim(database, uuid: "41111111-2222-4333-8444-555555555555", endingAt: days(-5), distanceMetres: 1_200)
+        try await recordHealthSwim(database, uuid: "51111111-2222-4333-8444-555555555555", endingAt: days(-100))
+
+        let forecast = service(database, source: LibrarySource(routines: []))
+        let list = try await forecast.pastSessions(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london,
+                                                   energy: nil, for: .owner)
+        #expect(list.sessions.map(\.title) == ["Pool and press", "Push A", "Swimming"])
+        #expect(list.sessions.map(\.id) == ["workout:pool", "workout:new-push",
+                                            "activity:" + ActivityAwards.activityID(foundingRecordID: "health-41111111-2222-4333-8444-555555555555")])
+        #expect(list.sessions[2].distanceMetres == 1_200)
+        #expect(list.sessions.allSatisfy { $0.estimate == nil })
+        // Older than the window, or not a listed session at all: refused.
+        await #expect(throws: XPForecastServiceError.pastSessionNotFound) {
+            try await forecast.createPlan(.init(pastSessionID: "workout:ancient", plannedAt: days(1), timeZone: london), for: .owner)
+        }
+    }
+
+    @Test("Listing and planning a past session change nothing but plans")
+    func noLedgerMutation() async throws {
+        let database = try await seededDatabase()
+        try await recordHealthSwim(database, uuid: "61111111-2222-4333-8444-555555555555", endingAt: days(-4))
+        let forecast = service(database, source: LibrarySource(routines: []))
+        let before = try await everythingButForecast(database)
+        let list = try await forecast.pastSessions(plannedAt: days(1), weekStart: days(-2.4), weekEnd: days(4.6),
+                                                   timeZone: london, energy: .normal, for: .owner)
+        for session in list.sessions {
+            let plan = try await forecast.createPlan(.init(pastSessionID: session.id, plannedAt: days(1), timeZone: london), for: .owner)
+            _ = try await forecast.routineDetail(routineID: nil, planID: plan.id, plannedAt: nil, timeZone: london, energy: .normal, for: .owner)
+            _ = try await forecast.updatePlan(id: plan.id, .init(plannedAt: days(2), timeZone: london, overrides: [], refreshSource: false),
+                                              for: .owner)
+        }
+        _ = try await forecast.forecast(from: days(-2.4), to: days(4.6), timeZone: london, energy: .normal, for: .owner)
+        #expect(list.sessions.count >= 2)
+        #expect(try await everythingButForecast(database) == before)
+    }
+
+    @Test("A plan saved before past sessions still loads as a routine plan")
+    func oldRowsDecode() throws {
+        let old = #"{"id":"p1","routineID":"push","folderTitle":null,"snapshot":{"id":"push","title":"Push A"},"plannedAt":"2026-10-08T17:00:00Z","timeZone":"Europe/London","overrides":[],"createdAt":"2026-10-04T12:00:00Z","updatedAt":"2026-10-04T12:00:00Z"}"#
+        let record = try APIJSONCoding.decode(XPForecastPlanRecord.self, from: Data(old.utf8))
+        #expect(record.kind == .routine && record.pastSession == nil)
+        let payload = #"{"id":"p1","routineID":"push","routineTitle":"Push A","folderTitle":null,"sourceRevision":null,"plannedAt":"2026-10-08T17:00:00Z","timeZone":"Europe/London","day":"2026-10-08","overrides":[],"source":"current","createdAt":"2026-10-04T12:00:00Z","updatedAt":"2026-10-04T12:00:00Z"}"#
+        let plan = try APIJSONCoding.decode(XPForecastPlanPayload.self, from: Data(payload.utf8))
+        #expect(plan.kind == .routine && plan.sourceDate == nil)
+        let request = try APIJSONCoding.decode(XPForecastPlanCreateRequest.self,
+            from: Data(#"{"routineID":"push","plannedAt":"2026-10-08T17:00:00Z","timeZone":"Europe/London"}"#.utf8))
+        #expect(request.routineID == "push" && request.pastSessionID == nil)
+        // A past-session request carries no routineID key, so an older server refuses it rather than misreading it.
+        let encoded = try APIJSONCoding.encode(XPForecastPlanCreateRequest(pastSessionID: "activity:x", plannedAt: days(1), timeZone: london))
+        let keys = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any]).keys
+        #expect(Set(keys) == ["pastSessionID", "plannedAt", "timeZone"])
+    }
+}
+
 @Suite("XP forecast routes")
 struct XPForecastRouteTests {
     private func router(_ database: IronroadDatabase, enabled: Bool) -> Router<BasicRequestContext> {
@@ -420,6 +617,31 @@ struct XPForecastRouteTests {
             try await client.execute(uri: "/forecast/plans", method: .post,
                 headers: [.authorization: "write", .contentType: "application/json"],
                 body: ByteBuffer(string: #"{"routineID":"push","plannedAt":"2026-10-08T17:00:00Z","timeZone":"Europe/London","extra":1}"#)) { response in
+                #expect(response.status == .badRequest)
+            }
+            try await client.execute(uri: "/forecast/past-sessions?timeZone=Europe/London&plannedAt=2026-10-08T17:00:00Z&energy=normal",
+                                     method: .get, headers: [.authorization: "read"]) { response in
+                #expect(response.status == .ok)
+                let list = try APIJSONCoding.decode(XPForecastPastSessionListPayload.self, from: Data(response.body.readableBytesView))
+                #expect(list.sessions.first?.id == "workout:bench-2")
+                #expect((list.sessions.first?.estimate?.xp ?? 0) > 0)
+            }
+            try await client.execute(uri: "/forecast/past-sessions/workout:bench-2?timeZone=Europe/London&plannedAt=2026-10-08T17:00:00Z",
+                                     method: .get, headers: [.authorization: "read"]) { response in
+                #expect(response.status == .ok)
+                let detail = try APIJSONCoding.decode(XPForecastRoutineDetailPayload.self, from: Data(response.body.readableBytesView))
+                #expect(detail.title == "bench-2")
+            }
+            try await client.execute(uri: "/forecast/plans", method: .post,
+                headers: [.authorization: "write", .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"pastSessionID":"workout:bench-2","plannedAt":"2026-10-09T17:00:00Z","timeZone":"Europe/London"}"#)) { response in
+                #expect(response.status == .created)
+                let plan = try APIJSONCoding.decode(XPForecastPlanPayload.self, from: Data(response.body.readableBytesView))
+                #expect(plan.kind == .pastSession)
+            }
+            try await client.execute(uri: "/forecast/plans", method: .post,
+                headers: [.authorization: "write", .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"routineID":"push","pastSessionID":"workout:bench-2","plannedAt":"2026-10-09T17:00:00Z","timeZone":"Europe/London"}"#)) { response in
                 #expect(response.status == .badRequest)
             }
             try await client.execute(uri: "/forecast/plans/\(planID)", method: .delete, headers: [.authorization: "write"]) { response in

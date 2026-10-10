@@ -241,6 +241,35 @@ public enum RoutinePlanAdapter {
         )
     }
 
+    /// A Health activity already done, planned again with the same
+    /// evidence: priced by `ActivityScoring.score` at the plan day's version,
+    /// exactly as a recorded one would be. A heart-rate score can only reuse
+    /// its own recorded figure (the samples never leave the phone), so it
+    /// carries `.heartRateEffortRepeated`. Evidence the scorer refuses, or a
+    /// version with no activity rules, is "not estimated" with its reason.
+    public static func plannedSession(activity evidence: ActivityEvidence, title: String,
+                                      context: Context) -> XPForecast.PlannedSession {
+        var assumptions: [XPForecast.Assumption] = [context.energyAssumption]
+        var activities: [XPForecast.PlannedActivity] = []
+        var notEstimated: [XPForecast.NotEstimated] = []
+        let score = context.version.activity == nil ? nil : try? ActivityScoring.score(evidence, version: context.version)
+        if let score, score.baseXP > 0, !score.skillShares.isEmpty {
+            activities.append(.init(key: "a0", title: title, baseXPBySkill: score.skillShares))
+            if score.method == .heartRateFallback { assumptions.append(.heartRateEffortRepeated) }
+            if evidence.activity == .yoga || evidence.activity == .pilates { assumptions.append(.flexibilityFirstOfDay) }
+        } else {
+            notEstimated.append(.init(exerciseTitle: title,
+                                      reason: score?.explanation.message ?? ActivityScoreCopy.noEvidenceRecorded.message,
+                                      sourceExerciseIndex: 0))
+        }
+        return XPForecast.PlannedSession(
+            id: context.sessionID, title: title, plannedAt: context.plannedAt, scoringVersion: context.version.id,
+            exercises: [], bodyMassKilograms: context.bodyMassKilograms, activities: activities,
+            energyMultiplier: context.energyMultiplier,
+            coverage: .init(exerciseCount: 1, estimatedExerciseCount: activities.isEmpty ? 0 : 1, notEstimated: notEstimated),
+            assumptions: assumptions)
+    }
+
     /// One entry per exercise and reason instead of one per set, so a
     /// four-set lift with no weight is a single line. An entry that covers
     /// every set of its exercise counts as the whole exercise (no set index).
