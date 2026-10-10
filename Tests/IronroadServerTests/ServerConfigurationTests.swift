@@ -50,6 +50,16 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test func energyRulesDefaultToV2AndCanBeHeldAtV1() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).energyRulesVersion == 2)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_RULES_VERSION": "1"])).energyRulesVersion == 1)
+        for raw in ["0", "3", "v2", ""] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_RULES_VERSION": raw]))
+            }
+        }
+    }
+
     @Test("Roadwarden requires a valid explicit opt-in independent of lifting visitors")
     func roadwardenGate() throws {
         let defaults = try ServerConfiguration.fromEnvironment(environment())

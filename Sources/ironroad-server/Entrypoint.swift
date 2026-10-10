@@ -125,6 +125,19 @@ struct Entrypoint {
             logger.critical("Cannot open the database at \(configuration.databasePath): \(error)")
             exit(74) // EX_IOERR
         }
+        do {
+            let schedule = try await SQLiteRecoveryEnergyRules.record(
+                version: configuration.energyRulesVersion, at: Date(), in: database)
+            logger.info("Energy rules", metadata: [
+                "version": .string(String(schedule.latestRules.schemaVersion)),
+                "epochs": .string(schedule.epochs.map {
+                    "v\($0.schemaVersion)@\(Int($0.effectiveFrom.timeIntervalSince1970))"
+                }.joined(separator: ","))
+            ])
+        } catch {
+            logger.critical("Cannot record the Energy rules version: \(error)")
+            exit(74) // EX_IOERR
+        }
 
         let currentUser = SingleOwnerUserResolver()
         // Ingest has no request behind it, so the account comes from the

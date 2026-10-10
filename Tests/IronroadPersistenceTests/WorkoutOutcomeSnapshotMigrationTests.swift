@@ -50,6 +50,8 @@ struct WorkoutOutcomeSnapshotMigrationTests {
             "device_push_registration": ["time_zone"],
             "game_event_skill_award": ["muscle_memory_bonus_xp"],
             "push_delivery": ["silent_sent"],
+            // v73-energy-rules-v2 (effort audit columns, NULL on old debits).
+            "recovery_energy_workout_debit": ["effort_xp", "effort_reference_xp"],
             "recovery_energy_xp_outcome": ["evidence_source", "energy_snapshot_row", "estimate_debit_high_water",
                 "check_closes_at", "check_confirmed_at", "scored_status", "scored_tier", "scored_balance",
                 "scored_multiplier_numerator", "scored_multiplier_denominator"]

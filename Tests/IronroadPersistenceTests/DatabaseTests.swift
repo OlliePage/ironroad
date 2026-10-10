@@ -374,7 +374,8 @@ struct DatabaseTests {
             }
             for (id, cost, version) in [
                 ("negative-cost", -1, 1),
-                ("large-cost", 101, 1),
+                // v73 widened the column for v2 effort costs (up to 150).
+                ("large-cost", 151, 1),
                 ("bad-version", 20, 0)
             ] {
                 #expect(throws: (any Error).self) {

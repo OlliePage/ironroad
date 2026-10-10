@@ -63,7 +63,7 @@ func applyEnergyCheck(workoutID: String, evidence: EnergyCheckEvidence, at now: 
                       in db: Database, bodyMassResolver: ProjectionBodyMassResolver,
                       checksEnabled: Bool = true) throws -> EnergyCheckResult {
     try validate(occurredAt: now)
-    guard (0...100).contains(evidence.balance) else { throw Projection.Error.invalidEntry }
+    guard RecoveryEnergyRules.supportedBalanceRange.contains(evidence.balance) else { throw Projection.Error.invalidEntry }
     guard checksEnabled, let row = try Row.fetchOne(db, sql: """
         SELECT * FROM recovery_energy_xp_outcome WHERE user_id = ? AND workout_id = ?
         """, arguments: [user.rawValue, workoutID]),

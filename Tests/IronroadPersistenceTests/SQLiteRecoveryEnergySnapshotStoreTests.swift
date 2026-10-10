@@ -40,7 +40,7 @@ struct SQLiteRecoveryEnergySnapshotStoreTests {
         let database = try IronroadDatabase.inMemory(), p = payload()
         _ = try await store(p, in: database)
         #expect(try await store(p, in: database, at: Self.now.addingTimeInterval(86_400), body: APIJSONCoding.encode(p) + Data([32])) == .conflict)
-        if case .invalid = try await store(payload(id: p.snapshotID, balance: -1), in: database) {} else { Issue.record("structural validation must precede conflict lookup") }
+        if case .invalid = try await store(payload(id: p.snapshotID, balance: -26), in: database) {} else { Issue.record("structural validation must precede conflict lookup") }
     }
     @Test func cursorAboveHighWaterIsInvalid() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -71,7 +71,7 @@ struct SQLiteRecoveryEnergySnapshotStoreTests {
     }
     @Test func structuralAndExtremeInputsCannotReachSQLite() async throws {
         let database = try IronroadDatabase.inMemory()
-        for p in [payload(balance: -1), payload(asOf: Date(timeIntervalSince1970: .infinity)),
+        for p in [payload(balance: -26), payload(asOf: Date(timeIntervalSince1970: .infinity)),
                   payload(anchor: Date(timeIntervalSince1970: -Double.greatestFiniteMagnitude)),
                   payload(anchor: Self.now.addingTimeInterval(1)), payload(cursor: -1)] {
             if case .invalid = try await store(p, in: database, body: Data()) {} else { Issue.record("invalid input accepted") }
