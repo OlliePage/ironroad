@@ -9528,7 +9528,7 @@
       "status": "active",
       "size": "M",
       "summary": "Replace the per-set ingest warnings on a planned session with one in-game notice naming each unweighted exercise once, and let the player add weights to the plan.",
-      "session": "claude/tf-planned-workout-page — planning TestFlight fix",
+      "session": "claude/tf-planned-workout-page — plan updated with Ollie's notice wording",
       "depends": [
         "pr-xp-forecast-on"
       ],
