@@ -9925,15 +9925,18 @@
       "id": "tf-skill-icon-size",
       "area": "character",
       "title": "Larger skill icons on the iPhone Skills grid",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "TestFlight 5 Oct: skill icons look too small in their Skills-tab tiles since the equal-area resize. Enlarge the grid's icon box (provisionally about 20%, final size picked by Ollie from simulator renders), grid only, keeping every icon at equal drawn area.",
-      "session": "claude/tf-skill-icon-size — planning TestFlight fix",
       "depends": [
         "ch-icon-equal-area"
       ],
-      "evidence": [],
-      "updated": "2026-10-10"
+      "evidence": [
+        "AppsTests/iOS/PhoneSkillTileLayoutTests.swift",
+        "docs/superpowers/plans/2026-10-10-tf-skill-icon-size.md"
+      ],
+      "updated": "2026-10-10",
+      "branch": "claude/tf-skill-icon-size"
     },
     {
       "id": "tf-health-allow",
