@@ -21,4 +21,24 @@ struct PhoneSkillTileLayoutTests {
             #expect(layout.spacing >= 0 && layout.bottomPadding >= 0)
         }
     }
+
+    /// Ollie, 10 Oct 2026: no icon may sit on its progress bar. Skill icons
+    /// never draw outside their box (iconScale is capped to the canvas), so a
+    /// box bottom above the bar's top edge guarantees a gap for every skill.
+    @Test func everyIconSitsClearAboveItsProgressBar() {
+        typealias L = PhoneSkillTile.Layout
+        for height: CGFloat in [70, 83, 95] {
+            let layout = L(height: height)
+            let barTop = L.barBottomInset + L.barHeight
+            #expect(layout.iconBottomInset - barTop >= 2)
+            // Still inside the tile: the icon's top stays below the top padding.
+            #expect(layout.iconBottomInset + layout.icon.height <= height - 6)
+        }
+    }
+
+    @Test func raisingTheIconKeepsItsSixteenPercentSize() {
+        let layout = PhoneSkillTile.Layout(height: iPhone17ProTileHeight)
+        #expect(layout.iconBottomInset > layout.bottomPadding)
+        #expect(abs(layout.icon.height - 49 * 1.16) < 0.01)
+    }
 }

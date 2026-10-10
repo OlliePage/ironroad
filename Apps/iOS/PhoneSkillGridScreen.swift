@@ -86,12 +86,22 @@ struct PhoneSkillTile: View {
     /// The icon box was sized before the equal-area scales shrank most icons,
     /// which left them small in their tiles. Ollie chose 16% larger from
     /// renders (10 Oct 2026). The extra height comes out of the name spacing
-    /// and the bottom padding, so the name and the tile do not move.
+    /// and the bottom padding, so the name and the tile do not move. Ollie
+    /// then asked for every icon to sit clear of its progress bar, so the
+    /// icon is drawn raised above the bar into the empty corner beside the
+    /// right-aligned name, rather than shrunk. The row keeps an empty slot of
+    /// the icon's size so the level numbers stay where they were.
     struct Layout {
         static let growth: CGFloat = 1.16
+        static let barBottomInset: CGFloat = 3
+        static let barHeight: CGFloat = 2
+        static let iconGapAboveBar: CGFloat = 2
         let icon: CGSize
         let spacing: CGFloat
         let bottomPadding: CGFloat
+
+        /// Distance from the tile's bottom edge to the bottom of the icon box.
+        var iconBottomInset: CGFloat { Self.barBottomInset + Self.barHeight + Self.iconGapAboveBar }
 
         init(height: CGFloat) {
             let spacing: CGFloat = 2, bottomPadding: CGFloat = 7
@@ -112,8 +122,7 @@ struct PhoneSkillTile: View {
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .trailing)
             HStack(alignment: .bottom, spacing: 0) {
-                SkillIcon(skill: snapshot.skill)
-                    .frame(width: layout.icon.width, height: layout.icon.height)
+                Color.clear.frame(width: layout.icon.width, height: layout.icon.height)
                 Spacer(minLength: 0)
                 StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 20)
                     .frame(width: 40, height: 38)
@@ -126,9 +135,18 @@ struct PhoneSkillTile: View {
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .modifier(PhonePanelCell())
+        .overlay(alignment: .bottomLeading) {
+            // Measured from the tile's bottom edge, not the row, so the gap
+            // above the bar holds whatever the name and row heights are.
+            SkillIcon(skill: snapshot.skill)
+                .frame(width: layout.icon.width, height: layout.icon.height)
+                .padding(.leading, 5)
+                .padding(.bottom, layout.iconBottomInset)
+        }
         .overlay(alignment: .bottom) {
-            SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, showsTrack: false)
-                .padding(.horizontal, 5).padding(.bottom, 3)
+            SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
+                             height: Layout.barHeight, showsTrack: false)
+                .padding(.horizontal, 5).padding(.bottom, Layout.barBottomInset)
         }
         .overlay(alignment: .bottomTrailing) {
             if snapshot.hasPet {
