@@ -45,7 +45,7 @@ Ollie saw renders of today's sheet and of three ways to trim the top (run-dir ca
 - W1: remove everything above the level-up cards. That means the Kinetics line, the three totals tiles (WORKOUT XP, TOTAL LEVEL, POWER LEVEL) and the lift counts box with its milestone banner. He added that the lift counts box "was never approved", so it goes everywhere, including the Adventure Log workout detail.
 - W2: keep the per-skill XP list, but behind a fold that starts closed. Both folds on the sheet ("Workout XP by skill" and the existing "Workout details") use the same look as Home's XP Forecast dropdown: the stone rail with a dark bevel, a game-font title and a rotating chevron. No new style.
 - W2a (10 Oct, later): when a workout raised no levels, the "Workout XP by skill" fold starts open, because the list is then the whole result; with level-ups it starts closed.
-- W3: the muscle-memory mark moves onto the matching level-up card as the green edge from PR #362 (`muscleMemoryEdge`). #362 has not merged yet, so this branch keeps the existing per-row tag inside the fold until it does. The edge is a follow-up commit here once #362 is on master; no stacked branches.
+- W3: the muscle-memory mark moves onto the matching level-up card as the green edge from PR #362 (`muscleMemoryEdge`). #362 merged on 10 Oct and the edge is now on this branch; the text tag is gone.
 - Kept: the headline card on a result with no level-ups, the Workout details content (recorded skill changes and the Kinetics wallet), the title and time, and the Continue/Next buttons.
 - Server side stays: the lift counts route and store (`Sources/IronroadServer/WebhookRouter.swift:580`, `SQLiteLiftRecordsStore.workoutCounts`, `LiftRecords.workoutCounts`) and `LiftRecordCopy` are untouched. Only the app stops asking for counts.
 
@@ -59,7 +59,7 @@ Expected behaviour: a level-up result opens on "SKILLS GROWN" and the cards, fol
 - [x] 4. Put `skillAwards` inside a `PhoneFoldSection` titled "WORKOUT XP BY SKILL" (closed by default; `xpBySkillExpandedInitially` for tests), and move "Workout details" to the same component.
 - [x] 5. Delete `Apps/iOS/PhoneLiftCountsPanel.swift`, its use in the Log workout detail (`PhoneAdventureLogScreen.swift:637-639`), the app call `SkillsAPIClient.workoutCounts` and the five `typography-allowlist.txt` lines for that file; regenerate the Xcode project.
 - [x] 6. Update every test that expected the removed parts (POWER LEVEL tile, Kinetics line, open XP list) to expect the new layout, and add the fold tests below.
-- [ ] 7. W3, after #362 merges: apply `muscleMemoryEdge` to the boosted skill's level-up card and remove `PhoneMuscleMemoryTag`.
+- [x] 7. W3, after #362 merged: `muscleMemoryEdge` (green, 2 pt, `IronroadStyle.progress`) marks the boosted skill's level-up card, and its row in the XP list; `PhoneMuscleMemoryTag` and its typography-allowlist line are removed. Test: `testMuscleMemoryEdgeMarksOnlyTheBoostedSkillsCard` (failed first with no green on Chest's card).
 - [x] 8. Update `docs/product/2026-09-19-power-and-workout-rewards.md` with the new receipt order.
 - [x] 9. Add a line to `Apps/Shared/releases.json`.
 - [x] 10. No accessibility additions (repo rule of 4 Oct 2026); keep `.accessibilityIdentifier` values.
@@ -75,4 +75,4 @@ Expected behaviour: a level-up result opens on "SKILLS GROWN" and the cards, fol
 
 ## Open questions
 
-None. W1, W2 and W3 are settled above; only the timing of step 7 depends on #362.
+None. W1, W2 and W3 are settled and implemented.
