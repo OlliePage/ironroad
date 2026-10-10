@@ -109,7 +109,10 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap(swim)
         sleep(1)
         capture("2e · Search finds the swim, ticked")
-        tap("phone.forecast.picker.add")
+        // The sheet's own identifier overrides the button's, so find Add by its title.
+        let add = app.buttons["Add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Missing Add")
+        add.tap()
         XCTAssertTrue(element("phone.forecast.plan.repeats").waitForExistence(timeout: 10))
         capture("2e · The swim planned on the day")
         tap("phone.panel.back")
@@ -219,6 +222,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
         tap("phone.forecast.plan.add")
         XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        openFolder("none", showing: "r-upper-bare")
         tap("phone.forecast.picker.detail.r-upper-bare")
         XCTAssertTrue(element("phone.forecast.routine").waitForExistence(timeout: 10))
         capture("9 · Unweighed routine: Not estimated")

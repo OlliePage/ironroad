@@ -188,51 +188,51 @@ server and the app can therefore be deployed in either order. The demo gains a `
 (Wednesday 7 October, a pool swim recorded on Saturday 3) that switches to `repeat-planned` after Add.
 
 ### Change steps
-- [ ] Core payloads: add `XPForecastPlanSourceKind` (`routine`, `pastWorkout`, `pastActivity`).
+- [x] Core payloads: add `XPForecastPlanSourceKind` (`routine`, `pastWorkout`, `pastActivity`).
       `XPForecastPlanCreateRequest` gains an optional `pastSessionID`; exactly one of `routineID` and
       `pastSessionID` is required, and the old request shape decodes unchanged. `XPForecastPlanPayload`
       gains `kind` and `sourceDate`; its `routineID` stays populated for routine plans so existing clients
       keep decoding.
-- [ ] Server record: `XPForecastPlanRecord` gains `kind` and an optional activity snapshot (type, active
+- [x] Server record: `XPForecastPlanRecord` gains `kind` and an optional activity snapshot (type, active
       and elapsed seconds, distance, power, heart-rate base XP, method, source date) next to the existing
       `HevyRoutine` snapshot. Existing `body_json` rows decode as `routine`. Store the past session id in
       `routine_id` (no schema change). Past-session plans are never `newerAvailable` or `deleted` against
       the routine library.
-- [ ] Server history read: a store method returning the player's past sessions from the last 90 days,
+- [x] Server history read: a store method returning the player's past sessions from the last 90 days,
       scoped to the account like `recentWorkouts`: non-deleted Hevy workouts with their exercises and sets,
       and Health activities whose `activity` has no Hevy record (de-duplicated by `activity_id`; pending
       and separated records excluded). Keep the latest of each distinct title (workouts) or activity type
       (Health activities).
-- [ ] Builders: `HevyRoutine(pastWorkout:)` from stored exercises and sets (template id, set type, weight,
+- [x] Builders: `HevyRoutine(pastWorkout:)` from stored exercises and sets (template id, set type, weight,
       reps, distance, duration; no rep ranges, so no range assumption); and a planned-session builder for
       an activity snapshot using `ActivityScoring.score` at the plan day's scoring version. When the
       method was `heartRateFallback`, add an assumption: "Repeats the heart-rate effort of your session on
       <date>." Evidence the scorer refuses becomes "not estimated" with the scorer's own copy.
-- [ ] API: return past sessions with per-session estimates beside the routine library (in
+- [x] API: return past sessions with per-session estimates beside the routine library (in
       `libraryPayload`, `XPForecastService.swift:518-560`, computed exactly as routine estimates are), and
       accept `pastSessionID` in plan creation. Read-only apart from the plan row: no XP, Energy, decay or
       history table is written.
-- [ ] Phone store: load past sessions with the library; generalise `pickedRoutineIDs` to picked items of
+- [x] Phone store: load past sessions with the library; generalise `pickedRoutineIDs` to picked items of
       either kind (keyed `routine:<id>` / `past:<id>`); `addPicked` sends `pastSessionID` for past items;
       `pickedEstimate` includes them.
-- [ ] Picker UI: a "Past sessions" group under the folders, reusing `row(_:)` styling with the date line;
+- [x] Picker UI: a "Past sessions" group under the folders, reusing `row(_:)` styling with the date line;
       search matches title and activity name; an empty state "No past sessions in the last 90 days" shown
       only when the group would otherwise be empty and no search is typed. The detail chevron opens
       `XPForecastRoutineScreen` read-only for a past Hevy workout and is omitted for a Health activity in
       this first cut. Identifiers only, no accessibility work.
-- [ ] Plan your week (`XPForecastPlanScreen.swift:198-202`): for a past-session plan show "Repeats your
+- [x] Plan your week (`XPForecastPlanScreen.swift:198-202`): for a past-session plan show "Repeats your
       session from <date>." in place of the routine-changed copy.
-- [ ] Demo fixtures (`Apps/iOS/XPForecast/DemoFixtures`): add one past Hevy workout and one Health swim so
+- [x] Demo fixtures (`Apps/iOS/XPForecast/DemoFixtures`): add one past Hevy workout and one Health swim so
       captures and UI tests have data.
-- [ ] Service tests (fail today, `Tests/IronroadPersistenceTests/XPForecastServiceTests.swift`): a stored
+- [x] Service tests (fail today, `Tests/IronroadPersistenceTests/XPForecastServiceTests.swift`): a stored
       Health swim with distance and active time is listed, plans onto a future day, and forecasts the base
       XP `ActivityScoring.score` gives its evidence; a heart-rate swim carries the assumption; a past Hevy
       workout forecasts the same as an identical routine; only the latest of two same-titled workouts is
       listed; sessions older than 90 days and activities inside a Hevy workout are not listed separately;
       planning leaves every XP, Energy and history table unchanged; an old `body_json` row still decodes.
-- [ ] Phone tests: the store picks and adds a past session; a UI test types "swim", ticks the swim, adds it
+- [x] Phone tests: the store picks and adds a past session; a UI test types "swim", ticks the swim, adds it
       and sees it on the day.
-- [ ] Add one line to `Apps/Shared/releases.json` under that day's London date, for example "When adding to
+- [x] Add one line to `Apps/Shared/releases.json` under that day's London date, for example "When adding to
       a day, search your past sessions and plan one again." This needs a server deploy, so that day's entry
       carries the "Server vN" label at release.
 
