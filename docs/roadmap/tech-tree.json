@@ -9963,7 +9963,7 @@
       "id": "tf-log-tabs-blur",
       "area": "shell",
       "title": "Log tabs stay sharp in every navigation sequence",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "TestFlight build 3581 shows the Adventure Log tab row blurred again after #255. Pin the tabs above the List like Challenges, hide the List's top scroll-edge effect on iOS 26+, and add a full-shell UI test that measures tab sharpness through push/Back, shell switches and backgrounding.",
       "depends": [
@@ -9973,8 +9973,7 @@
         "docs/superpowers/plans/2026-10-10-tf-log-tabs-blur.md"
       ],
       "updated": "2026-10-10",
-      "branch": "claude/tf-log-tabs-blur",
-      "session": "claude/tf-log-tabs-blur — implemented; simulator tests pending"
+      "branch": "claude/tf-log-tabs-blur"
     },
     {
       "id": "tf-workout-muscle-memory-per-skill",
