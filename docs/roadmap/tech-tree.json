@@ -3770,7 +3770,8 @@
         "sh-panel-back-header",
         "it-examine-hospitality",
         "sh-pause-curtains",
-        "tf-log-tabs-blur"
+        "tf-log-tabs-blur",
+        "tf-energy-receipt-multiplier"
       ],
       "evidence": [],
       "updated": "2026-10-10"
@@ -10002,6 +10003,18 @@
       "depends": [
         "pr-xp-forecast-on"
       ],
+      "evidence": [],
+      "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-energy-receipt-multiplier",
+      "area": "energy",
+      "title": "Workout Energy shows only its XP multiplier",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight 8 Oct: the Log, workout detail and Home replace the 'Original Energy estimate / Started at about N/100 Energy' sentence with the Energy cost and a multiplier such as ×1.00, muted ×— while pending. App only; no XP change.",
+      "session": "claude/tf-energy-receipt-multiplier — planning TestFlight fix",
+      "depends": [],
       "evidence": [],
       "updated": "2026-10-10"
     }
