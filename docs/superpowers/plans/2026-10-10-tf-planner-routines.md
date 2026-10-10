@@ -68,20 +68,28 @@ Coverage limitations: the screenshot shows a single folder; behaviour with sever
   the search is cleared, each folder returns to its remembered state.
 - Ticked routines in a folded folder stay ticked and Add still adds them.
 
+### Implementation note (Part A)
+The folding rules live in `Sources/IronroadCore/XPForecastFolderFolding.swift` so they are unit-tested
+without a simulator (`Tests/IronroadCoreTests/XPForecastFolderFoldingTests.swift`); the store keeps one
+instance per player, keyed `ironroad.xpForecast.openFolders.<scope>`. The store tests in the plan are
+therefore SwiftPM tests on that type rather than app-hosted tests. The UI test
+(`testRoutineFoldersFoldAndSearchRevealsMatches`) and the recaptured board are written and compile, but
+are pending a simulator run, so they stay unticked (the capture-test edit is made and compiles; the recapture is what remains).
+
 ### Change steps
-- [ ] Store: add `expandedFolderKeys: Set<String>` to `XPForecastPhoneStore`, persisted in the injected
+- [x] Store: add `expandedFolderKeys: Set<String>` to `XPForecastPhoneStore`, persisted in the injected
       `defaults` under one key, with `folderKey(_:)` returning `"f<folderID>"`, or `"none"` for the No
       folder group, plus `isExpanded(_:)` and `toggleFolder(_:)`. Unknown keys are pruned when a library
       loads, so a deleted folder leaves nothing behind.
-- [ ] Picker: replace the static heading at `XPForecastPlanScreen.swift:427-430` with a plain `Button` the
+- [x] Picker: replace the static heading at `XPForecastPlanScreen.swift:427-430` with a plain `Button` the
       full width of the list, at least 44 pt tall. It shows a chevron (pointing right when folded, down when
       open), the folder icon and title, and on the trailing edge the routine count and, if any, the ticked
       count. Use the fonts and colours this row already uses (house face). Add
       `.accessibilityIdentifier("phone.forecast.picker.folder.<key>")` only: no VoiceOver labels, traits,
       Dynamic Type or Reduce Motion variants.
-- [ ] Picker: draw a folder's rows only when it is open or `search` is non-empty; animate the fold with a
+- [x] Picker: draw a folder's rows only when it is open or `search` is non-empty; animate the fold with a
       short ease consistent with the sheet's existing animation.
-- [ ] Store tests (fail today): a new store shows every folder folded; toggling opens one; a second store
+- [x] Store tests (fail today): a new store shows every folder folded; toggling opens one; a second store
       on the same defaults remembers it; the No folder group has its own key; a folder missing from a
       reloaded library is pruned.
 - [ ] UI test (fails today): after the sheet opens a routine id is not visible; tapping its folder heading
@@ -89,7 +97,7 @@ Coverage limitations: the screenshot shows a single folder; behaviour with sever
       and clearing the search hides it again.
 - [ ] Update `IronroadXPForecastCaptureTests.testFirstUseAndPlanningADay` to tap the folder heading before
       `r-hills` and `r-legs-a`; recapture the picker board so it shows the folded heading.
-- [ ] Add one line to `Apps/Shared/releases.json` under that day's London date, for example "Routine
+- [x] Add one line to `Apps/Shared/releases.json` under that day's London date, for example "Routine
       folders in the planner now fold away; tap a folder to open it."
 
 ### Acceptance
