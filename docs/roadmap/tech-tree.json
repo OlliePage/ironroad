@@ -9939,7 +9939,7 @@
       "id": "tf-health-allow",
       "area": "ingest",
       "title": "Health permission text names mindful minutes",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "TestFlight: greyed Allow on the iOS 27 Health history page was Apple design (confirmed on device 10 Oct); add mindful minutes to the Health usage string.",
       "depends": [],
@@ -9947,7 +9947,8 @@
         "docs/superpowers/plans/2026-10-10-tf-health-allow.md"
       ],
       "updated": "2026-10-10",
-      "branch": "claude/tf-health-allow"
+      "branch": "claude/tf-health-allow",
+      "session": "claude/tf-health-allow — implementing"
     },
     {
       "id": "tf-planner-folders",
