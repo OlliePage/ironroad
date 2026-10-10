@@ -44,6 +44,13 @@ actor PhoneActivityReceiptDemoFixture {
 
     private static let endedAt = Date(timeIntervalSince1970: 1_789_776_000)
 
+    /// With `--ironroad-energy-debt-review`, Full body carries a rules-v2
+    /// effort cost: 48,230 XP before bonuses against a 50,000 median is 106.
+    static let energyDebtReview = ProcessInfo.processInfo.arguments.contains("--ironroad-energy-debt-review")
+    static let effortDebit = RecoveryEnergyCalculator.workoutDebit(
+        workoutID: fullBodyWorkoutID, title: "Full body", startedAt: endedAt.addingTimeInterval(-3_600),
+        endedAt: endedAt, effortXP: 48_230, referenceEfforts: [50_000, 50_000, 50_000], rules: .v2)
+
     /// Mutated once "Separate" or "Same" is tapped, so the next detail read
     /// shows the question resolved — the same shape a real answer-then-
     /// refresh round trip produces.
@@ -56,7 +63,8 @@ actor PhoneActivityReceiptDemoFixture {
                 startedAt: Self.endedAt.addingTimeInterval(-3_600), endedAt: Self.endedAt,
                 exerciseCount: Self.fullBodyExercises.count,
                 attributions: Self.listAttributions(Self.fullBodyExercises, receipts: [rowingReceipt]),
-                detailsAvailable: true
+                detailsAvailable: true,
+                recoveryEnergyDebit: Self.energyDebtReview ? Self.effortDebit : nil
             ),
             WorkoutSummaryPayload(
                 id: Self.legDayWorkoutID, title: "Leg day",

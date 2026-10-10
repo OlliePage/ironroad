@@ -12,6 +12,7 @@
       "date": "2026-10-10",
       "label": "Server v31",
       "notes": [
+        "Harder workouts now use more Energy, Energy can dip below zero, and rest restores it more slowly.",
         "XP adjustment lines no longer crowd Log rows or skill history; they now sit in closed folds.",
         "Planned workouts show one note for lifts with no weight, and you can add the weight there.",
         "Workout results open on your level-ups; XP by skill and details now fold away.",

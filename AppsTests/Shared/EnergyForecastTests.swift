@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import Ironroad
 import IronroadCore
+import SwiftUI
 
 @Suite("Energy forecast")
 struct EnergyForecastTests {
@@ -35,6 +36,27 @@ struct EnergyForecastTests {
     func unknown() {
         #expect(RecoveryEnergyXPTier.freshLegs.nextWorkoutHeadline(policy: nil) == nil)
         #expect(EnergyExplainer.howItWorks(policy: nil).hasPrefix("When Energy bonuses are on:"))
+    }
+
+    @Test("The explainer states the rules v2 rates: effort cost, debt to -25, six-hour recovery")
+    func explainerRulesV2() {
+        let text = EnergyExplainer.howItWorks(policy: .energyEvidence)
+        #expect(text.contains("harder workouts (by the XP they earn before bonuses) spend more"))
+        #expect(text.contains("down to -25"))
+        #expect(text.contains("Every six complete hours restores one point"))
+        #expect(!text.contains("three"))
+    }
+
+    @Test("Debt shows as the negative number in the decay colour and empties the ring")
+    func debtDisplay() {
+        #expect(RecoveryEnergyBalanceDisplay.text(-12) == "-12")
+        #expect(RecoveryEnergyBalanceDisplay.text(83) == "83")
+        #expect(RecoveryEnergyBalanceDisplay.ringFraction(-12) == 0)
+        #expect(RecoveryEnergyBalanceDisplay.ringFraction(83) == 0.83)
+        #expect(RecoveryEnergyBalanceDisplay.colour(-1, otherwise: IronroadStyle.figure) == IronroadStyle.decay)
+        #expect(RecoveryEnergyBalanceDisplay.colour(0, otherwise: IronroadStyle.figure) == IronroadStyle.figure)
+        // CountFormat formats magnitudes, which is why Energy never uses it.
+        #expect(CountFormat.whole(-12) == "12")
     }
 
     @Test("The explainer says bonuses are off when they are")

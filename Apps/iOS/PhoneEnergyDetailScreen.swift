@@ -53,7 +53,7 @@ struct PhoneEnergyDetailScreen: View {
                 Circle()
                     .stroke(IronroadStyle.inset, lineWidth: 9)
                 Circle()
-                    .trim(from: 0, to: Double(store.balance) / 100)
+                    .trim(from: 0, to: RecoveryEnergyBalanceDisplay.ringFraction(store.balance))
                     .stroke(
                         store.band.colour,
                         style: StrokeStyle(lineWidth: 9, lineCap: .square)
@@ -65,9 +65,9 @@ struct PhoneEnergyDetailScreen: View {
             .frame(width: 112, height: 112)
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(store.balance, format: .number.grouping(.never))
+                Text(verbatim: RecoveryEnergyBalanceDisplay.text(store.balance))
                     .font(IronroadStyle.gameFont(size: 42))
-                    .foregroundStyle(IronroadStyle.figure)
+                    .foregroundStyle(RecoveryEnergyBalanceDisplay.colour(store.balance, otherwise: IronroadStyle.figure))
                 Text("/100")
                     .font(IronroadStyle.gameFont(size: 17))
                     .foregroundStyle(IronroadStyle.muted)
