@@ -10028,7 +10028,7 @@
       "status": "active",
       "size": "S",
       "summary": "TestFlight feedback (10 Oct): unexplained 'Progression adjustment · +N XP' lines repeat on Log workout rows. Remove adjustment lines (progression, award, decay) from rows and keep them only inside the deepest fold of the Log workout detail.",
-      "session": "claude/tf-progression-adjustments — planning TestFlight fix",
+      "session": "claude/tf-progression-adjustments — implementing: rows done; detail fold placement awaiting Ollie",
       "depends": [],
       "evidence": [],
       "updated": "2026-10-10"
