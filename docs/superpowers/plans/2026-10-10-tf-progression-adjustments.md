@@ -1,6 +1,6 @@
 # Unexplained "Progression adjustment" lines on Log workout rows: hide them, keep them only deep in the workout detail
 
-Status: proposed; no implementation or device verification claimed.
+Status: implementing; see the checkboxes.
 App: Iron Road (6817876444, uk.co.ollie.ironroad); inspected source: 628e3b71 (origin/master, 10 Oct 2026).
 Roadmap node: `tf-progression-adjustments` (area shell, feeds `go-prod-ready`).
 
@@ -36,29 +36,34 @@ Trigger (read-only reasoning; no production access):
   - an Apple Health weigh-in (`.weighIn`, anchored at the reading's measured time, `SQLiteBodyMassStore.swift:112`). The phone sends these when the app syncs, and a 14-day lookback can backdate them (`Apps/iOS/BodyMassHealthSyncStore.swift`);
   - a Health activity or derived award, or its settlement 6 hours later (`.derivedAward`, `.activitySettlement`).
 - The most likely trigger is the phone's Health sync when the app opened at about 07:58. A weigh-in measured before this workout changes the seven-day body-mass average the workout is priced with. A lower average raises the absolute-strength term, so XP goes up. That fits a Back/Forearms strength session gaining XP, and one line per reading. A Hevy edit of the same workout at 07:58 would look the same.
-- Legitimacy: by design, XP is a projection of the raw inputs, so +783 XP is legitimate if a real input arrived. It is the system catching up, not a bug. Unverified.
-- Exact confirmation needs a read-only query on production (DataGrip package from #349): the `projection_run` rows with `started_at` between 06:57 and 06:59 UTC on 10 Oct (their `reason`), and `body_mass_reading` / `derived_award` / `workout_log` rows with `received_at` in that minute.
+- **Confirmed by Ollie (10 Oct 2026):** the 07:58 recalculation followed him approving the Apple Health connection that morning. Historical Health data arrived and past workouts were rescored, so the +783 XP is legitimate. No further investigation is needed.
 
 ## Ollie's decision (10 Oct 2026)
 
 Hide the adjustment lines (progression, award and decay) from the Log workout rows. Keep them only inside the deepest fold of the Log workout detail, so they are never visible without opening folds. Energy-check lines are not part of this decision and stay as they are.
 
+Follow-up answers (10 Oct 2026):
+- A1: at the bottom of the Log workout detail, add a closed "WORKOUT DETAILS" fold matching the result screen. Inside it goes a closed "XP ADJUSTMENTS" fold holding the adjustment lines. They are two folds deep and never visible unless both are opened. Both use the shared `PhoneFoldSection` from #364.
+- A2: each skill page's XP history does the same. Adjustment entries leave the list and sit inside a closed "XP ADJUSTMENTS" fold.
+- A3: the trigger is confirmed (see Investigation).
+
 ## Change steps
 
 - [x] 1. Log rows: stop passing `historyAdjustments` to `PhoneWorkoutHistoryChanges` on the row (`PhoneAdventureLogScreen.swift:509`); energy-check lines stay.
-- [ ] 2. Log workout detail: move the adjustment lines out of the always-visible block (`:640`) into the fold Ollie confirms (open question below), closed by default.
-- [ ] 3. When #364 merges, use its `PhoneFoldSection` for the fold so it matches the result screen and Home.
-- [ ] 4. Tests: a row with adjustments shows no "adjustment" text (fails today), and the detail shows none until its fold is opened.
+- [ ] 2. Log workout detail: remove the adjustment lines from the always-visible block (`:640`). Add a closed "WORKOUT DETAILS" `PhoneFoldSection` at the bottom of the page, with a closed "XP ADJUSTMENTS" `PhoneFoldSection` inside it. Only add them when the workout has adjustments.
+- [ ] 3. Skill XP history (`PhoneSkillXPLedgerScreen.ledgerContent`, `Apps/iOS/PhoneSkillDetailScreen.swift`): leave Progression/Award/Decay adjustment entries out of the list, and show them in a closed "XP ADJUSTMENTS" fold after it. Add a request injection to the ledger view model so it can be tested.
+- [ ] 4. Tests that fail first: the Log detail shows no adjustment text with its folds closed and shows it with both opened; the skill page shows no adjustment text in its history list.
 - [ ] 5. Release note line in `Apps/Shared/releases.json`.
 - [ ] 6. No accessibility additions (repo rule of 4 Oct 2026).
 
 ## Acceptance
 
 - [x] Log row with progression, award and decay adjustments: no "adjustment" text on the row (`testLogRowShowsNoHistoryAdjustmentLines`, failed first, passes on iPhone 17 Pro).
-- [ ] Log workout detail: no adjustment text until the fold is opened; opening it shows each line.
+- [ ] Log workout detail: no adjustment text until both folds are opened; opening them shows each line.
+- [ ] Skill page XP history: no adjustment entries in the list; they appear inside the closed fold.
 - [ ] `./scripts/test.sh` passes; Log presentation suites pass on iPhone 17 Pro, iOS 27.0.
-- [ ] Before and after captures of the row and the detail on iPhone 17 Pro.
+- [ ] Before and after captures on iPhone 17 Pro: Log row, Log detail with folds closed and both open, a skill page.
 
 ## Open questions
 
-- Where exactly is "the deepest fold"? Today the Log workout detail has no folds at all. It shows the hero card, View result, the Energy line, the history lines, XP GAINED, then exercises, and each exercise opens a separate page rather than a fold. See the reply to the coordinator for the options offered.
+None. A1 to A3 are settled above.
