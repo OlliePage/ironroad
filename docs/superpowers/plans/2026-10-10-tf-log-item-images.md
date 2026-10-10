@@ -1,5 +1,5 @@
 # Item collection tiles stay blank for items whose art exists → every item with art shows it, found or not
-Status: implemented on this branch; compiles and the free gate passes; the new app test and simulator checks are pending a simulator run.
+Status: implemented on this branch; free gate passes; app-hosted `ItemLogArtTests` (3 tests, 54 cases) and the Log > Collections simulator capture passed on 10 Oct 2026 (iOS 27.0, iPhone 17 Pro). Detail-sheet look not separately captured.
 App: Iron Road (6817876444, uk.co.ollie.ironroad); inspected source: 9932471a (origin/master). The relevant files are unchanged between build 3581's commit 40b5e6a3 and 9932471a.
 Related PRs:
 - #322 (OPEN draft, "Backlog: All 48 approved items can drop, and every item shows its picture", branch `claude/it-catalogue-drops-and-art`, opened 5 Oct 2026 under Ollie's account by a Claude Code backlog session; roadmap node `it-catalogue-drops-and-art`). **Parent.** Its stage 1 already names this exact fix (route `PhoneItemLogArt` through `ItemArtwork(itemID:)`), plus a Core item-to-picture table and two catalogue guards; it is unbuilt. This plan is a narrow child that ships the Log-grid fix ahead of the rest of #322 and does not edit #322. When #322 stage 1 is built it should tick its `PhoneItemLogArt` step off against this change and keep the Core table and guards.
@@ -46,3 +46,6 @@ Decisions (10 Oct 2026, taken by the coordinating session on the planner's recom
 3. Grid pictures are trimmed to the item (`.slot`), like Inventory tiles.
 
 Open questions: none.
+
+
+Simulator results (10 Oct 2026): `xcodebuild test -only-testing:IronroadTests/ItemLogArtTests` passed. Capture with `--ironroad-ui-smoke --ironroad-demo-item-log` (DEBUG-only demo screen added for this check): Barbell and Lesser Lamp show pictures; unfound boots, shield, lamps show darkened silhouettes; found Moor Cudgel (no art) shows the bronze box; unfound no-art tiles show a darkened bronze box.

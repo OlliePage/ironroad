@@ -182,3 +182,26 @@ private struct PhoneItemLogDetail: View {
         .preferredColorScheme(.dark)
     }
 }
+
+#if DEBUG
+/// Developer-only proof of Log > Collections on a simulator, with a fixed
+/// find-count table and no server. Launched with `--ironroad-demo-item-log`;
+/// release builds contain none of it.
+struct PhoneItemLogDemoScreen: View {
+    @StateObject private var store: PhoneItemLogStore
+
+    init() {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://item-log-demo.invalid"
+        settings.readKey = "demo-read"
+        let payload = ItemLogBook.payload(counts: [
+            "ironbound_barbell": 1, "lamp_lesser": 4, "wood_axe": 1, "moor_cudgel": 2, "fragment_iron_frame": 3
+        ])
+        _store = StateObject(wrappedValue: PhoneItemLogStore(settings: settings, fetchItemLog: { _, _ in payload }))
+    }
+
+    var body: some View {
+        PhoneItemLogScreen(store: store).preferredColorScheme(.dark)
+    }
+}
+#endif

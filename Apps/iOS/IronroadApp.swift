@@ -173,6 +173,8 @@ struct IronroadApp: App {
                     PhoneSkillSetLedgerDemoScreen(settings: settings)
                         .environmentObject(settings)
                         .preferredColorScheme(.dark)
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-item-log") {
+                    PhoneItemLogDemoScreen()
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-drop-log"
                 ) {
