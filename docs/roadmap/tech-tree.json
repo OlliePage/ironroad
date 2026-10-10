@@ -3858,10 +3858,11 @@
         "sh-audit-punchcards",
         "nt-reward-haptics",
         "ch-flexibility-icon",
-        "ch-icon-equal-area"
+        "ch-icon-equal-area",
+        "tf-skill-icon-size"
       ],
       "evidence": [],
-      "updated": "2026-10-03"
+      "updated": "2026-10-10"
     },
     {
       "id": "go-companions",
@@ -9857,6 +9858,20 @@
         "teardown 2026-10-07: kept resources — Retain the user review simulator and owned worktree/build evidence until server-content release qualification; current chat owns cleanup at that handoff."
       ],
       "updated": "2026-10-07"
+    },
+    {
+      "id": "tf-skill-icon-size",
+      "area": "character",
+      "title": "Larger skill icons on the iPhone Skills grid",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight 5 Oct: skill icons look too small in their Skills-tab tiles since the equal-area resize. Enlarge the grid's icon box (provisionally about 20%, final size picked by Ollie from simulator renders), grid only, keeping every icon at equal drawn area.",
+      "session": "claude/tf-skill-icon-size — planning TestFlight fix",
+      "depends": [
+        "ch-icon-equal-area"
+      ],
+      "evidence": [],
+      "updated": "2026-10-10"
     }
   ],
   "branches": [
