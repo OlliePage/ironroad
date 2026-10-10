@@ -4038,7 +4038,8 @@
         "sh-kinetic-forge-redesign",
         "nt-inbox-skill-tiles",
         "tf-health-allow",
-        "tf-workout-detail-trim"
+        "tf-workout-detail-trim",
+        "tf-lamp-ritual-pacing"
       ],
       "evidence": [],
       "updated": "2026-10-10"
@@ -9989,6 +9990,20 @@
       "depends": [
         "it-diaries-live",
         "ui-strength-diary"
+      ],
+      "evidence": [],
+      "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-lamp-ritual-pacing",
+      "area": "items",
+      "title": "Lamp result keeps the lamp; skill card beside the XP",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight 3574: the reveal cuts hard to a big skill icon. Keep the lamp, put the skill on a small card left of the XP, lengthen the light to about 3 s and settle into the result; Watch adapted.",
+      "session": "claude/tf-lamp-ritual-pacing — planning TestFlight fix",
+      "depends": [
+        "it-lamp-ritual"
       ],
       "evidence": [],
       "updated": "2026-10-10"
