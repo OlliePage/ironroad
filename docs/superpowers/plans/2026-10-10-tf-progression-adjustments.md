@@ -1,6 +1,6 @@
 # Unexplained "Progression adjustment" lines on Log workout rows: hide them, keep them only deep in the workout detail
 
-Status: implementing; see the checkboxes.
+Status: implemented on branch; simulator-verified on iPhone 17 Pro, iOS 27.0; no device check yet.
 App: Iron Road (6817876444, uk.co.ollie.ironroad); inspected source: 628e3b71 (origin/master, 10 Oct 2026).
 Roadmap node: `tf-progression-adjustments` (area shell, feeds `go-prod-ready`).
 
@@ -50,19 +50,19 @@ Follow-up answers (10 Oct 2026):
 ## Change steps
 
 - [x] 1. Log rows: stop passing `historyAdjustments` to `PhoneWorkoutHistoryChanges` on the row (`PhoneAdventureLogScreen.swift:509`); energy-check lines stay.
-- [ ] 2. Log workout detail: remove the adjustment lines from the always-visible block (`:640`). Add a closed "WORKOUT DETAILS" `PhoneFoldSection` at the bottom of the page, with a closed "XP ADJUSTMENTS" `PhoneFoldSection` inside it. Only add them when the workout has adjustments.
-- [ ] 3. Skill XP history (`PhoneSkillXPLedgerScreen.ledgerContent`, `Apps/iOS/PhoneSkillDetailScreen.swift`): leave Progression/Award/Decay adjustment entries out of the list, and show them in a closed "XP ADJUSTMENTS" fold after it. Add a request injection to the ledger view model so it can be tested.
-- [ ] 4. Tests that fail first: the Log detail shows no adjustment text with its folds closed and shows it with both opened; the skill page shows no adjustment text in its history list.
-- [ ] 5. Release note line in `Apps/Shared/releases.json`.
-- [ ] 6. No accessibility additions (repo rule of 4 Oct 2026).
+- [x] 2. Log workout detail: remove the adjustment lines from the always-visible block (`:640`). Add a closed "WORKOUT DETAILS" `PhoneFoldSection` at the bottom of the page, with a closed "XP ADJUSTMENTS" `PhoneFoldSection` inside it. Only add them when the workout has adjustments.
+- [x] 3. Skill XP history (`PhoneSkillXPLedgerScreen.ledgerContent`, `Apps/iOS/PhoneSkillDetailScreen.swift`): leave Progression/Award/Decay adjustment entries out of the list, and show them in a closed "XP ADJUSTMENTS" fold after it. Add a request injection to the ledger view model so it can be tested.
+- [x] 4. Tests that fail first: the Log detail shows no adjustment text with its folds closed and shows it with both opened; the skill page shows no adjustment text in its history list.
+- [x] 5. Release note line in `Apps/Shared/releases.json`.
+- [x] 6. No accessibility additions (repo rule of 4 Oct 2026).
 
 ## Acceptance
 
 - [x] Log row with progression, award and decay adjustments: no "adjustment" text on the row (`testLogRowShowsNoHistoryAdjustmentLines`, failed first, passes on iPhone 17 Pro).
-- [ ] Log workout detail: no adjustment text until both folds are opened; opening them shows each line.
-- [ ] Skill page XP history: no adjustment entries in the list; they appear inside the closed fold.
-- [ ] `./scripts/test.sh` passes; Log presentation suites pass on iPhone 17 Pro, iOS 27.0.
-- [ ] Before and after captures on iPhone 17 Pro: Log row, Log detail with folds closed and both open, a skill page.
+- [x] Log workout detail: no adjustment text until both folds are opened; opening them shows each line.
+- [x] Skill page XP history: no adjustment entries in the list; they appear inside the closed fold.
+- [x] `./scripts/test.sh` passes; Log presentation suites pass on iPhone 17 Pro, iOS 27.0.
+- [x] Before and after captures on iPhone 17 Pro: Log row, Log detail with folds closed and both open, a skill page.
 
 ## Open questions
 
