@@ -268,6 +268,20 @@ extension View {
             )
         )
     }
+
+    /// The muscle-memory marker: a 2 pt `IronroadStyle.progress` edge that
+    /// follows the skill tile's chamfered outline, drawn over the normal edge.
+    /// No text and no icon. Apply it after `skillTileSurface` with the same
+    /// `cornerCut`; the tile's clip keeps it inside the outline.
+    func muscleMemoryEdge(_ boosted: Bool, cornerCut: CGFloat) -> some View {
+        overlay {
+            if boosted {
+                SkillTileShape(cornerCut: cornerCut)
+                    .inset(by: 1)
+                    .stroke(IronroadStyle.progress, lineWidth: 2)
+            }
+        }
+    }
 }
 
 /// The thousands separator drawn on the house face's pixel grid (owner

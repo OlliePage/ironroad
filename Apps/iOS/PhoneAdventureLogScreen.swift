@@ -506,11 +506,12 @@ private struct PhoneWorkoutRow: View {
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
                                   outcome: workout.recoveryEnergyXP)
 
-            PhoneWorkoutHistoryChanges(outcome: workout.recoveryEnergyXP, bonus: workout.bonusAttributions,
+            PhoneWorkoutHistoryChanges(outcome: workout.recoveryEnergyXP,
                                        adjustments: workout.historyAdjustments)
 
             PhoneAttributionGrid(
                 attributions: workout.attributions,
+                bonus: workout.bonusAttributions,
                 emptyMessage: workout.recoveryEnergyXP?.pendingHistoryExplanation
                     ?? (workout.totalXP > 0
                         ? "The saved award has no per-skill split."
@@ -636,12 +637,13 @@ struct PhoneWorkoutDetailScreen: View {
                     .ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            PhoneWorkoutHistoryChanges(outcome: detail.recoveryEnergyXP, bonus: detail.bonusAttributions,
+            PhoneWorkoutHistoryChanges(outcome: detail.recoveryEnergyXP,
                                        adjustments: detail.historyAdjustments)
 
             PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
             PhoneAttributionPanel(
                 attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
+                bonus: detail.bonusAttributions,
                 emptyMessage: (detail.recoveryEnergyXP
                     ?? summary.recoveryEnergyXP)?.pendingHistoryExplanation
                     ?? (detail.totalXP > 0
@@ -1480,12 +1482,14 @@ private struct PhoneXPBadge: View {
 
 private struct PhoneAttributionPanel: View {
     let attributions: [WorkoutXPAttributionPayload]
+    var bonus: [WorkoutXPAttributionPayload]? = nil
     let emptyMessage: String
     let seed: UInt64
 
     var body: some View {
         PhoneAttributionGrid(
             attributions: attributions,
+            bonus: bonus,
             emptyMessage: emptyMessage
         )
         .padding(CGFloat(TileLabelMetrics.panelPadding))
@@ -1499,6 +1503,7 @@ private struct PhoneAttributionPanel: View {
 
 private struct PhoneAttributionGrid: View {
     let attributions: [WorkoutXPAttributionPayload]
+    var bonus: [WorkoutXPAttributionPayload]? = nil
     let emptyMessage: String
 
     var body: some View {
@@ -1513,8 +1518,8 @@ private struct PhoneAttributionGrid: View {
                                   spacing: CGFloat(TileLabelMetrics.gridSpacing))],
                 spacing: CGFloat(TileLabelMetrics.gridSpacing)
             ) {
-                ForEach(attributions) { attribution in
-                    PhoneAttributionTile(attribution: attribution)
+                ForEach(WorkoutSkillTileFigure.figures(attributions: attributions, bonus: bonus)) { figure in
+                    PhoneAttributionTile(attribution: figure.attribution, isMuscleMemoryBoosted: figure.isMuscleMemoryBoosted)
                 }
             }
         }
@@ -1523,6 +1528,7 @@ private struct PhoneAttributionGrid: View {
 
 private struct PhoneAttributionTile: View {
     let attribution: WorkoutXPAttributionPayload
+    var isMuscleMemoryBoosted = false
 
     var body: some View {
         HStack(spacing: CGFloat(TileLabelMetrics.iconGap)) {
@@ -1552,6 +1558,7 @@ private struct PhoneAttributionTile: View {
             seed: PhoneLogSeed.value(for: attribution.skill, base: 4_000),
             cornerCut: 5
         )
+        .muscleMemoryEdge(isMuscleMemoryBoosted, cornerCut: 5)
     }
 }
 
@@ -2141,13 +2148,8 @@ struct PhoneEnergyCheckRow: View {
 
 private struct PhoneWorkoutHistoryChanges: View {
     let outcome: RecoveryEnergyXPOutcomePayload?
-    let bonus: [WorkoutXPAttributionPayload]?
     let adjustments: [WorkoutHistoryAdjustmentPayload]?
     var body: some View {
-        if let bonus, !bonus.isEmpty {
-            IronroadStyle.numberText("Muscle memory · +\(XPFormat.whole(bonus.reduce(0) { $0 + $1.xp })) XP", size: 15)
-                .foregroundStyle(IronroadStyle.progress)
-        }
         ForEach(outcome?.energyChecks ?? []) { PhoneEnergyCheckRow(check: $0) }
         ForEach(adjustments ?? []) { change in
             VStack(alignment: .leading, spacing: 3) {

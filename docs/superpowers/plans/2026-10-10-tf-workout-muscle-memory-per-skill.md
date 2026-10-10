@@ -1,6 +1,6 @@
 # Adventure Log shows muscle memory as one total line: mark the boosted skill tiles instead
 
-Status: proposed; no implementation or device verification claimed.
+Status: implemented on branch; simulator and device checks pending.
 App: Iron Road (6817876444, uk.co.ollie.ironroad); inspected source: 9932471a (origin/master, 10 Oct 2026).
 Roadmap node: `tf-workout-muscle-memory-per-skill` (area shell, feeds `go-progression`).
 
@@ -50,15 +50,15 @@ Expected behaviour: the detail page and every Log list row show no separate musc
 
 ## Change steps
 
-- [ ] 1. Add one shared phone modifier, `muscleMemoryEdge(_ boosted: Bool, cornerCut:)`, in `Apps/iOS/` (or alongside `skillTileSurface` in `Apps/Shared/IronroadStyle.swift` if the Watch may ever use it). It draws the 2 pt `IronroadStyle.progress` chamfered stroke when `boosted` is true and nothing otherwise. The companion plan reuses it on the result sheet's level-up cards.
-- [ ] 2. Give `PhoneAttributionGrid` and `PhoneAttributionTile` an optional bonus map, `[String: Double]` keyed by skill raw value and built from `bonusAttributions`. Apply `muscleMemoryEdge` to tiles whose bonus is above zero.
-- [ ] 3. Write a fixture test first to prove whether `attributions` excludes the bonus (the [ASSUMPTION] above). If it does, show `attribution.xp + bonus` on the tile (M3). If it already includes the bonus, leave the figure alone. Never count the bonus twice.
-- [ ] 4. Delete the total line at `PhoneAdventureLogScreen.swift:2121-2124`. Keep the energy-check and adjustment rows in `PhoneWorkoutHistoryChanges`, and drop its `bonus` parameter.
-- [ ] 5. Pass `detail.bonusAttributions` to the detail panel (`:627`) and `workout.bonusAttributions` to the list row grid (`:496`).
-- [ ] 6. Check that the workout hero card's total and the Log list badge still agree with the sum of the tiles after step 3. If they disagree, report it rather than adjusting either.
-- [ ] 7. Add a player-facing line to `Apps/Shared/releases.json`, for example "Muscle memory now shows on the skill it boosted, with a green edge, instead of a separate line."
+- [x] 1. Add one shared phone modifier, `muscleMemoryEdge(_ boosted: Bool, cornerCut:)`, in `Apps/iOS/` (or alongside `skillTileSurface` in `Apps/Shared/IronroadStyle.swift` if the Watch may ever use it). It draws the 2 pt `IronroadStyle.progress` chamfered stroke when `boosted` is true and nothing otherwise. The companion plan reuses it on the result sheet's level-up cards.
+- [x] 2. Give `PhoneAttributionGrid` and `PhoneAttributionTile` an optional bonus map, `[String: Double]` keyed by skill raw value and built from `bonusAttributions`. Apply `muscleMemoryEdge` to tiles whose bonus is above zero.
+- [x] 3. Write a fixture test first to prove whether `attributions` excludes the bonus (the [ASSUMPTION] above). If it does, show `attribution.xp + bonus` on the tile (M3). If it already includes the bonus, leave the figure alone. Never count the bonus twice.
+- [x] 4. Delete the total line at `PhoneAdventureLogScreen.swift:2121-2124`. Keep the energy-check and adjustment rows in `PhoneWorkoutHistoryChanges`, and drop its `bonus` parameter.
+- [x] 5. Pass `detail.bonusAttributions` to the detail panel (`:627`) and `workout.bonusAttributions` to the list row grid (`:496`).
+- [x] 6. Check that the workout hero card's total and the Log list badge still agree with the sum of the tiles after step 3. If they disagree, report it rather than adjusting either. **Result:** they now disagree by the bonus. `totalXP` on the hero card and list badge is the sum of `attributions`, which excludes the bonus (proved by `SQLiteWorkoutMuscleMemoryTileFigureTests`), while boosted tiles show earned plus bonus. Reported, not adjusted; for Ollie to decide whether the totals should include the bonus too.
+- [x] 7. Add a player-facing line to `Apps/Shared/releases.json`, for example "Muscle memory now shows on the skill it boosted, with a green edge, instead of a separate line."
 - [ ] 8. On the next TestFlight build, confirm that the "Equipment found in this workout" row (issue 19, removed by #351) is gone.
-- [ ] 9. No accessibility additions (repo rule of 4 Oct 2026): no labels or hints for the border. Keep `.accessibilityIdentifier`, and add `phone.log.skill-tile.<skill>.muscle-memory` only if a UI test needs it.
+- [x] 9. No accessibility additions (repo rule of 4 Oct 2026): no labels or hints for the border. Keep `.accessibilityIdentifier`, and add `phone.log.skill-tile.<skill>.muscle-memory` only if a UI test needs it.
 
 ## Acceptance
 
