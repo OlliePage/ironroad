@@ -10132,15 +10132,16 @@
       "id": "tf-energy-balance-tuning",
       "area": "energy",
       "title": "Hard workouts drain Energy; passive recovery slows",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "TestFlight 8 Oct: workout Energy cost follows the session's effort as pre-level-multiplier XP relative to the player's own recent sessions, so a hard session cannot be repeated next day at Normal tier; passive recovery becomes 1 point per 6 hours. Versioned Energy rules v2; iPhone build then server deploy. XP formula unchanged.",
       "depends": [],
       "evidence": [
-        "docs/superpowers/plans/2026-10-10-tf-energy-balance-tuning.md"
+        "docs/superpowers/plans/2026-10-10-tf-energy-balance-tuning.md",
+        "https://github.com/OlliePage/ironroad/pull/366",
+        "teardown 2026-10-11: freed 6.2 GB; worktree removed"
       ],
-      "updated": "2026-10-10",
-      "branch": "claude/tf-energy-balance-tuning"
+      "updated": "2026-10-11"
     },
     {
       "id": "qa-inventory-slots-reachable",
