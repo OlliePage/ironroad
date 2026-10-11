@@ -24,7 +24,11 @@ kill_timeout = 300
   # Deploy only after the iPhone build that understands v2 is installed. The
   # first boot records the switch time; "1" records a later return to v1 rules
   # for new workouts (earlier workouts keep the rules they had).
-  ENERGY_RULES_VERSION = "2"
+  # Held at "1" (11 Oct 2026): the Linux release image built from f7c264ae
+  # crashed with signal 11 while recording the v2 switch at startup
+  # (SQLiteRecoveryEnergyRules.record). Return this to "2" only in the PR that
+  # fixes that crash and proves a v2 boot of the release image.
+  ENERGY_RULES_VERSION = "1"
   IRONROAD_IMPORT_INTERVAL_SECONDS = "300"
   # Physical iPhone/Watch registrations and provider credentials were verified
   # during the September 9 rollout. This canonical deployment now sends alerts.
