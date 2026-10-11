@@ -275,6 +275,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         }
     }
 
+    public func recoveryEnergyCostContext(workoutID: String, startedAt: Date?,
+                                          occurredAt: Date) async throws -> RecoveryEnergyCostContext {
+        try await database.writer.read { db in
+            try readRecoveryEnergyCostContext(workoutID: workoutID, startedAt: startedAt, occurredAt: occurredAt,
+                                              for: user, from: db)
+        }
+    }
+
     public func equipmentState() async throws -> EquipmentStatePayload {
         try await database.writer.read { db in
             // `includePending: true` changes nothing here: the only reader of

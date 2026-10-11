@@ -811,9 +811,12 @@ func shadowEstimate(workoutID: String, startedAt: Date?, at: Date,
         return CachedEnergyEstimate(balance: nil, tier: nil, snapshotRow: nil, snapshotAge: nil, ticks: 0, debits: 0, highWater: highWater)
     }
     let version: Int = row["energy_rules_version"]
-    guard let rules = RecoveryEnergyRules.supported(schemaVersion: version) else {
+    guard RecoveryEnergyRules.supported(schemaVersion: version) != nil else {
         throw SQLiteRecoveryEnergyXPError.unsupportedEnergyRulesVersion(version)
     }
+    // Project under the rules in force at each moment, so a snapshot taken
+    // before a rules switch rolls forward across it exactly as the phone will.
+    let schedule = try readRecoveryEnergyRulesSchedule(from: db)
     let snapshot = RecoveryEnergyRollForward.Snapshot(balance: row["balance"],
         asOf: Date(timeIntervalSince1970: row["as_of"]), workoutCursor: row["workout_cursor"],
         passiveAnchor: Date(timeIntervalSince1970: row["passive_anchor"]))
@@ -826,13 +829,11 @@ func shadowEstimate(workoutID: String, startedAt: Date?, at: Date,
         RecoveryEnergyRollForward.Debit(sequence: $0["sequence"], workoutID: $0["workout_id"],
             occurredAt: Date(timeIntervalSince1970: $0["occurred_at"]), cost: $0["cost"])
     }
-    let balance = try RecoveryEnergyRollForward.balance(from: snapshot, debits: debits,
-        excludingWorkoutID: workoutID, workoutStartedAt: startedAt, rules: rules)
-    let firstTick = floor(snapshot.asOf.timeIntervalSince(snapshot.passiveAnchor) / rules.passiveInterval) + 1
-    let exclusiveLastTick = ceil(startedAt.timeIntervalSince(snapshot.passiveAnchor) / rules.passiveInterval)
-    return CachedEnergyEstimate(balance: balance, tier: RecoveryEnergyXPCalculator.tier(for: balance),
+    let projection = try RecoveryEnergyRollForward.projection(from: snapshot, debits: debits,
+        excludingWorkoutID: workoutID, workoutStartedAt: startedAt, schedule: schedule)
+    return CachedEnergyEstimate(balance: projection.balance, tier: RecoveryEnergyXPCalculator.tier(for: projection.balance),
         snapshotRow: row["id"], snapshotAge: at.timeIntervalSince(snapshot.asOf),
-        ticks: max(0, Int(exclusiveLastTick - firstTick)), debits: debits.count, highWater: highWater)
+        ticks: projection.passiveTicks, debits: debits.count, highWater: highWater)
 }
 
 @discardableResult

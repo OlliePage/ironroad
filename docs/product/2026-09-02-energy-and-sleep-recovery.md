@@ -360,6 +360,16 @@ The product model is approved. The workout-XP v1 tier boundaries and multipliers
 - when a night's data is settled enough to present the morning restoration moment;
 - the duration of the bounded server-side XP-finalisation window before neutral fallback.
 
+### Decided 10 October 2026: Energy rules v2
+
+TestFlight feedback of 8 October 2026 found a hard session barely dented Energy (a 54-minute Lower Body session cost 19) and passive recovery was too fast. Ollie settled these calibration decisions on 10 October 2026 (plan `docs/superpowers/plans/2026-10-10-tf-energy-balance-tuning.md`):
+
+- **Workout cost (formula v2):** `round(110 x E / Eref)`, clamped to 2-150, where `E` is the workout's XP before equipment boosts, the level multiplier, muscle memory and Energy, and `Eref` is the median `E` of the player's previous Hevy sessions (the last 10 within 42 days). With fewer than 3 such sessions, or no effort XP, the v1 duration cost applies. The cost, `E` and `Eref` are stored with the debit and never recalculated.
+- **Energy debt:** the balance may fall to `-25`. Debt is shown as the negative number in the decay colour on every Energy surface. The workout-XP tier table and multipliers are unchanged; any balance below 10, including debt, is Exhausted.
+- **Passive restoration:** one point per six hours. Sleep restoration is unchanged.
+
+These form `RecoveryEnergyRules` v2 beside the frozen v1. The server records the moment it switches as a dated rules epoch; every fact keeps the rules in force at its own time, so earlier workouts and balances are never recalculated. The iPhone build that understands v2 ships before the server switches.
+
 Mockup balances and workout costs such as `-22` or `83/100` remain illustrative. The documented `27 -> +3` Deep-top-up example and workout-XP v1 tier table are normative formula fixtures.
 
 ## Acceptance criteria for the finished feature

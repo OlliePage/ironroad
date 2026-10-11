@@ -73,17 +73,27 @@ public struct RecoveryEnergyWorkoutDebitPagePayload: Codable, Sendable, Equatabl
     public let debits: [RecoveryEnergyWorkoutDebitPayload]
     public let nextCursor: Int64
     public let hasMore: Bool
+    /// Every Energy rules switch the server has made. Absent from servers
+    /// that predate rules v2, which means v1 throughout. `schemaVersion`
+    /// stays 1: it versions this page's shape, and older phones still read it.
+    public let energyRulesEpochs: [RecoveryEnergyRulesEpoch]?
 
     public init(
         schemaVersion: Int = RecoveryEnergyRules.default.schemaVersion,
         debits: [RecoveryEnergyWorkoutDebitPayload],
         nextCursor: Int64,
-        hasMore: Bool
+        hasMore: Bool,
+        energyRulesEpochs: [RecoveryEnergyRulesEpoch]? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.debits = debits
         self.nextCursor = nextCursor
         self.hasMore = hasMore
+        self.energyRulesEpochs = energyRulesEpochs
+    }
+
+    public var energyRulesSchedule: RecoveryEnergyRulesSchedule? {
+        energyRulesEpochs.map { RecoveryEnergyRulesSchedule(epochs: $0) }
     }
 
     @discardableResult
@@ -96,6 +106,7 @@ public struct RecoveryEnergyWorkoutDebitPagePayload: Codable, Sendable, Equatabl
         guard nextCursor >= 0 else {
             throw RecoveryEnergyValidationError.invalidCursor(nextCursor)
         }
+        try energyRulesSchedule?.validated()
 
         var previous: Int64?
         for debit in debits {

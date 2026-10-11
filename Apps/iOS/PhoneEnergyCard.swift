@@ -18,7 +18,7 @@ struct PhoneEnergyCard: View {
                     Circle()
                         .stroke(IronroadStyle.inset, lineWidth: 6)
                     Circle()
-                        .trim(from: 0, to: Double(store.balance) / 100)
+                        .trim(from: 0, to: RecoveryEnergyBalanceDisplay.ringFraction(store.balance))
                         .stroke(
                             store.band.colour,
                             style: StrokeStyle(lineWidth: 6, lineCap: .square)
@@ -33,9 +33,9 @@ struct PhoneEnergyCard: View {
                     SectionLabel("Energy")
 
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(store.balance, format: .number.grouping(.never))
+                        Text(verbatim: RecoveryEnergyBalanceDisplay.text(store.balance))
                             .font(IronroadStyle.gameFont(size: 31))
-                            .foregroundStyle(store.band.colour)
+                            .foregroundStyle(RecoveryEnergyBalanceDisplay.colour(store.balance, otherwise: store.band.colour))
                             .contentTransition(.numericText())
                         Text("/100")
                             .font(IronroadStyle.gameFont(size: 14))

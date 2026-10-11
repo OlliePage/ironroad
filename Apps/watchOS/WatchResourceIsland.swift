@@ -7,6 +7,7 @@ struct WatchResourceFact: Identifiable {
     let icon: String
     let value: String
     let detail: String
+    var debt = false
 }
 
 struct WatchResourceIsland: View {
@@ -27,8 +28,9 @@ struct WatchResourceIsland: View {
                   value: skills.hasLoadedOnce ? CountFormat.whole(skills.fitnessLevel) : "—",
                   detail: "70% primary skills and 30% ancillary skills"),
             .init(id: "energy", title: "Energy", icon: "RecoveryEnergyBoot",
-                  value: energy.storeInstanceID == "uninitialised" ? "—" : CountFormat.whole(energy.balance),
-                  detail: "Latest Energy from iPhone"),
+                  value: energy.storeInstanceID == "uninitialised" ? "—" : RecoveryEnergyBalanceDisplay.text(energy.balance),
+                  detail: "Latest Energy from iPhone",
+                  debt: energy.storeInstanceID != "uninitialised" && RecoveryEnergyBalanceDisplay.isDebt(energy.balance)),
             .init(id: "moves", title: "Kinetics", icon: "KineticCoin",
                   value: skills.kinetics.map { CountFormat.whole($0.balance) } ?? "—",
                   detail: "Energy forged from workout XP")
@@ -78,7 +80,7 @@ struct WatchResourceIsland: View {
             HStack(spacing: 4) {
                 WatchMasterIcon(name: fact.icon, size: 26)
                 IronroadStyle.numberText(fact.value, size: 25)
-                    .foregroundStyle(WatchMasterStyle.gold)
+                    .foregroundStyle(fact.debt ? IronroadStyle.decay : WatchMasterStyle.gold)
                     .lineLimit(1).minimumScaleFactor(0.65)
             }
             Text(fact.title).ironroadText(.body, size: 14)
@@ -93,7 +95,7 @@ struct WatchResourceIsland: View {
             // so "2,547" never reads as "2.547" (owner review, 4 Oct 2026).
             IronroadStyle.numberText(fact.value, size: 13)
                 .lineLimit(1).minimumScaleFactor(0.65)
-        }.frame(maxWidth: .infinity).foregroundStyle(WatchMasterStyle.cream)
+        }.frame(maxWidth: .infinity).foregroundStyle(fact.debt ? IronroadStyle.decay : WatchMasterStyle.cream)
     }
 
 }

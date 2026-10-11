@@ -483,9 +483,7 @@ public struct RecoveryEnergyXPAttestationPayload: Codable, Sendable, Equatable {
         switch evidenceStatus {
         case .complete:
             guard let preWorkoutBalance,
-                  (RecoveryEnergyRules.default.minimumBalance
-                    ... RecoveryEnergyRules.default.maximumBalance)
-                    .contains(preWorkoutBalance) else {
+                  RecoveryEnergyRules.supportedBalanceRange.contains(preWorkoutBalance) else {
                 throw RecoveryEnergyXPValidationError.inconsistentEvidence
             }
         case .recoveryUnavailable:
@@ -625,8 +623,17 @@ public extension RecoveryEnergyLedger {
         events: [RecoveryEnergyEvent],
         rules: RecoveryEnergyRules = .default
     ) throws -> RecoveryEnergySnapshot {
-        let instant = startedAt.timeIntervalSince1970
-        guard instant.isFinite else {
+        try replayImmediatelyBeforeWorkout(startedAt: startedAt, excludingWorkoutID: workoutID,
+                                           events: events, schedule: RecoveryEnergyRulesSchedule(base: rules))
+    }
+
+    static func replayImmediatelyBeforeWorkout(
+        startedAt: Date,
+        excludingWorkoutID workoutID: String,
+        events: [RecoveryEnergyEvent],
+        schedule: RecoveryEnergyRulesSchedule
+    ) throws -> RecoveryEnergySnapshot {
+        guard startedAt.timeIntervalSince1970.isFinite else {
             throw RecoveryEnergyXPValidationError.invalidWorkoutStart
         }
         let targetEventID = "workout:\(workoutID)"
@@ -634,7 +641,7 @@ public extension RecoveryEnergyLedger {
             events.filter {
                 $0.id != targetEventID && $0.effectiveAt < startedAt
             },
-            rules: rules
+            schedule: schedule
         )
     }
 }

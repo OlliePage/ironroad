@@ -27,7 +27,12 @@ struct IronroadApp: App {
                 ? PhoneMindfulDetailProofScreen.makeSettings()
                 : (PhonePauseCurtainShellProof.isRequested
                     ? PhonePauseCurtainShellProof.makeSettings()
-                    : (isUISmokeTest ? ConnectionSettings.preview() : ConnectionSettings()))
+                    // `--ironroad-energy-debt-review`: Energy in rules-v2 debt
+                    // (-12), for review and `IronroadEnergyDebtCaptureTests`.
+                    : (isUISmokeTest
+                        ? ConnectionSettings.preview(snapshot: ProcessInfo.processInfo.arguments
+                            .contains("--ironroad-energy-debt-review") ? RecoveryEnergyPreviewFixtures.debt : .initial())
+                        : ConnectionSettings()))
         #else
             let isUISmokeTest = false
             let settings = ConnectionSettings()

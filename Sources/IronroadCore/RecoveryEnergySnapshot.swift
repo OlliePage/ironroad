@@ -55,7 +55,7 @@ public struct RecoveryEnergySnapshotUploadPayload: Codable, Sendable, Equatable 
         guard schemaVersion == Self.currentSchemaVersion else {
             throw RecoveryEnergySnapshotValidationError.unsupportedSchemaVersion(schemaVersion)
         }
-        guard let rules = RecoveryEnergyRules.supported(schemaVersion: energyRulesVersion) else {
+        guard RecoveryEnergyRules.supported(schemaVersion: energyRulesVersion) != nil else {
             throw RecoveryEnergySnapshotValidationError.unsupportedEnergyRulesVersion(energyRulesVersion)
         }
         guard let id = UUID(uuidString: snapshotID), id.uuidString.lowercased() == snapshotID else {
@@ -68,8 +68,9 @@ public struct RecoveryEnergySnapshotUploadPayload: Codable, Sendable, Equatable 
         guard ledgerRevision >= 0 else {
             throw RecoveryEnergySnapshotValidationError.invalidLedgerRevision(ledgerRevision)
         }
+        // Any supported balance: a ledger carries its debt across a switch.
         try validateSnapshot(balance: balance, asOf: asOf, cursor: workoutCursor,
-                             anchor: passiveAnchor, rules: rules)
+                             anchor: passiveAnchor, range: RecoveryEnergyRules.supportedBalanceRange)
         return self
     }
 }
@@ -127,8 +128,34 @@ public enum RecoveryEnergyRollForward {
         workoutStartedAt: Date,
         rules: RecoveryEnergyRules = .default
     ) throws -> Int {
+        try projection(from: snapshot, debits: debits, excludingWorkoutID: excludingWorkoutID,
+                       workoutStartedAt: workoutStartedAt, schedule: RecoveryEnergyRulesSchedule(base: rules)).balance
+    }
+
+    public static func balance(
+        from snapshot: Snapshot,
+        debits: [Debit],
+        excludingWorkoutID: String,
+        workoutStartedAt: Date,
+        schedule: RecoveryEnergyRulesSchedule
+    ) throws -> Int {
+        try projection(from: snapshot, debits: debits, excludingWorkoutID: excludingWorkoutID,
+                       workoutStartedAt: workoutStartedAt, schedule: schedule).balance
+    }
+
+    /// The roll-forward under the rules in force at each moment: passive ticks
+    /// follow each era's interval and anchor, and every debit clamps to its
+    /// own era's floor, so a snapshot taken before a switch projects across it.
+    public static func projection(
+        from snapshot: Snapshot,
+        debits: [Debit],
+        excludingWorkoutID: String,
+        workoutStartedAt: Date,
+        schedule: RecoveryEnergyRulesSchedule
+    ) throws -> (balance: Int, passiveTicks: Int) {
         try validateSnapshot(balance: snapshot.balance, asOf: snapshot.asOf,
-                             cursor: snapshot.workoutCursor, anchor: snapshot.passiveAnchor, rules: rules)
+                             cursor: snapshot.workoutCursor, anchor: snapshot.passiveAnchor,
+                             range: schedule.balanceRange)
         guard workoutStartedAt.timeIntervalSince1970.isFinite else {
             throw RecoveryEnergySnapshotValidationError.invalidDate
         }
@@ -138,26 +165,24 @@ public enum RecoveryEnergyRollForward {
             throw RecoveryEnergySnapshotValidationError.invalidTemporalOrdering
         }
 
-        let completedAtSnapshot = floor(snapshot.asOf.timeIntervalSince(snapshot.passiveAnchor) / rules.passiveInterval)
-        let completedAtStart = floor(workoutStartedAt.timeIntervalSince(snapshot.passiveAnchor) / rules.passiveInterval)
-        guard completedAtSnapshot.isFinite, completedAtStart.isFinite,
-              completedAtStart < Double(Int.max) else {
+        let shortestInterval = ([schedule.base] + RecoveryEnergyRules.allSupported).map(\.passiveInterval).min()!
+        let completedAtStart = floor(workoutStartedAt.timeIntervalSince(snapshot.passiveAnchor) / shortestInterval)
+        guard completedAtStart.isFinite, completedAtStart < Double(Int.max) else {
             throw RecoveryEnergySnapshotValidationError.invalidDate
         }
-        var events = RecoveryEnergyCalculator.passiveEvents(
-            activationAt: snapshot.passiveAnchor,
-            after: Int(completedAtSnapshot) - 1,
-            through: workoutStartedAt,
-            rules: rules
-        ).filter { $0.effectiveAt > snapshot.asOf && $0.effectiveAt < workoutStartedAt }
+        var events = schedule.passiveEvents(anchor: snapshot.passiveAnchor, after: snapshot.asOf,
+                                            through: workoutStartedAt)
+            .filter { $0.effectiveAt < workoutStartedAt }
+        let passiveTicks = events.count
 
         for debit in debits {
             guard debit.sequence > 0 else {
                 throw RecoveryEnergyValidationError.invalidSequence(debit.sequence)
             }
+            let formulaVersion = schedule.rules(at: debit.occurredAt).workoutFormulaVersion
             let source = RecoveryEnergyWorkoutDebit(
                 workoutID: debit.workoutID, occurredAt: debit.occurredAt,
-                title: "Workout", cost: debit.cost, formulaVersion: rules.workoutFormulaVersion
+                title: "Workout", cost: debit.cost, formulaVersion: formulaVersion
             )
             try source.validated()
             guard debit.sequence > snapshot.workoutCursor,
@@ -166,17 +191,19 @@ public enum RecoveryEnergyRollForward {
                   debit.occurredAt < workoutStartedAt else { continue }
             events.append(RecoveryEnergyWorkoutDebit(
                 workoutID: debit.workoutID, occurredAt: max(snapshot.asOf, debit.occurredAt),
-                title: source.title, cost: debit.cost, formulaVersion: rules.workoutFormulaVersion
+                title: source.title, cost: debit.cost, formulaVersion: formulaVersion
             ).event)
         }
-        return try RecoveryEnergyLedger.replay(events, rules: rules, startingBalance: snapshot.balance).balance
+        let balance = try RecoveryEnergyLedger.replay(events, schedule: schedule,
+                                                      startingBalance: snapshot.balance).balance
+        return (balance, passiveTicks)
     }
 }
 
 private func validateSnapshot(
-    balance: Int, asOf: Date, cursor: Int64, anchor: Date, rules: RecoveryEnergyRules
+    balance: Int, asOf: Date, cursor: Int64, anchor: Date, range: ClosedRange<Int>
 ) throws {
-    guard (rules.minimumBalance...rules.maximumBalance).contains(balance) else {
+    guard range.contains(balance) else {
         throw RecoveryEnergySnapshotValidationError.invalidBalance(balance)
     }
     guard cursor >= 0 else {

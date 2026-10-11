@@ -1659,7 +1659,9 @@ private struct PhoneResourceIsland: View {
                 fact("Power level", icon: "EquipmentWeapon", value: CountFormat.whole(skills.fitnessLevel), action: showFitnessGuide)
                     .fitnessAnchor("island")
             }
-            fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : CountFormat.whole(settings.recoveryEnergySnapshot.balance), action: openHome)
+            fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : RecoveryEnergyBalanceDisplay.text(settings.recoveryEnergySnapshot.balance),
+                 colour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance, otherwise: IronroadStyle.figure),
+                 action: openHome)
             fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { CountFormat.whole($0.balance) } ?? "—", action: openInventory)
         }
         .padding(.horizontal, 8)
@@ -1671,7 +1673,8 @@ private struct PhoneResourceIsland: View {
         .containerIdentifier("phone.resources.island")
     }
 
-    private func fact(_ title: String, icon: String, value: String, action: @escaping () -> Void) -> some View {
+    private func fact(_ title: String, icon: String, value: String, colour: Color = IronroadStyle.figure,
+                      action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Image(icon).resizable().interpolation(.none).scaledToFit().frame(width: 21, height: 21)
@@ -1682,7 +1685,7 @@ private struct PhoneResourceIsland: View {
                     .lineLimit(1).minimumScaleFactor(0.65)
             }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).foregroundStyle(IronroadStyle.figure)
+        .buttonStyle(.plain).foregroundStyle(colour)
         .accessibilityIdentifier("phone.resources.\(icon)")
     }
 }

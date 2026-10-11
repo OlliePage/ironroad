@@ -78,6 +78,26 @@ extension RecoveryEnergyBand {
     }
 }
 
+/// How every Energy surface states a balance. Rules v2 lets Energy fall to
+/// -25 (Ollie, 10 Oct 2026): debt shows as the negative number in the decay
+/// colour. The house face has no U+2212, so its own hyphen is the minus sign.
+/// `CountFormat.whole` drops the sign (it formats magnitudes), so Energy never
+/// goes through it.
+enum RecoveryEnergyBalanceDisplay {
+    static func text(_ balance: Int) -> String { String(balance) }
+
+    static func isDebt(_ balance: Int) -> Bool { balance < 0 }
+
+    /// The ring shows reserves from 0 to 100; debt leaves it empty.
+    static func ringFraction(_ balance: Int) -> Double {
+        Double(min(max(balance, 0), 100)) / 100
+    }
+
+    static func colour(_ balance: Int, otherwise colour: Color) -> Color {
+        isDebt(balance) ? IronroadStyle.decay : colour
+    }
+}
+
 extension RecoveryEnergyLedgerEntry {
     var signedAppliedChange: String {
         appliedDelta.formatted(.number.sign(strategy: .always()))
@@ -236,6 +256,27 @@ extension RecoveryEnergyXPTier {
             sleepState: .active
         )
 
+        /// Rules v2 Energy debt: a hard Lower Body session from 77 hits the
+        /// -25 floor, then a short night and a six-hour tick bring it to -12.
+        static let debt = snapshot(
+            events: [
+                event(id: "preview:debt:upper", kind: .workout, offset: -187_200, delta: -55, title: "Upper Body"),
+                event(id: "preview:debt:sleep-1", kind: .sleep, offset: -151_200, delta: 31,
+                      title: "Sleep recovery", detail: "8h 02m asleep", sleepDurationSeconds: 28_920),
+                event(id: "preview:debt:passive", kind: .passiveRest, offset: -129_600, delta: 1,
+                      title: "Passive recovery", detail: RecoveryEnergyRules.v2.passiveDetail),
+                event(id: "preview:debt:lower", kind: .workout, offset: -97_200, delta: -106, title: "Lower Body"),
+                event(id: "preview:debt:sleep-2", kind: .sleep, offset: -64_800, delta: 12,
+                      title: "Sleep recovery", detail: "4h 01m asleep", sleepDurationSeconds: 14_460),
+                event(id: "preview:debt:passive-2", kind: .passiveRest, offset: -43_200, delta: 1,
+                      title: "Passive recovery", detail: RecoveryEnergyRules.v2.passiveDetail)
+            ],
+            sleepState: .active,
+            schedule: RecoveryEnergyRulesSchedule(epochs: [
+                .init(schemaVersion: 2, effectiveFrom: now.addingTimeInterval(-30 * 86_400))
+            ])
+        )
+
         static func boundary(_ balance: Int) -> RecoveryEnergyDeviceSnapshot {
             snapshot(balance: balance, sleepState: .active)
         }
@@ -265,11 +306,12 @@ extension RecoveryEnergyXPTier {
         private static func snapshot(
             events: [RecoveryEnergyEvent],
             sleepState: SleepRecoveryConnectionState,
-            refreshedAt: Date = now
+            refreshedAt: Date = now,
+            schedule: RecoveryEnergyRulesSchedule = .v1Only
         ) -> RecoveryEnergyDeviceSnapshot {
             let projection: RecoveryEnergySnapshot
             do {
-                projection = try RecoveryEnergyLedger.replay(events)
+                projection = try RecoveryEnergyLedger.replay(events, schedule: schedule)
             } catch {
                 preconditionFailure("Invalid Energy preview fixture: \(error)")
             }
@@ -348,7 +390,7 @@ enum EnergyExplainer {
     }
 
     static let evidenceParagraph =
-        "Completed workouts spend Energy. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3). Start at 100 for 1.10× Fresh legs XP; 30–99 earns full XP; 10–29 earns 0.75×; and below 10 earns 0.25×. Energy never blocks a workout."
+        "Completed workouts spend Energy, and harder workouts (by the XP they earn before bonuses) spend more. A very hard session can take Energy below zero, down to -25. Every six complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3). Start at 100 for 1.10× Fresh legs XP; 30–99 earns full XP; 10–29 earns 0.75×; and below 10 earns 0.25×. Energy never blocks a workout."
 }
 
 /// One sign rule for checks and ordinary signed history adjustments.

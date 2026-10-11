@@ -4,6 +4,7 @@
     {
       "date": "2026-10-11",
       "notes": [
+        "Harder workouts now use more Energy, Energy can dip below zero, and rest restores it more slowly.",
         "When adding to a day, you can now search your past sessions and plan one again.",
         "Strength achievements now say plainly what to lift, in your body weight."
       ]
