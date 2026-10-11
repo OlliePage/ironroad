@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-11",
+      "notes": [
+        "Strength achievements now say plainly what to lift, in your body weight."
+      ]
+    },
+    {
       "date": "2026-10-10",
       "label": "Server v31",
       "notes": [
@@ -16,8 +22,7 @@
         "Workout Energy now shows just its XP multiplier.",
         "Home's forecast shows one XP breakdown button per day; tap a workout's name for its own.",
         "Your item collection now shows the Barbell and lamp pictures.",
-        "Apple Health's permission screen is now shorter and mentions mindful minutes.",
-        "Strength achievements now say plainly what to lift, in your body weight."
+        "Apple Health's permission screen is now shorter and mentions mindful minutes."
       ]
     },
     {
