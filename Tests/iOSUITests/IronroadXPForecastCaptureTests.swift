@@ -70,7 +70,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.forecast.picker.folder.f2")
         XCTAssertFalse(element("phone.forecast.picker.routine.r-hills").waitForExistence(timeout: 1))
         // The sheet's own identifier overrides the field's, so find it by its placeholder.
-        let search = app.textFields["Search routines"]
+        let search = app.textFields["Search routines and past sessions"]
         XCTAssertTrue(search.waitForExistence(timeout: 10), "Missing the search field")
         search.tap()
         search.typeText("Hill")
@@ -79,6 +79,46 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("2a · Search shows a match inside a folded folder")
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
         XCTAssertFalse(element("phone.forecast.picker.routine.r-hills").waitForExistence(timeout: 1))
+    }
+
+    /// Planning a past session again: the recorded swim is under Past
+    /// sessions, "swim" finds it, and Add puts it on the day with the line
+    /// that says which session it repeats.
+    func testPlanningAPastSessionAgain() {
+        let swim = "phone.forecast.picker.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b"
+        launch("repeat")
+        tap("phone.home.forecast.toggle")
+        tap("phone.home.forecast.set-up")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.add")
+        XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.picker.folder.past").waitForExistence(timeout: 10))
+        if !element(swim).exists { tap("phone.forecast.picker.folder.past") }
+        XCTAssertTrue(element(swim).waitForExistence(timeout: 5))
+        XCTAssertTrue(element("phone.forecast.picker.past-detail.workout:h7-r-push-a").exists)
+        sleep(1)
+        capture("2e · Past sessions under your routines")
+        tap("phone.forecast.picker.folder.past")
+        XCTAssertFalse(element(swim).waitForExistence(timeout: 1))
+        let search = app.textFields["Search routines and past sessions"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "Missing the search field")
+        search.tap()
+        search.typeText("swim")
+        XCTAssertTrue(element(swim).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("phone.forecast.picker.past.workout:h7-r-push-a").exists)
+        tap(swim)
+        sleep(1)
+        capture("2e · Search finds the swim, ticked")
+        // The sheet's own identifier overrides the button's, so find Add by its title.
+        let add = app.buttons["Add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Missing Add")
+        add.tap()
+        XCTAssertTrue(element("phone.forecast.plan.repeats").waitForExistence(timeout: 10))
+        capture("2e · The swim planned on the day")
+        tap("phone.panel.back")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.home.forecast.session.plan-swim").waitForExistence(timeout: 10))
+        capture("2e · Home with the swim planned")
     }
 
     func testAPlannedWeek() {
@@ -182,6 +222,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
         tap("phone.forecast.plan.add")
         XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        openFolder("none", showing: "r-upper-bare")
         tap("phone.forecast.picker.detail.r-upper-bare")
         XCTAssertTrue(element("phone.forecast.routine").waitForExistence(timeout: 10))
         capture("9 · Unweighed routine: Not estimated")

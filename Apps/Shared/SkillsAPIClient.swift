@@ -512,11 +512,28 @@ struct SkillsAPIClient: Sendable {
         return try await sendAPI(request, as: XPForecastRoutineLibraryPayload.self)
     }
 
-    /// One routine in full: from the library by `routineID`, or a saved
-    /// plan's own copy by `planID`.
-    func xpForecastRoutine(routineID: String?, planID: String?, plannedAt: Date?, timeZone: String,
-                           energy: RecoveryEnergyXPTier?) async throws -> XPForecastRoutineDetailPayload {
-        let path = planID.map { ["forecast", "plans", $0, "routine"] } ?? ["forecast", "routines", routineID ?? ""]
+    /// `GET /forecast/past-sessions`: the latest of each session done in
+    /// the last 90 days, with estimates for `plannedAt`. Servers from before
+    /// past sessions answer 404.
+    func xpForecastPastSessions(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
+                                energy: RecoveryEnergyXPTier?) async throws -> XPForecastPastSessionListPayload {
+        var items = [URLQueryItem(name: "timeZone", value: timeZone)]
+        if let plannedAt { items.append(URLQueryItem(name: "plannedAt", value: Self.forecastDate(plannedAt))) }
+        if let weekStart { items.append(URLQueryItem(name: "weekStart", value: Self.forecastDate(weekStart))) }
+        if let weekEnd { items.append(URLQueryItem(name: "weekEnd", value: Self.forecastDate(weekEnd))) }
+        if let energy { items.append(URLQueryItem(name: "energy", value: energy.rawValue)) }
+        var request = readRequest(path: ["forecast", "past-sessions"])
+        request.url = request.url?.appending(queryItems: items)
+        return try await sendAPI(request, as: XPForecastPastSessionListPayload.self)
+    }
+
+    /// One routine in full: from the library by `routineID`, a saved plan's
+    /// own copy by `planID`, or a past workout by `pastSessionID`.
+    func xpForecastRoutine(routineID: String?, planID: String?, pastSessionID: String? = nil, plannedAt: Date?,
+                           timeZone: String, energy: RecoveryEnergyXPTier?) async throws -> XPForecastRoutineDetailPayload {
+        let path = planID.map { ["forecast", "plans", $0, "routine"] }
+            ?? pastSessionID.map { ["forecast", "past-sessions", $0] }
+            ?? ["forecast", "routines", routineID ?? ""]
         var items = [URLQueryItem(name: "timeZone", value: timeZone)]
         if let plannedAt { items.append(URLQueryItem(name: "plannedAt", value: Self.forecastDate(plannedAt))) }
         if let energy { items.append(URLQueryItem(name: "energy", value: energy.rawValue)) }

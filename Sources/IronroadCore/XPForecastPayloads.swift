@@ -681,8 +681,17 @@ public enum XPForecastPlanSource: String, Codable, Sendable, Equatable {
     case deleted
 }
 
+/// What a saved plan repeats: a routine from the library, or a session
+/// already done (a past workout or activity), planned again as it was.
+public enum XPForecastPlanKind: String, Codable, Sendable, Equatable {
+    case routine
+    case pastSession
+}
+
 public struct XPForecastPlanPayload: Codable, Sendable, Equatable, Identifiable {
     public let id: String
+    /// The routine's id; for a past-session plan, the past session's id, so
+    /// clients that predate past sessions still decode every plan.
     public let routineID: String
     public let routineTitle: String
     public let folderTitle: String?
@@ -694,10 +703,15 @@ public struct XPForecastPlanPayload: Codable, Sendable, Equatable, Identifiable 
     public let source: XPForecastPlanSource
     public let createdAt: Date
     public let updatedAt: Date
+    /// Absent from servers that predate past sessions: a routine plan.
+    public let kind: XPForecastPlanKind
+    /// When the repeated session was done; nil for a routine plan.
+    public let sourceDate: Date?
 
     public init(id: String, routineID: String, routineTitle: String, folderTitle: String?, sourceRevision: String?,
                 plannedAt: Date, timeZone: String, day: String, overrides: [XPForecastOverridePayload],
-                source: XPForecastPlanSource, createdAt: Date, updatedAt: Date) {
+                source: XPForecastPlanSource, createdAt: Date, updatedAt: Date,
+                kind: XPForecastPlanKind = .routine, sourceDate: Date? = nil) {
         self.id = id
         self.routineID = routineID
         self.routineTitle = routineTitle
@@ -710,6 +724,31 @@ public struct XPForecastPlanPayload: Codable, Sendable, Equatable, Identifiable 
         self.source = source
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.kind = kind
+        self.sourceDate = sourceDate
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, routineID, routineTitle, folderTitle, sourceRevision, plannedAt, timeZone, day, overrides, source,
+             createdAt, updatedAt, kind, sourceDate
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        routineID = try container.decode(String.self, forKey: .routineID)
+        routineTitle = try container.decode(String.self, forKey: .routineTitle)
+        folderTitle = try container.decodeIfPresent(String.self, forKey: .folderTitle)
+        sourceRevision = try container.decodeIfPresent(String.self, forKey: .sourceRevision)
+        plannedAt = try container.decode(Date.self, forKey: .plannedAt)
+        timeZone = try container.decode(String.self, forKey: .timeZone)
+        day = try container.decode(String.self, forKey: .day)
+        overrides = try container.decode([XPForecastOverridePayload].self, forKey: .overrides)
+        source = try container.decode(XPForecastPlanSource.self, forKey: .source)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        kind = try container.decodeIfPresent(XPForecastPlanKind.self, forKey: .kind) ?? .routine
+        sourceDate = try container.decodeIfPresent(Date.self, forKey: .sourceDate)
     }
 }
 
@@ -721,13 +760,25 @@ public struct XPForecastPlanListPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// Exactly one of `routineID` and `pastSessionID`. The routine-only shape
+/// older clients send decodes unchanged; a past session is sent without a
+/// `routineID` key, which servers that predate past sessions refuse.
 public struct XPForecastPlanCreateRequest: Codable, Sendable, Equatable {
-    public let routineID: String
+    public let routineID: String?
+    public let pastSessionID: String?
     public let plannedAt: Date
     public let timeZone: String
 
     public init(routineID: String, plannedAt: Date, timeZone: String) {
         self.routineID = routineID
+        self.pastSessionID = nil
+        self.plannedAt = plannedAt
+        self.timeZone = timeZone
+    }
+
+    public init(pastSessionID: String, plannedAt: Date, timeZone: String) {
+        self.routineID = nil
+        self.pastSessionID = pastSessionID
         self.plannedAt = plannedAt
         self.timeZone = timeZone
     }
@@ -824,6 +875,59 @@ public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
     }
 
     public var isEmpty: Bool { folders.allSatisfy { $0.routines.isEmpty } }
+}
+
+// MARK: - Past sessions
+
+public enum XPForecastPastSessionSource: String, Codable, Sendable, Equatable {
+    /// A workout from the workout app, with its exercises and sets.
+    case workout
+    /// An activity recorded only by Health (one with a workout-app record is
+    /// listed as that workout instead).
+    case activity
+}
+
+/// One session already done that can be planned again: the latest of its
+/// kind (a workout by title, an activity by type) from the last 90 days.
+public struct XPForecastPastSessionPayload: Codable, Sendable, Equatable, Identifiable {
+    /// `workout:<id>` or `activity:<id>`; what a plan is created from.
+    public let id: String
+    public let source: XPForecastPastSessionSource
+    /// The workout's title, or the activity's name ("Swimming").
+    public let title: String
+    public let occurredAt: Date
+    /// Workouts only.
+    public let exerciseCount: Int?
+    /// Activities only.
+    public let activeSeconds: Double?
+    public let distanceMetres: Double?
+    /// What repeating it would add on the requested day; nil when no day
+    /// was asked for.
+    public let estimate: XPForecastRoutineEstimatePayload?
+
+    public init(id: String, source: XPForecastPastSessionSource, title: String, occurredAt: Date, exerciseCount: Int?,
+                activeSeconds: Double?, distanceMetres: Double?, estimate: XPForecastRoutineEstimatePayload?) {
+        self.id = id
+        self.source = source
+        self.title = title
+        self.occurredAt = occurredAt
+        self.exerciseCount = exerciseCount
+        self.activeSeconds = activeSeconds
+        self.distanceMetres = distanceMetres
+        self.estimate = estimate
+    }
+}
+
+/// `GET /forecast/past-sessions`: read-only, newest first.
+public struct XPForecastPastSessionListPayload: Codable, Sendable, Equatable {
+    public let sessions: [XPForecastPastSessionPayload]
+    /// How far back the list reaches.
+    public let days: Int
+
+    public init(sessions: [XPForecastPastSessionPayload], days: Int) {
+        self.sessions = sessions
+        self.days = days
+    }
 }
 
 public struct XPForecastRoutineSetPayload: Codable, Sendable, Equatable {

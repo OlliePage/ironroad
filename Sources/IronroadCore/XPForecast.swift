@@ -180,6 +180,10 @@ public enum XPForecast {
         case pendingEnergyAtTodaysTier
         /// An Atrophy pause that is on stays on through the forecast.
         case pauseStaysOn
+        /// A repeated activity scored by heart rate reuses that session's own
+        /// heart-rate figure, since the samples never leave the phone. The
+        /// service names the session's date in place of this copy.
+        case heartRateEffortRepeated
 
         public var copy: String {
             switch self {
@@ -193,6 +197,7 @@ public enum XPForecast {
             case .flexibilityFirstOfDay: "Counts flexibility as your first of the day."
             case .pendingEnergyAtTodaysTier: "Recent sessions still settling count at today's Energy."
             case .pauseStaysOn: "Assumes your decay pause stays on."
+            case .heartRateEffortRepeated: "Repeats the heart-rate effort of your earlier session."
             }
         }
     }

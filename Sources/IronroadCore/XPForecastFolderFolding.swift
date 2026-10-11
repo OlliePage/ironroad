@@ -5,6 +5,8 @@ import Foundation
 /// open across sheet openings and relaunches until they fold it again.
 public struct XPForecastFolderFolding: Equatable {
     public static let noFolderKey = "none"
+    /// The "Past sessions" group folds like a folder.
+    public static let pastSessionsKey = "past"
 
     public private(set) var expandedKeys: Set<String>
     private let defaults: UserDefaults?
@@ -50,6 +52,12 @@ public struct XPForecastFolderFolding: Equatable {
     public static func summary(routineCount: Int, tickedCount: Int) -> String {
         let routines = "\(routineCount) routine\(routineCount == 1 ? "" : "s")"
         return tickedCount > 0 ? "\(routines) · \(tickedCount) ticked" : routines
+    }
+
+    /// "4 sessions", or "4 sessions · 1 ticked".
+    public static func summary(sessionCount: Int, tickedCount: Int) -> String {
+        let sessions = "\(sessionCount) session\(sessionCount == 1 ? "" : "s")"
+        return tickedCount > 0 ? "\(sessions) · \(tickedCount) ticked" : sessions
     }
 
     private func persist() {

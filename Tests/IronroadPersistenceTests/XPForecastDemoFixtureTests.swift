@@ -176,6 +176,11 @@ private struct Scenario {
     let asOf: Date
     /// Sessions of the demo week already done for real, by routine id.
     let done: [(String, Date)]
+    /// A pool swim the watch recorded on Saturday 3 October, for planning a
+    /// past session again.
+    var swims = false
+    /// The swim planned again for the picker's day, as Add does.
+    var repeatsSwim = false
 }
 
 /// Monday 5 October 2026 to Sunday 11 October, the canvas's week.
@@ -186,8 +191,31 @@ private let scenarios: [Scenario] = [
     .init(name: "mid", asOf: isoFormatter("2026-10-07T08:00:00Z"),
           done: [("r-push-a", isoFormatter("2026-10-05T18:00:00Z")), ("r-pull-a", isoFormatter("2026-10-06T18:00:00Z"))]),
     .init(name: "missed", asOf: isoFormatter("2026-10-09T08:00:00Z"),
-          done: [("r-push-a", isoFormatter("2026-10-05T18:00:00Z")), ("r-pull-a", isoFormatter("2026-10-06T18:00:00Z"))])
+          done: [("r-push-a", isoFormatter("2026-10-05T18:00:00Z")), ("r-pull-a", isoFormatter("2026-10-06T18:00:00Z"))]),
+    // Planning a past session again: first use with a recorded swim, then
+    // the same after Add (the demo switches to it once a plan is saved).
+    .init(name: "repeat", asOf: isoFormatter("2026-10-07T08:00:00Z"), done: [], swims: true),
+    .init(name: "repeat-planned", asOf: isoFormatter("2026-10-07T08:00:00Z"), done: [], swims: true, repeatsSwim: true)
 ]
+
+/// The watch's pool swim: 1,500 m in 35 minutes, ending 09:30 London.
+private func recordSwim(_ database: IronroadDatabase) async throws {
+    let uuid = "5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b"
+    let end = isoFormatter("2026-10-03T08:30:00Z")
+    let submission = HealthActivitySubmission(
+        submissionID: "health-" + uuid, workoutUUID: uuid, sourceRevision: 1, activity: .swimming,
+        startedAt: end.addingTimeInterval(-2_400), endedAt: end, activeSeconds: 2_100, distanceMetres: 1_500,
+        averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: ScoringVersion.current.id)
+    let record = try HealthActivities.validate(submission, now: end.addingTimeInterval(60))
+    _ = try await SQLiteHealthActivityStore(database: database, bodyMassResolver: { _, _, _ in 80 },
+                                            dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        .record(submission, record: record, receivedAt: end.addingTimeInterval(60), for: .owner)
+}
+
+/// A past session's id as a fixture file name (no colons in the bundle).
+func pastSessionFileName(_ id: String) -> String {
+    "past-session-" + id.replacingOccurrences(of: ":", with: "_")
+}
 
 /// The plan: Push A Monday, Pull A Tuesday, Legs A Thursday and an easy 5 km
 /// Saturday, this week and the next three.
@@ -229,13 +257,14 @@ private func generate(_ scenario: Scenario) async throws -> [String: Data] {
         let routine = library.first { $0.id == id }!
         try await score(database, workout("done-\(id)", routine, endingAt: date, strength: 1.0), at: date)
     }
+    if scenario.swims { try await recordSwim(database) }
 
     let counter = Counter()
     let asOf = scenario.asOf
     let planner = XPForecastService(
         store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }), templates: DemoTemplates(),
         fetchLibrary: { HevyRoutineLibrary(routines: library, folders: folders, fetchedAt: $0) },
-        connection: "demo", configuredBodyMassKilograms: 80, now: { asOf }, makeID: { "" })
+        connection: "demo", configuredBodyMassKilograms: 80, now: { asOf }, makeID: { "plan-swim" })
     let calendar = XPForecastCalendar(timeZone: TimeZone(identifier: london)!)
     var files: [String: Data] = [:]
     func put<T: Encodable>(_ name: String, _ value: T) throws { files[name] = try APIJSONCoding.encode(value) }
@@ -246,7 +275,7 @@ private func generate(_ scenario: Scenario) async throws -> [String: Data] {
     let snapshot = try #require(try await store.cachedLibrary(for: .owner)).library
     // Mid-week also plans the unweighted routine on Friday, last so the other plans keep their ids.
     let unweighted = scenario.name == "mid" ? [("r-upper-bare", "2026-10-09T17:00:00Z")] : []
-    for (routineID, at) in scenario.name == "new" ? [] : planned + unweighted {
+    for (routineID, at) in scenario.name == "new" || scenario.swims ? [] : planned + unweighted {
         let stamp = isoFormatter("2026-10-04T12:00:00Z")
         try await store.insertPlan(XPForecastPlanRecord(
             id: await counter.id(), routineID: routineID,
@@ -255,6 +284,17 @@ private func generate(_ scenario: Scenario) async throws -> [String: Data] {
             createdAt: stamp, updatedAt: stamp), for: .owner)
     }
 
+    let week = calendar.week(containing: asOf)
+    let pickerDay = calendar.day(containing: asOf).start.addingTimeInterval(18 * 3_600)
+    let pickerInstant = max(pickerDay, asOf.addingTimeInterval(60))
+    if scenario.repeatsSwim {
+        let listed = try await planner.pastSessions(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london,
+                                                    energy: .normal, for: .owner)
+        let swim = try #require(listed.sessions.first { $0.title == "Swimming" })
+        // The phone plans a day at 18:00 London.
+        _ = try await planner.createPlan(.init(pastSessionID: swim.id, plannedAt: isoFormatter("2026-10-07T17:00:00Z"),
+                                               timeZone: london), for: .owner)
+    }
     for offset in -1...2 {
         let days = calendar.week(containing: asOf, offset: offset)
         let from = days[0].start
@@ -267,10 +307,17 @@ private func generate(_ scenario: Scenario) async throws -> [String: Data] {
         let payload = try await planner.forecast(from: from, to: calendar.end(of: days.last!), timeZone: london, energy: .normal, for: .owner)
         try put("forecast-\(ISO8601DateFormatter().string(from: from)).json", payload)
     }
-    let week = calendar.week(containing: asOf)
-    let pickerDay = calendar.day(containing: asOf).start.addingTimeInterval(18 * 3_600)
+    let pastSessions = try await planner.pastSessions(
+        plannedAt: pickerInstant, weekStart: week[0].start, weekEnd: calendar.end(of: week[6]),
+        timeZone: london, energy: .normal, for: .owner)
+    try put("past-sessions.json", pastSessions)
+    for past in pastSessions.sessions where past.source == .workout {
+        try put(pastSessionFileName(past.id) + ".json", try await planner.routineDetail(
+            routineID: nil, planID: nil, pastSessionID: past.id, plannedAt: pickerInstant, timeZone: london,
+            energy: .normal, for: .owner))
+    }
     try put("routines.json", try await planner.library(
-        plannedAt: max(pickerDay, asOf.addingTimeInterval(60)), weekStart: week[0].start, weekEnd: calendar.end(of: week[6]),
+        plannedAt: pickerInstant, weekStart: week[0].start, weekEnd: calendar.end(of: week[6]),
         timeZone: london, energy: .normal, for: .owner))
     let plans = try await planner.plans(timeZone: nil, for: .owner)
     try put("plans.json", plans)
@@ -308,7 +355,8 @@ private func matches(_ a: Any, _ b: Any) -> Bool {
 
 @Suite("XP forecast demo fixtures")
 struct XPForecastDemoFixtureTests {
-    @Test("The committed demo payloads match what the engine computes", arguments: ["new", "start", "mid", "missed"])
+    @Test("The committed demo payloads match what the engine computes",
+          arguments: ["new", "start", "mid", "missed", "repeat", "repeat-planned"])
     func fixtures(name: String) async throws {
         let scenario = scenarios.first { $0.name == name }!
         let generated = try await generate(scenario)
@@ -330,7 +378,18 @@ struct XPForecastDemoFixtureTests {
         // The demo week has a plan, a Power level-up and estimates.
         let week = try APIJSONCoding.decode(XPForecastPayload.self,
             from: generated[generated.keys.first { $0.hasPrefix("forecast-2026-10-04T23") }!]!)
-        #expect(!week.sessions.isEmpty || name == "new")
+        #expect(!week.sessions.isEmpty || name == "new" || name == "repeat")
+        // Every scenario offers its past sessions; the swim scenarios offer the swim with an estimate.
+        let past = try APIJSONCoding.decode(XPForecastPastSessionListPayload.self, from: generated["past-sessions.json"]!)
+        #expect(!past.sessions.isEmpty)
+        if scenario.swims {
+            let swim = try #require(past.sessions.first { $0.title == "Swimming" })
+            #expect((swim.estimate?.xp ?? 0) > 0)
+        }
+        if scenario.repeatsSwim {
+            let planned = try #require(week.sessions.first { $0.planID == "plan-swim" })
+            #expect(planned.day == "2026-10-07" && planned.xp > 0)
+        }
         #expect(week.plan.xpEarned >= 0)
     }
 }

@@ -8,6 +8,8 @@ struct XPForecastRoutineScreen: View {
     @Bindable var store: XPForecastPhoneStore
     let routineID: String?
     let planID: String?
+    /// A past workout from the picker's Past sessions, read-only.
+    var pastSessionID: String? = nil
     let day: Date?
     /// "Add to Wednesday" from the picker; nil for a saved plan.
     var add: (() -> Void)?
@@ -30,7 +32,7 @@ struct XPForecastRoutineScreen: View {
 
     private func load() async {
         do {
-            detail = try await store.routineDetail(routineID: routineID, planID: planID, day: day)
+            detail = try await store.routineDetail(routineID: routineID, planID: planID, pastSessionID: pastSessionID, day: day)
             failure = nil
         } catch {
             failure = XPForecastPhoneStore.message(error)
