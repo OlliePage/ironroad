@@ -4,6 +4,7 @@
     {
       "date": "2026-10-11",
       "notes": [
+        "Harder workouts now use more Energy, Energy can dip below zero, and rest restores it more slowly.",
         "When adding to a day, you can now search your past sessions and plan one again.",
         "Strength achievements now say plainly what to lift, in your body weight."
       ]
@@ -12,7 +13,6 @@
       "date": "2026-10-10",
       "label": "Server v31",
       "notes": [
-        "Harder workouts now use more Energy, Energy can dip below zero, and rest restores it more slowly.",
         "XP adjustment lines no longer crowd Log rows or skill history; they now sit in closed folds.",
         "Planned workouts show one note for lifts with no weight, and you can add the weight there.",
         "Workout results open on your level-ups; XP by skill and details now fold away.",
