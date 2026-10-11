@@ -70,6 +70,19 @@ public struct RecoveryEnergyRulesSchedule: Codable, Sendable, Equatable {
 
     @discardableResult
     public func validated() throws -> Self {
+        try validateEpochs()
+        return self
+    }
+
+    /// Kept out of line and returning nothing on purpose. When this loop sat
+    /// inside `validated()`, Swift 6.2.4's optimised x86-64 build reused the
+    /// error register (r12) as scratch while searching the supported rules,
+    /// then returned `self` by tail-calling memcpy without restoring it. Every
+    /// schedule with an epoch therefore looked like a thrown error, and the
+    /// Linux server crashed recording the v2 switch at boot (11 Oct 2026).
+    /// Without a returned value there is no copy to tail-call.
+    @inline(never)
+    private func validateEpochs() throws {
         var previousVersion = base.schemaVersion
         var previousStart: Date?
         for epoch in epochs {
@@ -86,7 +99,6 @@ public struct RecoveryEnergyRulesSchedule: Codable, Sendable, Equatable {
             previousVersion = epoch.schemaVersion
             previousStart = epoch.effectiveFrom
         }
-        return self
     }
 
     /// Unsupported versions resolve to the base rules; `validated()` is the

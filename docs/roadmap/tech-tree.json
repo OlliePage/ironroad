@@ -10166,16 +10166,18 @@
       "id": "tf-energy-v2-linux-boot",
       "area": "energy",
       "title": "Server boots on Linux with Energy rules v2",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "The release image recording the v2 switch at startup crashed with signal 11 on Linux; find the cause, fix it with a Linux test, and return fly.toml to v2.",
-      "session": "claude/energy-v2-linux-boot — Diagnose and fix the signal 11 on the Linux v2 Energy rules switch at boot",
       "depends": [
         "tf-energy-balance-tuning",
         "pl-energy-v2-hold"
       ],
-      "evidence": [],
-      "updated": "2026-10-11"
+      "evidence": [
+        "Tests/IronroadCoreTests/RecoveryEnergyRulesV2Tests.swift"
+      ],
+      "updated": "2026-10-11",
+      "branch": "claude/energy-v2-linux-boot"
     },
     {
       "id": "qa-inventory-slots-reachable",
