@@ -3596,7 +3596,8 @@
         "pl-release-tests-stdin",
         "pl-release-1010",
         "pl-energy-v2-hold",
-        "tf-energy-v2-linux-boot"
+        "tf-energy-v2-linux-boot",
+        "pl-release-1011"
       ],
       "evidence": [],
       "updated": "2026-10-11"
@@ -9817,6 +9818,21 @@
         "PR #373 merged as bfd342e5",
         "fly.toml",
         "teardown 2026-10-11: freed 3.3 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-11"
+    },
+    {
+      "id": "pl-release-1011",
+      "area": "platform",
+      "title": "11 October release: Server v33, Energy rules v2",
+      "status": "live",
+      "size": "S",
+      "summary": "Rehearsed on a snapshot (label rel1011b) through v73-energy-rules-v2, boot-tested under rules v2 after the x86-64 fix, deployed as Fly v33 from 52a75db5; diary catalogue v2 published (36 titles changed).",
+      "depends": [
+        "pl-release-1010"
+      ],
+      "evidence": [
+        "docs/operations/2026-10-11-energy-rules-v2-release.md"
       ],
       "updated": "2026-10-11"
     },
