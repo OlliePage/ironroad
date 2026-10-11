@@ -3595,7 +3595,8 @@
         "pl-bootcheck-flags",
         "pl-release-tests-stdin",
         "pl-release-1010",
-        "pl-energy-v2-hold"
+        "pl-energy-v2-hold",
+        "tf-energy-v2-linux-boot"
       ],
       "evidence": [],
       "updated": "2026-10-11"
@@ -9806,17 +9807,18 @@
       "id": "pl-energy-v2-hold",
       "area": "platform",
       "title": "Hold production on Energy rules v1 until the v2 boot crash is fixed",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "fly.toml keeps ENERGY_RULES_VERSION at 1 so a master deploy cannot crash-loop on the v2 switch.",
       "depends": [
         "tf-energy-balance-tuning"
       ],
       "evidence": [
-        "fly.toml"
+        "PR #373 merged as bfd342e5",
+        "fly.toml",
+        "teardown 2026-10-11: freed 3.3 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-11",
-      "branch": "claude/energy-v2-guard"
+      "updated": "2026-10-11"
     },
     {
       "id": "sh-welcome-frames",
@@ -10158,6 +10160,21 @@
         "https://github.com/OlliePage/ironroad/pull/366",
         "teardown 2026-10-11: freed 6.2 GB; worktree removed"
       ],
+      "updated": "2026-10-11"
+    },
+    {
+      "id": "tf-energy-v2-linux-boot",
+      "area": "energy",
+      "title": "Server boots on Linux with Energy rules v2",
+      "status": "active",
+      "size": "M",
+      "summary": "The release image recording the v2 switch at startup crashed with signal 11 on Linux; find the cause, fix it with a Linux test, and return fly.toml to v2.",
+      "session": "claude/energy-v2-linux-boot — Diagnose and fix the signal 11 on the Linux v2 Energy rules switch at boot",
+      "depends": [
+        "tf-energy-balance-tuning",
+        "pl-energy-v2-hold"
+      ],
+      "evidence": [],
       "updated": "2026-10-11"
     },
     {
