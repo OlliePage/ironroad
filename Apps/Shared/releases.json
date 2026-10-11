@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-11",
+      "notes": [
+        "Strength achievements now say plainly what to lift, in your body weight."
+      ]
+    },
+    {
       "date": "2026-10-10",
       "label": "Server v31",
       "notes": [

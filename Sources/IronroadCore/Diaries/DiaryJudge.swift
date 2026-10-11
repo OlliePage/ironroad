@@ -322,12 +322,13 @@ private struct Context {
             if ratio >= target { return (completion(set), nil) }
         }
         if best == 0, sawUnverified {
-            return (nil, DiaryProgress(fraction: 0, text: "Needs a recorded body mass"))
+            return (nil, DiaryProgress(fraction: 0, text: "Add your body weight in Settings to count this"))
         }
-        let noun = added ? "× body mass added" : "× body mass"
+        let noun = added ? "× your body weight added" : "× your body weight"
         return (nil, DiaryProgress(
             fraction: best / target,
-            text: "best \(DiaryFormat.ratio(best)) of \(DiaryFormat.ratio(target)) \(noun) for \(DiaryFormat.count(repetitions))"))
+            text: "Best so far: \(DiaryFormat.ratio(best)) \(noun) for \(DiaryFormat.count(repetitions)) reps"
+                + " (goal \(DiaryFormat.ratio(target)) ×)"))
     }
 
     private func estimatedRatio(_ set: DiarySetEvidence, maximumRepetitions: Double? = nil) -> Double?? {
@@ -350,10 +351,10 @@ private struct Context {
             if ratio >= target { return (completion(set), nil) }
         }
         if best == 0, sawUnverified {
-            return (nil, DiaryProgress(fraction: 0, text: "Needs a recorded body mass"))
+            return (nil, DiaryProgress(fraction: 0, text: "Add your body weight in Settings to count this"))
         }
         return (nil, DiaryProgress(fraction: best / target,
-                                   text: "best \(DiaryFormat.ratio(best)) of \(DiaryFormat.ratio(target)) × body mass"))
+                                   text: "Best so far: \(DiaryFormat.ratio(best)) × your body weight (goal \(DiaryFormat.ratio(target)) ×)"))
     }
 
     // The barbell total's own three movement ids, exactly as the content
@@ -379,16 +380,16 @@ private struct Context {
                 let parts = zip(matchers, bests).map { matcher, best in
                     "\(Self.totalNames[matcher.id] ?? matcher.id) \(DiaryFormat.ratio(best))"
                 }
-                let summary = parts.joined(separator: " + ") + " = \(DiaryFormat.ratio(total)) × body mass"
+                let summary = parts.joined(separator: " + ") + " = \(DiaryFormat.ratio(total)) × your body weight"
                 return (completion(set, summary.prefix(1).uppercased() + summary.dropFirst()), nil)
             }
         }
         let total = bests.reduce(0, +)
         if total == 0, sawUnverified {
-            return (nil, DiaryProgress(fraction: 0, text: "Needs a recorded body mass"))
+            return (nil, DiaryProgress(fraction: 0, text: "Add your body weight in Settings to count this"))
         }
         return (nil, DiaryProgress(fraction: total / target,
-                                   text: "\(DiaryFormat.ratio(total)) of \(DiaryFormat.ratio(target)) × body mass"))
+                                   text: "Combined so far: \(DiaryFormat.ratio(total)) × your body weight (goal \(DiaryFormat.ratio(target)) ×)"))
     }
 
     private func holdSeconds(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
