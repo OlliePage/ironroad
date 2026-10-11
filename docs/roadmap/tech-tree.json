@@ -10001,17 +10001,18 @@
       "id": "tf-planner-repeat",
       "area": "progression",
       "title": "Plan a past session again",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "The Add-to-day sheet lists past Hevy workouts and Apple Health activities from the last 90 days so one can be planned again with an XP estimate.",
       "depends": [
         "pr-xp-forecast-on"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-10-10-tf-planner-routines.md"
+        "docs/superpowers/plans/2026-10-10-tf-planner-routines.md",
+        "https://github.com/OlliePage/ironroad/pull/372",
+        "teardown 2026-10-11: freed 6.9 GB; worktree removed"
       ],
-      "updated": "2026-10-10",
-      "branch": "claude/tf-planner-repeat"
+      "updated": "2026-10-11"
     },
     {
       "id": "tf-log-tabs-blur",
