@@ -35,6 +35,20 @@ struct RecoveryEnergyRulesV2Tests {
 
     // MARK: Rules
 
+    /// 11 Oct 2026: the Linux x86-64 release build returned from `validated()`
+    /// with Swift's error register still holding a scratch pointer whenever the
+    /// schedule had an epoch. Callers saw a phantom thrown error, and the server
+    /// crashed on its first boot with rules v2. Only an optimised x86-64 build
+    /// shows it (`swift test -c release -Xswiftc -enable-testing` on linux/amd64).
+    @Test func validatingAScheduleWithEpochsReturnsItUnchanged() throws {
+        let one = RecoveryEnergyRulesSchedule(epochs: [.init(schemaVersion: 2, effectiveFrom: at(-1))])
+        #expect(try one.validated() == one)
+        #expect(try one.validated().latestRules.schemaVersion == 2)
+        let two = RecoveryEnergyRulesSchedule(epochs: [.init(schemaVersion: 2, effectiveFrom: at(-2)),
+                                                       .init(schemaVersion: 1, effectiveFrom: at(-1))])
+        #expect(try two.validated() == two)
+    }
+
     @Test func v1IsFrozenAndV2HoldsTheAgreedConstants() {
         #expect(RecoveryEnergyRules.v1.minimumBalance == 0)
         #expect(RecoveryEnergyRules.v1.passiveInterval == 3 * 3_600)
