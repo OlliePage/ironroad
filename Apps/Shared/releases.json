@@ -4,6 +4,7 @@
     {
       "date": "2026-10-11",
       "notes": [
+        "When adding to a day, you can now search your past sessions and plan one again.",
         "Strength achievements now say plainly what to lift, in your body weight."
       ]
     },
@@ -17,7 +18,6 @@
         "Skill icons on the Skills tab are drawn larger, so they fill their tiles.",
         "Muscle memory shows as a green edge on its skill, and workout totals now include it.",
         "Routine folders in the planner now fold away; tap a folder to open it.",
-        "When adding to a day, you can now search your past sessions and plan one again.",
         "Rubbing a lamp lets the light linger, and the lamp stays with the skill it fed beside your XP.",
         "The Adventure Log's tabs now stay in place and no longer blur.",
         "Workout Energy now shows just its XP multiplier.",
