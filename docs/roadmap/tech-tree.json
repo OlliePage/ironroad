@@ -10166,7 +10166,7 @@
       "id": "tf-energy-v2-linux-boot",
       "area": "energy",
       "title": "Server boots on Linux with Energy rules v2",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "The release image recording the v2 switch at startup crashed with signal 11 on Linux; find the cause, fix it with a Linux test, and return fly.toml to v2.",
       "depends": [
@@ -10174,10 +10174,12 @@
         "pl-energy-v2-hold"
       ],
       "evidence": [
-        "Tests/IronroadCoreTests/RecoveryEnergyRulesV2Tests.swift"
+        "PR #375 merged as 5340f476",
+        "Tests/IronroadCoreTests/RecoveryEnergyRulesV2Tests.swift",
+        "teardown 2026-10-11: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
+        "teardown 2026-10-11: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-11",
-      "branch": "claude/energy-v2-linux-boot"
+      "updated": "2026-10-11"
     },
     {
       "id": "qa-inventory-slots-reachable",
