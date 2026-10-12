@@ -47,6 +47,10 @@ actor PhoneActivityReceiptDemoFixture {
     /// With `--ironroad-energy-debt-review`, Full body carries a rules-v2
     /// effort cost: 48,230 XP before bonuses against a 50,000 median is 106.
     static let energyDebtReview = ProcessInfo.processInfo.arguments.contains("--ironroad-energy-debt-review")
+    /// With `--ironroad-skill-sources-review`, Full body also carries a
+    /// muscle-memory bonus and a rowing activity no exercise owns, both on
+    /// Back, so its skill page shows every kind of source line.
+    static let skillSourcesReview = ProcessInfo.processInfo.arguments.contains("--ironroad-skill-sources-review")
     static let effortDebit = RecoveryEnergyCalculator.workoutDebit(
         workoutID: fullBodyWorkoutID, title: "Full body", startedAt: endedAt.addingTimeInterval(-3_600),
         endedAt: endedAt, effortXP: 48_230, referenceEfforts: [50_000, 50_000, 50_000], rules: .v2)
@@ -142,7 +146,8 @@ actor PhoneActivityReceiptDemoFixture {
             attributions: Self.aggregatedAttributions(Self.fullBodyExercises),
             exercises: Self.fullBodyExercises,
             detailsAvailable: true, detailMessage: nil,
-            activities: [rowingReceipt]
+            activities: Self.skillSourcesReview ? [rowingReceipt, unownedRowingReceipt] : [rowingReceipt],
+            bonusAttributions: Self.skillSourcesReview ? [WorkoutXPAttributionPayload(skill: .back, xp: 20)] : nil
         )
     }
 
@@ -226,6 +231,26 @@ actor PhoneActivityReceiptDemoFixture {
             settled: true,
             finds: [SessionDropItemPayload(itemID: "fragment_iron_frame", quantity: 1)],
             hevyExerciseIndex: Self.rowingExerciseIndex
+        )
+    }
+
+    /// A rowing session on Back that no Full body exercise owns (review only).
+    private var unownedRowingReceipt: ActivityReceiptPayload {
+        ActivityReceiptPayload(
+            activityID: "demo-unowned-rowing", activity: .rowing,
+            title: ActivityDisplayCopy.title(for: .rowing),
+            method: .performanceDistance,
+            explanation: ActivityScoreCopy.scoredFromDistance.message,
+            evidenceLabel: ActivityReceipts.evidenceLabel(for: .performanceDistance),
+            speedFactor: 1.0,
+            credited: [WorkoutXPAttributionPayload(skill: .back, xp: 10)],
+            sources: [ActivitySourcePayload(source: .hevy, state: .founding, isPaying: true)],
+            sourcesLine: ActivityReceiptCopy.recordedInHevy.message,
+            revisions: [ActivityRevisionPayload(revision: 1, cause: .initial, reason: nil, recordedAt: Self.endedAt)],
+            question: nil,
+            settled: true,
+            finds: [],
+            hevyExerciseIndex: nil
         )
     }
 

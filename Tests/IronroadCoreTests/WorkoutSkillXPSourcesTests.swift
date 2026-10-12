@@ -286,4 +286,30 @@ struct WorkoutSkillXPSourcesTests {
         #expect(page.lines.map(\.displayXP) == [300, 200])
         #expect(page.displayTotalXP == 500)
     }
+
+    @Test("hasSources agrees with whether the page would list anything, for every skill")
+    func hasSourcesMatchesLines() {
+        let full = detail(
+            exercises: pullDay.exercises,
+            activities: [receipt("walk", title: "Walk", credited: [(.endurance, 62)], exerciseIndex: nil)],
+            bonus: [.init(skill: .chest, xp: 11)])
+        for skill in Skill.allCases {
+            #expect(WorkoutSkillXPSources.hasSources(detail: full, skill: skill)
+                == !WorkoutSkillXPSources(detail: full, skill: skill).lines.isEmpty, "\(skill)")
+        }
+    }
+
+    @Test("An exercise's own page figures are the whole numbers its cards show")
+    func exerciseFiguresMatchCards() {
+        let thirds = detail(exercises: [
+            exercise(0, "Row", setXP: [[(.back, 10.4), (.biceps, 3.6)]]),
+            exercise(1, "Pull-up", setXP: [[(.back, 10.4)]]),
+            exercise(2, "Shrug", setXP: [[(.back, 10.4)]])
+        ])
+        let figures = WorkoutSkillXPSources.exerciseFigures(detail: thirds, exerciseIndex: 0)
+        let card = WorkoutSkillXPSources(detail: thirds, skill: .back).lines.first { $0.id == "exercise-0" }
+        #expect(figures.first { $0.skill == Skill.back.rawValue }?.xp == Double(card?.displayXP ?? -1))
+        #expect(figures.first { $0.skill == Skill.biceps.rawValue }?.xp == 4)
+        #expect(figures.count == 2)
+    }
 }

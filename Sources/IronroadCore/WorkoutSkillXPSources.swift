@@ -123,6 +123,26 @@ public struct WorkoutSkillXPSources: Equatable, Sendable {
         }
     }
 
+    /// Whether a skill's tile has anything to list, without building the page:
+    /// an exercise or activity crediting the skill, or its muscle-memory bonus.
+    public static func hasSources(detail: WorkoutDetailPayload, skill: Skill) -> Bool {
+        let credits = detail.exercises.flatMap(\.attributions)
+            + (detail.activities ?? []).flatMap(\.credited)
+            + (detail.bonusAttributions ?? [])
+        return credits.contains { $0.skill == skill.rawValue && $0.xp > 0 }
+    }
+
+    /// One exercise's per-skill figures as its cards on the skill pages show
+    /// them, so the exercise's own page never reads one XP apart from the card
+    /// that opened it (Ollie, 12 Oct 2026).
+    public static func exerciseFigures(detail: WorkoutDetailPayload, exerciseIndex: Int) -> [WorkoutXPAttributionPayload] {
+        Skill.allCases.compactMap { skill in
+            WorkoutSkillXPSources(detail: detail, skill: skill).lines
+                .first { if case .exercise(exerciseIndex, _, _) = $0.kind { true } else { false } }
+                .map { WorkoutXPAttributionPayload(skill: skill, xp: Double($0.displayXP)) }
+        }
+    }
+
     /// Largest-remainder rounding: whole numbers that add to exactly `target`
     /// (rounding each value alone can give one or two too many or too few).
     /// Ties in the remainder go to the larger value, then the earlier line.

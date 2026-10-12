@@ -553,6 +553,8 @@ struct PhoneWorkoutDetailScreen: View {
     let xpFinalizationRevision: Int
     private let outcomeInbox: PhoneOutcomeInbox?
     private let foldsExpandedInitially: Bool
+    /// This page's own depth in the shell stack; everything it opens goes one deeper.
+    private let depth: Int
     @StateObject private var viewModel: PhoneWorkoutDetailViewModel
 
     init(
@@ -563,8 +565,10 @@ struct PhoneWorkoutDetailScreen: View {
         detailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil,
         activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)? = nil,
         onActivityAnswered: (@MainActor () async -> Void)? = nil,
-        foldsExpandedInitially: Bool = false
+        foldsExpandedInitially: Bool = false,
+        depth: Int = PhoneShellNavigationDepth.firstPush
     ) {
+        self.depth = depth
         self.summary = summary
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
@@ -651,6 +655,7 @@ struct PhoneWorkoutDetailScreen: View {
                 attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
                 bonus: detail.bonusAttributions,
                 sourcesDetail: detail,
+                sourcesDepth: depth + 1,
                 emptyMessage: (detail.recoveryEnergyXP
                     ?? summary.recoveryEnergyXP)?.pendingHistoryExplanation
                     ?? (detail.totalXP > 0
@@ -709,11 +714,11 @@ struct PhoneWorkoutDetailScreen: View {
                         NavigationLink {
                             PhoneExerciseDetailScreen(
                                 exercise: exercise,
-                                activityReceipt: activitiesByExercise[exercise.index]
+                                activityReceipt: activitiesByExercise[exercise.index],
+                                workout: detail,
+                                depth: depth + 1
                             )
-                            .phoneShellNavigationDepth(
-                                PhoneShellNavigationDepth.secondPush
-                            )
+                            .phoneShellNavigationDepth(depth + 1)
                         } label: {
                             PhoneExerciseRow(
                                 exercise: exercise,
@@ -1091,22 +1096,22 @@ private struct PhoneExerciseRow: View {
 private struct PhoneExerciseDetailScreen: View {
     let exercise: WorkoutExercisePayload
     var activityReceipt: ActivityReceiptPayload?
-    /// Where this page sits in the stack: opened from a workout it is the
-    /// second push, opened from a skill's source list it is the third, and its
-    /// sets go one deeper either way.
+    /// The workout it belongs to: its skill figures then match the cards on
+    /// that workout's skill pages to the XP.
+    var workout: WorkoutDetailPayload? = nil
+    /// Where this page sits in the stack; its sets go one deeper.
     var depth = PhoneShellNavigationDepth.secondPush
 
-    private var setDepth: Int {
-        depth == PhoneShellNavigationDepth.secondPush
-            ? PhoneShellNavigationDepth.thirdPush : PhoneShellNavigationDepth.fourthPush
-    }
+    private var setDepth: Int { depth + 1 }
 
     private var displayXP: Double {
-        exercise.totalXP + ActivityReceiptLookup.creditedTotalXP(activityReceipt)
+        if workout != nil { return displayAttributions.reduce(0) { $0 + $1.xp } }
+        return exercise.totalXP + ActivityReceiptLookup.creditedTotalXP(activityReceipt)
     }
 
     private var displayAttributions: [WorkoutXPAttributionPayload] {
-        ActivityReceiptLookup.mergedAttributions(
+        if let workout { return WorkoutSkillXPSources.exerciseFigures(detail: workout, exerciseIndex: exercise.index) }
+        return ActivityReceiptLookup.mergedAttributions(
             exercise.attributions,
             activities: activityReceipt.map { [$0] }
         )
@@ -1184,6 +1189,8 @@ private struct PhoneExerciseDetailScreen: View {
 private struct PhoneWorkoutSkillSourcesScreen: View {
     let detail: WorkoutDetailPayload
     let skill: Skill
+    /// This page's depth in the shell stack; an exercise it opens goes one deeper.
+    let depth: Int
 
     private var sources: WorkoutSkillXPSources { WorkoutSkillXPSources(detail: detail, skill: skill) }
 
@@ -1214,9 +1221,9 @@ private struct PhoneWorkoutSkillSourcesScreen: View {
                             NavigationLink {
                                 PhoneExerciseDetailScreen(
                                     exercise: exercise, activityReceipt: receipts[index],
-                                    depth: PhoneShellNavigationDepth.thirdPush
+                                    workout: detail, depth: depth + 1
                                 )
-                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
+                                .phoneShellNavigationDepth(depth + 1)
                             } label: {
                                 PhoneSkillSourceCard(line: line, skill: skill, templateID: exercise.templateID)
                             }
@@ -1634,6 +1641,7 @@ private struct PhoneAttributionPanel: View {
     /// Set only on a workout's own page: its tiles open the list of exercises
     /// that earned the skill. An exercise's and a set's tiles stay plain.
     var sourcesDetail: WorkoutDetailPayload? = nil
+    var sourcesDepth = PhoneShellNavigationDepth.secondPush
     let emptyMessage: String
     let seed: UInt64
 
@@ -1642,6 +1650,7 @@ private struct PhoneAttributionPanel: View {
             attributions: attributions,
             bonus: bonus,
             sourcesDetail: sourcesDetail,
+            sourcesDepth: sourcesDepth,
             emptyMessage: emptyMessage
         )
         .padding(CGFloat(TileLabelMetrics.panelPadding))
@@ -1657,6 +1666,7 @@ private struct PhoneAttributionGrid: View {
     let attributions: [WorkoutXPAttributionPayload]
     var bonus: [WorkoutXPAttributionPayload]? = nil
     var sourcesDetail: WorkoutDetailPayload? = nil
+    var sourcesDepth = PhoneShellNavigationDepth.secondPush
     let emptyMessage: String
 
     var body: some View {
@@ -1675,10 +1685,10 @@ private struct PhoneAttributionGrid: View {
                     let tile = PhoneAttributionTile(
                         attribution: figure.attribution, isMuscleMemoryBoosted: figure.isMuscleMemoryBoosted)
                     if let detail = sourcesDetail, let skill = Skill(rawValue: figure.attribution.skill),
-                       !WorkoutSkillXPSources(detail: detail, skill: skill).lines.isEmpty {
+                       WorkoutSkillXPSources.hasSources(detail: detail, skill: skill) {
                         NavigationLink {
-                            PhoneWorkoutSkillSourcesScreen(detail: detail, skill: skill)
-                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+                            PhoneWorkoutSkillSourcesScreen(detail: detail, skill: skill, depth: sourcesDepth)
+                                .phoneShellNavigationDepth(sourcesDepth)
                         } label: {
                             tile
                         }

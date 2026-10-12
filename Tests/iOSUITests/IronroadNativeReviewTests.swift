@@ -224,6 +224,38 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(element("phone.workout.skill-sources").waitForNonExistence(timeout: 5))
     }
 
+    /// With a muscle-memory bonus (20) and an activity no exercise owns (10) on
+    /// Back, each has its own card, neither opens anything, and the cards still
+    /// add up to the tile: 112 + 44 + 20 + 10 = 186.
+    func testWorkoutSkillSourcesShowBonusAndUnownedActivityCards() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-activity-receipts", "--ironroad-skill-sources-review"]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(element("phone.world.closed-gate").waitForExistence(timeout: 10))
+        open("adventure-log", screen: "phone.adventure-log.screen")
+
+        let workout = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Full body")).firstMatch
+        XCTAssertTrue(workout.waitForExistence(timeout: 10), app.debugDescription)
+        workout.tap()
+        let tile = app.buttons["phone.workout.skill-tile.back"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(tile.label.contains("186"), tile.label)
+        tile.tap()
+
+        XCTAssertTrue(element("phone.workout.skill-sources").waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["+186"].exists, app.debugDescription)
+        let bonus = element("phone.workout.skill-source.muscle-memory")
+        let activity = element("phone.workout.skill-source.activity-demo-unowned-rowing")
+        XCTAssertTrue(bonus.exists && activity.exists, app.debugDescription)
+        XCTAssertFalse(app.buttons["phone.workout.skill-source.muscle-memory"].exists, "Muscle memory opens nothing")
+        XCTAssertFalse(app.buttons["phone.workout.skill-source.activity-demo-unowned-rowing"].exists, "The activity opens nothing")
+        XCTAssertTrue(app.staticTexts["BONUS, 11% OF BACK"].exists, app.debugDescription)
+        XCTAssertTrue(app.buttons["phone.workout.skill-source.exercise-2"].exists, "Exercises still open their page")
+        capture("workout-skill-sources-bonus")
+    }
+
     /// Crops the composited screen to the union of the tab buttons, attaches it,
     /// and returns its sharpness (mean absolute neighbouring-pixel difference).
     @discardableResult
