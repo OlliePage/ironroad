@@ -10191,7 +10191,7 @@
       "status": "active",
       "size": "L",
       "summary": "Audit every scored exercise's muscle split against cited research, replace Hevy-tag attribution with an authored table, stop Back counting four times, and rescore past workouts",
-      "session": "claude/tf-exercise-xp-audit — Draft plan: evidence-based per-exercise muscle table, rescore past workouts",
+      "session": "claude/tf-exercise-xp-audit — Implemented: cited table for all 437 lifts in the content DB, reattribute command; practice run done, awaiting owner review before release",
       "depends": [
         "in-xp-engine"
       ],
