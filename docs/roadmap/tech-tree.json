@@ -3777,6 +3777,7 @@
         "sh-pause-curtains",
         "tf-log-tabs-blur",
         "tf-energy-receipt-multiplier",
+        "tf-exercise-xp-audit",
         "tf-skill-tile-breakdown"
       ],
       "evidence": [],
@@ -3926,10 +3927,11 @@
         "sh-skill-page-history",
         "nt-watch-stat-complications",
         "qa-audit-closeout",
-        "en-multiplier-on"
+        "en-multiplier-on",
+        "ch-row-picture-fix"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-12"
     },
     {
       "id": "go-living-world",
@@ -10002,6 +10004,20 @@
       "updated": "2026-10-10"
     },
     {
+      "id": "ch-row-picture-fix",
+      "area": "character",
+      "title": "Correct the bent-over row pictures",
+      "status": "active",
+      "size": "S",
+      "summary": "The Bent Over Row (Barbell) picture shows a lifter standing almost upright, and Bent Over Row (Dumbbell) shows a one-arm bench row instead. Redraw both in the house style and swap them in once Ollie approves.",
+      "session": "claude/ch-row-picture-fix — audit row and hinge pictures and redraw the wrong ones",
+      "depends": [
+        "ch-exercise-pictures-everywhere"
+      ],
+      "evidence": [],
+      "updated": "2026-10-12"
+    },
+    {
       "id": "tf-health-allow",
       "area": "ingest",
       "title": "Health permission text names mindful minutes",
@@ -10162,6 +10178,20 @@
         "teardown 2026-10-10: freed 5.9 GB; worktree removed"
       ],
       "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-exercise-xp-audit",
+      "area": "progression",
+      "title": "Exercise XP split follows cited evidence, not Hevy's tags",
+      "status": "active",
+      "size": "L",
+      "summary": "Audit every scored exercise's muscle split against cited research, replace Hevy-tag attribution with an authored table, stop Back counting four times, and rescore past workouts",
+      "session": "claude/tf-exercise-xp-audit — Draft plan: evidence-based per-exercise muscle table, rescore past workouts",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [],
+      "updated": "2026-10-12"
     },
     {
       "id": "tf-energy-receipt-multiplier",
