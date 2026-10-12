@@ -31,10 +31,21 @@ image, its 64 px cleaned version and a `.prompt.txt` sidecar.
 
 | Candidate | Self-check | Ruling |
 |---|---|---|
-| `bent-over-row-barbell-a` | Pass: torso about 30° above horizontal, back flat, knees soft, both hands on the bar at the belly. Recommended. | Awaiting Ollie |
-| `bent-over-row-barbell-b` | Pass: torso about 35°, bar at the belly; only the near hand is visible. | Awaiting Ollie |
-| `bent-over-row-dumbbell-a` | Pass: no bench, a dumbbell in each hand pulled to the lower ribs, torso about 40°. | Awaiting Ollie |
+| `bent-over-row-barbell-a` | Pass: torso about 30° above horizontal, back flat, knees soft, both hands on the bar at the belly. Recommended. | Not chosen |
+| `bent-over-row-barbell-b` | Pass: torso about 35°, bar at the belly; only the near hand is visible. | **Approved** for Bent Over Row (Barbell) |
+| `bent-over-row-dumbbell-a` | Pass: no bench, a dumbbell in each hand pulled to the lower ribs, torso about 40°. | **Approved** for Bent Over Row (Dumbbell) |
 
 A fourth drawing (a second dumbbell version) failed the self-check and was not
 shown: its far hand held the dumbbell behind the hip while the near hand was in
 front of the belly.
+
+## Ruling (Ollie, 12 October 2026)
+
+Ollie chose **B** for Bent Over Row (Barbell) and **A** for Bent Over Row
+(Dumbbell). Both are now the shipped pictures: the 64 px cleaned drawings,
+scaled 4× nearest-neighbour to the catalogue's 256 × 256, replace
+`ExerciseBentOverRowBarbell.png` and `ExerciseBentOverRowDumbbell.png`, and
+`design/concepts/records/exercises/bent-over-row-{barbell,dumbbell}*` now hold
+the approved drawings and prompts. The superseded drawings and their prompts
+are kept here as `superseded-*`. Candidate A for the barbell row was not chosen
+and stays here for reference only.
