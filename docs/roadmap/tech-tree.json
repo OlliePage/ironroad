@@ -3777,10 +3777,11 @@
         "sh-pause-curtains",
         "tf-log-tabs-blur",
         "tf-energy-receipt-multiplier",
-        "tf-exercise-xp-audit"
+        "tf-exercise-xp-audit",
+        "tf-skill-tile-breakdown"
       ],
       "evidence": [],
-      "updated": "2026-10-10"
+      "updated": "2026-10-12"
     },
     {
       "id": "go-collections",
@@ -10111,6 +10112,20 @@
         "teardown 2026-10-10: freed 5.2 GB; worktree removed"
       ],
       "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-skill-tile-breakdown",
+      "area": "shell",
+      "title": "Tap a workout's skill tile to see which exercises earned it",
+      "status": "active",
+      "size": "M",
+      "summary": "TestFlight build 3584: tapping a skill tile on a workout does nothing. Make each tile open a page listing the exercises (and any muscle-memory bonus or Health activity) that earned that skill's XP, largest first, adding up to the tile; each exercise opens its existing screen.",
+      "session": "claude/tf-skill-tile-breakdown — planning TestFlight fix: skill tiles open which exercises earned the XP",
+      "depends": [
+        "tf-workout-muscle-memory-per-skill"
+      ],
+      "evidence": [],
+      "updated": "2026-10-12"
     },
     {
       "id": "tf-diary-plain-wording",
