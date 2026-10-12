@@ -9862,15 +9862,20 @@
       "id": "release-speed",
       "area": "platform",
       "title": "Faster TestFlight releases",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Cut make update from ~30 to ~15 min: no Time Machine calls, release-only lock, one package cache, parallel test and archive, archive verified once",
-      "session": "claude/faster-release — Speeding up make update",
       "depends": [
         "pl-release-gate-project-builds"
       ],
-      "evidence": [],
-      "updated": "2026-10-12"
+      "evidence": [
+        "docs/operations/testflight.md",
+        "scripts/tests/test_prepare_testflight.py",
+        "scripts/tests/test_release_progress.py",
+        "scripts/tests/test_testflight_upload.py"
+      ],
+      "updated": "2026-10-12",
+      "branch": "claude/faster-release"
     },
     {
       "id": "sh-welcome-frames",
