@@ -10188,18 +10188,19 @@
       "id": "tf-exercise-xp-audit",
       "area": "progression",
       "title": "Exercise XP split follows cited evidence, not Hevy's tags",
-      "status": "branch",
+      "status": "live",
       "size": "L",
       "summary": "Audit every scored exercise's muscle split against cited research, replace Hevy-tag attribution with an authored table, stop Back counting four times, and rescore past workouts",
       "depends": [
         "in-xp-engine"
       ],
       "evidence": [
+        "docs/operations/2026-10-12-exercise-attribution-release.md",
         "docs/research/2026-10-12-exercise-muscle-attribution/README.md",
-        "docs/superpowers/plans/2026-10-12-tf-exercise-xp-audit.md"
+        "docs/superpowers/plans/2026-10-12-tf-exercise-xp-audit.md",
+        "teardown 2026-10-12: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-12",
-      "branch": "claude/tf-exercise-xp-audit"
+      "updated": "2026-10-12"
     },
     {
       "id": "tf-energy-receipt-multiplier",
