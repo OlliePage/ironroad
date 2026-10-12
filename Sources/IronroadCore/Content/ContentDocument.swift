@@ -11,14 +11,119 @@ public struct ContentDocument: Codable, Sendable, Equatable {
     public var movements: [MovementRow]
     public var tasks: [DiaryTaskRow]
     public var rewards: [DiaryRewardRow]
+    /// The exercise attribution tables (12 Oct 2026 ruling). Scoring reads
+    /// these only from the compiled copy, never from a published document, so
+    /// a document published before they existed, or published with them
+    /// stripped, decodes with all four empty.
+    public var attribution: [ExerciseAttributionRow]
+    public var attributionSkills: [ExerciseAttributionSkillRow]
+    public var citations: [CitationRow]
+    public var attributionCitations: [ExerciseAttributionCitationRow]
 
     public init(schemaVersion: Int = ContentDocument.currentSchemaVersion, diaries: [DiaryRow] = [],
-                movements: [MovementRow] = [], tasks: [DiaryTaskRow] = [], rewards: [DiaryRewardRow] = []) {
+                movements: [MovementRow] = [], tasks: [DiaryTaskRow] = [], rewards: [DiaryRewardRow] = [],
+                attribution: [ExerciseAttributionRow] = [], attributionSkills: [ExerciseAttributionSkillRow] = [],
+                citations: [CitationRow] = [], attributionCitations: [ExerciseAttributionCitationRow] = []) {
         self.schemaVersion = schemaVersion
         self.diaries = diaries
         self.movements = movements
         self.tasks = tasks
         self.rewards = rewards
+        self.attribution = attribution
+        self.attributionSkills = attributionSkills
+        self.citations = citations
+        self.attributionCitations = attributionCitations
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        diaries = try container.decode([DiaryRow].self, forKey: .diaries)
+        movements = try container.decode([MovementRow].self, forKey: .movements)
+        tasks = try container.decode([DiaryTaskRow].self, forKey: .tasks)
+        rewards = try container.decode([DiaryRewardRow].self, forKey: .rewards)
+        attribution = try container.decodeIfPresent([ExerciseAttributionRow].self, forKey: .attribution) ?? []
+        attributionSkills = try container.decodeIfPresent([ExerciseAttributionSkillRow].self, forKey: .attributionSkills) ?? []
+        citations = try container.decodeIfPresent([CitationRow].self, forKey: .citations) ?? []
+        attributionCitations =
+            try container.decodeIfPresent([ExerciseAttributionCitationRow].self, forKey: .attributionCitations) ?? []
+    }
+
+    /// The same document without the attribution tables: what a live publish
+    /// sends, since attribution ships only in the binary and the publish body
+    /// is capped at 1 MiB.
+    public var withoutAttribution: ContentDocument {
+        var copy = self
+        copy.attribution = []
+        copy.attributionSkills = []
+        copy.citations = []
+        copy.attributionCitations = []
+        return copy
+    }
+}
+
+/// One Hevy exercise template and how its split was decided. A template with
+/// no `ExerciseAttributionSkillRow` scores nothing (stretches, warm-ups, yoga).
+public struct ExerciseAttributionRow: Codable, Sendable, Equatable {
+    public var templateID: String
+    public var title: String
+    public var movementKey: String
+    public var basis: String
+    public var confidence: String
+    public var rationale: String?
+    public var notes: String?
+    public var verification: String?
+
+    public init(templateID: String, title: String, movementKey: String, basis: String, confidence: String,
+                rationale: String? = nil, notes: String? = nil, verification: String? = nil) {
+        self.templateID = templateID
+        self.title = title
+        self.movementKey = movementKey
+        self.basis = basis
+        self.confidence = confidence
+        self.rationale = rationale
+        self.notes = notes
+        self.verification = verification
+    }
+}
+
+public struct ExerciseAttributionSkillRow: Codable, Sendable, Equatable {
+    public var templateID: String
+    public var skill: String
+    public var role: String
+
+    public init(templateID: String, skill: String, role: String) {
+        self.templateID = templateID
+        self.skill = skill
+        self.role = role
+    }
+}
+
+public struct CitationRow: Codable, Sendable, Equatable {
+    public var id: String
+    public var authors: String
+    public var year: Int
+    public var title: String
+    public var source: String?
+    public var url: String
+
+    public init(id: String, authors: String, year: Int, title: String, source: String? = nil, url: String) {
+        self.id = id
+        self.authors = authors
+        self.year = year
+        self.title = title
+        self.source = source
+        self.url = url
+    }
+}
+
+public struct ExerciseAttributionCitationRow: Codable, Sendable, Equatable {
+    public var templateID: String
+    public var citationID: String
+
+    public init(templateID: String, citationID: String) {
+        self.templateID = templateID
+        self.citationID = citationID
     }
 }
 
