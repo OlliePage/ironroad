@@ -3777,10 +3777,11 @@
         "sh-pause-curtains",
         "tf-log-tabs-blur",
         "tf-energy-receipt-multiplier",
-        "tf-exercise-xp-audit"
+        "tf-exercise-xp-audit",
+        "tf-skill-tile-breakdown"
       ],
       "evidence": [],
-      "updated": "2026-10-10"
+      "updated": "2026-10-12"
     },
     {
       "id": "go-collections",
@@ -3926,10 +3927,11 @@
         "sh-skill-page-history",
         "nt-watch-stat-complications",
         "qa-audit-closeout",
-        "en-multiplier-on"
+        "en-multiplier-on",
+        "ch-row-picture-fix"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-12"
     },
     {
       "id": "go-living-world",
@@ -9249,7 +9251,7 @@
       "id": "pl-release-tests-stdin",
       "area": "platform",
       "title": "Release tests ignore the terminal's input",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "make update failed twice on 2 Oct with nine errors when run from a Terminal tab: the fake Swift in the migration rehearsal tests waited on the terminal's input. Tests and the release gate now run with input closed.",
       "depends": [
@@ -9257,13 +9259,14 @@
         "pl-rehearsal-speed"
       ],
       "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/20261012T092317Z-ae0affd6/upload-state.json",
         "master 688568c (PR #278)",
         "scripts/tests/test_rehearse_sqlite_migrations.py",
         "scripts/tests/test_testflight_upload.py",
         "scripts/tests/test_update_apps.py",
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-02"
+      "updated": "2026-10-12"
     },
     {
       "id": "pl-apns-environment-key-reason",
@@ -10002,6 +10005,24 @@
       "updated": "2026-10-10"
     },
     {
+      "id": "ch-row-picture-fix",
+      "area": "character",
+      "title": "Correct the bent-over row pictures",
+      "status": "live",
+      "size": "S",
+      "summary": "The Bent Over Row (Barbell) picture shows a lifter standing almost upright, and Bent Over Row (Dumbbell) shows a one-arm bench row instead. Redraw both in the house style and swap them in once Ollie approves.",
+      "depends": [
+        "ch-exercise-pictures-everywhere"
+      ],
+      "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/20261012T092317Z-ae0affd6/upload-state.json",
+        "design/reviews/2026-10-12-bent-over-row-pictures/README.md",
+        "design/reviews/2026-10-12-bent-over-row-pictures/before-after.png",
+        "teardown 2026-10-12: freed 3.3 GB; worktree removed"
+      ],
+      "updated": "2026-10-12"
+    },
+    {
       "id": "tf-health-allow",
       "area": "ingest",
       "title": "Health permission text names mindful minutes",
@@ -10096,6 +10117,20 @@
         "teardown 2026-10-10: freed 5.2 GB; worktree removed"
       ],
       "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-skill-tile-breakdown",
+      "area": "shell",
+      "title": "Tap a workout's skill tile to see which exercises earned it",
+      "status": "active",
+      "size": "M",
+      "summary": "TestFlight build 3584: tapping a skill tile on a workout does nothing. Make each tile open a page listing the exercises (and any muscle-memory bonus or Health activity) that earned that skill's XP, largest first, adding up to the tile; each exercise opens its existing screen.",
+      "session": "claude/tf-skill-tile-breakdown — plan updated: exercise and set pages show after-Energy XP too (Ollie, 12 Oct)",
+      "depends": [
+        "tf-workout-muscle-memory-per-skill"
+      ],
+      "evidence": [],
+      "updated": "2026-10-12"
     },
     {
       "id": "tf-diary-plain-wording",
