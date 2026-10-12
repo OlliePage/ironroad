@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-11",
+    "asOf": "2026-10-12",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3776,7 +3776,8 @@
         "it-examine-hospitality",
         "sh-pause-curtains",
         "tf-log-tabs-blur",
-        "tf-energy-receipt-multiplier"
+        "tf-energy-receipt-multiplier",
+        "tf-exercise-xp-audit"
       ],
       "evidence": [],
       "updated": "2026-10-10"
@@ -10147,6 +10148,20 @@
         "teardown 2026-10-10: freed 5.9 GB; worktree removed"
       ],
       "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-exercise-xp-audit",
+      "area": "progression",
+      "title": "Exercise XP split follows cited evidence, not Hevy's tags",
+      "status": "active",
+      "size": "L",
+      "summary": "Audit every scored exercise's muscle split against cited research, replace Hevy-tag attribution with an authored table, stop Back counting four times, and rescore past workouts",
+      "session": "claude/tf-exercise-xp-audit — Draft plan: evidence-based per-exercise muscle table, rescore past workouts",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [],
+      "updated": "2026-10-12"
     },
     {
       "id": "tf-energy-receipt-multiplier",
