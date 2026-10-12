@@ -209,7 +209,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
         XCTAssertTrue(element("phone.forecast.session.gaps").waitForExistence(timeout: 10))
         capture("9 · Unweighed lifts: one notice under the XP")
-        tap("phone.forecast.session.gaps.D04AC939")
+        tap("phone.forecast.session.gaps.79D0BB3A")
         XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
         capture("9 · Unweighed lift: the empty weight editor")
     }
@@ -233,7 +233,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
     func testWeighingALiftRaisesItsXP() {
         launchTapped("mid", nudge: "trainingDay:2026-10-09:plan-18")
         XCTAssertTrue(element("phone.forecast.session.gaps").waitForExistence(timeout: 10))
-        tap("phone.forecast.session.gaps.F1E57334")
+        tap("phone.forecast.session.gaps.F1D60854")
         XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
         capture("9 · Seated Cable Row before any weight")
         for index in 0..<3 {

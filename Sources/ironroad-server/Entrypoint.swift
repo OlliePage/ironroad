@@ -194,6 +194,35 @@ struct Entrypoint {
             }
         }
 
+        // Same administrative shape as `.rescore`: the store set's dated
+        // body-mass resolver and the configured push gate, no server.
+        if case let .reattribute(operationID, dryRun) = command {
+            let administration = SQLiteStoreSet(
+                database: database, user: user,
+                energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+                workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+                energyChecksEnabled: configuration.energyChecksEnabled,
+                deliveryCreationEnabled: configuration.pushEnabled,
+                decayDigestEnabled: configuration.decayDigestEnabled,
+                projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+                diariesEnabled: configuration.diariesEnabled,
+                diaryPushEnabled: configuration.diaryPushEnabled,
+                refreshExerciseTemplates: { [] }
+            )
+            do {
+                let report = try await administration.projection.reattributeLifting(
+                    operationID: operationID, now: Date(), dryRun: dryRun, for: user)
+                FileHandle.standardOutput.write(try report.printableJSON() + Data("\n".utf8))
+                return
+            } catch let refusal as LiftingReattributionError {
+                FileHandle.standardError.write(Data((refusal.description + "\n").utf8))
+                exit(65)
+            } catch {
+                logger.error("Reattribution did not complete; nothing was changed: \(error)")
+                exit(74)
+            }
+        }
+
         // Task 5 (stage 5 plan): the one previewed, digest-checked
         // correction for the 19 September incident row. Same administrative
         // shape as `.rescore` above — no server composition, exits after

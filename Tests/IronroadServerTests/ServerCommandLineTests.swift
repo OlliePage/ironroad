@@ -27,6 +27,28 @@ struct ServerCommandLineTests {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
     }
 
+    @Test("Reattribute takes one named operation and an optional dry run, in either order")
+    func parsesReattribute() throws {
+        #expect(try ServerCommandLine.parse(["reattribute", "--operation", "muscle-table-2026-10"]) ==
+            .reattribute(operationID: "muscle-table-2026-10", dryRun: false))
+        #expect(try ServerCommandLine.parse(["reattribute", "--operation", "muscle-table-2026-10", "--dry-run"]) ==
+            .reattribute(operationID: "muscle-table-2026-10", dryRun: true))
+        #expect(try ServerCommandLine.parse(["reattribute", "--dry-run", "--operation", "muscle-table-2026-10"]) ==
+            .reattribute(operationID: "muscle-table-2026-10", dryRun: true))
+    }
+
+    @Test("Reattribute refuses anything but its exact grammar", arguments: [
+        ["reattribute"], ["reattribute", "--dry-run"], ["reattribute", "--operation"],
+        ["reattribute", "--operation", ""], ["reattribute", "--operation", "bad/id"],
+        ["reattribute", "--operation", "a", "--operation", "b"],
+        ["reattribute", "--operation", "a", "--dry-run", "--dry-run"],
+        ["reattribute", "--operation", "a", "extra"], ["reattribute", "--to", "2", "--operation", "a"],
+        ["reattribute", "--operation", "--dry-run"]
+    ])
+    func invalidReattribute(arguments: [String]) {
+        #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
+    }
+
     private static let sixtyFourHex = String(repeating: "a", count: 64)
 
     @Test("activity-correction preview and apply parse, either flag order")

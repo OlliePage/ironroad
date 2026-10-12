@@ -72,8 +72,10 @@ struct CapturedFixtureTotalLevelTests {
 
         // v2 gave 151 (docs/operations/2026-09-09-workout-slice-release.md);
         // v3 scores the fixture's three planks, so core rises and the total
-        // with it. v3 gives 168.
-        #expect(totalLevel == 168)
+        // with it. v3 gave 168. The authored exercise attribution table
+        // (12 Oct 2026) then moved the fixture's splits (deadlift and squat
+        // now pay Back, Glutes and Hamstrings in full, say), giving 176.
+        #expect(totalLevel == 176)
         #expect(core.level > 1)
     }
 }

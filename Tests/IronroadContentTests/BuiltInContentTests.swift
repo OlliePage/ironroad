@@ -109,6 +109,21 @@ struct BuiltInContentTests {
         }
     }
 
+    /// The ruling of 12 Oct 2026: every lifting exercise has an authored
+    /// split. Read through the compiled table the app and server actually
+    /// score with, not the sqlite file, so a stale `BuiltInContent.swift`
+    /// fails here too.
+    @Test("Every lifting exercise in the Hevy library has a row in the compiled attribution table")
+    func everyLiftingTemplateHasAttribution() throws {
+        let nonLiftingTypes: Set<String> = ["distance_duration", "floors_duration", "steps_duration"]
+        let lifting = try Self.hevyLibrary().filter {
+            !$0.isCustom && $0.primaryMuscleGroup != "cardio" && !nonLiftingTypes.contains($0.type ?? "")
+        }
+        #expect(lifting.count > 400, "the fixture should hold the full lifting library")
+        let missing = lifting.filter { ExerciseAttributionTable.builtIn.roles(for: $0.id ?? "") == nil }
+        #expect(missing.isEmpty, "no attribution row for: \(missing.map { "\($0.id ?? "?") \($0.title)" })")
+    }
+
     // MARK: - The Hevy library fixture
 
     private static func hevyLibrary() throws -> [HevyLibraryTemplate] {

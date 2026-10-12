@@ -39,14 +39,14 @@ private struct Template {
 }
 
 private let templates: [Template] = [
-    .init(id: "D04AC939", title: "Bench Press (Barbell)", type: "weight_reps", primary: .chest, secondary: [.triceps, .shoulders]),
+    .init(id: "79D0BB3A", title: "Bench Press (Barbell)", type: "weight_reps", primary: .chest, secondary: [.triceps, .shoulders]),
     .init(id: "07B38369", title: "Incline Bench Press (Dumbbell)", type: "weight_reps", primary: .chest, secondary: [.triceps, .shoulders]),
     .init(id: "7B8D84E8", title: "Overhead Press (Barbell)", type: "weight_reps", primary: .shoulders, secondary: [.triceps]),
     .init(id: "422B08F1", title: "Lateral Raise (Dumbbell)", type: "weight_reps", primary: .shoulders, secondary: []),
     .init(id: "94B7239B", title: "Triceps Pushdown", type: "weight_reps", primary: .triceps, secondary: []),
     .init(id: "55E6546F", title: "Bent Over Row (Barbell)", type: "weight_reps", primary: .upperBack, secondary: [.biceps]),
     .init(id: "6A6C31A5", title: "Lat Pulldown (Cable)", type: "weight_reps", primary: .lats, secondary: [.biceps]),
-    .init(id: "F1E57334", title: "Seated Cable Row", type: "weight_reps", primary: .upperBack, secondary: [.biceps]),
+    .init(id: "F1D60854", title: "Seated Cable Row", type: "weight_reps", primary: .upperBack, secondary: [.biceps]),
     .init(id: "A5AC6449", title: "Bicep Curl (Barbell)", type: "weight_reps", primary: .biceps, secondary: [.forearms]),
     .init(id: "7E3BC8B6", title: "Hammer Curl (Dumbbell)", type: "weight_reps", primary: .biceps, secondary: [.forearms]),
     .init(id: "D04AC940", title: "Squat (Barbell)", type: "weight_reps", primary: .quadriceps, secondary: [.glutes, .hamstrings]),
@@ -83,7 +83,7 @@ private struct Line {
 }
 
 private let push: [Line] = [
-    .init(template: "D04AC939", sets: 4, weight: 80, reps: 8, warmup: (40, 10), rest: 150, notes: "Pause on the chest."),
+    .init(template: "79D0BB3A", sets: 4, weight: 80, reps: 8, warmup: (40, 10), rest: 150, notes: "Pause on the chest."),
     .init(template: "07B38369", sets: 3, weight: 28, reps: 10),
     .init(template: "7B8D84E8", sets: 3, weight: 45, reps: 8),
     .init(template: "422B08F1", sets: 3, weight: 10, reps: 15, rest: 60, superset: 1),
@@ -92,7 +92,7 @@ private let push: [Line] = [
 private let pull: [Line] = [
     .init(template: "55E6546F", sets: 4, weight: 80, reps: 8, rest: 150),
     .init(template: "6A6C31A5", sets: 3, weight: 60, reps: 12),
-    .init(template: "F1E57334", sets: 3, weight: 65, reps: 10),
+    .init(template: "F1D60854", sets: 3, weight: 65, reps: 10),
     .init(template: "A5AC6449", sets: 3, weight: 35, reps: 10),
     .init(template: "7E3BC8B6", sets: 2, weight: 16, reps: 12, rest: 60)
 ]
@@ -106,9 +106,9 @@ private let legs: [Line] = [
 ]
 /// A routine copied from Hevy with the lifts left unweighted, as the tester's was.
 private let upperBare: [Line] = [
-    .init(template: "D04AC939", sets: 4, weight: nil, reps: 8),
+    .init(template: "79D0BB3A", sets: 4, weight: nil, reps: 8),
     .init(template: "7B8D84E8", sets: 3, weight: nil, reps: 8),
-    .init(template: "F1E57334", sets: 3, weight: nil, reps: 10),
+    .init(template: "F1D60854", sets: 3, weight: nil, reps: 10),
     .init(template: "422B08F1", sets: 3, weight: 10, reps: 15)
 ]
 private let easyRun: [Line] = [.init(template: "AC1BB830", sets: 1, weight: nil, reps: nil, rest: 0, distance: 5_000, duration: 1_620)]
