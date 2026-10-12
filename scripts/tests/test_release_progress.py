@@ -64,12 +64,12 @@ class ReleaseProgressTests(unittest.TestCase):
                                    MINIMUM_FREE=1, RunOutput=update_apps.RunOutput,
                                    check_storage=lambda **kw: None, shutil=tf.shutil)
             terminal = io.StringIO()
-            with patch.object(up, 'credentials', return_value=object()), patch.object(up.subprocess, 'run', return_value=SimpleNamespace(returncode=0)), patch.dict(tf.os.environ), contextlib.redirect_stdout(terminal), contextlib.redirect_stderr(terminal):
-                with self.assertRaisesRegex(up.UploadError, 'native build'):
+            with patch.object(up, 'credentials', return_value=object()), patch.object(up, 'ironroad_build_active', return_value=True), patch.dict(tf.os.environ), contextlib.redirect_stdout(terminal), contextlib.redirect_stderr(terminal):
+                with self.assertRaisesRegex(up.UploadError, 'Ironroad build'):
                     up.main(fake)
             run = next(p for p in fake.RUNS.iterdir() if p.is_dir())
             self.assertIn(str(run / 'upload.log'), terminal.getvalue())
-            self.assertIn('native build', (run / 'upload.log').read_text())
+            self.assertIn('Ironroad build', (run / 'upload.log').read_text())
             self.assertTrue((run / 'invocation-error.json').is_file())
             self.assertNotIn('TestFlight ready', terminal.getvalue())
 
@@ -120,7 +120,7 @@ with open(sys.argv[2], 'w') as log:
                                    check_storage=lambda **kw: None, shutil=tf.shutil)
             terminal = io.StringIO()
             state = dict(version='0.1.0', buildNumber='1234', appleBuildID='apple-1234', phase='available')
-            with patch.object(up, 'credentials', return_value=SimpleNamespace(token=lambda: 'unused')), patch.object(up.subprocess, 'run', return_value=SimpleNamespace(returncode=1)), patch.object(up, 'upload_run', return_value=state), patch.object(up, 'state_directory', return_value=root), patch.object(up, 'announce_available', side_effect=RuntimeError('notice fixture')), patch.dict(tf.os.environ), contextlib.redirect_stdout(terminal), contextlib.redirect_stderr(terminal):
+            with patch.object(up, 'credentials', return_value=SimpleNamespace(token=lambda: 'unused')), patch.object(up, 'ironroad_build_active', return_value=False), patch.object(up, 'upload_run', return_value=state), patch.object(up, 'state_directory', return_value=root), patch.object(up, 'announce_available', side_effect=RuntimeError('notice fixture')), patch.dict(tf.os.environ), contextlib.redirect_stdout(terminal), contextlib.redirect_stderr(terminal):
                 self.assertEqual(up.main(fake), 0)
             run = next(p for p in fake.RUNS.iterdir() if p.is_dir())
             self.assertIn('TestFlight ready: 0.1.0 (1234)', terminal.getvalue())
