@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-12",
+      "notes": [
+        "Each exercise now splits its XP between the muscles research shows it works; old workouts too."
+      ]
+    },
+    {
       "date": "2026-10-11",
       "label": "Server v33",
       "notes": [
