@@ -10009,7 +10009,7 @@
       "status": "active",
       "size": "S",
       "summary": "The Bent Over Row (Barbell) picture shows a lifter standing almost upright, and Bent Over Row (Dumbbell) shows a one-arm bench row instead. Redraw both in the house style and swap them in once Ollie approves.",
-      "session": "claude/ch-row-picture-fix — audit row and hinge pictures and redraw the wrong ones",
+      "session": "claude/ch-row-picture-fix — candidates drawn and self-checked; awaiting Ollie's ruling",
       "depends": [
         "ch-exercise-pictures-everywhere"
       ],
