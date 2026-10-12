@@ -17,6 +17,10 @@ public struct WorkoutSkillXPSource: Equatable, Identifiable, Sendable {
     public let xp: Double
     /// Whole-number share of the skill's total; the shares of one page add to exactly 100.
     public fileprivate(set) var sharePercent: Int
+    /// The whole XP this card shows. Rounded with the page's other cards so the
+    /// cards add up to exactly the whole number on the tile (rounding each card
+    /// alone can leave the list one or two XP off the tile).
+    public fileprivate(set) var displayXP: Int = 0
 
     public var id: String {
         switch kind {
@@ -35,6 +39,8 @@ public struct WorkoutSkillXPSources: Equatable, Sendable {
     public let skill: Skill
     public let lines: [WorkoutSkillXPSource]
     public let totalXP: Double
+    /// The whole number the tile shows, which the cards' `displayXP` add up to.
+    public let displayTotalXP: Int
     public let contributingExercises: Int
     public let totalExercises: Int
 
@@ -95,29 +101,52 @@ public struct WorkoutSkillXPSources: Equatable, Sendable {
         let total = ordered.reduce(0) { $0 + $1.xp }
         self.totalXP = total
         self.contributingExercises = contributing
-        self.lines = Self.withShares(ordered, total: total)
+        // The tile rounds its own figure; the server keeps that figure equal to
+        // the exercises' sum, so the cards are rounded to add up to it.
+        let tile = WorkoutSkillTileFigure.figures(
+            attributions: ActivityReceiptMerging.mergedAttributions(detail.attributions, activities: detail.activities),
+            bonus: detail.bonusAttributions
+        ).first { $0.attribution.skill == skill.rawValue }?.attribution.xp ?? total
+        let displayTotal = ordered.isEmpty ? 0 : Int(tile.rounded(.toNearestOrEven))
+        self.displayTotalXP = displayTotal
+        let shares = total > 0 ? Self.apportion(ordered.map { $0.xp / total * 100 }, to: 100) : ordered.map { _ in 0 }
+        let wholes = Self.apportion(ordered.map(\.xp), to: displayTotal)
+        self.lines = ordered.indices.map { index in
+            var line = ordered[index]
+            line.sharePercent = shares[index]
+            line.displayXP = wholes[index]
+            return line
+        }
     }
 
-    /// Largest-remainder rounding, so the whole percentages add to exactly
-    /// 100 (rounding each share alone can give 99 or 101). Ties in the
-    /// remainder go to the larger source, then the earlier line.
-    private static func withShares(_ lines: [WorkoutSkillXPSource], total: Double) -> [WorkoutSkillXPSource] {
-        guard total > 0, !lines.isEmpty else { return lines }
-        let exact = lines.map { $0.xp / total * 100 }
-        var shares = exact.map { Int($0.rounded(.down)) }
-        var leftover = 100 - shares.reduce(0, +)
-        let byRemainder = exact.indices.sorted {
-            let a = exact[$0] - Double(shares[$0]), b = exact[$1] - Double(shares[$1])
-            return a != b ? a > b : $0 < $1
+    /// Largest-remainder rounding: whole numbers that add to exactly `target`
+    /// (rounding each value alone can give one or two too many or too few).
+    /// Ties in the remainder go to the larger value, then the earlier line.
+    static func apportion(_ values: [Double], to target: Int) -> [Int] {
+        guard !values.isEmpty else { return [] }
+        var wholes = values.map { Int($0.rounded(.down)) }
+        let remainders = values.indices.map { values[$0] - Double(wholes[$0]) }
+        let byRemainder = values.indices.sorted {
+            if remainders[$0] != remainders[$1] { return remainders[$0] > remainders[$1] }
+            if values[$0] != values[$1] { return values[$0] > values[$1] }
+            return $0 < $1
         }
-        for index in byRemainder where leftover > 0 {
-            shares[index] += 1
+        var leftover = target - wholes.reduce(0, +)
+        // Normally 0 ≤ leftover < count. A tile a fraction below the exercises'
+        // sum (within the server's tolerance) can make it negative: take from
+        // the smallest remainders first, never below zero.
+        var cursor = 0
+        while leftover > 0 {
+            wholes[byRemainder[cursor % byRemainder.count]] += 1
             leftover -= 1
+            cursor += 1
         }
-        return zip(lines, shares).map { line, share in
-            var copy = line
-            copy.sharePercent = share
-            return copy
+        cursor = byRemainder.count - 1
+        while leftover < 0, cursor >= 0 {
+            let index = byRemainder[cursor]
+            if wholes[index] > 0 { wholes[index] -= 1; leftover += 1 }
+            cursor -= 1
         }
+        return wholes
     }
 }

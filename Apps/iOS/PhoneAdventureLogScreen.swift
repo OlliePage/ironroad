@@ -1201,7 +1201,7 @@ private struct PhoneWorkoutSkillSourcesScreen: View {
                         title: skill.displayName,
                         metadata: "FROM \(sources.contributingExercises) OF \(sources.totalExercises) "
                             + (sources.totalExercises == 1 ? "EXERCISE" : "EXERCISES"),
-                        xp: sources.totalXP,
+                        xp: Double(sources.displayTotalXP),
                         icon: .skill(skill),
                         seed: PhoneLogSeed.value(for: skill.rawValue, base: 3_900)
                     )
@@ -1291,7 +1291,7 @@ private struct PhoneSkillSourceCard: View {
             }
 
             Spacer(minLength: 6)
-            PhoneXPBadge(xp: line.xp, state: .awarded)
+            PhoneXPBadge(xp: Double(line.displayXP), state: .awarded)
             if isExercise {
                 PhoneLinkChevron()
                     .foregroundStyle(IronroadStyle.header)
@@ -1304,7 +1304,15 @@ private struct PhoneSkillSourceCard: View {
             border: IronroadStyle.phoneBronze.opacity(0.82),
             seed: PhoneLogSeed.value(for: line.id, base: 3_950)
         )
-        .muscleMemoryEdge(isMuscleMemory, cornerCut: 5)
+        // The tiles' green muscle-memory edge, drawn on this card's rounded
+        // outline rather than the tile's cut corners.
+        .overlay {
+            if isMuscleMemory {
+                RoundedRectangle(cornerRadius: 5)
+                    .inset(by: 1)
+                    .stroke(IronroadStyle.progress, lineWidth: 2)
+            }
+        }
         .contentShape(Rectangle())
     }
 }

@@ -239,4 +239,37 @@ struct WorkoutSkillXPSourcesTests {
         }
         #expect(WorkoutSkillXPSources(detail: energy, skill: .back).lines.first?.xp == Double(12_186 + 15))
     }
+
+    @Test("The whole numbers on the cards add up to exactly the whole number on the tile")
+    func wholeCardsAddUpToTheWholeTile() {
+        // Three sources of 10.4 XP: each alone rounds to 10 (30), the tile to 31.
+        let thirds = detail(exercises: [
+            exercise(0, "Row", setXP: [[(.back, 10.4)]]),
+            exercise(1, "Pull-up", setXP: [[(.back, 10.4)]]),
+            exercise(2, "Shrug", setXP: [[(.back, 10.4)]])
+        ])
+        let sources = WorkoutSkillXPSources(detail: thirds, skill: .back)
+        #expect(sources.displayTotalXP == 31)
+        #expect(sources.lines.map(\.displayXP).reduce(0, +) == 31)
+        #expect(sources.lines.map(\.displayXP) == [11, 10, 10])
+        // Two halves: each alone rounds up (2), the tile 1.0 to 1.
+        let halves = detail(exercises: [
+            exercise(0, "Row", setXP: [[(.back, 0.5)]]),
+            exercise(1, "Pull-up", setXP: [[(.back, 0.5)]])
+        ])
+        let half = WorkoutSkillXPSources(detail: halves, skill: .back)
+        #expect(half.displayTotalXP == 1)
+        #expect(half.lines.map(\.displayXP).reduce(0, +) == 1)
+        // Every skill of a busy workout, bonus and activities included.
+        let full = detail(
+            exercises: pullDay.exercises + [exercise(4, "Rowing", setXP: [[(.back, 0.37)]])],
+            activities: [receipt("walk", title: "Walk", credited: [(.back, 8.6)], exerciseIndex: nil)],
+            bonus: [.init(skill: .back, xp: 60.45)])
+        for skill in Skill.allCases {
+            let page = WorkoutSkillXPSources(detail: full, skill: skill)
+            guard let tile = tileFigure(full, skill) else { continue }
+            #expect(page.displayTotalXP == Int(tile.rounded(.toNearestOrEven)), "\(skill)")
+            #expect(page.lines.map(\.displayXP).reduce(0, +) == page.displayTotalXP, "\(skill)")
+        }
+    }
 }
