@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-12",
+      "notes": [
+        "The Bent Over Row pictures now show a proper bent-over row, with a barbell or two dumbbells."
+      ]
+    },
+    {
       "date": "2026-10-11",
       "label": "Server v33",
       "notes": [
