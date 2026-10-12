@@ -9251,7 +9251,7 @@
       "id": "pl-release-tests-stdin",
       "area": "platform",
       "title": "Release tests ignore the terminal's input",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "make update failed twice on 2 Oct with nine errors when run from a Terminal tab: the fake Swift in the migration rehearsal tests waited on the terminal's input. Tests and the release gate now run with input closed.",
       "depends": [
@@ -9259,13 +9259,14 @@
         "pl-rehearsal-speed"
       ],
       "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/20261012T092317Z-ae0affd6/upload-state.json",
         "master 688568c (PR #278)",
         "scripts/tests/test_rehearse_sqlite_migrations.py",
         "scripts/tests/test_testflight_upload.py",
         "scripts/tests/test_update_apps.py",
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-02"
+      "updated": "2026-10-12"
     },
     {
       "id": "pl-apns-environment-key-reason",
@@ -10007,13 +10008,14 @@
       "id": "ch-row-picture-fix",
       "area": "character",
       "title": "Correct the bent-over row pictures",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The Bent Over Row (Barbell) picture shows a lifter standing almost upright, and Bent Over Row (Dumbbell) shows a one-arm bench row instead. Redraw both in the house style and swap them in once Ollie approves.",
       "depends": [
         "ch-exercise-pictures-everywhere"
       ],
       "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/20261012T092317Z-ae0affd6/upload-state.json",
         "design/reviews/2026-10-12-bent-over-row-pictures/README.md",
         "design/reviews/2026-10-12-bent-over-row-pictures/before-after.png",
         "teardown 2026-10-12: freed 3.3 GB; worktree removed"
