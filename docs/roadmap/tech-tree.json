@@ -10007,15 +10007,18 @@
       "id": "ch-row-picture-fix",
       "area": "character",
       "title": "Correct the bent-over row pictures",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The Bent Over Row (Barbell) picture shows a lifter standing almost upright, and Bent Over Row (Dumbbell) shows a one-arm bench row instead. Redraw both in the house style and swap them in once Ollie approves.",
-      "session": "claude/ch-row-picture-fix — candidates drawn and self-checked; awaiting Ollie's ruling",
       "depends": [
         "ch-exercise-pictures-everywhere"
       ],
-      "evidence": [],
-      "updated": "2026-10-12"
+      "evidence": [
+        "design/reviews/2026-10-12-bent-over-row-pictures/README.md",
+        "design/reviews/2026-10-12-bent-over-row-pictures/before-after.png"
+      ],
+      "updated": "2026-10-12",
+      "branch": "claude/ch-row-picture-fix"
     },
     {
       "id": "tf-health-allow",
