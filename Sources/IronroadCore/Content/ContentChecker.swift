@@ -8,8 +8,10 @@ public struct HevyLibraryTemplate: Sendable, Equatable {
     public let type: String?
     public let primaryMuscleGroup: String?
     public let isCustom: Bool
+    public let id: String?
 
-    public init(title: String, type: String?, primaryMuscleGroup: String?, isCustom: Bool) {
+    public init(title: String, type: String?, primaryMuscleGroup: String?, isCustom: Bool, id: String? = nil) {
+        self.id = id
         self.title = title
         self.type = type
         self.primaryMuscleGroup = primaryMuscleGroup
@@ -53,6 +55,7 @@ public enum ContentChecker {
         problems += taskProblems(document, declaredDiaryIDs: declaredDiaryIDs, declaredMovementIDs: declaredMovementIDs)
         problems += rewardProblems(document, declaredDiaryIDs: declaredDiaryIDs, knownItemIDs: knownItemIDs)
         problems += emptyDiaryProblems(document)
+        problems += attributionProblems(document)
         return problems
     }
 
@@ -82,7 +85,25 @@ public enum ContentChecker {
                 : nil
         }
         problems += document.movements.flatMap { tickWordingProblems(of: $0, in: library) }
+        problems += attributionCoverageProblems(in: document, library: library)
         return problems
+    }
+
+    /// Every template that scores lifting XP needs a row (an empty one for
+    /// "scores nothing"), otherwise it silently falls back to Hevy's tags and
+    /// the decision was never made. Cardio and timed-distance templates are
+    /// HealthKit's, so they are exempt. Templates without an id (older
+    /// fixtures) cannot be matched and are skipped.
+    public static func attributionCoverageProblems(in document: ContentDocument, library: [HevyLibraryTemplate]) -> [ContentProblem] {
+        let covered = Set(document.attribution.map(\.templateID))
+        let nonLiftingTypes: Set<String> = ["distance_duration", "floors_duration", "steps_duration"]
+        return library
+            .filter { !$0.isCustom && $0.primaryMuscleGroup != "cardio" && !nonLiftingTypes.contains($0.type ?? "") }
+            .compactMap { template -> ContentProblem? in
+                guard let id = template.id, !covered.contains(id) else { return nil }
+                return problem("exercise_attribution", id,
+                    "\"\(template.title)\" is a lifting exercise in the Hevy library but has no row, so it would fall back to Hevy's muscle tags")
+            }
     }
 
     public static func matchingTitles(of movement: MovementRow, in library: [HevyLibraryTemplate]) -> [String] {
@@ -416,6 +437,123 @@ public enum ContentChecker {
                 ? nil
                 : problem("diary", diary.id, "the diary has no tasks")
         }
+    }
+
+    // MARK: - Exercise attribution
+
+    public static let attributionRoles: Set<String> = ["main", "supporting"]
+    public static let attributionBases: Set<String> = ["direct", "analogy", "anatomy"]
+    public static let attributionConfidences: Set<String> = ["high", "medium", "low"]
+    public static let maximumMainMuscles = 3
+
+    private static func attributionProblems(_ document: ContentDocument) -> [ContentProblem] {
+        var problems: [ContentProblem] = []
+        let skillNames = Skill.lifting.map(\.rawValue).joined(separator: ", ")
+        let citationIDs = Set(document.citations.map(\.id))
+
+        var seenTemplates: Set<String> = []
+        for row in document.attribution {
+            let id = row.templateID
+            if id.isEmpty {
+                problems.append(problem("exercise_attribution", row.title, "template_id is empty"))
+            }
+            if !seenTemplates.insert(id).inserted {
+                problems.append(problem("exercise_attribution", id, "the template_id is used more than once"))
+            }
+            if !attributionBases.contains(row.basis) {
+                problems.append(problem("exercise_attribution", id,
+                    "basis \"\(row.basis)\" must be direct, analogy or anatomy"))
+            }
+            if !attributionConfidences.contains(row.confidence) {
+                problems.append(problem("exercise_attribution", id,
+                    "confidence \"\(row.confidence)\" must be high, medium or low"))
+            }
+        }
+
+        var seenSkills: Set<String> = []
+        var mainByTemplate: [String: Set<String>] = [:]
+        var supportingByTemplate: [String: Set<String>] = [:]
+        for row in document.attributionSkills {
+            let key = "\(row.templateID).\(row.skill)"
+            if !seenTemplates.contains(row.templateID) {
+                problems.append(problem("exercise_attribution_skill", key,
+                    "template_id \"\(row.templateID)\" is not in exercise_attribution"))
+            }
+            let skillKnown = Skill(rawValue: row.skill)?.isLifting == true
+            if !skillKnown {
+                problems.append(problem("exercise_attribution_skill", key,
+                    "skill \"\(row.skill)\" must be one of \(skillNames)"))
+            }
+            let roleKnown = attributionRoles.contains(row.role)
+            if !roleKnown {
+                problems.append(problem("exercise_attribution_skill", key,
+                    "role \"\(row.role)\" must be main or supporting"))
+            }
+            if !seenSkills.insert(key).inserted {
+                problems.append(problem("exercise_attribution_skill", key,
+                    "the skill is listed more than once for this exercise"))
+            }
+            if skillKnown, roleKnown {
+                if row.role == "main" {
+                    mainByTemplate[row.templateID, default: []].insert(row.skill)
+                } else {
+                    supportingByTemplate[row.templateID, default: []].insert(row.skill)
+                }
+            }
+        }
+        for row in document.attribution {
+            let mains = mainByTemplate[row.templateID]?.count ?? 0
+            if mains > maximumMainMuscles {
+                problems.append(problem("exercise_attribution", row.templateID,
+                    "has \(mains) main muscles in exercise_attribution_skill; at most \(maximumMainMuscles) are allowed"))
+            }
+            if mains == 0, !(supportingByTemplate[row.templateID] ?? []).isEmpty {
+                problems.append(problem("exercise_attribution", row.templateID,
+                    "has supporting muscles but no main muscle in exercise_attribution_skill"))
+            }
+        }
+
+        var seenCitationIDs: Set<String> = []
+        for row in document.citations {
+            if !hasSlugShapeStartingWithLetter(row.id) {
+                problems.append(problem("citation", row.id, "the id must be lowercase letters, digits and hyphens, starting with a letter"))
+            }
+            if !seenCitationIDs.insert(row.id).inserted {
+                problems.append(problem("citation", row.id, "the id is used more than once"))
+            }
+            if row.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                problems.append(problem("citation", row.id, "title is empty"))
+            }
+            if !row.url.hasPrefix("https://") {
+                problems.append(problem("citation", row.id, "url must start with https://"))
+            }
+        }
+
+        var seenLinks: Set<String> = []
+        var citedTemplates: Set<String> = []
+        for row in document.attributionCitations {
+            let key = "\(row.templateID).\(row.citationID)"
+            if !seenTemplates.contains(row.templateID) {
+                problems.append(problem("exercise_attribution_citation", key,
+                    "template_id \"\(row.templateID)\" is not in exercise_attribution"))
+            }
+            if !citationIDs.contains(row.citationID) {
+                problems.append(problem("exercise_attribution_citation", key,
+                    "citation_id \"\(row.citationID)\" is not in citation"))
+            } else {
+                citedTemplates.insert(row.templateID)
+            }
+            if !seenLinks.insert(key).inserted {
+                problems.append(problem("exercise_attribution_citation", key, "the citation is listed more than once for this exercise"))
+            }
+        }
+        for row in document.attribution where row.basis == "direct" || row.basis == "analogy" {
+            if !citedTemplates.contains(row.templateID) {
+                problems.append(problem("exercise_attribution", row.templateID,
+                    "basis is \(row.basis) but no citation is listed for it in exercise_attribution_citation"))
+            }
+        }
+        return problems
     }
 
     // MARK: - Wording
