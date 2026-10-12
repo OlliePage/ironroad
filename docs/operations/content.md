@@ -8,8 +8,8 @@ command. No app rebuild, and no pull request just to reword a task.
 
 ## Opening the file
 
-Open `content/ironroad-content.sqlite` in DataGrip as you would any other SQLite file. It holds four
-tables (below). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
+Open `content/ironroad-content.sqlite` in DataGrip as you would any other SQLite file. It holds the four
+diary tables (below) and four exercise attribution tables ("Exercise attribution tables", further down). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
 there's no separate save step, but the file is only as safe as your last commit, so commit it once you're
 happy with a batch of changes (see "Checking and committing").
 
@@ -43,6 +43,50 @@ whole number, not "2.5"`).
 - **`diary_reward`** — one row per item a tier pays out once every task in it is ticked and the tier is
   claimed. Usually one lamp per tier, plus a cosmetic on an Elite tier, e.g. `barbell` / `easy` /
   `lamp_lesser` / quantity `1`.
+
+## Exercise attribution tables
+
+Every set a player logs earns lifting XP, and these four tables decide which muscle skills receive it. Ollie
+ruled on 12 October 2026 that the split is authored per exercise from cited research, kept as rows here so
+anyone can inspect it, audit it and change it, instead of following Hevy's own muscle tags.
+
+- **`exercise_attribution`** — one row per Hevy exercise (`template_id` is Hevy's id, for example `79D0BB3A` for
+  Bench Press (Barbell)). It holds the exercise's `title`, a `movement_key` that groups variants of one
+  movement, `basis` (`direct`: a cited study measured this exercise; `analogy`: borrowed from the closest
+  measured movement; `anatomy`: reasoned from the joint actions), `confidence` (`high`, `medium`, `low`), and
+  the `rationale`, `notes` and `verification` text saying why. An exercise with a row here and no rows in the
+  next table scores nothing: stretches, warm-ups, yoga and neck work are set up that way on purpose.
+- **`exercise_attribution_skill`** — which skills the exercise trains. One row per `template_id` and `skill`
+  (one of chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, core), with a
+  `role` of `main` or `supporting`. There are only two levels, and no percentage is stored: a **main** muscle
+  gets 100% of the set's XP and a **supporting** muscle 33%. So Bench Press (Barbell), with chest main and
+  triceps and shoulders supporting, pays 100% to Chest and 33% each to Triceps and Shoulders. An exercise has
+  at most three main muscles, and supporting muscles need at least one main.
+- **`citation`** — one row per source, with a readable `id` such as `snarr-2017` (a letter is added when two
+  sources share author and year), the `authors`, `year`, `title`, `source` (journal, volume, pages) and an
+  `https` `url`, normally the DOI.
+- **`exercise_attribution_citation`** — which sources back which exercise. An exercise whose `basis` is
+  `direct` or `analogy` must list at least one.
+
+An exercise with no row at all (a template Hevy adds later, or a custom exercise) falls back to Hevy's own
+muscle tags. In that fallback each skill is counted once, at its largest share, so Hevy tagging lats, upper
+back and traps does not pay Back three times.
+
+**Changing a split.** Open `content/ironroad-content.sqlite` in DataGrip and edit `exercise_attribution_skill`:
+change a `role`, add a row, or delete one. Put the reason in the exercise's `rationale`, and add the source
+to `citation` and `exercise_attribution_citation` if there is one. Then run
+`python3 tools/content/content.py check`. It refuses an unknown skill or role, a skill listed twice, more than
+three main muscles, supporting muscles with no main, a `direct` or `analogy` row with no citation, a citation
+id that does not exist, a citation without a title or an `https` url, and, on the machine holding the captured
+Hevy library, any lifting exercise in `qa/fixtures/exercise-templates.json` that has no row. When it is clean
+it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`; commit both files together.
+
+**How a change reaches players.** The attribution tables are read from the copy compiled into the server
+binary, not from a published document. `content.py publish` deliberately leaves them out, so a live publish
+does not change scoring. A change takes effect at the next server release; it then applies to workouts
+logged from that point. Workouts already scored keep their old split until you run the
+`ironroad-server reattribute` step in the "Reattribute lifting XP" section of
+`docs/operations/production-runbook.md`.
 
 ## The 22 kinds of check
 
@@ -136,7 +180,7 @@ The tool prints the server's answer as a plain sentence either way: something li
 problem list `check` would show if the server itself catches something. If a publish is
 refused outright: a wrong or missing key means the server refused the publishing key; a mention of
 `CONTENT_PUBLISH_API_KEY` not being set means publishing isn't switched on for that server yet (see
-below); a file over 1 MiB (every diary, task and movement together — a long way off today's totals) is
+below); a file over 1 MiB (every diary, task and movement together, without the attribution tables, which are never published — a long way off today's totals) is
 refused as too large.
 
 Every successful publish ends with a reminder worth keeping in mind: **the list a phone receives only
