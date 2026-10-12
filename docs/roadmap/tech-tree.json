@@ -9862,20 +9862,21 @@
       "id": "release-speed",
       "area": "platform",
       "title": "Faster TestFlight releases",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Cut make update from ~30 to ~15 min: no Time Machine calls, release-only lock, one package cache, parallel test and archive, archive verified once",
       "depends": [
         "pl-release-gate-project-builds"
       ],
       "evidence": [
+        "PR #384 merged as 2dd9428d; TestFlight 0.1.0 (3596) released from its head in 16 min",
         "docs/operations/testflight.md",
         "scripts/tests/test_prepare_testflight.py",
         "scripts/tests/test_release_progress.py",
-        "scripts/tests/test_testflight_upload.py"
+        "scripts/tests/test_testflight_upload.py",
+        "teardown 2026-10-12: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-12",
-      "branch": "claude/faster-release"
+      "updated": "2026-10-12"
     },
     {
       "id": "sh-welcome-frames",
