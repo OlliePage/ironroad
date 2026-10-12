@@ -4495,6 +4495,14 @@ enum BuiltInContent {
           "templateID" : "073032BB"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "07B38369"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "07B38369"
+        },
+        {
           "citationID" : "rodriguez-ridao-2020",
           "templateID" : "07B38369"
         },
@@ -4631,6 +4639,10 @@ enum BuiltInContent {
           "templateID" : "0F24286A"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "0FBF7195"
+        },
+        {
           "citationID" : "calatayud-2014",
           "templateID" : "0FBF7195"
         },
@@ -4640,6 +4652,10 @@ enum BuiltInContent {
         },
         {
           "citationID" : "muyor-2023",
+          "templateID" : "0FBF7195"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "0FBF7195"
         },
         {
@@ -4687,6 +4703,10 @@ enum BuiltInContent {
           "templateID" : "108D7A14"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "10D76E8F"
+        },
+        {
           "citationID" : "calatayud-2014",
           "templateID" : "10D76E8F"
         },
@@ -4700,6 +4720,10 @@ enum BuiltInContent {
         },
         {
           "citationID" : "kowalski-2022",
+          "templateID" : "10D76E8F"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "10D76E8F"
         },
         {
@@ -4779,12 +4803,24 @@ enum BuiltInContent {
           "templateID" : "18487FA7"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "18487FA7"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "18487FA7"
+        },
+        {
           "citationID" : "saeterbakken-2017",
           "templateID" : "18487FA7"
         },
         {
           "citationID" : "stastny-2017",
           "templateID" : "18487FA7"
+        },
+        {
+          "citationID" : "brandao-2020",
+          "templateID" : "19372ABC"
         },
         {
           "citationID" : "calatayud-2014",
@@ -4796,6 +4832,10 @@ enum BuiltInContent {
         },
         {
           "citationID" : "gottschall-2018",
+          "templateID" : "19372ABC"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "19372ABC"
         },
         {
@@ -4941,6 +4981,10 @@ enum BuiltInContent {
         {
           "citationID" : "marcolin-2018",
           "templateID" : "234897AB"
+        },
+        {
+          "citationID" : "kobayashi-2026",
+          "templateID" : "2348AB72"
         },
         {
           "citationID" : "oliveira-2009a",
@@ -5211,6 +5255,10 @@ enum BuiltInContent {
           "templateID" : "35B51B87"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "3601968B"
+        },
+        {
           "citationID" : "calatayud-2014",
           "templateID" : "3601968B"
         },
@@ -5220,6 +5268,10 @@ enum BuiltInContent {
         },
         {
           "citationID" : "muyor-2023",
+          "templateID" : "3601968B"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "3601968B"
         },
         {
@@ -5295,6 +5347,10 @@ enum BuiltInContent {
           "templateID" : "38FC1AB9"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "392887AA"
+        },
+        {
           "citationID" : "calatayud-2014",
           "templateID" : "392887AA"
         },
@@ -5307,8 +5363,16 @@ enum BuiltInContent {
           "templateID" : "392887AA"
         },
         {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "392887AA"
+        },
+        {
           "citationID" : "snarr-2013",
           "templateID" : "392887AA"
+        },
+        {
+          "citationID" : "brandao-2020",
+          "templateID" : "39C99849"
         },
         {
           "citationID" : "calatayud-2014",
@@ -5319,8 +5383,20 @@ enum BuiltInContent {
           "templateID" : "39C99849"
         },
         {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "39C99849"
+        },
+        {
           "citationID" : "snarr-2013",
           "templateID" : "39C99849"
+        },
+        {
+          "citationID" : "brandao-2020",
+          "templateID" : "3A6FA3D1"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "3A6FA3D1"
         },
         {
           "citationID" : "rodriguez-ridao-2020",
@@ -5571,6 +5647,14 @@ enum BuiltInContent {
           "templateID" : "50C613D0"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "50DFDFAB"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "50DFDFAB"
+        },
+        {
           "citationID" : "rodriguez-ridao-2020",
           "templateID" : "50DFDFAB"
         },
@@ -5647,6 +5731,10 @@ enum BuiltInContent {
           "templateID" : "56808FD2"
         },
         {
+          "citationID" : "youdas-2010",
+          "templateID" : "56808FD2"
+        },
+        {
           "citationID" : "kobayashi-2026",
           "templateID" : "582ADA23"
         },
@@ -5719,6 +5807,10 @@ enum BuiltInContent {
           "templateID" : "5F09F0FC"
         },
         {
+          "citationID" : "youdas-2010",
+          "templateID" : "5F09F0FC"
+        },
+        {
           "citationID" : "diamant-2021",
           "templateID" : "5F4E6DD3"
         },
@@ -5780,6 +5872,10 @@ enum BuiltInContent {
         },
         {
           "citationID" : "campos-2020",
+          "templateID" : "6433CD93"
+        },
+        {
+          "citationID" : "coratella-2022a",
           "templateID" : "6433CD93"
         },
         {
@@ -6023,6 +6119,14 @@ enum BuiltInContent {
           "templateID" : "742E5BD5"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "756EE329"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "756EE329"
+        },
+        {
           "citationID" : "rodriguez-ridao-2020",
           "templateID" : "756EE329"
         },
@@ -6079,6 +6183,14 @@ enum BuiltInContent {
           "templateID" : "797F0782"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "79D0BB3A"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "79D0BB3A"
+        },
+        {
           "citationID" : "stastny-2017",
           "templateID" : "79D0BB3A"
         },
@@ -6089,6 +6201,10 @@ enum BuiltInContent {
         {
           "citationID" : "mcallister-2013",
           "templateID" : "7AB9A362"
+        },
+        {
+          "citationID" : "coratella-2022a",
+          "templateID" : "7B8D84E8"
         },
         {
           "citationID" : "saeterbakken-2013",
@@ -6112,6 +6228,10 @@ enum BuiltInContent {
         },
         {
           "citationID" : "snarr-2017",
+          "templateID" : "7C50F118"
+        },
+        {
+          "citationID" : "youdas-2010",
           "templateID" : "7C50F118"
         },
         {
@@ -6151,6 +6271,10 @@ enum BuiltInContent {
           "templateID" : "7E93E23F"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "7EB3F7C3"
+        },
+        {
           "citationID" : "calatayud-2014",
           "templateID" : "7EB3F7C3"
         },
@@ -6160,6 +6284,10 @@ enum BuiltInContent {
         },
         {
           "citationID" : "muyor-2023",
+          "templateID" : "7EB3F7C3"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "7EB3F7C3"
         },
         {
@@ -6219,6 +6347,14 @@ enum BuiltInContent {
           "templateID" : "84A77566"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "867AC3B6"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "867AC3B6"
+        },
+        {
           "citationID" : "rodriguez-ridao-2020",
           "templateID" : "867AC3B6"
         },
@@ -6244,6 +6380,10 @@ enum BuiltInContent {
         },
         {
           "citationID" : "campos-2020",
+          "templateID" : "878CD1D0"
+        },
+        {
+          "citationID" : "coratella-2022a",
           "templateID" : "878CD1D0"
         },
         {
@@ -6279,6 +6419,10 @@ enum BuiltInContent {
           "templateID" : "8B5BED30"
         },
         {
+          "citationID" : "kobayashi-2026",
+          "templateID" : "8BAB2735"
+        },
+        {
           "citationID" : "oliveira-2009a",
           "templateID" : "8BAB2735"
         },
@@ -6293,6 +6437,10 @@ enum BuiltInContent {
         {
           "citationID" : "dicus-2023",
           "templateID" : "8C331CD8"
+        },
+        {
+          "citationID" : "kobayashi-2026",
+          "templateID" : "90427D4A"
         },
         {
           "citationID" : "oliveira-2009a",
@@ -6551,6 +6699,10 @@ enum BuiltInContent {
           "templateID" : "987234AB"
         },
         {
+          "citationID" : "coratella-2022a",
+          "templateID" : "9930DF71"
+        },
+        {
           "citationID" : "saeterbakken-2013",
           "templateID" : "9930DF71"
         },
@@ -6571,6 +6723,10 @@ enum BuiltInContent {
           "templateID" : "99B49684"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "99C1F2AD"
+        },
+        {
           "citationID" : "calatayud-2014",
           "templateID" : "99C1F2AD"
         },
@@ -6580,6 +6736,10 @@ enum BuiltInContent {
         },
         {
           "citationID" : "muyor-2023",
+          "templateID" : "99C1F2AD"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "99C1F2AD"
         },
         {
@@ -6735,6 +6895,10 @@ enum BuiltInContent {
           "templateID" : "A69FF221"
         },
         {
+          "citationID" : "coratella-2022a",
+          "templateID" : "A69FF221"
+        },
+        {
           "citationID" : "saeterbakken-2013",
           "templateID" : "A69FF221"
         },
@@ -6835,11 +6999,19 @@ enum BuiltInContent {
           "templateID" : "ADA8623C"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "AEA56BDC"
+        },
+        {
           "citationID" : "calatayud-2014",
           "templateID" : "AEA56BDC"
         },
         {
           "citationID" : "kowalski-2022",
+          "templateID" : "AEA56BDC"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "AEA56BDC"
         },
         {
@@ -6879,7 +7051,15 @@ enum BuiltInContent {
           "templateID" : "B123DD01"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "B140095E"
+        },
+        {
           "citationID" : "calatayud-2014",
+          "templateID" : "B140095E"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "B140095E"
         },
         {
@@ -6901,6 +7081,10 @@ enum BuiltInContent {
         {
           "citationID" : "boehler-2011a",
           "templateID" : "B31EB524"
+        },
+        {
+          "citationID" : "kobayashi-2026",
+          "templateID" : "B33B526E"
         },
         {
           "citationID" : "marcolin-2018",
@@ -6975,11 +7159,19 @@ enum BuiltInContent {
           "templateID" : "B7192800"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "B74A95BB"
+        },
+        {
           "citationID" : "calatayud-2014",
           "templateID" : "B74A95BB"
         },
         {
           "citationID" : "gottschall-2018",
+          "templateID" : "B74A95BB"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "B74A95BB"
         },
         {
@@ -7127,6 +7319,14 @@ enum BuiltInContent {
           "templateID" : "BE640BA0"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "BE89C631"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "BE89C631"
+        },
+        {
           "citationID" : "stastny-2017",
           "templateID" : "BE89C631"
         },
@@ -7203,11 +7403,19 @@ enum BuiltInContent {
           "templateID" : "C3BCABB3"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "C43825EA"
+        },
+        {
           "citationID" : "calatayud-2014",
           "templateID" : "C43825EA"
         },
         {
           "citationID" : "kowalski-2022",
+          "templateID" : "C43825EA"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "C43825EA"
         },
         {
@@ -7479,6 +7687,14 @@ enum BuiltInContent {
           "templateID" : "D4A2FE7E"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "D53F2886"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "D53F2886"
+        },
+        {
           "citationID" : "rodriguez-ridao-2020",
           "templateID" : "D53F2886"
         },
@@ -7576,6 +7792,14 @@ enum BuiltInContent {
         },
         {
           "citationID" : "barnett-1995",
+          "templateID" : "DA0F0470"
+        },
+        {
+          "citationID" : "brandao-2020",
+          "templateID" : "DA0F0470"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "DA0F0470"
         },
         {
@@ -7739,7 +7963,15 @@ enum BuiltInContent {
           "templateID" : "E5988A0A"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "E644F828"
+        },
+        {
           "citationID" : "muyor-2023",
+          "templateID" : "E644F828"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "E644F828"
         },
         {
@@ -7779,6 +8011,10 @@ enum BuiltInContent {
           "templateID" : "EA820646"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "EAC7D9C5"
+        },
+        {
           "citationID" : "calatayud-2014",
           "templateID" : "EAC7D9C5"
         },
@@ -7788,6 +8024,10 @@ enum BuiltInContent {
         },
         {
           "citationID" : "muyor-2023",
+          "templateID" : "EAC7D9C5"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "EAC7D9C5"
         },
         {
@@ -7860,6 +8100,10 @@ enum BuiltInContent {
         },
         {
           "citationID" : "snarr-2017",
+          "templateID" : "EE2938D1"
+        },
+        {
+          "citationID" : "youdas-2010",
           "templateID" : "EE2938D1"
         },
         {
@@ -7979,6 +8223,14 @@ enum BuiltInContent {
           "templateID" : "F6948F17"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "F72FA239"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "F72FA239"
+        },
+        {
           "citationID" : "stastny-2017",
           "templateID" : "F72FA239"
         },
@@ -8039,6 +8291,14 @@ enum BuiltInContent {
           "templateID" : "FAF31231"
         },
         {
+          "citationID" : "brandao-2020",
+          "templateID" : "FAF31231"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "FAF31231"
+        },
+        {
           "citationID" : "saeterbakken-2017",
           "templateID" : "FAF31231"
         },
@@ -8065,6 +8325,14 @@ enum BuiltInContent {
         {
           "citationID" : "neto-2019",
           "templateID" : "FBEE8279"
+        },
+        {
+          "citationID" : "brandao-2020",
+          "templateID" : "FBF92739"
+        },
+        {
+          "citationID" : "ogasawara-2012",
+          "templateID" : "FBF92739"
         },
         {
           "citationID" : "rodriguez-ridao-2020",
@@ -8100,6 +8368,14 @@ enum BuiltInContent {
         },
         {
           "citationID" : "barnett-1995",
+          "templateID" : "FFC106CB"
+        },
+        {
+          "citationID" : "brandao-2020",
+          "templateID" : "FFC106CB"
+        },
+        {
+          "citationID" : "ogasawara-2012",
           "templateID" : "FFC106CB"
         },
         {
@@ -13443,6 +13719,14 @@ enum BuiltInContent {
           "year" : 2017
         },
         {
+          "authors" : "Brandao L, de Salles Painelli V, Lasevicius T, Silva-Batista C, Brendon H, Schoenfeld BJ, Aihara AY, Cardoso FN, de Almeida Peres B, Teixeira EL",
+          "id" : "brandao-2020",
+          "source" : "J Strength Cond Res 34(5):1254-1263",
+          "title" : "Varying the Order of Combinations of Single- and Multi-Joint Exercises Differentially Affects Resistance Training Adaptations",
+          "url" : "https://doi.org/10.1519/jsc.0000000000003550",
+          "year" : 2020
+        },
+        {
           "authors" : "Brandt M, Jakobsen MD, Thorborg K, Sundstrup E, Jay K, Andersen LL",
           "id" : "brandt-2013",
           "source" : "International Journal of Sports Physical Therapy 8(6):811-819",
@@ -14177,6 +14461,14 @@ enum BuiltInContent {
           "title" : "Barbell Hip Thrust, Muscular Activation and Performance: A Systematic Review",
           "url" : "https://pubmed.ncbi.nlm.nih.gov/31191088/",
           "year" : 2019
+        },
+        {
+          "authors" : "Ogasawara R, Thiebaud RS, Loenneke JP, Loftin M, Abe T",
+          "id" : "ogasawara-2012",
+          "source" : "Interventional Medicine & Applied Science 4(4):217-220",
+          "title" : "Time course for arm and chest muscle thickness changes following bench press training",
+          "url" : "https://doi.org/10.1556/IMAS.4.2012.4.7",
+          "year" : 2012
         },
         {
           "authors" : "Oliveira LF, Matta TT, Alves DS, Garcia MAC, Vieira TMM",
