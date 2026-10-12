@@ -1,6 +1,7 @@
 """Upload safety contracts: no Apple calls, credentials or native builds."""
 import base64
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parents[1]))
 import testflight_upload as up
+import update_apps
 
 
 def build(number='3555', state='VALID', version='0.1.0', app='42'):
@@ -160,25 +162,64 @@ class UploadTests(unittest.TestCase):
         with self.assertRaisesRegex(up.UploadError, 'timed out'):
             up.poll(self.state, lambda: (row, ['g1']), timeout=5, clock=lambda: next(times), sleep=lambda seconds: None)
 
+    def gate(self, execute, **kwargs):
+        cache = self.run/'shared-cache'
+        up.release_tests(self.run/'source', self.run, execute, package_cache=cache, **kwargs)
+        return cache
+
     def test_release_gate_runs_project_swift_tests_with_external_paths(self):
         calls = []
-        up.release_tests(self.run/'source', self.run, lambda args, **kwargs: calls.append(args))
+        cache = self.gate(lambda args, **kwargs: calls.append(args))
         swift = next(args for args in calls if str(args[0]).endswith('scripts/test.sh'))
         self.assertIn('--scratch-path', swift)
-        self.assertIn('--cache-path', swift)
         self.assertIn('--config-path', swift)
         self.assertIn('--security-path', swift)
-        self.assertIn('--disable-dependency-cache', swift)
         self.assertTrue(any('unittest' in args for args in calls))
+        self.assertEqual(swift[swift.index('--cache-path') + 1], cache)
+
+    def test_release_gate_uses_the_shared_download_cache_and_pinned_versions(self):
+        # A private empty cache per run made SwiftPM clone every package from GitHub again.
+        calls = []
+        self.gate(lambda args, **kwargs: calls.append(args))
+        swift = next(args for args in calls if str(args[0]).endswith('scripts/test.sh'))
+        self.assertNotIn('--disable-dependency-cache', swift)
+        self.assertIn('--force-resolved-versions', swift)
+
+    def test_release_gate_never_touches_time_machine(self):
+        # Owner rule, 12 Oct 2026: builds never call tmutil; the SSD is not backed up.
+        calls = []
+        self.gate(lambda args, **kwargs: calls.append(args))
+        self.assertFalse(any('tmutil' in str(args[0]) for args in calls))
 
     def test_release_gate_tests_never_read_the_operators_terminal(self):
         # On 2 October 2026 a Terminal tab's open input hung the rehearsal tests.
         calls = []
-        up.release_tests(self.run/'source', self.run, lambda args, **kwargs: calls.append((args, kwargs)))
+        self.gate(lambda args, **kwargs: calls.append((args, kwargs)))
         tests = [kwargs for args, kwargs in calls if 'unittest' in args or str(args[0]).endswith('scripts/test.sh')]
         self.assertEqual(len(tests), 2)
         for kwargs in tests:
             self.assertIs(kwargs.get('stdin'), subprocess.DEVNULL)
+
+    def test_python_and_swift_tests_run_at_the_same_time(self):
+        import threading
+        barrier = threading.Barrier(2, timeout=5)
+        def execute(args, **kwargs):
+            if 'unittest' in args or str(args[0]).endswith('scripts/test.sh'):
+                barrier.wait()
+        self.gate(execute, cancel=threading.Event())
+
+    def test_a_failing_python_suite_stops_the_swift_tests(self):
+        import threading
+        cancel = threading.Event(); stopped = []
+        def execute(args, **kwargs):
+            if 'unittest' in args:
+                raise up.UploadError('tooling test failed')
+            if str(args[0]).endswith('scripts/test.sh'):
+                stopped.append(cancel.wait(5))
+                raise update_apps.Cancelled('stopped')
+        with self.assertRaisesRegex(up.UploadError, 'tooling test failed'):
+            self.gate(execute, cancel=cancel)
+        self.assertEqual(stopped, [True])
 
     def test_auth_credentials_reject_key_inside_repo_and_permissive_mode(self):
         path=self.run/'AuthKey.p8'; path.write_text('not a real key'); path.chmod(0o644)
@@ -186,6 +227,9 @@ class UploadTests(unittest.TestCase):
         with self.assertRaises(up.UploadError): up.credentials(env, repo=self.run/'source')
         path.chmod(0o600)
         with self.assertRaises(up.UploadError): up.credentials(env, repo=self.run)
+
+
+ORIGINAL_DIGEST = up.tree_digest
 
 
 class PipelineTests(unittest.TestCase):
@@ -197,21 +241,27 @@ class PipelineTests(unittest.TestCase):
         self.group = {'id':'g1','attributes':{'name':'Internal Testing','isInternalGroup':True,'hasAccessToAllBuilds':True,'publicLinkEnabled':False}}
         self.api = SimpleNamespace(app=lambda *a:'42', rows=lambda path:[self.group], builds=lambda *a:([], []), snapshot=lambda state:(build(number=state['buildNumber'])[0], ['g1']))
         self.auth = up.Auth('KEY1234567','issuer',self.root/'key.p8')
-        self.tf = SimpleNamespace(MAIN_ID='uk.co.ollie.ironroad', RUNS=self.root,
+        self.tf = SimpleNamespace(MAIN_ID='uk.co.ollie.ironroad', RUNS=self.root, PACKAGE_CACHE=self.root/'cache',
                                   prepare=self.prepare, audit=self.audit,
                                   export_options=lambda:{'destination':'export','testFlightInternalTestingOnly':True,'manageAppVersionAndBuildNumber':False})
         self.addCleanup(patch.stopall)
         patch.object(up, 'clean_source').start()
-        patch.object(up, 'release_tests', side_effect=lambda *args:self.calls.append('tests')).start()
+        patch.object(up, 'release_tests', side_effect=lambda *args, **kwargs:self.calls.append('tests')).start()
+        self.digests = []
+        patch.object(up, 'tree_digest', side_effect=lambda *args, **kwargs: self.digests.append(args) or ORIGINAL_DIGEST(*args, **kwargs)).start()
 
-    def prepare(self, run, number, *, execute, before_archive, resume):
+    def prepare(self, run, number, *, execute, gate, resume):
+        import threading
         (run/'source').mkdir(exist_ok=True)
-        before_archive(run/'source', 'a'*40)
+        gate(run/'source', 'a'*40, threading.Event())
         self.calls.append('archive')
         archive = run/'Ironroad.xcarchive/Products/Applications/Ironroad.app'; archive.mkdir(parents=True,exist_ok=True)
         (archive/'binary').write_bytes(b'archived')
+        self.audit(archive, 'a'*40, number)
+        checkpoint = ORIGINAL_DIGEST(run/'Ironroad.xcarchive')
         (run/'export').mkdir(exist_ok=True); (run/'export/app.ipa').write_bytes(b'signed-ipa')
-        result={'phase':'prepared','revision':'a'*40,'audit':{'version':'0.1.0'}}
+        self.audit(run/'export-audit', 'a'*40, number, distribution=True)
+        result={'phase':'prepared','revision':'a'*40,'audit':{'version':'0.1.0'},'archiveSHA256':checkpoint}
         (run/'receipt.json').write_text(json.dumps(result))
         return result
 
@@ -243,6 +293,22 @@ class PipelineTests(unittest.TestCase):
         up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
         self.assertEqual(self.calls,[])
 
+    def test_a_fresh_release_verifies_the_archive_once(self):
+        # Prepare audits the archive and the exported app once each and hashes the archive once;
+        # the upload step trusts that record instead of repeating codesign and SHA-256 passes.
+        up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        self.assertEqual(self.calls.count('audit'), 2)
+        self.assertEqual(self.digests, [])
+
+    def test_a_prepared_run_picked_up_later_rechecks_its_archive(self):
+        with patch.object(up, 'submit_once', side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        (self.run/'Ironroad.xcarchive/Products/Applications/Ironroad.app/binary').write_bytes(b'changed while waiting')
+        with self.assertRaisesRegex(up.UploadError,'changed'):
+            up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
+        self.assertNotIn('upload', self.calls)
+
     def test_failed_project_test_prevents_archive_and_upload(self):
         with patch.object(up,'release_tests',side_effect=up.UploadError('test failed')):
             with self.assertRaisesRegex(up.UploadError,'test failed'):
@@ -271,6 +337,8 @@ class PipelineTests(unittest.TestCase):
         def prepare(*args, **kwargs):
             result = original_prepare(*args, **kwargs)
             (self.run/'Ironroad.xcarchive/Info.plist').write_bytes(plistlib.dumps({'Name':'Ironroad'}))
+            result['archiveSHA256'] = ORIGINAL_DIGEST(self.run/'Ironroad.xcarchive')
+            (self.run/'receipt.json').write_text(json.dumps(result))
             return result
         self.tf.prepare = prepare
         def upload(*args, **kwargs):
@@ -304,18 +372,52 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn('upload',self.calls)
 
 
-class BuildLockTests(unittest.TestCase):
-    def test_other_projects_builds_do_not_block_the_upload(self):
-        rows = [['101', '/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/spending-stone/one-plan-figure/ios/SpendingStone.xcodeproj -scheme SpendingStone'],
-                ['102', '/usr/bin/swift-build --package-path /Volumes/2TB_SSD_Storage/MacOffload/Development/Projects/Rhythm'],
-                ['103', '/bin/zsh -c cd /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/release-1012']]
-        self.assertFalse(up.ironroad_build_active(rows))
+class ReleaseLockTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
 
-    def test_another_ironroad_build_blocks_the_upload(self):
-        xcode = [['201', '/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project Ironroad.xcodeproj -scheme Ironroad']]
-        swift = [['202', '/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-build --scratch-path /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-skill-tile-breakdown/.build']]
-        self.assertTrue(up.ironroad_build_active(xcode))
-        self.assertTrue(up.ironroad_build_active(swift))
+    def test_another_release_is_refused_while_one_is_running(self):
+        with up.release_lock(self.root):
+            with self.assertRaisesRegex(up.UploadError, 'Another Ironroad TestFlight release'):
+                with up.release_lock(self.root):
+                    self.fail('a second release must not start')
+        with up.release_lock(self.root):
+            pass
+
+    def test_sibling_builds_and_tests_do_not_stop_a_release(self):
+        # Owner standard, 12 Oct 2026: other sessions' Ironroad builds and tests run alongside a
+        # release. The earlier process-scan guard aborted 37 release starts in one day.
+        from types import SimpleNamespace
+        import contextlib, io, os
+        listing = '\n'.join([
+            '201 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project Ironroad.xcodeproj -scheme Ironroad',
+            '202 /usr/bin/swift-build --scratch-path /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/other-node/.build',
+            '203 /usr/bin/swift-test --package-path /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/other-node'])
+        scans = []
+        real_run = subprocess.run
+        def run(args, *a, **kw):
+            if args[0] == 'ps':
+                scans.append(args)
+                return SimpleNamespace(stdout=listing, returncode=0)
+            return real_run(args, *a, **kw)
+        fake = SimpleNamespace(ROOT=self.root, RUNS=self.root/'runs', VOLUME=self.root, MINIMUM_FREE=1,
+                               RunOutput=update_apps.RunOutput, check_storage=lambda **kw: None,
+                               shutil=shutil)
+        state = dict(version='0.1.0', buildNumber='1', appleBuildID='a1', phase='available')
+        report = {}
+        previous_umask = os.umask(0o077); os.umask(previous_umask)
+        try:
+            with patch.object(up, 'credentials', return_value=SimpleNamespace(token=lambda: 'unused')), \
+                 patch.object(up, 'upload_run', return_value=state), \
+                 patch.object(up, 'state_directory', return_value=self.root), \
+                 patch.object(up, 'announce_available', return_value=[]), \
+                 patch.object(up.subprocess, 'run', side_effect=run), \
+                 patch.dict(os.environ), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(up._main(fake, report=report), 0)
+        finally:
+            os.umask(previous_umask)
+        self.assertEqual(scans, [])
 
 
 class ReadyNoticeTests(unittest.TestCase):

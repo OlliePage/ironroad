@@ -18,9 +18,10 @@ import shlex
 import tempfile
 import subprocess
 import sys
+import threading
 import uuid
 
-from update_apps import UpdateError, RunOutput, atomic_json, command, raw_output, command_diagnostics
+from update_apps import UpdateError, RunOutput, atomic_json, command, raw_output, command_diagnostics, run_concurrently
 from release_progress import Progress
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +40,9 @@ def approved_volume():
 
 VOLUME, VOLUME_UUID = approved_volume()
 RUNS = VOLUME / 'MacOffload/Development/Scratch/ironroad/testflight/runs'
+# SwiftPM's download cache is the one thing a release keeps between runs. The release lock means
+# only one release uses it at a time; clones and DerivedData stay private to each run.
+PACKAGE_CACHE = VOLUME / 'MacOffload/Development/Cache/ironroad-release-swiftpm'
 # Xcode can reserve 37 GiB for fixed CAS even with compile-cache flags disabled.
 MINIMUM_FREE = 60 * 1024**3
 TEAM = '4YXXQUP56L'
@@ -120,7 +124,7 @@ def archive_command(run, revision, number):
             '-archivePath', str(run / 'Ironroad.xcarchive'),
             '-derivedDataPath', str(run / 'DerivedData'),
             '-clonedSourcePackagesDirPath', str(run / 'packages'),
-            '-packageCachePath', str(run / 'package-cache'), '-disablePackageRepositoryCache',
+            '-packageCachePath', str(PACKAGE_CACHE),
             '-disableAutomaticPackageResolution', '-onlyUsePackageVersionsFromResolvedFile',
             '-allowProvisioningUpdates', 'COMPILATION_CACHE_ENABLE_CACHING=NO',
             'SWIFT_ENABLE_COMPILE_CACHE=NO', 'CLANG_ENABLE_COMPILE_CACHE=NO',
@@ -200,8 +204,11 @@ def storage_snapshot(run):
                 internalFreeBytes=shutil.disk_usage('/').free)
 
 
-def prepare(run, number, execute=logged_command, inspect=audit, *, before_archive=None, resume=False):
-    """Only local export. Every externally signed product is audited after export."""
+def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, resume=False):
+    """Only local export. Every externally signed product is audited after export.
+
+    `gate(source, revision, cancel)` is the release test gate. It runs beside the archive build and
+    is joined before anything is audited or exported; if it fails the archive is discarded."""
     prior = {}
     if resume:
         prior = json.loads((run / 'receipt.json').read_text())
@@ -215,7 +222,7 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, before_archiv
     progress = Progress()
     current_stage = None
     labels = {'fetching': 'Checks: merged source', 'preparing': 'Checks: archive inputs',
-              'testing': 'Tests', 'archiving': 'Archive',
+              'fetching packages': 'Packages', 'archiving': 'Archive',
               'auditing archive': 'Verify archive', 'auditing preserved archive': 'Verify preserved archive',
               'exporting': 'Export', 'auditing export': 'Verify export'}
     def phase(value, **fields):
@@ -250,29 +257,42 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, before_archiv
         if (source / 'Secrets').exists() or (source / '.env').exists():
             raise UpdateError('Clean archive source unexpectedly contains local credentials.')
         execute([source / 'scripts/regenerate-project.sh', '--check'], cwd=source)
-        for name in ('DerivedData', 'packages', 'package-cache', 'module-cache'):
-            cache = run / name
-            cache.mkdir(exist_ok=resume)
-            execute(['tmutil', 'addexclusion', str(cache)], cwd=source)
-        if before_archive is not None:
-            phase('testing')
-            before_archive(source, revision)
-        from testflight_upload import tree_digest
+        for name in ('DerivedData', 'packages', 'module-cache'):
+            (run / name).mkdir(exist_ok=resume)
+        PACKAGE_CACHE.mkdir(parents=True, exist_ok=True)
+        from testflight_upload import tree_digest, warm_swift_packages
         checkpoint = prior.get('archiveSHA256')
         # A checkpoint exists only after a complete audit. Keep it through
         # failed retries so a later resume cannot silently rebuild a changed archive.
         export_retry = bool(checkpoint)
+        cancel = threading.Event()
+        def tests():
+            with progress.stage('Tests'):
+                gate(source, revision, cancel)
         if export_retry:
             if tree_digest(run / 'Ironroad.xcarchive') != checkpoint:
                 raise UpdateError('Resume archive differs from its verified checkpoint.')
+            if gate is not None:
+                tests()
             phase('auditing preserved archive')
         else:
-            phase('archiving')
-            execute(archive_command(run, revision, number), cwd=source, timeout=3600, build=True)
+            if gate is not None:
+                phase('fetching packages')
+                warm_swift_packages(source, run, execute, PACKAGE_CACHE)
+            phase('archiving', testsBesideArchive=gate is not None)
+            def build_archive():
+                execute(archive_command(run, revision, number), cwd=source, timeout=3600, build=True, cancel=cancel)
+            try:
+                run_concurrently(cancel, [build_archive] + ([tests] if gate is not None else []))
+            except BaseException:
+                # Nothing from an archive whose tests did not pass may reach export or upload.
+                shutil.rmtree(run / 'Ironroad.xcarchive', ignore_errors=True)
+                raise
             phase('auditing archive')
         app = run / 'Ironroad.xcarchive/Products/Applications/Ironroad.app'
         inspect(app, revision, number)
-        checkpoint = tree_digest(run / 'Ironroad.xcarchive')
+        if not export_retry:
+            checkpoint = tree_digest(run / 'Ironroad.xcarchive')
         options = run / 'ExportOptions.plist'
         options.write_bytes(plistlib.dumps(export_options()))
         phase('exporting', archiveSHA256=checkpoint)

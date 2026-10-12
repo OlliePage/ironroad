@@ -64,12 +64,12 @@ class ReleaseProgressTests(unittest.TestCase):
                                    MINIMUM_FREE=1, RunOutput=update_apps.RunOutput,
                                    check_storage=lambda **kw: None, shutil=tf.shutil)
             terminal = io.StringIO()
-            with patch.object(up, 'credentials', return_value=object()), patch.object(up, 'ironroad_build_active', return_value=True), patch.dict(tf.os.environ), contextlib.redirect_stdout(terminal), contextlib.redirect_stderr(terminal):
-                with self.assertRaisesRegex(up.UploadError, 'Ironroad build'):
+            with patch.object(up, 'credentials', return_value=SimpleNamespace(token=lambda: 'unused')), patch.object(up, 'upload_run', side_effect=up.UploadError('fixture failure')), patch.dict(tf.os.environ), contextlib.redirect_stdout(terminal), contextlib.redirect_stderr(terminal):
+                with self.assertRaisesRegex(up.UploadError, 'fixture failure'):
                     up.main(fake)
             run = next(p for p in fake.RUNS.iterdir() if p.is_dir())
             self.assertIn(str(run / 'upload.log'), terminal.getvalue())
-            self.assertIn('Ironroad build', (run / 'upload.log').read_text())
+            self.assertIn('fixture failure', (run / 'upload.log').read_text())
             self.assertTrue((run / 'invocation-error.json').is_file())
             self.assertNotIn('TestFlight ready', terminal.getvalue())
 
@@ -120,7 +120,7 @@ with open(sys.argv[2], 'w') as log:
                                    check_storage=lambda **kw: None, shutil=tf.shutil)
             terminal = io.StringIO()
             state = dict(version='0.1.0', buildNumber='1234', appleBuildID='apple-1234', phase='available')
-            with patch.object(up, 'credentials', return_value=SimpleNamespace(token=lambda: 'unused')), patch.object(up, 'ironroad_build_active', return_value=False), patch.object(up, 'upload_run', return_value=state), patch.object(up, 'state_directory', return_value=root), patch.object(up, 'announce_available', side_effect=RuntimeError('notice fixture')), patch.dict(tf.os.environ), contextlib.redirect_stdout(terminal), contextlib.redirect_stderr(terminal):
+            with patch.object(up, 'credentials', return_value=SimpleNamespace(token=lambda: 'unused')), patch.object(up, 'upload_run', return_value=state), patch.object(up, 'state_directory', return_value=root), patch.object(up, 'announce_available', side_effect=RuntimeError('notice fixture')), patch.dict(tf.os.environ), contextlib.redirect_stdout(terminal), contextlib.redirect_stderr(terminal):
                 self.assertEqual(up.main(fake), 0)
             run = next(p for p in fake.RUNS.iterdir() if p.is_dir())
             self.assertIn('TestFlight ready: 0.1.0 (1234)', terminal.getvalue())
@@ -174,3 +174,55 @@ with open(sys.argv[2], 'w') as log:
             tf.signed_entitlements(Path('/fixture.app'))
         self.assertIn('code object is not signed', terminal.getvalue())
         self.assertIn('code object is not signed', log.getvalue())
+
+
+class ConcurrentLaneTests(unittest.TestCase):
+    def test_cancelled_command_stops_its_process_quickly(self):
+        import threading
+        cancel = threading.Event()
+        threading.Timer(.2, cancel.set).start()
+        started = time.monotonic()
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(update_apps.Cancelled):
+            update_apps.command([sys.executable, '-c', 'import time; time.sleep(30)'], timeout=60, cancel=cancel)
+        self.assertLess(time.monotonic() - started, 5)
+
+    def test_command_started_after_cancel_never_runs(self):
+        import threading
+        cancel = threading.Event(); cancel.set()
+        marker = Path(tempfile.mkdtemp()) / 'ran'
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(update_apps.Cancelled):
+            update_apps.command([sys.executable, '-c', f'open({str(marker)!r}, "w")'], cancel=cancel)
+        self.assertFalse(marker.exists())
+
+    def test_first_real_failure_wins_and_stops_the_other_lane(self):
+        import threading
+        cancel = threading.Event(); saw_cancel = []
+        def slow():
+            saw_cancel.append(cancel.wait(5))
+            raise update_apps.Cancelled('stopped')
+        def failing():
+            raise update_apps.UpdateError('tests failed')
+        with self.assertRaisesRegex(update_apps.UpdateError, 'tests failed'):
+            update_apps.run_concurrently(cancel, [slow, failing])
+        self.assertEqual(saw_cancel, [True])
+
+    def test_lanes_really_overlap_and_all_finish_on_success(self):
+        import threading
+        barrier = threading.Barrier(2, timeout=5); done = []
+        def lane(name):
+            return lambda: (barrier.wait(), done.append(name))
+        update_apps.run_concurrently(threading.Event(), [lane('a'), lane('b')])
+        self.assertEqual(sorted(done), ['a', 'b'])
+
+    def test_every_concurrent_stage_keeps_showing_activity(self):
+        import threading
+        terminal = io.StringIO()
+        with contextlib.redirect_stdout(terminal):
+            progress = tf.Progress(interval=.01)
+            def lane(title):
+                with progress.stage(title):
+                    time.sleep(.1)
+            threads = [threading.Thread(target=lane, args=(title,)) for title in ('Tests', 'Archive')]
+            [thread.start() for thread in threads]; [thread.join() for thread in threads]
+        self.assertIn('Still working: Tests', terminal.getvalue())
+        self.assertIn('Still working: Archive', terminal.getvalue())
