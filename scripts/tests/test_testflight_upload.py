@@ -304,6 +304,20 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn('upload',self.calls)
 
 
+class BuildLockTests(unittest.TestCase):
+    def test_other_projects_builds_do_not_block_the_upload(self):
+        rows = [['101', '/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/spending-stone/one-plan-figure/ios/SpendingStone.xcodeproj -scheme SpendingStone'],
+                ['102', '/usr/bin/swift-build --package-path /Volumes/2TB_SSD_Storage/MacOffload/Development/Projects/Rhythm'],
+                ['103', '/bin/zsh -c cd /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/release-1012']]
+        self.assertFalse(up.ironroad_build_active(rows))
+
+    def test_another_ironroad_build_blocks_the_upload(self):
+        xcode = [['201', '/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project Ironroad.xcodeproj -scheme Ironroad']]
+        swift = [['202', '/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-build --scratch-path /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-skill-tile-breakdown/.build']]
+        self.assertTrue(up.ironroad_build_active(xcode))
+        self.assertTrue(up.ironroad_build_active(swift))
+
+
 class ReadyNoticeTests(unittest.TestCase):
     STATE = {'version': '0.1.0', 'buildNumber': '3558', 'revision': 'a' * 40}
     CONFIG = {'devices': {'phone-udid': {'platform': 'iOS', 'installationID': 'p'},
