@@ -5,6 +5,7 @@
       "date": "2026-10-12",
       "label": "Server v34",
       "notes": [
+        "Tap a skill on a workout to see which exercises earned its XP.",
         "Each exercise now splits its XP between the muscles research shows it works; old workouts too.",
         "The Bent Over Row pictures now show a proper bent-over row, with a barbell or two dumbbells."
       ]
