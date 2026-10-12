@@ -9845,15 +9845,17 @@
       "id": "pl-release-gate-project-builds",
       "area": "platform",
       "title": "TestFlight upload waits only for other Ironroad builds",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Narrow the upload's busy check from any xcodebuild to Ironroad project builds, and give time-limited release tests headroom on a busy Mac",
-      "session": "claude/pl-release-gate-project-builds — Release gate waits only for other Ironroad builds; load-tolerant time limits",
       "depends": [
         "pl-testflight-upload"
       ],
-      "evidence": [],
-      "updated": "2026-10-12"
+      "evidence": [
+        "scripts/tests/test_testflight_upload.py"
+      ],
+      "updated": "2026-10-12",
+      "branch": "claude/pl-release-gate-project-builds"
     },
     {
       "id": "sh-welcome-frames",
