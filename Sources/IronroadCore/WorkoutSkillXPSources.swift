@@ -107,7 +107,11 @@ public struct WorkoutSkillXPSources: Equatable, Sendable {
             attributions: ActivityReceiptMerging.mergedAttributions(detail.attributions, activities: detail.activities),
             bonus: detail.bonusAttributions
         ).first { $0.attribution.skill == skill.rawValue }?.attribution.xp ?? total
-        let displayTotal = ordered.isEmpty ? 0 : Int(tile.rounded(.toNearestOrEven))
+        // Only a rounding-sized gap is absorbed. A frozen workout is not
+        // reconciled server-side, so if its exercises and tile disagree by more,
+        // the cards keep their own sum rather than showing XP no source earned.
+        let target = abs(tile - total) < 1 ? tile : total
+        let displayTotal = ordered.isEmpty ? 0 : Int(target.rounded(.toNearestOrEven))
         self.displayTotalXP = displayTotal
         let shares = total > 0 ? Self.apportion(ordered.map { $0.xp / total * 100 }, to: 100) : ordered.map { _ in 0 }
         let wholes = Self.apportion(ordered.map(\.xp), to: displayTotal)

@@ -272,4 +272,18 @@ struct WorkoutSkillXPSourcesTests {
             #expect(page.lines.map(\.displayXP).reduce(0, +) == page.displayTotalXP, "\(skill)")
         }
     }
+
+    @Test("A tile far from its exercises' sum (an unreconciled frozen workout) leaves the cards at their own figures")
+    func unreconciledGapIsNotSpreadAcrossCards() {
+        let rows = [
+            exercise(0, "Row", setXP: [[(.back, 300)]]),
+            exercise(1, "Pull-up", setXP: [[(.back, 200)]])
+        ]
+        let frozen = WorkoutDetailPayload(
+            id: "f", title: "Frozen", startedAt: nil, endedAt: Date(timeIntervalSince1970: 0),
+            attributions: [.init(skill: .back, xp: 1_000)], exercises: rows, detailsAvailable: true, detailMessage: nil)
+        let page = WorkoutSkillXPSources(detail: frozen, skill: .back)
+        #expect(page.lines.map(\.displayXP) == [300, 200])
+        #expect(page.displayTotalXP == 500)
+    }
 }
