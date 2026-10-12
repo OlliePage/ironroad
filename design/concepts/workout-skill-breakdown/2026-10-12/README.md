@@ -18,3 +18,12 @@ Bent Over Row line and every figure on the Chest example are illustrative.
 The Bent Over Row (Barbell) picture used in frame 2 is the shipped asset, and Ollie
 flagged it as wrong (12 Oct). It is being redrawn separately. The breakdown page should
 show whatever picture that work approves.
+
+## Build screenshots (12 Oct 2026)
+
+`build/` holds simulator captures of the implemented screens on the app's demo
+workout (iPhone 17 Pro, iOS 27.0): `a-` workout page with "TAP A SKILL", `b-` the Back
+skill page, `c-` the Deadlift page opened from it, `e-` the Back page with a temporary
+demo muscle-memory bonus of 20 XP (not in the shipped fixture), and
+`side-by-side-flow.png` pairing each mock-up frame with its capture. The demo
+exercises have no Hevy template IDs, so they show the generic dumbbell picture.
