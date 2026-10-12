@@ -89,7 +89,8 @@ struct MigrationLedgerTests {
         "v70-energy-cached-scoring",
         "v71-energy-checks",
         "v72-workout-calculation-receipts",
-        "v73-energy-rules-v2"
+        "v73-energy-rules-v2",
+        "v74-lifting-reattribution"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {
