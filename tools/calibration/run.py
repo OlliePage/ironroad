@@ -38,7 +38,6 @@ def check_build_storage(directory):
         if shutil.disk_usage(volume).free < 20 * 1024**3:
             raise SystemExit("External free space is below the 20 GiB build reserve.")
         build.mkdir(parents=True, exist_ok=True)
-        execute(["tmutil", "addexclusion", str(build)], check=True)
     elif build.is_relative_to(Path("/Volumes")):
         raise SystemExit("Use the approved 2TB SSD or a local build directory.")
 

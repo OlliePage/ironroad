@@ -3598,7 +3598,8 @@
         "pl-energy-v2-hold",
         "tf-energy-v2-linux-boot",
         "pl-release-1011",
-        "pl-release-gate-project-builds"
+        "pl-release-gate-project-builds",
+        "release-speed"
       ],
       "evidence": [],
       "updated": "2026-10-12"
@@ -9855,6 +9856,20 @@
         "scripts/tests/test_testflight_upload.py",
         "teardown 2026-10-12: freed 3.4 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-12"
+    },
+    {
+      "id": "release-speed",
+      "area": "platform",
+      "title": "Faster TestFlight releases",
+      "status": "active",
+      "size": "M",
+      "summary": "Cut make update from ~30 to ~15 min: no Time Machine calls, release-only lock, one package cache, parallel test and archive, archive verified once",
+      "session": "claude/faster-release — Speeding up make update",
+      "depends": [
+        "pl-release-gate-project-builds"
+      ],
+      "evidence": [],
       "updated": "2026-10-12"
     },
     {

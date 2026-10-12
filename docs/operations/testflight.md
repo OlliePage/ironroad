@@ -34,10 +34,13 @@ from Apple's paginated history and retained local runs. Do not supply
   SHA is recorded in the run receipt; the marketing version comes from that
   source. Another master merge before the fetch can therefore enter the release.
 - Keep the approved external SSD connected with at least **60 GiB free**. The
-  script verifies UUID `F4A058E2-EB97-4268-A3B0-E4D8147C3AD2`. Run only one native
-  build across Ironroad, Spending Stone and other projects. Upload mode refuses
-  an existing `xcodebuild` and stops its own run below 15 GiB free. Xcode can
-  reserve about 37 GiB for compilation cache even with cache flags disabled.
+  script verifies UUID `F4A058E2-EB97-4268-A3B0-E4D8147C3AD2`. Builds and tests that
+  other sessions run, for Ironroad or any other project, do not stop or delay a
+  release (owner standard, 12 October 2026): the release uses private build,
+  scratch and module-cache paths. Only another Ironroad *release* is refused, by
+  the release lock (`.upload.lock` in the runs folder). Upload mode stops its own
+  run below 15 GiB free. Xcode can reserve about 37 GiB for compilation cache
+  even with cache flags disabled.
 - Have Xcode and project tooling installed, Apple agreements accepted, and the
   existing Ironroad app (`uk.co.ollie.ironroad`, team `4YXXQUP56L`) configured with
   its private automatic internal group. The uploader validates that group; it
@@ -71,7 +74,16 @@ is mounted: `/Volumes/2TB_SSD_Storage` on the M5 Mac mini, `/Volumes/1TB_SSD_Sto
 on the other Mac. Each is checked against its own volume UUID before anything is written.
 
 The exact clean source runs all script tests and the real Swift suite
-(`scripts/test.sh`) before a generic iOS Release archive. The phone archive embeds
+(`scripts/test.sh`) beside a generic iOS Release archive. The tests and the archive
+are joined before anything is audited or exported: if the tests fail the archive is
+discarded, so nothing is exported or uploaded unless the tests passed on that exact
+commit. The pinned packages (`Package.resolved` stays authoritative) are fetched
+once into a persistent download cache,
+`MacOffload/Development/Cache/ironroad-release-swiftpm`, which only releases use, so
+a release normally clones nothing from GitHub. Clones and DerivedData stay private to
+each run. The archive and the exported app are each audited once, and the archive is
+hashed once; a later process that picks up a prepared or uploaded run re-checks them
+before it goes on. The phone archive embeds
 Watch, complications, SkillsWidget and both notification extensions. Archive and
 IPA audits require exactly six bundles, consistent versions and source stamps,
 expected team/app/Keychain groups and Health purpose strings. They reject test
@@ -188,8 +200,9 @@ are unchanged. The Health clients request read access with `toShare: []`.
 
 Configurable build/test outputs and caches stay in the external run. Existing
 macOS-managed CoreSimulator state and Xcode signing diagnostics may still write
-to internal storage. Rebuildable external caches are excluded from Time Machine;
-unique source/archive/export/receipts are not.
+to internal storage. Build, test and release scripts never call Time Machine
+(`tmutil`): the external SSD is not backed up by it (owner rule, 12 October 2026).
+Push work to GitHub instead.
 Retain small receipts and logs for at least 90 days. After acceptance, review
 owned caches and audit copies for cleanup only after checking active callers;
 preserve source, archive and IPA needed for recovery. Never delete another

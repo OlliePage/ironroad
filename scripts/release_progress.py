@@ -6,11 +6,14 @@ import threading
 import time
 
 
-_local = threading.local()
+_running = 0
+_running_lock = threading.Lock()
 
 
 def stage_active():
-    return bool(getattr(_local, 'depth', 0))
+    # Process-wide: a command run by a worker thread beside the stage that owns the
+    # console must not add its own generic "still working" lines.
+    return _running > 0
 
 
 class Progress:
@@ -32,9 +35,11 @@ class Progress:
     @contextmanager
     def stage(self, title):
         start = time.monotonic()
-        _local.depth = getattr(_local, 'depth', 0) + 1
+        global _running
+        with _running_lock:
+            _running += 1
         stopped = threading.Event()
-        token = object()
+        token = (threading.get_ident(), object())
         with self._lock:
             self._active.append(token)
             self.message(title)
@@ -42,7 +47,9 @@ class Progress:
         def heartbeat():
             while not stopped.wait(self.interval):
                 with self._lock:
-                    if self._active and self._active[-1] is token:
+                    # Only the innermost stage of each thread reports, so lanes running side by side all do.
+                    mine = [entry for entry in self._active if entry[0] == token[0]]
+                    if mine and mine[-1] is token:
                         self.message(f"Still working: {title} ({self._elapsed(start)})")
 
         worker = threading.Thread(target=heartbeat, daemon=True)
@@ -54,7 +61,8 @@ class Progress:
         finally:
             stopped.set()
             worker.join()
-            _local.depth -= 1
+            with _running_lock:
+                _running -= 1
             with self._lock:
                 self._active.remove(token)
                 self.message(f"{result}: {title} ({self._elapsed(start)})")

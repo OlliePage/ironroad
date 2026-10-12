@@ -23,6 +23,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import threading
 import time
 import uuid
 
@@ -89,6 +90,37 @@ class UpdateError(Exception):
     pass
 
 
+class Cancelled(UpdateError):
+    """A command was stopped because a sibling lane already failed."""
+
+
+def run_concurrently(cancel, jobs):
+    """Run jobs side by side. The first real failure stops the others through `cancel`
+    and is the error raised; commands stopped that way only report Cancelled."""
+    failures = []
+    def lane(job):
+        try:
+            job()
+        except BaseException as error:
+            failures.append(error)
+            if not isinstance(error, Cancelled):
+                cancel.set()
+    threads = [threading.Thread(target=lane, args=(job,), daemon=True) for job in jobs]
+    for thread in threads:
+        thread.start()
+    try:
+        for thread in threads:
+            thread.join()
+    except BaseException:
+        cancel.set()
+        for thread in threads:
+            thread.join()
+        raise
+    real = [error for error in failures if not isinstance(error, Cancelled)]
+    if real or failures:
+        raise (real or failures)[0]
+
+
 def now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -100,7 +132,7 @@ def atomic_json(path, value):
     temporary.replace(path)
 
 
-def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=None, stdin=None, diagnostics_lines=ERROR_TAIL_LINES):
+def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=None, stdin=None, diagnostics_lines=ERROR_TAIL_LINES, cancel=None):
     env = os.environ.copy()
     env.pop("GH_TOKEN", None)
     env.pop("GITHUB_TOKEN", None)
@@ -109,6 +141,8 @@ def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=
         allowed = {"HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL",
                    "DEVELOPER_DIR", "SSH_AUTH_SOCK", "SHELL", "TERM"}
         env = {key: value for key, value in env.items() if key in allowed}
+    if cancel is not None and cancel.is_set():
+        raise Cancelled(f"{args[0]} was not started because another release step failed.")
     raw_output("+ " + shlex.join([str(arg) for arg in args]) + "\n")
     captured = []
     tail = ""
@@ -129,7 +163,9 @@ def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=
                         remaining = deadline - time.monotonic()
                         if remaining <= 0:
                             raise subprocess.TimeoutExpired(args, timeout)
-                        events = ready.select(min(remaining, max(0, next_progress - time.monotonic())))
+                        if cancel is not None and cancel.is_set():
+                            raise Cancelled(f"{Path(str(args[0])).name} was stopped because another release step failed.")
+                        events = ready.select(min(remaining, max(0, next_progress - time.monotonic()), 1 if cancel is not None else remaining))
                         if time.monotonic() >= next_progress:
                             if not stage_active():
                                 logger.info("Still %s… (%ds elapsed)", activity or ("building the apps" if build else "working"),
