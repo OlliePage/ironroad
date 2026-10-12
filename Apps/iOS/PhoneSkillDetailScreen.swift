@@ -644,7 +644,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                                     }
                                     guard let detail else { throw SkillsAPIError.server(status: 404) }
                                     return detail
-                                })
+                                }, depth: PhoneShellNavigationDepth.secondPush)
                                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
                         } label: { PhoneSkillLedgerEntryRow(entry: entry, skill: snapshot.skill) }
                         .buttonStyle(.plain).phoneLinkIndicatorHidden()

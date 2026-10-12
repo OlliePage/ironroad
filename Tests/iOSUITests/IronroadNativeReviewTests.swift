@@ -176,6 +176,86 @@ final class IronroadNativeReviewTests: XCTestCase {
         _ = try assertTabsSharp("after-background", against: baseline)
     }
 
+    /// Tapping a skill tile on a workout lists the exercises that earned it,
+    /// largest first, adding up to the tile. Full body's Back is the demo
+    /// fixture's Deadlift (112) and Pull-up (44), 156 in all.
+    func testWorkoutSkillTileOpensItsXPSources() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-activity-receipts"]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(element("phone.world.closed-gate").waitForExistence(timeout: 10))
+        open("adventure-log", screen: "phone.adventure-log.screen")
+
+        let workout = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Full body")).firstMatch
+        XCTAssertTrue(workout.waitForExistence(timeout: 10), app.debugDescription)
+        workout.tap()
+        XCTAssertTrue(app.staticTexts["TAP A SKILL"].waitForExistence(timeout: 5), app.debugDescription)
+        let tile = app.buttons["phone.workout.skill-tile.back"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(tile.label.contains("156"), tile.label)
+        capture("workout-tap-a-skill")
+        tile.tap()
+
+        XCTAssertTrue(element("phone.workout.skill-sources").waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["XP SOURCES"].exists)
+        XCTAssertTrue(app.staticTexts["FROM 2 OF 5 EXERCISES"].exists, app.debugDescription)
+        XCTAssertTrue(app.staticTexts["+156"].exists, app.debugDescription)
+        let deadlift = app.buttons["phone.workout.skill-source.exercise-2"]
+        let pullUp = app.buttons["phone.workout.skill-source.exercise-3"]
+        XCTAssertTrue(deadlift.exists && pullUp.exists, app.debugDescription)
+        XCTAssertTrue(deadlift.label.contains("Deadlift") && deadlift.label.contains("+112"), deadlift.label)
+        XCTAssertTrue(pullUp.label.contains("Pull-up") && pullUp.label.contains("+44"), pullUp.label)
+        XCTAssertLessThan(deadlift.frame.minY, pullUp.frame.minY, "Largest source first")
+        XCTAssertFalse(app.buttons["phone.workout.skill-source.exercise-0"].exists, "Bench Press earned no Back XP")
+        capture("workout-skill-sources")
+
+        deadlift.tap()
+        XCTAssertTrue(app.staticTexts["EXERCISE 3"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["SETS"].exists)
+        capture("workout-skill-sources-exercise")
+
+        let back = app.buttons["phone.panel.back"]
+        back.tap()
+        XCTAssertTrue(element("phone.workout.skill-sources").waitForExistence(timeout: 5), app.debugDescription)
+        back.tap()
+        XCTAssertTrue(app.buttons["phone.workout.skill-tile.back"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(element("phone.workout.skill-sources").waitForNonExistence(timeout: 5))
+    }
+
+    /// With a muscle-memory bonus (20) and an activity no exercise owns (10) on
+    /// Back, each has its own card, neither opens anything, and the cards still
+    /// add up to the tile: 112 + 44 + 20 + 10 = 186.
+    func testWorkoutSkillSourcesShowBonusAndUnownedActivityCards() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-activity-receipts", "--ironroad-skill-sources-review"]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(element("phone.world.closed-gate").waitForExistence(timeout: 10))
+        open("adventure-log", screen: "phone.adventure-log.screen")
+
+        let workout = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Full body")).firstMatch
+        XCTAssertTrue(workout.waitForExistence(timeout: 10), app.debugDescription)
+        workout.tap()
+        let tile = app.buttons["phone.workout.skill-tile.back"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(tile.label.contains("186"), tile.label)
+        tile.tap()
+
+        XCTAssertTrue(element("phone.workout.skill-sources").waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["+186"].exists, app.debugDescription)
+        let bonus = element("phone.workout.skill-source.muscle-memory")
+        let activity = element("phone.workout.skill-source.activity-demo-unowned-rowing")
+        XCTAssertTrue(bonus.exists && activity.exists, app.debugDescription)
+        XCTAssertFalse(app.buttons["phone.workout.skill-source.muscle-memory"].exists, "Muscle memory opens nothing")
+        XCTAssertFalse(app.buttons["phone.workout.skill-source.activity-demo-unowned-rowing"].exists, "The activity opens nothing")
+        XCTAssertTrue(app.staticTexts["BONUS, 11% OF BACK"].exists, app.debugDescription)
+        XCTAssertTrue(app.buttons["phone.workout.skill-source.exercise-2"].exists, "Exercises still open their page")
+        capture("workout-skill-sources-bonus")
+    }
+
     /// Crops the composited screen to the union of the tab buttons, attaches it,
     /// and returns its sharpness (mean absolute neighbouring-pixel difference).
     @discardableResult

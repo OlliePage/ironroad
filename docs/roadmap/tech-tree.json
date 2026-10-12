@@ -10139,15 +10139,21 @@
       "id": "tf-skill-tile-breakdown",
       "area": "shell",
       "title": "Tap a workout's skill tile to see which exercises earned it",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "TestFlight build 3584: tapping a skill tile on a workout does nothing. Make each tile open a page listing the exercises (and any muscle-memory bonus or Health activity) that earned that skill's XP, largest first, adding up to the tile; each exercise opens its existing screen.",
-      "session": "claude/tf-skill-tile-breakdown — plan updated: exercise and set pages show after-Energy XP too (Ollie, 12 Oct)",
       "depends": [
         "tf-workout-muscle-memory-per-skill"
       ],
-      "evidence": [],
-      "updated": "2026-10-12"
+      "evidence": [
+        "Tests/IronroadCoreTests/WorkoutSkillXPSourcesTests.swift",
+        "Tests/iOSUITests/IronroadNativeReviewTests.swift",
+        "design/concepts/workout-skill-breakdown/2026-10-12/build/side-by-side-flow.png",
+        "docs/superpowers/plans/2026-10-12-tf-skill-tile-breakdown.md",
+        "https://github.com/OlliePage/ironroad/pull/379"
+      ],
+      "updated": "2026-10-12",
+      "branch": "claude/tf-skill-tile-breakdown"
     },
     {
       "id": "tf-diary-plain-wording",
