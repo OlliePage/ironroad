@@ -3598,10 +3598,11 @@
         "pl-energy-v2-hold",
         "tf-energy-v2-linux-boot",
         "pl-release-1011",
-        "pl-release-gate-project-builds"
+        "pl-release-gate-project-builds",
+        "pl-release-gate-test-fakes"
       ],
       "evidence": [],
-      "updated": "2026-10-11"
+      "updated": "2026-10-12"
     },
     {
       "id": "go-devices",
@@ -9856,6 +9857,22 @@
         "teardown 2026-10-12: freed 3.4 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-12"
+    },
+    {
+      "id": "pl-release-gate-test-fakes",
+      "area": "platform",
+      "title": "Release script tests follow the Ironroad-only build check",
+      "status": "branch",
+      "size": "S",
+      "summary": "PR #381 changed the TestFlight upload's busy check to look only for Ironroad builds, but two release-progress tests still faked the old pgrep call and expected the old message, so every release stopped at its own script tests. Point those tests at ironroad_build_active.",
+      "depends": [
+        "pl-release-gate-project-builds"
+      ],
+      "evidence": [
+        "scripts/tests/test_release_progress.py"
+      ],
+      "updated": "2026-10-12",
+      "branch": "claude/fix-release-gate-tests"
     },
     {
       "id": "sh-welcome-frames",
