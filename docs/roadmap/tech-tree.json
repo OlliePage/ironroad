@@ -10125,7 +10125,7 @@
       "status": "active",
       "size": "M",
       "summary": "TestFlight build 3584: tapping a skill tile on a workout does nothing. Make each tile open a page listing the exercises (and any muscle-memory bonus or Health activity) that earned that skill's XP, largest first, adding up to the tile; each exercise opens its existing screen.",
-      "session": "claude/tf-skill-tile-breakdown — plan updated: Energy multiplier applied per row (Ollie, 12 Oct)",
+      "session": "claude/tf-skill-tile-breakdown — plan updated: exercise and set pages show after-Energy XP too (Ollie, 12 Oct)",
       "depends": [
         "tf-workout-muscle-memory-per-skill"
       ],
