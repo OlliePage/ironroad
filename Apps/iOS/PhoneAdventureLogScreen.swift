@@ -646,10 +646,11 @@ struct PhoneWorkoutDetailScreen: View {
             }
             PhoneWorkoutHistoryChanges(outcome: detail.recoveryEnergyXP, adjustments: nil)
 
-            PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
+            PhoneLogSectionTitle(title: "XP GAINED", detail: "TAP A SKILL")
             PhoneAttributionPanel(
                 attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
                 bonus: detail.bonusAttributions,
+                sourcesDetail: detail,
                 emptyMessage: (detail.recoveryEnergyXP
                     ?? summary.recoveryEnergyXP)?.pendingHistoryExplanation
                     ?? (detail.totalXP > 0
@@ -1090,6 +1091,15 @@ private struct PhoneExerciseRow: View {
 private struct PhoneExerciseDetailScreen: View {
     let exercise: WorkoutExercisePayload
     var activityReceipt: ActivityReceiptPayload?
+    /// Where this page sits in the stack: opened from a workout it is the
+    /// second push, opened from a skill's source list it is the third, and its
+    /// sets go one deeper either way.
+    var depth = PhoneShellNavigationDepth.secondPush
+
+    private var setDepth: Int {
+        depth == PhoneShellNavigationDepth.secondPush
+            ? PhoneShellNavigationDepth.thirdPush : PhoneShellNavigationDepth.fourthPush
+    }
 
     private var displayXP: Double {
         exercise.totalXP + ActivityReceiptLookup.creditedTotalXP(activityReceipt)
@@ -1146,9 +1156,7 @@ private struct PhoneExerciseDetailScreen: View {
                                     exerciseTitle: exercise.title,
                                     exerciseTemplateID: exercise.templateID
                                 )
-                                .phoneShellNavigationDepth(
-                                    PhoneShellNavigationDepth.thirdPush
-                                )
+                                .phoneShellNavigationDepth(setDepth)
                             } label: {
                                 PhoneSetRow(set: set)
                             }
@@ -1168,6 +1176,136 @@ private struct PhoneExerciseDetailScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(IronroadStyle.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
+    }
+}
+
+/// Where one skill tile on a workout came from: the exercises (and any
+/// activity or muscle-memory bonus) whose XP adds up to the tile, largest first.
+private struct PhoneWorkoutSkillSourcesScreen: View {
+    let detail: WorkoutDetailPayload
+    let skill: Skill
+
+    private var sources: WorkoutSkillXPSources { WorkoutSkillXPSources(detail: detail, skill: skill) }
+
+    var body: some View {
+        let sources = sources
+        let exercises = Dictionary(uniqueKeysWithValues: detail.exercises.map { ($0.index, $0) })
+        let receipts = ActivityReceiptLookup.byExerciseIndex(in: detail)
+        ZStack {
+            PhoneDestinationBackground()
+
+            ScrollView {
+                LazyVStack(spacing: 10) {
+                    PhoneLogHeroCard(
+                        eyebrow: "SKILL",
+                        title: skill.displayName,
+                        metadata: "FROM \(sources.contributingExercises) OF \(sources.totalExercises) "
+                            + (sources.totalExercises == 1 ? "EXERCISE" : "EXERCISES"),
+                        xp: sources.totalXP,
+                        icon: .skill(skill),
+                        seed: PhoneLogSeed.value(for: skill.rawValue, base: 3_900)
+                    )
+                    .accessibilityIdentifier("phone.workout.skill-sources.hero")
+
+                    PhoneLogSectionTitle(title: "XP SOURCES", detail: "LARGEST FIRST")
+
+                    ForEach(sources.lines) { line in
+                        if case .exercise(let index, _, _) = line.kind, let exercise = exercises[index] {
+                            NavigationLink {
+                                PhoneExerciseDetailScreen(
+                                    exercise: exercise, activityReceipt: receipts[index],
+                                    depth: PhoneShellNavigationDepth.thirdPush
+                                )
+                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
+                            } label: {
+                                PhoneSkillSourceCard(line: line, skill: skill, templateID: exercise.templateID)
+                            }
+                            .buttonStyle(.plain)
+                            .phoneLinkIndicatorHidden()
+                            .accessibilityIdentifier("phone.workout.skill-source.\(line.id)")
+                        } else {
+                            PhoneSkillSourceCard(line: line, skill: skill, templateID: nil)
+                                .accessibilityIdentifier("phone.workout.skill-source.\(line.id)")
+                        }
+                    }
+                }
+                .frame(maxWidth: 700)
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .accessibilityIdentifier("phone.workout.skill-sources")
+        .navigationTitle(skill.displayName)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(IronroadStyle.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+    }
+}
+
+/// One source on a skill's list, in the set row's card style with the
+/// exercise's picture where the set number sits. Only an exercise opens
+/// anything, so only an exercise draws a chevron.
+private struct PhoneSkillSourceCard: View {
+    let line: WorkoutSkillXPSource
+    let skill: Skill
+    let templateID: String?
+
+    private var isExercise: Bool {
+        if case .exercise = line.kind { true } else { false }
+    }
+
+    private var isMuscleMemory: Bool { line.kind == .muscleMemory }
+
+    private var detailLine: String {
+        let share = "\(line.sharePercent)% OF \(skill.displayName.uppercased())"
+        switch line.kind {
+        case .exercise(_, _, let setCount): return "\(setCount) \(setCount == 1 ? "SET" : "SETS"), \(share)"
+        case .activity: return "ACTIVITY, \(share)"
+        case .muscleMemory: return "BONUS, \(share)"
+        }
+    }
+
+    private var picture: PhoneLogIcon {
+        isExercise ? .exercise(templateID: templateID) : .skill(skill)
+    }
+
+    var body: some View {
+        HStack(spacing: 11) {
+            picture
+                .frame(width: 42, height: 42)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(line.title)
+                    .font(IronroadStyle.gameFont(size: 19))
+                    .lineLimit(2)
+                    .foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.leading)
+
+                Text(detailLine)
+                    .font(IronroadStyle.font(.label, size: 12))
+                    .lineLimit(1)
+                    .tracking(0.45)
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+
+            Spacer(minLength: 6)
+            PhoneXPBadge(xp: line.xp, state: .awarded)
+            if isExercise {
+                PhoneLinkChevron()
+                    .foregroundStyle(IronroadStyle.header)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .phoneLogSurface(
+            colour: IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBronze.opacity(0.82),
+            seed: PhoneLogSeed.value(for: line.id, base: 3_950)
+        )
+        .muscleMemoryEdge(isMuscleMemory, cornerCut: 5)
+        .contentShape(Rectangle())
     }
 }
 
@@ -1349,6 +1487,7 @@ private enum PhoneLogIcon: View {
     case journal
     case pixels([String])
     case asset(String)
+    case skill(Skill)
 
     static func exercise(templateID: String?) -> PhoneLogIcon {
         ExercisePicture.assetName(templateID: templateID).map(PhoneLogIcon.asset)
@@ -1370,6 +1509,8 @@ private enum PhoneLogIcon: View {
                 .resizable()
                 .interpolation(.none)
                 .scaledToFit()
+        case .skill(let skill):
+            SkillIcon(skill: skill)
         }
     }
 }
@@ -1482,6 +1623,9 @@ private struct PhoneXPBadge: View {
 private struct PhoneAttributionPanel: View {
     let attributions: [WorkoutXPAttributionPayload]
     var bonus: [WorkoutXPAttributionPayload]? = nil
+    /// Set only on a workout's own page: its tiles open the list of exercises
+    /// that earned the skill. An exercise's and a set's tiles stay plain.
+    var sourcesDetail: WorkoutDetailPayload? = nil
     let emptyMessage: String
     let seed: UInt64
 
@@ -1489,6 +1633,7 @@ private struct PhoneAttributionPanel: View {
         PhoneAttributionGrid(
             attributions: attributions,
             bonus: bonus,
+            sourcesDetail: sourcesDetail,
             emptyMessage: emptyMessage
         )
         .padding(CGFloat(TileLabelMetrics.panelPadding))
@@ -1503,6 +1648,7 @@ private struct PhoneAttributionPanel: View {
 private struct PhoneAttributionGrid: View {
     let attributions: [WorkoutXPAttributionPayload]
     var bonus: [WorkoutXPAttributionPayload]? = nil
+    var sourcesDetail: WorkoutDetailPayload? = nil
     let emptyMessage: String
 
     var body: some View {
@@ -1518,7 +1664,22 @@ private struct PhoneAttributionGrid: View {
                 spacing: CGFloat(TileLabelMetrics.gridSpacing)
             ) {
                 ForEach(WorkoutSkillTileFigure.figures(attributions: attributions, bonus: bonus)) { figure in
-                    PhoneAttributionTile(attribution: figure.attribution, isMuscleMemoryBoosted: figure.isMuscleMemoryBoosted)
+                    let tile = PhoneAttributionTile(
+                        attribution: figure.attribution, isMuscleMemoryBoosted: figure.isMuscleMemoryBoosted)
+                    if let detail = sourcesDetail, let skill = Skill(rawValue: figure.attribution.skill),
+                       !WorkoutSkillXPSources(detail: detail, skill: skill).lines.isEmpty {
+                        NavigationLink {
+                            PhoneWorkoutSkillSourcesScreen(detail: detail, skill: skill)
+                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+                        } label: {
+                            tile
+                        }
+                        .buttonStyle(.plain)
+                        .phoneLinkIndicatorHidden()
+                        .accessibilityIdentifier("phone.workout.skill-tile.\(skill.rawValue)")
+                    } else {
+                        tile
+                    }
                 }
             }
         }
