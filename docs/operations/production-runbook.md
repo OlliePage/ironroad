@@ -221,6 +221,46 @@ different target is refused. The name allows 1–128 ASCII letters, digits, `.`,
 migration. Missing historical adaptation data refuses the operation; do not
 repair that refusal by inventing present-day inputs or directly editing XP.
 
+### Reattribute lifting XP
+
+**PRODUCTION MUTATION.** The owner ruled on 12 October 2026 that lifting XP
+is split across muscle skills by a new per-exercise table and that every past
+workout is rescored under it. The split lives only in
+`workout_exercise_attribution`; `reattribute` recomputes it for every
+non-deleted scored exercise from the cached Hevy template (`exercise_template`),
+replays the whole history, and redraws the frozen "first shown" copy of each
+changed workout so its pages show the corrected split rather than a
+"Progression adjustment" line. It does not change scoring versions; never use
+`rescore --to` for this.
+
+1. Take the section 2 snapshot, then rehearse on a private copy of it (never
+   the live file) with the release binary and production configuration:
+
+   ```sh
+   DATABASE_PATH=/data/reattribute.rehearsal.sqlite ironroad-server reattribute --operation muscle-table-2026-10 --dry-run
+   ```
+
+   A dry run builds the full report and rolls everything back. Exit 65 means
+   it refused: stderr lists every workout/exercise whose template is missing
+   from the cache or whose new split is empty. Nothing was written; refresh the
+   template cache rather than editing shares by hand.
+2. Read the report (JSON on stdout): `skills` gives each skill's XP and level
+   before and after; `workouts` lists every exercise's old and new shares;
+   `rebasedWorkouts` lists redrawn display copies with their per-skill totals
+   and Journey base before and after; `notRebased` names any workout an Energy
+   check adjusted, which keeps its check record and shows an ordinary
+   adjustment line instead. Level drops produce a "Scoring was re-run"
+   correction (pushed only when `PUSH_ENABLED` is on).
+3. Apply in the maintenance window with the same name and no `--dry-run`.
+   Repeating the name returns the stored report without changing anything.
+   `lifting_reattribution_operation` keeps the report and a `before_json`
+   holding the replaced shares and display-copy rows for a manual reversal.
+4. Verify: `/skills` matches the report's `xpAfter` and levels, a rebased
+   workout's page shows the new per-set split, and the skill ledger shows no
+   new "Progression adjustment" line for those workouts. Immutable workout
+   receipts (`workout_calculation_*`, `game_event_skill_award`) keep the
+   original split by design.
+
 ## Operator item grants (developer testing)
 
 **PRODUCTION MUTATION**, for testing only (lamps, caskets, stacking, newly

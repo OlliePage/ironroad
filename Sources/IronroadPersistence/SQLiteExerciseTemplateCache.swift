@@ -138,38 +138,50 @@ private func readTemplates(
         )
 
         return try rows.reduce(into: [:]) { result, row in
-            let id: String = row["id"]
-            let secondaryRaw: String? = row["secondary_muscle_groups"]
-            let secondary: [String]
-            if let secondaryRaw {
-                do {
-                    secondary = try JSONDecoder().decode(
-                        [String].self,
-                        from: Data(secondaryRaw.utf8)
-                    )
-                } catch {
-                    throw ExerciseTemplateCacheError
-                        .malformedSecondaryMuscleGroups(templateID: id)
-                }
-            } else {
-                secondary = []
-            }
-
-            let primaryRaw: String? = row["primary_muscle_group"]
-            let isCustom: Bool? = row["is_custom"]
-            result[id] = CachedExerciseTemplate(
-                template: HevyExerciseTemplate(
-                    id: id,
-                    title: row["title"],
-                    type: row["type"],
-                    primaryMuscleGroup: primaryRaw.map(HevyMuscleGroup.init(rawValue:)),
-                    secondaryMuscleGroups: secondary.map(HevyMuscleGroup.init(rawValue:)),
-                    isCustom: isCustom
-                ),
+            result[row["id"]] = CachedExerciseTemplate(
+                template: try decodeCachedExerciseTemplate(row),
                 fetchedAt: row["fetched_at"]
             )
         }
     }
+}
+
+/// Synchronous form for a caller already inside a transaction (the lifting
+/// reattribution reads the cache in the same write that rewrites shares).
+func readCachedExerciseTemplates(ids: Set<String>, in db: Database) throws -> [String: HevyExerciseTemplate] {
+    guard !ids.isEmpty else { return [:] }
+    let sorted = ids.sorted()
+    let placeholders = Array(repeating: "?", count: sorted.count).joined(separator: ", ")
+    let rows = try Row.fetchAll(db, sql: """
+        SELECT id, title, type, primary_muscle_group, secondary_muscle_groups, is_custom
+        FROM exercise_template WHERE id IN (\(placeholders))
+        """, arguments: StatementArguments(sorted))
+    return try rows.reduce(into: [:]) { result, row in result[row["id"]] = try decodeCachedExerciseTemplate(row) }
+}
+
+private func decodeCachedExerciseTemplate(_ row: Row) throws -> HevyExerciseTemplate {
+    let id: String = row["id"]
+    let secondaryRaw: String? = row["secondary_muscle_groups"]
+    let secondary: [String]
+    if let secondaryRaw {
+        do {
+            secondary = try JSONDecoder().decode([String].self, from: Data(secondaryRaw.utf8))
+        } catch {
+            throw ExerciseTemplateCacheError.malformedSecondaryMuscleGroups(templateID: id)
+        }
+    } else {
+        secondary = []
+    }
+    let primaryRaw: String? = row["primary_muscle_group"]
+    let isCustom: Bool? = row["is_custom"]
+    return HevyExerciseTemplate(
+        id: id,
+        title: row["title"],
+        type: row["type"],
+        primaryMuscleGroup: primaryRaw.map(HevyMuscleGroup.init(rawValue:)),
+        secondaryMuscleGroups: secondary.map(HevyMuscleGroup.init(rawValue:)),
+        isCustom: isCustom
+    )
 }
 
 private func writeTemplates(

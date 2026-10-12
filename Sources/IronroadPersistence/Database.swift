@@ -2536,6 +2536,25 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v73-energy-rules-v2", foreignKeyChecks: .deferred) { db in
             try migrateEnergyRulesV2(in: db)
         }
+        // Owner ruling 12 Oct 2026: lifting XP moves to a new per-exercise
+        // muscle table and every past workout is rescored under it. One row
+        // per applied operation makes the CLI idempotent; `before_json`
+        // holds the replaced shares and display copies so the change can be
+        // reversed by hand if it ever must be.
+        migrator.registerMigration("v74-lifting-reattribution") { db in
+            try db.execute(sql: """
+                CREATE TABLE lifting_reattribution_operation (
+                    user_id TEXT NOT NULL,
+                    operation_id TEXT NOT NULL CHECK (length(CAST(operation_id AS BLOB)) BETWEEN 1 AND 128),
+                    projection_run_id INTEGER NOT NULL,
+                    applied_at DOUBLE NOT NULL,
+                    report_json TEXT NOT NULL,
+                    before_json TEXT NOT NULL,
+                    PRIMARY KEY (user_id, operation_id),
+                    FOREIGN KEY (user_id, projection_run_id) REFERENCES projection_run(user_id, id)
+                )
+                """)
+        }
         return migrator
     }
 }

@@ -3,7 +3,7 @@ import GRDB
 import IronroadCore
 
 /// Reads and writes `content/ironroad-content.sqlite`: the spec's four
-/// tables (`docs/superpowers/specs/2026-09-23-content-pipeline-and-live-diaries-design.md`,
+/// diary tables, plus the four exercise attribution tables added on 12 Oct 2026 (`docs/superpowers/specs/2026-09-23-content-pipeline-and-live-diaries-design.md`,
 /// section 1), verbatim. This is the only place that knows the file's SQL
 /// shape — everything else in the pipeline works with `ContentDocument`.
 public enum ContentFile {
@@ -77,6 +77,43 @@ public enum ContentFile {
                     PRIMARY KEY (diary_id, tier, item_id)
                 )
                 """)
+            try db.execute(sql: """
+                CREATE TABLE exercise_attribution (
+                    template_id  TEXT PRIMARY KEY,
+                    title        TEXT NOT NULL,
+                    movement_key TEXT NOT NULL,
+                    basis        TEXT NOT NULL,
+                    confidence   TEXT NOT NULL,
+                    rationale    TEXT,
+                    notes        TEXT,
+                    verification TEXT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE exercise_attribution_skill (
+                    template_id TEXT NOT NULL REFERENCES exercise_attribution(template_id),
+                    skill       TEXT NOT NULL,
+                    role        TEXT NOT NULL,
+                    PRIMARY KEY (template_id, skill)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE citation (
+                    id      TEXT PRIMARY KEY,
+                    authors TEXT NOT NULL,
+                    year    INTEGER NOT NULL,
+                    title   TEXT NOT NULL,
+                    source  TEXT,
+                    url     TEXT NOT NULL
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE exercise_attribution_citation (
+                    template_id TEXT NOT NULL REFERENCES exercise_attribution(template_id),
+                    citation_id TEXT NOT NULL REFERENCES citation(id),
+                    PRIMARY KEY (template_id, citation_id)
+                )
+                """)
             try db.execute(sql: "PRAGMA user_version = 1")
         }
     }
@@ -87,6 +124,10 @@ public enum ContentFile {
     public static func write(_ document: ContentDocument, to url: URL) throws {
         let queue = try DatabaseQueue(path: url.path)
         try queue.write { db in
+            try db.execute(sql: "DELETE FROM exercise_attribution_citation")
+            try db.execute(sql: "DELETE FROM exercise_attribution_skill")
+            try db.execute(sql: "DELETE FROM exercise_attribution")
+            try db.execute(sql: "DELETE FROM citation")
             try db.execute(sql: "DELETE FROM diary_reward")
             try db.execute(sql: "DELETE FROM diary_task")
             try db.execute(sql: "DELETE FROM movement")
@@ -126,6 +167,31 @@ public enum ContentFile {
                 try db.execute(
                     sql: "INSERT INTO diary_reward (diary_id, tier, item_id, quantity) VALUES (?, ?, ?, ?)",
                     arguments: [row.diaryID, row.tier, row.itemID, row.quantity])
+            }
+            for row in document.citations {
+                try db.execute(
+                    sql: "INSERT INTO citation (id, authors, year, title, source, url) VALUES (?, ?, ?, ?, ?, ?)",
+                    arguments: [row.id, row.authors, row.year, row.title, row.source, row.url])
+            }
+            for row in document.attribution {
+                try db.execute(
+                    sql: """
+                        INSERT INTO exercise_attribution
+                            (template_id, title, movement_key, basis, confidence, rationale, notes, verification)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                    arguments: [row.templateID, row.title, row.movementKey, row.basis, row.confidence,
+                                row.rationale, row.notes, row.verification])
+            }
+            for row in document.attributionSkills {
+                try db.execute(
+                    sql: "INSERT INTO exercise_attribution_skill (template_id, skill, role) VALUES (?, ?, ?)",
+                    arguments: [row.templateID, row.skill, row.role])
+            }
+            for row in document.attributionCitations {
+                try db.execute(
+                    sql: "INSERT INTO exercise_attribution_citation (template_id, citation_id) VALUES (?, ?)",
+                    arguments: [row.templateID, row.citationID])
             }
         }
     }
@@ -249,8 +315,47 @@ public enum ContentFile {
                     return DiaryRewardRow(diaryID: diaryID, tier: tier, itemID: itemID, quantity: quantity)
                 }
 
+            let attribution = try Row.fetchAll(db, sql: "SELECT * FROM exercise_attribution ORDER BY template_id")
+                .map { row -> ExerciseAttributionRow in
+                    let id = requiredText(row, "template_id")
+                    let (rationale, rationaleProblem) = textCell(row, "rationale", table: "exercise_attribution", id: id)
+                    record(rationaleProblem)
+                    let (notes, notesProblem) = textCell(row, "notes", table: "exercise_attribution", id: id)
+                    record(notesProblem)
+                    let (verification, verificationProblem) = textCell(row, "verification", table: "exercise_attribution", id: id)
+                    record(verificationProblem)
+                    return ExerciseAttributionRow(
+                        templateID: id, title: requiredText(row, "title"), movementKey: requiredText(row, "movement_key"),
+                        basis: requiredText(row, "basis"), confidence: requiredText(row, "confidence"),
+                        rationale: rationale, notes: notes, verification: verification)
+                }
+            let attributionSkills = try Row.fetchAll(
+                db, sql: "SELECT * FROM exercise_attribution_skill ORDER BY template_id, skill"
+            ).map { row in
+                ExerciseAttributionSkillRow(
+                    templateID: requiredText(row, "template_id"), skill: requiredText(row, "skill"),
+                    role: requiredText(row, "role"))
+            }
+            let citations = try Row.fetchAll(db, sql: "SELECT * FROM citation ORDER BY id").map { row -> CitationRow in
+                let id = requiredText(row, "id")
+                let (year, yearProblem) = requiredInt(row, "year", table: "citation", id: id)
+                record(yearProblem)
+                let (source, sourceProblem) = textCell(row, "source", table: "citation", id: id)
+                record(sourceProblem)
+                return CitationRow(id: id, authors: requiredText(row, "authors"), year: year,
+                                   title: requiredText(row, "title"), source: source, url: requiredText(row, "url"))
+            }
+            let attributionCitations = try Row.fetchAll(
+                db, sql: "SELECT * FROM exercise_attribution_citation ORDER BY template_id, citation_id"
+            ).map { row in
+                ExerciseAttributionCitationRow(
+                    templateID: requiredText(row, "template_id"), citationID: requiredText(row, "citation_id"))
+            }
+
             let document = ContentDocument(
-                schemaVersion: schemaVersion, diaries: diaries, movements: movements, tasks: tasks, rewards: rewards)
+                schemaVersion: schemaVersion, diaries: diaries, movements: movements, tasks: tasks, rewards: rewards,
+                attribution: attribution, attributionSkills: attributionSkills, citations: citations,
+                attributionCitations: attributionCitations)
             return ContentReadResult(document: document, problems: problems)
         }
     }
