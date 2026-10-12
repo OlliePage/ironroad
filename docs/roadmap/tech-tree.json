@@ -3597,7 +3597,8 @@
         "pl-release-1010",
         "pl-energy-v2-hold",
         "tf-energy-v2-linux-boot",
-        "pl-release-1011"
+        "pl-release-1011",
+        "pl-release-gate-project-builds"
       ],
       "evidence": [],
       "updated": "2026-10-11"
@@ -9839,6 +9840,22 @@
         "docs/operations/2026-10-11-energy-rules-v2-release.md"
       ],
       "updated": "2026-10-11"
+    },
+    {
+      "id": "pl-release-gate-project-builds",
+      "area": "platform",
+      "title": "TestFlight upload waits only for other Ironroad builds",
+      "status": "branch",
+      "size": "S",
+      "summary": "Narrow the upload's busy check from any xcodebuild to Ironroad project builds, and give time-limited release tests headroom on a busy Mac",
+      "depends": [
+        "pl-testflight-upload"
+      ],
+      "evidence": [
+        "scripts/tests/test_testflight_upload.py"
+      ],
+      "updated": "2026-10-12",
+      "branch": "claude/pl-release-gate-project-builds"
     },
     {
       "id": "sh-welcome-frames",

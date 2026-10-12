@@ -413,6 +413,27 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
         raise
 
 
+BUILD_TOOLS = ('xcodebuild', 'swift-build', 'swift-test', 'swift-frontend')
+
+
+def ironroad_build_active(processes=None):
+    # Ollie, 12 Oct 2026: builds of different projects (Rhythm, Spending Stone,
+    # Ironroad) may run side by side; only two builds of the same project may
+    # not. The earlier check refused on any xcodebuild and held a release for
+    # three hours behind unrelated Spending Stone builds.
+    if processes is None:
+        listing = subprocess.run(['ps', '-axww', '-o', 'pid=,command='], capture_output=True, text=True).stdout
+        processes = [line.strip().split(None, 1) for line in listing.splitlines() if line.strip()]
+    own = os.getpid()
+    for entry in processes:
+        if len(entry) != 2 or not entry[0].isdigit() or int(entry[0]) == own:
+            continue
+        command = entry[1]
+        if os.path.basename(command.split(None, 1)[0]) in BUILD_TOOLS and 'ironroad' in command.lower():
+            return True
+    return False
+
+
 def announce_available(state, directory, *, send=update_push.send):
     """Tell each mapped iPhone the build is ready, once per build, using the same
     ledger and stable APNs identity as direct-install notices."""
@@ -515,8 +536,8 @@ def _main(tf, resume=None, *, timeout=1800, report):
                 with redirect_stdout(tf.RunOutput(sys.stdout, log)), redirect_stderr(tf.RunOutput(sys.stderr, log)):
                     if native:
                         tf.check_storage()
-                        if subprocess.run(['pgrep', '-x', 'xcodebuild'], capture_output=True).returncode == 0:
-                            raise UploadError('Another native build is active; wait for it to finish before resuming.')
+                        if ironroad_build_active():
+                            raise UploadError('Another Ironroad build is active; wait for it to finish before resuming.')
                     result = upload_run(run, tf, Connect(auth.token), auth, resume=bool(resume), timeout=timeout)
                     print(f"TestFlight ready: {result['version']} ({result['buildNumber']}); Apple build: {result['appleBuildID']}")
                     print('Server: unchanged (this command releases the apps only).')
