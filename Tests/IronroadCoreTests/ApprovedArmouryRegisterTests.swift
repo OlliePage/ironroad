@@ -99,6 +99,30 @@ struct ApprovedArmouryRegisterTests {
         }
     }
 
+    @Test("A registered picture ships byte-identical to the runtime store's export")
+    func shippedPicturesMatchRuntimeStore() throws {
+        let fileManager = FileManager.default
+        let store = Self.repositoryRoot.appendingPathComponent("design/items/approved/armoury-runtime-v1/imagesets")
+        let shipped = Self.repositoryRoot.appendingPathComponent("Apps/Shared/SkillAssets.xcassets/Items")
+        var checked = 0
+        for row in try Self.catalogueRows() where Self.isRegistered(row) {
+            let itemID = row.gameItemID.isEmpty ? row.assetID : row.gameItemID
+            guard let item = ItemCatalog.item(ItemID(rawValue: itemID)) else { continue }
+            let source = store.appendingPathComponent("\(item.assetName).imageset")
+            let copy = shipped.appendingPathComponent("\(item.assetName).imageset")
+            let names = try fileManager.contentsOfDirectory(atPath: source.path).sorted()
+            #expect(!names.isEmpty, "\(row.assetID) has no export in armoury-runtime-v1")
+            #expect(try fileManager.contentsOfDirectory(atPath: copy.path).sorted() == names, "\(row.assetID) files differ")
+            for name in names {
+                #expect(
+                    try Data(contentsOf: source.appendingPathComponent(name)) == Data(contentsOf: copy.appendingPathComponent(name)),
+                    "\(row.assetID)/\(name) differs from the runtime store; re-copy it")
+            }
+            checked += 1
+        }
+        #expect(checked > 0, "no registered Armoury item was checked")
+    }
+
     @Test("A filled game_item_id names a real catalogue item")
     func mappedIDsAreReal() throws {
         for row in try Self.catalogueRows() where !row.gameItemID.isEmpty {

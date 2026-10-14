@@ -16,7 +16,6 @@ blackiron_helm it-catalogue-drops-and-art
 blackiron_sabatons it-catalogue-drops-and-art
 blued_steel_barbell it-catalogue-drops-and-art
 book_of_the_dead it-catalogue-drops-and-art
-braemar_hammer it-catalogue-drops-and-art
 cape_of_the_iron_bar it-catalogue-drops-and-art
 cape_of_the_long_road it-catalogue-drops-and-art
 cape_of_the_still_hour it-catalogue-drops-and-art
@@ -26,18 +25,15 @@ creatine_shake it-catalogue-drops-and-art
 fellrunners_breeches it-catalogue-drops-and-art
 fellrunners_cap it-catalogue-drops-and-art
 fellrunners_gloves it-catalogue-drops-and-art
-fellrunners_spear it-catalogue-drops-and-art
 fellrunners_studs it-catalogue-drops-and-art
 fellrunners_vest it-catalogue-drops-and-art
 ironbound_headguard it-catalogue-drops-and-art
 knurled_gauntlets it-catalogue-drops-and-art
 leather_palm_guards it-catalogue-drops-and-art
 night_divers_goggles it-catalogue-drops-and-art
-plate_flail it-catalogue-drops-and-art
 quilted_knee_wraps it-catalogue-drops-and-art
 red_mist_draught it-catalogue-drops-and-art
 rope_sandals it-catalogue-drops-and-art
-stack_pin_dirk it-catalogue-drops-and-art
 still_hour_cowl it-catalogue-drops-and-art
 still_hour_handwraps it-catalogue-drops-and-art
 still_hour_robe it-catalogue-drops-and-art

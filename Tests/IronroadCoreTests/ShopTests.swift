@@ -70,6 +70,18 @@ struct ShopTests {
         }
     }
 
+    @Test("The shop never stocks a drop-only Armoury weapon, whichever day or player")
+    func armouryWeaponsNeverStocked() {
+        let dropOnly: Set<ItemID> = ["stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear"]
+        for offset in 0..<5 {
+            let seed = ShopStock.userSeed(try! UserID("user-\(offset)"))
+            for day in Int64(0)..<365 {
+                let stocked = Set(ShopStock.stock(userSeed: seed, day: day).map(\.itemID))
+                #expect(stocked.isDisjoint(with: dropOnly), "day \(day), user-\(offset)")
+            }
+        }
+    }
+
     @Test("A larger rotatingGearCount still draws distinct items, up to the catalogue's size")
     func largerGearCountStillDistinct() {
         let rules = ShopRules(rotatingGearCount: 10)

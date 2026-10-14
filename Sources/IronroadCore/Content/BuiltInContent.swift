@@ -14916,6 +14916,24 @@ enum BuiltInContent {
           "staminaCost" : 2
         },
         {
+          "damageType" : "crush",
+          "itemID" : "braemar_hammer",
+          "name" : "Spin",
+          "position" : 1,
+          "power" : 15,
+          "staggerPercent" : 0,
+          "staminaCost" : 1
+        },
+        {
+          "damageType" : "crush",
+          "itemID" : "braemar_hammer",
+          "name" : "Release",
+          "position" : 2,
+          "power" : 19,
+          "staggerPercent" : 20,
+          "staminaCost" : 2
+        },
+        {
           "damageType" : "fire",
           "itemID" : "ember_brand",
           "name" : "Sear",
@@ -14930,6 +14948,24 @@ enum BuiltInContent {
           "name" : "Blaze",
           "position" : 2,
           "power" : 18,
+          "staggerPercent" : 0,
+          "staminaCost" : 2
+        },
+        {
+          "damageType" : "pierce",
+          "itemID" : "fellrunners_spear",
+          "name" : "Long Stride",
+          "position" : 1,
+          "power" : 29,
+          "staggerPercent" : 0,
+          "staminaCost" : 1
+        },
+        {
+          "damageType" : "pierce",
+          "itemID" : "fellrunners_spear",
+          "name" : "Downhill Charge",
+          "position" : 2,
+          "power" : 34,
           "staggerPercent" : 0,
           "staminaCost" : 2
         },
@@ -15024,6 +15060,24 @@ enum BuiltInContent {
           "staminaCost" : 2
         },
         {
+          "damageType" : "crush",
+          "itemID" : "plate_flail",
+          "name" : "Whirl",
+          "position" : 1,
+          "power" : 11,
+          "staggerPercent" : 0,
+          "staminaCost" : 1
+        },
+        {
+          "damageType" : "crush",
+          "itemID" : "plate_flail",
+          "name" : "Flail",
+          "position" : 2,
+          "power" : 13,
+          "staggerPercent" : 20,
+          "staminaCost" : 2
+        },
+        {
           "damageType" : "slash",
           "itemID" : "quarry_blade",
           "name" : "Slash",
@@ -15074,6 +15128,24 @@ enum BuiltInContent {
           "name" : "Lunge",
           "position" : 2,
           "power" : 9,
+          "staggerPercent" : 0,
+          "staminaCost" : 2
+        },
+        {
+          "damageType" : "pierce",
+          "itemID" : "stack_pin_dirk",
+          "name" : "Stab",
+          "position" : 1,
+          "power" : 8,
+          "staggerPercent" : 0,
+          "staminaCost" : 1
+        },
+        {
+          "damageType" : "pierce",
+          "itemID" : "stack_pin_dirk",
+          "name" : "Pin",
+          "position" : 2,
+          "power" : 10,
           "staggerPercent" : 0,
           "staminaCost" : 2
         },
@@ -15317,6 +15389,74 @@ enum BuiltInContent {
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : true
+        },
+        {
+          "assetName" : "Item_stack_pin_dirk",
+          "defence" : 0,
+          "heals" : 0,
+          "id" : "stack_pin_dirk",
+          "kind" : "weapon",
+          "ledgerSide" : false,
+          "name" : "Stack-Pin Dirk",
+          "position" : 131,
+          "potionPercent" : 0,
+          "requirementLevel" : 5,
+          "requirementSkill" : "forearms",
+          "sellPrice" : 10,
+          "slot" : "weapon",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_plate_flail",
+          "defence" : 0,
+          "heals" : 0,
+          "id" : "plate_flail",
+          "kind" : "weapon",
+          "ledgerSide" : false,
+          "name" : "Plate Flail",
+          "position" : 132,
+          "potionPercent" : 0,
+          "requirementLevel" : 15,
+          "requirementSkill" : "forearms",
+          "sellPrice" : 45,
+          "slot" : "weapon",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_braemar_hammer",
+          "defence" : 0,
+          "heals" : 0,
+          "id" : "braemar_hammer",
+          "kind" : "weapon",
+          "ledgerSide" : false,
+          "name" : "Braemar Hammer",
+          "position" : 133,
+          "potionPercent" : 0,
+          "requirementLevel" : 30,
+          "requirementSkill" : "triceps",
+          "sellPrice" : 180,
+          "slot" : "weapon",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_fellrunners_spear",
+          "defence" : 0,
+          "heals" : 0,
+          "id" : "fellrunners_spear",
+          "kind" : "weapon",
+          "ledgerSide" : false,
+          "name" : "Fellrunner's Spear",
+          "position" : 134,
+          "potionPercent" : 0,
+          "requirementLevel" : 70,
+          "requirementSkill" : "calves",
+          "sellPrice" : 800,
+          "slot" : "weapon",
+          "soldInShop" : false,
+          "twoHanded" : false
         },
         {
           "assetName" : "Item_leather_jerkin",

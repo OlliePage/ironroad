@@ -176,7 +176,7 @@
       "source": "../armoury-v1/images/braemar_hammer.png",
       "source_sha256": "d5ef2283a1aa4ace1a88be735c82aa7f0fb8a72c135550105d5423b971e8c129",
       "asset_name": "Item_braemar_hammer",
-      "game_item_id": null
+      "game_item_id": "braemar_hammer"
     },
     {
       "asset_id": "cape_of_the_iron_bar",
@@ -306,7 +306,7 @@
       "source": "../armoury-v1/images/fellrunners_spear.png",
       "source_sha256": "c04db0acddfccf97e9150bdff84ba1bdcafdd7eda3d9819cc95bfaaecbf6b9df",
       "asset_name": "Item_fellrunners_spear",
-      "game_item_id": null
+      "game_item_id": "fellrunners_spear"
     },
     {
       "asset_id": "fellrunners_studs",
@@ -397,7 +397,7 @@
       "source": "../armoury-v1/images/plate_flail.png",
       "source_sha256": "3dbcc33464c0ab7524b16ca3a206c5e94d96713c02c734c40ea8f9319c0564a9",
       "asset_name": "Item_plate_flail",
-      "game_item_id": null
+      "game_item_id": "plate_flail"
     },
     {
       "asset_id": "quilted_knee_wraps",
@@ -449,7 +449,7 @@
       "source": "../armoury-v1/images/stack_pin_dirk.png",
       "source_sha256": "8faed853d66ecb91c3177f30efc9adb754a9715c5992ab8a81a0943afdd94aa8",
       "asset_name": "Item_stack_pin_dirk",
-      "game_item_id": null
+      "game_item_id": "stack_pin_dirk"
     },
     {
       "asset_id": "still_hour_cowl",

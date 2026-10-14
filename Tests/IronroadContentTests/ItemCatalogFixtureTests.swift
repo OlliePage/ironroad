@@ -7,7 +7,9 @@ import Testing
 /// apart from items added since, which must be listed here by name.
 @Suite("Item catalogue matches its frozen copy")
 struct ItemCatalogFixtureTests {
-    static let addedSinceFreeze: Set<String> = []
+    static let addedSinceFreeze: Set<String> = [
+        "stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear"
+    ]
 
     @Test func catalogueMatchesFrozenCopy() throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
