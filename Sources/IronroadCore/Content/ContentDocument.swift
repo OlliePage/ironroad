@@ -19,9 +19,9 @@ public struct ContentDocument: Codable, Sendable, Equatable {
     public var attributionSkills: [ExerciseAttributionSkillRow]
     public var citations: [CitationRow]
     public var attributionCitations: [ExerciseAttributionCitationRow]
-    /// The item catalogue (14 Oct 2026). Nothing compiles these yet and a
-    /// publish leaves them out, so a document published before they existed
-    /// decodes with all three empty.
+    /// The item catalogue (14 Oct 2026). `BuiltInContent` compiles these into
+    /// `ItemCatalog` and `GearDropTable`; a publish leaves them out, so a
+    /// document published before they existed decodes with all three empty.
     public var items: [ItemRow]
     public var itemMoves: [ItemMoveRow]
     public var gearDrops: [GearDropRow]

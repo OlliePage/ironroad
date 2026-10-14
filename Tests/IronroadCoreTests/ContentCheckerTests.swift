@@ -411,7 +411,7 @@ struct ContentCheckerTests {
         #expect(Self.problems(Self.itemDocument()).isEmpty)
     }
 
-    @Test("The whole built-in catalogue, laid out as seed-items lays it out, has no problems")
+    @Test("The whole built-in catalogue, laid out as content rows, has no problems")
     func builtInCatalogueIsValid() {
         let items = ItemCatalog.all.enumerated().map { index, item in
             ItemRow(
