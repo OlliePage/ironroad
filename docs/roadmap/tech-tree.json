@@ -8789,16 +8789,20 @@
       "id": "it-catalogue-drops-and-art",
       "area": "items",
       "title": "All 48 approved items can drop, and every item shows its picture",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Audit card PC10, catalogue half: the approved armoury is registered in the drop table so finds vary, every catalogue tile resolves real art through one lookup (the barbell tile is blank today). Feeds it-self-serve-catalogue. Fragment names (F32) parked by Ollie.",
-      "session": "claude/it-catalogue-drops-and-art — Building: weapons won on workouts land in the loot box and survive replays; next wear by best-ever level",
       "depends": [
         "sh-audit-punchcards",
         "it-armoury-art-exports"
       ],
-      "evidence": [],
-      "updated": "2026-10-14"
+      "evidence": [
+        "design/reviews/2026-10-03-app-audit/after/PC10/ironroad-pc10-armoury-weapons-in-bag.png",
+        "docs/superpowers/plans/2026-10-14-items-in-content-database.md",
+        "docs/superpowers/specs/2026-10-14-items-in-content-database-design.md"
+      ],
+      "updated": "2026-10-14",
+      "branch": "claude/it-catalogue-drops-and-art"
     },
     {
       "id": "it-wear-armour",
