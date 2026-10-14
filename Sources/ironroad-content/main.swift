@@ -74,6 +74,7 @@ func runCheck(_ arguments: [String]) {
 
     let result: ContentReadResult
     do {
+        try ContentFile.upgrade(at: URL(fileURLWithPath: file))
         result = try ContentFile.read(at: URL(fileURLWithPath: file))
     } catch {
         fail("Could not read \(file): \(error)", code: CLIExitCode.problems)
@@ -122,6 +123,7 @@ func runExportJSON(_ arguments: [String]) {
 
     let result: ContentReadResult
     do {
+        try ContentFile.upgrade(at: URL(fileURLWithPath: file))
         result = try ContentFile.read(at: URL(fileURLWithPath: file))
     } catch {
         FileHandle.standardError.write(Data("Could not read \(file): \(error)\n".utf8))
@@ -142,8 +144,9 @@ func runExportJSON(_ arguments: [String]) {
 
     do {
         // Attribution ships in the binary only; leaving it out keeps the
-        // publish body well under the server's 1 MiB cap.
-        let data = try APIJSONCoding.encode(result.document.withoutAttribution)
+        // publish body well under the server's 1 MiB cap. Items are not
+        // published yet.
+        let data = try APIJSONCoding.encode(result.document.withoutAttribution.withoutItems)
         print(String(decoding: data, as: UTF8.self))
     } catch {
         FileHandle.standardError.write(Data("Could not encode document: \(error)\n".utf8))
@@ -161,9 +164,44 @@ func runDumpItems() -> Never {
     exit(0)
 }
 
+/// One-off: copies today's `ItemCatalog.all` into the content file, replacing
+/// its item and move rows and leaving drops alone. Positions step by 10 so
+/// rows can be slotted in between in DataGrip. Every row starts in the shop's
+/// rotation: the shop keeps its own kind and ledger-side filter, so this
+/// column can only ever take an item out.
+func runSeedItems(_ arguments: [String]) {
+    let file = fileOption(arguments)
+    let url = URL(fileURLWithPath: file)
+    do {
+        try ContentFile.upgrade(at: url)
+        var document = try ContentFile.read(at: url).document
+        document.items = ItemCatalog.all.enumerated().map { index, item in
+            ItemRow(
+                id: item.id.rawValue, position: (index + 1) * 10, name: item.name, kind: item.kind.rawValue,
+                slot: item.slot?.rawValue, requirementSkill: item.requirement?.skill.rawValue,
+                requirementLevel: item.requirement?.level, setID: item.setID, defence: item.defence,
+                heals: item.heals, potion: item.potion?.rawValue, potionPercent: item.potionPercent,
+                sellPrice: item.sellPrice, ledgerSide: item.ledgerSide, twoHanded: item.twoHanded,
+                soldInShop: true, assetName: item.assetName)
+        }
+        document.itemMoves = ItemCatalog.all.flatMap { item in
+            item.moves.enumerated().map { index, move in
+                ItemMoveRow(
+                    itemID: item.id.rawValue, position: index + 1, name: move.name, power: move.power,
+                    damageType: move.type.rawValue, staminaCost: move.staminaCost,
+                    staggerPercent: move.staggerPercent)
+            }
+        }
+        try ContentFile.write(document, to: url)
+        print("Seeded \(file): \(document.items.count) items, \(document.itemMoves.count) moves.")
+    } catch {
+        fail("Could not seed \(file): \(error)", code: CLIExitCode.problems)
+    }
+}
+
 let allArguments = Array(CommandLine.arguments.dropFirst())
 guard let command = allArguments.first else {
-    fail("Usage: ironroad-content <check|export-json|dump-items> [--file <path>] [--movements]")
+    fail("Usage: ironroad-content <check|export-json|dump-items|seed-items> [--file <path>] [--movements]")
 }
 let commandArguments = Array(allArguments.dropFirst())
 
@@ -171,5 +209,6 @@ switch command {
 case "check": runCheck(commandArguments)
 case "export-json": runExportJSON(commandArguments)
 case "dump-items": runDumpItems()
+case "seed-items": runSeedItems(commandArguments)
 default: fail("Unknown command \"\(command)\"")
 }
