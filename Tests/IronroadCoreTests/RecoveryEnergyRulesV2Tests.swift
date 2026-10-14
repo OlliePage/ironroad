@@ -67,7 +67,8 @@ struct RecoveryEnergyRulesV2Tests {
         #expect(v2.sleepContinuityMaximumPoints == RecoveryEnergyRules.v1.sleepContinuityMaximumPoints)
         #expect(RecoveryEnergyRules.supported(schemaVersion: 1) == .v1)
         #expect(RecoveryEnergyRules.supported(schemaVersion: 2) == .v2)
-        #expect(RecoveryEnergyRules.supported(schemaVersion: 3) == nil)
+        #expect(RecoveryEnergyRules.supported(schemaVersion: 3) == .v3)
+        #expect(RecoveryEnergyRules.supported(schemaVersion: 4) == nil)
         #expect(RecoveryEnergyRules.supported(workoutFormulaVersion: 2) == .v2)
         #expect(RecoveryEnergyRules.supportedBalanceRange == -25...100)
     }

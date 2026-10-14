@@ -198,4 +198,55 @@ public struct RecoveryEnergyRulesSchedule: Codable, Sendable, Equatable {
         }
         return events
     }
+
+    /// One "Standard night" per local calendar day at 07:00, effective after
+    /// `after` and at or before `through` (the same window as passive ticks, so
+    /// a watermark never repeats or skips a night), only where the era in force
+    /// at that instant credits one. Nothing is produced while Sleep recovery is
+    /// on. IDs name the local date, so a night is the same fact on every
+    /// device; `existingIDs` lets a caller that changed time zone skip dates it
+    /// already credited rather than produce a contradictory twin.
+    public func assumedNightEvents(
+        timeZone: TimeZone,
+        after: Date,
+        through: Date,
+        sleepRecoveryEnabled: Bool,
+        existingIDs: Set<String> = []
+    ) -> [RecoveryEnergyEvent] {
+        guard !sleepRecoveryEnabled,
+              after.timeIntervalSince1970.isFinite,
+              through.timeIntervalSince1970.isFinite,
+              through > after else { return [] }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = timeZone
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+
+        var events: [RecoveryEnergyEvent] = []
+        var day = calendar.startOfDay(for: after)
+        // A day of slack either side covers a zone whose local date differs
+        // from the start instant's; the window test below is what decides.
+        day = calendar.date(byAdding: .day, value: -1, to: day) ?? day
+        var guardCount = 0
+        while day <= through, guardCount < 4_000 {
+            guardCount += 1
+            if let night = calendar.date(bySettingHour: 7, minute: 0, second: 0, of: day),
+               night > after, night <= through {
+                let points = rules(at: night).assumedNightPoints
+                let id = RecoveryEnergyEvent.assumedNightIDPrefix + formatter.string(from: night)
+                if points > 0, !existingIDs.contains(id) {
+                    events.append(RecoveryEnergyEvent(
+                        id: id, kind: .sleep, effectiveAt: night, requestedDelta: points,
+                        title: "Standard night", detail: nil, sleepDurationSeconds: nil
+                    ))
+                }
+            }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return events.sorted { $0.effectiveAt < $1.effectiveAt }
+    }
 }
