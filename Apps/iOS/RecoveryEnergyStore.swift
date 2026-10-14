@@ -19,6 +19,11 @@ final class RecoveryEnergyStore: ObservableObject {
     @Published private(set) var isRefreshing = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var sleepRecoveryEnabled = false
+    /// False until the saved document for the current account has been read.
+    /// `sleepRecoveryEnabled` starts as the default `false`, so Settings must
+    /// not present or accept the toggle before this is true: a stale "off"
+    /// could otherwise be shown, or written back over the saved "on".
+    @Published private(set) var sleepSettingIsLoaded = false
     @Published private(set) var sleepState: SleepRecoveryConnectionState = .notEnabled
     @Published private(set) var lastXPFinalization: RecoveryEnergyXPOutcomePayload?
     @Published private(set) var xpFinalizationRevision = 0
@@ -334,6 +339,7 @@ final class RecoveryEnergyStore: ObservableObject {
         // A transient protected-file read failure must never redirect new
         // server or HealthKit events into the previously active document.
         activeScope = nil
+        sleepSettingIsLoaded = false
         do {
             let stored = try await persistence.load(scope: scope)
             guard permitsWork else { return false }
@@ -419,6 +425,7 @@ final class RecoveryEnergyStore: ObservableObject {
         }
         guard permitsWork else { return false }
         sleepRecoveryEnabled = document.sleepRecoveryEnabled
+        sleepSettingIsLoaded = true
         HealthKitSleepClient.setRecoveryEnabledPreference(
             document.sleepRecoveryEnabled
         )
@@ -1217,6 +1224,7 @@ final class RecoveryEnergyStore: ObservableObject {
             case .active, .enabledNoData, .needsAttention: true
             case .notEnabled, .unavailable: false
             }
+            store.sleepSettingIsLoaded = true
             store.sleepState = snapshot.sleepState
             store.errorMessage = errorMessage
             return store
