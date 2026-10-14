@@ -44,6 +44,14 @@ struct WornLoadoutTests {
         #expect(loadout.twoHandedWeaponName == nil)
     }
 
+    @Test func onlyAShownBarbellEarnsItsBoosts() {
+        #expect(WornLoadout(equipment: equipment(barbell), bagWorn: [:]).wieldsIronboundBarbell)
+        #expect(!WornLoadout(equipment: nil, bagWorn: [:]).wieldsIronboundBarbell)
+        // Both hidden-as-stale cases: a bag shield displacing the two-handed Barbell, and a bag weapon replacing it.
+        #expect(!WornLoadout(equipment: equipment(barbell), bagWorn: [.shield: "wayfarer_shield"]).wieldsIronboundBarbell)
+        #expect(!WornLoadout(equipment: equipment(barbell), bagWorn: [.weapon: "plate_flail"]).wieldsIronboundBarbell)
+    }
+
     @Test func defenceAddsUpTheBagPieces() {
         let loadout = WornLoadout(equipment: nil, bagWorn: [.head: "leather_hood", .shield: "wayfarer_shield"])
         #expect(loadout.totalDefence == 8)

@@ -32,6 +32,12 @@ struct WornLoadout: Equatable {
         }
     }
 
+    /// The XP boosts follow what is drawn in the hand, so a Barbell record hidden as stale earns none.
+    var wieldsIronboundBarbell: Bool {
+        guard case .barbell(let owned)? = bySlot[.weapon] else { return false }
+        return owned.item.id == .ironboundBarbell
+    }
+
     /// The name shown on the blocked shield slot.
     var twoHandedWeaponName: String? {
         switch bySlot[.weapon] {

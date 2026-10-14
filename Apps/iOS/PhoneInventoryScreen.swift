@@ -65,7 +65,8 @@ struct PhoneInventoryScreen: View {
         if let item = equipmentItem(at: index) {
             let verb = BagWearAction.verb(for: ItemID(rawValue: item.item.id.rawValue)) ?? "Equip"
             return (item.item.name,
-                    PhoneBagItemMenu.rows(itemName: item.item.name, equipVerb: verb, isUpdating: viewModel.isUpdating))
+                    PhoneBagItemMenu.rows(itemName: item.item.name, equipVerb: verb,
+                                          isUpdating: viewModel.isUpdating || wearIsUpdating))
         }
         if let stack = wearableStack(at: index),
            let rows = PhoneBagItemMenu.wearRows(for: stack.itemID, isUpdating: wearIsUpdating) {

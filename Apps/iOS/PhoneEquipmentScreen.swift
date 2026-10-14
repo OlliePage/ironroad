@@ -56,7 +56,7 @@ struct PhoneEquipmentScreen: View {
                     .frame(height: gridHeight)
 
                     PhoneEquipmentBonusSummary(
-                        equippedWeapon: viewModel.equippedWeapon,
+                        wieldsIronboundBarbell: loadout.wieldsIronboundBarbell,
                         totalDefence: loadout.totalDefence
                     )
                         .padding(.horizontal, 18)
@@ -554,7 +554,7 @@ enum PhoneShieldSlotBlock {
 }
 
 private struct PhoneEquipmentBonusSummary: View {
-    let equippedWeapon: OwnedEquipmentItemPayload?
+    let wieldsIronboundBarbell: Bool
     let totalDefence: Int
 
     var body: some View {
@@ -594,7 +594,7 @@ private struct PhoneEquipmentBonusSummary: View {
                 .lineLimit(1)
 
             PhoneEquipmentSkillBonusGrid(
-                hasIronboundBarbell: equippedWeapon?.item.id == .ironboundBarbell
+                hasIronboundBarbell: wieldsIronboundBarbell
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -609,7 +609,7 @@ private struct PhoneEquipmentBonusSummary: View {
     }
 
     private var availabilityLabel: some View {
-        Text(equippedWeapon == nil ? "NONE ACTIVE" : "1 ACTIVE")
+        Text(wieldsIronboundBarbell ? "1 ACTIVE" : "NONE ACTIVE")
             .font(IronroadStyle.gameFont(size: 10))
             .tracking(0.8)
             .foregroundStyle(EquipmentSurfacePalette.inscription)
