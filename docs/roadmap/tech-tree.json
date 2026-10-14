@@ -10488,6 +10488,18 @@
         "teardown 2026-10-10: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-10"
+    },
+    {
+      "id": "qa-live-proof-captures",
+      "area": "quality",
+      "title": "Screenshots that prove shipped screens work",
+      "status": "active",
+      "size": "M",
+      "summary": "Simulator captures of build 3598's screens, taken with the QA rig, so merged items that only had automated tests behind them get a recorded demonstration and can be marked live.",
+      "session": "claude/qa-live-proof-captures — screenshot pass on the iPhone simulator for merged items that only have tests as proof",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-10-14"
     }
   ],
   "branches": [
