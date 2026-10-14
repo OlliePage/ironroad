@@ -62,3 +62,51 @@ extension BagInventoryProjectionTests {
         }
     }
 }
+
+extension BagInventoryProjectionTests {
+    @Test func wornMapIsKeyedBySlotAndDropsUnknownSlots() {
+        let payload = BagPayload(stacks: [
+            .init(itemID: "wayfarer_boots", quantity: 1), .init(itemID: "plate_flail", quantity: 1)
+        ], worn: [
+            .init(slot: "feet", itemID: "wayfarer_boots"),
+            .init(slot: "weapon", itemID: "plate_flail"),
+            .init(slot: "tail", itemID: "plate_flail")
+        ], coins: 0)
+        #expect(BagInventoryProjection.worn(payload) == [.feet: "wayfarer_boots", .weapon: "plate_flail"])
+        #expect(BagInventoryProjection.worn(.empty).isEmpty)
+    }
+
+    @Test func wearActionNamesTheSlotAndIsNilWithoutOne() {
+        let none: [WornSlot: ItemID] = [:]
+        #expect(BagWearAction.action(for: "lamp_lesser", worn: none) == nil)
+        #expect(BagWearAction.action(for: "bread", worn: none) == nil)
+        #expect(BagWearAction.action(for: "wayfarer_boots", worn: none) == .wear(.feet))
+        #expect(BagWearAction.action(for: "plate_flail", worn: none) == .wear(.weapon))
+    }
+
+    /// The bag grid only shows spare or unworn copies, so a spare of the very
+    /// piece in the slot still offers "wear", never "remove".
+    @Test func aSpareCopyOfAWornItemStillOffersWear() {
+        #expect(BagWearAction.action(for: "wayfarer_boots", worn: [.feet: "wayfarer_boots"]) == .wear(.feet))
+    }
+
+    @Test func verbIsWieldForWeaponsWearForOtherSlottedItemsAndNilOtherwise() {
+        #expect(BagWearAction.verb(for: "plate_flail") == "Wield")
+        #expect(BagWearAction.verb(for: "ironbound_barbell") == "Wield")
+        #expect(BagWearAction.verb(for: "wayfarer_boots") == "Wear")
+        #expect(BagWearAction.verb(for: "llama_wool_scarf") == "Wear")
+        #expect(BagWearAction.verb(for: "bread") == nil)
+        #expect(BagWearAction.verb(for: "lamp_lesser") == nil)
+        #expect(BagWearAction.verb(for: "no_such_item") == nil)
+    }
+
+    /// PC10 guard: an owned item with a slot must always have a way to be worn.
+    @Test func everySlottedCatalogueItemOffersAnActionAndVerb() {
+        let slotted = ItemCatalog.all.filter { $0.slot != nil }
+        #expect(!slotted.isEmpty)
+        for item in slotted {
+            #expect(BagWearAction.action(for: item.id, worn: [:]) != nil, "\(item.id) has no action")
+            #expect(BagWearAction.verb(for: item.id) != nil, "\(item.id) has no verb")
+        }
+    }
+}
