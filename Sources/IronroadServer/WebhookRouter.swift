@@ -1966,6 +1966,13 @@ public enum WebhookRouter {
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
         }
 
+        // Decision 19: hit points read the same seven-day body-mass average
+        // XP does (decision 35), configured mass included. Nil only when this
+        // server has no body-mass store, which the rules read as 80 kg.
+        @Sendable func fightBodyMass(for user: UserID) async throws -> Double? {
+            try await bodyMass?.state(at: now(), for: user).averageKilograms
+        }
+
         // Gear requirements are judged against the best level a skill ever
         // reached (accepted rule EP13), so atrophy never locks a player out of
         // kit they earned. Combat still reads `levels(for:)`: damage follows
@@ -1982,7 +1989,9 @@ public enum WebhookRouter {
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 let values = try await levels(for: user)
-                let maximum = CombatStatistics.project(levelsBySkill: values, weapon: nil).hitPoints
+                let maximum = CombatStatistics.project(
+                    levelsBySkill: values, weapon: nil, bodyMassKilograms: try await fightBodyMass(for: user)
+                ).hitPoints
                 let openFight = try await fights?.hasOpenFight(for: user)
                 return try apiJSONResponse(.ok, WatchCharacterPayload(
                     currentHitPoints: openFight == false ? maximum : nil,
@@ -2030,7 +2039,8 @@ public enum WebhookRouter {
                 let user = try currentUser.user(origin: .apiRequest)
                 switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID),
-                    levelsBySkill: try await levels(for: user), rules: rules,
+                    levelsBySkill: try await levels(for: user),
+                    bodyMassKilograms: try await fightBodyMass(for: user), rules: rules,
                     seed: seedGenerator(), at: now(), for: user
                 ) {
                 case .opened(let ticket):
@@ -2174,7 +2184,8 @@ public enum WebhookRouter {
                 let user = try currentUser.user(origin: .apiRequest)
                 guard let preview = try await fights.preview(
                     speciesID: SpeciesID(rawValue: speciesID),
-                    levelsBySkill: try await levels(for: user), rules: rules, for: user
+                    levelsBySkill: try await levels(for: user),
+                    bodyMassKilograms: try await fightBodyMass(for: user), rules: rules, for: user
                 ) else {
                     return apiError(.notFound, code: "species_not_found", message: "No such species.")
                 }
