@@ -9056,7 +9056,7 @@
       "id": "it-wear-armour",
       "area": "items",
       "title": "Boots, shields and other owned kit can be worn",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; builds on it-progression-contracts.",
       "depends": [
@@ -9065,7 +9065,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/323 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-14",
+      "session": "claude/it-wear-armour — Building: wear and wield any owned bag item from the bag menu; Equipment screen shows every worn slot"
     },
     {
       "id": "tf-log-item-images",

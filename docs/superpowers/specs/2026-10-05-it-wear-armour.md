@@ -1,6 +1,6 @@
 # Boots, shields and other owned kit can be worn
 
-**Status:** Not built. Brief written 5 October 2026 so this is picked up in due course. This draft PR is its tracking home: build it on this branch (roadmap node `it-wear-armour`), tick the checklist, then mark the PR ready.
+**Status:** Building (14 October 2026). Brief written 5 October 2026 so this is picked up in due course. This draft PR is its tracking home: build it on this branch (roadmap node `it-wear-armour`), tick the checklist, then mark the PR ready.
 
 ## Summary
 
@@ -74,7 +74,13 @@ A player can own boots, a shield and other armour and have no way to put any of 
 - Captures with the runbook into `design/reviews/2026-10-03-app-audit/after/PC10/`: Equipment with boots and shield worn, and the bag menu on an armour piece, beside `23-equipment.jpg` and `20-inventory.jpg`.
 - Release-log line: "You can now wear boots, shields and other kit you've found." (59 characters).
 
-## Open questions for Ollie
+## Answers (14 October 2026)
+
+1. Requirements: Ollie approved the Armoury balance draft as starting values ("yes", 14 Oct, owner answers 3.5b), which keeps per-item skill requirements; the server judges wearing by best-ever (peak) level since PR #322 (Server v35, deployed 14 Oct). No further change needed here.
+2. Label (decided by Claude, Ollie may overrule): Old School RuneScape conventions are intended (3 Oct ruling), so the menu says "Wield" for weapons and "Wear" for armour and cosmetics, the Barbell included.
+3. Appearance (decided by Claude, Ollie may overrule): this release fills the Equipment slots and pictures only; the drawn character does not change, because the pixel-traveller art that dresses worn kit is not approved for building (draft PR #288).
+
+## Open questions for Ollie (5 October, now answered above)
 
 1. Do armour pieces need a skill level to wear? The 6 September catalogue ruling retired per-skill requirements for new items, yet the existing leather, chain and plate sets and the balance draft carry them. And should the level used be peak (EP13) rather than current?
 2. Should the menu say Equip or Wear for armour? (Today it says Equip for the Barbell.)
