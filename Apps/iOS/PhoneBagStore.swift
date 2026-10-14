@@ -39,6 +39,9 @@ final class PhoneBagStore: ObservableObject {
     private var scope: String?
     private var generation = 0
     private var updatingConfigurationVersion: Int?
+    /// Whether the last failed wear was the server saying no, as opposed to a
+    /// call whose outcome the phone cannot know.
+    private var lastWearWasRefused = false
     private var active = true
     private var configurationObservation: AnyCancellable?
 
@@ -147,6 +150,7 @@ final class PhoneBagStore: ObservableObject {
         isUpdating = true
         // An old refusal must not stay on screen, or stick to this attempt if its answer is discarded.
         wearErrorMessage = nil
+        lastWearWasRefused = false
         updatingConfigurationVersion = configurationVersion
         defer { if generation == owner { endUpdating() } }
         do {
@@ -160,8 +164,22 @@ final class PhoneBagStore: ObservableObject {
         } catch {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return false }
             wearErrorMessage = Self.wearFailure(error)
+            lastWearWasRefused = error is WearRefusal
             return false
         }
+    }
+
+    /// `wear` for a screen that shows the outcome itself: nil when the server
+    /// accepted it or there is nothing to say, otherwise the sentence to show.
+    /// A refusal leaves the bag as it was. Any other failure, or an answer
+    /// discarded because the account changed, may still have been applied by
+    /// the server, so the bag is read again; that read clears
+    /// `wearErrorMessage`, which is why the sentence is handed back here.
+    func wearAndCatchUp(_ itemID: ItemID?, in slot: WornSlot) async -> String? {
+        if await wear(itemID, in: slot) { return nil }
+        let notice = wearErrorMessage
+        if !lastWearWasRefused { await refresh() }
+        return notice
     }
 
     /// A read or write's bag, once its owner, scope and configuration have

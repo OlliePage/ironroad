@@ -1112,7 +1112,16 @@ struct PhoneRootScreen: View {
                         async let bag: Void = bagStore.refresh()
                         async let skills: Void = viewModel.refresh()
                         _ = await (bag, skills)
-                    })
+                    },
+                    // Putting a weapon or shield on can take the Barbell (or
+                    // another held piece) off server-side, so the equipment
+                    // read follows, whatever the wear's outcome.
+                    onWear: { itemID, slot in
+                        let notice = await bagStore.wearAndCatchUp(itemID, in: slot)
+                        if slot == .weapon || slot == .shield { await equipmentModel.refresh() }
+                        return notice
+                    },
+                    wearIsUpdating: bagStore.isUpdating)
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:

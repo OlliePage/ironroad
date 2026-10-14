@@ -208,6 +208,48 @@ struct PhoneBagStoreTests {
         #expect(!wore && store.wearErrorMessage == "Couldn't change your kit. Try again.")
     }
 
+    @Test func aSuccessfulWearReportsNothingAndReadsNothingMore() async throws {
+        let reads = Calls()
+        let (store, _, _, root) = wearingStore(
+            fetchBag: { _, _ in reads.count += 1; return Self.bag(wearing: nil, in: .feet) },
+            wearItem: { _, _, _, itemID, slot in Self.bag(wearing: itemID, in: slot) })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let notice = await store.wearAndCatchUp("wayfarer_boots", in: .feet)
+        #expect(notice == nil && reads.count == 1 && store.worn == [.feet: "wayfarer_boots"])
+    }
+
+    @Test func aRefusalReportsTheServersSentenceWithoutAnotherRead() async throws {
+        let reads = Calls()
+        let (store, _, _, root) = wearingStore(
+            fetchBag: { _, _ in reads.count += 1; return Self.bag(wearing: nil, in: .feet) },
+            wearItem: { _, _, _, _, _ in
+                throw WearRefusal(code: "requirement_not_met", message: "Needs Endurance 25.")
+            })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let notice = await store.wearAndCatchUp("wayfarer_boots", in: .feet)
+        #expect(notice == "Needs Endurance 25." && reads.count == 1)
+    }
+
+    /// The server may have applied a wear whose answer never arrived, so the
+    /// bag is read again rather than left showing the old kit.
+    @Test func aFailureThatIsNotARefusalReadsTheBagAgain() async throws {
+        let reads = Calls()
+        let (store, _, _, root) = wearingStore(
+            fetchBag: { _, _ in
+                reads.count += 1
+                return reads.count == 1 ? Self.bag(wearing: nil, in: .feet) : Self.bag(wearing: "wayfarer_boots", in: .feet)
+            },
+            wearItem: { _, _, _, _, _ in throw SkillsAPIError.transport })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        #expect(store.worn.isEmpty)
+        let notice = await store.wearAndCatchUp("wayfarer_boots", in: .feet)
+        #expect(notice == "Couldn't change your kit. Try again.")
+        #expect(reads.count == 2 && store.worn == [.feet: "wayfarer_boots"])
+    }
+
     @Test func wearingWithoutTheWriteKeyRefusesWithoutAskingTheServer() async throws {
         let calls = Calls()
         let (store, _, _, root) = wearingStore(writeKey: "", wearItem: { _, _, _, _, _ in

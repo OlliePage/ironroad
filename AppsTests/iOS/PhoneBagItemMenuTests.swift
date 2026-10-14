@@ -7,10 +7,43 @@ import Testing
 struct PhoneBagItemMenuTests {
     @Test("The menu offers Equip, Drop, Examine and Cancel, and Drop disables while updating")
     func dropRow() {
-        let rows = PhoneBagItemMenu.rows(itemName: "Ironbound Barbell", isUpdating: true)
+        let rows = PhoneBagItemMenu.rows(itemName: "Ironbound Barbell", equipVerb: "Wield", isUpdating: true)
         #expect(rows.map(\.action) == [.equip, .drop, .examine, .cancel])
         let enabled = Dictionary(uniqueKeysWithValues: rows.map { ($0.action, $0.isEnabled) })
         #expect(enabled == [.equip: false, .drop: false, .examine: true, .cancel: true])
+    }
+
+    @Test("The Barbell's first row reads Wield, keeping its Equip action and id")
+    func barbellWields() {
+        let rows = PhoneBagItemMenu.rows(itemName: "Ironbound Barbell", equipVerb: "Wield", isUpdating: false)
+        #expect(rows.map(\.verb) == ["Wield", "Drop", "Examine", "Cancel"])
+        #expect(rows.first?.action == .equip)
+        #expect(rows.map(\.accessibilityIdentifier) == [
+            "phone.inventory.menu.equip", "phone.inventory.menu.drop",
+            "phone.inventory.menu.examine", "phone.inventory.menu.cancel"])
+    }
+
+    @Test("A bag weapon's menu is Wield, Examine, Cancel; boots' is Wear, Examine, Cancel")
+    func bagWearRows() throws {
+        let weapon = try #require(PhoneBagItemMenu.wearRows(for: "plate_flail", isUpdating: false))
+        #expect(weapon.map(\.verb) == ["Wield", "Examine", "Cancel"])
+        #expect(weapon.map(\.action) == [.wear, .examine, .cancel])
+        #expect(weapon.map(\.accessibilityIdentifier) == [
+            "phone.inventory.menu.equip", "phone.inventory.menu.examine", "phone.inventory.menu.cancel"])
+        let boots = try #require(PhoneBagItemMenu.wearRows(for: "wayfarer_boots", isUpdating: false))
+        #expect(boots.map(\.verb) == ["Wear", "Examine", "Cancel"])
+    }
+
+    @Test("Wear disables while a wear is in flight; Examine and Cancel stay available")
+    func wearDisablesWhileUpdating() throws {
+        let rows = try #require(PhoneBagItemMenu.wearRows(for: "wayfarer_boots", isUpdating: true))
+        #expect(rows.map(\.isEnabled) == [false, true, true])
+    }
+
+    @Test("A stack with no worn slot gets no menu, so food and fragments keep opening their sheet")
+    func noSlotNoMenu() {
+        #expect(PhoneBagItemMenu.wearRows(for: "bread", isUpdating: false) == nil)
+        #expect(PhoneBagItemMenu.wearRows(for: "no_such_item", isUpdating: false) == nil)
     }
 
     @Test("A lamp's menu offers Rub, Examine and Cancel, each named for the lamp")
@@ -23,8 +56,10 @@ struct PhoneBagItemMenuTests {
 
     @Test("The popup is as tall as the rows it shows, so the equipment menu keeps its size")
     func popupFollowsRows() {
-        let equipment = PhoneBagItemMenu.rows(itemName: "Ironbound Barbell", isUpdating: false).count
+        let equipment = PhoneBagItemMenu.rows(itemName: "Ironbound Barbell", equipVerb: "Wield", isUpdating: false).count
         let lamp = PhoneBagItemMenu.lampRows(lampName: "Greater Lamp").count
+        let wear = PhoneBagItemMenu.wearRows(for: "wayfarer_boots", isUpdating: false)?.count
+        #expect(wear == lamp)
         #expect(equipment == PhoneBagItemMenu.equipmentRowCount)
         #expect(PhoneBagItemMenu.popupHeight(rowCount: equipment) - PhoneBagItemMenu.popupHeight(rowCount: lamp)
             == PhoneBagItemMenu.rowHeight + 1)
