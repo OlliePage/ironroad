@@ -10677,7 +10677,9 @@
         "PR #389 merge 9bd347fd",
         "Tests/IronroadCoreTests/RecoveryEnergyRulesV3Tests.swift",
         "Tests/IronroadPersistenceTests/SQLiteEnergyRepriceTests.swift",
-        "teardown 2026-10-14: kept resources — worktree reused for the release-day follow-up (fly.toml ENERGY_RULES_VERSION=3)"
+        "fly.toml ENERGY_RULES_VERSION 3",
+        "teardown 2026-10-14: kept resources — worktree reused for the release-day follow-up (fly.toml ENERGY_RULES_VERSION=3)",
+        "teardown 2026-10-14: kept resources — release follow-up branch; worktree reused"
       ],
       "updated": "2026-10-14"
     },
