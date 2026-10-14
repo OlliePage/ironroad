@@ -2732,7 +2732,7 @@
       "id": "fi-hit-points",
       "area": "fights",
       "title": "Hit points from lifting and body mass",
-      "status": "designed",
+      "status": "branch",
       "size": "S",
       "summary": "hitPoints = base + perLevel × mean(lifting) × (bodyMass / 80 kg)^0.5 (Assumption A7; base 20, perLevel 4, mass clamped 40 to 160 kg), body mass the seven-day average; fitness level reads nothing in combat. Decisions 19 and 35.",
       "depends": [
@@ -2740,9 +2740,13 @@
         "pr-weigh-ins"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#19-hit-points-come-from-lifting-and-body-mass"
+        "Tests/IronroadCoreTests/CombatStatisticsTests.swift",
+        "Tests/IronroadServerTests/FightRouteTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#19-hit-points-come-from-lifting-and-body-mass",
+        "docs/superpowers/specs/2026-10-14-fi-hit-points-design.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-10-14",
+      "branch": "claude/fi-hit-points"
     },
     {
       "id": "fi-prayer-effects",
@@ -3788,7 +3792,8 @@
         "tf-workout-muscle-memory-per-skill",
         "tf-planned-workout-breakdown-button",
         "tf-energy-balance-tuning",
-        "tf-energy-assumed-sleep"
+        "tf-energy-assumed-sleep",
+        "tf-sleep-setting-survives-update"
       ],
       "evidence": [],
       "updated": "2026-10-14"
@@ -9032,7 +9037,7 @@
       "id": "it-catalogue-drops-and-art",
       "area": "items",
       "title": "All 48 approved items can drop, and every item shows its picture",
-      "status": "branch",
+      "status": "live",
       "size": "L",
       "summary": "Audit card PC10, catalogue half: the approved armoury is registered in the drop table so finds vary, every catalogue tile resolves real art through one lookup (the barbell tile is blank today). Feeds it-self-serve-catalogue. Fragment names (F32) parked by Ollie.",
       "depends": [
@@ -9040,18 +9045,22 @@
         "it-armoury-art-exports"
       ],
       "evidence": [
+        "Fly release v35 deployed 14:15 BST 14 Oct (migration v75 rehearsed, rel1014); TestFlight build 3600",
         "design/reviews/2026-10-03-app-audit/after/PC10/ironroad-pc10-armoury-weapons-in-bag.png",
         "docs/superpowers/plans/2026-10-14-items-in-content-database.md",
-        "docs/superpowers/specs/2026-10-14-items-in-content-database-design.md"
+        "docs/superpowers/specs/2026-10-14-items-in-content-database-design.md",
+        "https://github.com/OlliePage/ironroad/pull/322",
+        "https://github.com/OlliePage/ironroad/pull/390",
+        "teardown 2026-10-14: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
+        "teardown 2026-10-14: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/it-catalogue-drops-and-art"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-wear-armour",
       "area": "items",
       "title": "Boots, shields and other owned kit can be worn",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; builds on it-progression-contracts.",
       "depends": [
@@ -9060,7 +9069,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/323 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-14",
+      "session": "claude/it-wear-armour — Building: the phone knows what each item can be worn as and shows the server's refusal reasons"
     },
     {
       "id": "tf-log-item-images",
@@ -10658,12 +10668,30 @@
       "status": "active",
       "size": "M",
       "summary": "Undo rules v2's drain (back to v1 cost and passive rate as rules v3), re-price and rescore the 13-14 Oct workouts, credit a standard 8-hour night while Sleep recovery is off, and stop app updates switching Sleep recovery off (TestFlight 14 Oct).",
-      "session": "claude/tf-energy-assumed-sleep — T2/T3 server: cost revisions, clean-reading replays, revision feed and energy-reprice command (Day 2 rescored Normal at 60 in the fixture)",
+      "session": "claude/tf-energy-assumed-sleep — T4 phone",
       "depends": [
-        "tf-energy-balance-tuning"
+        "tf-energy-balance-tuning",
+        "tf-sleep-setting-survives-update"
       ],
       "evidence": [],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "tf-sleep-setting-survives-update",
+      "area": "energy",
+      "title": "Sleep recovery stays on across app updates",
+      "status": "branch",
+      "size": "S",
+      "summary": "TestFlight 14 Oct: every app update switches Sleep recovery off, so sleep stops restoring Energy. Reproduce with install-over-install, fix, guard with a UI test.",
+      "depends": [
+        "en-sleep"
+      ],
+      "evidence": [
+        "Apps/Shared/releases.json",
+        "AppsTests/iOS/PhoneEnergyLifecycleTests.swift"
+      ],
+      "updated": "2026-10-14",
+      "branch": "claude/tf-sleep-setting-survives-update"
     },
     {
       "id": "qa-inventory-slots-reachable",
