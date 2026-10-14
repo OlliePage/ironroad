@@ -9033,7 +9033,7 @@
       "status": "active",
       "size": "L",
       "summary": "Audit card PC10, catalogue half: the approved armoury is registered in the drop table so finds vary, every catalogue tile resolves real art through one lookup (the barbell tile is blank today). Feeds it-self-serve-catalogue. Fragment names (F32) parked by Ollie.",
-      "session": "claude/it-catalogue-drops-and-art — Design and plan written (items in the content database, four Armoury weapons, gear drop table, best-ever level to wear); building task by task",
+      "session": "claude/it-catalogue-drops-and-art — Building: the game now reads its items from the content database",
       "depends": [
         "sh-audit-punchcards",
         "it-armoury-art-exports"
