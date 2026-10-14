@@ -154,6 +154,7 @@ The product does not show a Deep percentage, trend, target streak, clinical qual
 HealthKit access is optional. If permission is denied, no supported tracker is present, the watch was not worn, or the night's data is incomplete:
 
 - passive time-based restoration still occurs;
+- while Sleep recovery is switched off (from Energy rules v3), a standard 8-hour night (+24) is credited at 07:00 local time each morning; a night with the setting on but no data is not topped up;
 - no Deep top-up is invented and no Energy is removed because data is missing;
 - missing, stale, unavailable, or incomplete recovery evidence must never be interpreted as any applied Energy tier, including Fresh legs, Low Energy, or Exhausted; after the grace window the server finalises that workout at the neutral `1.00x` fallback;
 - the app reports that no sleep contribution was available without repeatedly asking for permission;
