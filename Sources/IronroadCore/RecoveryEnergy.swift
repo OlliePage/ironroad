@@ -433,6 +433,10 @@ public struct RecoveryEnergyLedgerEntry: Codable, Sendable, Equatable, Identifia
         kind == .sleep && id.hasSuffix(":deep-bonus")
     }
 
+    public var isAssumedNight: Bool {
+        kind == .sleep && id.hasPrefix(RecoveryEnergyEvent.assumedNightIDPrefix)
+    }
+
     public init(
         event: RecoveryEnergyEvent,
         balanceBefore: Int,

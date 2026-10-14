@@ -180,7 +180,9 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
             kind: .sleep,
             effectiveAt: entry.effectiveAt,
             requestedDelta: entry.requestedDelta,
-            title: isBonus ? "Sleep bonus" : "Sleep recovery",
+            // A standard night carries no measured sleep, so its name is safe to
+            // keep and tells the player where the points came from.
+            title: isBonus ? "Sleep bonus" : entry.isAssumedNight ? "Standard night" : "Sleep recovery",
             detail: nil,
             sleepDurationSeconds: nil
         )

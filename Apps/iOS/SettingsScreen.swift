@@ -648,7 +648,9 @@ private struct SettingsEnergySection: View {
                     }
                 )
             ) {
-                SettingsPreferenceLabel(title: "Sleep recovery", detail: "Apple Health & Energy", icon: "moon")
+                SettingsPreferenceLabel(title: "Sleep recovery", detail: energyStore.sleepRecoveryEnabled
+                        ? "Apple Health & Energy"
+                        : "When off, Iron Road counts a standard 8-hour night each morning.", icon: "moon")
             }
             .tint(IronroadStyle.phoneBronze)
             .disabled(!energyStore.sleepSettingIsLoaded)
