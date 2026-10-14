@@ -77,6 +77,19 @@ private struct LampSpendErrorEnvelope: Decodable {
     let error: Body
 }
 
+/// A refusal from `PUT /bag/worn/:slot`. The server owns the wear rules, so
+/// the phone shows its sentence ("Needs Endurance 25.") instead of a generic
+/// conflict message.
+struct WearRefusal: Error, Equatable, LocalizedError {
+    let code: String
+    let message: String
+    var errorDescription: String? { message }
+}
+private struct WearErrorEnvelope: Decodable {
+    struct Body: Decodable { let code: String; let message: String? }
+    let error: Body
+}
+
 /// `POST /fights` answers 409 for exactly one reason: another encounter is
 /// still open. A result rather than a `SkillsAPIError` case, because the
 /// caller resumes rather than reports it.
@@ -361,7 +374,7 @@ struct SkillsAPIClient: Sendable {
         try await sendAPI(
             try writeRequest(path: ["bag", "worn", slot.rawValue], method: "PUT",
                              body: WornSlotUpdateRequest(itemID: itemID)),
-            as: BagPayload.self
+            as: BagPayload.self, identifiesWearRefusal: true
         )
     }
 
@@ -604,7 +617,8 @@ struct SkillsAPIClient: Sendable {
     /// dates as RFC 3339 strings, which a bare `JSONDecoder` rejects, and
     /// they answer 410 and 422, which `send` does not name.
     private func sendAPI<Value: Decodable & Sendable>(
-        _ request: URLRequest, as type: Value.Type, identifiesLampRefusal: Bool = false
+        _ request: URLRequest, as type: Value.Type, identifiesLampRefusal: Bool = false,
+        identifiesWearRefusal: Bool = false
     ) async throws -> Value {
         let data: Data
         let response: URLResponse
@@ -624,6 +638,12 @@ struct SkillsAPIClient: Sendable {
             default: break
             }
         }
+        if identifiesWearRefusal, [400, 404, 409].contains(http.statusCode),
+           let refusal = try? JSONDecoder().decode(WearErrorEnvelope.self, from: data) {
+            let spoken = refusal.error.message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            throw WearRefusal(code: refusal.error.code, message: spoken.isEmpty
+                ? Self.wearRefusalFallback(code: refusal.error.code) : spoken)
+        }
         switch http.statusCode {
         case 200..<300: break
         case 400: throw SkillsAPIError.invalidRequest
@@ -639,6 +659,10 @@ struct SkillsAPIClient: Sendable {
         } catch {
             throw SkillsAPIError.malformedResponse
         }
+    }
+
+    private static func wearRefusalFallback(code: String) -> String {
+        code == "wrong_slot" ? "That doesn't go in that slot." : "That item can't be worn."
     }
 
     func putRecoveryEnergySnapshot(_ payload: RecoveryEnergySnapshotUploadPayload) async throws
