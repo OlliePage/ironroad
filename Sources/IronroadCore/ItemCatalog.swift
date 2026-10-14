@@ -1,10 +1,10 @@
 import Foundation
 
 /// The item content, read from the compiled content file
-/// (`content/ironroad-content.sqlite`; edit it there, not here). Weapons name a lifting skill because they feed max hit;
-/// armour names endurance or flexibility because it feeds defence. That is
-/// RuneScape's own mapping, and `ItemCatalogTests` holds both it and the
-/// spread rule.
+/// (`content/ironroad-content.sqlite`; edit it there, not here). Weapons name
+/// a lifting skill because they feed max hit; armour names endurance or
+/// flexibility because it feeds defence. That is RuneScape's own mapping, and
+/// `ItemCatalogTests` holds both it and the spread rule.
 public enum ItemCatalog {
     public static let coins: ItemID = "coins"
     public static let maximumWeaponRequirementSharePercent = 25
@@ -15,6 +15,10 @@ public enum ItemCatalog {
     // Rationale the old Swift list carried, now that its values are rows:
     // - Lamps and ledger-side potions sell for 0: a lamp is XP, not coins, so
     //   a zero price keeps it out of the bag's sell-price ordering on death.
+    //   Lamps are rubbed into granted XP (`LampSpend`); fragments collect
+    //   into `FragmentSets`. Lamps, the Bonus XP and Preservation potions and
+    //   fragments are the session drop table's content (`it-drop-table`), all
+    //   ledger-side: never a fight drop, never a hand card.
     // - A fragment carries no `setID`; the fragment-to-set mapping lives once,
     //   in `FragmentSets`, and `ItemDefinition.setID` is armour's own grouping.
     // - A ledger-side potion has no fight-side effect, so `potion` is nil and
@@ -23,6 +27,22 @@ public enum ItemCatalog {
     //   Armour exists only in the head, body and legs slots, so a cosmetic
     //   worn there takes the armour off: it trades the armour's defence for
     //   the look rather than layering over it (it-diaries, 23 Sep 2026).
+    // - The visitor and diary cosmetics are paid once each, never rolled by
+    //   any drop table: the six random-event visitors' signature pieces on a
+    //   completed visit (`RandomEventVisitors`, `it-random-events`), the
+    //   seven diaries' Elite pieces on claiming that tier (`it-diaries`, the
+    //   content file's `diary_reward` table). Their names are placeholders;
+    //   art is owed to `it-cosmetics`, as every catalogue item's is.
+    // - The Ironbound Barbell is the first vertical slice's weapon, bridged:
+    //   its XP boost lives on `EquipmentCatalog`, and here it is a crush
+    //   weapon anyone can wield (level one). It is the one weapon with
+    //   `ledger_side` set, because it touches the XP ledger, so the shop
+    //   never stocks it and no fight drops it.
+    // - The approved equipment pilot fills three unused worn slots (feet,
+    //   shield, neck). Its artwork id and game item id coincide except for
+    //   the amulet's compact icon revision, which remains the same gameplay
+    //   item: `road_amulet`'s `asset_name` is `Item_road_amulet_compact` on
+    //   purpose, so do not "correct" it to `Item_road_amulet`.
     // - Bare "plate"/"plates" are ordinary English (coordinator ruling), so
     //   the plate set's names need no rewording.
 
@@ -53,7 +73,8 @@ public enum ItemCatalog {
                 let itemMoves = (movesByItem[row.id] ?? []).sorted { $0.position < $1.position }.map { move in
                     guard let type = DamageType(rawValue: move.damageType) else {
                         preconditionFailure(
-                            "ItemCatalog: item '\(row.id)' move '\(move.name)' has an unknown damage type '\(move.damageType)'")
+                            "ItemCatalog: item '\(row.id)' move '\(move.name)' "
+                                + "has an unknown damage type '\(move.damageType)'")
                     }
                     return WeaponMove(name: move.name, power: move.power, type: type,
                                       staminaCost: move.staminaCost, staggerPercent: move.staggerPercent)

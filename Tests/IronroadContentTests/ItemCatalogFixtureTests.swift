@@ -50,7 +50,7 @@ struct ItemCatalogRowTests {
     }
 
     @Test func catalogueItemIDsAreTheCatalogue() {
-        // Touches the checker's static first: building `all` must not need it.
+        // The checker's id set is read from `all`; they must stay the same ids.
         #expect(ContentChecker.catalogueItemIDs == Set(ItemCatalog.all.map(\.id.rawValue)))
     }
 
@@ -58,5 +58,13 @@ struct ItemCatalogRowTests {
         let json = #"{"id":"x","name":"X","kind":"food","moves":[],"defence":0,"heals":1,"potionPercent":0,"sellPrice":1,"ledgerSide":false,"assetName":"Item_x","twoHanded":false}"#
         let item = try JSONDecoder().decode(ItemDefinition.self, from: Data(json.utf8))
         #expect(item.soldInShop)
+    }
+
+    @Test func notSoldInShopSurvivesEncodingAndDecoding() throws {
+        let item = ItemDefinition(id: "drop_only", name: "Drop Only", kind: .armour, slot: .head,
+                                  sellPrice: 1, assetName: "Item_drop_only", soldInShop: false)
+        let decoded = try JSONDecoder().decode(ItemDefinition.self, from: JSONEncoder().encode(item))
+        #expect(decoded == item)
+        #expect(!decoded.soldInShop)
     }
 }
