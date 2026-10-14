@@ -55,7 +55,7 @@ struct HevyOutcomeCharacterizationTests {
                 sets: [HevySet(type: .normal, weightKg: 100, reps: 5), HevySet(type: .normal, weightKg: 100, reps: 5)])])
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout }, templates: GoldenTemplates(values: ["bench-template": template]),
-            scoreStore: store, configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { roll })
+            scoreStore: store, configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { roll }, gearRoll: { _ in 0.999 })
         try await processor.process(workoutID: "golden-bench")
 
         let rendered = try await Self.render(database)

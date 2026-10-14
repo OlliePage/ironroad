@@ -68,7 +68,7 @@ private func process(
                                             workoutXPFinalizationPolicy: .immediateNeutral, user: .owner,
                                             pilotDropRoll: { 0.999 }),
         configuration: BodyweightConfiguration(bodyMassKilograms: configured),
-        scoringVersion: version, dropRoll: { 0.999 }
+        scoringVersion: version, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
     ).process(workoutID: workout.id!)
 }
 
@@ -398,7 +398,7 @@ struct ActivityCorrectionTests {
             scoreStore: LegacyPendingEnergyScoreStore(database: database,
                 now: { HevyTimestamp.parse("2026-09-19T11:00:00Z")! }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            scoringVersion: .v5, dropRoll: { 0.999 }
+            scoringVersion: .v5, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         ).process(workoutID: "incident")
         let challenges = try await SQLiteRecoveryEnergyXPStore(database: database)
             .pendingChallenges(limit: 50, for: .owner).challenges

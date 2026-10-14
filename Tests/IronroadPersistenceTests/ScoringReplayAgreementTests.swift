@@ -959,7 +959,7 @@ struct ScoringReplayAgreementTests {
                 pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: version,
-            dropRoll: { dropRoll }
+            dropRoll: { dropRoll }, gearRoll: { _ in 0.999 }
         )
     }
 

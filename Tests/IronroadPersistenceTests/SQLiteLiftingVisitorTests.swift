@@ -240,7 +240,7 @@ struct SQLiteLiftingVisitorTests {
         try await SQLiteRandomEventStore(database: roadFirst, enabled: true)
             .setCapability(.init(roadwardenHealth: true), at: Self.day(0), for: .owner)
         _ = try await SQLiteDerivedAwardStore(database: roadFirst, bodyMassResolver: { _, _, _ in 80 }, randomEventsEnabled: true,
-            randomEventRules: Self.certain, dropRoll: { 0.999 },
+            randomEventRules: Self.certain, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 },
             pilotDropRoll: { 0.999 })
             .record(award(at: Self.day(0)), source: source, receivedAt: Self.day(0), for: .owner)
         try await Self.processor(roadFirst, Self.hevy("w0", sets: 30, endingAt: Self.day(6)), at: Self.day(6))
@@ -253,7 +253,7 @@ struct SQLiteLiftingVisitorTests {
         try await Self.processor(liftFirst, Self.hevy("w0", sets: 30, endingAt: Self.day(0)), at: Self.day(0))
             .process(workoutID: "w0")
         _ = try await SQLiteDerivedAwardStore(database: liftFirst, bodyMassResolver: { _, _, _ in 80 }, randomEventsEnabled: true,
-            randomEventRules: Self.certain, dropRoll: { 0.999 },
+            randomEventRules: Self.certain, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 },
             pilotDropRoll: { 0.999 })
             .record(award(at: Self.day(6)), source: source, receivedAt: Self.day(6), for: .owner)
         #expect(try await visitors(liftFirst) == [.quarryman])
@@ -595,7 +595,7 @@ struct SQLiteLiftingVisitorTests {
                 liftingVisitorsEnabled: enabled, randomEventRules: certain,
                 pilotDropRoll: { 0.999 }
             ),
-            configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         )
     }
 
@@ -620,7 +620,7 @@ struct SQLiteLiftingVisitorTests {
                 scoreStore: SQLiteWorkoutScoreStore(database: untouched, bodyMassResolver: { _, _, _ in 80 },
                     workoutXPFinalizationPolicy: .immediateNeutral, now: { when }, user: .owner, eventIDGenerator: { eventID },
                     pilotDropRoll: { 0.999 }),
-                configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }
+                configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
             ).process(workoutID: id)
             try await Self.processor(gated, Self.hevy(id, sets: 30, endingAt: when), at: when, enabled: false, eventID: eventID)
                 .process(workoutID: id)
