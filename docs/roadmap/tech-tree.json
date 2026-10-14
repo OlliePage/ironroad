@@ -10718,10 +10718,12 @@
         "tf-energy-assumed-sleep"
       ],
       "evidence": [
-        "fly.toml"
+        "Tests/IronroadPersistenceTests/EnergyRulesV3MigrationTests.swift",
+        "fly.toml",
+        "scripts/linux-migration-gate.sh"
       ],
       "updated": "2026-10-14",
-      "branch": "claude/tf-energy-rules-v3-switch"
+      "branch": "claude/tf-energy-v3-linux-migration"
     },
     {
       "id": "qa-inventory-slots-reachable",
