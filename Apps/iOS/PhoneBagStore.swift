@@ -176,6 +176,9 @@ final class PhoneBagStore: ObservableObject {
     /// the server, so the bag is read again; that read clears
     /// `wearErrorMessage`, which is why the sentence is handed back here.
     func wearAndCatchUp(_ itemID: ItemID?, in slot: WornSlot) async -> String? {
+        // `wear` can fail at its early guards before it clears these, which would replay an old refusal.
+        wearErrorMessage = nil
+        lastWearWasRefused = false
         if await wear(itemID, in: slot) { return nil }
         let notice = wearErrorMessage
         if !lastWearWasRefused { await refresh() }

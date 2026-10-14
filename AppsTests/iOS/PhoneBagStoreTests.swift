@@ -219,6 +219,25 @@ struct PhoneBagStoreTests {
         #expect(notice == nil && reads.count == 1 && store.worn == [.feet: "wayfarer_boots"])
     }
 
+    /// `wear` can return at an early guard (here, a cancelled task) before it clears the
+    /// last refusal, so the catch-up must clear it itself or the old sentence is shown again.
+    @Test func anEarlyGuardFailureDoesNotReplayAnOldRefusal() async throws {
+        let (store, _, _, root) = wearingStore(wearItem: { _, _, _, _, _ in
+            throw WearRefusal(code: "requirement_not_met", message: "Needs Endurance 25.")
+        })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let first = await store.wearAndCatchUp("wayfarer_boots", in: .feet)
+        #expect(first == "Needs Endurance 25.")
+
+        let second = Task { () -> String? in
+            while !Task.isCancelled { await Task.yield() }
+            return await store.wearAndCatchUp("wayfarer_boots", in: .feet)
+        }
+        second.cancel()
+        #expect(await second.value == nil)
+    }
+
     @Test func aRefusalReportsTheServersSentenceWithoutAnotherRead() async throws {
         let reads = Calls()
         let (store, _, _, root) = wearingStore(

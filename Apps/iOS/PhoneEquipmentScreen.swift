@@ -2,9 +2,22 @@ import IronroadCore
 import SwiftUI
 
 /// Server-backed worn equipment. Empty sockets remain honest; the weapon slot
-/// becomes live only after the unique drop is terminal and explicitly equipped.
+/// shows the Barbell once its unique drop is terminal and equipped, and every
+/// slot shows the bag's own worn kit.
 struct PhoneEquipmentScreen: View {
     @ObservedObject var viewModel: PhoneEquipmentViewModel
+    /// What the bag says is worn. The root owns the bag store; the screen only
+    /// draws its answer and asks for a piece to come off.
+    var bagWorn: [WornSlot: ItemID] = [:]
+    var bagIsUpdating = false
+    /// Takes the bag's piece off `slot`; the sentence to show when the server refused, else nil.
+    var onTakeOff: @MainActor (WornSlot) async -> String? = { _ in nil }
+    var onRefreshBag: @MainActor () async -> Void = {}
+    @State private var takeOffNotice: String?
+
+    private var loadout: WornLoadout {
+        WornLoadout(equipment: viewModel.state, bagWorn: bagWorn)
+    }
 
     var body: some View {
         equipmentCanvas
@@ -16,6 +29,7 @@ struct PhoneEquipmentScreen: View {
             let width = proxy.size.width
             let gridHeight = min(358, width * 1.105)
             let slotSide = min(66, max(60, width * 0.198))
+            let loadout = loadout
 
             ScrollView(.vertical) {
                 VStack(spacing: 0) {
@@ -25,18 +39,12 @@ struct PhoneEquipmentScreen: View {
                         ForEach(PhoneWornSlot.allCases) { slot in
                             PhoneWornSlotCard(
                                 slot: slot,
-                                item: slot == .weapon
-                                    ? viewModel.equippedWeapon
-                                    : nil,
+                                occupant: slot.core.flatMap { loadout.bySlot[$0] },
                                 blockedByWeaponName: slot == .shield
-                                    ? PhoneShieldSlotBlock.blockingWeaponName(
-                                        equippedWeapon: viewModel.equippedWeapon
-                                      )
+                                    ? PhoneShieldSlotBlock.blockingWeaponName(loadout: loadout)
                                     : nil,
-                                isUpdating: viewModel.isUpdating,
-                                onUnequip: slot == .weapon
-                                    ? { Task { await viewModel.unequip(slot: .weapon) } }
-                                    : nil
+                                isUpdating: viewModel.isUpdating || bagIsUpdating,
+                                onTakeOff: { occupant in takeOff(occupant, from: slot) }
                             )
                                 .frame(width: slotSide, height: slotSide)
                                 .position(
@@ -48,7 +56,8 @@ struct PhoneEquipmentScreen: View {
                     .frame(height: gridHeight)
 
                     PhoneEquipmentBonusSummary(
-                        equippedWeapon: viewModel.equippedWeapon
+                        equippedWeapon: viewModel.equippedWeapon,
+                        totalDefence: loadout.totalDefence
                     )
                         .padding(.horizontal, 18)
                         .padding(.top, 18)
@@ -79,10 +88,29 @@ struct PhoneEquipmentScreen: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .defaultScrollAnchor(.top)
-            .refreshable { await viewModel.refresh() }
+            .refreshable {
+                async let equipment: Void = viewModel.refresh()
+                async let bag: Void = onRefreshBag()
+                _ = await (equipment, bag)
+            }
         }
         .background { PhoneDestinationBackground() }
         .containerIdentifier("phone.equipment.screen")
+        .alert("Kit not changed", isPresented: Binding(
+            get: { takeOffNotice != nil },
+            set: { if !$0 { takeOffNotice = nil } })) {
+                Button("OK", role: .cancel) { takeOffNotice = nil }
+            } message: { Text(takeOffNotice ?? "") }
+    }
+
+    private func takeOff(_ occupant: WornLoadout.Occupant, from slot: PhoneWornSlot) {
+        switch occupant {
+        case .barbell:
+            Task { await viewModel.unequip(slot: .weapon) }
+        case .bagItem:
+            guard let core = slot.core else { return }
+            Task { takeOffNotice = await onTakeOff(core) }
+        }
     }
 }
 
@@ -441,21 +469,27 @@ private struct PhoneCompactAvatarStage: View {
 
 private struct PhoneWornSlotCard: View {
     let slot: PhoneWornSlot
-    let item: OwnedEquipmentItemPayload?
+    let occupant: WornLoadout.Occupant?
     var blockedByWeaponName: String? = nil
     var isUpdating: Bool = false
-    var onUnequip: (() -> Void)? = nil
+    var onTakeOff: ((WornLoadout.Occupant) -> Void)? = nil
 
     private var isBlocked: Bool { blockedByWeaponName != nil }
 
     var body: some View {
         Group {
-            if let item {
-                Image(item.item.assetName)
-                    .resizable()
-                    .renderingMode(.original)
-                    .scaledToFit()
-                    .padding(4)
+            if let occupant {
+                switch occupant {
+                case .barbell(let item):
+                    Image(item.item.assetName)
+                        .resizable()
+                        .renderingMode(.original)
+                        .scaledToFit()
+                        .padding(4)
+                case .bagItem(let itemID):
+                    ItemArtwork(itemID: itemID, fit: .slot)
+                        .padding(4)
+                }
             } else {
                 Image(slot.assetName)
                     .resizable()
@@ -501,8 +535,8 @@ private struct PhoneWornSlotCard: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            guard item != nil, !isUpdating, let onUnequip else { return }
-            onUnequip()
+            guard let occupant, !isUpdating, let onTakeOff else { return }
+            onTakeOff(occupant)
         }
         .accessibilityIdentifier("phone.equipment.slot.\(slot.rawValue)")
     }
@@ -512,16 +546,16 @@ private struct PhoneWornSlotCard: View {
 /// slot's note. Kept as a pure function so this is unit-testable
 /// without constructing `PhoneWornSlotCard` or a view hierarchy.
 enum PhoneShieldSlotBlock {
-    static func blockingWeaponName(equippedWeapon: OwnedEquipmentItemPayload?) -> String? {
-        guard let equippedWeapon,
-              ItemCatalog.isTwoHanded(ItemID(rawValue: equippedWeapon.item.id.rawValue))
-        else { return nil }
-        return equippedWeapon.item.name
+    static func blockingWeaponName(loadout: WornLoadout) -> String? {
+        // A shield already on is never shown as blocked; the server would not have allowed both.
+        guard loadout.bySlot[.shield] == nil else { return nil }
+        return loadout.twoHandedWeaponName
     }
 }
 
 private struct PhoneEquipmentBonusSummary: View {
     let equippedWeapon: OwnedEquipmentItemPayload?
+    let totalDefence: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -543,6 +577,15 @@ private struct PhoneEquipmentBonusSummary: View {
             }
 
             PhoneEquipmentCarvedRule()
+
+            if totalDefence > 0 {
+                Text("DEFENCE \(totalDefence)")
+                    .font(IronroadStyle.gameFont(size: 16))
+                    .foregroundStyle(EquipmentSurfacePalette.bonusHeading)
+                    .shadow(color: .black.opacity(0.6), radius: 0, x: 1, y: 1)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("phone.equipment.defence")
+            }
 
             Text("SKILL XP BOOSTS")
                 .font(IronroadStyle.gameFont(size: 16))
@@ -739,6 +782,8 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
 
     var id: Self { self }
     var seed: UInt64 { UInt64(Self.allCases.firstIndex(of: self) ?? 0) + 5_400 }
+    /// Same raw values as the core slot (its doc says this enum must match it).
+    var core: WornSlot? { WornSlot(rawValue: rawValue) }
 
     var fullName: String {
         switch self {

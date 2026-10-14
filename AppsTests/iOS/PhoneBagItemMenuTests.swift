@@ -159,14 +159,32 @@ struct PhoneShieldSlotBlockTests {
         )
     }
 
-    @Test("A two-handed equipped weapon blocks the shield slot and names itself")
+    @Test("A two-handed Barbell blocks the shield slot and names itself")
     func blockedByTwoHandedWeapon() {
         let barbell = weapon("ironbound_barbell", name: "Ironbound Barbell")
-        #expect(PhoneShieldSlotBlock.blockingWeaponName(equippedWeapon: barbell) == "Ironbound Barbell")
+        let loadout = WornLoadout(equipment: EquipmentStatePayload(items: [barbell]), bagWorn: [:])
+        #expect(PhoneShieldSlotBlock.blockingWeaponName(loadout: loadout) == "Ironbound Barbell")
     }
 
-    @Test("No equipped weapon leaves the shield slot unblocked")
-    func unblockedWithNoWeapon() {
-        #expect(PhoneShieldSlotBlock.blockingWeaponName(equippedWeapon: nil) == nil)
+    @Test("A two-handed weapon from the bag blocks the shield slot too")
+    func blockedByTwoHandedBagWeapon() throws {
+        let twoHanded = try #require(ItemCatalog.all.first { $0.slot == .weapon && $0.twoHanded })
+        let loadout = WornLoadout(equipment: nil, bagWorn: [.weapon: twoHanded.id])
+        #expect(PhoneShieldSlotBlock.blockingWeaponName(loadout: loadout) == twoHanded.name)
+    }
+
+    @Test("A one-handed weapon, or none, leaves the shield slot unblocked")
+    func unblockedWithOneHandedOrNoWeapon() {
+        #expect(PhoneShieldSlotBlock.blockingWeaponName(loadout: WornLoadout(equipment: nil, bagWorn: [:])) == nil)
+        let axe = WornLoadout(equipment: nil, bagWorn: [.weapon: "wood_axe"])
+        #expect(PhoneShieldSlotBlock.blockingWeaponName(loadout: axe) == nil)
+    }
+
+    @Test("A shield that is on is never drawn as blocked")
+    func wornShieldIsNotBlocked() {
+        let barbell = weapon("ironbound_barbell", name: "Ironbound Barbell")
+        let loadout = WornLoadout(equipment: EquipmentStatePayload(items: [barbell]),
+                                  bagWorn: [.shield: "wayfarer_shield"])
+        #expect(PhoneShieldSlotBlock.blockingWeaponName(loadout: loadout) == nil)
     }
 }
