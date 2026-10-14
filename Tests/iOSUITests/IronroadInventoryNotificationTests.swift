@@ -105,6 +105,7 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         defer { app.terminate() }
         let weapon = content(containing: "barbell", in: app)
         XCTAssertTrue(weapon.waitForExistence(timeout: 10))
+        let weaponSlot = slotIndex(of: weapon)
         weapon.tap()
         for action in ["equip", "drop", "examine", "cancel"] {
             XCTAssertTrue(app.buttons["phone.inventory.menu.\(action)"].isHittable)
@@ -115,7 +116,13 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         add(capture)
         app.buttons["phone.inventory.menu.cancel"].tap()
         XCTAssertTrue(app.buttons["phone.inventory.menu.cancel"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(weapon.isHittable)
+        // Cancel hands the bag back: the item keeps its slot and the next tap
+        // reaches it rather than a dismiss layer left behind. `isHittable`
+        // cannot show this: since the slots stopped being accessibility
+        // elements (4 Oct) every bag element reports false, menu or not.
+        XCTAssertTrue(contentID(at: weaponSlot, in: app).contains("barbell"), contentID(at: weaponSlot, in: app))
+        weapon.tap()
+        XCTAssertTrue(app.buttons["phone.inventory.menu.equip"].waitForExistence(timeout: 5))
     }
 
     func testZeroBalanceLeavesNoFakeCurrencySlots() {
