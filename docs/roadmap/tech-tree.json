@@ -3793,7 +3793,8 @@
         "tf-planned-workout-breakdown-button",
         "tf-energy-balance-tuning",
         "tf-energy-assumed-sleep",
-        "tf-sleep-setting-survives-update"
+        "tf-sleep-setting-survives-update",
+        "tf-energy-v3-release"
       ],
       "evidence": [],
       "updated": "2026-10-14"
@@ -10699,6 +10700,22 @@
       ],
       "updated": "2026-10-14",
       "branch": "claude/tf-sleep-setting-survives-update"
+    },
+    {
+      "id": "tf-energy-v3-release",
+      "area": "energy",
+      "title": "Energy rules v3 live and 13-14 Oct workouts re-priced",
+      "status": "branch",
+      "size": "S",
+      "summary": "Release step for #389: ENERGY_RULES_VERSION=3 on Fly after the v3 TestFlight build is installed, then energy-reprice (dry run, apply) so 14 Oct's Day 2 Lower is paid at x1.00.",
+      "depends": [
+        "tf-energy-assumed-sleep"
+      ],
+      "evidence": [
+        "fly.toml"
+      ],
+      "updated": "2026-10-14",
+      "branch": "claude/tf-energy-rules-v3-switch"
     },
     {
       "id": "qa-inventory-slots-reachable",
