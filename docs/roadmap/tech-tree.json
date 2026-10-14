@@ -10711,7 +10711,7 @@
       "id": "tf-energy-v3-release",
       "area": "energy",
       "title": "Energy rules v3 live and 13-14 Oct workouts re-priced",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "Release step for #389: ENERGY_RULES_VERSION=3 on Fly after the v3 TestFlight build is installed, then energy-reprice (dry run, apply) so 14 Oct's Day 2 Lower is paid at x1.00.",
       "depends": [
@@ -10721,7 +10721,8 @@
         "fly.toml"
       ],
       "updated": "2026-10-14",
-      "branch": "claude/tf-energy-rules-v3-switch"
+      "branch": "claude/tf-energy-v3-linux-migration",
+      "session": "claude/tf-energy-v3-linux-migration — fix the v76 migration failing on the server's Linux SQLite (boot check, 14 Oct)"
     },
     {
       "id": "qa-inventory-slots-reachable",
