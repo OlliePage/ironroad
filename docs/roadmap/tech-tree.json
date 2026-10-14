@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-12",
+    "asOf": "2026-10-14",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3876,10 +3876,11 @@
         "ch-icon-equal-area",
         "tf-skill-icon-size",
         "tf-log-item-images",
-        "tf-diary-plain-wording"
+        "tf-diary-plain-wording",
+        "tf-potion-art"
       ],
       "evidence": [],
-      "updated": "2026-10-10"
+      "updated": "2026-10-14"
     },
     {
       "id": "go-companions",
@@ -10212,6 +10213,20 @@
         "teardown 2026-10-10: freed 5.9 GB; worktree removed"
       ],
       "updated": "2026-10-10"
+    },
+    {
+      "id": "tf-potion-art",
+      "area": "items",
+      "title": "Potions get their approved pictures, not a cardboard box",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight 14 Oct: the Bonus XP Potion shows the bronze cardboard-box fallback in the loot box. Bring the AD-037 masters from draft PR 153, export padded sRGB item assets like the fragments, and draw them in the loot box, bag, item log and Watch.",
+      "session": "claude/tf-potion-art — Bring the approved Bonus XP (C) and Preservation (A) potion pictures into the app",
+      "depends": [
+        "it-potions"
+      ],
+      "evidence": [],
+      "updated": "2026-10-14"
     },
     {
       "id": "tf-planned-workout-breakdown-button",
