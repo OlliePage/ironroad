@@ -10667,15 +10667,16 @@
       "id": "qa-live-proof-captures",
       "area": "quality",
       "title": "Screenshots that prove shipped screens work",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Simulator captures of build 3598's screens, taken with the QA rig, so merged items that only had automated tests behind them get a recorded demonstration and can be marked live.",
       "depends": [],
       "evidence": [
-        "design/reviews/2026-10-14-live-proof/README.md"
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "https://github.com/OlliePage/ironroad/pull/387",
+        "teardown 2026-10-14: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/qa-live-proof-captures"
+      "updated": "2026-10-14"
     }
   ],
   "branches": [
