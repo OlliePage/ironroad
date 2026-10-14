@@ -474,18 +474,18 @@
       "id": "pr-bonus-events",
       "area": "progression",
       "title": "Bonus XP events",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "Bonus weekends at 1.5× (never above 2×), roughly monthly, announced Friday. Every session multiplier (Fresh legs, comeback, muscle memory, weekend, gear) multiplies, uncapped. Decisions 1 and 2.",
       "depends": [
         "pr-skills"
       ],
       "evidence": [
-        "ironroad-app-spec.md#bonus-xp-events",
-        "HANDOVER.md#still-open"
+        "HANDOVER.md#still-open",
+        "https://github.com/OlliePage/ironroad/pull/330 (brief only; no code yet)",
+        "ironroad-app-spec.md#bonus-xp-events"
       ],
-      "updated": "2026-10-05",
-      "session": "claude/pr-random-bonus-weekends — Backlog PR: brief written so this is built in due course (Bonus weekends that arrive at random, a few times a year)"
+      "updated": "2026-10-14"
     },
     {
       "id": "pr-derived-awards",
@@ -786,15 +786,16 @@
       "id": "sh-energy-truth",
       "area": "energy",
       "title": "Energy that tells one story on every screen",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
-      "session": "claude/sh-energy-truth — Backlog PR: brief written so this is built in due course (Energy that tells one story on every screen)",
       "depends": [
         "sh-first-run-truth-core"
       ],
-      "evidence": [],
-      "updated": "2026-10-05"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
+      ],
+      "updated": "2026-10-14"
     },
     {
       "id": "en-multiplier-on",
@@ -2919,13 +2920,14 @@
       "id": "sh-accessibility",
       "area": "shell",
       "title": "Accessibility",
-      "status": "paused",
+      "status": "out",
       "size": "M",
       "summary": "Reduce Motion (static motes, no walk cycle), VoiceOver equivalents for the grid, Energy, fights and the road, and never colour alone, as a checked rule rather than a sentence.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
+        "CLAUDE.md: no accessibility work in Ironroad (Ollie, 4 Oct 2026); a separate VoiceOver-native app serves that audience",
         "Tests/IronroadAppOrchestrationTests/ColourIndependenceTests.swift",
         "Tests/IronroadAppOrchestrationTests/EnergyAccessibilityTests.swift",
         "Tests/IronroadAppOrchestrationTests/FightAccessibilityTests.swift",
@@ -2936,9 +2938,7 @@
         "docs/superpowers/plans/2026-09-23-sh-accessibility.md",
         "docs/superpowers/specs/2026-09-23-accessibility-design.md"
       ],
-      "updated": "2026-09-27",
-      "branch": "claude/sh-accessibility",
-      "pauseReason": "Parked by Ollie 27 Sep: not wanted in this release. PR #157 stays open, ready apart from six small tap areas the accessibility audit flags (map waypoints, Home level hints, fitness-wiki link); fix those before merging."
+      "updated": "2026-10-14"
     },
     {
       "id": "sh-prologue",
@@ -4059,16 +4059,16 @@
       "id": "go-update-progress",
       "area": "quality",
       "title": "Consistent update release progress",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Readable release stages and durable failure evidence for make update",
       "depends": [],
       "evidence": [
-        "docs/operations/2026-10-07-update-progress.md"
+        "docs/operations/2026-10-07-update-progress.md",
+        "https://github.com/OlliePage/ironroad/pull/350"
       ],
-      "updated": "2026-10-07",
-      "releaseExemption": "Release tooling observability only; no player-facing capability.",
-      "branch": "codex/go-update-progress"
+      "updated": "2026-10-14",
+      "releaseExemption": "Release tooling observability only; no player-facing capability."
     },
     {
       "id": "qa-roadmap-pages",
@@ -6020,7 +6020,7 @@
       "id": "pr-personal-record-bonus",
       "area": "progression",
       "title": "Personal-record XP bonus",
-      "status": "active",
+      "status": "designed",
       "size": "L",
       "summary": "E7: supported Hevy API has no documented PR marker; baseline complete history independently, detect versioned records and calibrate an exercise XP bump.",
       "depends": [
@@ -6028,11 +6028,11 @@
         "it-progression-contracts"
       ],
       "evidence": [
+        "docs/product/2026-09-10-personal-record-xp-bonus.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
-        "docs/product/2026-09-10-personal-record-xp-bonus.md"
+        "https://github.com/OlliePage/ironroad/pull/328 (brief only; no code yet)"
       ],
-      "updated": "2026-10-05",
-      "session": "claude/pr-new-best-rosette — Backlog PR: brief written so this is built in due course (New-best rosette: a sheen across the workout row and a rosette kept only for personal bests)"
+      "updated": "2026-10-14"
     },
     {
       "id": "pr-kinetics-conversion-contract",
@@ -6588,7 +6588,7 @@
       "id": "it-random-events-ui",
       "area": "items",
       "title": "The visitor cutscene and notice board",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board. The Quests panel is its home: the clue scroll lives in the bag (it-quests-ui), and between visits the panel shows the bare board. Ollie 24 Sep: design accepted; the five placeholder visitors are renamed with new art in keeping with the app's texture, protagonist and scenes (the Floating Llama stays); an expiring visitor bids farewell till next time (it-visitor-rework).",
       "depends": [
@@ -6596,10 +6596,10 @@
         "it-random-events-guard"
       ],
       "evidence": [
-        "docs/product/2026-09-14-random-events.md"
+        "docs/product/2026-09-14-random-events.md",
+        "https://github.com/OlliePage/ironroad/pull/329 (brief only; no code yet)"
       ],
-      "updated": "2026-10-05",
-      "session": "claude/it-visitor-notice-board — Backlog PR: brief written so this is built in due course (A home for visitors: the live notice board with progress and days left)"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-roadwarden-native",
@@ -7364,17 +7364,17 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "Ollie's idea, confirmed 24 Sep to come BEFORE the equipment ladder: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake); recipes are data rows, so new ones need no code; any mix that affects XP uses only ingredients that drop from workouts. The Armoury draft assumes four shake recipes.",
       "depends": [
         "it-catalogue"
       ],
       "evidence": [
-        "docs/product/2026-09-23-item-concepts-and-drop-table.md"
+        "docs/product/2026-09-23-item-concepts-and-drop-table.md",
+        "https://github.com/OlliePage/ironroad/pull/325 (brief only; no code yet)"
       ],
-      "updated": "2026-10-05",
-      "session": "claude/it-mixing — Backlog PR: brief written so this is built in due course (Mixing in the inventory: use one bag item on another, Old School style)"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-visitor-rework",
@@ -7668,10 +7668,9 @@
       "id": "qa-audit-closeout",
       "area": "quality",
       "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
-      "session": "claude/qa-audit-closeout — Backlog PR: brief written so this is built in due course (Close the 3 October audit: re-capture every screen and prove every finding fixed)",
       "depends": [
         "sh-shell-floating-bar",
         "sh-detail-screens",
@@ -7682,8 +7681,10 @@
         "sh-house-face",
         "sh-first-run-truth-core"
       ],
-      "evidence": [],
-      "updated": "2026-10-05"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
+      ],
+      "updated": "2026-10-14"
     },
     {
       "id": "qa-activity-receipt-demo-placement",
@@ -8216,7 +8217,7 @@
       "id": "sh-pause-curtains",
       "area": "shell",
       "title": "Velvet pause curtains",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
       "depends": [
@@ -8229,10 +8230,10 @@
         "docs/art/pause-curtains/celestial-tapestry.provenance.json",
         "docs/reviews/2026-09-28-pause-curtains-integration.md",
         "docs/reviews/2026-09-28-pause-curtains.md",
+        "https://github.com/OlliePage/ironroad/pull/239",
         "tools/art/tests/test_curtain_fold_math.py"
       ],
-      "updated": "2026-09-28",
-      "branch": "Codex/pause-curtains"
+      "updated": "2026-10-14"
     },
     {
       "id": "sh-lift-row-tap",
@@ -8747,43 +8748,45 @@
       "id": "it-lamp-ritual",
       "area": "items",
       "title": "Lamp ritual on iPhone and Watch",
-      "status": "active",
+      "status": "merged",
       "size": "L",
       "summary": "Replace the form-like lamp sheet with a skill-first ritual: lamp scene over the skill grid with level-up hints, hold to rub, confirmed light reveal and result card; the Watch rubs lamps by relaying to the iPhone, which keeps the write key.",
-      "session": "claude/lamp-ritual-design — merged with master; all gates green; shipping to TestFlight",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/281"
+      ],
+      "updated": "2026-10-14"
     },
     {
       "id": "it-lamp-ritual-watch",
       "area": "items",
       "title": "Lamp ritual on the Watch",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "The Watch rubs lamps by asking the iPhone, which spends through the same spend book; stable operation IDs make lost replies and duplicates safe; crown chooser, hold, ring reward and phone-away screens.",
-      "session": "claude/lamp-ritual-design — Final review fixes in; ready for device testing",
       "depends": [
         "it-lamp-ritual"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/281"
+      ],
+      "updated": "2026-10-14"
     },
     {
       "id": "it-fragment-art",
       "area": "items",
       "title": "Fragments get real artwork, not a cardboard box",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Integrate the owner-selected Iron Frame, Ash Icon and Moor Palette fragment pictures so the bag shows them instead of the cardboard-box fallback.",
       "depends": [
         "ch-asset-inspiration"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-10-04-tf-fragment-placeholder-art.md"
+        "docs/superpowers/plans/2026-10-04-tf-fragment-placeholder-art.md",
+        "https://github.com/OlliePage/ironroad/pull/308"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/tf-fragment-art"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-catalogue-drops-and-art",
@@ -8804,15 +8807,16 @@
       "id": "it-wear-armour",
       "area": "items",
       "title": "Boots, shields and other owned kit can be worn",
-      "status": "active",
+      "status": "designed",
       "size": "L",
       "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; builds on it-progression-contracts.",
-      "session": "claude/it-wear-armour — Backlog PR: brief written so this is built in due course (Boots, shields and other owned kit can be worn)",
       "depends": [
         "it-catalogue-drops-and-art"
       ],
-      "evidence": [],
-      "updated": "2026-10-05"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/323 (brief only; no code yet)"
+      ],
+      "updated": "2026-10-14"
     },
     {
       "id": "tf-log-item-images",
@@ -8836,17 +8840,18 @@
       "id": "sh-lift-badges-removed",
       "area": "shell",
       "title": "No equipment badges on lifts",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Lift rows in Skills and the Log tab, and each lift's history, no longer show two-letter equipment badges (BB, DB, MC...); Ollie judged they add no value.",
       "depends": [
         "sh-lift-history"
       ],
       "evidence": [
-        "Apps/Shared/Orchestration/SkillLiftsPresentation.swift"
+        "Apps/Shared/Orchestration/SkillLiftsPresentation.swift",
+        "https://github.com/OlliePage/ironroad/pull/246",
+        "teardown 2026-10-14: freed 1.4 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/remove-lift-badges"
+      "updated": "2026-10-14"
     },
     {
       "id": "ui-log-back",
@@ -9025,18 +9030,18 @@
       "id": "pl-watch-update-diagnostics",
       "area": "platform",
       "title": "Clear Watch update progress and connection diagnostics",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Distinguish unavailable Watch version reads from confirmed old builds and make retries actionable.",
       "depends": [
         "pl-device-updater"
       ],
       "evidence": [
-        "docs/operations/2026-09-30-watch-update-diagnostics.md"
+        "docs/operations/2026-09-30-watch-update-diagnostics.md",
+        "https://github.com/OlliePage/ironroad/pull/259"
       ],
-      "updated": "2026-09-30",
-      "releaseExemption": "Owner-only updater diagnostics; no gameplay or server release change.",
-      "branch": "Codex/watch-update-diagnostics"
+      "updated": "2026-10-14",
+      "releaseExemption": "Owner-only updater diagnostics; no gameplay or server release change."
     },
     {
       "id": "pl-updater-late-unlock",
@@ -9619,31 +9624,32 @@
       "id": "ch-exercise-picture-coverage",
       "area": "character",
       "title": "Every exercise has a picture, starting with Bench Press (Dumbbell)",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
-      "session": "claude/ch-exercise-picture-coverage — Backlog PR: brief written so this is built in due course (Every exercise has a picture, starting with Bench Press (Dumbbell))",
       "depends": [
         "sh-audit-punchcards"
       ],
-      "evidence": [],
-      "updated": "2026-10-05"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
+      ],
+      "updated": "2026-10-14"
     },
     {
       "id": "sh-settled-xp-card",
       "area": "shell",
       "title": "Workout detail drops the settled XP notice",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A workout whose XP is already recorded no longer shows a notice that restates it.",
       "depends": [
         "sh-workout-log"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-10-04-settled-xp-notice.md"
+        "docs/superpowers/plans/2026-10-04-settled-xp-notice.md",
+        "https://github.com/OlliePage/ironroad/pull/309"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/tf-settled-xp-card"
+      "updated": "2026-10-14"
     },
     {
       "id": "sh-house-face",
@@ -9668,7 +9674,7 @@
       "id": "nt-reward-own-screen",
       "area": "outcomes",
       "title": "The loot box is its own screen at the end of a workout result",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A workout's sealed loot box opens on its own final screen after the result, instead of a row beneath the skill list. TestFlight report 4 Oct 2026.",
       "depends": [
@@ -9676,39 +9682,41 @@
       ],
       "evidence": [
         "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift",
-        "docs/superpowers/plans/2026-10-04-testflight-loot-box-own-screen.md"
+        "docs/superpowers/plans/2026-10-04-testflight-loot-box-own-screen.md",
+        "https://github.com/OlliePage/ironroad/pull/310"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/tf-loot-screen"
+      "updated": "2026-10-14"
     },
     {
       "id": "nt-reward-opening-animation",
       "area": "outcomes",
       "title": "The loot box opening animation is worth watching",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Full-screen chest opening on the loot-box screen: lid, gold light, items rising in an arc. TestFlight 4 Oct 2026.",
-      "session": "claude/tf-loot-animation — implement chest opening animation",
       "depends": [
         "nt-reward-reveal",
         "nt-celebrations"
       ],
-      "evidence": [],
-      "updated": "2026-10-04"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/307"
+      ],
+      "updated": "2026-10-14"
     },
     {
       "id": "nt-watch-stat-complications",
       "area": "outcomes",
       "title": "Watch complications for whichever stat the player wants",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
-      "session": "claude/nt-watch-stat-complications — Backlog PR: brief written so this is built in due course (Watch complications for whichever stat the player wants)",
       "depends": [
         "sh-headline-everywhere"
       ],
-      "evidence": [],
-      "updated": "2026-10-05"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/326 (brief only; no code yet)"
+      ],
+      "updated": "2026-10-14"
     },
     {
       "id": "nt-inbox-skill-tiles",
@@ -9747,7 +9755,7 @@
       "id": "pl-testflight-workout-push",
       "area": "platform",
       "title": "TestFlight workout pushes stop when the server disables a registration",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Server now logs every delivery outcome; phone and Watch probe once per launch and re-register on 404 so a silently disabled registration heals.",
       "depends": [
@@ -9756,10 +9764,10 @@
       "evidence": [
         "AppsTests/iOS/PhoneNotificationCoordinatorTests.swift",
         "Sources/IronroadServer/PushDeliveryService.swift",
-        "docs/superpowers/plans/2026-10-04-testflight-workout-push.md"
+        "docs/superpowers/plans/2026-10-04-testflight-workout-push.md",
+        "https://github.com/OlliePage/ironroad/pull/306"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/tf-workout-push"
+      "updated": "2026-10-14"
     },
     {
       "id": "pl-grant-item",
@@ -9782,7 +9790,7 @@
       "id": "da-workout-audit",
       "area": "platform",
       "title": "Workout calculation receipts and analyst data audit",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Immutable scoring evidence plus a schema, keys and analyst-readiness audit.",
       "depends": [
@@ -9790,10 +9798,10 @@
       ],
       "evidence": [
         "docs/analytics/README.md",
-        "docs/analytics/qualification.md"
+        "docs/analytics/qualification.md",
+        "https://github.com/OlliePage/ironroad/pull/349"
       ],
-      "updated": "2026-10-06",
-      "branch": "codex/da-workout-audit"
+      "updated": "2026-10-14"
     },
     {
       "id": "pl-release-1010",
@@ -9919,15 +9927,16 @@
       "id": "sh-shell-floating-bar",
       "area": "shell",
       "title": "A floating resource bar on every screen, and a shell that never clips or squashes",
-      "status": "active",
+      "status": "designed",
       "size": "L",
       "summary": "Audit card PC5: the four-number bar floats on every tab, fixed while content scrolls beneath, draggable between the two tab rows; headings no longer clipped by the panel; keyboard no longer squashes the panel; no dashes before connecting.",
-      "session": "claude/sh-shell-floating-bar — Backlog PR: brief written so this is built in due course (A floating resource bar on every screen, and a shell that never clips or squashes)",
       "depends": [
         "sh-audit-punchcards"
       ],
-      "evidence": [],
-      "updated": "2026-10-05"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/331 (brief only; no code yet)"
+      ],
+      "updated": "2026-10-14"
     },
     {
       "id": "sh-detail-screens",
@@ -9949,29 +9958,31 @@
       "id": "sh-connection-setup",
       "area": "shell",
       "title": "Connecting without a developer screen, including setup codes by link or QR",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "Audit card PC9 after the #283 split: no Prod/Dev switch or raw address for players, no three key fields, iOS password sheet never covers the field, inbox doesn't open itself with 20 cards, and a setup code can arrive by link or QR (Ollie, 4 Oct).",
-      "session": "claude/sh-connection-setup — Backlog PR: brief written so this is built in due course (Connecting without a developer screen, including setup codes by link or QR)",
       "depends": [
         "sh-first-run-truth-core"
       ],
-      "evidence": [],
-      "updated": "2026-10-05"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/334 (brief only; no code yet)"
+      ],
+      "updated": "2026-10-14"
     },
     {
       "id": "sh-skill-page-history",
       "area": "shell",
       "title": "A skill page that tells you where you stand: peak, decay, memory and twelve weeks",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
-      "session": "claude/sh-skill-page-history — Backlog PR: brief written so this is built in due course (A skill page that tells you where you stand: peak, decay, memory and twelve weeks)",
       "depends": [
         "sh-audit-punchcards"
       ],
-      "evidence": [],
-      "updated": "2026-10-05"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/327 (brief only; no code yet)"
+      ],
+      "updated": "2026-10-14"
     },
     {
       "id": "ui-testflight-small-fixes",
@@ -10184,7 +10195,7 @@
       "id": "tf-diary-plain-wording",
       "area": "items",
       "title": "Plain-English strength diary tasks",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Strength achievements say what to lift in plain words (body weight, reps, no estimated one-rep max), with matching progress lines; content publish plus server deploy.",
       "depends": [
@@ -10193,10 +10204,10 @@
       ],
       "evidence": [
         "docs/superpowers/plans/2026-10-10-tf-diary-plain-wording.md",
+        "https://github.com/OlliePage/ironroad/pull/363",
         "teardown 2026-10-11: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: qa/certs/, qa/data/)"
       ],
-      "updated": "2026-10-11",
-      "branch": "claude/tf-diary-plain-wording"
+      "updated": "2026-10-14"
     },
     {
       "id": "tf-lamp-ritual-pacing",
