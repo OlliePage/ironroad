@@ -97,6 +97,9 @@ public enum WebhookRouter {
         currentUser: any CurrentUserResolving = SingleOwnerUserResolver(),
         workoutEnergyDebits: (any WorkoutEnergyDebitStore)? = nil,
         workoutEnergyDebitConstants: WorkoutEnergyDebitConstants = .default,
+        // `GET /energy/workout-cost-revisions` (rules v3). A router built
+        // without it serves the route as 503.
+        workoutEnergyCostRevisions: (any WorkoutEnergyCostRevisionStore)? = nil,
         workoutEnergyXP: (any WorkoutEnergyXPStore)? = nil,
         energySnapshots: (any RecoveryEnergySnapshotStore)? = nil,
         workoutEnergyXPConstants: WorkoutEnergyXPConstants = .default,
@@ -1365,6 +1368,45 @@ public enum WebhookRouter {
             }
         }
 
+        // Rules v3: re-priced workouts, in revision order. A separate feed so
+        // the debit feed older phones decode strictly never changes.
+        router.get("/energy/workout-cost-revisions") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            let query = request.uri.queryParameters
+            guard query.allSatisfy({ $0.key == "after" || $0.key == "limit" }),
+                  query[values: "after"].count <= 1, query[values: "limit"].count <= 1 else {
+                return Response(status: .badRequest)
+            }
+            var after: Int64 = 0
+            if let rawAfter = query["after"] {
+                guard let parsed = Int64(rawAfter), parsed >= 0 else { return Response(status: .badRequest) }
+                after = parsed
+            }
+            var limit = workoutEnergyDebitConstants.defaultLimit
+            if let rawLimit = query["limit"] {
+                guard let parsed = Int(rawLimit), (1...workoutEnergyDebitConstants.maximumLimit).contains(parsed) else {
+                    return Response(status: .badRequest)
+                }
+                limit = parsed
+            }
+            guard let workoutEnergyCostRevisions else { return Response(status: .serviceUnavailable) }
+            do {
+                let payload = try await workoutEnergyCostRevisions.revisions(
+                    after: after, limit: limit, for: try currentUser.user(origin: .apiRequest))
+                try payload.validated(after: after)
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(payload)
+                return Response(status: .ok, headers: [.contentType: "application/json"], body: .init(byteBuffer: buffer))
+            } catch {
+                logger.error("Could not read workout Energy cost revisions", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
         router.get("/energy/xp-challenges") { request, _ -> Response in
             guard appAuthenticator.verify(
                 scope: .read,
@@ -1425,13 +1467,17 @@ public enum WebhookRouter {
             }
             let payload: RecoveryEnergySnapshotUploadPayload
             do {
-                // Exactly the nine derived fields: unknown health/device fields
-                // must not be silently accepted by Codable's default behaviour.
+                // The nine derived fields, plus only the named optional v3
+                // fields: unknown health/device fields must not be silently
+                // accepted by Codable's default behaviour.
                 let object = try JSONSerialization.jsonObject(with: body)
-                guard let fields = object as? [String: Any], Set(fields.keys) == Set([
+                let required: Set<String> = [
                     "schemaVersion", "snapshotID", "storeInstanceID", "ledgerRevision", "energyRulesVersion",
                     "balance", "asOf", "workoutCursor", "passiveAnchor"
-                ]) else {
+                ]
+                guard let fields = object as? [String: Any], required.isSubset(of: fields.keys),
+                      Set(fields.keys).isSubset(of: required.union(RecoveryEnergySnapshotUploadPayload.optionalKeys))
+                else {
                     logger.warning("Energy snapshot rejected", metadata: ["reason": "structure"])
                     return Response(status: .badRequest)
                 }
@@ -1966,6 +2012,13 @@ public enum WebhookRouter {
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
         }
 
+        // Decision 19: hit points read the same seven-day body-mass average
+        // XP does (decision 35), configured mass included. Nil only when this
+        // server has no body-mass store, which the rules read as 80 kg.
+        @Sendable func fightBodyMass(for user: UserID) async throws -> Double? {
+            try await bodyMass?.state(at: now(), for: user).averageKilograms
+        }
+
         // Gear requirements are judged against the best level a skill ever
         // reached (accepted rule EP13), so atrophy never locks a player out of
         // kit they earned. Combat still reads `levels(for:)`: damage follows
@@ -1982,7 +2035,9 @@ public enum WebhookRouter {
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 let values = try await levels(for: user)
-                let maximum = CombatStatistics.project(levelsBySkill: values, weapon: nil).hitPoints
+                let maximum = CombatStatistics.project(
+                    levelsBySkill: values, weapon: nil, bodyMassKilograms: try await fightBodyMass(for: user)
+                ).hitPoints
                 let openFight = try await fights?.hasOpenFight(for: user)
                 return try apiJSONResponse(.ok, WatchCharacterPayload(
                     currentHitPoints: openFight == false ? maximum : nil,
@@ -2030,7 +2085,8 @@ public enum WebhookRouter {
                 let user = try currentUser.user(origin: .apiRequest)
                 switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID),
-                    levelsBySkill: try await levels(for: user), rules: rules,
+                    levelsBySkill: try await levels(for: user),
+                    bodyMassKilograms: try await fightBodyMass(for: user), rules: rules,
                     seed: seedGenerator(), at: now(), for: user
                 ) {
                 case .opened(let ticket):
@@ -2174,7 +2230,8 @@ public enum WebhookRouter {
                 let user = try currentUser.user(origin: .apiRequest)
                 guard let preview = try await fights.preview(
                     speciesID: SpeciesID(rawValue: speciesID),
-                    levelsBySkill: try await levels(for: user), rules: rules, for: user
+                    levelsBySkill: try await levels(for: user),
+                    bodyMassKilograms: try await fightBodyMass(for: user), rules: rules, for: user
                 ) else {
                     return apiError(.notFound, code: "species_not_found", message: "No such species.")
                 }

@@ -16,7 +16,7 @@ extension SleepRecoveryConnectionState {
     var detail: String {
         switch self {
         case .notEnabled:
-            "Passive recovery still works. Apple Health sleep is optional."
+            "Apple Health sleep is optional. While it is off, Iron Road counts a standard 8-hour night each morning."
         case .unavailable:
             "Apple Health is not available on this device. Passive recovery still works."
         case .enabledNoData:
@@ -105,6 +105,7 @@ extension RecoveryEnergyLedgerEntry {
 
     var sourceDescription: String {
         if isDeepSleepBonus { return "Deep sleep bonus" }
+        if isAssumedNight { return "Standard night" }
         return switch kind {
         case .workout: "Workout"
         case .sleep: "Sleep"
@@ -390,7 +391,7 @@ enum EnergyExplainer {
     }
 
     static let evidenceParagraph =
-        "Completed workouts spend Energy, and harder workouts (by the XP they earn before bonuses) spend more. A very hard session can take Energy below zero, down to -25. Every six complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3). Start at 100 for 1.10× Fresh legs XP; 30–99 earns full XP; 10–29 earns 0.75×; and below 10 earns 0.25×. Energy never blocks a workout."
+        "Completed workouts spend Energy: 8 to 35 points, depending on how long the session lasts. Several long days without rest can take Energy below zero, down to -25. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. With Sleep recovery off, a standard 8-hour night (+24) counts each morning. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3). Start at 100 for 1.10× Fresh legs XP; 30–99 earns full XP; 10–29 earns 0.75×; and below 10 earns 0.25×. Energy never blocks a workout."
 }
 
 /// One sign rule for checks and ordinary signed history adjustments.
@@ -402,7 +403,9 @@ extension RecoveryEnergyCheckPayload {
     }
     var historyLine: String {
         _ = EnergyHistoryPresentation.registration
-        return "Energy check · \(historyComparison) · \(EnergyHistoryPresentation.signedXP(xpChange)) XP"
+        // The rules correction already says what it is, so it skips the prefix.
+        let lead = source == "rulesRevision" ? "" : "Energy check · "
+        return "\(lead)\(historyComparison) · \(EnergyHistoryPresentation.signedXP(xpChange)) XP"
             + (levelKept ? " · level kept" : "")
     }
     var historyColour: Color { EnergyHistoryPresentation.colour(xpChange) }

@@ -223,6 +223,16 @@ public protocol WorkoutEnergyDebitStore: Sendable {
     ) async throws -> RecoveryEnergyWorkoutDebitPagePayload
 }
 
+/// The append-only feed of workout cost revisions (rules v2 withdrawn,
+/// 14 Oct 2026), paged by revision sequence like the debit feed.
+public protocol WorkoutEnergyCostRevisionStore: Sendable {
+    func revisions(
+        after sequence: Int64,
+        limit: Int,
+        for user: UserID
+    ) async throws -> RecoveryEnergyWorkoutCostRevisionPagePayload
+}
+
 /// Result of a scoped, idempotent derived Energy snapshot upload.
 public enum RecoveryEnergySnapshotStoreResult: Sendable, Equatable {
     case stored(RecoveryEnergySnapshotReceiptPayload)

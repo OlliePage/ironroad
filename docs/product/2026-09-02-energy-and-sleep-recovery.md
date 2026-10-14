@@ -154,6 +154,7 @@ The product does not show a Deep percentage, trend, target streak, clinical qual
 HealthKit access is optional. If permission is denied, no supported tracker is present, the watch was not worn, or the night's data is incomplete:
 
 - passive time-based restoration still occurs;
+- while Sleep recovery is switched off (from Energy rules v3), a standard 8-hour night (+24) is credited at 07:00 local time each morning; a night with the setting on but no data is not topped up;
 - no Deep top-up is invented and no Energy is removed because data is missing;
 - missing, stale, unavailable, or incomplete recovery evidence must never be interpreted as any applied Energy tier, including Fresh legs, Low Energy, or Exhausted; after the grace window the server finalises that workout at the neutral `1.00x` fallback;
 - the app reports that no sleep contribution was available without repeatedly asking for permission;
@@ -164,7 +165,10 @@ This ensures that connecting a tracker improves the fidelity of restoration rath
 An explicit user choice to leave sleep recovery disabled is different from an
 enabled source that unexpectedly returns no usable sleep. With sleep disabled,
 the complete workout-and-passive-rest ledger is authoritative and may produce
-an Energy tier. With sleep enabled, a usable canonical asleep night must end no
+an Energy tier. From Energy rules v3, that ledger also credits a standard
+8-hour night each morning while sleep recovery is disabled (Ollie, 14 Oct 2026:
+"if there's no sleep toggled, it should assume a standard 8 hours flat"); see
+`docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md`. With sleep enabled, a usable canonical asleep night must end no
 more than `20 hours` before workout start; older, awake-only, failed, or
 incomplete results keep the claim pending and can only reach the neutral
 fallback. This `20-hour` bound is an evidence-freshness safety policy, not a
@@ -369,6 +373,17 @@ TestFlight feedback of 8 October 2026 found a hard session barely dented Energy 
 - **Passive restoration:** one point per six hours. Sleep restoration is unchanged.
 
 These form `RecoveryEnergyRules` v2 beside the frozen v1. The server records the moment it switches as a dated rules epoch; every fact keeps the rules in force at its own time, so earlier workouts and balances are never recalculated. The iPhone build that understands v2 ships before the server switches.
+
+### Decided 14 October 2026: rules v2's drain is undone (Energy rules v3)
+
+Rules v2 cut the second day of a split routine to Exhausted x0.25 (Day 1 Upper cost 107, Day 2 Lower the next morning was paid a quarter), although a split trains different muscles each day so that a player can train daily without fatigue. Energy is one shared resource, not per skill or per muscle, so Ollie ruled on 14 October 2026 that it must not punish a split week:
+
+- **Workout cost and passive restoration return to v1:** duration cost 8-35, one passive point per three hours. The `-25` floor stays but is rarely reached at these prices.
+- **The two workouts priced under v2 (13 and 14 October) are re-priced at v1 and rescored**, as an explicit, recorded correction. This is the one exception to "earlier workouts are never recalculated", because the rules themselves were withdrawn.
+- **With sleep recovery disabled, a standard 8-hour night (+24) is credited each morning.**
+- Per-skill or per-muscle Energy remains possible future work.
+
+Plan: `docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md`.
 
 Mockup balances and workout costs such as `-22` or `83/100` remain illustrative. The documented `27 -> +3` Deep-top-up example and workout-XP v1 tier table are normative formula fixtures.
 

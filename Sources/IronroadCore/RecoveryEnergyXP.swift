@@ -682,6 +682,13 @@ public struct WorkoutHistoryAdjustmentPayload: Codable, Sendable, Equatable, Ide
 
 extension RecoveryEnergyCheckPayload {
     public var historyComparison: String {
+        // A rules correction replaces an exact figure with another exact one,
+        // so neither side is an estimate.
+        if source == "rulesRevision" {
+            var text = "Energy rules corrected: started at \(toBalance)"
+            if let fromBalance { text += ", not \(fromBalance)" }
+            return text
+        }
         var text = "started at \(source == "serverReestimate" ? "about " : "")\(toBalance)"
         if let fromBalance { text += ", not about \(fromBalance)" }
         return text

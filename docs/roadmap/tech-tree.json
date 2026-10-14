@@ -2732,7 +2732,7 @@
       "id": "fi-hit-points",
       "area": "fights",
       "title": "Hit points from lifting and body mass",
-      "status": "designed",
+      "status": "branch",
       "size": "S",
       "summary": "hitPoints = base + perLevel × mean(lifting) × (bodyMass / 80 kg)^0.5 (Assumption A7; base 20, perLevel 4, mass clamped 40 to 160 kg), body mass the seven-day average; fitness level reads nothing in combat. Decisions 19 and 35.",
       "depends": [
@@ -2740,9 +2740,13 @@
         "pr-weigh-ins"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#19-hit-points-come-from-lifting-and-body-mass"
+        "Tests/IronroadCoreTests/CombatStatisticsTests.swift",
+        "Tests/IronroadServerTests/FightRouteTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#19-hit-points-come-from-lifting-and-body-mass",
+        "docs/superpowers/specs/2026-10-14-fi-hit-points-design.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-10-14",
+      "branch": "claude/fi-hit-points"
     },
     {
       "id": "fi-prayer-effects",
@@ -3789,7 +3793,8 @@
         "tf-planned-workout-breakdown-button",
         "tf-energy-balance-tuning",
         "tf-energy-assumed-sleep",
-        "tf-sleep-setting-survives-update"
+        "tf-sleep-setting-survives-update",
+        "tf-energy-v3-release"
       ],
       "evidence": [],
       "updated": "2026-10-14"
@@ -9056,20 +9061,17 @@
       "id": "it-wear-armour",
       "area": "items",
       "title": "Boots, shields and other owned kit can be worn",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; builds on it-progression-contracts.",
       "depends": [
         "it-catalogue-drops-and-art"
       ],
       "evidence": [
-        "design/reviews/2026-10-03-app-audit/after/PC10/ironroad-pc10-equipment-worn.png",
-        "design/reviews/2026-10-03-app-audit/after/PC10/ironroad-pc10-wear-menu.png",
-        "docs/superpowers/plans/2026-10-14-it-wear-armour.md",
         "https://github.com/OlliePage/ironroad/pull/323 (brief only; no code yet)"
       ],
       "updated": "2026-10-14",
-      "branch": "claude/it-wear-armour"
+      "session": "claude/it-wear-armour — Building: bag menu Wear/Wield and an Equipment screen that shows every worn piece; next proof and release line"
     },
     {
       "id": "tf-log-item-images",
@@ -10664,30 +10666,56 @@
       "id": "tf-energy-assumed-sleep",
       "area": "energy",
       "title": "Energy stops punishing a split week; standard night when sleep is off",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Undo rules v2's drain (back to v1 cost and passive rate as rules v3), re-price and rescore the 13-14 Oct workouts, credit a standard 8-hour night while Sleep recovery is off, and stop app updates switching Sleep recovery off (TestFlight 14 Oct).",
-      "session": "claude/tf-energy-assumed-sleep — plan widened: undo rules v2 drain, rescore 14 Oct, standard night, sleep setting",
       "depends": [
         "tf-energy-balance-tuning",
         "tf-sleep-setting-survives-update"
       ],
-      "evidence": [],
+      "evidence": [
+        "AppsTests/iOS/PhoneEnergyLifecycleTests.swift",
+        "PR #389 merge 9bd347fd",
+        "Tests/IronroadCoreTests/RecoveryEnergyRulesV3Tests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteEnergyRepriceTests.swift",
+        "fly.toml ENERGY_RULES_VERSION 3",
+        "teardown 2026-10-14: kept resources — worktree reused for the release-day follow-up (fly.toml ENERGY_RULES_VERSION=3)",
+        "teardown 2026-10-14: kept resources — release follow-up branch; worktree reused"
+      ],
       "updated": "2026-10-14"
     },
     {
       "id": "tf-sleep-setting-survives-update",
       "area": "energy",
       "title": "Sleep recovery stays on across app updates",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "TestFlight 14 Oct: every app update switches Sleep recovery off, so sleep stops restoring Energy. Reproduce with install-over-install, fix, guard with a UI test.",
-      "session": "claude/tf-sleep-setting-survives-update — reproduce and fix Sleep recovery switching off after app updates",
       "depends": [
         "en-sleep"
       ],
-      "evidence": [],
-      "updated": "2026-10-14"
+      "evidence": [
+        "Apps/Shared/releases.json",
+        "AppsTests/iOS/PhoneEnergyLifecycleTests.swift"
+      ],
+      "updated": "2026-10-14",
+      "branch": "claude/tf-sleep-setting-survives-update"
+    },
+    {
+      "id": "tf-energy-v3-release",
+      "area": "energy",
+      "title": "Energy rules v3 live and 13-14 Oct workouts re-priced",
+      "status": "branch",
+      "size": "S",
+      "summary": "Release step for #389: ENERGY_RULES_VERSION=3 on Fly after the v3 TestFlight build is installed, then energy-reprice (dry run, apply) so 14 Oct's Day 2 Lower is paid at x1.00.",
+      "depends": [
+        "tf-energy-assumed-sleep"
+      ],
+      "evidence": [
+        "fly.toml"
+      ],
+      "updated": "2026-10-14",
+      "branch": "claude/tf-energy-rules-v3-switch"
     },
     {
       "id": "qa-inventory-slots-reachable",

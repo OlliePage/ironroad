@@ -200,10 +200,14 @@ func writeRecoveryEnergyWorkoutDebit(
             """,
         arguments: arguments
     )
-    // The challenge names the rules that priced this workout, which are the
-    // rules in force at its start; the phone replays to that start under them.
-    let issuedRules = RecoveryEnergyRules.supported(workoutFormulaVersion: debit.formulaVersion)
-        ?? RecoveryEnergyRules.default
+    // The challenge names the rules in force at the workout's start: the same
+    // schedule lookup that priced it (`readRecoveryEnergyCostContext`), and
+    // the era the phone replays to that start under. The formula version
+    // cannot stand in for it, because rules v3 reuses formula 1. Schemas
+    // before the epoch table (migration suites) have only ever had v1.
+    let issuedRules = try db.tableExists("recovery_energy_rules_epoch")
+        ? readRecoveryEnergyRulesSchedule(from: db).rules(at: debit.startedAt ?? debit.occurredAt)
+        : RecoveryEnergyRules.v1
     try db.execute(
         sql: """
             INSERT INTO recovery_energy_xp_outcome (

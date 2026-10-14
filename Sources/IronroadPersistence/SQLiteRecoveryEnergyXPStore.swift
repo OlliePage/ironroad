@@ -796,18 +796,18 @@ struct CachedEnergyEstimate: Equatable {
     let ticks: Int
     let debits: Int
     let highWater: Int64
+    var assumedNights = 0
 }
 
 /// Read-only, including on the production neutral path. The strict snapshot
-/// boundary excludes a passive tick exactly at the workout's start.
+/// boundary excludes a passive tick exactly at the workout's start. Debits are
+/// priced as the server prices them now, and a reading that still holds a
+/// re-priced debit's old cost is passed over (`cachedEnergySnapshotRow`).
 func shadowEstimate(workoutID: String, startedAt: Date?, at: Date,
                     for user: UserID, in db: Database) throws -> CachedEnergyEstimate {
     let highWater = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) FROM recovery_energy_workout_debit WHERE user_id = ?",
         arguments: [user.rawValue]) ?? 0
-    guard let startedAt, let row = try Row.fetchOne(db, sql: """
-        SELECT * FROM recovery_energy_snapshot WHERE user_id = ? AND as_of < ?
-        ORDER BY as_of DESC, id DESC LIMIT 1
-        """, arguments: [user.rawValue, startedAt.timeIntervalSince1970]) else {
+    guard let startedAt, let row = try cachedEnergySnapshotRow(before: startedAt, for: user, in: db) else {
         return CachedEnergyEstimate(balance: nil, tier: nil, snapshotRow: nil, snapshotAge: nil, ticks: 0, debits: 0, highWater: highWater)
     }
     let version: Int = row["energy_rules_version"]
@@ -817,15 +817,9 @@ func shadowEstimate(workoutID: String, startedAt: Date?, at: Date,
     // Project under the rules in force at each moment, so a snapshot taken
     // before a rules switch rolls forward across it exactly as the phone will.
     let schedule = try readRecoveryEnergyRulesSchedule(from: db)
-    let snapshot = RecoveryEnergyRollForward.Snapshot(balance: row["balance"],
-        asOf: Date(timeIntervalSince1970: row["as_of"]), workoutCursor: row["workout_cursor"],
-        passiveAnchor: Date(timeIntervalSince1970: row["passive_anchor"]))
-    let debits = try Row.fetchAll(db, sql: """
-        SELECT sequence, workout_id, occurred_at, cost FROM recovery_energy_workout_debit
-        WHERE user_id = ? AND sequence > ? AND workout_id <> ? AND occurred_at >= ? AND occurred_at < ?
-        ORDER BY sequence
-        """, arguments: [user.rawValue, snapshot.workoutCursor, workoutID,
-                           snapshot.passiveAnchor.timeIntervalSince1970, startedAt.timeIntervalSince1970]).map {
+    let snapshot = rollForwardSnapshot(from: row)
+    let debits = try readRollForwardDebitRows(after: snapshot.workoutCursor, excluding: workoutID,
+        from: snapshot.passiveAnchor, before: startedAt, for: user, in: db).map {
         RecoveryEnergyRollForward.Debit(sequence: $0["sequence"], workoutID: $0["workout_id"],
             occurredAt: Date(timeIntervalSince1970: $0["occurred_at"]), cost: $0["cost"])
     }
@@ -833,7 +827,8 @@ func shadowEstimate(workoutID: String, startedAt: Date?, at: Date,
         excludingWorkoutID: workoutID, workoutStartedAt: startedAt, schedule: schedule)
     return CachedEnergyEstimate(balance: projection.balance, tier: RecoveryEnergyXPCalculator.tier(for: projection.balance),
         snapshotRow: row["id"], snapshotAge: at.timeIntervalSince(snapshot.asOf),
-        ticks: projection.passiveTicks, debits: debits.count, highWater: highWater)
+        ticks: projection.passiveTicks, debits: debits.count, highWater: highWater,
+        assumedNights: projection.assumedNights)
 }
 
 @discardableResult

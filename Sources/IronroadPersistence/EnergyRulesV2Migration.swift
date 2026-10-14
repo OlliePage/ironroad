@@ -58,11 +58,11 @@ func migrateEnergyRulesV2(in db: Database) throws {
         return tables.contains { sql.contains($0) }
     }
     for trigger in triggers {
-        try db.execute(sql: "DROP TRIGGER \(quoted(trigger["name"]))")
+        try db.execute(sql: "DROP TRIGGER \(quotedEnergyIdentifier(trigger["name"]))")
     }
 
     for widening in widenings {
-        try rebuild(table: widening.table, replacing: widening.replacements, in: db)
+        try rebuildEnergyTable(widening.table, replacing: widening.replacements, migration: "v73", in: db)
     }
 
     for trigger in triggers {
@@ -70,22 +70,26 @@ func migrateEnergyRulesV2(in db: Database) throws {
     }
 }
 
-private func rebuild(table: String, replacing replacements: [(String, String)], in db: Database) throws {
+/// Shared by later Energy migrations that must change a CHECK in place.
+/// `migration` names the temporary table and the error, so v73's behaviour
+/// is unchanged.
+func rebuildEnergyTable(_ table: String, replacing replacements: [(String, String)],
+                        migration: String, in db: Database) throws {
     guard var definition = try String.fetchOne(db, sql: """
         SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?
         """, arguments: [table]) else {
-        throw DatabaseError(message: "v73: missing table \(table)")
+        throw DatabaseError(message: "\(migration): missing table \(table)")
     }
     for (old, new) in replacements {
         guard definition.components(separatedBy: old).count == 2 else {
-            throw DatabaseError(message: "v73: expected exactly one '\(old)' in \(table)")
+            throw DatabaseError(message: "\(migration): expected exactly one '\(old)' in \(table)")
         }
         definition = definition.replacingOccurrences(of: old, with: new)
     }
     guard let body = definition.firstIndex(of: "(") else {
-        throw DatabaseError(message: "v73: unreadable definition of \(table)")
+        throw DatabaseError(message: "\(migration): unreadable definition of \(table)")
     }
-    let replacement = "\(table)_v73"
+    let replacement = "\(table)_\(migration)"
     definition = "CREATE TABLE \(replacement) " + definition[body...]
 
     let indexes = try String.fetchAll(db, sql: """
@@ -94,7 +98,7 @@ private func rebuild(table: String, replacing replacements: [(String, String)], 
     let columns = try db.columns(in: table)
     let primaryKey = try db.primaryKey(table)
     let hasRowIDAlias = primaryKey.rowIDColumn != nil
-    let columnList = columns.map { quoted($0.name) }.joined(separator: ", ")
+    let columnList = columns.map { quotedEnergyIdentifier($0.name) }.joined(separator: ", ")
     let copyList = hasRowIDAlias ? columnList : "rowid, " + columnList
     let sequence = try Int64.fetchOne(db, sql: "SELECT seq FROM sqlite_sequence WHERE name = ?",
                                       arguments: [table])
@@ -115,6 +119,6 @@ private func rebuild(table: String, replacing replacements: [(String, String)], 
     }
 }
 
-private func quoted(_ identifier: String) -> String {
+func quotedEnergyIdentifier(_ identifier: String) -> String {
     "\"" + identifier.replacingOccurrences(of: "\"", with: "\"\"") + "\""
 }

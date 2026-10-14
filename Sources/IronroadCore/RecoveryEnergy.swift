@@ -48,6 +48,9 @@ public struct RecoveryEnergyRules: Sendable, Equatable {
     public let effortReferenceWindow: TimeInterval
     /// ...and needs at least this many of them, otherwise v1 duration cost.
     public let effortReferenceMinimumSessions: Int
+    /// Points credited by the "standard night" each local 07:00 while Sleep
+    /// recovery is off. Zero means the era has no standard night (v1, v2).
+    public let assumedNightPoints: Int
 
     public init(
         schemaVersion: Int = 1,
@@ -69,7 +72,8 @@ public struct RecoveryEnergyRules: Sendable, Equatable {
         effortReferenceCost: Int? = nil,
         effortReferenceSessionCount: Int = 10,
         effortReferenceWindow: TimeInterval = 42 * 86_400,
-        effortReferenceMinimumSessions: Int = 3
+        effortReferenceMinimumSessions: Int = 3,
+        assumedNightPoints: Int = 0
     ) {
         precondition(schemaVersion > 0)
         precondition(workoutFormulaVersion > 0)
@@ -95,6 +99,12 @@ public struct RecoveryEnergyRules: Sendable, Equatable {
         precondition(sleepDurationTarget.isFinite && sleepDurationTarget > 0)
         precondition(sleepDurationMaximumPoints > 0)
         precondition(sleepContinuityMaximumPoints >= 0)
+        // Only v3 onward may credit a night nobody measured; v1 and v2 never did.
+        precondition(
+            assumedNightPoints == 0
+                || (schemaVersion >= 3
+                    && assumedNightPoints <= sleepDurationMaximumPoints + sleepContinuityMaximumPoints)
+        )
         precondition(deepSleepBonusThreshold.isFinite && deepSleepBonusThreshold > 0)
         precondition(deepSleepBonusMultiplierDenominator > 0)
         precondition(
@@ -126,6 +136,7 @@ public struct RecoveryEnergyRules: Sendable, Equatable {
         self.effortReferenceSessionCount = effortReferenceSessionCount
         self.effortReferenceWindow = effortReferenceWindow
         self.effortReferenceMinimumSessions = effortReferenceMinimumSessions
+        self.assumedNightPoints = assumedNightPoints
     }
 
     /// Frozen rules used by every schema-v1 ledger. Keep this value available
@@ -150,17 +161,31 @@ public struct RecoveryEnergyRules: Sendable, Equatable {
         effortReferenceCost: 110
     )
 
+    /// Rules v3 (Ollie, 14 Oct 2026): v2's heavy effort drain punished split
+    /// routines, so workout cost and passive recovery return to v1's duration
+    /// price and one point per three hours. The -25 floor stays so stored
+    /// balances need no migration. A night nobody measured counts as a
+    /// standard 8 hours: `sleepRestoration` gives 24 for 8 h with unknown
+    /// awake time.
+    public static let v3 = RecoveryEnergyRules(
+        schemaVersion: 3,
+        workoutFormulaVersion: 1,
+        minimumBalance: -25,
+        assumedNightPoints: 24
+    )
+
     /// The wire and storage default for payloads that omit a version. Which
     /// rules apply at a moment is decided by `RecoveryEnergyRulesSchedule`.
     public static let `default` = v1
 
-    public static let allSupported = [v1, v2]
+    public static let allSupported = [v1, v2, v3]
 
     public static func supported(schemaVersion: Int) -> Self? {
         allSupported.first { $0.schemaVersion == schemaVersion }
     }
 
     public static func supported(workoutFormulaVersion: Int) -> Self? {
+        // v3 reuses formula 1, so the earliest rules win and v1 stays the answer.
         allSupported.first { $0.workoutFormulaVersion == workoutFormulaVersion }
     }
 
@@ -202,6 +227,7 @@ public enum RecoveryEnergyValidationError: Error, Sendable, Equatable {
     case contradictoryImmutableEvent(id: String)
     case sleepCorrectionRequiresSleep
     case invalidWorkoutID
+    case unknownWorkout(String)
     case invalidWorkoutDate
     case invalidWorkoutTitle
     case invalidWorkoutCost(Int)
@@ -322,6 +348,14 @@ public struct RecoveryEnergyEvent: Codable, Sendable, Equatable, Identifiable {
         kind == .sleep && id.hasSuffix(":deep-bonus")
     }
 
+    /// A standard night credited while Sleep recovery is off. It carries no
+    /// measured duration and is never a Deep-sleep bonus.
+    public var isAssumedNight: Bool {
+        kind == .sleep && id.hasPrefix(RecoveryEnergyEvent.assumedNightIDPrefix)
+    }
+
+    public static let assumedNightIDPrefix = "sleep:assumed:"
+
     public init(
         id: String,
         kind: Kind,
@@ -397,6 +431,10 @@ public struct RecoveryEnergyLedgerEntry: Codable, Sendable, Equatable, Identifia
 
     public var isDeepSleepBonus: Bool {
         kind == .sleep && id.hasSuffix(":deep-bonus")
+    }
+
+    public var isAssumedNight: Bool {
+        kind == .sleep && id.hasPrefix(RecoveryEnergyEvent.assumedNightIDPrefix)
     }
 
     public init(
@@ -792,6 +830,36 @@ public enum RecoveryEnergyLedger {
             band: RecoveryEnergyCalculator.band(for: balance, rules: finalRules),
             entries: entries
         )
+    }
+
+    /// Returns the ledger with one workout's cost replaced, so a replay gives
+    /// the balance it would have had if the workout had been priced that way
+    /// from the start. Events are source facts, so this is the only sanctioned
+    /// way to change one; it is idempotent and refuses an unknown workout.
+    public static func revisingWorkoutCost(
+        workoutID: String,
+        to newCost: Int,
+        formulaVersion: Int,
+        in events: [RecoveryEnergyEvent],
+        schedule: RecoveryEnergyRulesSchedule
+    ) throws -> [RecoveryEnergyEvent] {
+        let id = "workout:\(workoutID)"
+        var canonical = try canonicalEvents(events, schedule: schedule)
+        guard let index = canonical.firstIndex(where: { $0.id == id && $0.kind == .workout }) else {
+            throw RecoveryEnergyValidationError.unknownWorkout(workoutID)
+        }
+        let old = canonical[index]
+        try RecoveryEnergyWorkoutDebit(
+            workoutID: workoutID, occurredAt: old.effectiveAt, title: old.title,
+            cost: newCost, formulaVersion: formulaVersion
+        ).validated()
+        let revised = RecoveryEnergyWorkoutDebit(
+            workoutID: workoutID, occurredAt: old.effectiveAt, title: old.title,
+            cost: newCost, formulaVersion: formulaVersion
+        ).event
+        try revised.validated(rules: schedule.rules(at: revised.effectiveAt))
+        canonical[index] = revised
+        return canonical
     }
 
     /// Inserts an immutable source fact. Re-delivering the byte-equivalent

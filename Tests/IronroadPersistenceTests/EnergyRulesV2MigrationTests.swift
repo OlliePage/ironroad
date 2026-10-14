@@ -65,7 +65,8 @@ struct EnergyRulesV2MigrationTests {
         let triggerBefore = try queue.read { db in
             try String.fetchOne(db, sql: "SELECT sql FROM sqlite_master WHERE name = 'energy_check_adjustment_owner'")
         }
-        try IronroadDatabase.migrator.migrate(queue)
+        // Up to v73 only: v76 adds snapshot columns and is checked on its own.
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v73-energy-rules-v2")
         try queue.read { db in
             for (table, rows) in zip(tables, before) {
                 #expect(try SQLiteTestRowSnapshot.fetchAll(db, sql: rowsSQL(table)) == rows)

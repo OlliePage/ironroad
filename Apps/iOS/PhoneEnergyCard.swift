@@ -103,6 +103,8 @@ struct PhoneEnergyCard: View {
         case .sleep:
             entry.isDeepSleepBonus
                 ? "\(entry.signedAppliedChange) Deep sleep bonus"
+                : entry.isAssumedNight
+                ? "\(entry.signedAppliedChange) from a standard night"
                 : "\(entry.signedAppliedChange) from sleep"
         case .workout:
             "\(entry.signedAppliedChange) after \(entry.title)"

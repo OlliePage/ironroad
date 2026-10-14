@@ -136,6 +136,7 @@ struct WorkoutCalculationReceiptTests {
             let row = try #require(try Row.fetchOne(db, sql: "SELECT * FROM workout_calculation_receipt WHERE workout_id='target'"))
             #expect(row["snapshot_age_seconds"] as Double == 25000)
             #expect(row["recovery_tick_count"] as Int == 2)
+            #expect(row["assumed_night_count"] as Int? == 0)
             #expect(row["intervening_debit_count"] as Int == 1)
             #expect(row["debit_high_water"] as Int == 2)
             let debits = try #require(try JSONSerialization.jsonObject(with: Data((row["intervening_debits_json"] as String).utf8)) as? [[String: Any]])
@@ -148,6 +149,38 @@ struct WorkoutCalculationReceiptTests {
                 workoutStartedAt: fixture.at.addingTimeInterval(-1800), rules: .default)
             #expect(row["energy_balance"] as Int == balance)
             #expect(row["energy_tier"] as String == RecoveryEnergyXPCalculator.tier(for: balance).rawValue)
+        }
+    }
+
+    /// Rules v3: a reading from a phone with Sleep recovery off rolls forward
+    /// with the standard nights after it, so the receipt names how many, or
+    /// the frozen inputs could not reproduce the balance.
+    @Test func v3ReceiptRecordsTheStandardNightsTheEstimateAdded() async throws {
+        let fixture = SQLiteEnergyCheckReplayTests()
+        let database = try IronroadDatabase.inMemory()
+        let anchor = fixture.at.addingTimeInterval(-50000) // 14 Jan 18:06 UTC; the workout starts 15 Jan 07:30
+        try await SQLiteRecoveryEnergyRules.record(version: 3, at: anchor.addingTimeInterval(-60), in: database)
+        let snapshot = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(),
+            storeInstanceID: "phone", ledgerRevision: 1, energyRulesVersion: 3, balance: 30, asOf: anchor,
+            workoutCursor: 0, passiveAnchor: anchor, sleepSource: .assumed, timeZoneIdentifier: "UTC",
+            costRevisionCursor: 0)
+        _ = try await SQLiteRecoveryEnergySnapshotStore(database: database).store(snapshot,
+            body: APIJSONCoding.encode(snapshot), receivedAt: anchor, for: .owner)
+        try await fixture.process(database, id: "target", at: fixture.at, sets: 3, cached: true)
+        try await database.writer.read { db in
+            let row = try #require(try Row.fetchOne(db, sql: "SELECT * FROM workout_calculation_receipt WHERE workout_id='target'"))
+            #expect(row["assumed_night_count"] as Int? == 1)
+            let snapshotJSON = try #require(try JSONSerialization.jsonObject(
+                with: Data((row["snapshot_json"] as String).utf8)) as? [String: Any])
+            #expect(snapshotJSON["sleep_source"] as? String == "assumed" && snapshotJSON["time_zone_identifier"] as? String == "UTC")
+            // The frozen inputs rebuild the balance.
+            let rebuilt = try RecoveryEnergyRollForward.projection(
+                from: .init(balance: 30, asOf: anchor, workoutCursor: 0, passiveAnchor: anchor,
+                            assumedNightTimeZone: TimeZone(identifier: "UTC")),
+                debits: [], excludingWorkoutID: "target", workoutStartedAt: fixture.at.addingTimeInterval(-1800),
+                schedule: readRecoveryEnergyRulesSchedule(from: db))
+            #expect(rebuilt.assumedNights == 1 && rebuilt.passiveTicks == row["recovery_tick_count"] as Int)
+            #expect(row["energy_balance"] as Int == rebuilt.balance)
         }
     }
 
