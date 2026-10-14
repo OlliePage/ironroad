@@ -31,12 +31,12 @@ Live publishing (edit, press Publish, the server and phones use the new values w
 
 ## Out of scope
 
-Live item publishing and the DataGrip Publish button (`it-self-serve-catalogue`, next); fight-kill drops of Armoury gear; the other 44 Armoury items (they need outfit bonuses, XP gear and the other new rules); the Barbell's XP boost and `EquipmentCatalog`; the Watch inventory's art for bag weapons it does not already draw.
+Live item publishing and the DataGrip Publish button (`it-self-serve-catalogue`, next); fight-kill drops of Armoury gear; the other 44 Armoury items (they need outfit bonuses, XP gear and the other new rules); the Barbell's XP boost and `EquipmentCatalog`; the Watch inventory's art for bag weapons it does not already draw. Wearing and fighting with bag weapons from the app (`it-wear-armour`, draft PR #323).
 
 ## Acceptance
 
 - `ItemCatalog.all` equals the frozen fixture apart from the four new weapons; `ItemCatalogTests` and every existing suite pass unchanged.
 - Changing a number in the `item` table and running `content.py check` changes the compiled catalogue and nothing else; a bad row is refused with its table, row and column named.
 - A simulated full-size workout series drops each weapon at its odds within statistical tolerance; a workout recorded before the table existed keeps exactly its old loot through a replay; a table edit after a workout does not change that workout's loot.
-- In the app, a dropped weapon shows its picture in the loot box, the bag and the item collection, can be worn at its best-ever level and used in a fight.
+- In the app, a dropped weapon shows its picture in the loot box, the bag and the item collection. Met here: the pictures, and the server wearing by best-ever level. Not met here: the app cannot wear bag weapons at all (the bag's Equip menu only handles `EquipmentCatalog` items and nothing calls `SkillsAPIClient.wear`), so wearing one and fighting with it from the app follows in `it-wear-armour` (draft PR #323).
 - `Apps/Shared/releases.json` line: "Four new Armoury weapons can now drop from your workouts."
