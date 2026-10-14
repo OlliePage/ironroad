@@ -2732,7 +2732,7 @@
       "id": "fi-hit-points",
       "area": "fights",
       "title": "Hit points from lifting and body mass",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "hitPoints = base + perLevel × mean(lifting) × (bodyMass / 80 kg)^0.5 (Assumption A7; base 20, perLevel 4, mass clamped 40 to 160 kg), body mass the seven-day average; fitness level reads nothing in combat. Decisions 19 and 35.",
       "depends": [
@@ -2742,7 +2742,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#19-hit-points-come-from-lifting-and-body-mass"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-10-14",
+      "session": "claude/fi-hit-points — hit points from lifting and body weight as fight rules v5, with a balance check against first-region creatures"
     },
     {
       "id": "fi-prayer-effects",
