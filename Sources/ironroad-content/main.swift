@@ -143,10 +143,7 @@ func runExportJSON(_ arguments: [String]) {
     }
 
     do {
-        // Attribution ships in the binary only; leaving it out keeps the
-        // publish body well under the server's 1 MiB cap. Items are not
-        // published yet.
-        let data = try APIJSONCoding.encode(result.document.withoutAttribution.withoutItems)
+        let data = try result.document.publishJSON()
         print(String(decoding: data, as: UTF8.self))
     } catch {
         FileHandle.standardError.write(Data("Could not encode document: \(error)\n".utf8))

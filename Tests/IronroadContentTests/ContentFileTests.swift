@@ -109,7 +109,17 @@ struct ContentFileTests {
         }
     }
 
-    @Test("A published document without the item keys decodes with them empty, and withoutItems clears them")
+    @Test("The publish encoding carries exactly the server's five keys, even for a document with attribution and items")
+    func publishJSONHasOnlyPublishKeys() throws {
+        var document = Self.itemSample()
+        document.attribution = [ExerciseAttributionRow(
+            templateID: "T1", title: "Bench", movementKey: "bench-press", basis: "direct", confidence: "high")]
+        document.citations = [CitationRow(id: "c1", authors: "A", year: 2020, title: "T", url: "https://example.org")]
+        let object = try #require(JSONSerialization.jsonObject(with: document.publishJSON()) as? [String: Any])
+        #expect(Set(object.keys) == Set(ContentDocument.publishKeys))
+    }
+
+    @Test("A published document without the item keys decodes with them empty")
     func oldDocumentDecodesWithoutItems() throws {
         let published = ContentDocument(diaries: Self.sampleDocument().diaries)
         var json = try #require(
@@ -118,7 +128,6 @@ struct ContentFileTests {
         let decoded = try JSONDecoder().decode(
             ContentDocument.self, from: JSONSerialization.data(withJSONObject: json))
         #expect(decoded == published)
-        #expect(Self.itemSample().withoutItems == ContentDocument())
     }
 
     /// Built from `create` rather than copied from the repo file, which this

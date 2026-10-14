@@ -1010,7 +1010,7 @@ public enum WebhookRouter {
             do {
                 let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumContentPublishBodyBytes)
                 let document = try decodeFightJSON(ContentDocument.self, from: data,
-                    keys: ["schemaVersion", "diaries", "movements", "tasks", "rewards"])
+                    keys: Set(ContentDocument.publishKeys))
                 let receipt = try await content.publish(document, at: now())
                 return try apiJSONResponse(.ok, receipt)
             } catch StrictJSONError.tooLarge {

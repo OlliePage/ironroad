@@ -62,25 +62,25 @@ public struct ContentDocument: Codable, Sendable, Equatable {
         gearDrops = try container.decodeIfPresent([GearDropRow].self, forKey: .gearDrops) ?? []
     }
 
-    /// The same document without the attribution tables: what a live publish
-    /// sends, since attribution ships only in the binary and the publish body
-    /// is capped at 1 MiB.
-    public var withoutAttribution: ContentDocument {
-        var copy = self
-        copy.attribution = []
-        copy.attributionSkills = []
-        copy.citations = []
-        copy.attributionCitations = []
-        return copy
+    /// The only top-level keys a live publish carries, and the exact set the
+    /// server's `POST /content` accepts. Attribution and items ship in the
+    /// binary only, which also keeps the body under the server's 1 MiB cap.
+    public static let publishKeys = ["schemaVersion", "diaries", "movements", "tasks", "rewards"]
+
+    /// The body `ironroad-content export-json` prints and `POST /content`
+    /// accepts: exactly `publishKeys`, never the attribution or item tables,
+    /// which the synthesized encoder would otherwise write even when empty.
+    public func publishJSON() throws -> Data {
+        try APIJSONCoding.encode(PublishedContent(
+            schemaVersion: schemaVersion, diaries: diaries, movements: movements, tasks: tasks, rewards: rewards))
     }
 
-    /// The same document without the item tables, until items are published.
-    public var withoutItems: ContentDocument {
-        var copy = self
-        copy.items = []
-        copy.itemMoves = []
-        copy.gearDrops = []
-        return copy
+    private struct PublishedContent: Encodable {
+        let schemaVersion: Int
+        let diaries: [DiaryRow]
+        let movements: [MovementRow]
+        let tasks: [DiaryTaskRow]
+        let rewards: [DiaryRewardRow]
     }
 }
 

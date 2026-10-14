@@ -3,8 +3,9 @@ import GRDB
 import IronroadCore
 
 /// Reads and writes `content/ironroad-content.sqlite`: the spec's four
-/// diary tables, plus the four exercise attribution tables added on 12 Oct 2026 (`docs/superpowers/specs/2026-09-23-content-pipeline-and-live-diaries-design.md`,
-/// section 1), verbatim. This is the only place that knows the file's SQL
+/// diary tables (`docs/superpowers/specs/2026-09-23-content-pipeline-and-live-diaries-design.md`,
+/// section 1), the four exercise attribution tables added on 12 Oct 2026, and
+/// the three item tables (`item`, `item_move`, `gear_drop`) added on 14 Oct 2026. This is the only place that knows the file's SQL
 /// shape — everything else in the pipeline works with `ContentDocument`.
 public enum ContentFile {
     public static let defaultPath = "content/ironroad-content.sqlite"
