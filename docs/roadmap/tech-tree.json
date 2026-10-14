@@ -8792,7 +8792,7 @@
       "status": "active",
       "size": "L",
       "summary": "Audit card PC10, catalogue half: the approved armoury is registered in the drop table so finds vary, every catalogue tile resolves real art through one lookup (the barbell tile is blank today). Feeds it-self-serve-catalogue. Fragment names (F32) parked by Ollie.",
-      "session": "claude/it-catalogue-drops-and-art — Backlog PR: brief written so this is built in due course (All 48 approved items can drop, and every item shows its picture)",
+      "session": "claude/it-catalogue-drops-and-art — Building it: Ollie approved the 23 Sep Armoury numbers as starting values (14 Oct); stage 1 = item rows in the content database + the four rule-free weapons",
       "depends": [
         "sh-audit-punchcards",
         "it-armoury-art-exports"
