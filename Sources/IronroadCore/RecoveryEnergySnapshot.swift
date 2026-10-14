@@ -228,10 +228,17 @@ public enum RecoveryEnergyRollForward {
         let passiveTicks = events.count
         // The snapshot balance already holds every night up to `asOf`, so only
         // later ones are added. Same strict start boundary as passive ticks.
-        let nights = snapshot.assumedNightTimeZone.map {
-            schedule.assumedNightEvents(timeZone: $0, after: snapshot.asOf, through: workoutStartedAt,
-                                        sleepRecoveryEnabled: false)
-                .filter { $0.effectiveAt < workoutStartedAt }
+        // Nor is the reading's own local date ever added, even before its
+        // 07:00: a phone that moved westward has already credited that date
+        // in the zone it left (IDs name the date, so it never credits it
+        // twice), and the server cannot tell. Leaving it out errs low, the
+        // side a server estimate already errs on (measured sleep is never
+        // counted); the phone's next reading or Energy check supplies it.
+        let nights: [RecoveryEnergyEvent] = snapshot.assumedNightTimeZone.map { zone in
+            let readingDate = RecoveryEnergyRulesSchedule.assumedNightID(localDateOf: snapshot.asOf, in: zone)
+            return schedule.assumedNightEvents(timeZone: zone, after: snapshot.asOf, through: workoutStartedAt,
+                                               sleepRecoveryEnabled: false)
+                .filter { $0.effectiveAt < workoutStartedAt && $0.id > readingDate }
         } ?? []
         events += nights
 

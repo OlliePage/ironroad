@@ -78,6 +78,31 @@ struct RecoveryEnergyV3SnapshotTests {
         #expect(with.balance == min(100, without.balance + 24))
     }
 
+    /// The phone credited 17 Oct at 07:00 in London, then flew to New York.
+    /// Its first reading there is 05:00 on the 17th local time, before New
+    /// York's 07:00, but the phone will never credit the 17th twice (the ID
+    /// names the date), so the server must not either. The same rule leaves a
+    /// small-hours reading at home without that morning's night: an estimate
+    /// that errs low, which the phone's next reading or Energy check repairs.
+    @Test func aReadingsOwnLocalDateIsNeverCreditedAfterIt() throws {
+        let newYork = TimeZone(identifier: "America/New_York")!
+        let london = TimeZone(identifier: "Europe/London")!
+        func nights(_ zone: TimeZone, asOf: Date, start: Date) throws -> Int {
+            try RecoveryEnergyRollForward.projection(
+                from: .init(balance: 40, asOf: asOf, workoutCursor: 0, passiveAnchor: utc(2026, 10, 16),
+                            assumedNightTimeZone: zone),
+                debits: [], excludingWorkoutID: "w", workoutStartedAt: start, schedule: schedule).assumedNights
+        }
+        // Westward: 17 Oct 09:00 UTC is 05:00 in New York; the workout is 10:00 there.
+        #expect(try nights(newYork, asOf: utc(2026, 10, 17, 9), start: utc(2026, 10, 17, 14)) == 0)
+        // The next New York morning is a new date and counts.
+        #expect(try nights(newYork, asOf: utc(2026, 10, 17, 9), start: utc(2026, 10, 18, 14)) == 1)
+        // At home, a reading at 03:00 leaves that morning to the phone.
+        #expect(try nights(london, asOf: utc(2026, 10, 17, 2), start: utc(2026, 10, 17, 9)) == 0)
+        // A reading late the evening before still adds the night.
+        #expect(try nights(london, asOf: utc(2026, 10, 16, 21), start: utc(2026, 10, 17, 9)) == 1)
+    }
+
     @Test func nightsBeforeTheV3EpochAreNeverCredited() throws {
         let zone = TimeZone(identifier: "Europe/London")!
         let snapshot = RecoveryEnergyRollForward.Snapshot(balance: 10, asOf: utc(2026, 10, 12, 12),

@@ -219,11 +219,7 @@ public struct RecoveryEnergyRulesSchedule: Codable, Sendable, Equatable {
               through > after else { return [] }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
+        let formatter = Self.localDateFormatter(timeZone)
 
         var events: [RecoveryEnergyEvent] = []
         var day = calendar.startOfDay(for: after)
@@ -248,5 +244,22 @@ public struct RecoveryEnergyRulesSchedule: Codable, Sendable, Equatable {
             day = next
         }
         return events.sorted { $0.effectiveAt < $1.effectiveAt }
+    }
+
+    /// The standard-night ID for the local date `instant` falls on. IDs sort
+    /// in date order, so callers compare them to bound a range of dates.
+    public static func assumedNightID(localDateOf instant: Date, in timeZone: TimeZone) -> String {
+        RecoveryEnergyEvent.assumedNightIDPrefix + localDateFormatter(timeZone).string(from: instant)
+    }
+
+    private static func localDateFormatter(_ timeZone: TimeZone) -> DateFormatter {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = timeZone
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
     }
 }
