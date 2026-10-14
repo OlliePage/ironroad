@@ -1,0 +1,50 @@
+# Catalogue items with no exported picture yet (CatalogueArtTests).
+# One ItemCatalog id per line; '#' starts a comment. This list may only
+# shrink: when an item's imageset lands, delete its line here, or the test
+# fails. Each of these needs commissioned art, approval and a native export
+# first; the app draws the bronze box for them meanwhile.
+
+# Weapons, armour, food and potions from the fight drop table.
+moor_cudgel
+rusted_dirk
+pitch_torch
+iron_maul
+ash_spear
+quarry_blade
+ember_brand
+reeve_hammer
+hart_spear
+abbot_blade
+ash_king_brand
+leather_jerkin
+leather_leggings
+chain_hauberk
+chain_coif
+chain_leggings
+plate_helm
+plate_greaves
+bread
+stew
+pie
+strength_draught
+hawkeye_tonic
+stoneskin_draught
+
+# Capes, scarves and rewards from the diaries and visitors.
+tattered_cape
+knurled_tabard
+twinbell_bracers
+chalked_cape
+mile_eaters_leggings
+summit_hood
+tidewater_amulet
+lotus_band
+llama_wool_scarf
+stoker_gauntlets
+quarryman_ring
+ironbelly_sash
+willow_wreath
+
+# Coins are retired as an item (it-coins-removed): the bag draws the
+# Kinetics pouch for currency, so no coin picture is owed.
+coins
