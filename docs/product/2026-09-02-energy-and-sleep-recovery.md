@@ -373,6 +373,17 @@ TestFlight feedback of 8 October 2026 found a hard session barely dented Energy 
 
 These form `RecoveryEnergyRules` v2 beside the frozen v1. The server records the moment it switches as a dated rules epoch; every fact keeps the rules in force at its own time, so earlier workouts and balances are never recalculated. The iPhone build that understands v2 ships before the server switches.
 
+### Decided 14 October 2026: rules v2's drain is undone (Energy rules v3)
+
+Rules v2 cut the second day of a split routine to Exhausted x0.25 (Day 1 Upper cost 107, Day 2 Lower the next morning was paid a quarter), although a split trains different muscles each day so that a player can train daily without fatigue. Energy is one shared resource, not per skill or per muscle, so Ollie ruled on 14 October 2026 that it must not punish a split week:
+
+- **Workout cost and passive restoration return to v1:** duration cost 8-35, one passive point per three hours. The `-25` floor stays but is rarely reached at these prices.
+- **The two workouts priced under v2 (13 and 14 October) are re-priced at v1 and rescored**, as an explicit, recorded correction. This is the one exception to "earlier workouts are never recalculated", because the rules themselves were withdrawn.
+- **With sleep recovery disabled, a standard 8-hour night (+24) is credited each morning.**
+- Per-skill or per-muscle Energy remains possible future work.
+
+Plan: `docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md`.
+
 Mockup balances and workout costs such as `-22` or `83/100` remain illustrative. The documented `27 -> +3` Deep-top-up example and workout-XP v1 tier table are normative formula fixtures.
 
 ## Acceptance criteria for the finished feature

@@ -10654,11 +10654,11 @@
     {
       "id": "tf-energy-assumed-sleep",
       "area": "energy",
-      "title": "Energy assumes a standard night when sleep isn't read",
+      "title": "Energy stops punishing a split week; standard night when sleep is off",
       "status": "active",
       "size": "M",
-      "summary": "With Sleep recovery off, credit a standard 8-hour night every night so Energy recovers under rules v2; stop app updates switching Sleep recovery off (TestFlight 14 Oct).",
-      "session": "claude/tf-energy-assumed-sleep — planning: assumed 8 h sleep when Sleep recovery is off; sleep setting resets on update",
+      "summary": "Undo rules v2's drain (back to v1 cost and passive rate as rules v3), re-price and rescore the 13-14 Oct workouts, credit a standard 8-hour night while Sleep recovery is off, and stop app updates switching Sleep recovery off (TestFlight 14 Oct).",
+      "session": "claude/tf-energy-assumed-sleep — plan widened: undo rules v2 drain, rescore 14 Oct, standard night, sleep setting",
       "depends": [
         "tf-energy-balance-tuning"
       ],
