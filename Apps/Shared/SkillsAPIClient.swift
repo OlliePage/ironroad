@@ -679,6 +679,24 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    /// Rules v3: workouts the server re-priced, in revision order. Kept apart
+    /// from the debit feed so its strict decoder never sees a changed cost.
+    func recoveryEnergyWorkoutCostRevisions(
+        after sequence: Int64,
+        limit: Int = 50
+    ) async throws -> RecoveryEnergyWorkoutCostRevisionPagePayload {
+        try await get(
+            baseURL
+                .appendingPathComponent("energy")
+                .appendingPathComponent("workout-cost-revisions")
+                .appending(queryItems: [
+                    URLQueryItem(name: "after", value: String(sequence)),
+                    URLQueryItem(name: "limit", value: String(limit))
+                ]),
+            as: RecoveryEnergyWorkoutCostRevisionPagePayload.self
+        ).validated(after: sequence)
+    }
+
     func recoveryEnergyXPChallenges() async throws
         -> RecoveryEnergyXPChallengeListPayload {
         try await get(

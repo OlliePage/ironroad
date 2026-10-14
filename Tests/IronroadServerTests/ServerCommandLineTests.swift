@@ -37,6 +37,18 @@ struct ServerCommandLineTests {
             .reattribute(operationID: "muscle-table-2026-10", dryRun: true))
     }
 
+    @Test("energy-reprice shares reattribute's grammar: one named operation and an optional dry run")
+    func parsesEnergyReprice() throws {
+        #expect(try ServerCommandLine.parse(["energy-reprice", "--operation", "rules-v2-withdrawn"]) ==
+            .energyReprice(operationID: "rules-v2-withdrawn", dryRun: false))
+        #expect(try ServerCommandLine.parse(["energy-reprice", "--dry-run", "--operation", "rules-v2-withdrawn"]) ==
+            .energyReprice(operationID: "rules-v2-withdrawn", dryRun: true))
+        for invalid in [["energy-reprice"], ["energy-reprice", "--dry-run"], ["energy-reprice", "--operation", "--dry-run"],
+                        ["energy-reprice", "--operation", "bad/id"], ["energy-reprice", "--operation", "a", "--dry-run", "--dry-run"]] {
+            #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(invalid) }
+        }
+    }
+
     @Test("Reattribute refuses anything but its exact grammar", arguments: [
         ["reattribute"], ["reattribute", "--dry-run"], ["reattribute", "--operation"],
         ["reattribute", "--operation", ""], ["reattribute", "--operation", "bad/id"],

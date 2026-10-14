@@ -261,6 +261,35 @@ changed workout so its pages show the corrected split rather than a
    receipts (`workout_calculation_*`, `game_event_skill_award`) keep the
    original split by design.
 
+### Re-price workouts after Energy rules v2 was withdrawn
+
+**PRODUCTION MUTATION.** The owner ruled on 14 October 2026 that rules v2's
+effort-based workout cost is withdrawn (split routines were punished). Run
+this only after the server runs `ENERGY_RULES_VERSION = "3"` and the phone
+build that reads cost revisions is installed. `energy-reprice` writes one
+cost revision per v2-priced debit at the v1 duration cost
+(`recovery_energy_debit_revision`; the debit feed itself never changes), then
+recomputes the pre-workout Energy of every Energy-scored workout those prices
+fed. It replays from the last phone reading taken before the first re-priced
+debit, because a later reading already contains the old price after the floor
+clamp. Where the tier changes it applies an Energy check with source
+`rulesRevision`: XP replays, the Energy history records the correction, levels
+never drop, and a phone confirmation is kept. Each account is one transaction.
+
+1. Rehearse on a private copy of the section 2 snapshot:
+
+   ```sh
+   DATABASE_PATH=/data/reprice.rehearsal.sqlite ironroad-server energy-reprice --operation rules-v2-withdrawn --dry-run
+   ```
+
+   It prints one line per workout (cost, pre-workout balance, tier,
+   multiplier and XP before and after, and what it would do) and rolls
+   everything back.
+2. Apply with the same command without `--dry-run`. A second run writes
+   nothing and reports every workout as "same tier".
+3. Verify: `GET /energy/workout-cost-revisions` lists the revisions, and the
+   rescored workout's page shows the new multiplier and an Energy check line.
+
 ## Operator item grants (developer testing)
 
 **PRODUCTION MUTATION**, for testing only (lamps, caskets, stacking, newly

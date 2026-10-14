@@ -15,6 +15,9 @@ public struct ServerStores: Sendable {
     public let skillLedger: any SkillLedgerStore
     public let equipment: any EquipmentStore
     public let workoutEnergyDebits: any WorkoutEnergyDebitStore
+    /// `GET /energy/workout-cost-revisions`. Optional: a router built
+    /// without it serves the route as 503.
+    public let workoutEnergyCostRevisions: (any WorkoutEnergyCostRevisionStore)?
     public let energySnapshots: (any RecoveryEnergySnapshotStore)?
     public let workoutEnergyXP: any WorkoutEnergyXPStore
     public let energyCheckSweep: (any RecoveryEnergyCheckSweepStore)?
@@ -140,6 +143,7 @@ public struct ServerStores: Sendable {
         workoutEnergyXPTimeouts: any WorkoutEnergyXPTimeoutStore,
         energyCheckSweep: (any RecoveryEnergyCheckSweepStore)? = nil,
         energySnapshots: (any RecoveryEnergySnapshotStore)? = nil,
+        workoutEnergyCostRevisions: (any WorkoutEnergyCostRevisionStore)? = nil,
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
         kinetics: (any KineticsStore)? = nil,
         notificationPreferences: (any NotificationPreferenceStore)? = nil,
@@ -209,6 +213,7 @@ public struct ServerStores: Sendable {
         self.skillLedger = skillLedger
         self.equipment = equipment
         self.workoutEnergyDebits = workoutEnergyDebits
+        self.workoutEnergyCostRevisions = workoutEnergyCostRevisions
         self.energySnapshots = energySnapshots
         self.workoutEnergyXP = workoutEnergyXP
         self.workoutEnergyXPTimeouts = workoutEnergyXPTimeouts

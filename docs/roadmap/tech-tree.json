@@ -10658,7 +10658,7 @@
       "status": "active",
       "size": "M",
       "summary": "Undo rules v2's drain (back to v1 cost and passive rate as rules v3), re-price and rescore the 13-14 Oct workouts, credit a standard 8-hour night while Sleep recovery is off, and stop app updates switching Sleep recovery off (TestFlight 14 Oct).",
-      "session": "claude/tf-energy-assumed-sleep — T1 core rules v3 built",
+      "session": "claude/tf-energy-assumed-sleep — T2/T3 server: cost revisions, clean-reading replays, revision feed and energy-reprice command (Day 2 rescored Normal at 60 in the fixture)",
       "depends": [
         "tf-energy-balance-tuning"
       ],
