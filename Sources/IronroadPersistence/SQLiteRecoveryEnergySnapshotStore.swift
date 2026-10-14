@@ -45,14 +45,24 @@ public struct SQLiteRecoveryEnergySnapshotStore: RecoveryEnergySnapshotStore {
             guard age >= -300, age <= 3600 else { return rejected("clock skew") }
             let highWater = try Self.highWater(for: user, in: db)
             guard payload.workoutCursor <= highWater else { return rejected("cursor ahead") }
+            // A claim to have applied a revision that does not exist yet would
+            // mark this reading clean of revisions recorded later.
+            if let revisionCursor = payload.costRevisionCursor {
+                let revisionHighWater = try Int64.fetchOne(db, sql: """
+                    SELECT COALESCE(MAX(sequence), 0) FROM recovery_energy_debit_revision WHERE user_id = ?
+                    """, arguments: [user.rawValue]) ?? 0
+                guard revisionCursor <= revisionHighWater else { return rejected("cursor ahead") }
+            }
             try db.execute(sql: """
                 INSERT INTO recovery_energy_snapshot (
                     user_id, snapshot_id, schema_version, store_instance_id, ledger_revision,
-                    energy_rules_version, balance, as_of, workout_cursor, passive_anchor, received_at, body_sha256
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    energy_rules_version, balance, as_of, workout_cursor, passive_anchor, received_at, body_sha256,
+                    sleep_source, time_zone_identifier, cost_revision_cursor
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, arguments: [user.rawValue, payload.snapshotID, payload.schemaVersion, payload.storeInstanceID,
                     payload.ledgerRevision, payload.energyRulesVersion, payload.balance, payload.asOf.timeIntervalSince1970,
-                    payload.workoutCursor, payload.passiveAnchor.timeIntervalSince1970, receivedAt.timeIntervalSince1970, digest])
+                    payload.workoutCursor, payload.passiveAnchor.timeIntervalSince1970, receivedAt.timeIntervalSince1970, digest,
+                    payload.sleepSource?.rawValue, payload.timeZoneIdentifier, payload.costRevisionCursor])
             try Self.prune(for: user, receivedAt: receivedAt, in: db)
             try logAccepted("stored", payload: payload, receivedAt: receivedAt, user: user, in: db)
             return .stored(.init(snapshotID: payload.snapshotID, disposition: .stored, receivedAt: receivedAt))

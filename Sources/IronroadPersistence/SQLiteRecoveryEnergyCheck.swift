@@ -4,7 +4,9 @@ import IronroadCore
 import IronroadServer
 import Logging
 
-enum EnergyCheckSource: String, Codable { case phoneAttestation, serverReestimate }
+/// `rulesRevision` is the operator's re-price after a rules change (rules v2
+/// withdrawn, 14 Oct 2026): the server's own replay from a clean reading.
+enum EnergyCheckSource: String, Codable { case phoneAttestation, serverReestimate, rulesRevision }
 struct EnergyCheckEvidence: Codable {
     let balance: Int
     let source: EnergyCheckSource
@@ -77,6 +79,12 @@ func applyEnergyCheck(workoutID: String, evidence: EnergyCheckEvidence, at now: 
                                      arguments: [user.rawValue]) ?? 0
     var fingerprintData = try encoder.encode(evidence)
     if evidence.source == .serverReestimate { fingerprintData.append(Data(":\(highWater)".utf8)) }
+    // A re-price retried after it applied finds the tier already moved and
+    // never reaches here; the current result keeps a later re-price that
+    // lands on the same balance from replaying an older, superseded answer.
+    if evidence.source == .rulesRevision {
+        fingerprintData.append(Data(":\(highWater):\(row["tier"] as String? ?? "none"):\((row["pre_workout_balance"] as Int?).map(String.init) ?? "none")".utf8))
+    }
     let fingerprint = SHA256.hexDigest(Array(fingerprintData))
     // Exact retries recover their own immutable result, never allocate another
     // operation or floor. Scope fingerprint lookup to this account and workout.
@@ -89,9 +97,15 @@ func applyEnergyCheck(workoutID: String, evidence: EnergyCheckEvidence, at now: 
         let totals = try JSONDecoder().decode(EnergyCheckTotals.self, from: Data(json.utf8))
         return .changed(checkID: prior["id"], flooredSkills: totals.skills.filter { $0.floorCredit > 0 }.map(\.skill).sorted { $0.rawValue < $1.rawValue })
     }
-    guard row["check_confirmed_at"] as Double? == nil,
-          let closes: Double = row["check_closes_at"], closes.isFinite,
-          now.timeIntervalSince1970 < closes else { return .notOpen }
+    // The phone's confirmation and the week-long window bound checks of
+    // evidence under fixed rules. A rules revision changes the rules
+    // themselves, so it may correct a confirmed or closed workout; every
+    // other invariant below (replay, history, level floors, audit) holds.
+    if evidence.source != .rulesRevision {
+        guard row["check_confirmed_at"] as Double? == nil,
+              let closes: Double = row["check_closes_at"], closes.isFinite,
+              now.timeIntervalSince1970 < closes else { return .notOpen }
+    }
     let snapshot = try evidence.snapshotRow.flatMap {
         try Row.fetchOne(db, sql: "SELECT * FROM recovery_energy_snapshot WHERE user_id = ? AND id = ?", arguments: [user.rawValue, $0])
     }
@@ -104,7 +118,7 @@ func applyEnergyCheck(workoutID: String, evidence: EnergyCheckEvidence, at now: 
               phone.workoutCursor == highWater, phone.formulaVersion == row["formula_version"] as Int,
               phone.evidenceVersion == row["evidence_version"] as Int?,
               phone.energyRulesVersion == row["issued_energy_rules_version"] as Int? else { throw Projection.Error.invalidEntry }
-    case .serverReestimate:
+    case .serverReestimate, .rulesRevision:
         guard evidence.attestation == nil, let snapshot,
               RecoveryEnergyRules.supported(schemaVersion: snapshot["energy_rules_version"]) != nil else { throw Projection.Error.invalidEntry }
     }
@@ -151,7 +165,10 @@ func applyEnergyCheck(workoutID: String, evidence: EnergyCheckEvidence, at now: 
             phone?.ledgerRevision ?? (snapshot?["ledger_revision"] as Int64?),
             phone?.workoutCursor ?? (snapshot?["workout_cursor"] as Int64?),
             phone?.computedAt.timeIntervalSince1970 ?? (snapshot?["as_of"] as Double?),
-            evidence.source == .phoneAttestation ? now.timeIntervalSince1970 : nil,
+            // A rules revision keeps whatever the phone confirmed: it neither
+            // claims a phone confirmation nor reopens a closed one.
+            evidence.source == .phoneAttestation ? now.timeIntervalSince1970
+                : evidence.source == .rulesRevision ? row["check_confirmed_at"] as Double? : nil,
             evidence.snapshotRow ?? (row["energy_snapshot_row"] as Int64?), highWater, user.rawValue, workoutID])
     var runID: Int64?
     var floorID: String?
@@ -307,10 +324,10 @@ extension SQLiteRecoveryEnergyXPStore {
                             AND outcome.scored_status IS NOT NULL AND outcome.status <> 'pending'
                         """, arguments: [userID, workoutID, now.timeIntervalSince1970]),
                           let started: Double = row["started_at"], started.isFinite else { return false }
-                    let newest = try Int64.fetchOne(db, sql: """
-                        SELECT id FROM recovery_energy_snapshot WHERE user_id = ? AND as_of < ?
-                        ORDER BY as_of DESC, id DESC LIMIT 1
-                        """, arguments: [userID, started])
+                    // The same reading the estimate would start from, so a
+                    // reading passed over for holding an old price never looks new.
+                    let newest: Int64? = try cachedEnergySnapshotRow(
+                        before: Date(timeIntervalSince1970: started), for: user, in: db)?["id"]
                     let lateDebit = try Bool.fetchOne(db, sql: """
                         SELECT EXISTS(SELECT 1 FROM recovery_energy_workout_debit
                             WHERE user_id = ? AND sequence > ? AND occurred_at < ? AND workout_id <> ?)

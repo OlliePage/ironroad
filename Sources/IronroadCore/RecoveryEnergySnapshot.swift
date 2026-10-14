@@ -12,6 +12,8 @@ public enum RecoveryEnergySnapshotValidationError: Error, Sendable, Equatable {
     case invalidCursor(Int64)
     case invalidDate
     case invalidTemporalOrdering
+    case invalidSleepSource
+    case invalidTimeZone
 }
 
 /// One dated statement of the iPhone's Energy. Only derived values travel;
@@ -27,6 +29,20 @@ public struct RecoveryEnergySnapshotUploadPayload: Codable, Sendable, Equatable 
     public let asOf: Date
     public let workoutCursor: Int64
     public let passiveAnchor: Date
+    /// Rules v3: whether this ledger counts measured sleep or credits the
+    /// "standard night" while Sleep recovery is off. Absent from phones that
+    /// predate v3, which the server reads as today's behaviour (no nights).
+    public let sleepSource: SleepSource?
+    /// The phone's time zone, which places each standard night at local 07:00.
+    public let timeZoneIdentifier: String?
+    /// The highest workout cost revision this ledger had applied. A reading
+    /// that contains a debit at its old price is not a valid starting point
+    /// for a server replay; absent means no revision was applied.
+    public let costRevisionCursor: Int64?
+
+    public enum SleepSource: String, Codable, Sendable, Equatable {
+        case measured, assumed
+    }
 
     public init(
         schemaVersion: Int = Self.currentSchemaVersion,
@@ -37,7 +53,10 @@ public struct RecoveryEnergySnapshotUploadPayload: Codable, Sendable, Equatable 
         balance: Int,
         asOf: Date,
         workoutCursor: Int64,
-        passiveAnchor: Date
+        passiveAnchor: Date,
+        sleepSource: SleepSource? = nil,
+        timeZoneIdentifier: String? = nil,
+        costRevisionCursor: Int64? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.snapshotID = snapshotID
@@ -48,7 +67,14 @@ public struct RecoveryEnergySnapshotUploadPayload: Codable, Sendable, Equatable 
         self.asOf = asOf
         self.workoutCursor = workoutCursor
         self.passiveAnchor = passiveAnchor
+        self.sleepSource = sleepSource
+        self.timeZoneIdentifier = timeZoneIdentifier
+        self.costRevisionCursor = costRevisionCursor
     }
+
+    /// The optional fields a v3 phone adds. The upload route accepts exactly
+    /// the required keys plus any of these, so older phones stay valid.
+    public static let optionalKeys: Set<String> = ["sleepSource", "timeZoneIdentifier", "costRevisionCursor"]
 
     @discardableResult
     public func validated() throws -> Self {
@@ -71,6 +97,24 @@ public struct RecoveryEnergySnapshotUploadPayload: Codable, Sendable, Equatable 
         // Any supported balance: a ledger carries its debt across a switch.
         try validateSnapshot(balance: balance, asOf: asOf, cursor: workoutCursor,
                              anchor: passiveAnchor, range: RecoveryEnergyRules.supportedBalanceRange)
+        if let costRevisionCursor, costRevisionCursor < 0 {
+            throw RecoveryEnergySnapshotValidationError.invalidCursor(costRevisionCursor)
+        }
+        // Shape only: whether a zone resolves depends on the host's time zone
+        // data, and a reading must never be refused for the server's sake.
+        if let timeZoneIdentifier {
+            guard (1...64).contains(timeZoneIdentifier.utf8.count),
+                  timeZoneIdentifier.utf8.allSatisfy({ byte in
+                      (48...57).contains(byte) || (65...90).contains(byte) || (97...122).contains(byte)
+                          || byte == 47 || byte == 95 || byte == 43 || byte == 45
+                  }) else {
+                throw RecoveryEnergySnapshotValidationError.invalidTimeZone
+            }
+        }
+        // A standard night is placed in local time, so it needs the zone.
+        if sleepSource == .assumed, timeZoneIdentifier == nil {
+            throw RecoveryEnergySnapshotValidationError.invalidSleepSource
+        }
         return self
     }
 }
@@ -97,12 +141,19 @@ public enum RecoveryEnergyRollForward {
         public let asOf: Date
         public let workoutCursor: Int64
         public let passiveAnchor: Date
+        /// Set when the reading came from a ledger crediting standard nights
+        /// (Sleep recovery off, rules v3). Those nights are as certain as
+        /// passive ticks, so the roll-forward adds them; measured sleep is
+        /// still never counted.
+        public let assumedNightTimeZone: TimeZone?
 
-        public init(balance: Int, asOf: Date, workoutCursor: Int64, passiveAnchor: Date) {
+        public init(balance: Int, asOf: Date, workoutCursor: Int64, passiveAnchor: Date,
+                    assumedNightTimeZone: TimeZone? = nil) {
             self.balance = balance
             self.asOf = asOf
             self.workoutCursor = workoutCursor
             self.passiveAnchor = passiveAnchor
+            self.assumedNightTimeZone = assumedNightTimeZone
         }
     }
 
@@ -120,7 +171,8 @@ public enum RecoveryEnergyRollForward {
         }
     }
 
-    /// The balance immediately before the target workout, never counting sleep.
+    /// The balance immediately before the target workout, never counting
+    /// measured sleep.
     public static func balance(
         from snapshot: Snapshot,
         debits: [Debit],
@@ -152,7 +204,7 @@ public enum RecoveryEnergyRollForward {
         excludingWorkoutID: String,
         workoutStartedAt: Date,
         schedule: RecoveryEnergyRulesSchedule
-    ) throws -> (balance: Int, passiveTicks: Int) {
+    ) throws -> (balance: Int, passiveTicks: Int, assumedNights: Int) {
         try validateSnapshot(balance: snapshot.balance, asOf: snapshot.asOf,
                              cursor: snapshot.workoutCursor, anchor: snapshot.passiveAnchor,
                              range: schedule.balanceRange)
@@ -174,6 +226,14 @@ public enum RecoveryEnergyRollForward {
                                             through: workoutStartedAt)
             .filter { $0.effectiveAt < workoutStartedAt }
         let passiveTicks = events.count
+        // The snapshot balance already holds every night up to `asOf`, so only
+        // later ones are added. Same strict start boundary as passive ticks.
+        let nights = snapshot.assumedNightTimeZone.map {
+            schedule.assumedNightEvents(timeZone: $0, after: snapshot.asOf, through: workoutStartedAt,
+                                        sleepRecoveryEnabled: false)
+                .filter { $0.effectiveAt < workoutStartedAt }
+        } ?? []
+        events += nights
 
         for debit in debits {
             guard debit.sequence > 0 else {
@@ -196,7 +256,7 @@ public enum RecoveryEnergyRollForward {
         }
         let balance = try RecoveryEnergyLedger.replay(events, schedule: schedule,
                                                       startingBalance: snapshot.balance).balance
-        return (balance, passiveTicks)
+        return (balance, passiveTicks, nights.count)
     }
 }
 

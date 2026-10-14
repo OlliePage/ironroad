@@ -129,7 +129,15 @@ func readHistoricalWorkoutAdjustments(id: String, in db: Database, for user: Use
 func readFrozenWorkout(id: String, in db: Database, for user: UserID) throws -> WorkoutDetailPayload? {
     let sources = try readHistoricalEnergySources(in: db, for: user)
     guard let source = sources.first(where: { $0.kind == "award" && $0.id == id }) else { return nil }
-    let debitRow = try Row.fetchOne(db, sql: "SELECT * FROM recovery_energy_workout_debit WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, id])
+    // The cost as priced now: a re-priced workout shows its revised cost
+    // beside its preserved original XP, never the withdrawn one.
+    let effective = try EffectiveDebitCostSQL(in: db)
+    let debitRow = try Row.fetchOne(db, sql: """
+        SELECT debit.started_at, debit.occurred_at, debit.title, \(effective.cost) AS cost,
+               \(effective.formulaVersion) AS formula_version
+        FROM recovery_energy_workout_debit debit \(effective.join)
+        WHERE debit.user_id = ? AND debit.workout_id = ?
+        """, arguments: [user.rawValue, id])
     let debit = debitRow.map { row in
         RecoveryEnergyWorkoutDebit(workoutID: id, startedAt: (row["started_at"] as Double?).map(Date.init(timeIntervalSince1970:)),
             occurredAt: Date(timeIntervalSince1970: row["occurred_at"]), title: row["title"], cost: row["cost"], formulaVersion: row["formula_version"])

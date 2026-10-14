@@ -97,14 +97,11 @@ func writeWorkoutCalculationReceipt(workout: WorkoutDetailPayload, scoringInput:
     let snapshot = try estimate?.snapshotRow.flatMap { rowID in
         try Row.fetchOne(db, sql: "SELECT * FROM recovery_energy_snapshot WHERE user_id=? AND id=?", arguments: [user.rawValue, rowID])
     }
+    // Exactly the debits the estimate rolled forward, at the prices it used.
     let debits: [Row]
     if let snapshot, let start = workout.startedAt {
-        debits = try Row.fetchAll(db, sql: """
-            SELECT sequence, workout_id, occurred_at, cost, formula_version
-            FROM recovery_energy_workout_debit WHERE user_id=? AND sequence>? AND workout_id<>?
-                AND occurred_at>=? AND occurred_at<? ORDER BY sequence
-            """, arguments: [user.rawValue, snapshot["workout_cursor"] as Int64, id,
-                snapshot["passive_anchor"] as Double, start.timeIntervalSince1970])
+        debits = try readRollForwardDebitRows(after: snapshot["workout_cursor"], excluding: id,
+            from: Date(timeIntervalSince1970: snapshot["passive_anchor"]), before: start, for: user, in: db)
     } else { debits = [] }
 
     // Observe the same pure fold after nested activity settlements have landed.
