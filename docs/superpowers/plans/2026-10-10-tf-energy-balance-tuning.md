@@ -1,5 +1,6 @@
 # A hard workout barely dents Energy → workout cost follows effort (XP), so a hard session cannot be repeated next day at full XP
-Status: implemented on this branch (10 Oct 2026); iPhone 17 Pro simulator checks run; device, TestFlight and production steps pending.
+Status: superseded 14 Oct 2026. Ollie withdrew the effort cost and slow passive recovery because they punish a split routine; see `docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md`. History below kept as written.
+Earlier status: implemented on this branch (10 Oct 2026); iPhone 17 Pro simulator checks run; device, TestFlight and production steps pending.
 App: Iron Road (6817876444, uk.co.ollie.ironroad); inspected source: 9932471a6ee9ac93748b0a90cdedb66f4ff4dd59 (app and server source identical at 644062f5, 10 Oct 2026).
 Roadmap node: `tf-energy-balance-tuning` (area energy, feeds go-progression).
 Related PRs:

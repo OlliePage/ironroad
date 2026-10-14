@@ -97,14 +97,11 @@ func writeWorkoutCalculationReceipt(workout: WorkoutDetailPayload, scoringInput:
     let snapshot = try estimate?.snapshotRow.flatMap { rowID in
         try Row.fetchOne(db, sql: "SELECT * FROM recovery_energy_snapshot WHERE user_id=? AND id=?", arguments: [user.rawValue, rowID])
     }
+    // Exactly the debits the estimate rolled forward, at the prices it used.
     let debits: [Row]
     if let snapshot, let start = workout.startedAt {
-        debits = try Row.fetchAll(db, sql: """
-            SELECT sequence, workout_id, occurred_at, cost, formula_version
-            FROM recovery_energy_workout_debit WHERE user_id=? AND sequence>? AND workout_id<>?
-                AND occurred_at>=? AND occurred_at<? ORDER BY sequence
-            """, arguments: [user.rawValue, snapshot["workout_cursor"] as Int64, id,
-                snapshot["passive_anchor"] as Double, start.timeIntervalSince1970])
+        debits = try readRollForwardDebitRows(after: snapshot["workout_cursor"], excluding: id,
+            from: Date(timeIntervalSince1970: snapshot["passive_anchor"]), before: start, for: user, in: db)
     } else { debits = [] }
 
     // Observe the same pure fold after nested activity settlements have landed.
@@ -144,20 +141,25 @@ func writeWorkoutCalculationReceipt(workout: WorkoutDetailPayload, scoringInput:
     let outcomeJSON = try receiptJSON(receiptRow(outcome, columns: outcomeFields))
     let context = try trace.map { try receiptJSON(calculationContext($0)) }
     let snapshotJSON = try snapshot.map { try receiptJSON(receiptRow($0)) }
+    var arguments: StatementArguments = [user.rawValue,id,recordedAt.timeIntervalSince1970,trace == nil ? "sourceInputsUnavailable" : "complete",scoringVersion,
+        input,source,context,outcomeJSON,outcome["status"] as String,outcome["evidence_source"] as String?,
+        outcome["pre_workout_balance"] as Int?,outcome["tier"] as String?,numerator,denominator,
+        outcome["formula_version"] as Int,outcome["energy_rules_version"] as Int?,estimate?.snapshotRow,
+        snapshotJSON,estimate?.snapshotAge,estimate?.ticks,estimate?.debits,estimate?.highWater,
+        try receiptJSON(debits.map { receiptRow($0) })]
+    // The standard-night count arrived with v76; migration suites still score
+    // workouts on older schemas, which never credited a standard night.
+    let recordsNights = try db.columns(in: "workout_calculation_receipt").contains { $0.name == "assumed_night_count" }
+    if recordsNights { arguments += [estimate.map { $0.snapshotRow == nil ? nil : $0.assumedNights } ?? nil] }
     try db.execute(sql: """
         INSERT INTO workout_calculation_receipt (
             user_id,workout_id,receipt_schema_version,recorded_at,completeness,scoring_version,
             scoring_input_json,source_workout_json,calculation_context_json,energy_outcome_json,
             energy_status,energy_evidence_source,energy_balance,energy_tier,energy_multiplier_numerator,
             energy_multiplier_denominator,energy_formula_version,energy_rules_version,original_snapshot_id,
-            snapshot_json,snapshot_age_seconds,recovery_tick_count,intervening_debit_count,debit_high_water,intervening_debits_json
-        ) VALUES (?,?,1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        """, arguments: [user.rawValue,id,recordedAt.timeIntervalSince1970,trace == nil ? "sourceInputsUnavailable" : "complete",scoringVersion,
-            input,source,context,outcomeJSON,outcome["status"] as String,outcome["evidence_source"] as String?,
-            outcome["pre_workout_balance"] as Int?,outcome["tier"] as String?,numerator,denominator,
-            outcome["formula_version"] as Int,outcome["energy_rules_version"] as Int?,estimate?.snapshotRow,
-            snapshotJSON,estimate?.snapshotAge,estimate?.ticks,estimate?.debits,estimate?.highWater,
-            try receiptJSON(debits.map { receiptRow($0) })])
+            snapshot_json,snapshot_age_seconds,recovery_tick_count,intervening_debit_count,debit_high_water,intervening_debits_json\(recordsNights ? ",assumed_night_count" : "")
+        ) VALUES (?,?,1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?\(recordsNights ? ",?" : ""))
+        """, arguments: arguments)
 }
 
 private func receiptJSON(_ value: Any) throws -> String {

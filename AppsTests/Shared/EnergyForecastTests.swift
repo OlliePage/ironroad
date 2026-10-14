@@ -38,13 +38,39 @@ struct EnergyForecastTests {
         #expect(EnergyExplainer.howItWorks(policy: nil).hasPrefix("When Energy bonuses are on:"))
     }
 
-    @Test("The explainer states the rules v2 rates: effort cost, debt to -25, six-hour recovery")
-    func explainerRulesV2() {
+    @Test("The explainer states the rules v3 rates: 8 to 35 by length, three-hour recovery, standard night")
+    func explainerRulesV3() {
         let text = EnergyExplainer.howItWorks(policy: .energyEvidence)
-        #expect(text.contains("harder workouts (by the XP they earn before bonuses) spend more"))
+        #expect(text.contains("8 to 35 points, depending on how long the session lasts"))
         #expect(text.contains("down to -25"))
-        #expect(text.contains("Every six complete hours restores one point"))
-        #expect(!text.contains("three"))
+        #expect(text.contains("Every three complete hours restores one point"))
+        #expect(text.contains("standard 8-hour night (+24)"))
+        #expect(!text.contains("six") && !text.contains("harder workouts"))
+    }
+
+    @Test("A rules correction reads as exact figures; other checks keep their estimate wording")
+    func rulesRevisionWording() {
+        func check(_ source: String, from: Int?) -> RecoveryEnergyCheckPayload {
+            RecoveryEnergyCheckPayload(id: "c", checkedAt: .distantPast, source: source, fromTier: .exhausted,
+                toTier: .normal, fromBalance: from, toBalance: 60, xpChange: 51_684, levelKept: false)
+        }
+        let corrected = check("rulesRevision", from: -23)
+        #expect(corrected.historyComparison == "Energy rules corrected: started at 60, not -23")
+        #expect(corrected.historyLine.hasPrefix("Energy rules corrected: started at 60, not -23 · "))
+        #expect(check("phoneAttestation", from: -23).historyLine.hasPrefix("Energy check · started at 60"))
+        #expect(check("phoneAttestation", from: -23).historyComparison == "started at 60, not about -23")
+        #expect(check("serverReestimate", from: nil).historyComparison == "started at about 60")
+    }
+
+    @Test("A standard night names itself in the Energy history")
+    func standardNightWording() {
+        let event = RecoveryEnergyEvent(id: "sleep:assumed:2027-01-16", kind: .sleep,
+            effectiveAt: Date(timeIntervalSince1970: 1_800_000_000), requestedDelta: 24,
+            title: "Standard night", detail: nil, sleepDurationSeconds: nil)
+        let entry = RecoveryEnergyLedgerEntry(event: event, balanceBefore: 60, appliedDelta: 24, balanceAfter: 84)
+        #expect(entry.isAssumedNight && !entry.isDeepSleepBonus)
+        #expect(entry.sourceDescription == "Standard night")
+        #expect("\(entry.title) \(entry.signedAppliedChange)" == "Standard night +24")
     }
 
     @Test("Debt shows as the negative number in the decay colour and empties the ring")

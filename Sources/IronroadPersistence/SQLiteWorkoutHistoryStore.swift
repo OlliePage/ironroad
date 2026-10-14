@@ -96,6 +96,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             let historySources = try db.tableExists("energy_history_source")
                 ? "SELECT user_id, source_kind, source_id, display_json FROM energy_history_source"
                 : "SELECT NULL AS user_id, NULL AS source_kind, NULL AS source_id, NULL AS display_json WHERE 0"
+            let effective = try EffectiveDebitCostSQL(in: db)
             let rows = try Row.fetchAll(
                 db,
                 sql: """
@@ -110,8 +111,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                         debit.started_at AS energy_debit_started_at,
                         debit.occurred_at AS energy_debit_occurred_at,
                         debit.title AS energy_debit_title,
-                        debit.cost AS energy_debit_cost,
-                        debit.formula_version AS energy_debit_formula_version,
+                        \(effective.cost) AS energy_debit_cost,
+                        \(effective.formulaVersion) AS energy_debit_formula_version,
                         CASE WHEN history.workout_id IS NULL THEN 0 ELSE 1 END
                             AS details_available,
                         COALESCE((
@@ -125,6 +126,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                         ON history.workout_id = award.workout_id AND history.user_id = award.user_id
                     LEFT JOIN recovery_energy_workout_debit debit
                         ON debit.workout_id = award.workout_id AND debit.user_id = award.user_id
+                    \(effective.join)
                     WHERE award.kind = 'earned' AND award.user_id = ? AND history.deleted_at IS NULL
                       -- Review fix (findings 2 and 6, PR #228, 28 Sep
                       -- 2026): a Hevy-touched activity's receipt sits
@@ -243,6 +245,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
     public func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload? {
         try await database.writer.read { db in
             if frozenOriginal { return try readFrozenWorkout(id: id, in: db, for: user) }
+            let effective = try EffectiveDebitCostSQL(in: db)
             guard let row = try Row.fetchOne(
                 db,
                 sql: """
@@ -256,8 +259,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                         debit.started_at AS energy_debit_started_at,
                         debit.occurred_at AS energy_debit_occurred_at,
                         debit.title AS energy_debit_title,
-                        debit.cost AS energy_debit_cost,
-                        debit.formula_version AS energy_debit_formula_version,
+                        \(effective.cost) AS energy_debit_cost,
+                        \(effective.formulaVersion) AS energy_debit_formula_version,
                         CASE WHEN history.workout_id IS NULL THEN 0 ELSE 1 END
                             AS details_available
                     FROM xp_award award
@@ -265,6 +268,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                         ON history.workout_id = award.workout_id AND history.user_id = award.user_id
                     LEFT JOIN recovery_energy_workout_debit debit
                         ON debit.workout_id = award.workout_id AND debit.user_id = award.user_id
+                    \(effective.join)
                     WHERE award.kind = 'earned' AND award.workout_id = ?
                       AND award.user_id = ? AND history.deleted_at IS NULL
                     """,

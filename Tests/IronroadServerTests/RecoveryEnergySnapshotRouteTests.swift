@@ -73,6 +73,39 @@ struct RecoveryEnergySnapshotRouteTests {
         }
         #expect(await store.calls == 0)
     }
+    /// Rules v3 phones add three optional fields. Older phones omit them and
+    /// the receipt is unchanged, so both generations stay valid.
+    @Test func v3FieldsAreAcceptedButNothingElseIs() async throws {
+        let receipt = RecoveryEnergySnapshotReceiptPayload(snapshotID: Self.id, disposition: .stored, receivedAt: Self.now)
+        let store = Store(.stored(receipt))
+        let v3 = ByteBuffer(data: try APIJSONCoding.encode(RecoveryEnergySnapshotUploadPayload(snapshotID: Self.id,
+            storeInstanceID: "private-ledger", ledgerRevision: 1, balance: 40, asOf: Self.now,
+            workoutCursor: 0, passiveAnchor: Self.now.addingTimeInterval(-86400),
+            sleepSource: .assumed, timeZoneIdentifier: "Europe/London", costRevisionCursor: 0)))
+        let base = try Data(buffer: body()).dropLast()
+        let invalid = [
+            base + Data(",\"sleepSource\":\"guessed\",\"timeZoneIdentifier\":\"Europe/London\"}".utf8),
+            base + Data(",\"sleepSource\":\"assumed\"}".utf8),
+            base + Data(",\"timeZoneIdentifier\":\"Europe London\"}".utf8),
+            base + Data(",\"costRevisionCursor\":-1}".utf8),
+            base + Data(",\"sleepSource\":\"measured\",\"heartRate\":60}".utf8)
+        ]
+        try await app(store: store).test(.router) { client in
+            try await client.execute(uri: "/energy/snapshots/\(Self.id)", method: .put,
+                headers: [.authorization: Self.writeKey], body: v3) { response in
+                #expect(response.status == .ok)
+                let decoded = try APIJSONCoding.decode(RecoveryEnergySnapshotReceiptPayload.self, from: Data(buffer: response.body))
+                #expect(decoded == receipt)
+            }
+            try await client.execute(uri: "/energy/snapshots/\(Self.id)", method: .put,
+                headers: [.authorization: Self.writeKey], body: body()) { #expect($0.status == .ok) }
+            for body in invalid {
+                try await client.execute(uri: "/energy/snapshots/\(Self.id)", method: .put,
+                    headers: [.authorization: Self.writeKey], body: ByteBuffer(data: body)) { #expect($0.status == .badRequest) }
+            }
+        }
+        #expect(await store.calls == 2)
+    }
     @Test func oversizedBodyNeverWrites() async throws {
         let store = Store(.conflict)
         try await app(store: store).test(.router) { client in

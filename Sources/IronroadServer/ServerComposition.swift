@@ -404,6 +404,7 @@ public struct ServerComposition {
             sessionDrops: stores.sessionDrops,
             currentUser: currentUser,
             workoutEnergyDebits: stores.workoutEnergyDebits,
+            workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
             workoutEnergyXP: stores.workoutEnergyXP,
             energySnapshots: stores.energySnapshots,
             workoutOutcomes: stores.workoutOutcomes,

@@ -9,6 +9,9 @@ public enum ServerCommand: Sendable, Equatable {
     // Owner ruling 12 Oct 2026: re-split every past lifting workout's XP
     // across muscle skills from the cached Hevy templates.
     case reattribute(operationID: String, dryRun: Bool)
+    // Owner ruling 14 Oct 2026: rules v2 is withdrawn; re-price its debits at
+    // the v1 duration cost and rescore the workouts those prices fed.
+    case energyReprice(operationID: String, dryRun: Bool)
     // Task 5 (stage 5 plan): the one previewed, digest-checked correction
     // for the 19 September incident row. No batch form — exactly one
     // workout and one exercise, always.
@@ -29,6 +32,7 @@ public enum ServerCommandLine {
       ironroad-server --print-migrations
       ironroad-server rescore --to <version> --operation <stable-name>
       ironroad-server reattribute --operation <stable-name> [--dry-run]
+      ironroad-server energy-reprice --operation <stable-name> [--dry-run]
       ironroad-server activity-correction preview --workout <hevy-workout-id> --exercise <index>
       ironroad-server activity-correction apply --workout <hevy-workout-id> --exercise <index> --digest <64 hex> --operation <stable-name>
       ironroad-server grant-item --user <user-id> --item <item-id> --quantity <1-1000> --operation <stable-name>
@@ -58,7 +62,12 @@ public enum ServerCommandLine {
             return try parseGrantItem(Array(arguments.dropFirst()))
         }
         if arguments.first == "reattribute" {
-            return try parseReattribute(Array(arguments.dropFirst()))
+            let (operation, dryRun) = try parseOperationAndDryRun(Array(arguments.dropFirst()))
+            return .reattribute(operationID: operation, dryRun: dryRun)
+        }
+        if arguments.first == "energy-reprice" {
+            let (operation, dryRun) = try parseOperationAndDryRun(Array(arguments.dropFirst()))
+            return .energyReprice(operationID: operation, dryRun: dryRun)
         }
         guard arguments.first == "rescore", arguments.count == 5 else {
             throw ParseError.invalidArguments
@@ -143,7 +152,7 @@ public enum ServerCommandLine {
     }
 
     /// `--operation <name>` exactly once, `--dry-run` at most once, any order.
-    private static func parseReattribute(_ flags: [String]) throws -> ServerCommand {
+    private static func parseOperationAndDryRun(_ flags: [String]) throws -> (String, Bool) {
         var operation: String?
         var dryRun = false
         var index = 0
@@ -162,7 +171,7 @@ public enum ServerCommandLine {
         // (`--operation --dry-run`) into a real run.
         guard let operation, !operation.hasPrefix("-"), ProjectionOperations.isValidOperationID(operation)
         else { throw ParseError.invalidArguments }
-        return .reattribute(operationID: operation, dryRun: dryRun)
+        return (operation, dryRun)
     }
 
     private static func isSixtyFourHex(_ value: String) -> Bool {

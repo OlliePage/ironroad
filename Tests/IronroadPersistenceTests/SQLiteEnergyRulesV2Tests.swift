@@ -125,6 +125,27 @@ struct SQLiteEnergyRulesV2Tests {
         #expect(before["issued_energy_rules_version"] as Int == 1)
     }
 
+    /// The phone attests only when the challenge names the rules its own
+    /// schedule has in force at the workout's start. Rules v3 prices with
+    /// formula 1, so the formula version cannot say which era issued it.
+    @Test func eachChallengeNamesTheRulesInForceAtItsWorkoutsStart() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await process(database, "in-v1", end: day(-1), sets: 5)
+        try await SQLiteRecoveryEnergyRules.record(version: 2, at: switchAt, in: database)
+        try await process(database, "in-v2", end: day(1), sets: 5)
+        try await SQLiteRecoveryEnergyRules.record(version: 3, at: day(2), in: database)
+        try await process(database, "in-v3", end: day(3), sets: 5)
+        var issued: [Int] = []
+        for (id, formula) in [("in-v1", 1), ("in-v2", 2), ("in-v3", 1)] {
+            let row = try #require(try await debit(id, in: database))
+            #expect(row["formula_version"] as Int == formula, "\(id) priced by formula \(formula)")
+            issued.append(row["issued_energy_rules_version"])
+        }
+        #expect(issued == [1, 2, 3])
+        let schedule = try await SQLiteRecoveryEnergyRules.schedule(in: database)
+        #expect(schedule.rules(at: day(3).addingTimeInterval(-1_800)).schemaVersion == issued[2])
+    }
+
     @Test func aNegativeSnapshotIsStoredAndProjectedAcrossTheSwitch() async throws {
         let database = try IronroadDatabase.inMemory()
         try await SQLiteRecoveryEnergyRules.record(version: 2, at: switchAt, in: database)

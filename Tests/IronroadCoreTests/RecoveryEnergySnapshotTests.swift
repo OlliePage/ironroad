@@ -34,7 +34,7 @@ struct RecoveryEnergySnapshotTests {
         #expect(throws: RecoveryEnergySnapshotValidationError.self) { try makePayload(schema: 2).validated() }
     }
     @Test func uploadValidationRejectsBadRulesVersion() {
-        #expect(throws: RecoveryEnergySnapshotValidationError.self) { try makePayload(rules: 3).validated() }
+        #expect(throws: RecoveryEnergySnapshotValidationError.self) { try makePayload(rules: 4).validated() }
     }
     // Rules v2 allows Energy debt down to -25 (10 Oct 2026).
     @Test(arguments: [-26, 101, Int.min, Int.max])

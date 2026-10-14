@@ -261,6 +261,56 @@ changed workout so its pages show the corrected split rather than a
    receipts (`workout_calculation_*`, `game_event_skill_award`) keep the
    original split by design.
 
+### Re-price workouts after Energy rules v2 was withdrawn
+
+**PRODUCTION MUTATION.** The owner ruled on 14 October 2026 that rules v2's
+effort-based workout cost is withdrawn (split routines were punished).
+`energy-reprice` writes one cost revision per v2-priced debit at the v1
+duration cost (`recovery_energy_debit_revision`; the debit feed itself never
+changes), then rechecks the pre-workout Energy of every Energy-scored workout
+that started before the run and after a re-priced debit, since only those can
+hold a withdrawn price. It replays from the last phone reading free of the old
+prices, because a reading taken after a v2 debit already holds its cost
+clamped at the floor. A correction is applied only when the new tier pays a
+higher multiplier (source `rulesRevision`: XP replays, the Energy history
+records it, levels never drop, a phone confirmation is kept). A lower figure is
+never applied: it is listed as "left as scored (would lower)", because the
+server's replay cannot see measured sleep or what the phone confirmed. Each
+account is one transaction.
+
+Run these steps in this order, all within 14 days of the re-priced workouts:
+phone readings older than 14 days are pruned unless an outcome or check names
+them, and the replay needs the reading before the first re-priced workout.
+
+1. Deploy the server with `ENERGY_RULES_VERSION = "3"` in `fly.toml` and
+   confirm the boot log's `Energy rules` line says version 3. `energy-reprice` refuses to run
+   (exit 65, nothing changed) while any earlier version is the latest in the
+   rules schedule, because new workouts would keep the withdrawn price.
+2. Rehearse with `--dry-run`, first on a private copy of the section 2
+   snapshot and then on production:
+
+   ```sh
+   DATABASE_PATH=/data/reprice.rehearsal.sqlite ironroad-server energy-reprice --operation rules-v2-withdrawn --dry-run
+   ```
+
+   It prints one line per workout (cost, pre-workout balance, tier,
+   multiplier and XP before and after, and what it would do) and rolls
+   everything back.
+3. Apply with the same command without `--dry-run`. A second run writes
+   nothing and corrects nothing.
+4. Verify: `GET /energy/workout-cost-revisions` lists the revisions, and the
+   rescored workout's page shows the new multiplier and an Energy check line.
+
+The phone build that reads cost revisions should be installed first. A phone
+without it never sends the new reading fields (`costRevisionCursor`, sleep
+source, time zone), so the server cannot tell that its readings are free of
+the old prices: every estimate for that account falls back to the last clean
+reading, from before the first re-priced workout, and rolls forward from
+there with passive recovery only. Scores stay correct but lean low until the
+new build uploads a reading. The new build also sends those fields only after
+`/energy/workout-cost-revisions` has answered, so it is safe to install before
+this server deploy.
+
 ## Operator item grants (developer testing)
 
 **PRODUCTION MUTATION**, for testing only (lamps, caskets, stacking, newly
