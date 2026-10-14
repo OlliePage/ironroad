@@ -10687,6 +10687,7 @@
         "en-sleep"
       ],
       "evidence": [
+        "Apps/Shared/releases.json",
         "AppsTests/iOS/PhoneEnergyLifecycleTests.swift"
       ],
       "updated": "2026-10-14",
