@@ -292,8 +292,8 @@ final class RecoveryEnergyStore: ObservableObject {
               RecoveryEnergySnapshotUploadPolicy.shouldUpload(last: document.lastSnapshotUpload,
                 storeInstanceID: document.storeInstanceID, revision: document.revision,
                 now: asOf, passiveIsDurable: true, hasWriteConfiguration: true,
-                costRevisionCursor: document.costRevisionCursor ?? 0,
-                sleepSource: RecoveryEnergySnapshotUploadPolicy.sleepSource(of: document).rawValue),
+                costRevisionCursor: RecoveryEnergySnapshotUploadPolicy.v3Fields(of: document)?.costRevisionCursor,
+                sleepSource: RecoveryEnergySnapshotUploadPolicy.v3Fields(of: document)?.sleepSource.rawValue),
               let balance = try? RecoveryEnergyLedger.replay(document.events, schedule: document.schedule).balance
         else { return }
         pendingSnapshotUpload = SnapshotUploadCapture(scope: currentScope,
@@ -617,6 +617,7 @@ final class RecoveryEnergyStore: ObservableObject {
                         in: candidate.events, schedule: candidate.schedule)
                 }
                 candidate.costRevisionCursor = page.nextCursor
+                candidate.serverServesCostRevisions = true
                 if candidate != document {
                     try await commit(candidate)
                 }
@@ -625,7 +626,8 @@ final class RecoveryEnergyStore: ObservableObject {
             return true
         } catch let error as SkillsAPIError {
             // An older server has no such feed; its phone readings are never
-            // gated on a cursor, so the ledger stays usable without it.
+            // gated on a cursor, so the ledger stays usable without it, and
+            // readings keep the nine-key body it accepts.
             if error == .server(status: 404) { return true }
             errorMessage = error.errorDescription
             return false

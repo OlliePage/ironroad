@@ -47,6 +47,12 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
     /// Apple Health) are never also credited as assumed. Missing means the
     /// ledger's own activation.
     var standardNightsFrom: Date?
+    /// Set once `/energy/workout-cost-revisions` has answered successfully.
+    /// That route shipped with the server that accepts the v3 reading fields;
+    /// the server before it refuses any reading with keys beyond the nine it
+    /// knows, so until this is true readings go without them. Missing in
+    /// documents saved before rules v3.
+    var serverServesCostRevisions: Bool?
 
     var schedule: RecoveryEnergyRulesSchedule { rulesSchedule ?? .v1Only }
 
@@ -71,6 +77,7 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
         rulesSchedule = nil
         costRevisionCursor = nil
         standardNightsFrom = nil
+        serverServesCostRevisions = nil
     }
 
     func validated() throws -> Self {
@@ -277,16 +284,22 @@ struct RecoveryEnergySnapshotUploadPolicy {
                         snapshotID: String,
                         timeZoneIdentifier: String = TimeZone.current.identifier) -> RecoveryEnergySnapshotUploadPayload {
         let schedule = document.schedule
+        let fields = v3Fields(of: document)
         return RecoveryEnergySnapshotUploadPayload(snapshotID: snapshotID, storeInstanceID: document.storeInstanceID,
             ledgerRevision: document.revision,
             energyRulesVersion: schedule.rules(at: asOf).schemaVersion,
             balance: balance, asOf: asOf, workoutCursor: document.workoutCursor,
             passiveAnchor: schedule.passiveAnchor(for: document.activationAt, at: asOf),
-            sleepSource: sleepSource(of: document), timeZoneIdentifier: timeZoneIdentifier,
-            costRevisionCursor: document.costRevisionCursor ?? 0)
+            sleepSource: fields?.sleepSource, timeZoneIdentifier: fields.map { _ in timeZoneIdentifier },
+            costRevisionCursor: fields?.costRevisionCursor)
     }
 
-    static func sleepSource(of document: RecoveryEnergyLocalDocument) -> RecoveryEnergySnapshotUploadPayload.SleepSource {
-        document.sleepRecoveryEnabled ? .measured : .assumed
+    /// The v3 reading fields, or nil while the server has not shown it accepts
+    /// them (phone-first rollout: the older server answers 400 to a body with
+    /// extra keys, so the reading would be lost).
+    static func v3Fields(of document: RecoveryEnergyLocalDocument)
+        -> (sleepSource: RecoveryEnergySnapshotUploadPayload.SleepSource, costRevisionCursor: Int64)? {
+        guard document.serverServesCostRevisions == true else { return nil }
+        return (document.sleepRecoveryEnabled ? .measured : .assumed, document.costRevisionCursor ?? 0)
     }
 }

@@ -50,6 +50,7 @@ struct RecoveryEnergySnapshotUploadPolicyTests {
     func v3PayloadFields() throws {
         var document = RecoveryEnergyLocalDocument(activationAt: instant.addingTimeInterval(-10800))
         document.costRevisionCursor = 12
+        document.serverServesCostRevisions = true
         let off = RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: 73, asOf: instant,
             snapshotID: "5b0df2de-c6e0-48ed-b150-512edb774af8", timeZoneIdentifier: "Europe/London")
         #expect(off.sleepSource == .assumed)
@@ -67,18 +68,29 @@ struct RecoveryEnergySnapshotUploadPolicyTests {
         #expect(none.costRevisionCursor == 0)
     }
 
-    @Test("Snapshot JSON contains the nine bounded fields plus the three v3 fields, with activation anchor and captured cursor")
+    @Test("Snapshot JSON has the nine bounded fields until the server serves cost revisions, then the three v3 fields too")
     func payloadContract() throws {
+        let nine: Set<String> = ["schemaVersion", "snapshotID", "storeInstanceID", "ledgerRevision",
+            "energyRulesVersion", "balance", "asOf", "workoutCursor", "passiveAnchor"]
         var document = RecoveryEnergyLocalDocument(activationAt: instant.addingTimeInterval(-10800))
         document.storeInstanceID = "store"
         document.revision = 7
         document.workoutCursor = 19
+        document.costRevisionCursor = 3
+        func keys() throws -> Set<String> {
+            let payload = RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: 73, asOf: instant,
+                snapshotID: "5b0df2de-c6e0-48ed-b150-512edb774af8")
+            let object = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(payload)) as? [String: Any])
+            return Set(object.keys)
+        }
+        // The production server before v3 answers 400 to any other key.
+        #expect(try keys() == nine)
+        document.serverServesCostRevisions = false
+        #expect(try keys() == nine)
+        document.serverServesCostRevisions = true
+        #expect(try keys() == nine.union(["sleepSource", "timeZoneIdentifier", "costRevisionCursor"]))
         let payload = RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: 73, asOf: instant,
             snapshotID: "5b0df2de-c6e0-48ed-b150-512edb774af8")
-        let object = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(payload)) as? [String: Any])
-        #expect(Set(object.keys) == ["schemaVersion", "snapshotID", "storeInstanceID", "ledgerRevision",
-            "energyRulesVersion", "balance", "asOf", "workoutCursor", "passiveAnchor",
-            "sleepSource", "timeZoneIdentifier", "costRevisionCursor"])
         #expect(payload.passiveAnchor == instant.addingTimeInterval(-10800))
         #expect(payload.workoutCursor == 19)
         #expect(payload.balance == 73)
