@@ -628,7 +628,7 @@
       "id": "pr-pause",
       "area": "progression",
       "title": "Decay pause",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A manual toggle for injury, illness or a planned deload that suspends decay and pile rot, capped at four weeks a year; needs a settings surface and the year-boundary rule.",
       "depends": [
@@ -637,17 +637,20 @@
       "evidence": [
         "HANDOVER.md#still-outside-mvp",
         "Sources/IronroadCore/SkillDecay.swift",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/settings-pause/pause-on.jpg",
         "docs/superpowers/specs/2026-09-15-decay-pause-design.md",
         "https://github.com/OlliePage/ironroad/pull/105",
         "ironroad-app-spec.md#atrophy"
       ],
-      "updated": "2026-09-15"
+      "updated": "2026-10-14"
     },
     {
       "id": "pr-weigh-ins",
       "area": "progression",
       "title": "Weigh-ins",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Body mass readings with a date from Health behind the BodyMassProviding seam, entering scoring as a seven-day rolling average with the last known figure as fallback; mass older than 14 days greys out the standards. The reward-the-act framing is withdrawn (decision 35). Decisions 6 and 35.",
       "depends": [
@@ -655,12 +658,15 @@
       ],
       "evidence": [
         "Apps/iOS/SettingsBodyMassHealthSyncSection.swift",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadPersistenceTests/SQLiteBodyMassStoreTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/body-mass/weigh-in-recorded.jpg",
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average",
         "ironroad-app-spec.md#weigh-ins",
         "teardown 2026-09-28: build output and worktree removed (ignored-file check clean)"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "pr-cardio-attribution",
@@ -1236,7 +1242,7 @@
       "id": "it-lamps",
       "area": "items",
       "title": "Lamps and lamp grades",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Lamps in four grades, spent from the bag one at a time; a batch-spend control applies several sequentially under one confirmation; lamps never merge. Checked under decision 27: at level 94 the grade term gives 41,347 against the session term's 4,315. Decisions 3 and 27.",
       "depends": [
@@ -1244,20 +1250,25 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneBagItemMenuTests.swift",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadAppOrchestrationTests/LampSpendPresentationTests.swift",
         "Tests/IronroadCoreTests/LampSpendTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteLampStoreTests.swift",
         "Tests/IronroadServerTests/LampRouteTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/inventory-art-slots/bag-art-slots.jpg",
+        "design/reviews/2026-10-14-live-proof/lamp-ritual/lamp-chooser.jpg",
+        "design/reviews/2026-10-14-live-proof/lamp-ritual/lamp-stacks.jpg",
         "docs/superpowers/plans/2026-09-23-it-lamps.md",
         "ironroad-app-spec.md#lamp-grades"
       ],
-      "updated": "2026-09-23"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-collection-log",
       "area": "items",
       "title": "Collection log of items",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Re-briefed 2026-09-22 to match OSRS: the log answers 'what have I obtained?'. Every obtainable item from the catalogue, grouped by where it came from (Workouts, Monsters, Clues, Visitors, Pets), obtained/total per group and overall, a count of how many times each item was found, missing items as dark silhouettes, and a banner when a new item enters the log. Per-lift bests moved to sh-skill-records; strength standards moved to it-achievements.",
       "depends": [
@@ -1266,13 +1277,16 @@
         "it-repeat-drops"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/collection-log/item-collection.jpg",
         "docs/operations/2026-09-28-item-log-review.md",
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "https://github.com/OlliePage/ironroad/pull/238",
         "ironroad-app-spec.md#collection-log",
         "teardown 2026-09-28: kept resources — Coordinator retains external checkout and shared qualification output through Flee and Watch verification; accepted build outputs eligible for review after 48 hours, failed-test evidence retained 14 days, reports 90 days. No cleanup performed."
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-pets",
@@ -1298,7 +1312,7 @@
       "id": "it-quests",
       "area": "items",
       "title": "Quests and clue scrolls",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Clue scrolls on the server (v21): four templates, a seven-day expiry, judged inside each later score commit, paid into the session-drop casket; GET /quests lists active, completed and perished. The tab is it-quests-ui; the completion push is nt-reward-reveal.",
       "depends": [
@@ -1306,11 +1320,14 @@
         "nt-outcomes"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadPersistenceTests/SQLiteClueScrollTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/inventory-rig/clue-scroll.jpg",
         "ironroad-app-spec.md#screens",
         "master 2d8a42e (PR #22)"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-diaries",
@@ -1342,7 +1359,7 @@
       "id": "it-collection-log-server",
       "area": "items",
       "title": "Collection log on the server",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "GET /collection-log: every library template is a slot grouped by muscle group so the log mirrors the skill grid (filled/total per group); a filled slot carries sessions logged, best e1RM, lifetime volume and first-logged date, and its tier (logged once, 10 sessions, 100 sessions). A projection over the immutable workout trace and the exercise template cache; nothing is written. Despite its name this is the per-lift record read; the phone screen for it is sh-skill-records (2026-09-22).",
       "depends": [
@@ -1351,10 +1368,13 @@
       "evidence": [
         "Sources/IronroadCore/CollectionLog.swift",
         "Sources/IronroadPersistence/SQLiteCollectionLogStore.swift",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadPersistenceTests/SQLiteCollectionLogStoreTests.swift",
-        "Tests/IronroadServerTests/CollectionLogRouteTests.swift"
+        "Tests/IronroadServerTests/CollectionLogRouteTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/log-lifts/plank-record.jpg"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-pets-server",
@@ -1444,19 +1464,22 @@
       "id": "it-quests-ui",
       "area": "items",
       "title": "The clue scroll in the bag",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Ollie (2026-09-14): a clue scroll is a bag item, as in OSRS: one slot, dragged like any other item, tapped to lay the clue open on screen with its countable progress, a casket in its slot when done. GET /quests stays the read; whether the phone folds it into the grid or the server exposes a bag row is this node's call. Decision 20's no-expiry and one-open rules stand; its container clause is withdrawn. The Quests panel is freed for the random-event visitor.",
       "depends": [
         "it-quests"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadAppOrchestrationTests/ClueScrollBagTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/inventory-rig/clue-scroll.jpg",
         "docs/product/2026-09-14-clue-scrolls-in-the-bag.md",
         "docs/superpowers/plans/2026-09-23-it-quests-ui.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-23"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-drop-reroll",
@@ -2878,7 +2901,7 @@
       "id": "sh-workout-log",
       "area": "shell",
       "title": "Workout log screen",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Reverse-chronological sessions with XP earned, the per-skill breakdown and the multiplier, and the session's unopened drop on its row. The ledger exists; the screen does not.",
       "depends": [
@@ -2887,12 +2910,15 @@
       "evidence": [
         "AppsTests/Shared/SessionDropClientTests.swift",
         "AppsTests/iOS/WorkoutLogDropTests.swift",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadAppOrchestrationTests/WorkoutLogDropsTests.swift",
         "Tests/iOSUITests/IronroadWorkoutDropTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/log-workouts/workouts-list.jpg",
         "docs/superpowers/plans/2026-09-23-sh-workout-log.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-23"
+      "updated": "2026-10-14"
     },
     {
       "id": "sh-onboarding",
@@ -4380,7 +4406,7 @@
       "id": "sh-skill-panel",
       "area": "shell",
       "title": "The skills panel reads like OSRS",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "The Skills tab icon was the same bicep that represents strength, and every tile read current/99, where the 99 is noise. The tab takes a bar-chart icon and the tiles read current over base, leaving the slot OSRS uses for a drained or boosted level.",
       "depends": [
@@ -4389,16 +4415,19 @@
       "evidence": [
         "Apps/Shared/PixelIcon.swift",
         "Apps/Shared/SkillAssets.xcassets/Navigation/NavSkills.imageset",
-        "AppsTests/Shared/SkillPanelLevelTests.swift"
+        "AppsTests/Shared/SkillPanelLevelTests.swift",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/skills/skills-grid.jpg"
       ],
-      "updated": "2026-09-06",
+      "updated": "2026-10-14",
       "releaseExemption": "Completed shell polish retained as history; current accessibility and device proofs cover the shipping skill screen."
     },
     {
       "id": "sh-server-worlds",
       "area": "shell",
       "title": "Pick a world, not an address",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Settings offers the servers by name — Real and Dev — pre-filling the address and remembering each world's keys in the Keychain, so switching is a tap rather than typing an address and three credentials. Asked for after the placeholder mistake made typing an address the evening's most expensive act.",
       "depends": [
@@ -4407,25 +4436,33 @@
       "evidence": [
         "Apps/Shared/ServerWorld.swift",
         "AppsTests/Shared/ServerWorldTests.swift",
-        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/settings-connection/before-connect-prod-world.jpg"
       ],
-      "updated": "2026-09-06",
+      "updated": "2026-10-14",
       "releaseExemption": "Completed owner-only server picker, retained as history; not a prerequisite for a friend's production-only install."
     },
     {
       "id": "sh-setup-code",
       "area": "shell",
       "title": "One code, not four keys",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Connecting the phone asked for a server address and three separate keys, pasted one at a time. One setup code now carries all four; Settings takes a single paste and fills everything in. The three keys stay separate on the wire because least privilege is a real design decision, but the owner never sees them individually. Asked for by Ollie 2026-09-07: no app on the App Store makes you paste four long keys into a game.",
       "depends": [
         "sh-server-worlds"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/settings-connection/before-connect-prod-world.jpg",
+        "design/reviews/2026-10-14-live-proof/settings-connection/connected-after-setup-code.jpg",
+        "design/reviews/2026-10-14-live-proof/settings-connection/connected-page.jpg",
         "tools/connection/setup_code.py"
       ],
-      "updated": "2026-09-07",
+      "updated": "2026-10-14",
       "releaseExemption": "Completed owner setup iteration; superseded personal flow, not the friend authentication contract."
     },
     {
@@ -6116,7 +6153,7 @@
       "id": "pr-timed-holds",
       "area": "progression",
       "title": "Timed holds score as bodyweight work",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Hevy duration-type sets on templates whose muscle groups map (Plank, Side and Reverse Plank, Hollow Rock, L-Sit, Dead Hang, Wall Sit) score as bodyweight sets under scoring version 3: load is body mass and repetitions are hold seconds divided by 3, so the rolling best, intensity, warm-up cap, failure multiplier, P, S and Energy all apply unchanged. Distance, step and floor work stay cardio's. v1 and v2 replays still skip holds, so history reproduces; a named rescore to 3 plus a Hevy edit re-ingests a session whose plank was dropped at ingest.",
       "depends": [
@@ -6124,13 +6161,16 @@
         "in-scoring-version"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadPersistenceTests/CapturedFixtureTotalLevelTests.swift",
         "Tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/skill-detail/core-plank.jpg",
         "docs/superpowers/specs/2026-09-14-timed-holds-design.md",
         "ironroad-app-spec.md",
         "master 8955829a (PR #99)"
       ],
-      "updated": "2026-09-15"
+      "updated": "2026-10-14"
     },
     {
       "id": "pr-cardio-maximum-heart-rate",
@@ -6588,7 +6628,7 @@
       "id": "it-random-events",
       "area": "items",
       "title": "Random events",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "OSRS-style random events: a visitor themed on one skill or a skill group sets a challenge whose target is read from the player's real level in that skill, judged automatically from later traces and paid in a graded lamp with a chance of the visitor's own cosmetic. The pure rules, ladders and copy live in IronroadCore; the server issue/judge path, on-device Health judging and the phone card are their own nodes.",
       "depends": [
@@ -6597,11 +6637,14 @@
       ],
       "evidence": [
         "Sources/IronroadCore/RandomEvents.swift",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadCoreTests/RandomEventsTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/challenges/roadwarden-visit.jpg",
         "docs/product/2026-09-14-random-events.md",
         "https://github.com/OlliePage/ironroad/pull/93"
       ],
-      "updated": "2026-09-15"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-random-events-server",
@@ -7856,17 +7899,20 @@
       "id": "it-coins-removed",
       "area": "items",
       "title": "Coins removed; Kinetics is the one currency",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Ollie, 24 Sep: \"just remove coins from the game now if it isnt already. we use kinetics here.\" Delivered, on this branch (not yet merged): DropRoll is unchanged (still rolls and logs a coins stack, so the fingerprint and every already-installed client's replay match exactly as before); SQLiteFightStore.submit is what actually retires coins, skipping them when crediting the bag, recording fight_drop, and building the response outcome; the phone's SPOILS screen filters its own local coins stack the same way (FightSpoilsProjection); the shop refuses every sell/buy with .coinsRetired (no client ever called it); a v54 migration deletes coin balances from bag_item and any still-open pile_item row without conversion; the phone bag never shows a leftover coins stack. ItemCatalog.coins itself stays, so old fight_drop/shop_transaction rows still resolve a name.",
       "depends": [],
       "evidence": [
         "Fifth round: merged origin/master again (roadmap-only, no conflicts in code); full ./scripts/test.sh 2,646 passed/0 failed across 8 targets; Xcode build-for-testing + real-simulator runs: IronroadTests 499 tests (93 XCTest + 406 swift-testing) on iPhone 17 Pro, 1 pre-existing unrelated failure (PhoneRoadwardenPresentationTests.testBagArtworkKeepsAliasesAndMissingImageFallback, caused by equipment-pilot-discovery registering wayfarer_boots on master, files untouched by this branch); IronroadWatchTests 120/120 passed on Apple Watch Series 11 (46mm), including the two Kinetics/coins complication tests",
         "Fourth review-fix round: merged origin/master again; renumbered migration v51->v54 (PR #165/#167/#158 clashes); narrowed pile_item DELETE to recovered_at IS NULL and documented the PileRot effect; fixed plan-doc status/roadmap wording and added the Tests note; removed 'not yet merged'/branch name from HANDOVER.md and the production runbook; fixed wd-move-point-economy's stray parenthesis; fixed PR #170 body (ASSUMPTION tag on shop closure, installed-build SPOILS caveat, GET /shop still open). Full ./scripts/test.sh: 2,646 passed, 0 failed, across 8 targets (454+420+597+835+61+189+77+13). regenerate-project.sh --check and build_tech_tree.py --check both clean; check_brand.py: 3,221 files clean.",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/inventory-rig/bag.jpg",
         "docs/superpowers/plans/2026-09-24-it-coins-removed.md",
         "https://github.com/OlliePage/ironroad/pull/170"
       ],
-      "updated": "2026-09-25",
+      "updated": "2026-10-14",
       "releaseExemption": "The removal itself deletes a mechanic rather than gating one, so nothing on the path to go-prod-ready needs to depend on it. Only the Kinetics-priced shop (fractional pricing by rarity, the debit ledger) remains, carried by wd-move-point-economy."
     },
     {
@@ -8030,7 +8076,7 @@
       "id": "it-examine-hospitality",
       "area": "items",
       "title": "Everyday item Examine writing pilot",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Five existing obtainable inventory items gain authored descriptions; unknown and unauthored IDs keep the current fallback.",
       "depends": [
@@ -8039,11 +8085,15 @@
       "evidence": [
         "Apps/iOS/PhoneBagItemDetail.swift",
         "Sources/IronroadCore/ItemExamine.swift",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/inventory-art-slots/examine-lesser-lamp.jpg",
+        "design/reviews/2026-10-14-live-proof/inventory-art-slots/examine-roadwarden-boots.jpg",
         "docs/operations/2026-09-30-examine-native-qualification.md",
         "https://github.com/OlliePage/ironroad/pull/235",
         "teardown 2026-09-30: kept resources — Preserve original other-owner worktree and native qualification evidence. Retain current 159 MiB harness output for active-user review by 14 October and small logs for 90 days; clean managed checkout remains reusable."
       ],
-      "updated": "2026-09-30"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-strength-achievements",
@@ -8104,7 +8154,7 @@
       "id": "sh-skill-history-refresh",
       "area": "shell",
       "title": "Skill training history keeps refreshing",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A skill's training history on the iPhone stopped refreshing (Biceps, 25 Sep 2026: 'Training history couldn't be updated'). Find which layer fails - server, wire decode or network - and fix it with a test.",
       "depends": [
@@ -8114,10 +8164,13 @@
         "Apps/Shared/Orchestration/ServerReadRefresh.swift",
         "Apps/iOS/PhoneSkillDetailScreen.swift",
         "PR #229 (358f46b7)",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadAppOrchestrationTests/ServerReadRefreshTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/skill-detail/biceps-xp-history.jpg",
         "tools/qa/skill_ledger_probe.py"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "pl-release-preapproval",
@@ -8190,7 +8243,7 @@
       "id": "sh-release-log",
       "area": "shell",
       "title": "What's new: an in-app release log",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Settings on iPhone and Watch show a dated release log of user-visible changes, bundled as releases.json; agents add a line with every user-visible PR and the release checklist confirms coverage.",
       "depends": [
@@ -8199,9 +8252,12 @@
       "evidence": [
         "Apps/Shared/releases.json",
         "AppsTests/Shared/ReleaseLogTests.swift",
-        "Tests/IronroadCoreTests/ReleaseLogFileTests.swift"
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "Tests/IronroadCoreTests/ReleaseLogFileTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/settings-misc/whats-new.jpg"
       ],
-      "updated": "2026-09-27"
+      "updated": "2026-10-14"
     },
     {
       "id": "sh-skill-records-resync",
@@ -8349,91 +8405,121 @@
       "id": "ch-lift-art-batch-3",
       "area": "character",
       "title": "Lift artwork batch 3: core candidates",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p14.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p16.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p18.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-4",
       "area": "character",
       "title": "Lift art batch 4",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p20.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p21.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p26.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-5",
       "area": "character",
       "title": "Lift artwork batch 5: core and back candidates",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "7 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Weighted Kneeled Barista excluded by owner. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p02.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p33.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p35.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-7",
       "area": "character",
       "title": "Lift artwork batch 7: back candidates",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p07.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p15.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p16.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-6",
       "area": "character",
       "title": "Lift art batch 6",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p02.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p06.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p10.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-9",
       "area": "character",
       "title": "Lift art batch 9",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p02.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p28.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p29.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-10",
@@ -8484,31 +8570,41 @@
       "id": "ch-lift-art-batch-12",
       "area": "character",
       "title": "Lift art batch 12",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p02.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p19.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p20.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-13",
       "area": "character",
       "title": "Lift artwork batch 13: quad candidates",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p02.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p27.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p32.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-14",
@@ -8544,31 +8640,41 @@
       "id": "ch-lift-art-batch-17",
       "area": "character",
       "title": "Lift art batch 17",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p04.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p05.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p06.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-16",
       "area": "character",
       "title": "Lift art batch 16",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p18.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p22.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p24.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-19",
@@ -8589,46 +8695,61 @@
       "id": "ch-lift-art-batch-18",
       "area": "character",
       "title": "Lift artwork batch 18: glute candidates",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p12.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p14.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p19.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-20",
       "area": "character",
       "title": "Lift art batch 20",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p22.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p24.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p26.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-21",
       "area": "character",
       "title": "Lift art batch 21",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p07.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p09.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p11.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-22",
@@ -8664,31 +8785,41 @@
       "id": "ch-lift-art-batch-24",
       "area": "character",
       "title": "Lift art batch 24",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p25.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p26.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p30.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-25",
       "area": "character",
       "title": "Lift artwork batch 25",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lift-art/p03.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p12.jpg",
+        "design/reviews/2026-10-14-live-proof/lift-art/p13.jpg",
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-lift-art-batch-27",
@@ -8772,22 +8903,25 @@
       "id": "ch-flexibility-icon",
       "area": "character",
       "title": "Flexibility skill icon redrawn",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Ollie selected option B on 4 Oct 2026: two hands flat in front of two feet, red calves and forearms, on the 64-pixel grid. Replace the runtime SkillFlexibility.png, record provenance, and stop the extractor regenerating the old screenshot crop.",
       "depends": [],
       "evidence": [
         "Apps/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "design/concepts/skill-flexibility/selection.json",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/skills/skills-grid.jpg",
         "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-14"
     },
     {
       "id": "ch-icon-equal-area",
       "area": "character",
       "title": "Skill icons at equal drawn area",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Ollie, 4 Oct 2026: every skill icon carries the same amount of drawing, with the new Flexibility icon as the unchanged reference. A per-skill display scale, computed from each icon's opaque area and checked by a test, so no single icon catches the eye.",
       "depends": [
@@ -8795,10 +8929,13 @@
       ],
       "evidence": [
         "Apps/Shared/SkillIcon.swift",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadAppOrchestrationTests/SkillIconScaleTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/skills/skills-grid.jpg",
         "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-loot-casket-art",
@@ -8826,15 +8963,18 @@
       "id": "it-slot-art-proportions",
       "area": "items",
       "title": "Items fill their inventory slots evenly",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Trim each item picture to its visible edges before drawing it in an inventory slot, so every item fills its slot by the same amount whatever empty space its source picture carries.",
       "depends": [],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/inventory-art-slots/bag-art-slots.jpg",
         "docs/superpowers/plans/2026-10-03-inventory-slot-proportions.md",
         "teardown 2026-10-03: freed 1.8 GB; worktree removed"
       ],
-      "updated": "2026-10-03"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-lamp-ritual",
@@ -8871,13 +9011,16 @@
       "id": "it-fragment-art",
       "area": "items",
       "title": "Fragments get real artwork, not a cardboard box",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Integrate the owner-selected Iron Frame, Ash Icon and Moor Palette fragment pictures so the bag shows them instead of the cardboard-box fallback.",
       "depends": [
         "ch-asset-inspiration"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/reward-box/loot-box-opened.jpg",
         "docs/superpowers/plans/2026-10-04-tf-fragment-placeholder-art.md",
         "https://github.com/OlliePage/ironroad/pull/308"
       ],
@@ -8917,25 +9060,28 @@
       "id": "tf-log-item-images",
       "area": "items",
       "title": "Item collection shows the pictures it already has",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "TestFlight 8 Oct: the Barbell and lamp tiles in Log > Collections are blank because the grid skips ItemArtwork. Draw every collection tile through ItemArtwork, bronze-box placeholder for items with no art yet. Narrow child of draft PR #322.",
       "depends": [
         "it-collection-log"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/collection-log/item-collection.jpg",
         "docs/superpowers/plans/2026-10-10-tf-log-item-images.md",
         "https://github.com/OlliePage/ironroad/pull/355",
         "teardown 2026-10-10: freed 2.5 GB; worktree kept (resources remain in use, unverified, or failed to delete)",
         "teardown 2026-10-11: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-11"
+      "updated": "2026-10-14"
     },
     {
       "id": "sh-lift-badges-removed",
       "area": "shell",
       "title": "No equipment badges on lifts",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Lift rows in Skills and the Log tab, and each lift's history, no longer show two-letter equipment badges (BB, DB, MC...); Ollie judged they add no value.",
       "depends": [
@@ -8943,6 +9089,11 @@
       ],
       "evidence": [
         "Apps/Shared/Orchestration/SkillLiftsPresentation.swift",
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/log-lifts/bench-record-no-badge.jpg",
+        "design/reviews/2026-10-14-live-proof/log-lifts/chest-lifts-no-badge.jpg",
+        "design/reviews/2026-10-14-live-proof/log-lifts/log-lifts-no-badge.jpg",
         "https://github.com/OlliePage/ironroad/pull/246",
         "teardown 2026-10-14: freed 1.4 GB; worktree kept (no worktree at that path)"
       ],
@@ -8968,18 +9119,22 @@
       "id": "sh-inventory-log-placement",
       "area": "shell",
       "title": "Inventory and collection log placement",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Inventory opens directly to its grid; item and pet discoveries live in Collections under the main Log, retaining pet selection.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/collection-log/collections-menu.jpg",
+        "design/reviews/2026-10-14-live-proof/inventory-rig/bag.jpg",
         "docs/operations/2026-09-30-inventory-log-placement.md",
         "https://github.com/OlliePage/ironroad/pull/256",
         "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
-      "updated": "2026-09-30"
+      "updated": "2026-10-14"
     },
     {
       "id": "pl-ssd-1tb-paths",
@@ -9042,18 +9197,22 @@
       "id": "sh-ephemeral-visitors",
       "area": "shell",
       "title": "Show visitors only during an encounter",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Challenges defaults to achievements; temporary Visitor tab preserves active visits and unfinished rewards.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/challenges/no-visit.jpg",
+        "design/reviews/2026-10-14-live-proof/challenges/visitor-tab-present.jpg",
         "docs/operations/2026-09-30-ephemeral-visitors.md",
         "https://github.com/OlliePage/ironroad/pull/257",
         "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
-      "updated": "2026-09-30"
+      "updated": "2026-10-14"
     },
     {
       "id": "sh-update-testflight",
@@ -9483,9 +9642,10 @@
       "depends": [],
       "evidence": [
         "Tests/IronroadCoreTests/FitnessLevelGuideTests.swift",
-        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
+        "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it",
+        "teardown 2026-10-14: freed 0.0 GB; worktree kept (HEAD is not contained in origin/master)"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-14"
     },
     {
       "id": "sh-remove-accessibility",
@@ -9783,14 +9943,17 @@
       "id": "nt-reward-own-screen",
       "area": "outcomes",
       "title": "The loot box is its own screen at the end of a workout result",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A workout's sealed loot box opens on its own final screen after the result, instead of a row beneath the skill list. TestFlight report 4 Oct 2026.",
       "depends": [
         "nt-reward-reveal"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/reward-box/loot-box-opened.jpg",
         "docs/superpowers/plans/2026-10-04-testflight-loot-box-own-screen.md",
         "https://github.com/OlliePage/ironroad/pull/310"
       ],
@@ -10213,18 +10376,23 @@
       "id": "tf-planner-folders",
       "area": "progression",
       "title": "Fold routine folders in the planner",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Routine folders in the Add-to-day sheet start folded, show routine and ticked counts, remember each fold, and open while a search matches.",
       "depends": [
         "pr-xp-forecast-on"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/forecast/add-to-day-folded.jpg",
+        "design/reviews/2026-10-14-live-proof/forecast/add-to-day-folder-open.jpg",
+        "design/reviews/2026-10-14-live-proof/forecast/add-to-day-search-opens.jpg",
         "docs/superpowers/plans/2026-10-10-tf-planner-routines.md",
         "https://github.com/OlliePage/ironroad/pull/361",
         "teardown 2026-10-10: freed 5.9 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-10"
+      "updated": "2026-10-14"
     },
     {
       "id": "tf-planner-repeat",
@@ -10336,18 +10504,21 @@
       "id": "tf-lamp-ritual-pacing",
       "area": "items",
       "title": "Lamp result keeps the lamp; skill card beside the XP",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "TestFlight 3574: the reveal cuts hard to a big skill icon. Keep the lamp, put the skill on a small card left of the XP, lengthen the light to about 3 s and settle into the result; Watch adapted.",
       "depends": [
         "it-lamp-ritual"
       ],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/lamp-ritual/lamp-result.jpg",
         "docs/superpowers/plans/2026-10-10-tf-lamp-ritual-pacing.md",
         "https://github.com/OlliePage/ironroad/pull/357",
         "teardown 2026-10-10: freed 5.9 GB; worktree removed"
       ],
-      "updated": "2026-10-10"
+      "updated": "2026-10-14"
     },
     {
       "id": "tf-potion-art",
@@ -10424,16 +10595,19 @@
       "id": "tf-energy-receipt-multiplier",
       "area": "energy",
       "title": "Workout Energy shows only its XP multiplier",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "TestFlight 8 Oct: the Log, workout detail and Home replace the 'Original Energy estimate / Started at about N/100 Energy' sentence with the Energy cost and a multiplier such as ×1.00, muted ×— while pending. App only; no XP change.",
       "depends": [],
       "evidence": [
+        "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "design/reviews/2026-10-14-live-proof/log-workouts/workouts-list.jpg",
         "docs/superpowers/plans/2026-10-10-tf-energy-receipt-multiplier.md",
         "https://github.com/OlliePage/ironroad/pull/365",
         "teardown 2026-10-10: freed 5.9 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-10"
+      "updated": "2026-10-14"
     },
     {
       "id": "tf-energy-balance-tuning",
@@ -10493,13 +10667,15 @@
       "id": "qa-live-proof-captures",
       "area": "quality",
       "title": "Screenshots that prove shipped screens work",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Simulator captures of build 3598's screens, taken with the QA rig, so merged items that only had automated tests behind them get a recorded demonstration and can be marked live.",
-      "session": "claude/qa-live-proof-captures — screenshot pass on the iPhone simulator for merged items that only have tests as proof",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-10-14"
+      "evidence": [
+        "design/reviews/2026-10-14-live-proof/README.md"
+      ],
+      "updated": "2026-10-14",
+      "branch": "claude/qa-live-proof-captures"
     }
   ],
   "branches": [
