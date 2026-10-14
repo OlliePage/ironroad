@@ -22,7 +22,7 @@ struct SQLiteRandomEventStoreTests {
         let database = try IronroadDatabase.inMemory()
         let disabled = SQLiteRandomEventStore(database: database)
         #expect(try await disabled.events(at: now, for: .owner).enabled == false)
-        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
         _ = try await derived.record(award(1, at: now), source: source, receivedAt: now, for: .owner)
         let events = SQLiteRandomEventStore(database: database, enabled: true)
         #expect(try await events.events(at: now, for: .owner).active == nil)
@@ -41,7 +41,7 @@ struct SQLiteRandomEventStoreTests {
     func attestedCompletion() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteRandomEventStore(database: database, enabled: true)
-        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
         try await store.setCapability(.init(roadwardenHealth: true), at: now, for: .owner)
         _ = try await derived.record(award(1, at: now), source: source, receivedAt: now, for: .owner)
         let event = try #require(try await store.events(at: now, for: .owner).active)
@@ -88,7 +88,7 @@ struct SQLiteRandomEventStoreTests {
     func invalidChronology() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteRandomEventStore(database: database, enabled: true)
-        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
         try await store.setCapability(.init(roadwardenHealth: true), at: now, for: .owner)
         let trigger = award(1, at: now)
         _ = try await derived.record(trigger, source: source, receivedAt: now, for: .owner)
@@ -115,7 +115,7 @@ struct SQLiteRandomEventStoreTests {
     func departedRespectsTheSameGateAsActive() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteRandomEventStore(database: database, enabled: true)
-        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 })
+        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 })
         try await store.setCapability(.init(roadwardenHealth: true), at: now, for: .owner)
         _ = try await derived.record(award(1, at: now), source: source, receivedAt: now, for: .owner)
         let event = try #require(try await store.events(at: now, for: .owner).active)
@@ -137,7 +137,7 @@ struct SQLiteRandomEventStoreTests {
     func evidenceWindowAndVersion() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteRandomEventStore(database: database, enabled: true)
-        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
         try await store.setCapability(.init(roadwardenHealth: true), at: now, for: .owner)
         _ = try await derived.record(award(1, at: now), source: source, receivedAt: now, for: .owner)
         let event = try #require(try await store.events(at: now, for: .owner).active)
@@ -181,10 +181,10 @@ struct SQLiteRandomEventStoreTests {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteRandomEventStore(database: database, enabled: true)
         try await store.setCapability(.init(roadwardenHealth: true), at: now, for: .owner)
-        let disabledDerived = SQLiteDerivedAwardStore(database: database, randomEventRules: certainRules, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        let disabledDerived = SQLiteDerivedAwardStore(database: database, randomEventRules: certainRules, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
         _ = try await disabledDerived.record(award(1, at: now), source: source, receivedAt: now, for: .owner)
         #expect(try await store.events(at: now, for: .owner).active == nil)
-        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
         // Replaying the same previously-recorded source cannot invent an arrival.
         _ = try await derived.record(award(1, at: now), source: source, receivedAt: now, for: .owner)
         #expect(try await store.events(at: now, for: .owner).active == nil)
@@ -199,7 +199,7 @@ struct SQLiteRandomEventStoreTests {
     func lateVisitsAwardCosmeticOnce() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteRandomEventStore(database: database, enabled: true)
-        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
         try await store.setCapability(.init(roadwardenHealth: true), at: now, for: .owner)
         _ = try await derived.record(award(1, at: now), source: source, receivedAt: now, for: .owner)
         let first = try #require(try await store.events(at: now, for: .owner).active)

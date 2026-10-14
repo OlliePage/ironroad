@@ -12,6 +12,8 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
     case invalidPetRoll(skill: Skill)
     case invalidSessionDropRoll(itemID: ItemID)
     case duplicateSessionDropItemID(itemID: ItemID)
+    case invalidGearDropRoll(itemID: ItemID)
+    case duplicateGearDropItemID(itemID: ItemID)
     case invalidClueScrollRoll
     case invalidAttributionShare(exerciseIndex: Int, skill: Skill)
     case invalidUnitRoll
@@ -32,6 +34,10 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
             "The session drop roll for \(itemID.rawValue) is invalid."
         case .duplicateSessionDropItemID(let itemID):
             "The session drop roll for \(itemID.rawValue) was rolled more than once in the same commit."
+        case .invalidGearDropRoll(let itemID):
+            "The gear drop roll for \(itemID.rawValue) is invalid."
+        case .duplicateGearDropItemID(let itemID):
+            "The gear drop roll for \(itemID.rawValue) was rolled more than once in the same commit."
         case .invalidClueScrollRoll:
             "The clue scroll roll or the chance it claims to have beaten is invalid."
         case .invalidAttributionShare(let exerciseIndex, let skill):
@@ -643,6 +649,26 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             scoringInput: scoringInput, scoringResult: scoringResult, activities: activities)
     }
 
+    /// The full production commit: also saves every gear roll, won or not,
+    /// beside the nine session rolls, so the replay inside this commit (and
+    /// every later one) turns each win into an unopened loot-box item.
+    public func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
+        activities: [ActivityAwardRequest], gearRolls: [GearDropRoll]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        try await commitScore(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
+            rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
+            scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls,
+            scoringInput: scoringInput, scoringResult: scoringResult, activities: activities, gearRolls: gearRolls)
+    }
+
     public func activityExerciseIndices(workoutID: String) async throws -> Set<Int> {
         try await database.writer.read { db in
             let recordIDs = try String.fetchAll(db, sql: """
@@ -670,7 +696,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         unitRolls: [Double],
         scoringInput: WorkoutScoringInput?,
         scoringResult: WorkoutScoring.Result?,
-        activities: [ActivityAwardRequest] = []
+        activities: [ActivityAwardRequest] = [],
+        gearRolls: [GearDropRoll] = []
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
         for request in activities {
             guard request.record.sourceWorkoutID == workoutID, request.record.occurredAt == occurredAt else {
@@ -704,7 +731,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             }
         }
         try validate(petRolls: petRolls)
-        try validate(sessionDrops: sessionDrops)
+        try validate(gearRolls: gearRolls)
+        // Without a replay (below) gear wins are written beside the session
+        // drops, so the two must not name one item twice.
+        try validate(sessionDrops: scoringResult == nil ? sessionDrops + winningSessionDrops(gearRolls) : sessionDrops)
         try validate(clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance)
         try validate(attribution: attribution)
         try validate(unitRolls: unitRolls)
@@ -822,6 +852,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 // draws, including the initial score. Never seed fresh luck
                 // before the real ingest draws have reached the transaction.
                 try writeSessionDropRolls(unitRolls, workoutID: workoutID, to: db, for: user)
+                try writeGearDropRolls(gearRolls, workoutID: workoutID, to: db, for: user)
                 if workoutXPFinalizationPolicy == .immediateNeutral {
                     guard try finalizeNeutralUnavailable(workoutID: workoutID, finalizedAt: committedAt, for: user, in: db) else {
                         throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
@@ -881,8 +912,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 for: user
             )
             if scoringResult == nil {
-                try writeSessionDrops(sessionDrops, workoutID: workoutID, occurredAt: occurredAt, to: db, for: user)
+                try writeSessionDrops(sessionDrops + winningSessionDrops(gearRolls),
+                                      workoutID: workoutID, occurredAt: occurredAt, to: db, for: user)
                 try writeSessionDropRolls(unitRolls, workoutID: workoutID, to: db, for: user)
+                try writeGearDropRolls(gearRolls, workoutID: workoutID, to: db, for: user)
             }
             // `it-quests`: judge every active scroll against this workout's
             // trace first, then issue a new one from this session's own
@@ -1451,6 +1484,27 @@ func validate(sessionDrops: [SessionDropRoll]) throws {
     }
 }
 
+/// The same pre-transaction re-check `sessionDrops` gets, for every gear
+/// roll whether it won or not: each is stored, and a replay re-judges it from
+/// `roll` and `one_in` alone, so neither may reach SQL malformed.
+/// `gear_drop_roll`'s primary key is the item, so a duplicate is refused here
+/// rather than rolling back the whole award inside the transaction.
+func validate(gearRolls: [GearDropRoll]) throws {
+    var seenItemIDs: Set<ItemID> = []
+    for gear in gearRolls {
+        guard !gear.itemID.rawValue.isEmpty,
+              gear.roll.isFinite, (0..<1).contains(gear.roll),
+              gear.oneIn.isFinite, gear.oneIn >= 1,
+              gear.chance.isFinite, (0...1).contains(gear.chance)
+        else {
+            throw SQLiteStoreValidationError.invalidGearDropRoll(itemID: gear.itemID)
+        }
+        guard seenItemIDs.insert(gear.itemID).inserted else {
+            throw SQLiteStoreValidationError.duplicateGearDropItemID(itemID: gear.itemID)
+        }
+    }
+}
+
 /// The same pre-transaction re-check `sessionDrops` gets, for `it-quests`'s
 /// own roll (fixer pass M4): `nil` is always fine (no roll drawn, or a
 /// caller that predates `clueScrollChance`, source-compatibly passing
@@ -1547,6 +1601,34 @@ func writeSessionDropRolls(
                 """,
             arguments: [user.rawValue, workoutID, entryIndex, roll]
         )
+    }
+}
+
+/// Writes one `gear_drop_roll` row per gear roll, won or not, with the odds
+/// it was drawn at. Like `writeSessionDropRolls`, shared scoring writes these
+/// before replay, which turns each win into an unopened `session_drop` row.
+func writeGearDropRolls(
+    _ gearRolls: [GearDropRoll],
+    workoutID: String,
+    to db: Database,
+    for user: UserID
+) throws {
+    for gear in gearRolls {
+        try db.execute(
+            sql: """
+                INSERT INTO gear_drop_roll (user_id, workout_id, item_id, roll, one_in)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+            arguments: [user.rawValue, workoutID, gear.itemID.rawValue, gear.roll, gear.oneIn]
+        )
+    }
+}
+
+/// A won gear roll is one unopened item in the loot box, written exactly as a
+/// session-table win is, so opening it into the bag needs nothing new.
+func winningSessionDrops(_ gearRolls: [GearDropRoll]) -> [SessionDropRoll] {
+    gearRolls.filter(\.won).map {
+        SessionDropRoll(itemID: $0.itemID, quantity: 1, roll: $0.roll, chance: $0.chance)
     }
 }
 

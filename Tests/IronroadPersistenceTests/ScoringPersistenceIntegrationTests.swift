@@ -46,7 +46,7 @@ struct ScoringPersistenceIntegrationTests {
             templates: IntegrationTemplates(values: ["bench-template": template]),
             scoreStore: scoreStore,
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            dropRoll: { 0.999 }
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         )
 
         try await processor.process(workoutID: "realistic-bench-workout")
@@ -272,7 +272,7 @@ struct ScoringPersistenceIntegrationTests {
                     bodyMassResolver: { _, _, _ in 80 },
                     workoutXPFinalizationPolicy: .energyEvidence, now: { committedAt }, user: .owner),
                 configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-                dropRoll: { roll }
+                dropRoll: { roll }, gearRoll: { _ in 0.999 }
             )
             await #expect(throws: DuplicateXPAppend.self) {
                 try await retryProcessor.process(workoutID: "realistic-bench-workout")
@@ -387,7 +387,7 @@ struct ScoringPersistenceIntegrationTests {
             templates: IntegrationTemplates(values: ["bench-template": template]),
             scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            dropRoll: { 0 }
+            dropRoll: { 0 }, gearRoll: { _ in 0.999 }
         )
 
         try await processor.process(workoutID: "pet-dispatch-workout")
@@ -438,7 +438,7 @@ struct ScoringPersistenceIntegrationTests {
             templates: IntegrationTemplates(values: ["bench-template": template]),
             scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            dropRoll: { 0 }
+            dropRoll: { 0 }, gearRoll: { _ in 0.999 }
         )
 
         try await processor.process(workoutID: "drop-dispatch-workout")

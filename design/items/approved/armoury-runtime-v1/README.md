@@ -21,8 +21,10 @@ records every file's size, hash and visible bounds.
 They live here, not in `Apps/Shared/SkillAssets.xcassets/Items`, because that
 catalogue ships in both the iPhone and Watch apps: all 48 would add about
 30 MB of pictures no player could see. When an item is registered
-(`it-catalogue-drops-and-art`), move its image set into the catalogue and set
-`game_item_id` in [manifest.json](manifest.json).
+(`it-catalogue-drops-and-art`), copy its image set into the catalogue and set
+`game_item_id` in [manifest.json](manifest.json). Registered sets are copied
+into the shipped catalogue, not moved, so `--check` below keeps passing;
+`ApprovedArmouryRegisterTests` proves the two copies stay byte-identical.
 
 Regenerate with `swift tools/design/export_reward_art.swift armoury-runtime-v1`;
 add `--check` to prove the committed files match the masters.

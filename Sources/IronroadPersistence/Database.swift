@@ -2555,6 +2555,22 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+        // Each gear item's roll for one workout, won or not, keyed by item and
+        // carrying the odds in force when it was drawn. Unlike
+        // `session_drop_roll` it has no position, so editing the `gear_drop`
+        // content table never shifts or re-judges a past workout's weapon.
+        migrator.registerMigration("v75-gear-drop-roll") { db in
+            try db.execute(sql: """
+                CREATE TABLE gear_drop_roll (
+                    user_id    TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    item_id    TEXT NOT NULL,
+                    roll       DOUBLE NOT NULL CHECK (roll >= 0 AND roll < 1),
+                    one_in     DOUBLE NOT NULL CHECK (one_in >= 1),
+                    PRIMARY KEY (user_id, workout_id, item_id)
+                )
+                """)
+        }
         return migrator
     }
 }

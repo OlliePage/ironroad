@@ -122,7 +122,7 @@ struct FixtureRoundTripTests {
             templates: setA.exerciseTemplates,
             scoreStore: setA.workoutScores,
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            dropRoll: { 0.999 }
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         )
 
         // Database B: the fixture path. `capture` is `FixtureCodec.encode`
@@ -151,7 +151,7 @@ struct FixtureRoundTripTests {
             templates: setB.exerciseTemplates,
             scoreStore: setB.workoutScores,
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            dropRoll: { 0.999 }
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         )
 
         try await processorA.process(workoutID: workoutID)

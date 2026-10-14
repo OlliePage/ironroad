@@ -9,7 +9,8 @@ command. No app rebuild, and no pull request just to reword a task.
 ## Opening the file
 
 Open `content/ironroad-content.sqlite` in DataGrip as you would any other SQLite file. It holds the four
-diary tables (below) and four exercise attribution tables ("Exercise attribution tables", further down). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
+diary tables (below), four exercise attribution tables ("Exercise attribution tables", further down)
+and three item tables ("Item tables", after those). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
 there's no separate save step, but the file is only as safe as your last commit, so commit it once you're
 happy with a batch of changes (see "Checking and committing").
 
@@ -87,6 +88,47 @@ does not change scoring. A change takes effect at the next server release; it th
 logged from that point. Workouts already scored keep their old split until you run the
 `ironroad-server reattribute` step in the "Reattribute lifting XP" section of
 `docs/operations/production-runbook.md`.
+
+## Item tables
+
+Three more tables hold the item catalogue: every weapon, piece of armour, food, potion and so on, plus the
+odds of gear dropping from a workout. They sit in the same file and you edit them the same way.
+
+- **`item`** — one row per item. `id` is the lower-case snake_case name the game uses (`stack_pin_dirk`).
+  `position` orders the items and the numbers step by 10, so you can slot a new item between two others by
+  giving it a number in the gap. `name` is what the player sees and `kind` is weapon, armour, food, potion
+  and so on. `slot` is where armour or a weapon is worn, and `requirement_skill` with `requirement_level`
+  is the level needed to wear it (checked against the player's best-ever level, not today's). `defence` is
+  what armour blocks, `heals` is what food restores, and `potion` with `potion_percent` is what a potion
+  does. `sell_price` is what a shop pays for it, and the shop charges a multiple of that. `two_handed` is 1
+  for a weapon that fills both hands. `set_id` groups items that belong to one set.
+- **`ledger_side`** — 1 marks an item that touches the player's experience ledger (lamps, fragments, the
+  ledger potions, the Ironbound Barbell). Such an item can never drop as fight gear, can never be sold, and
+  is never stocked as rotating shop gear. Leave it 0 for ordinary gear.
+- **`sold_in_shop`** — 1 lets the shop stock the item, 0 keeps it out, so a rare weapon can only be found.
+  It applies to weapons, armour, food and potions alike.
+- **`asset_name`** — the name of the picture. It must match an image that already exists in the app; the
+  content check cannot see the app's pictures, but a test run against the asset folders catches a wrong name.
+- **`item_move`** — a weapon's two attacks, one row each. `item_id` names the weapon and `position` 1 is
+  the cheap first attack, 2 the dear second attack. Each has a `name`, a `power` from 1 to 99, a
+  `damage_type`, a `stamina_cost` of 1 or 2 and a `stagger_percent` from 0 to 100.
+- **`gear_drop`** — one row per weapon or armour piece that can drop from a workout. `one_in` is "1 in N
+  per full-size workout of 1,250 base XP": 150 means a full-size workout has a 1 in 150 chance, and smaller
+  workouts scale the chance down in proportion. It must be at least 1, and the item cannot be ledger-side.
+
+**Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. It
+refuses an unknown kind, slot, skill or damage type, a level outside 1 to 99, a negative number where none
+is allowed, a weapon without exactly two moves, armour or a weapon without a slot, a `gear_drop` row for the
+wrong sort of item, and a diary reward that names an item that is not in the table, each with the table,
+row and column named. When it is clean it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`, so
+commit both files together. The summary line counts the items, moves and gear drops, and a second line
+lists the ids of any items added, changed or removed since the last check.
+
+**How a change reaches players.** `content.py publish` leaves the item tables out; it sends the diary
+tables only. A fight is worked out on the phone and checked again by the server, so the two must hold the
+same numbers, and for now that only happens when both are built from the same file. An item change
+therefore needs an app release and a server deploy. Letting items be published live is the next project,
+`it-self-serve-catalogue`.
 
 ## The 22 kinds of check
 
@@ -180,7 +222,7 @@ The tool prints the server's answer as a plain sentence either way: something li
 problem list `check` would show if the server itself catches something. If a publish is
 refused outright: a wrong or missing key means the server refused the publishing key; a mention of
 `CONTENT_PUBLISH_API_KEY` not being set means publishing isn't switched on for that server yet (see
-below); a file over 1 MiB (every diary, task and movement together, without the attribution tables, which are never published — a long way off today's totals) is
+below); a file over 1 MiB (every diary, task and movement together, without the attribution and item tables, which are never published — a long way off today's totals) is
 refused as too large.
 
 Every successful publish ends with a reminder worth keeping in mind: **the list a phone receives only

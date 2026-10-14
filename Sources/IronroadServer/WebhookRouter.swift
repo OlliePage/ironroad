@@ -1010,7 +1010,7 @@ public enum WebhookRouter {
             do {
                 let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumContentPublishBodyBytes)
                 let document = try decodeFightJSON(ContentDocument.self, from: data,
-                    keys: ["schemaVersion", "diaries", "movements", "tasks", "rewards"])
+                    keys: Set(ContentDocument.publishKeys))
                 let receipt = try await content.publish(document, at: now())
                 return try apiJSONResponse(.ok, receipt)
             } catch StrictJSONError.tooLarge {
@@ -1966,6 +1966,15 @@ public enum WebhookRouter {
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
         }
 
+        // Gear requirements are judged against the best level a skill ever
+        // reached (accepted rule EP13), so atrophy never locks a player out of
+        // kit they earned. Combat still reads `levels(for:)`: damage follows
+        // the current level.
+        @Sendable func wearLevels(for user: UserID) async throws -> [Skill: Int] {
+            let totals = try await xpStore.totals(for: user)
+            return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) })
+        }
+
         router.get("/watch/character") { request, _ -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return apiError(.unauthorized, code: "unauthorized", message: "Read authentication required.")
@@ -2230,7 +2239,7 @@ public enum WebhookRouter {
                 let data = try await collectAppMutationBody(request)
                 let update = try decodeExactJSON(WornSlotUpdateRequest.self, from: data, keys: ["itemID"])
                 let user = try currentUser.user(origin: .apiRequest)
-                let levelsBySkill = try await levels(for: user)
+                let levelsBySkill = try await wearLevels(for: user)
                 switch try await bag.wear(
                     itemID: update.itemID.map { ItemID(rawValue: $0) }, slot: slot,
                     levelsBySkill: levelsBySkill, at: now(), for: user
@@ -2319,7 +2328,7 @@ public enum WebhookRouter {
                     return apiError(.badRequest, code: "invalid_request", message: "The action identifier is invalid.")
                 }
                 let user = try currentUser.user(origin: .apiRequest)
-                let levelsBySkill = try await levels(for: user)
+                let levelsBySkill = try await wearLevels(for: user)
                 switch try await equipmentDiscoveries.act(id: id, request: action,
                     levelsBySkill: levelsBySkill, at: now(), for: user) {
                 case .applied(let find): return try apiJSONResponse(.ok, find)

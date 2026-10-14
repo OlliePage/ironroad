@@ -61,7 +61,7 @@ struct CapturedFixtureTotalLevelTests {
                 pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            dropRoll: { 0.999 }
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         )
         try await processor.process(workoutID: workoutID)
 

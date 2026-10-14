@@ -32,6 +32,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     /// is the same shape `ScoringWorkoutProcessor` promises every roll.
     private let clueScrollRules: ClueScrollRules
     private let dropRoll: @Sendable () -> Double
+    private let gearRoll: @Sendable (ItemID) -> Double
     private let pilotDropRoll: @Sendable () -> Double
 
     public init(
@@ -44,13 +45,14 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
         dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
+        gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
     ) {
         self.init(
             database: database, bodyMassResolver: bodyMassResolver, muscleMemoryRules: muscleMemoryRules,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: content, deliveryCreationEnabled: deliveryCreationEnabled,
-            clueScrollRules: clueScrollRules, dropRoll: dropRoll, pilotDropRoll: pilotDropRoll,
+            clueScrollRules: clueScrollRules, dropRoll: dropRoll, gearRoll: gearRoll, pilotDropRoll: pilotDropRoll,
             eventIDGenerator: makeWorkoutOutcomeEventID
         )
     }
@@ -65,6 +67,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
         dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
+        gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         eventIDGenerator: @escaping @Sendable () -> String,
         deliveryIDGenerator: @escaping @Sendable () -> String = {
@@ -80,6 +83,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
         self.dropRoll = dropRoll
+        self.gearRoll = gearRoll
         self.pilotDropRoll = pilotDropRoll
         self.eventIDGenerator = eventIDGenerator
         self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
@@ -220,7 +224,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             // every Hevy roll reads.
             let draws = SessionRewardDraws.draw(
                 baseXPBySkill: [request.skill: request.xp],
-                occurredAt: request.occurredAt, clueScrollRules: clueScrollRules, dropRoll: dropRoll
+                occurredAt: request.occurredAt, clueScrollRules: clueScrollRules, dropRoll: dropRoll,
+                gearRoll: gearRoll
             )
             // Stage 3, Task 4: a legacy Health award arrives the Roadwarden
             // only from an endurance-workout source, exactly as before —
@@ -321,9 +326,12 @@ func recordSessionRewards(_ context: SessionRewardContext, rules: HealthSessionR
     try validate(unitRolls: context.draws.unitRolls)
     try validate(petRolls: context.draws.petRolls)
     try validate(sessionDrops: context.draws.sessionDrops)
+    try validate(gearRolls: context.draws.gearRolls)
     try validate(clueScrollRoll: context.draws.clueScrollRoll, clueScrollChance: context.draws.clueScrollChance)
-    // Replay (below) materialises unopened drops from these exact rolls.
+    // Replay (below) materialises unopened drops, gear wins included, from
+    // these exact rolls.
     try writeSessionDropRolls(context.draws.unitRolls, workoutID: context.awardID, to: db, for: user)
+    try writeGearDropRolls(context.draws.gearRolls, workoutID: context.awardID, to: db, for: user)
     try replay()
     try forgeKinetics(workoutID: context.awardID,
         xp: kineticsEligibleXP(workoutID: context.awardID, in: db, for: user),

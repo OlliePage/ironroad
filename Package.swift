@@ -184,7 +184,12 @@ let package = Package(
             name: "IronroadAppOrchestrationTests",
             dependencies: ["IronroadAppOrchestration", "IronroadCore"]
         ),
-        .testTarget(name: "IronroadContentTests", dependencies: ["IronroadContent", "IronroadCore"]),
+        .testTarget(
+            name: "IronroadContentTests",
+            dependencies: ["IronroadContent", "IronroadCore"],
+            // Read off disk by `ItemCatalogFixtureTests` via `#filePath`, not bundled.
+            exclude: ["Fixtures"]
+        ),
         .testTarget(name: "HevyKitTests", dependencies: ["HevyKit"]),
         .testTarget(
             name: "IronroadPersistenceTests",
