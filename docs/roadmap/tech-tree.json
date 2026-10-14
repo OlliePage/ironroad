@@ -10218,17 +10218,19 @@
       "id": "tf-potion-art",
       "area": "items",
       "title": "Potions get their approved pictures, not a cardboard box",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "TestFlight 14 Oct: the Bonus XP Potion shows the bronze cardboard-box fallback in the loot box. Bring the AD-037 masters from draft PR 153, export padded sRGB item assets like the fragments, and draw them in the loot box, bag, item log and Watch.",
       "depends": [
         "it-potions"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-10-14-tf-potion-art.md"
+        "TestFlight build 3598 (merge 560d34c6), release tests passed 14 Oct",
+        "docs/superpowers/plans/2026-10-14-tf-potion-art.md",
+        "https://github.com/OlliePage/ironroad/pull/385",
+        "teardown 2026-10-14: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/tf-potion-art"
+      "updated": "2026-10-14"
     },
     {
       "id": "tf-planned-workout-breakdown-button",
