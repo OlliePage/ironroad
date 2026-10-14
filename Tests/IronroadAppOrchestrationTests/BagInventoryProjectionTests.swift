@@ -77,17 +77,10 @@ extension BagInventoryProjectionTests {
     }
 
     @Test func wearActionNamesTheSlotAndIsNilWithoutOne() {
-        let none: [WornSlot: ItemID] = [:]
-        #expect(BagWearAction.action(for: "lamp_lesser", worn: none) == nil)
-        #expect(BagWearAction.action(for: "bread", worn: none) == nil)
-        #expect(BagWearAction.action(for: "wayfarer_boots", worn: none) == .wear(.feet))
-        #expect(BagWearAction.action(for: "plate_flail", worn: none) == .wear(.weapon))
-    }
-
-    /// The bag grid only shows spare or unworn copies, so a spare of the very
-    /// piece in the slot still offers "wear", never "remove".
-    @Test func aSpareCopyOfAWornItemStillOffersWear() {
-        #expect(BagWearAction.action(for: "wayfarer_boots", worn: [.feet: "wayfarer_boots"]) == .wear(.feet))
+        #expect(BagWearAction.action(for: "lamp_lesser") == nil)
+        #expect(BagWearAction.action(for: "bread") == nil)
+        #expect(BagWearAction.action(for: "wayfarer_boots") == .wear(.feet))
+        #expect(BagWearAction.action(for: "plate_flail") == .wear(.weapon))
     }
 
     @Test func verbIsWieldForWeaponsWearForOtherSlottedItemsAndNilOtherwise() {
@@ -105,7 +98,7 @@ extension BagInventoryProjectionTests {
         let slotted = ItemCatalog.all.filter { $0.slot != nil }
         #expect(!slotted.isEmpty)
         for item in slotted {
-            #expect(BagWearAction.action(for: item.id, worn: [:]) != nil, "\(item.id) has no action")
+            #expect(BagWearAction.action(for: item.id) != nil, "\(item.id) has no action")
             #expect(BagWearAction.verb(for: item.id) != nil, "\(item.id) has no verb")
         }
     }

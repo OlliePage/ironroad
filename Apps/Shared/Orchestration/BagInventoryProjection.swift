@@ -65,23 +65,15 @@ extension BagInventoryProjection {
 /// What a bag stack offers for its worn slot: every catalogue item with a
 /// slot can be put on, so an owned item with a slot always has a way to be
 /// worn. The server stays the authority on ownership, level and slot rules.
+/// Taking a piece off is the Equipment screen's job; the bag never offers it.
 public enum BagWearAction: Equatable, Sendable {
     case wear(WornSlot)
-    /// Taking a piece off is the Equipment screen's job; the bag never offers it.
-    case remove(WornSlot)
-
-    public var slot: WornSlot {
-        switch self {
-        case .wear(let slot), .remove(let slot): slot
-        }
-    }
 
     /// Nil for an item with no worn slot (food, potions, lamps, fragments)
     /// or one this build's catalogue does not know. The bag grid only shows
     /// spare or unworn copies, so a spare of the piece already in the slot
-    /// still reads "wear"; `worn` stays in the signature for callers that
-    /// hold it.
-    public static func action(for itemID: ItemID, worn: [WornSlot: ItemID]) -> BagWearAction? {
+    /// still reads "wear".
+    public static func action(for itemID: ItemID) -> BagWearAction? {
         guard let slot = ItemCatalog.item(itemID)?.slot else { return nil }
         return .wear(slot)
     }
