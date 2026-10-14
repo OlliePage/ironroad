@@ -32,6 +32,10 @@ struct SQLiteEnergyRepriceTests {
     let readingMorning = utc("2026-10-14T07:21:30Z"), readingScored = utc("2026-10-14T08:49:51Z")
     let day2Start = utc("2026-10-14T10:22:12Z"), day2End = utc("2026-10-14T11:17:36Z")
     let phoneConfirmed = utc("2026-10-14T11:57:00Z")
+    let day3Start = utc("2026-10-14T12:40:00Z"), day3End = utc("2026-10-14T13:20:00Z")
+    let day3Confirmed = utc("2026-10-14T13:30:00Z")
+    /// The order the runbook requires: the server switches to rules v3 first.
+    let epochV3 = utc("2026-10-14T15:30:00Z")
     let repricedAt = utc("2026-10-14T16:00:00Z")
 
     private func process(_ database: IronroadDatabase, id: String, title: String, template: String,
@@ -51,17 +55,35 @@ struct SQLiteEnergyRepriceTests {
     private func upload(_ database: IronroadDatabase, balance: Int, at asOf: Date, cursor: Int64,
                         sleepSource: RecoveryEnergySnapshotUploadPayload.SleepSource? = nil,
                         revisionCursor: Int64? = nil) async throws {
+        let v3 = asOf >= epochV3
         let payload = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(),
-            storeInstanceID: "phone", ledgerRevision: 1, energyRulesVersion: 2, balance: balance, asOf: asOf,
-            workoutCursor: cursor, passiveAnchor: epochV2, sleepSource: sleepSource,
+            storeInstanceID: "phone", ledgerRevision: 1, energyRulesVersion: v3 ? 3 : 2, balance: balance, asOf: asOf,
+            workoutCursor: cursor, passiveAnchor: v3 ? epochV3 : epochV2, sleepSource: sleepSource,
             timeZoneIdentifier: sleepSource == nil ? nil : "Europe/London", costRevisionCursor: revisionCursor)
         let result = try await SQLiteRecoveryEnergySnapshotStore(database: database)
             .store(payload, body: APIJSONCoding.encode(payload), receivedAt: asOf.addingTimeInterval(30), for: .owner)
         guard case .stored = result else { throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: "reading \(result)") }
     }
 
+    private func confirm(_ workoutID: String, balance: Int, at instant: Date, in database: IronroadDatabase) async throws {
+        let store = SQLiteRecoveryEnergyXPStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { instant })
+        let challenge = try #require(try await store.pendingChallenges(limit: 50, for: .owner).challenges
+            .first { $0.workoutID == workoutID })
+        let attestation = RecoveryEnergyXPAttestationPayload(formulaVersion: challenge.formulaVersion,
+            evidenceVersion: challenge.evidenceVersion, workoutID: workoutID, challenge: challenge.challenge,
+            preWorkoutBalance: balance, energyRulesVersion: challenge.energyRulesVersion, storeInstanceID: "phone",
+            ledgerRevision: 9, workoutCursor: challenge.requiredDebitCursor, computedAt: instant,
+            evidenceStatus: .complete)
+        guard case .applied = try await store.apply(attestation, for: .owner) else {
+            throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: "phone confirmation of \(workoutID)")
+        }
+    }
+
     /// Eleven earlier workouts put Day 1's debit at sequence 12, as in production.
-    func production(confirmDay2: Bool = true) async throws -> IronroadDatabase {
+    /// `laterWorkoutConfirmedAt100` adds a third session the phone confirmed
+    /// as Fresh legs, which no server replay can see.
+    func production(confirmDay2: Bool = true, laterWorkoutConfirmedAt100: Bool = false,
+                    rulesV3: Bool = true) async throws -> IronroadDatabase {
         let database = try IronroadDatabase.inMemory()
         for index in 1...11 {
             let end = Self.utc("2026-09-20T18:00:00Z").addingTimeInterval(Double(index) * 86_400)
@@ -83,17 +105,15 @@ struct SQLiteEnergyRepriceTests {
             try db.execute(sql: "UPDATE recovery_energy_workout_debit SET cost = 122 WHERE workout_id = 'day-2-lower'")
         }
         if confirmDay2 {
-            let store = SQLiteRecoveryEnergyXPStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { phoneConfirmed })
-            let challenge = try #require(try await store.pendingChallenges(limit: 50, for: .owner).challenges
-                .first { $0.workoutID == "day-2-lower" })
-            let attestation = RecoveryEnergyXPAttestationPayload(formulaVersion: challenge.formulaVersion,
-                evidenceVersion: challenge.evidenceVersion, workoutID: "day-2-lower", challenge: challenge.challenge,
-                preWorkoutBalance: -23, energyRulesVersion: challenge.energyRulesVersion, storeInstanceID: "phone",
-                ledgerRevision: 9, workoutCursor: challenge.requiredDebitCursor, computedAt: phoneConfirmed,
-                evidenceStatus: .complete)
-            guard case .applied = try await store.apply(attestation, for: .owner) else {
-                throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: "phone confirmation")
-            }
+            try await confirm("day-2-lower", balance: -23, at: phoneConfirmed, in: database)
+        }
+        if laterWorkoutConfirmedAt100 {
+            try await process(database, id: "day-3-rest", title: "Day 3: Mobility", template: "bench",
+                              start: day3Start, end: day3End, cached: true)
+            try await confirm("day-3-rest", balance: 100, at: day3Confirmed, in: database)
+        }
+        if rulesV3 {
+            try await SQLiteRecoveryEnergyRules.record(version: 3, at: epochV3, in: database)
         }
         return database
     }
@@ -210,7 +230,7 @@ struct SQLiteEnergyRepriceTests {
         for operation in ["rules-v2-withdrawn", "rules-v2-withdrawn-again"] {
             let again = try await store(database).repriceWithdrawnRulesV2(operationID: operation, now: repricedAt.addingTimeInterval(60), dryRun: false)
             #expect(again.revisionsWritten == 0)
-            #expect(again.workouts.allSatisfy { $0.result.hasPrefix("same tier") && $0.xpAfter == $0.xpBefore })
+            #expect(again.workouts.allSatisfy { !$0.result.hasPrefix("corrected") && $0.xpAfter == $0.xpBefore })
         }
         #expect(try await SQLiteEnergyCheckTests().snapshot(database) == before)
     }
@@ -258,6 +278,40 @@ struct SQLiteEnergyRepriceTests {
         let refused = try await SQLiteRecoveryEnergySnapshotStore(database: database)
             .store(payload, body: APIJSONCoding.encode(payload), receivedAt: Self.utc("2026-10-14T16:45:30Z"), for: .owner)
         #expect(refused == .invalid("cursor ahead"))
+    }
+
+    @Test func refusesWhileRulesV2StillPricesNewWorkouts() async throws {
+        let database = try await production(rulesV3: false)
+        let before = try await SQLiteEnergyCheckTests().snapshot(database)
+        for dryRun in [true, false] {
+            await #expect(throws: RecoveryEnergyRepriceError.rulesV3NotInForce(latestVersion: 2)) {
+                try await store(database).repriceWithdrawnRulesV2(operationID: "rules-v2-withdrawn", now: repricedAt, dryRun: dryRun)
+            }
+        }
+        #expect(try await SQLiteEnergyCheckTests().snapshot(database) == before)
+        #expect(RecoveryEnergyRepriceError.rulesV3NotInForce(latestVersion: 2).description.contains("ENERGY_RULES_VERSION=3"))
+    }
+
+    /// The re-price only ever repays XP. Day 3 started after both re-priced
+    /// debits, so it is rechecked, but the phone confirmed it at 100 (it saw
+    /// what the server cannot), and the replay's lower figure must not undo it.
+    @Test func aLaterWorkoutTheReplayWouldLowerIsLeftAsScored() async throws {
+        let database = try await production(laterWorkoutConfirmedAt100: true)
+        let day3Before = try await outcome("day-3-rest", database)
+        #expect(day3Before["tier"] as String == "freshLegs" && day3Before["pre_workout_balance"] as Int == 100)
+        let report = try await store(database).repriceWithdrawnRulesV2(operationID: "rules-v2-withdrawn", now: repricedAt, dryRun: false)
+        print(report.table())
+        let day3 = try #require(report.workouts.first { $0.workoutID == "day-3-rest" })
+        #expect(day3.result.hasSuffix("left as scored (would lower)"), "\(day3.result)")
+        #expect(day3.oldTier == "freshLegs" && day3.newTier == "freshLegs" && day3.xpAfter == day3.xpBefore)
+        let after = try await outcome("day-3-rest", database)
+        #expect(after["tier"] as String == "freshLegs" && after["pre_workout_balance"] as Int == 100)
+        #expect(try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM recovery_energy_check WHERE source = 'rulesRevision' AND workout_id = 'day-3-rest'")
+        } == 0)
+        // Day 2 is still repaid.
+        let day2 = try #require(report.workouts.first { $0.workoutID == "day-2-lower" })
+        #expect(day2.result == "corrected" && day2.newTier == "normal")
     }
 
     @Test func theRevisionFeedPagesInRevisionOrder() async throws {

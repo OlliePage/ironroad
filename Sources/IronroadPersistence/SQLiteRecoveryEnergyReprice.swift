@@ -5,10 +5,14 @@ import IronroadServer
 
 public enum RecoveryEnergyRepriceError: Error, Equatable, CustomStringConvertible {
     case invalidOperationID
+    case rulesV3NotInForce(latestVersion: Int)
 
     public var description: String {
         switch self {
         case .invalidOperationID: "Re-price operation names are 1-128 letters, digits, '.', '_' or '-'."
+        case .rulesV3NotInForce(let latest):
+            "Energy rules v\(latest) are in force. Deploy with ENERGY_RULES_VERSION=3 before re-pricing, "
+                + "or new workouts would keep being priced by the rules being withdrawn. Nothing was changed."
         }
     }
 }
@@ -87,6 +91,10 @@ extension SQLiteRecoveryEnergyXPStore {
                                         dryRun: Bool) async throws -> RecoveryEnergyRepriceReport {
         guard ProjectionOperations.isValidOperationID(operationID) else { throw RecoveryEnergyRepriceError.invalidOperationID }
         try validate(occurredAt: now)
+        // Re-pricing while v2 still prices new workouts would leave every
+        // later workout at the withdrawn price with no revision to fix it.
+        let latest = try await SQLiteRecoveryEnergyRules.schedule(in: database).latestRules.schemaVersion
+        guard latest >= 3 else { throw RecoveryEnergyRepriceError.rulesV3NotInForce(latestVersion: latest) }
         let users = try await database.writer.read { db in
             try String.fetchAll(db, sql: """
                 SELECT user_id FROM recovery_energy_workout_debit WHERE formula_version = 2
@@ -136,27 +144,31 @@ extension SQLiteRecoveryEnergyXPStore {
                                  operationKey, now.timeIntervalSince1970])
         }
 
-        // Every re-priced workout, and every Energy-scored workout that a
-        // re-priced debit before its start fed. Nothing earlier can move.
+        // Every re-priced workout (listed so the operator sees its new cost),
+        // and every Energy-scored workout whose stored starting balance could
+        // hold a withdrawn price: it started before this run, after a re-priced
+        // debit. Only those (`fed`) are rechecked; nothing else can have been
+        // mis-scored by v2's prices, so nothing else is touched.
         let candidates = try Row.fetchAll(db, sql: """
             SELECT outcome.workout_id, outcome.status, outcome.tier, outcome.pre_workout_balance,
                    outcome.multiplier_numerator, outcome.multiplier_denominator,
                    outcome.formula_version, outcome.evidence_version, outcome.finalization_policy,
                    outcome.evidence_source, outcome.scored_status,
-                   debit.started_at, debit.title, debit.cost, revision.revised_cost
+                   debit.started_at, debit.title, debit.cost, revision.revised_cost,
+                   (COALESCE(debit.started_at, debit.occurred_at) < ? AND EXISTS (
+                       SELECT 1 FROM recovery_energy_debit_revision other
+                       JOIN recovery_energy_workout_debit earlier
+                         ON earlier.user_id = other.user_id AND earlier.workout_id = other.workout_id
+                       WHERE other.user_id = outcome.user_id AND other.workout_id <> outcome.workout_id
+                         AND earlier.occurred_at < COALESCE(debit.started_at, debit.occurred_at))) AS fed
             FROM recovery_energy_xp_outcome outcome
             JOIN recovery_energy_workout_debit debit
               ON debit.user_id = outcome.user_id AND debit.workout_id = outcome.workout_id
             LEFT JOIN recovery_energy_debit_revision revision
               ON revision.user_id = outcome.user_id AND revision.workout_id = outcome.workout_id
-            WHERE outcome.user_id = ? AND (revision.workout_id IS NOT NULL OR EXISTS (
-                SELECT 1 FROM recovery_energy_debit_revision other
-                JOIN recovery_energy_workout_debit earlier
-                  ON earlier.user_id = other.user_id AND earlier.workout_id = other.workout_id
-                WHERE other.user_id = outcome.user_id AND other.workout_id <> outcome.workout_id
-                  AND earlier.occurred_at < debit.started_at))
+            WHERE outcome.user_id = ? AND (revision.workout_id IS NOT NULL OR fed)
             ORDER BY debit.started_at, debit.sequence
-            """, arguments: [user.rawValue])
+            """, arguments: [now.timeIntervalSince1970, user.rawValue])
 
         // Read every "before" first: one correction replays the whole history
         // and can move a later workout's XP before that workout is reached.
@@ -172,6 +184,10 @@ extension SQLiteRecoveryEnergyXPStore {
         for candidate in candidates {
             let workoutID: String = candidate["workout_id"]
             let oldTier: String? = candidate["tier"]
+            guard candidate["fed"] as Bool else {
+                results[workoutID] = "re-priced; its own starting Energy is unaffected; left as scored"
+                continue
+            }
             guard candidate["finalization_policy"] as String == WorkoutXPFinalizationPolicy.energyEvidence.rawValue,
                   candidate["status"] as String == RecoveryEnergyXPStatus.applied.rawValue, oldTier != nil else {
                 results[workoutID] = "no Energy tier to recheck"
@@ -191,6 +207,17 @@ extension SQLiteRecoveryEnergyXPStore {
                 // stored balance stays, and the recomputed one is reported.
                 let stored: Int? = candidate["pre_workout_balance"]
                 results[workoutID] = "same tier" + (balance == stored ? "" : " (recomputed \(balance))") + "; left as scored"
+                continue
+            }
+            // Upward only (Ollie, 14 Oct 2026): the re-price exists to repay
+            // XP the withdrawn prices cost. A lower estimate here comes from
+            // what a server replay cannot see (measured sleep, a reading the
+            // phone later confirmed), never from v2, so it is reported and left.
+            let newMultiplier = RecoveryEnergyXPCalculator.multiplier(for: tier, rules: rules)
+            let storedNumerator: Int = candidate["multiplier_numerator"]
+            let storedDenominator: Int = candidate["multiplier_denominator"]
+            guard newMultiplier.numerator * storedDenominator > storedNumerator * newMultiplier.denominator else {
+                results[workoutID] = "would be \(tier.rawValue) at \(balance); left as scored (would lower)"
                 continue
             }
             guard ["cachedSnapshot", "none"].contains(candidate["evidence_source"] as String? ?? ""),
