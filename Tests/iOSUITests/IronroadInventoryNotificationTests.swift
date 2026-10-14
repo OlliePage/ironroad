@@ -47,7 +47,7 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         XCTAssertFalse(app.buttons["phone.inventory.finds"].exists)
         XCTAssertFalse(app.staticTexts["Found equipment"].exists)
         let capture = XCTAttachment(screenshot: app.screenshot())
-        capture.name = "Inventory — centred pouch, no finds link"
+        capture.name = "Inventory — pouch beside its count, no finds link"
         capture.lifetime = .keepAlways
         add(capture)
     }
