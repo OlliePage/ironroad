@@ -24,6 +24,9 @@ final class PhoneEquipmentViewModel: ObservableObject {
     private let transport: SkillsAPIClient.Transport?
     private let request: ((URL, String) async throws -> EquipmentStatePayload)?
     private let feedback: CelebrationFeedbackPlaying
+    /// Called after every Barbell equip or unequip, whatever the outcome. Equipping the Barbell
+    /// makes the server take a worn bag weapon and shield off, so the bag read must follow.
+    var onBarbellWriteFinished: (@MainActor () async -> Void)?
 
     init(settings: ConnectionSettings, request: ((URL, String) async throws -> EquipmentStatePayload)? = nil,
          transport: SkillsAPIClient.Transport? = nil,
@@ -137,12 +140,14 @@ final class PhoneEquipmentViewModel: ObservableObject {
             try await client.updateEquipment(slot: item.item.slot, itemID: item.item.id, copyID: copyID)
         }
         if confirmed { feedback.celebrate(.small) }
+        await onBarbellWriteFinished?()
     }
 
     func unequip(slot: EquipmentSlot) async {
         await mutate { client in
             try await client.updateEquipment(slot: slot, itemID: nil)
         }
+        await onBarbellWriteFinished?()
     }
 
     func discard(copyID: String) async {

@@ -658,6 +658,7 @@ struct PhoneRootScreen: View {
             if Self.previewsWorld { await journey.refresh() }
         }
         .onAppear {
+            equipmentModel.onBarbellWriteFinished = { [weak bagStore] in await bagStore?.refresh() }
             workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
                 Task { await energyStore?.refresh() }
             }
@@ -1112,18 +1113,36 @@ struct PhoneRootScreen: View {
                         async let bag: Void = bagStore.refresh()
                         async let skills: Void = viewModel.refresh()
                         _ = await (bag, skills)
-                    })
+                    },
+                    // Putting a weapon or shield on can take the Barbell (or
+                    // another held piece) off server-side, so the equipment
+                    // read follows, whatever the wear's outcome.
+                    onWear: { itemID, slot in await changeKit(itemID, in: slot) },
+                    wearIsUpdating: bagStore.isUpdating)
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
             PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld)
         case .wornEquipment:
-            PhoneEquipmentScreen(viewModel: equipmentModel)
+            PhoneEquipmentScreen(
+                viewModel: equipmentModel, bagWorn: bagStore.worn, bagIsUpdating: bagStore.isUpdating,
+                onTakeOff: { slot in await changeKit(nil, in: slot) },
+                onRefreshBag: { await bagStore.refresh() })
         case .bag:
             // The fight's Bag tab: food and potions as cards. Empty outside
             // a fight, when the tile is not shown.
             FightBagScreen(coordinator: fight, onPlayed: { shell.dismiss() })
         }
+    }
+
+    /// Puts bag kit on or, with a nil item, takes it off. Putting a weapon or
+    /// shield on can take the Barbell (or another held piece) off server-side,
+    /// and so can taking one off, so the equipment read follows whatever the
+    /// outcome. Returns the sentence to show when the change did not happen.
+    private func changeKit(_ itemID: ItemID?, in slot: WornSlot) async -> String? {
+        let notice = await bagStore.wearAndCatchUp(itemID, in: slot)
+        if slot == .weapon || slot == .shield { await equipmentModel.refresh() }
+        return notice
     }
 
     /// The fight's own overlays: opening, the encounter card, the endings
