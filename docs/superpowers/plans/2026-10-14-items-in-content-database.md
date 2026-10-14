@@ -1,6 +1,8 @@
 # Items in the content database, and the first Armoury weapons Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Status 14 Oct 2026:** built and reviewed task by task. `seed-items` (Task 2) was a one-off and has since been deleted; gear rolls use one stream per item (ruling R6) rather than following the clue-scroll roll; wearing bag weapons from the app follows in `it-wear-armour`.
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Every game item becomes a row Ollie edits in DataGrip in `content/ironroad-content.sqlite`, compiled into the game; the four rule-free Armoury weapons then drop from workouts with their own saved rolls, and gear is worn by best-ever level.
 
@@ -40,7 +42,7 @@
 
 **Interfaces:** Produces the fixture every later task compares against.
 
-- [ ] **Step 1:** Add the command. In `main.swift`'s `switch command`, add `case "dump-items": runDumpItems()` and:
+- [x] **Step 1:** Add the command. In `main.swift`'s `switch command`, add `case "dump-items": runDumpItems()` and:
 
 ```swift
 /// Prints `ItemCatalog.all` as sorted-key JSON: the frozen copy the move
@@ -56,11 +58,11 @@ func runDumpItems() -> Never {
 
 Update the usage string to `<check|export-json|dump-items>`.
 
-- [ ] **Step 2:** Generate the fixture:
+- [x] **Step 2:** Generate the fixture:
 `swift run --scratch-path <scratch> ironroad-content dump-items > Tests/IronroadContentTests/Fixtures/item-catalog-2026-10-14.json`
 Check `Package.swift` that `IronroadContentTests` declares fixtures as resources; if not, read the file by `#filePath` like other tests in that folder do (`grep -n "#filePath" Tests/IronroadContentTests/*.swift`).
 
-- [ ] **Step 3:** Write the guard test:
+- [x] **Step 3:** Write the guard test:
 
 ```swift
 import Foundation
@@ -84,8 +86,8 @@ struct ItemCatalogFixtureTests {
 }
 ```
 
-- [ ] **Step 4:** Run `swift test ... --filter ItemCatalogFixtureTests`. Expected: PASS.
-- [ ] **Step 5:** Commit "Freeze the item catalogue before it moves into the content file".
+- [x] **Step 4:** Run `swift test ... --filter ItemCatalogFixtureTests`. Expected: PASS.
+- [x] **Step 5:** Commit "Freeze the item catalogue before it moves into the content file".
 
 ### Task 2: Item rows in the content document and file
 
@@ -176,11 +178,11 @@ CREATE TABLE gear_drop (
 
 Read cells exactly as the existing tables do (blank → nil, DataGrip's `5.0` in an integer column → 5, problems named by table/row/column); copy the helpers the `diary_task` reader already uses.
 
-- [ ] **Step 1: failing tests** in `ContentFileTests.swift`: (a) a document with one `ItemRow`, two `ItemMoveRow`s and one `GearDropRow` round-trips through `create` + `write` + `read` unchanged; (b) a file made by the old schema (copy the current repo file to a temp path) passes through `upgrade` and then reads with empty item arrays and `user_version` 2; (c) an `item` row with a blank `sell_price` is reported as a problem naming `item`, the row id and `sell_price`.
-- [ ] **Step 2:** Run; expect FAIL (types missing).
-- [ ] **Step 3:** Implement the rows, document fields, DDL, `upgrade`, `read`, `write`.
-- [ ] **Step 4:** Add `seed-items` to `main.swift`: reads the file (upgrading it first), replaces `items`/`itemMoves` with rows built from `ItemCatalog.all` in its order (`position` = index × 10, so Ollie can insert between rows; moves position 1 and 2; `soldInShop = true` for every existing item, because the shop's own kind and ledger-side filter stays in place and this column only ever removes an item from the rotation), leaves `gearDrops` empty, writes the file. Run it once on `content/ironroad-content.sqlite`. Open the file with `sqlite3 content/ironroad-content.sqlite "select count(*) from item; select count(*) from item_move"`; expect the counts of `ItemCatalog.all` and of its weapons × 2.
-- [ ] **Step 5:** Tests PASS; `python3 tools/content/content.py check` still passes (items are not compiled yet). Commit "Items as rows in the content file".
+- [x] **Step 1: failing tests** in `ContentFileTests.swift`: (a) a document with one `ItemRow`, two `ItemMoveRow`s and one `GearDropRow` round-trips through `create` + `write` + `read` unchanged; (b) a file made by the old schema (copy the current repo file to a temp path) passes through `upgrade` and then reads with empty item arrays and `user_version` 2; (c) an `item` row with a blank `sell_price` is reported as a problem naming `item`, the row id and `sell_price`.
+- [x] **Step 2:** Run; expect FAIL (types missing).
+- [x] **Step 3:** Implement the rows, document fields, DDL, `upgrade`, `read`, `write`.
+- [x] **Step 4:** Add `seed-items` to `main.swift`: reads the file (upgrading it first), replaces `items`/`itemMoves` with rows built from `ItemCatalog.all` in its order (`position` = index × 10, so Ollie can insert between rows; moves position 1 and 2; `soldInShop = true` for every existing item, because the shop's own kind and ledger-side filter stays in place and this column only ever removes an item from the rotation), leaves `gearDrops` empty, writes the file. Run it once on `content/ironroad-content.sqlite`. Open the file with `sqlite3 content/ironroad-content.sqlite "select count(*) from item; select count(*) from item_move"`; expect the counts of `ItemCatalog.all` and of its weapons × 2.
+- [x] **Step 5:** Tests PASS; `python3 tools/content/content.py check` still passes (items are not compiled yet). Commit "Items as rows in the content file".
 
 ### Task 3: Checks Ollie's item edits must pass
 
@@ -195,8 +197,8 @@ Rules (message wording plain English, as the existing messages are):
 - `item_move`: `item_id` names an `item` row of kind `weapon`; position 1 or 2; `damage_type` a `DamageType`; power 1…99; stamina 1…2; stagger 0…100. Every weapon has exactly positions 1 and 2.
 - `gear_drop`: `item_id` names an item of kind `weapon` or `armour` with `ledger_side` false; `one_in` finite and ≥ 1.
 
-- [ ] **Step 1:** One failing test per rule (each builds a minimal valid document, breaks one cell, expects exactly one problem naming table, row and the cell), plus one test that a fully valid document from `seed-items`' builder has no problems, plus a reward naming an item absent from `document.items` is refused.
-- [ ] **Step 2:** Run; FAIL. **Step 3:** implement. **Step 4:** PASS, including the whole `ContentCheckerTests` suite. **Step 5:** commit "Check item rows the way diary rows are checked".
+- [x] **Step 1:** One failing test per rule (each builds a minimal valid document, breaks one cell, expects exactly one problem naming table, row and the cell), plus one test that a fully valid document from `seed-items`' builder has no problems, plus a reward naming an item absent from `document.items` is refused.
+- [x] **Step 2:** Run; FAIL. **Step 3:** implement. **Step 4:** PASS, including the whole `ContentCheckerTests` suite. **Step 5:** commit "Check item rows the way diary rows are checked".
 
 ### Task 4: The game reads its items from the compiled content
 
@@ -212,11 +214,11 @@ Rules (message wording plain English, as the existing messages are):
 - `public static let all: [ItemDefinition]` decodes `BuiltInContent.json` once, the same way `DiaryCatalogue.builtIn` does. It must NOT call `ContentChecker`: `ContentChecker.catalogueItemIDs` reads `ItemCatalog.all`, so checking inside this initialiser would recurse into a static that is still initialising and crash at launch. `definitions(items:moves:)` instead hits `preconditionFailure` naming the row on an unknown kind, slot, skill, potion or damage type; full checking stays in `content.py check` and the sync test. Delete the literal list and its private helper builders; keep `coins`, the move-cost constants, `item(_:)`, `isTwoHanded`, `unarmedMoves`, `canEquip` and their doc comments where still true.
 - `Shop.stock`'s rotating-gear filter becomes `!$0.ledgerSide && $0.soldInShop && ($0.kind == .weapon || $0.kind == .armour)` (staples unchanged).
 
-- [ ] **Step 1:** Run `python3 tools/content/content.py check`; it compiles the item tables into `BuiltInContent.swift` once `ContentDocument` encodes them (Task 2). Confirm the diff adds `items`, `itemMoves`, `gearDrops` arrays only.
-- [ ] **Step 2:** Switch `ItemCatalog.all` as above.
-- [ ] **Step 3:** Run the full Core and Content suites: `swift test ... --filter "IronroadContentTests|IronroadCoreTests"`. Expected: PASS, including `ItemCatalogFixtureTests` (proves the move lossless) and `ShopTests` (same seeded stock).
-- [ ] **Step 4:** Check the `ironroad-content` tool's `content.py check` reports no changes on a second run (the compiled copy is stable).
-- [ ] **Step 5:** Commit "Read the item catalogue from the content file".
+- [x] **Step 1:** Run `python3 tools/content/content.py check`; it compiles the item tables into `BuiltInContent.swift` once `ContentDocument` encodes them (Task 2). Confirm the diff adds `items`, `itemMoves`, `gearDrops` arrays only.
+- [x] **Step 2:** Switch `ItemCatalog.all` as above.
+- [x] **Step 3:** Run the full Core and Content suites: `swift test ... --filter "IronroadContentTests|IronroadCoreTests"`. Expected: PASS, including `ItemCatalogFixtureTests` (proves the move lossless) and `ShopTests` (same seeded stock).
+- [x] **Step 4:** Check the `ironroad-content` tool's `content.py check` reports no changes on a second run (the compiled copy is stable).
+- [x] **Step 5:** Commit "Read the item catalogue from the content file".
 
 ### Task 5: Picture guards
 
@@ -225,9 +227,9 @@ Rules (message wording plain English, as the existing messages are):
 
 **Interfaces:** `CatalogueArtTests` checks every `ItemCatalog.all` entry's `assetName` names an `.imageset` folder under `Apps/Shared/SkillAssets.xcassets/Items` or `Apps/iOS/RoadwardenAssets.xcassets` on disk, except ids in `catalogue-art-gaps.txt` (one id per line, `#` comments). It fails if a listed id now has art, so the list only shrinks. `ApprovedArmouryRegisterTests` checks each `asset_id` in `design/items/approved/armoury-v1/catalogue.csv` is either an `ItemCatalog` id or listed in `armoury-v1-deferred.txt` as `<asset_id> <roadmap-node-id>` with a node that exists in `docs/roadmap/tech-tree.json`.
 
-- [ ] **Step 1:** Port and adapt; fill `catalogue-art-gaps.txt` with today's gaps (the 37 ids in `AppsTests/iOS/ItemLogArtTests.swift`'s `noArtYet` plus `coins`, after checking each against disk) and `armoury-v1-deferred.txt` with all 48 Armoury ids against `it-catalogue-drops-and-art` (Task 6 removes four).
-- [ ] **Step 2:** Run both; PASS. Remove one gap line by hand, run, see FAIL naming it, restore.
-- [ ] **Step 3:** Commit "Guard every item's picture and every approved Armoury picture".
+- [x] **Step 1:** Port and adapt; fill `catalogue-art-gaps.txt` with today's gaps (the 37 ids in `AppsTests/iOS/ItemLogArtTests.swift`'s `noArtYet` plus `coins`, after checking each against disk) and `armoury-v1-deferred.txt` with all 48 Armoury ids against `it-catalogue-drops-and-art` (Task 6 removes four).
+- [x] **Step 2:** Run both; PASS. Remove one gap line by hand, run, see FAIL naming it, restore.
+- [x] **Step 3:** Commit "Guard every item's picture and every approved Armoury picture".
 
 ### Task 6: The four Armoury weapons
 
@@ -249,10 +251,10 @@ Rows (from `balance-draft/catalogue.json`; position after the last weapon, e.g. 
 
 All: kind `weapon`, `ledger_side` 0, `two_handed` 0, `sold_in_shop` 0, `asset_name` `Item_<id>`. Sell prices are the item concepts document's (`docs/product/2026-09-23-item-concepts-and-drop-table.md` lines 268, 276, 303, 339). Before inserting, re-read each entry in `catalogue.json` and stop if any number differs from this table.
 
-- [ ] **Step 1: failing tests:** `ItemCatalogTests` gains a test that the four exist with exactly the table's values and are not sold in the shop; `ShopTests` gains a test that over 365 seeded days the shop never stocks any of them; the existing weapon-requirement spread test (`maximumWeaponRequirementSharePercent`) must still pass, and if it fails, stop and report rather than change the rule.
-- [ ] **Step 2:** Insert the rows with `sqlite3` (the same as a DataGrip edit), run `content.py check`, move the imagesets, update `ItemLog`.
-- [ ] **Step 3:** Full Core/Content suites PASS (`CatalogueArtTests` sees the four pictures; `ApprovedArmouryRegisterTests` sees them registered).
-- [ ] **Step 4:** Commit "Add the four Armoury weapons that need no new rules".
+- [x] **Step 1: failing tests:** `ItemCatalogTests` gains a test that the four exist with exactly the table's values and are not sold in the shop; `ShopTests` gains a test that over 365 seeded days the shop never stocks any of them; the existing weapon-requirement spread test (`maximumWeaponRequirementSharePercent`) must still pass, and if it fails, stop and report rather than change the rule.
+- [x] **Step 2:** Insert the rows with `sqlite3` (the same as a DataGrip edit), run `content.py check`, move the imagesets, update `ItemLog`.
+- [x] **Step 3:** Full Core/Content suites PASS (`CatalogueArtTests` sees the four pictures; `ApprovedArmouryRegisterTests` sees them registered).
+- [x] **Step 4:** Commit "Add the four Armoury weapons that need no new rules".
 
 ### Task 7: The gear drop table and its draws
 
@@ -292,9 +294,9 @@ public struct GearDropTable: Sendable, Equatable {
 
 Content rows: `gear_drop` = (stack_pin_dirk, 150), (plate_flail, 400), (braemar_hammer, 1000), (fellrunners_spear, 4000).
 
-- [ ] **Step 1: failing tests:** chance at 1,250 base XP is exactly `1/oneIn`; at 625 it is half; at 5,000 it is still `1/oneIn` (capped); at 0, NaN and −1 it is 0; a wrong-length `unitRolls` returns []; entries come out in item-id order whatever the row order; and in `SessionRewardDrawsTests`, for a fixed seeded `dropRoll`, every field that existed before (`equipmentDrops`, `petRolls`, `unitRolls`, `sessionDrops`, `clueScrollRoll`) is identical to the value computed with the gear table empty. Add a statistical test: 200,000 full-size draws of the Dirk win within ±10% of 1/150.
-- [ ] **Step 2–4:** implement, insert the rows, `content.py check`, PASS.
-- [ ] **Step 5:** commit "Workouts roll the gear drop table after every existing roll".
+- [x] **Step 1: failing tests:** chance at 1,250 base XP is exactly `1/oneIn`; at 625 it is half; at 5,000 it is still `1/oneIn` (capped); at 0, NaN and −1 it is 0; a wrong-length `unitRolls` returns []; entries come out in item-id order whatever the row order; and in `SessionRewardDrawsTests`, for a fixed seeded `dropRoll`, every field that existed before (`equipmentDrops`, `petRolls`, `unitRolls`, `sessionDrops`, `clueScrollRoll`) is identical to the value computed with the gear table empty. Add a statistical test: 200,000 full-size draws of the Dirk win within ±10% of 1/150.
+- [x] **Step 2–4:** implement, insert the rows, `content.py check`, PASS.
+- [x] **Step 5:** commit "Workouts roll the gear drop table after every existing roll".
 
 ### Task 8: Saving gear rolls and keeping them through replays
 
@@ -322,9 +324,9 @@ CREATE TABLE gear_drop_roll (
 - `commit(..., gearRolls: [GearDropRoll])`: inserts one `gear_drop_roll` per roll (won or not) and, for each won roll, one unopened `session_drop` row (`item_id`, quantity 1, `roll`, `chance`, `occurred_at`) exactly as session-table wins are written. Validate rolls like `validate(sessionDrops:)`.
 - `reconcileUnopenedSessionDrops`: after computing `desired` from the session table, add gear wins judged from stored `gear_drop_roll` rows: `GearDropTable.chance(oneIn: stored one_in, baseWorkoutXP:)`, `won` if `roll < chance`. A `session_drop` row for an item with a stored gear roll is kept if that judgement still wins and removed only if it now loses (base XP fell). An item with no stored gear roll draws nothing. Keep the existing "one opened item freezes the bundle" rule.
 
-- [ ] **Step 1: failing tests** (Review Focus 1–3): (a) a workout committed with the nine legacy rolls and no gear rolls replays to identical `session_drop` rows; (b) a committed gear win survives a replay at the same base XP; (c) after changing the compiled odds (inject a different `GearDropTable` into the judge) the stored `one_in` still decides; (d) a gear row removed from the table after the workout keeps its unopened drop; (e) halving base XP on replay can remove an unopened gear win whose roll no longer beats the chance, matching the session table's behaviour; (f) an opened bundle is never re-judged.
-- [ ] **Step 2–4:** implement; run `swift test ... --filter "IronroadPersistenceTests|IronroadServerTests"`; PASS.
-- [ ] **Step 5:** commit "Save gear rolls per item and keep them through replays".
+- [x] **Step 1: failing tests** (Review Focus 1–3): (a) a workout committed with the nine legacy rolls and no gear rolls replays to identical `session_drop` rows; (b) a committed gear win survives a replay at the same base XP; (c) after changing the compiled odds (inject a different `GearDropTable` into the judge) the stored `one_in` still decides; (d) a gear row removed from the table after the workout keeps its unopened drop; (e) halving base XP on replay can remove an unopened gear win whose roll no longer beats the chance, matching the session table's behaviour; (f) an opened bundle is never re-judged.
+- [x] **Step 2–4:** implement; run `swift test ... --filter "IronroadPersistenceTests|IronroadServerTests"`; PASS.
+- [x] **Step 5:** commit "Save gear rolls per item and keep them through replays".
 
 ### Task 9: Wear gear by best-ever level
 
@@ -332,9 +334,9 @@ CREATE TABLE gear_drop_roll (
 - Modify: `Sources/IronroadServer/WebhookRouter.swift` (new `wearLevels(for:)` beside `levels(for:)` ≈ line 1964, using `SkillTotals.peakLevel`; use it where `levelsBySkill` is passed to `bagWear` and the equipment-discovery action)
 - Test: `Tests/IronroadServerTests/` bag-wear route test
 
-- [ ] **Step 1: failing test:** a user whose Forearms peak is 20 and current level is 12 can wear `plate_flail` (needs 15); a user whose peak is 14 cannot, with the existing refusal. Existing wear tests still pass.
-- [ ] **Step 2–4:** implement, PASS.
-- [ ] **Step 5:** commit "Wear gear by best-ever skill level".
+- [x] **Step 1: failing test:** a user whose Forearms peak is 20 and current level is 12 can wear `plate_flail` (needs 15); a user whose peak is 14 cannot, with the existing refusal. Existing wear tests still pass.
+- [x] **Step 2–4:** implement, PASS.
+- [x] **Step 5:** commit "Wear gear by best-ever skill level".
 
 ### Task 10: The app, the release line and the proof
 
@@ -342,10 +344,10 @@ CREATE TABLE gear_drop_roll (
 - Modify: `Apps/Shared/releases.json` (today's entry: "Four new Armoury weapons can now drop from your workouts.")
 - Test: `AppsTests/Shared/FragmentArtTests.swift` (add the four weapons resolving to `Item_<id>`), `AppsTests/iOS/ItemLogArtTests.swift` (unchanged list must still pass)
 
-- [ ] **Step 1:** Add the app test; run `xcodebuild test` on a private cloned simulator with `-derivedDataPath` and `-clonedSourcePackagesDirPath` under `Scratch/ironroad/it-catalogue-drops-and-art/`, `-only-testing:IronroadTests/FragmentArtTests -only-testing:IronroadTests/ItemLogArtTests`. PASS.
-- [ ] **Step 2:** Run `./scripts/test.sh` once on the finished branch head (the release gate does not run app tests, and this branch changes Core, Persistence and Server). PASS.
-- [ ] **Step 3:** On the private simulator against a local server, grant a Plate Flail with `scripts/grant_item.py`, screenshot the bag and item detail, and check the picture shows. Save the screenshot under `design/reviews/2026-10-03-app-audit/after/PC10/`.
-- [ ] **Step 4:** Commit "Release line and proof for the first Armoury weapons"; delete the simulator.
+- [x] **Step 1:** Add the app test; run `xcodebuild test` on a private cloned simulator with `-derivedDataPath` and `-clonedSourcePackagesDirPath` under `Scratch/ironroad/it-catalogue-drops-and-art/`, `-only-testing:IronroadTests/FragmentArtTests -only-testing:IronroadTests/ItemLogArtTests`. PASS.
+- [x] **Step 2:** Run `./scripts/test.sh` once on the finished branch head (the release gate does not run app tests, and this branch changes Core, Persistence and Server). PASS.
+- [x] **Step 3:** On the private simulator against a local server, grant a Plate Flail with `scripts/grant_item.py`, screenshot the bag and item detail, and check the picture shows. Save the screenshot under `design/reviews/2026-10-03-app-audit/after/PC10/`.
+- [x] **Step 4:** Commit "Release line and proof for the first Armoury weapons"; delete the simulator.
 
 ## After the tasks
 
