@@ -3935,7 +3935,8 @@
         "tf-skill-icon-size",
         "tf-log-item-images",
         "tf-diary-plain-wording",
-        "tf-potion-art"
+        "tf-potion-art",
+        "tf-coin-pouch-size"
       ],
       "evidence": [],
       "updated": "2026-10-14"
@@ -10554,6 +10555,20 @@
         "https://github.com/OlliePage/ironroad/pull/386",
         "teardown 2026-10-14: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-14"
+    },
+    {
+      "id": "tf-coin-pouch-size",
+      "area": "items",
+      "title": "Kinetics pouch back to full size beside its count",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight 13 Oct (build 3596): the coin pouch shrank to a bottom strip after the 7 Oct centring. Ollie chose the pre-7 Oct look on 14 Oct: large pouch beside the count, no dark box behind the number. Phone and Watch.",
+      "session": "claude/tf-coin-pouch-size — Restore the large Kinetics pouch beside its count and drop the dark count box (Ollie 14 Oct)",
+      "depends": [
+        "sh-inventory-touch-review"
+      ],
+      "evidence": [],
       "updated": "2026-10-14"
     },
     {
