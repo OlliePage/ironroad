@@ -145,6 +145,8 @@ final class PhoneBagStore: ObservableObject {
         let configurationVersion = settings.configurationVersion
         isLoading = false
         isUpdating = true
+        // An old refusal must not stay on screen, or stick to this attempt if its answer is discarded.
+        wearErrorMessage = nil
         updatingConfigurationVersion = configurationVersion
         defer { if generation == owner { endUpdating() } }
         do {

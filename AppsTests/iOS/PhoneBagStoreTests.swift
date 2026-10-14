@@ -3,7 +3,10 @@ import IronroadCore
 import Testing
 @testable import Ironroad
 
+// A regression in the store's guards leaves a gated fake call waiting for ever;
+// the limit makes that a failure, because the release's test run is the only gate.
 @MainActor
+@Suite(.timeLimit(.minutes(1)))
 struct PhoneBagStoreTests {
     @Test func canonicalRewardsRestoreOfflineAndDisappearImmediatelyOnAccountChange() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -105,7 +108,11 @@ struct PhoneBagStoreTests {
     }
 
     private func settle(_ gate: Gate) async {
-        while !(await gate.entered) { await Task.yield() }
+        for _ in 0..<10_000 {
+            if await gate.entered { return }
+            await Task.yield()
+        }
+        Issue.record("fake server never called")
     }
 
     @Test func wearingAndTakingOffLandTheServersBagAndSaveIt() async throws {
@@ -142,6 +149,55 @@ struct PhoneBagStoreTests {
         #expect(!wore && !store.isUpdating)
         #expect(store.wearErrorMessage == "Needs Endurance 25.")
         #expect(store.snapshot == before && store.items == [Self.boots] && store.worn.isEmpty)
+    }
+
+    @Test func anOldRefusalIsClearedWhenTheNextWearStarts() async throws {
+        let gate = Gate()
+        let calls = Calls()
+        let (store, _, _, root) = wearingStore(wearItem: { _, _, _, itemID, slot in
+            calls.count += 1
+            if calls.count == 1 { throw WearRefusal(code: "requirement_not_met", message: "Needs Endurance 25.") }
+            await gate.pass()
+            return Self.bag(wearing: itemID, in: slot)
+        })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        _ = await store.wear("wayfarer_boots", in: .feet)
+        #expect(store.wearErrorMessage == "Needs Endurance 25.")
+
+        let second = Task { await store.wear("wayfarer_boots", in: .feet) }
+        await settle(gate)
+        #expect(store.isUpdating && store.wearErrorMessage == nil)
+        await gate.open()
+        #expect(await second.value)
+    }
+
+    @Test func aReadWaitsOutAWearInFlightUntilTheConnectionChanges() async throws {
+        let gate = Gate()
+        let fetches = Calls()
+        let (store, settings, _, root) = wearingStore(
+            fetchBag: { _, _ in
+                fetches.count += 1
+                return BagPayload(stacks: [PhoneBagStoreTests.boots], worn: [], coins: 0)
+            },
+            wearItem: { _, _, _, itemID, slot in
+                await gate.pass()
+                return Self.bag(wearing: itemID, in: slot)
+            })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        #expect(fetches.count == 1)
+
+        let wear = Task { await store.wear("wayfarer_boots", in: .feet) }
+        await settle(gate)
+        await store.refresh()
+        #expect(fetches.count == 1 && store.isUpdating)
+
+        settings.readKey = "account-b"
+        await store.refresh()
+        #expect(fetches.count == 2)
+        await gate.open()
+        #expect(await wear.value == false)
     }
 
     @Test func anyOtherFailureGetsOnePlainSentence() async throws {
