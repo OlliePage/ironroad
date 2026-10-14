@@ -40,7 +40,7 @@ func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?,
     let unitRolls: [Double]
     if storedRolls.isEmpty {
         var stream = SeededStream(seed: FNV1a64.hash(user.rawValue.utf8), name: "drops:\(workoutID)")
-        unitRolls = (0..<9).map { _ in Double(stream.next() >> 11) / 9_007_199_254_740_992 }
+        unitRolls = (0..<9).map { _ in stream.nextUnit() }
     } else {
         guard storedRolls.count == 9 else { throw SQLiteProjectedSessionDropError.invalidStoredRolls }
         unitRolls = try storedRolls.enumerated().map { index, row in

@@ -73,4 +73,17 @@ struct SeededRandomTests {
         var empty = SeededStream(seed: 0, name: "", ordinals: [])
         #expect(empty.next() == 0x5BA3_14B8_CFDA_3B6B)
     }
+
+    @Test("A unit roll is the top 53 bits of the next value, exactly as every stored roll was drawn")
+    func nextUnitMatchesTheStoredRollFormula() {
+        var unit = SeededStream(seed: 7, name: "drops:w")
+        var raw = SeededStream(seed: 7, name: "drops:w")
+        for _ in 0..<64 {
+            #expect(unit.nextUnit() == Double(raw.next() >> 11) / 9_007_199_254_740_992)
+        }
+        // The legacy rebuild's first roll for a fixed user and workout,
+        // pinned so the helper can never drift from rolls already saved.
+        var legacy = SeededStream(seed: FNV1a64.hash(Array("drop-owner".utf8)), name: "drops:legacy")
+        #expect(legacy.nextUnit() == 0.4758811661716499)
+    }
 }

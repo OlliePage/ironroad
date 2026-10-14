@@ -106,7 +106,7 @@ func settleActivity(
     // Its own stream per item, so no other draw depends on the gear table.
     let gearRoll: (ItemID) -> Double = { itemID in
         var stream = SeededStream(seed: seed, name: "gear:\(itemID.rawValue)")
-        return Double(stream.next() >> 11) / 9_007_199_254_740_992
+        return stream.nextUnit()
     }
     let draws = SessionRewardDraws.draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt,
                                         clueScrollRules: rules.clueScrollRules, dropRoll: roller.next,
@@ -308,5 +308,5 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
 private final class SeededActivityLootRoll: @unchecked Sendable {
     private var stream: SeededStream
     init(seed: UInt64) { stream = SeededStream(seed: seed, name: "activity-loot") }
-    func next() -> Double { Double(stream.next() >> 11) / 9_007_199_254_740_992 }
+    func next() -> Double { stream.nextUnit() }
 }

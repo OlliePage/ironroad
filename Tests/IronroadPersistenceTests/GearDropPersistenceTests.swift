@@ -288,7 +288,7 @@ struct GearDropPersistenceTests {
         #expect(stored.map { $0["item_id"] as String } == GearDropTable.builtIn.entries.map(\.itemID.rawValue))
         for (row, entry) in zip(stored, GearDropTable.builtIn.entries) {
             var stream = SeededStream(seed: seed, name: "gear:\(entry.itemID.rawValue)")
-            let expected = Double(stream.next() >> 11) / 9_007_199_254_740_992
+            let expected = stream.nextUnit()
             #expect(row["roll"] as Double == expected, "\(entry.itemID.rawValue)")
             #expect(row["one_in"] as Double == entry.oneIn)
             let wins = expected < GearDropTable.chance(oneIn: entry.oneIn, baseWorkoutXP: lootBase)
