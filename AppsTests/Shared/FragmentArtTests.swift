@@ -26,4 +26,16 @@ struct FragmentArtTests {
         #expect(Self.fragments.map(\.id.rawValue).sorted()
                 == ["fragment_ash_icons", "fragment_iron_frame", "fragment_moor_palette"])
     }
+
+    /// TestFlight, 14 October 2026: "Artwork needed for potion" (the Bonus XP
+    /// Potion opened from a loot box as the cardboard box).
+    @Test("Both session-drop potions resolve to their approved pictures, not the shippingbox fallback",
+          arguments: ["bonus_xp_potion", "preservation_potion"])
+    func potionHasRealArt(id: String) throws {
+        let itemID = ItemID(rawValue: id)
+        let name = try #require(
+            ItemArtworkAsset.name(for: itemID, imageExists: { UIImage(named: $0) != nil }),
+            "no artwork for \(id)")
+        #expect(name == "Item_\(id)")
+    }
 }

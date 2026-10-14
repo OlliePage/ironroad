@@ -302,18 +302,16 @@ enum WatchBagArt {
             // (`Apps/Shared/SkillAssets.xcassets/Items`) rather than
             // commissioning new Watch-only art.
             return Entry(assetName: "RoadwardenLamp\(grade.rawValue.capitalized)Icon", label: item.name)
-        case .fragment:
-            // The owner-chosen fragment pictures (`reward-fragments-v1`) live
-            // in the shared catalogue under the catalogue's own asset name.
+        case .fragment, .potion:
+            // The owner-chosen fragment and potion pictures
+            // (`reward-fragments-v1`, `reward-potions-v1`) live in the shared
+            // catalogue under the catalogue's own asset name.
             return Entry(assetName: item.assetName, label: item.name)
         default:
-            // The session table's ledger-side potions have no dedicated art
-            // on either device yet: the phone's own `ItemArtwork` falls back
-            // to this exact SF Symbol for them today
-            // (`Apps/Shared/ItemArtwork.swift`), so this draws the same
-            // placeholder rather than inventing new art ahead of it. It still
-            // reads as occupied (a real name and, when held more than one,
-            // a count) rather than the muted, non-interactive reserved box.
+            // No other ledger-side kind reaches the bag today; draw the
+            // phone's own `ItemArtwork` fallback so a new kind still reads as
+            // occupied (a real name and a count) rather than the muted,
+            // non-interactive reserved box.
             return Entry(assetName: "shippingbox.fill", label: item.name, isSystemImage: true)
         }
     }

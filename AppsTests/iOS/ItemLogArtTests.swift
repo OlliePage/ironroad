@@ -23,7 +23,7 @@ struct ItemLogArtTests {
         "leather_jerkin", "leather_leggings", "chain_hauberk", "chain_coif", "chain_leggings",
         "plate_helm", "plate_greaves", "bread", "stew", "pie", "strength_draught",
         "hawkeye_tonic", "stoneskin_draught", "tattered_cape",
-        "preservation_potion", "bonus_xp_potion", "knurled_tabard", "twinbell_bracers",
+        "knurled_tabard", "twinbell_bracers",
         "chalked_cape", "mile_eaters_leggings", "summit_hood", "tidewater_amulet", "lotus_band",
         "llama_wool_scarf", "stoker_gauntlets", "quarryman_ring", "ironbelly_sash", "willow_wreath"
     ]
