@@ -10665,7 +10665,7 @@
       "id": "tf-energy-assumed-sleep",
       "area": "energy",
       "title": "Energy stops punishing a split week; standard night when sleep is off",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Undo rules v2's drain (back to v1 cost and passive rate as rules v3), re-price and rescore the 13-14 Oct workouts, credit a standard 8-hour night while Sleep recovery is off, and stop app updates switching Sleep recovery off (TestFlight 14 Oct).",
       "depends": [
@@ -10674,11 +10674,12 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneEnergyLifecycleTests.swift",
+        "PR #389 merge 9bd347fd",
         "Tests/IronroadCoreTests/RecoveryEnergyRulesV3Tests.swift",
-        "Tests/IronroadPersistenceTests/SQLiteEnergyRepriceTests.swift"
+        "Tests/IronroadPersistenceTests/SQLiteEnergyRepriceTests.swift",
+        "teardown 2026-10-14: kept resources — worktree reused for the release-day follow-up (fly.toml ENERGY_RULES_VERSION=3)"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/tf-energy-assumed-sleep"
+      "updated": "2026-10-14"
     },
     {
       "id": "tf-sleep-setting-survives-update",
