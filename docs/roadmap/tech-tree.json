@@ -3789,7 +3789,8 @@
         "tf-workout-muscle-memory-per-skill",
         "tf-planned-workout-breakdown-button",
         "tf-energy-balance-tuning",
-        "tf-energy-assumed-sleep"
+        "tf-energy-assumed-sleep",
+        "tf-sleep-setting-survives-update"
       ],
       "evidence": [],
       "updated": "2026-10-14"
@@ -9056,7 +9057,7 @@
       "id": "it-wear-armour",
       "area": "items",
       "title": "Boots, shields and other owned kit can be worn",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; builds on it-progression-contracts.",
       "depends": [
@@ -9065,7 +9066,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/323 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-14",
+      "session": "claude/it-wear-armour — Plan written: phone wear write, bag menu Wear/Wield, Equipment screen shows every worn piece"
     },
     {
       "id": "tf-log-item-images",
@@ -10665,7 +10667,22 @@
       "summary": "Undo rules v2's drain (back to v1 cost and passive rate as rules v3), re-price and rescore the 13-14 Oct workouts, credit a standard 8-hour night while Sleep recovery is off, and stop app updates switching Sleep recovery off (TestFlight 14 Oct).",
       "session": "claude/tf-energy-assumed-sleep — plan widened: undo rules v2 drain, rescore 14 Oct, standard night, sleep setting",
       "depends": [
-        "tf-energy-balance-tuning"
+        "tf-energy-balance-tuning",
+        "tf-sleep-setting-survives-update"
+      ],
+      "evidence": [],
+      "updated": "2026-10-14"
+    },
+    {
+      "id": "tf-sleep-setting-survives-update",
+      "area": "energy",
+      "title": "Sleep recovery stays on across app updates",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight 14 Oct: every app update switches Sleep recovery off, so sleep stops restoring Energy. Reproduce with install-over-install, fix, guard with a UI test.",
+      "session": "claude/tf-sleep-setting-survives-update — reproduce and fix Sleep recovery switching off after app updates",
+      "depends": [
+        "en-sleep"
       ],
       "evidence": [],
       "updated": "2026-10-14"
