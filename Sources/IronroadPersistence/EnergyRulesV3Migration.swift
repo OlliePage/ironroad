@@ -22,6 +22,20 @@ import GRDB
 /// operator's re-price applies. Like a server re-estimate it must name the
 /// snapshot it started from. SQLite cannot change a CHECK in place, so the
 /// table is rebuilt exactly as v73 rebuilt it.
+///
+/// The four new columns arrive by the same rebuild, never by
+/// `ALTER TABLE … ADD COLUMN … CHECK`. Production's SQLite (3.37.2, the
+/// Ubuntu jammy library in the server image) verifies such a column by
+/// compiling `SELECT … FROM pragma_quick_check("<table>","<schema>")`, naming
+/// the table in double quotes. GRDB turns off double-quoted string literals on
+/// every connection, so those names resolve as unknown columns ("no such
+/// column") and the statement fails to prepare with a bare "SQL logic error".
+/// Any CHECK on any added column fails that way, on any table, empty or not;
+/// macOS's newer SQLite quotes the names correctly and accepts it. The first
+/// v76 did exactly this and crashed the 14 Oct 2026 release rehearsal's boot
+/// on a copy of production at v75. Each column keeps its CHECK in the rebuilt
+/// definition, still nullable, after the existing columns and before the
+/// table constraints, where ADD COLUMN would have put it.
 func migrateEnergyRulesV3(in db: Database) throws {
     // Literal on purpose: a migration's SQL must never follow later constants.
     try db.execute(sql: """
@@ -39,29 +53,46 @@ func migrateEnergyRulesV3(in db: Database) throws {
         );
         CREATE INDEX idx_recovery_energy_debit_revision_user
             ON recovery_energy_debit_revision (user_id, sequence);
-        ALTER TABLE recovery_energy_snapshot ADD COLUMN sleep_source TEXT
-            CHECK (sleep_source IN ('measured', 'assumed'));
-        ALTER TABLE recovery_energy_snapshot ADD COLUMN time_zone_identifier TEXT
-            CHECK (length(CAST(time_zone_identifier AS BLOB)) BETWEEN 1 AND 64);
-        ALTER TABLE recovery_energy_snapshot ADD COLUMN cost_revision_cursor INTEGER
-            CHECK (cost_revision_cursor >= 0);
-        ALTER TABLE workout_calculation_receipt ADD COLUMN assumed_night_count INTEGER
-            CHECK (assumed_night_count >= 0);
         """)
 
-    let table = "recovery_energy_check"
+    let rebuilds: [(table: String, replacements: [(String, String)])] = [
+        ("recovery_energy_snapshot", [
+            ("body_sha256 TEXT NOT NULL CHECK (length(body_sha256) = 64),", """
+                body_sha256 TEXT NOT NULL CHECK (length(body_sha256) = 64),
+                    sleep_source TEXT CHECK (sleep_source IN ('measured', 'assumed')),
+                    time_zone_identifier TEXT CHECK (length(CAST(time_zone_identifier AS BLOB)) BETWEEN 1 AND 64),
+                    cost_revision_cursor INTEGER CHECK (cost_revision_cursor >= 0),
+                """)
+        ]),
+        ("workout_calculation_receipt", [
+            ("intervening_debits_json TEXT NOT NULL,", """
+                intervening_debits_json TEXT NOT NULL,
+                    assumed_night_count INTEGER CHECK (assumed_night_count >= 0),
+                """)
+        ]),
+        ("recovery_energy_check", [
+            ("CHECK (source IN ('phoneAttestation', 'serverReestimate'))",
+             "CHECK (source IN ('phoneAttestation', 'serverReestimate', 'rulesRevision'))"),
+            ("CHECK (source <> 'serverReestimate' OR snapshot_row IS NOT NULL)",
+             "CHECK (source = 'phoneAttestation' OR snapshot_row IS NOT NULL)")
+        ])
+    ]
+    let tables = rebuilds.map(\.table)
+
+    // The receipt's immutability triggers, and its children's sealing
+    // triggers, name the receipt; the rename re-parses them, so they go first.
     let triggers = try Row.fetchAll(db, sql: """
         SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql IS NOT NULL
-        """).filter { ($0["sql"] as String).contains(table) }
+        """).filter { row in
+        let sql: String = row["sql"]
+        return tables.contains { sql.contains($0) }
+    }
     for trigger in triggers {
         try db.execute(sql: "DROP TRIGGER \(quotedEnergyIdentifier(trigger["name"]))")
     }
-    try rebuildEnergyTable(table, replacing: [
-        ("CHECK (source IN ('phoneAttestation', 'serverReestimate'))",
-         "CHECK (source IN ('phoneAttestation', 'serverReestimate', 'rulesRevision'))"),
-        ("CHECK (source <> 'serverReestimate' OR snapshot_row IS NOT NULL)",
-         "CHECK (source = 'phoneAttestation' OR snapshot_row IS NOT NULL)")
-    ], migration: "v76", in: db)
+    for rebuild in rebuilds {
+        try rebuildEnergyTable(rebuild.table, replacing: rebuild.replacements, migration: "v76", in: db)
+    }
     for trigger in triggers {
         try db.execute(sql: trigger["sql"] as String)
     }

@@ -39,15 +39,22 @@ struct EnergyRulesV3MigrationTests {
                 VALUES ('owner','kept','op',?,'{}','phoneAttestation',0,'applied','exhausted',-23,1,4,'exhausted',-23,1,4,1,
                     'challenge','store',3,1,90,96)
                 """, arguments: [String(repeating: "b", count: 64)])
+            try db.execute(sql: """
+                INSERT INTO workout_calculation_receipt(user_id,workout_id,receipt_schema_version,recorded_at,completeness,
+                    scoring_version,source_workout_json,energy_outcome_json,energy_status,energy_multiplier_numerator,
+                    energy_multiplier_denominator,energy_formula_version,intervening_debits_json)
+                VALUES ('owner','kept',1,100,'sourceInputsUnavailable',1,'{}','{}','applied',1,4,1,'[]')
+                """)
         }
         return queue
     }
 
     @Test func checksSurviveTheRebuildAndTheNewSourceNeedsItsReading() throws {
         let queue = try populatedV75()
-        let (checks, trigger) = try queue.read { db in
+        let (checks, trigger, receiptTriggers) = try queue.read { db in
             (try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT rowid AS row_id, * FROM recovery_energy_check ORDER BY rowid"),
-             try String.fetchOne(db, sql: "SELECT sql FROM sqlite_master WHERE name = 'energy_check_adjustment_owner'"))
+             try String.fetchOne(db, sql: "SELECT sql FROM sqlite_master WHERE name = 'energy_check_adjustment_owner'"),
+             try String.fetchAll(db, sql: "SELECT sql FROM sqlite_master WHERE type = 'trigger' AND sql LIKE '%workout_calculation_receipt%' ORDER BY name"))
         }
         try IronroadDatabase.migrator.migrate(queue)
         try queue.write { db in
@@ -60,6 +67,20 @@ struct EnergyRulesV3MigrationTests {
                 SELECT sleep_source, time_zone_identifier, cost_revision_cursor FROM recovery_energy_snapshot
                 """)?.databaseValues.allSatisfy(\.isNull) == true)
             #expect(try db.columns(in: "workout_calculation_receipt").contains { $0.name == "assumed_night_count" && !$0.isNotNull })
+            #expect(try String.fetchAll(db, sql: "SELECT sql FROM sqlite_master WHERE type = 'trigger' AND sql LIKE '%workout_calculation_receipt%' ORDER BY name") == receiptTriggers)
+            #expect(try Row.fetchOne(db, sql: "SELECT energy_multiplier_denominator, assumed_night_count FROM workout_calculation_receipt")
+                == ["energy_multiplier_denominator": 4, "assumed_night_count": nil])
+            // Still immutable, and the new column keeps its CHECK.
+            #expect(throws: DatabaseError.self) { try db.execute(sql: "UPDATE workout_calculation_receipt SET assumed_night_count = 1") }
+            #expect(throws: DatabaseError.self) {
+                try db.execute(sql: """
+                    INSERT INTO workout_log(user_id,workout_id,title,ended_at) VALUES ('owner','negative','Migration',100);
+                    INSERT INTO workout_calculation_receipt(user_id,workout_id,receipt_schema_version,recorded_at,completeness,
+                        scoring_version,source_workout_json,energy_outcome_json,energy_status,energy_multiplier_numerator,
+                        energy_multiplier_denominator,energy_formula_version,intervening_debits_json,assumed_night_count)
+                    VALUES ('owner','negative',1,100,'sourceInputsUnavailable',1,'{}','{}','applied',1,4,1,'[]',-1)
+                    """)
+            }
 
             #expect(throws: DatabaseError.self) {
                 try db.execute(sql: "UPDATE recovery_energy_check SET source = 'rulesRevision'")
@@ -68,6 +89,8 @@ struct EnergyRulesV3MigrationTests {
             #expect(throws: DatabaseError.self) { try db.execute(sql: "UPDATE recovery_energy_check SET source = 'guess'") }
 
             #expect(throws: DatabaseError.self) { try db.execute(sql: "UPDATE recovery_energy_snapshot SET sleep_source = 'guessed'") }
+            #expect(throws: DatabaseError.self) { try db.execute(sql: "UPDATE recovery_energy_snapshot SET time_zone_identifier = ''") }
+            #expect(throws: DatabaseError.self) { try db.execute(sql: "UPDATE recovery_energy_snapshot SET cost_revision_cursor = -1") }
             try db.execute(sql: "UPDATE recovery_energy_snapshot SET sleep_source = 'assumed', time_zone_identifier = 'Europe/London', cost_revision_cursor = 1")
 
             let revision = """
