@@ -151,14 +151,25 @@ func runExportJSON(_ arguments: [String]) {
     }
 }
 
+/// Prints `ItemCatalog.all` as sorted-key JSON: the frozen copy the move
+/// into the content file is proved against.
+func runDumpItems() -> Never {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+    let data = try! encoder.encode(ItemCatalog.all)
+    print(String(decoding: data, as: UTF8.self))
+    exit(0)
+}
+
 let allArguments = Array(CommandLine.arguments.dropFirst())
 guard let command = allArguments.first else {
-    fail("Usage: ironroad-content <check|export-json> [--file <path>] [--movements]")
+    fail("Usage: ironroad-content <check|export-json|dump-items> [--file <path>] [--movements]")
 }
 let commandArguments = Array(allArguments.dropFirst())
 
 switch command {
 case "check": runCheck(commandArguments)
 case "export-json": runExportJSON(commandArguments)
+case "dump-items": runDumpItems()
 default: fail("Unknown command \"\(command)\"")
 }
