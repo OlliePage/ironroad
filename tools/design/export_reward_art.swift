@@ -12,6 +12,8 @@ struct Manifest: Decodable {
         let scales: [Int]
         let visible_content_fraction: Double
         let bounds_alpha_threshold: UInt8
+        /// Repo-relative folder for the image sets; absent means the shipped catalogue.
+        let destination: String?
     }
     struct Asset: Decodable {
         let asset_id: String
@@ -77,10 +79,10 @@ func png(_ image: CGImage) throws -> Data {
 
 func run() throws {
     let args = Array(CommandLine.arguments.dropFirst())
-    let usage = "Usage: swift tools/design/export_reward_art.swift reward-fragments-v1|reward-potions-v1 [--check]"
+    let usage = "Usage: swift tools/design/export_reward_art.swift reward-fragments-v1|reward-potions-v1|armoury-runtime-v1 [--check]"
     try require((1...2).contains(args.count) && (args.count == 1 || args[1] == "--check"), usage)
     let store = args[0]
-    try require(store == "reward-fragments-v1" || store == "reward-potions-v1", usage)
+    try require(["reward-fragments-v1", "reward-potions-v1", "armoury-runtime-v1"].contains(store), usage)
     let checkOnly = args.count == 2
     let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
     let sourceRoot = root.appendingPathComponent("design/items/approved/" + store)
@@ -93,7 +95,9 @@ func run() throws {
     try require(!manifest.assets.isEmpty
                 && Set(manifest.assets.map(\.asset_name)).count == manifest.assets.count,
                 "The approved set must contain distinct assets")
-    let catalog = root.appendingPathComponent("Apps/Shared/SkillAssets.xcassets/Items")
+    let shippedCatalog = "Apps/Shared/SkillAssets.xcassets/Items"
+    let catalog = root.appendingPathComponent(settings.destination ?? shippedCatalog)
+    let approvedRoot = root.appendingPathComponent("design/items/approved").standardizedFileURL.path + "/"
     let fm = FileManager.default
     let info: [String: Any] = ["author": "xcode", "version": 1]
     var receipt: [[String: Any]] = []
@@ -114,12 +118,17 @@ func run() throws {
         return data
     }
 
-    try write(json(["info": info]), to: catalog.appendingPathComponent("Contents.json"))
+    if settings.destination == nil {
+        try write(json(["info": info]), to: catalog.appendingPathComponent("Contents.json"))
+    }
     for asset in manifest.assets {
         try require(asset.asset_name == "Item_" + asset.asset_id,
                     "Asset name must match its stable id")
-        try require(asset.source == "images/" + asset.asset_id + ".png", "Unexpected source path")
-        let data = try Data(contentsOf: sourceRoot.appendingPathComponent(asset.source))
+        // A runtime store may point at masters kept in a sibling approved pack, never outside them.
+        let sourceURL = sourceRoot.appendingPathComponent(asset.source).standardizedFileURL
+        try require(asset.source.hasSuffix("images/" + asset.asset_id + ".png")
+                    && sourceURL.path.hasPrefix(approvedRoot), "Unexpected source path")
+        let data = try Data(contentsOf: sourceURL)
         try require(digest(data) == asset.source_sha256, "Approved master changed: \(asset.asset_id)")
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
