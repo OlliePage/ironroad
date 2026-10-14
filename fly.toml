@@ -19,12 +19,13 @@ kill_timeout = 300
   # later checks; a schema/scoring-compatible image (pair older scoring with
   # immediateNeutral). See the production runbook's three rollback levers.
   WORKOUT_XP_FINALIZATION_POLICY = "energyEvidence"
-  # Energy rules v2 (docs/superpowers/plans/2026-10-10-tf-energy-balance-tuning.md):
-  # effort-based workout cost, debt to -25, one passive point per 6 hours.
-  # Deploy only after the iPhone build that understands v2 is installed. The
-  # first boot records the switch time; "1" records a later return to v1 rules
-  # for new workouts (earlier workouts keep the rules they had).
-  ENERGY_RULES_VERSION = "2"
+  # Energy rules v3 (docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md):
+  # v2's effort cost is withdrawn; v1 duration cost and one passive point per
+  # 3 hours return, plus a standard night (+24) while Sleep recovery is off.
+  # Deploy only after the iPhone build that understands v3 is installed. The
+  # first boot records the switch time; earlier workouts keep the rules they
+  # had until `energy-reprice` re-prices the v2 ones (production runbook).
+  ENERGY_RULES_VERSION = "3"
   IRONROAD_IMPORT_INTERVAL_SECONDS = "300"
   # Physical iPhone/Watch registrations and provider credentials were verified
   # during the September 9 rollout. This canonical deployment now sends alerts.

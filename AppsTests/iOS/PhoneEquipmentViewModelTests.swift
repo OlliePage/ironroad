@@ -78,6 +78,39 @@ struct PhoneEquipmentViewModelTests {
         #expect(URLComponents(url: lastRequestURL, resolvingAgainstBaseURL: false)?.percentEncodedPath
             == "/equipment/copies/ironbound_barbell@w-1/discard")
     }
+
+    /// Equipping the Barbell makes the server take a worn bag weapon and shield off, so the bag
+    /// read has to follow; the hook is how the root does that.
+    @Test("Equipping and unequipping the Barbell each tell the bag to read again")
+    func barbellWritesRefreshTheBag() async throws {
+        func barbell(equipped: Bool) -> OwnedEquipmentItemPayload {
+            OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-1",
+                acquiredAt: Date(timeIntervalSince1970: 1_700_000_000), isEquipped: equipped)
+        }
+        EquipmentDiscardStubURLProtocol.requests = []
+        EquipmentDiscardStubURLProtocol.responses = [
+            (200, try JSONEncoder().encode(EquipmentStatePayload(items: [barbell(equipped: false)]))),
+            (200, try JSONEncoder().encode(EquipmentStatePayload(items: [barbell(equipped: true)]))),
+            (200, try JSONEncoder().encode(EquipmentStatePayload(items: [barbell(equipped: false)])))
+        ]
+        URLProtocol.registerClass(EquipmentDiscardStubURLProtocol.self)
+        defer { URLProtocol.unregisterClass(EquipmentDiscardStubURLProtocol.self) }
+
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://equipment-viewmodel.invalid"
+        settings.readKey = "read-key"
+        settings.appWriteKey = "write-key"
+        let viewModel = PhoneEquipmentViewModel(settings: settings, feedback: CelebrationFeedbackRecorder())
+        var bagReads = 0
+        viewModel.onBarbellWriteFinished = { bagReads += 1 }
+
+        await viewModel.refresh()
+        #expect(bagReads == 0)
+        await viewModel.equip(copyID: barbell(equipped: false).copyID)
+        #expect(viewModel.equippedWeapon != nil && bagReads == 1)
+        await viewModel.unequip(slot: .weapon)
+        #expect(viewModel.equippedWeapon == nil && bagReads == 2)
+    }
 }
 
 private final class EquipmentDiscardStubURLProtocol: URLProtocol {
