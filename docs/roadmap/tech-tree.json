@@ -9032,7 +9032,7 @@
       "id": "it-catalogue-drops-and-art",
       "area": "items",
       "title": "All 48 approved items can drop, and every item shows its picture",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Audit card PC10, catalogue half: the approved armoury is registered in the drop table so finds vary, every catalogue tile resolves real art through one lookup (the barbell tile is blank today). Feeds it-self-serve-catalogue. Fragment names (F32) parked by Ollie.",
       "depends": [
@@ -9045,7 +9045,8 @@
         "docs/superpowers/specs/2026-10-14-items-in-content-database-design.md"
       ],
       "updated": "2026-10-14",
-      "branch": "claude/it-catalogue-drops-and-art"
+      "branch": "claude/server-v35-label",
+      "session": "claude/server-v35-label — Release receipt: label today's What's new entry Server v35 (deployed 14:20)"
     },
     {
       "id": "it-wear-armour",

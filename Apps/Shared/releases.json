@@ -3,6 +3,7 @@
   "releases": [
     {
       "date": "2026-10-14",
+      "label": "Server v35",
       "notes": [
         "Four new Armoury weapons can now drop from your workouts.",
         "Bonus XP and Preservation potions now show their own bottles instead of a cardboard box.",
