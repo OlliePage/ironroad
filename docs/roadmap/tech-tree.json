@@ -9066,7 +9066,7 @@
         "https://github.com/OlliePage/ironroad/pull/323 (brief only; no code yet)"
       ],
       "updated": "2026-10-14",
-      "session": "claude/it-wear-armour — Plan written: phone wear write, bag menu Wear/Wield, Equipment screen shows every worn piece"
+      "session": "claude/it-wear-armour — Building: the phone knows what each item can be worn as and shows the server's refusal reasons"
     },
     {
       "id": "tf-log-item-images",
