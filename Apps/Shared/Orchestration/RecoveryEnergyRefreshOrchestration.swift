@@ -299,6 +299,29 @@ public struct RecoveryEnergyRefreshOrchestration: Sendable {
         return [activationAt, standardNightsFrom, newest].compactMap { $0 }.max() ?? activationAt
     }
 
+    /// A standard night at local 07:00 stands for the sleep that ended that
+    /// morning, and real sleep often ends after 07:00. Any sleep ending within
+    /// this window after a standard night is that same night.
+    public static let sameNightWindow: TimeInterval = 12 * 60 * 60
+
+    /// Measured sleep counts only for nights ending after this: the newest
+    /// standard night plus `sameNightWindow`, or no limit when none was ever
+    /// credited. Standard nights stay in the ledger, so the ledger is the
+    /// durable record and nothing else needs persisting when sleep is turned on.
+    public static func measuredSleepFloor(events: [RecoveryEnergyEvent]) -> Date? {
+        events.lazy.filter(\.isAssumedNight).map(\.effectiveAt).max()?.addingTimeInterval(sameNightWindow)
+    }
+
+    /// Where standard nights start when Sleep recovery is turned off: the
+    /// switch-off instant, or later when a measured night already covers that
+    /// morning (sleep ending 06:30, switched off at 06:40, before 07:00).
+    public static func standardNightsStart(disabledAt: Date, events: [RecoveryEnergyEvent]) -> Date {
+        let newestMeasured = events.lazy
+            .filter { $0.id.hasPrefix(SleepRecoveryReconciler.measuredNightIDPrefix) && !$0.isDeepSleepBonus }
+            .map(\.effectiveAt).max()
+        return max(disabledAt, newestMeasured?.addingTimeInterval(sameNightWindow) ?? disabledAt)
+    }
+
     /// Every standard night due by `instant` is already in the ledger. Always
     /// true while Sleep recovery is on, when none are owed.
     public static func hasCompleteAssumedNights(

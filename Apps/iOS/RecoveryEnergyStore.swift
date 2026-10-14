@@ -180,8 +180,10 @@ final class RecoveryEnergyStore: ObservableObject {
         } else {
             var candidate = document
             candidate.sleepRecoveryEnabled = false
-            // Nights while it was on were measured; standard nights start now.
-            candidate.standardNightsFrom = now()
+            // Nights while it was on were measured; standard nights start now,
+            // or the next morning when this morning's night was measured.
+            candidate.standardNightsFrom = RecoveryEnergyRefreshOrchestration.standardNightsStart(
+                disabledAt: now(), events: candidate.events)
             candidate.healthKitAnchor = nil
             candidate.sleepSamplesByID = [:]
             candidate.sleepStageBackfillPending = false
@@ -660,12 +662,16 @@ final class RecoveryEnergyStore: ObservableObject {
                 )
             let isAuthoritativeFullSnapshot = document.healthKitAnchor == nil
                 && hasUsableAsleepAdditions
+            // Turning sleep on starts a full HealthKit read, which returns
+            // nights already credited as standard nights while it was off.
             let reconciliation = SleepRecoveryReconciler.reconcile(
                 existingSamplesByID: document.sleepSamplesByID,
                 additions: changes.addedSamples,
                 deletedSampleIDs: Set(changes.deletedSampleIDs),
                 persistedEvents: document.events,
-                authoritativeFullSnapshot: isAuthoritativeFullSnapshot
+                authoritativeFullSnapshot: isAuthoritativeFullSnapshot,
+                countsNightsEndingAfter: RecoveryEnergyRefreshOrchestration.measuredSleepFloor(
+                    events: document.events)
             )
             let hasUsableAsleepCoverage = RecoveryEnergyRefreshOrchestration
                 .hasUsableSleepEvidence(
