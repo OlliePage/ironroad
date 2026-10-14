@@ -2732,7 +2732,7 @@
       "id": "fi-hit-points",
       "area": "fights",
       "title": "Hit points from lifting and body mass",
-      "status": "designed",
+      "status": "branch",
       "size": "S",
       "summary": "hitPoints = base + perLevel × mean(lifting) × (bodyMass / 80 kg)^0.5 (Assumption A7; base 20, perLevel 4, mass clamped 40 to 160 kg), body mass the seven-day average; fitness level reads nothing in combat. Decisions 19 and 35.",
       "depends": [
@@ -2740,9 +2740,13 @@
         "pr-weigh-ins"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#19-hit-points-come-from-lifting-and-body-mass"
+        "Tests/IronroadCoreTests/CombatStatisticsTests.swift",
+        "Tests/IronroadServerTests/FightRouteTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#19-hit-points-come-from-lifting-and-body-mass",
+        "docs/superpowers/specs/2026-10-14-fi-hit-points-design.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-10-14",
+      "branch": "claude/fi-hit-points"
     },
     {
       "id": "fi-prayer-effects",
@@ -9056,7 +9060,7 @@
       "id": "it-wear-armour",
       "area": "items",
       "title": "Boots, shields and other owned kit can be worn",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; builds on it-progression-contracts.",
       "depends": [
@@ -9065,7 +9069,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/323 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-14",
+      "session": "claude/it-wear-armour — Building: the phone knows what each item can be worn as and shows the server's refusal reasons"
     },
     {
       "id": "tf-log-item-images",
