@@ -586,6 +586,38 @@ scored workout already carries. A direct production upgrade from the
 currently deployed pre-Energy schema is expected to have no v5 prototype
 outcomes to remove.
 
+### Linux SQLite gate (before every release with a new migration)
+
+The Mac suite runs on macOS's SQLite (3.5x); the server runs Ubuntu jammy's
+SQLite 3.37.2. A statement can pass every Mac test and still crash the server
+at boot: the first `v76-energy-rules-v3` did exactly that on 14 Oct 2026,
+because 3.37.2 rejects `ALTER TABLE … ADD COLUMN … CHECK` on a GRDB connection
+with a bare `SQL logic error` (the cause is recorded in
+`Sources/IronroadPersistence/EnergyRulesV3Migration.swift`). The snapshot
+rehearsal below caught it, but only after the release image was built.
+
+Run the gate on the release commit before the rehearsal. It needs Docker
+(`DOCKER_CONTEXT=colima` on the Mac mini), reads the checkout read-only, and
+writes only under the work directory (about 4 GiB; reuse it so later runs only
+recompile what changed):
+
+```sh
+DOCKER_CONTEXT=colima ./scripts/linux-migration-gate.sh \
+    --work-dir /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/<node-id>/linux-gate
+```
+
+It builds the test bundle in the Dockerfile's pinned `swift:6.2.4-jammy` build
+image and runs every `IronroadPersistenceTests` suite there, so every migration
+runs through GRDB on SQLite 3.37.2, including the upgrade tests that start from
+an older schema. It prints the `libsqlite3-0` version it used and ends with
+`Linux migration gate passed.`; any failing test fails the gate. The host's
+own architecture is the default, and on the Mac mini that is arm64, whose
+`libsqlite3-0` is the same `3.37.2-2ubuntu0.8` build as production's amd64.
+`--platform linux/amd64` matches production exactly but is emulated and much
+slower. On the Mac mini a first run takes about ten minutes (four to compile,
+five to test); a rerun after a migration edit recompiles in seconds. No
+production data is involved.
+
 ### Local fixture rehearsal
 
 The focused database suite constructs old schemas and proves additive behaviour.
