@@ -658,6 +658,7 @@ struct PhoneRootScreen: View {
             if Self.previewsWorld { await journey.refresh() }
         }
         .onAppear {
+            equipmentModel.onBarbellWriteFinished = { [weak bagStore] in await bagStore?.refresh() }
             workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
                 Task { await energyStore?.refresh() }
             }

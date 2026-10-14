@@ -16,6 +16,12 @@ struct WornLoadout: Equatable {
         var bySlot: [WornSlot: Occupant] = [:]
         if let barbell = equipment?.equippedItem(in: .weapon) { bySlot[.weapon] = .barbell(barbell) }
         for (slot, itemID) in bagWorn { bySlot[slot] = .bagItem(itemID) }
+        // Putting a shield on takes a two-handed weapon off server-side, so a two-handed Barbell
+        // record beside a worn bag shield is the stale one, as with a bag weapon above.
+        if bagWorn[.shield] != nil, case .barbell(let owned)? = bySlot[.weapon],
+           ItemCatalog.isTwoHanded(ItemID(rawValue: owned.item.id.rawValue)) {
+            bySlot[.weapon] = nil
+        }
         self.bySlot = bySlot
     }
 

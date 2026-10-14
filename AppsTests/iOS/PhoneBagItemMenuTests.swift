@@ -186,5 +186,7 @@ struct PhoneShieldSlotBlockTests {
         let loadout = WornLoadout(equipment: EquipmentStatePayload(items: [barbell]),
                                   bagWorn: [.shield: "wayfarer_shield"])
         #expect(PhoneShieldSlotBlock.blockingWeaponName(loadout: loadout) == nil)
+        // The stale Barbell record is dropped rather than drawn beside the shield.
+        #expect(loadout.bySlot[.weapon] == nil)
     }
 }
