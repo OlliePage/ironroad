@@ -640,9 +640,9 @@ struct SkillsAPIClient: Sendable {
         }
         if identifiesWearRefusal, [400, 404, 409].contains(http.statusCode),
            let refusal = try? JSONDecoder().decode(WearErrorEnvelope.self, from: data) {
-            let spoken = refusal.error.message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            throw WearRefusal(code: refusal.error.code, message: spoken.isEmpty
-                ? Self.wearRefusalFallback(code: refusal.error.code) : spoken)
+            let serverWords = refusal.error.message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            throw WearRefusal(code: refusal.error.code, message: serverWords.isEmpty
+                ? Self.wearRefusalFallback(code: refusal.error.code) : serverWords)
         }
         switch http.statusCode {
         case 200..<300: break
