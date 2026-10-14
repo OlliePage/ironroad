@@ -164,7 +164,10 @@ This ensures that connecting a tracker improves the fidelity of restoration rath
 An explicit user choice to leave sleep recovery disabled is different from an
 enabled source that unexpectedly returns no usable sleep. With sleep disabled,
 the complete workout-and-passive-rest ledger is authoritative and may produce
-an Energy tier. With sleep enabled, a usable canonical asleep night must end no
+an Energy tier. From Energy rules v3, that ledger also credits a standard
+8-hour night each morning while sleep recovery is disabled (Ollie, 14 Oct 2026:
+"if there's no sleep toggled, it should assume a standard 8 hours flat"); see
+`docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md`. With sleep enabled, a usable canonical asleep night must end no
 more than `20 hours` before workout start; older, awake-only, failed, or
 incomplete results keep the claim pending and can only reach the neutral
 fallback. This `20-hour` bound is an evidence-freshness safety policy, not a
