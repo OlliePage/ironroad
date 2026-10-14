@@ -210,6 +210,21 @@ public protocol WorkoutScoreStore: Sendable {
         activities: [ActivityAwardRequest]
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
 
+    /// Saves every gear roll the workout drew (`gearRolls`, one per
+    /// `gear_drop` item, won or not) so a won weapon becomes an unopened
+    /// loot-box item and a replay can re-judge it. A store without loot
+    /// (the fallback below, every test double) discards them, as it
+    /// discards `sessionDrops`.
+    func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
+        activities: [ActivityAwardRequest], gearRolls: [GearDropRoll]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
+
     /// The source exercise indices this workout already founded an activity
     /// for. Read by a Hevy edit's reingest (`revision != nil`), which never
     /// founds a new activity of its own (D4: edits stay detection-only) but
@@ -296,6 +311,23 @@ public extension WorkoutScoreStore {
                                 clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
                                 scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls,
                                 scoringInput: scoringInput, scoringResult: scoringResult)
+    }
+
+    func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
+        activities: [ActivityAwardRequest], gearRolls _: [GearDropRoll]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        try await commit(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
+                         rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
+                         equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
+                         clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
+                         scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls,
+                         scoringInput: scoringInput, scoringResult: scoringResult, activities: activities)
     }
 
     func activityExerciseIndices(workoutID: String) async throws -> Set<Int> { [] }
@@ -927,7 +959,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             unitRolls: unitRolls,
             scoringInput: scoringInput,
             scoringResult: scoring,
-            activities: activityRows.map { ActivityAwardRequest(record: $0.record, rulesVersion: stampedScoringVersion.id) }
+            activities: activityRows.map { ActivityAwardRequest(record: $0.record, rulesVersion: stampedScoringVersion.id) },
+            gearRolls: draws.gearRolls
         )
 
         // Fixer pass L2: a winning roll that could not actually be issued
@@ -954,6 +987,15 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                 "itemID": .string(drop.itemID.rawValue),
                 "chance": .stringConvertible(drop.chance),
                 "roll": .stringConvertible(drop.roll)
+            ])
+        }
+
+        for gear in draws.gearRolls where gear.won {
+            logger.info("Gear drop won", metadata: [
+                "workoutID": .string(workoutID),
+                "itemID": .string(gear.itemID.rawValue),
+                "chance": .stringConvertible(gear.chance),
+                "roll": .stringConvertible(gear.roll)
             ])
         }
 

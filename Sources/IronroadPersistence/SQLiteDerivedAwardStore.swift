@@ -326,9 +326,12 @@ func recordSessionRewards(_ context: SessionRewardContext, rules: HealthSessionR
     try validate(unitRolls: context.draws.unitRolls)
     try validate(petRolls: context.draws.petRolls)
     try validate(sessionDrops: context.draws.sessionDrops)
+    try validate(gearRolls: context.draws.gearRolls)
     try validate(clueScrollRoll: context.draws.clueScrollRoll, clueScrollChance: context.draws.clueScrollChance)
-    // Replay (below) materialises unopened drops from these exact rolls.
+    // Replay (below) materialises unopened drops, gear wins included, from
+    // these exact rolls.
     try writeSessionDropRolls(context.draws.unitRolls, workoutID: context.awardID, to: db, for: user)
+    try writeGearDropRolls(context.draws.gearRolls, workoutID: context.awardID, to: db, for: user)
     try replay()
     try forgeKinetics(workoutID: context.awardID,
         xp: kineticsEligibleXP(workoutID: context.awardID, in: db, for: user),
