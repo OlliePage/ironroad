@@ -77,18 +77,22 @@ func png(_ image: CGImage) throws -> Data {
 
 func run() throws {
     let args = Array(CommandLine.arguments.dropFirst())
-    try require(args.isEmpty || args == ["--check"], "Usage: swift tools/design/export_fragment_art.swift [--check]")
-    let checkOnly = args == ["--check"]
+    let usage = "Usage: swift tools/design/export_reward_art.swift reward-fragments-v1|reward-potions-v1 [--check]"
+    try require((1...2).contains(args.count) && (args.count == 1 || args[1] == "--check"), usage)
+    let store = args[0]
+    try require(store == "reward-fragments-v1" || store == "reward-potions-v1", usage)
+    let checkOnly = args.count == 2
     let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-    let sourceRoot = root.appendingPathComponent("design/items/approved/reward-fragments-v1")
+    let sourceRoot = root.appendingPathComponent("design/items/approved/" + store)
     let manifest = try JSONDecoder().decode(Manifest.self,
         from: Data(contentsOf: sourceRoot.appendingPathComponent("manifest.json")))
     let settings = manifest.runtime_export
     try require(settings.base_points == 256 && settings.scales == [1, 2, 3]
                 && settings.visible_content_fraction == 0.76 && settings.bounds_alpha_threshold == 8,
                 "Unexpected export settings; review the asset contract before changing them")
-    try require(manifest.assets.count == 3 && Set(manifest.assets.map(\.asset_name)).count == 3,
-                "The approved fragment set must contain three distinct assets")
+    try require(!manifest.assets.isEmpty
+                && Set(manifest.assets.map(\.asset_name)).count == manifest.assets.count,
+                "The approved set must contain distinct assets")
     let catalog = root.appendingPathComponent("Apps/Shared/SkillAssets.xcassets/Items")
     let fm = FileManager.default
     let info: [String: Any] = ["author": "xcode", "version": 1]
@@ -153,7 +157,7 @@ func run() throws {
     }
     try write(json(["schema_version": 1, "exports": receipt]),
               to: sourceRoot.appendingPathComponent("runtime-exports.json"))
-    print("Fragment art: three approved masters verified; 9 transparent sRGB exports \(checkOnly ? "match" : "written"), with 12% visible safe area.")
+    print("\(store): \(manifest.assets.count) approved masters verified; \(receipt.count) transparent sRGB exports \(checkOnly ? "match" : "written"), with 12% visible safe area.")
 }
 
 do { try run() } catch { fputs("\(error)\n", stderr); exit(1) }

@@ -14,7 +14,7 @@
     "bounds_alpha_threshold": 8,
     "colour_space": "sRGB",
     "resampling": "high_quality",
-    "script": "tools/design/export_fragment_art.swift"
+    "script": "tools/design/export_reward_art.swift"
   },
   "assets": [
     {

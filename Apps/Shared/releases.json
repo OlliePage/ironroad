@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-14",
+      "notes": [
+        "Bonus XP and Preservation potions now show their own bottles instead of a cardboard box."
+      ]
+    },
+    {
       "date": "2026-10-12",
       "label": "Server v34",
       "notes": [
