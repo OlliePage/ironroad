@@ -279,6 +279,107 @@ struct PhoneEnergyLifecycleTests {
         #expect(!store.sleepSettingIsLoaded)
     }
 
+    @Test("A saved document from before rules v3 decodes: the new fields are simply absent")
+    func oldDocumentWithoutV3FieldsStillLoads() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        try await fixture.persistence.save(RecoveryEnergyLocalDocument(activationAt: fixture.clock.value),
+                                           scope: fixture.scope)
+        let url = fixture.directory.appendingPathComponent("Ironroad/RecoveryEnergy")
+            .appendingPathComponent("energy-\(RecoveryEnergyPersistence.scopeToken(fixture.scope)).json")
+        let text = try String(contentsOf: url, encoding: .utf8)
+        #expect(!text.contains("costRevisionCursor") && !text.contains("standardNightsFrom"))
+        guard case .loaded(let loaded) = try await fixture.persistence.load(scope: fixture.scope) else {
+            Issue.record("A document without the v3 fields was quarantined")
+            return
+        }
+        #expect(loaded.costRevisionCursor == nil && loaded.standardNightsFrom == nil)
+    }
+
+    @Test("A cost revision re-prices its workout once, advances the cursor, and is not re-applied on re-delivery")
+    func costRevisionAppliedOnce() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let anchor = fixture.clock.value
+        var initial = RecoveryEnergyLocalDocument(activationAt: anchor)
+        initial.events = [RecoveryEnergyWorkoutDebit(workoutID: "w1", occurredAt: anchor.addingTimeInterval(60),
+            title: "Day 2", cost: 50, formulaVersion: 1).event]
+        try await fixture.persistence.save(initial, scope: fixture.scope)
+        fixture.clock.value = anchor.addingTimeInterval(3_600)
+        // "ghost" is a workout from before this ledger began: skipped, cursor still passes it.
+        await fixture.api.setRevisions([
+            .init(sequence: 5, workoutID: "w1", cost: 20, formulaVersion: 1),
+            .init(sequence: 6, workoutID: "ghost", cost: 9, formulaVersion: 1)])
+        let store = fixture.store()
+        await store.start()
+        try await fixture.waitForAcknowledgement(revision: store.deviceSnapshot.revision)
+        #expect(store.balance == 80)
+        let saved = try await fixture.saved()
+        #expect(saved.costRevisionCursor == 6)
+        let payload = try #require(await fixture.api.uploads.last)
+        #expect(payload.costRevisionCursor == 6)
+        #expect(payload.balance == 80)
+
+        let revision = store.deviceSnapshot.revision
+        await store.refresh()
+        #expect(store.balance == 80)
+        #expect(store.deviceSnapshot.revision == revision)
+        #expect(await fixture.api.revisionRequests.last == 6)
+    }
+
+    @Test("Standard nights are credited only while sleep is off, once per local date, even across a time-zone change")
+    func standardNightsMaterialise() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let anchor = fixture.clock.value // 15 Jan 2027, 08:00 UTC
+        var initial = RecoveryEnergyLocalDocument(activationAt: anchor)
+        initial.events = [RecoveryEnergyWorkoutDebit(workoutID: "w", occurredAt: anchor.addingTimeInterval(60),
+            title: "Big day", cost: 35, formulaVersion: 1).event]
+        try await fixture.persistence.save(initial, scope: fixture.scope)
+        await fixture.api.setEpochs([.init(schemaVersion: 3, effectiveFrom: anchor.addingTimeInterval(120))])
+        fixture.clock.value = anchor.addingTimeInterval(2 * 86_400 + 3_600) // 17 Jan 09:00 UTC
+        let store = fixture.store()
+        await store.start()
+        func nightIDs() async throws -> [String] {
+            try await fixture.saved().events.filter(\.isAssumedNight).map(\.id)
+        }
+        #expect(try await nightIDs() == ["sleep:assumed:2027-01-16", "sleep:assumed:2027-01-17"])
+        try await fixture.api.waitForUploads(1)
+        let payload = try #require(await fixture.api.uploads.last)
+        #expect(payload.sleepSource == .assumed)
+        #expect(payload.timeZoneIdentifier == TimeZone(identifier: "UTC")?.identifier)
+        #expect(payload.energyRulesVersion == 3)
+        store.suspend()
+
+        // The phone lands in New York a day later. Its 07:00 on the 17th is a
+        // different instant, but that date is already credited.
+        fixture.clock.value = anchor.addingTimeInterval(3 * 86_400 + 5 * 3_600) // 18 Jan 13:00 UTC
+        let travelling = fixture.store(timeZone: TimeZone(identifier: "America/New_York")!)
+        await travelling.start()
+        #expect(try await nightIDs() == ["sleep:assumed:2027-01-16", "sleep:assumed:2027-01-17",
+                                         "sleep:assumed:2027-01-18"])
+        travelling.suspend()
+    }
+
+    @Test("With Sleep recovery on no standard night is credited; the snapshot says measured")
+    func noStandardNightsWhileSleepOn() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let anchor = fixture.clock.value
+        var initial = RecoveryEnergyLocalDocument(activationAt: anchor)
+        initial.sleepRecoveryEnabled = true
+        initial.sleepPresentationState = .enabledNoData
+        try await fixture.persistence.save(initial, scope: fixture.scope)
+        await fixture.api.setEpochs([.init(schemaVersion: 3, effectiveFrom: anchor.addingTimeInterval(120))])
+        fixture.clock.value = anchor.addingTimeInterval(2 * 86_400 + 3_600)
+        let store = fixture.store()
+        await store.start()
+        try await fixture.api.waitForUploads(1)
+        #expect(try await fixture.saved().events.filter(\.isAssumedNight).isEmpty)
+        #expect(await fixture.api.uploads.last?.sleepSource == .measured)
+        store.suspend()
+    }
+
     @Test("A permitted Energy store initializes its own ledger")
     func permittedStoreInitializesEnergy() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -318,10 +419,10 @@ private struct EnergyUploadFixture {
         persistence = RecoveryEnergyPersistence(rootOverride: directory)
         originalScope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
     }
-    func store() -> RecoveryEnergyStore {
+    func store(timeZone: TimeZone = TimeZone(identifier: "UTC")!) -> RecoveryEnergyStore {
         let api = api, clock = clock
         return RecoveryEnergyStore(settings: settings, persistence: persistence, now: { clock.value },
-            apiTransport: { try await api.send($0) })
+            apiTransport: { try await api.send($0) }, timeZone: { timeZone })
     }
     func saved(scope override: String? = nil) async throws -> RecoveryEnergyLocalDocument {
         guard case .loaded(let document) = try await persistence.load(scope: override ?? scope) else {
@@ -355,6 +456,9 @@ private actor EnergyUploadHTTP {
                       formulaVersion: formulaVersion)
     }
     func setEpochs(_ value: [RecoveryEnergyRulesEpoch]?) { epochs = value }
+    private var revisionRows: [RecoveryEnergyWorkoutCostRevisionPayload] = []
+    private(set) var revisionRequests: [Int64] = []
+    func setRevisions(_ rows: [RecoveryEnergyWorkoutCostRevisionPayload]) { revisionRows = rows }
     func holdRead() { holdNextRead = true }
     func releaseRead() { readHold?.resume(); readHold = nil }
     func holdUpload() { holdNextUpload = true }
@@ -392,6 +496,15 @@ private actor EnergyUploadHTTP {
                 disposition: .stored, receivedAt: payload.asOf)
             return (try APIJSONCoding.encode(receipt), HTTPURLResponse(url: url, statusCode: responseStatus,
                 httpVersion: nil, headerFields: nil)!)
+        }
+        if url.path.hasSuffix("workout-cost-revisions") {
+            let cursor = Int64(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first(where: { $0.name == "after" })?.value ?? "0") ?? 0
+            revisionRequests.append(cursor)
+            let rows = revisionRows.filter { $0.sequence > cursor }
+            return (try JSONEncoder().encode(RecoveryEnergyWorkoutCostRevisionPagePayload(revisions: rows,
+                nextCursor: rows.last?.sequence ?? cursor, hasMore: false)), HTTPURLResponse(url: url,
+                statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         if url.path.hasSuffix("workout-debits") {
             if holdNextRead {

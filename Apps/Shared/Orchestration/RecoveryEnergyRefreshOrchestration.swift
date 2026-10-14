@@ -288,6 +288,32 @@ public struct RecoveryEnergyRefreshOrchestration: Sendable {
             ?? activationAt
     }
 
+    /// Where the next standard night search starts: the newest one already
+    /// credited, the instant Sleep recovery was last switched off, or the
+    /// ledger's activation, whichever is latest. Standard nights are ordinary
+    /// ledger events, so like passive ticks the ledger is its own watermark.
+    public static func assumedNightWatermark(
+        events: [RecoveryEnergyEvent], activationAt: Date, standardNightsFrom: Date?
+    ) -> Date {
+        let newest = events.lazy.filter(\.isAssumedNight).map(\.effectiveAt).max()
+        return [activationAt, standardNightsFrom, newest].compactMap { $0 }.max() ?? activationAt
+    }
+
+    /// Every standard night due by `instant` is already in the ledger. Always
+    /// true while Sleep recovery is on, when none are owed.
+    public static func hasCompleteAssumedNights(
+        schedule: RecoveryEnergyRulesSchedule, events: [RecoveryEnergyEvent], activationAt: Date,
+        standardNightsFrom: Date?, sleepRecoveryEnabled: Bool, timeZone: TimeZone, through instant: Date
+    ) -> Bool {
+        schedule.assumedNightEvents(
+            timeZone: timeZone,
+            after: assumedNightWatermark(events: events, activationAt: activationAt,
+                                         standardNightsFrom: standardNightsFrom),
+            through: instant, sleepRecoveryEnabled: sleepRecoveryEnabled,
+            existingIDs: Set(events.map(\.id))
+        ).isEmpty
+    }
+
     private static func canonicalSleepEvidence(
         samples: [SleepRecoverySample],
         activationAt: Date

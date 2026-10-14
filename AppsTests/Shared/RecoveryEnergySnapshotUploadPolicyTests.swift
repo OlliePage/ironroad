@@ -26,7 +26,48 @@ struct RecoveryEnergySnapshotUploadPolicyTests {
             now: instant, passiveIsDurable: true, hasWriteConfiguration: false))
     }
 
-    @Test("Snapshot JSON contains only the nine bounded fields, with activation anchor and captured cursor")
+    @Test("A changed cost-revision cursor or sleep source uploads even when the revision and clock have not moved")
+    func revisionCursorAndSleepSourceTriggerUpload() {
+        let last = LastSnapshotUpload(storeInstanceID: "store", revision: 4, uploadedAt: instant,
+            costRevisionCursor: 2, sleepSource: "assumed")
+        func decide(cursor: Int64?, source: String?) -> Bool {
+            RecoveryEnergySnapshotUploadPolicy.shouldUpload(last: last, storeInstanceID: "store", revision: 4,
+                now: instant, passiveIsDurable: true, hasWriteConfiguration: true,
+                costRevisionCursor: cursor, sleepSource: source)
+        }
+        #expect(!decide(cursor: 2, source: "assumed"))
+        #expect(decide(cursor: 3, source: "assumed"))
+        #expect(decide(cursor: 2, source: "measured"))
+        // A receipt saved before rules v3 states neither, so the first v3
+        // refresh uploads once to tell the server.
+        let legacy = LastSnapshotUpload(storeInstanceID: "store", revision: 4, uploadedAt: instant)
+        #expect(RecoveryEnergySnapshotUploadPolicy.shouldUpload(last: legacy, storeInstanceID: "store", revision: 4,
+            now: instant, passiveIsDurable: true, hasWriteConfiguration: true,
+            costRevisionCursor: 0, sleepSource: "assumed"))
+    }
+
+    @Test("The v3 payload names the sleep source, time zone and applied revision cursor")
+    func v3PayloadFields() throws {
+        var document = RecoveryEnergyLocalDocument(activationAt: instant.addingTimeInterval(-10800))
+        document.costRevisionCursor = 12
+        let off = RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: 73, asOf: instant,
+            snapshotID: "5b0df2de-c6e0-48ed-b150-512edb774af8", timeZoneIdentifier: "Europe/London")
+        #expect(off.sleepSource == .assumed)
+        #expect(off.timeZoneIdentifier == "Europe/London")
+        #expect(off.costRevisionCursor == 12)
+        #expect(try off.validated() == off)
+        document.sleepRecoveryEnabled = true
+        let on = RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: 73, asOf: instant,
+            snapshotID: "5b0df2de-c6e0-48ed-b150-512edb774af8", timeZoneIdentifier: "Europe/London")
+        #expect(on.sleepSource == .measured)
+        // A ledger that has applied nothing says so with 0, never by omission.
+        document.costRevisionCursor = nil
+        let none = RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: 73, asOf: instant,
+            snapshotID: "5b0df2de-c6e0-48ed-b150-512edb774af8", timeZoneIdentifier: "Europe/London")
+        #expect(none.costRevisionCursor == 0)
+    }
+
+    @Test("Snapshot JSON contains the nine bounded fields plus the three v3 fields, with activation anchor and captured cursor")
     func payloadContract() throws {
         var document = RecoveryEnergyLocalDocument(activationAt: instant.addingTimeInterval(-10800))
         document.storeInstanceID = "store"
@@ -36,7 +77,8 @@ struct RecoveryEnergySnapshotUploadPolicyTests {
             snapshotID: "5b0df2de-c6e0-48ed-b150-512edb774af8")
         let object = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(payload)) as? [String: Any])
         #expect(Set(object.keys) == ["schemaVersion", "snapshotID", "storeInstanceID", "ledgerRevision",
-            "energyRulesVersion", "balance", "asOf", "workoutCursor", "passiveAnchor"])
+            "energyRulesVersion", "balance", "asOf", "workoutCursor", "passiveAnchor",
+            "sleepSource", "timeZoneIdentifier", "costRevisionCursor"])
         #expect(payload.passiveAnchor == instant.addingTimeInterval(-10800))
         #expect(payload.workoutCursor == 19)
         #expect(payload.balance == 73)

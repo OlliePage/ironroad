@@ -39,6 +39,14 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
     /// The server's Energy rules history, from the newest debit page. Missing
     /// means v1 throughout (older documents and servers before rules v2).
     var rulesSchedule: RecoveryEnergyRulesSchedule?
+    /// Highest server workout-cost revision applied to `events`. Missing means
+    /// none yet, so documents saved before rules v3 decode unchanged.
+    var costRevisionCursor: Int64?
+    /// Standard nights are credited only for time after this instant. Set when
+    /// Sleep recovery is switched off, so nights spent with it on (measured by
+    /// Apple Health) are never also credited as assumed. Missing means the
+    /// ledger's own activation.
+    var standardNightsFrom: Date?
 
     var schedule: RecoveryEnergyRulesSchedule { rulesSchedule ?? .v1Only }
 
@@ -61,6 +69,8 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
         sleepAuthoritativeReadPending = false
         xpAttestationOutboxByWorkoutID = [:]
         rulesSchedule = nil
+        costRevisionCursor = nil
+        standardNightsFrom = nil
     }
 
     func validated() throws -> Self {
@@ -69,6 +79,8 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
               revision >= 0,
               activationAt.timeIntervalSince1970.isFinite,
               workoutCursor >= 0,
+              (costRevisionCursor ?? 0) >= 0,
+              (standardNightsFrom?.timeIntervalSince1970.isFinite ?? true),
               (lastPassiveIntervalIndex ?? -1) >= -1,
               (1...Self.currentSleepSampleModelVersion).contains(
                   sleepSampleModelVersion ?? 1
@@ -230,25 +242,51 @@ struct LastSnapshotUpload: Codable, Sendable, Equatable {
     let storeInstanceID: String
     let revision: Int64
     let uploadedAt: Date
+    /// What the server was told beyond the revision. Missing in receipts saved
+    /// before rules v3, so the first v3 refresh uploads once to state them.
+    var costRevisionCursor: Int64?
+    var sleepSource: String?
+
+    init(storeInstanceID: String, revision: Int64, uploadedAt: Date,
+         costRevisionCursor: Int64? = nil, sleepSource: String? = nil) {
+        self.storeInstanceID = storeInstanceID
+        self.revision = revision
+        self.uploadedAt = uploadedAt
+        self.costRevisionCursor = costRevisionCursor
+        self.sleepSource = sleepSource
+    }
 }
 
 struct RecoveryEnergySnapshotUploadPolicy {
     static func shouldUpload(last: LastSnapshotUpload?, storeInstanceID: String, revision: Int64,
-                             now: Date, passiveIsDurable: Bool, hasWriteConfiguration: Bool) -> Bool {
+                             now: Date, passiveIsDurable: Bool, hasWriteConfiguration: Bool,
+                             costRevisionCursor: Int64? = nil, sleepSource: String? = nil) -> Bool {
         guard passiveIsDurable, hasWriteConfiguration else { return false }
         guard let last, last.storeInstanceID == storeInstanceID else { return true }
+        // The server ignores a phone reading that predates a cost revision or
+        // states a different sleep source, so either change is worth a new one.
+        if (last.costRevisionCursor ?? 0) != (costRevisionCursor ?? 0) || last.sleepSource != sleepSource {
+            return true
+        }
         return revision > last.revision || now.timeIntervalSince(last.uploadedAt) >= 3600
     }
 
     /// States the rules in force at `asOf` and that era's passive anchor, so
     /// the server's roll-forward ticks exactly where this phone will.
     static func payload(from document: RecoveryEnergyLocalDocument, balance: Int, asOf: Date,
-                        snapshotID: String) -> RecoveryEnergySnapshotUploadPayload {
+                        snapshotID: String,
+                        timeZoneIdentifier: String = TimeZone.current.identifier) -> RecoveryEnergySnapshotUploadPayload {
         let schedule = document.schedule
         return RecoveryEnergySnapshotUploadPayload(snapshotID: snapshotID, storeInstanceID: document.storeInstanceID,
             ledgerRevision: document.revision,
             energyRulesVersion: schedule.rules(at: asOf).schemaVersion,
             balance: balance, asOf: asOf, workoutCursor: document.workoutCursor,
-            passiveAnchor: schedule.passiveAnchor(for: document.activationAt, at: asOf))
+            passiveAnchor: schedule.passiveAnchor(for: document.activationAt, at: asOf),
+            sleepSource: sleepSource(of: document), timeZoneIdentifier: timeZoneIdentifier,
+            costRevisionCursor: document.costRevisionCursor ?? 0)
+    }
+
+    static func sleepSource(of document: RecoveryEnergyLocalDocument) -> RecoveryEnergySnapshotUploadPayload.SleepSource {
+        document.sleepRecoveryEnabled ? .measured : .assumed
     }
 }
