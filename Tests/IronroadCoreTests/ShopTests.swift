@@ -52,6 +52,14 @@ struct ShopTests {
         }
     }
 
+    @Test("A food item with sold_in_shop off is not a staple")
+    func unsoldFoodIsNotStocked() {
+        let bread = ItemDefinition(id: "test_bread", name: "Bread", kind: .food, heals: 5, sellPrice: 2, assetName: "bread")
+        let hidden = ItemDefinition(
+            id: "test_cake", name: "Cake", kind: .food, heals: 9, sellPrice: 4, assetName: "cake", soldInShop: false)
+        #expect(ShopStock.stapleItems(in: [bread, hidden]).map(\.id) == ["test_bread"])
+    }
+
     // MARK: Rotating gear
 
     @Test("Exactly rotatingGearCount distinct, non-staple, non-ledger-side weapons or armour")
