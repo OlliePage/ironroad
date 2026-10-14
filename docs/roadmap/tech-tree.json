@@ -10675,15 +10675,17 @@
       "id": "tf-sleep-setting-survives-update",
       "area": "energy",
       "title": "Sleep recovery stays on across app updates",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "TestFlight 14 Oct: every app update switches Sleep recovery off, so sleep stops restoring Energy. Reproduce with install-over-install, fix, guard with a UI test.",
-      "session": "claude/tf-sleep-setting-survives-update — reproduce and fix Sleep recovery switching off after app updates",
       "depends": [
         "en-sleep"
       ],
-      "evidence": [],
-      "updated": "2026-10-14"
+      "evidence": [
+        "AppsTests/iOS/PhoneEnergyLifecycleTests.swift"
+      ],
+      "updated": "2026-10-14",
+      "branch": "claude/tf-sleep-setting-survives-update"
     },
     {
       "id": "qa-inventory-slots-reachable",

@@ -651,6 +651,7 @@ private struct SettingsEnergySection: View {
                 SettingsPreferenceLabel(title: "Sleep recovery", detail: "Apple Health & Energy", icon: "moon")
             }
             .tint(IronroadStyle.phoneBronze)
+            .disabled(!energyStore.sleepSettingIsLoaded)
             .accessibilityIdentifier("phone.settings.sleep.toggle")
 
             VStack(alignment: .leading, spacing: 6) {
