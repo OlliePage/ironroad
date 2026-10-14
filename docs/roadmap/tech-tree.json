@@ -8794,10 +8794,11 @@
       "summary": "Audit card PC10, catalogue half: the approved armoury is registered in the drop table so finds vary, every catalogue tile resolves real art through one lookup (the barbell tile is blank today). Feeds it-self-serve-catalogue. Fragment names (F32) parked by Ollie.",
       "session": "claude/it-catalogue-drops-and-art — Backlog PR: brief written so this is built in due course (All 48 approved items can drop, and every item shows its picture)",
       "depends": [
-        "sh-audit-punchcards"
+        "sh-audit-punchcards",
+        "it-armoury-art-exports"
       ],
       "evidence": [],
-      "updated": "2026-10-05"
+      "updated": "2026-10-14"
     },
     {
       "id": "it-wear-armour",
@@ -10230,6 +10231,20 @@
         "https://github.com/OlliePage/ironroad/pull/385",
         "teardown 2026-10-14: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-14"
+    },
+    {
+      "id": "it-armoury-art-exports",
+      "area": "items",
+      "title": "Armoury pictures resized for the phone, ready for the items",
+      "status": "active",
+      "size": "M",
+      "summary": "Ollie, 14 Oct: resize the 48 approved Armoury pictures now. Padded sRGB 256/512/768 px exports of the AD-035 restyled armour (30) and the AD-032 originals (18 others), stored beside the masters as ready imagesets; nothing enters the app until the balance ruling registers each item (it-catalogue-drops-and-art).",
+      "session": "claude/armoury-art-exports — Export all 48 approved Armoury pictures at phone sizes, ready to drop in when the items are registered",
+      "depends": [
+        "it-item-concepts"
+      ],
+      "evidence": [],
       "updated": "2026-10-14"
     },
     {
