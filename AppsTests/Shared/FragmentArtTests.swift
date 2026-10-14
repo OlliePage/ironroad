@@ -38,4 +38,16 @@ struct FragmentArtTests {
             "no artwork for \(id)")
         #expect(name == "Item_\(id)")
     }
+
+    /// The first four Armoury weapons were drawn with the catalogue drops; a
+    /// weapon without its picture would open from the loot box as a cardboard box.
+    @Test("The four Armoury weapons resolve to their approved pictures, not the shippingbox fallback",
+          arguments: ["stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear"])
+    func weaponHasRealArt(id: String) throws {
+        let itemID = ItemID(rawValue: id)
+        let name = try #require(
+            ItemArtworkAsset.name(for: itemID, imageExists: { UIImage(named: $0) != nil }),
+            "no artwork for \(id)")
+        #expect(name == "Item_\(id)")
+    }
 }
