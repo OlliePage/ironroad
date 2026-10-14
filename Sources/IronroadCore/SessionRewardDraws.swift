@@ -5,7 +5,8 @@ import Foundation
 /// whatever app recorded the activity): the equipment rolls, one per
 /// `EquipmentDropTable.default` entry; one pet roll per skill with base XP,
 /// in `Skill.allCases` order; then one unit roll per `SessionDropTable.default`
-/// entry, the fragment-set pick and the clue-scroll roll. Every chance reads
+/// entry, the fragment-set pick and the clue-scroll roll; then one gear roll
+/// per `GearDropTable.builtIn` entry. Every chance reads
 /// the unmodified base, so equipment never improves odds. Pure: the caller
 /// supplies the randomness.
 public struct SessionRewardDraws: Sendable, Equatable {
@@ -18,6 +19,9 @@ public struct SessionRewardDraws: Sendable, Equatable {
     public let clueScrollChance: Double
     /// The clue-scroll roll only when it won; nil on a loss.
     public let clueScrollRoll: Double?
+    /// Drawn last and kept apart from `unitRolls`, which is persisted as exactly
+    /// nine `session_drop_roll` rows.
+    public let gearRolls: [GearDropRoll]
 
     public static func draw(
         baseXPBySkill: [Skill: Double],
@@ -49,10 +53,13 @@ public struct SessionRewardDraws: Sendable, Equatable {
         )
         let clueScrollChance = clueScrollRules.chance(baseWorkoutXP: baseWorkoutXP)
         let clueScrollUnitRoll = unitRolls[entryCount + 1]
+        let gearUnitRolls = (0..<GearDropTable.builtIn.entries.count).map { _ in dropRoll() }
+        let gearRolls = GearDropTable.builtIn.roll(baseWorkoutXP: baseWorkoutXP, unitRolls: gearUnitRolls)
         return SessionRewardDraws(
             baseWorkoutXP: baseWorkoutXP, equipmentDrops: equipmentDrops, petRolls: petRolls,
             unitRolls: unitRolls, sessionDrops: sessionDrops, clueScrollChance: clueScrollChance,
-            clueScrollRoll: clueScrollUnitRoll < clueScrollChance ? clueScrollUnitRoll : nil
+            clueScrollRoll: clueScrollUnitRoll < clueScrollChance ? clueScrollUnitRoll : nil,
+            gearRolls: gearRolls
         )
     }
 }

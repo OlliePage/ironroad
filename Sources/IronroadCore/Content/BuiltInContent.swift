@@ -14858,7 +14858,22 @@ enum BuiltInContent {
         }
       ],
       "gearDrops" : [
-    
+        {
+          "itemID" : "braemar_hammer",
+          "oneIn" : 1000
+        },
+        {
+          "itemID" : "fellrunners_spear",
+          "oneIn" : 4000
+        },
+        {
+          "itemID" : "plate_flail",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "stack_pin_dirk",
+          "oneIn" : 150
+        }
       ],
       "itemMoves" : [
         {
