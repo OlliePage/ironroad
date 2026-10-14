@@ -59,6 +59,7 @@ struct EnergyRulesV3MigrationTests {
             #expect(try Row.fetchOne(db, sql: """
                 SELECT sleep_source, time_zone_identifier, cost_revision_cursor FROM recovery_energy_snapshot
                 """)?.databaseValues.allSatisfy(\.isNull) == true)
+            #expect(try db.columns(in: "workout_calculation_receipt").contains { $0.name == "assumed_night_count" && !$0.isNotNull })
 
             #expect(throws: DatabaseError.self) {
                 try db.execute(sql: "UPDATE recovery_energy_check SET source = 'rulesRevision'")

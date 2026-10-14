@@ -14,6 +14,10 @@ import GRDB
 /// cursor the phone had applied, so a reading that still holds an old price is
 /// never used as a starting balance. All three are NULL for older phones.
 ///
+/// A workout's calculation receipt records how many standard nights its
+/// Energy estimate added (NULL when there was no estimate), so a v3 receipt's
+/// frozen inputs still rebuild its balance.
+///
 /// `recovery_energy_check.source` gains `rulesRevision`, the correction the
 /// operator's re-price applies. Like a server re-estimate it must name the
 /// snapshot it started from. SQLite cannot change a CHECK in place, so the
@@ -41,6 +45,8 @@ func migrateEnergyRulesV3(in db: Database) throws {
             CHECK (length(CAST(time_zone_identifier AS BLOB)) BETWEEN 1 AND 64);
         ALTER TABLE recovery_energy_snapshot ADD COLUMN cost_revision_cursor INTEGER
             CHECK (cost_revision_cursor >= 0);
+        ALTER TABLE workout_calculation_receipt ADD COLUMN assumed_night_count INTEGER
+            CHECK (assumed_night_count >= 0);
         """)
 
     let table = "recovery_energy_check"

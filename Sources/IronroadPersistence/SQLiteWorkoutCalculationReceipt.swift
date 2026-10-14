@@ -141,20 +141,25 @@ func writeWorkoutCalculationReceipt(workout: WorkoutDetailPayload, scoringInput:
     let outcomeJSON = try receiptJSON(receiptRow(outcome, columns: outcomeFields))
     let context = try trace.map { try receiptJSON(calculationContext($0)) }
     let snapshotJSON = try snapshot.map { try receiptJSON(receiptRow($0)) }
+    var arguments: StatementArguments = [user.rawValue,id,recordedAt.timeIntervalSince1970,trace == nil ? "sourceInputsUnavailable" : "complete",scoringVersion,
+        input,source,context,outcomeJSON,outcome["status"] as String,outcome["evidence_source"] as String?,
+        outcome["pre_workout_balance"] as Int?,outcome["tier"] as String?,numerator,denominator,
+        outcome["formula_version"] as Int,outcome["energy_rules_version"] as Int?,estimate?.snapshotRow,
+        snapshotJSON,estimate?.snapshotAge,estimate?.ticks,estimate?.debits,estimate?.highWater,
+        try receiptJSON(debits.map { receiptRow($0) })]
+    // The standard-night count arrived with v76; migration suites still score
+    // workouts on older schemas, which never credited a standard night.
+    let recordsNights = try db.columns(in: "workout_calculation_receipt").contains { $0.name == "assumed_night_count" }
+    if recordsNights { arguments += [estimate.map { $0.snapshotRow == nil ? nil : $0.assumedNights } ?? nil] }
     try db.execute(sql: """
         INSERT INTO workout_calculation_receipt (
             user_id,workout_id,receipt_schema_version,recorded_at,completeness,scoring_version,
             scoring_input_json,source_workout_json,calculation_context_json,energy_outcome_json,
             energy_status,energy_evidence_source,energy_balance,energy_tier,energy_multiplier_numerator,
             energy_multiplier_denominator,energy_formula_version,energy_rules_version,original_snapshot_id,
-            snapshot_json,snapshot_age_seconds,recovery_tick_count,intervening_debit_count,debit_high_water,intervening_debits_json
-        ) VALUES (?,?,1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        """, arguments: [user.rawValue,id,recordedAt.timeIntervalSince1970,trace == nil ? "sourceInputsUnavailable" : "complete",scoringVersion,
-            input,source,context,outcomeJSON,outcome["status"] as String,outcome["evidence_source"] as String?,
-            outcome["pre_workout_balance"] as Int?,outcome["tier"] as String?,numerator,denominator,
-            outcome["formula_version"] as Int,outcome["energy_rules_version"] as Int?,estimate?.snapshotRow,
-            snapshotJSON,estimate?.snapshotAge,estimate?.ticks,estimate?.debits,estimate?.highWater,
-            try receiptJSON(debits.map { receiptRow($0) })])
+            snapshot_json,snapshot_age_seconds,recovery_tick_count,intervening_debit_count,debit_high_water,intervening_debits_json\(recordsNights ? ",assumed_night_count" : "")
+        ) VALUES (?,?,1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?\(recordsNights ? ",?" : ""))
+        """, arguments: arguments)
 }
 
 private func receiptJSON(_ value: Any) throws -> String {
