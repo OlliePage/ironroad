@@ -10558,24 +10558,6 @@
       "updated": "2026-10-14"
     },
     {
-      "id": "tf-coin-pouch-size",
-      "area": "items",
-      "title": "Kinetics pouch back to full size beside its count",
-      "status": "branch",
-      "size": "S",
-      "summary": "TestFlight 13 Oct (build 3596): the coin pouch shrank to a bottom strip after the 7 Oct centring. Ollie chose the pre-7 Oct look on 14 Oct: large pouch beside the count, no dark box behind the number. Phone and Watch.",
-      "depends": [
-        "sh-inventory-touch-review"
-      ],
-      "evidence": [
-        "Simulator capture 14 Oct: IronroadInventoryNotificationTests/testInventoryHasNoFindsCatalogueLink passed, pouch beside its count",
-        "Tests/IronroadAppOrchestrationTests/KineticsPouchSizeTests.swift",
-        "Tests/IronroadCoreTests/InventoryBadgeLayoutTests.swift"
-      ],
-      "updated": "2026-10-14",
-      "branch": "claude/tf-coin-pouch-size"
-    },
-    {
       "id": "tf-planned-workout-breakdown-button",
       "area": "progression",
       "title": "Home forecast: one XP breakdown button per day",
@@ -10686,15 +10668,34 @@
       "id": "qa-live-proof-captures",
       "area": "quality",
       "title": "Screenshots that prove shipped screens work",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Simulator captures of build 3598's screens, taken with the QA rig, so merged items that only had automated tests behind them get a recorded demonstration and can be marked live.",
       "depends": [],
       "evidence": [
-        "design/reviews/2026-10-14-live-proof/README.md"
+        "design/reviews/2026-10-14-live-proof/README.md",
+        "https://github.com/OlliePage/ironroad/pull/387",
+        "teardown 2026-10-14: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-10-14"
+    },
+    {
+      "id": "tf-coin-pouch-size",
+      "area": "items",
+      "title": "Kinetics pouch back to full size beside its count",
+      "status": "branch",
+      "size": "S",
+      "summary": "TestFlight 13 Oct (build 3596): the coin pouch shrank to a bottom strip after the 7 Oct centring. Ollie chose the pre-7 Oct look on 14 Oct: large pouch beside the count, no dark box behind the number. Phone and Watch.",
+      "depends": [
+        "sh-inventory-touch-review"
+      ],
+      "evidence": [
+        "Simulator capture 14 Oct: IronroadInventoryNotificationTests/testInventoryHasNoFindsCatalogueLink passed, pouch beside its count",
+        "Tests/IronroadAppOrchestrationTests/KineticsPouchSizeTests.swift",
+        "Tests/IronroadCoreTests/InventoryBadgeLayoutTests.swift"
       ],
       "updated": "2026-10-14",
-      "branch": "claude/qa-live-proof-captures"
+      "branch": "claude/tf-coin-pouch-size"
     }
   ],
   "branches": [
