@@ -150,7 +150,7 @@ public enum ShopStock {
             .map { ShopStockEntry(itemID: $0.id, staple: true) }
 
         var candidates = ItemCatalog.all
-            .filter { !$0.ledgerSide && ($0.kind == .weapon || $0.kind == .armour) }
+            .filter { !$0.ledgerSide && $0.soldInShop && ($0.kind == .weapon || $0.kind == .armour) }
         var stream = SeededStream(seed: userSeed, name: "shop", ordinals: [day])
         var gear: [ShopStockEntry] = []
         while gear.count < rules.rotatingGearCount, !candidates.isEmpty {
