@@ -10237,7 +10237,7 @@
       "id": "it-armoury-art-exports",
       "area": "items",
       "title": "Armoury pictures resized for the phone, ready for the items",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Ollie, 14 Oct: resize the 48 approved Armoury pictures now. Padded sRGB 256/512/768 px exports of the AD-035 restyled armour (30) and the AD-032 originals (18 others), stored beside the masters as ready imagesets; nothing enters the app until the balance ruling registers each item (it-catalogue-drops-and-art).",
       "depends": [
@@ -10245,10 +10245,11 @@
       ],
       "evidence": [
         "design/items/approved/armoury-runtime-v1/README.md",
-        "design/items/approved/armoury-runtime-v1/runtime-exports.json"
+        "design/items/approved/armoury-runtime-v1/runtime-exports.json",
+        "https://github.com/OlliePage/ironroad/pull/386",
+        "teardown 2026-10-14: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/armoury-art-exports"
+      "updated": "2026-10-14"
     },
     {
       "id": "tf-planned-workout-breakdown-button",
