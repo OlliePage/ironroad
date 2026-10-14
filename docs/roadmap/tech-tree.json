@@ -10760,7 +10760,7 @@
       "id": "qa-item-menu-cancel-hittable",
       "area": "quality",
       "title": "Bag item menu Cancel UI test passes",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "testItemMenuRemainsAvailableInInventoryOnlyGrid fails on master after Cancel: the barbell slot is reported not hittable. Find the real cause, fix it and keep the test meaningful.",
       "depends": [
@@ -10768,10 +10768,11 @@
       ],
       "evidence": [
         "Tests/iOSUITests/IronroadInventoryNotificationTests.swift",
-        "docs/qa/2026-10-14-item-menu-cancel-test.md"
+        "docs/qa/2026-10-14-item-menu-cancel-test.md",
+        "https://github.com/OlliePage/ironroad/pull/394",
+        "teardown 2026-10-14: freed 5.2 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/qa-item-menu-cancel"
+      "updated": "2026-10-14"
     },
     {
       "id": "tf-coin-pouch-size",
