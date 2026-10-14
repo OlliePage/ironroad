@@ -10672,7 +10672,7 @@
       "id": "tf-energy-assumed-sleep",
       "area": "energy",
       "title": "Energy stops punishing a split week; standard night when sleep is off",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Undo rules v2's drain (back to v1 cost and passive rate as rules v3), re-price and rescore the 13-14 Oct workouts, credit a standard 8-hour night while Sleep recovery is off, and stop app updates switching Sleep recovery off (TestFlight 14 Oct).",
       "depends": [
@@ -10681,12 +10681,14 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneEnergyLifecycleTests.swift",
+        "Live in Fly v36 and TestFlight 3603/3604, 14 Oct 2026",
         "PR #389 merge 9bd347fd",
         "Tests/IronroadCoreTests/RecoveryEnergyRulesV3Tests.swift",
         "Tests/IronroadPersistenceTests/SQLiteEnergyRepriceTests.swift",
         "fly.toml ENERGY_RULES_VERSION 3",
+        "teardown 2026-10-14: kept resources — release follow-up branch; worktree reused",
         "teardown 2026-10-14: kept resources — worktree reused for the release-day follow-up (fly.toml ENERGY_RULES_VERSION=3)",
-        "teardown 2026-10-14: kept resources — release follow-up branch; worktree reused"
+        "teardown 2026-10-14: kept resources — worktree reused for the release follow-ups"
       ],
       "updated": "2026-10-14"
     },
@@ -10711,19 +10713,21 @@
       "id": "tf-energy-v3-release",
       "area": "energy",
       "title": "Energy rules v3 live and 13-14 Oct workouts re-priced",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Release step for #389: ENERGY_RULES_VERSION=3 on Fly after the v3 TestFlight build is installed, then energy-reprice (dry run, apply) so 14 Oct's Day 2 Lower is paid at x1.00.",
       "depends": [
         "tf-energy-assumed-sleep"
       ],
       "evidence": [
+        "Fly release v36 (image rehearsed-8382c51f9f35, sha256:b9d997ba), 14 Oct 2026 20:21 BST; post-deploy check passed, ledger ends v76-energy-rules-v3",
         "Tests/IronroadPersistenceTests/EnergyRulesV3MigrationTests.swift",
+        "energy-reprice rules-v2-withdrawn applied: Day 2 Lower x0.25 -> x1.00 (17215.5 -> 68862.1 XP), 2 cost revisions",
         "fly.toml",
-        "scripts/linux-migration-gate.sh"
+        "scripts/linux-migration-gate.sh",
+        "teardown 2026-10-14: kept resources — release scripts and rehearsal receipt kept for the 14-day review"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/tf-energy-v3-linux-migration"
+      "updated": "2026-10-14"
     },
     {
       "id": "qa-inventory-slots-reachable",
