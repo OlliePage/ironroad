@@ -5,6 +5,8 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
     static let currentSchemaVersion = 1
     static let currentSleepSampleModelVersion = 2
 
+    var lastSnapshotUpload: LastSnapshotUpload?
+
     var schemaVersion: Int
     var storeInstanceID: String
     var revision: Int64
@@ -34,8 +36,14 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
     /// shape; optional keeps pre-Energy-XP documents source-compatible.
     var xpAttestationOutboxByWorkoutID:
         [String: RecoveryEnergyXPOutboxRequest]?
+    /// The server's Energy rules history, from the newest debit page. Missing
+    /// means v1 throughout (older documents and servers before rules v2).
+    var rulesSchedule: RecoveryEnergyRulesSchedule?
+
+    var schedule: RecoveryEnergyRulesSchedule { rulesSchedule ?? .v1Only }
 
     init(activationAt: Date) {
+        lastSnapshotUpload = nil
         schemaVersion = Self.currentSchemaVersion
         storeInstanceID = UUID().uuidString.lowercased()
         revision = 0
@@ -52,6 +60,7 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
         sleepStageBackfillPending = false
         sleepAuthoritativeReadPending = false
         xpAttestationOutboxByWorkoutID = [:]
+        rulesSchedule = nil
     }
 
     func validated() throws -> Self {
@@ -67,7 +76,20 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
         else {
             throw RecoveryEnergyPersistenceError.invalidDocument
         }
-        _ = try RecoveryEnergyLedger.replay(events)
+        if let lastSnapshotUpload {
+            guard lastSnapshotUpload.storeInstanceID == storeInstanceID,
+                  lastSnapshotUpload.revision >= 0,
+                  lastSnapshotUpload.revision <= revision,
+                  lastSnapshotUpload.uploadedAt.timeIntervalSince1970.isFinite else {
+                throw RecoveryEnergyPersistenceError.invalidDocument
+            }
+        }
+        do {
+            try schedule.validated()
+        } catch {
+            throw RecoveryEnergyPersistenceError.invalidDocument
+        }
+        _ = try RecoveryEnergyLedger.replay(events, schedule: schedule)
         let outbox = xpAttestationOutboxByWorkoutID ?? [:]
         guard outbox.count <= 1_000 else {
             throw RecoveryEnergyPersistenceError.invalidDocument
@@ -199,5 +221,34 @@ actor RecoveryEnergyPersistence {
             hash &*= 1_099_511_628_211
         }
         return String(hash, radix: 16)
+    }
+}
+
+/// Acknowledges only the facts captured by the successful PUT. Bookkeeping
+/// lives outside Energy revision changes, so it cannot create an upload loop.
+struct LastSnapshotUpload: Codable, Sendable, Equatable {
+    let storeInstanceID: String
+    let revision: Int64
+    let uploadedAt: Date
+}
+
+struct RecoveryEnergySnapshotUploadPolicy {
+    static func shouldUpload(last: LastSnapshotUpload?, storeInstanceID: String, revision: Int64,
+                             now: Date, passiveIsDurable: Bool, hasWriteConfiguration: Bool) -> Bool {
+        guard passiveIsDurable, hasWriteConfiguration else { return false }
+        guard let last, last.storeInstanceID == storeInstanceID else { return true }
+        return revision > last.revision || now.timeIntervalSince(last.uploadedAt) >= 3600
+    }
+
+    /// States the rules in force at `asOf` and that era's passive anchor, so
+    /// the server's roll-forward ticks exactly where this phone will.
+    static func payload(from document: RecoveryEnergyLocalDocument, balance: Int, asOf: Date,
+                        snapshotID: String) -> RecoveryEnergySnapshotUploadPayload {
+        let schedule = document.schedule
+        return RecoveryEnergySnapshotUploadPayload(snapshotID: snapshotID, storeInstanceID: document.storeInstanceID,
+            ledgerRevision: document.revision,
+            energyRulesVersion: schedule.rules(at: asOf).schemaVersion,
+            balance: balance, asOf: asOf, workoutCursor: document.workoutCursor,
+            passiveAnchor: schedule.passiveAnchor(for: document.activationAt, at: asOf))
     }
 }

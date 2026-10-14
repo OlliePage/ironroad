@@ -3,8 +3,7 @@ import SwiftUI
 
 struct PhoneEquipmentDiscoveryScreen: View {
     @ObservedObject var store: EquipmentDiscoveryStore
-    let workoutID: String?
-    var initialID: String? = nil
+    let initialID: String
     @Environment(\.dismiss) private var dismiss
     @Environment(\.celebrationFeedback) private var feedback
     @State private var revealed = false
@@ -15,8 +14,6 @@ struct PhoneEquipmentDiscoveryScreen: View {
                 VStack(spacing: 15) {
                     if let find = store.selected {
                         detail(find)
-                    } else {
-                        list
                     }
                     if store.isLoading { ProgressView().tint(IronroadStyle.figure) }
                     if let message = store.errorMessage {
@@ -30,20 +27,14 @@ struct PhoneEquipmentDiscoveryScreen: View {
             }
             .background(IronroadStyle.background.ignoresSafeArea())
             .foregroundStyle(IronroadStyle.cream)
-            .navigationTitle(store.selected == nil ? "Found equipment" : "Item found")
+            .navigationTitle("Item found")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    if store.selected != nil {
-                        Button("All finds") { store.showList() }
-                    }
-                }
                 ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
             }
         }
-        .task(id: "\(workoutID ?? "all"):\(initialID ?? "list")") {
-            await store.refresh(workoutID: workoutID)
-            if let initialID { await store.open(id: initialID) }
+        .task(id: initialID) {
+            await store.open(id: initialID)
         }
         .task(id: store.selected?.id) {
             guard let find = store.selected else { revealed = false; return }
@@ -57,34 +48,6 @@ struct PhoneEquipmentDiscoveryScreen: View {
             if isNewFind { feedback.celebrate(.medium) }
         }
         .accessibilityIdentifier("equipment.discovery.phone")
-    }
-
-    private var list: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(workoutID == nil ? "Saved finds" : "Found in this workout")
-                .font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.figure)
-            if store.items.isEmpty && !store.isLoading {
-                Text("No equipment finds here yet.").foregroundStyle(IronroadStyle.muted)
-            }
-            ForEach(store.items) { find in
-                Button { Task { await store.open(id: find.id) } } label: {
-                    HStack(spacing: 14) {
-                        ItemArtwork(itemID: find.item.id).frame(width: 58, height: 58)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(find.item.name).font(.headline)
-                            Text("\(EquipmentDiscoveryPresentation.rarity(find.rarity)) · \(EquipmentDiscoveryPresentation.ownership(find))")
-                                .font(.subheadline).foregroundStyle(IronroadStyle.muted)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                    }.padding(12).background(IronroadStyle.inset, in: RoundedRectangle(cornerRadius: 9))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("equipment.discovery.row.\(find.item.id.rawValue)")
-            }
-            Button("Refresh finds") { Task { await store.refresh(workoutID: workoutID) } }
-                .foregroundStyle(IronroadStyle.figure)
-        }
     }
 
     private func detail(_ find: EquipmentDiscoveryPayload) -> some View {
@@ -127,7 +90,7 @@ struct PhoneEquipmentDiscoveryScreen: View {
                 }
             }
             if find.seenAt != nil {
-                Text("Saved in your finds").font(.subheadline).foregroundStyle(IronroadStyle.figure)
+                Text("Reward recorded").font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.figure)
             }
         }
         .padding(18)
@@ -151,26 +114,23 @@ struct PhoneEquipmentDiscoveryProof: View {
     }
 
     var body: some View {
-        PhoneEquipmentDiscoveryScreen(store: store, workoutID: nil)
+        PhoneEquipmentDiscoveryScreen(store: store, initialID: ProcessInfo.processInfo.environment["IRONROAD_FIND_ID"] ?? EquipmentDiscoveryProof.finds[0].id)
             .accessibilityIdentifier("equipment.discovery.proof")
     }
 }
 #endif
 
-/// Independent door from Bag or a workout result; canonical server history
-/// remains available even when a copy has since been sold.
+/// A notification opens its individual reward; the removed finds catalogue has no route.
 struct PhoneEquipmentDiscoveryDestination: View {
     @StateObject private var store: EquipmentDiscoveryStore
-    let workoutID: String?
-    let initialID: String?
+    let initialID: String
 
-    init(settings: ConnectionSettings, workoutID: String? = nil, initialID: String? = nil) {
-        self.workoutID = workoutID
+    init(settings: ConnectionSettings, initialID: String) {
         self.initialID = initialID
         _store = StateObject(wrappedValue: EquipmentDiscoveryStore(settings: settings))
     }
 
-    var body: some View { PhoneEquipmentDiscoveryScreen(store: store, workoutID: workoutID, initialID: initialID) }
+    var body: some View { PhoneEquipmentDiscoveryScreen(store: store, initialID: initialID) }
 }
 
 struct PhoneDiscoveryNoticeModifier: ViewModifier {
@@ -183,7 +143,9 @@ struct PhoneDiscoveryNoticeModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $presents) {
-                PhoneEquipmentDiscoveryDestination(settings: settings, initialID: findID)
+                if let findID {
+                    PhoneEquipmentDiscoveryDestination(settings: settings, initialID: findID)
+                }
             }
             .onChange(of: selection.findID) { _, id in present(id) }
             .onChange(of: dismissRevision) { _, _ in presents = false }

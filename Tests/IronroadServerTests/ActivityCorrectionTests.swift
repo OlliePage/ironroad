@@ -393,15 +393,20 @@ struct ActivityCorrectionTests {
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in incidentWorkout() },
             templates: Templates(values: ["bench": bench, "0222DB42": rowing]),
-            // `.energyEvidence`, not `.immediateNeutral`: "incident"'s Energy
-            // outcome stays pending until a later terminal evaluation, which
-            // this test never runs.
-            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 },
-                                                workoutXPFinalizationPolicy: .energyEvidence, user: .owner,
-                                                pilotDropRoll: { 0.999 }),
+            // Genuine pre-v70 history: no terminal score or receipt is created
+            // and rewound. The real correction still sees a pending parent.
+            scoreStore: LegacyPendingEnergyScoreStore(database: database,
+                now: { HevyTimestamp.parse("2026-09-19T11:00:00Z")! }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             scoringVersion: .v5, dropRoll: { 0.999 }
         ).process(workoutID: "incident")
+        let challenges = try await SQLiteRecoveryEnergyXPStore(database: database)
+            .pendingChallenges(limit: 50, for: .owner).challenges
+        #expect(challenges.map(\.workoutID) == ["incident"])
+        let unpublishedCount = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event WHERE workout_id = 'incident' AND state = 'pending'")!
+        }
+        #expect(unpublishedCount == 1)
         await #expect(throws: SQLiteActivityCorrectionError.settlementNotWaived) {
             try await store(database).preview(workoutID: "incident", exerciseIndex: 4, for: .owner)
         }
@@ -411,5 +416,8 @@ struct ActivityCorrectionTests {
         }
         #expect(activityCount == 0, "a refused preview's dry run must still roll back completely")
         #expect(operationCount == 0, "a refused preview must not have stored an operation row")
+        #expect(try await SQLiteRecoveryEnergyXPStore(database: database)
+            .pendingChallenges(limit: 50, for: .owner).challenges == challenges,
+            "the refused dry run must leave the historical parent pending")
     }
 }

@@ -222,11 +222,8 @@ struct SQLiteEquipmentDiscoveryTests {
     func pendingHevy() async throws {
         let db = try IronroadDatabase.inMemory()
         let workout = hevyWorkout()
-        let store = SQLiteWorkoutScoreStore(database: db, now: { date.addingTimeInterval(100) },
-                                            user: .owner, pilotDropRoll: { 0 })
-        try await store.commit(workoutID: workout.id, xpBySkill: [.chest: 100], kind: .earned,
-            occurredAt: date, rollingBests: [:], workout: workout,
-            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit), equipmentDrops: [])
+        try await insertLegacyPendingEnergyFixture(database: db, workout: workout,
+            xpBySkill: [.chest: 100], committedAt: date.addingTimeInterval(100), pilotRoll: 0)
         let discoveryStore = SQLiteEquipmentDiscoveryStore(database: db)
         #expect(try await discoveryStore.list(workoutID: workout.id, unseenOnly: false, limit: 100, for: .owner).items.isEmpty)
         let pending = try await db.writer.read { database in

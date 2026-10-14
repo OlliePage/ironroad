@@ -15,6 +15,8 @@ public protocol WorkoutScoreStore: Sendable {
                         scoringInput: WorkoutScoringInput, expectedSourceRevision: Int, causeKey: String, at: Date) async throws -> ProjectionRunReceipt?
     func markDeleted(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt?
     func scoringContext(workoutID: String, at date: Date, exerciseIDs: [String]) async throws -> WorkoutScoringContext
+    /// The Energy rules and effort reference that price a new workout's debit.
+    func recoveryEnergyCostContext(workoutID: String, startedAt: Date?, occurredAt: Date) async throws -> RecoveryEnergyCostContext
     func bests(
         forExerciseIDs ids: [String]
     ) async throws -> [String: LiftingXP.RollingBest]
@@ -257,6 +259,10 @@ public extension WorkoutScoreStore {
     }
     func scoringContext(workoutID: String, at date: Date, exerciseIDs: [String]) async throws -> WorkoutScoringContext {
         WorkoutScoringContext(totals: [:], bests: try await bests(forExerciseIDs: exerciseIDs))
+    }
+    /// Stores without a rules history price every workout under v1.
+    func recoveryEnergyCostContext(workoutID: String, startedAt: Date?, occurredAt: Date) async throws -> RecoveryEnergyCostContext {
+        .v1
     }
 
     func commit(
@@ -832,11 +838,20 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         let rawTitle = workout.title?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let workoutTitle = rawTitle?.isEmpty == false ? rawTitle! : "Workout"
+        // Priced once, at the first score: an edit or reingest never writes a
+        // new debit row, so the stored cost (and its E/Eref) is never recomputed.
+        let costContext = revision == nil
+            ? try await scoreStore.recoveryEnergyCostContext(workoutID: workoutID, startedAt: workout.startDate,
+                                                             occurredAt: occurredAt)
+            : .v1
         let recoveryEnergyDebit = RecoveryEnergyCalculator.workoutDebit(
             workoutID: workoutID,
             title: workoutTitle,
             startedAt: workout.startDate,
-            endedAt: occurredAt
+            endedAt: occurredAt,
+            effortXP: baseResult.xpBySkill.values.reduce(0, +),
+            referenceEfforts: costContext.referenceEfforts,
+            rules: costContext.rules
         )
 
         let workoutHistory = try makeWorkoutHistory(

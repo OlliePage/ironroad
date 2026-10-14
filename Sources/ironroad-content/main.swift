@@ -48,7 +48,8 @@ func evaluate(_ document: ContentDocument) -> Evaluation {
 
 func summary(for document: ContentDocument, file: String) -> String {
     "Checked \(file): \(document.diaries.count) diaries, \(document.tasks.count) tasks, "
-        + "\(document.movements.count) movements, \(document.rewards.count) rewards."
+        + "\(document.movements.count) movements, \(document.rewards.count) rewards, "
+        + "\(document.attribution.count) exercise attributions, \(document.citations.count) citations."
 }
 
 /// The document the current, committed `BuiltInContent.swift` decodes to —
@@ -140,7 +141,9 @@ func runExportJSON(_ arguments: [String]) {
     }
 
     do {
-        let data = try APIJSONCoding.encode(result.document)
+        // Attribution ships in the binary only; leaving it out keeps the
+        // publish body well under the server's 1 MiB cap.
+        let data = try APIJSONCoding.encode(result.document.withoutAttribution)
         print(String(decoding: data, as: UTF8.self))
     } catch {
         FileHandle.standardError.write(Data("Could not encode document: \(error)\n".utf8))

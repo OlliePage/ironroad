@@ -483,9 +483,7 @@ public struct RecoveryEnergyXPAttestationPayload: Codable, Sendable, Equatable {
         switch evidenceStatus {
         case .complete:
             guard let preWorkoutBalance,
-                  (RecoveryEnergyRules.default.minimumBalance
-                    ... RecoveryEnergyRules.default.maximumBalance)
-                    .contains(preWorkoutBalance) else {
+                  RecoveryEnergyRules.supportedBalanceRange.contains(preWorkoutBalance) else {
                 throw RecoveryEnergyXPValidationError.inconsistentEvidence
             }
         case .recoveryUnavailable:
@@ -519,6 +517,9 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
     /// The policy saved for this workout. Older cached responses omit it;
     /// consumers must not infer it from the current app experience or settings.
     public let finalizationPolicy: WorkoutXPFinalizationPolicy?
+    /// Optional raw source keeps older and future clients compatible.
+    public let evidenceSource: String?
+    public let energyChecks: [RecoveryEnergyCheckPayload]?
 
     public init(
         status: RecoveryEnergyXPStatus,
@@ -528,7 +529,9 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
         formulaVersion: Int,
         baseXP: Double,
         awardedXP: Double,
-        finalizationPolicy: WorkoutXPFinalizationPolicy? = nil
+        finalizationPolicy: WorkoutXPFinalizationPolicy? = nil,
+        evidenceSource: String? = nil,
+        energyChecks: [RecoveryEnergyCheckPayload]? = nil
     ) {
         self.status = status
         self.preWorkoutBalance = preWorkoutBalance
@@ -538,6 +541,8 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
         self.baseXP = baseXP
         self.awardedXP = awardedXP
         self.finalizationPolicy = finalizationPolicy
+        self.evidenceSource = evidenceSource
+        self.energyChecks = energyChecks
     }
 
     @discardableResult
@@ -618,8 +623,17 @@ public extension RecoveryEnergyLedger {
         events: [RecoveryEnergyEvent],
         rules: RecoveryEnergyRules = .default
     ) throws -> RecoveryEnergySnapshot {
-        let instant = startedAt.timeIntervalSince1970
-        guard instant.isFinite else {
+        try replayImmediatelyBeforeWorkout(startedAt: startedAt, excludingWorkoutID: workoutID,
+                                           events: events, schedule: RecoveryEnergyRulesSchedule(base: rules))
+    }
+
+    static func replayImmediatelyBeforeWorkout(
+        startedAt: Date,
+        excludingWorkoutID workoutID: String,
+        events: [RecoveryEnergyEvent],
+        schedule: RecoveryEnergyRulesSchedule
+    ) throws -> RecoveryEnergySnapshot {
+        guard startedAt.timeIntervalSince1970.isFinite else {
             throw RecoveryEnergyXPValidationError.invalidWorkoutStart
         }
         let targetEventID = "workout:\(workoutID)"
@@ -627,7 +641,49 @@ public extension RecoveryEnergyLedger {
             events.filter {
                 $0.id != targetEventID && $0.effectiveAt < startedAt
             },
-            rules: rules
+            schedule: schedule
         )
+    }
+}
+
+/// A stored check's net effect, including its real floor and later progression.
+public struct RecoveryEnergyCheckPayload: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let checkedAt: Date
+    public let source: String
+    public let fromTier: RecoveryEnergyXPTier?
+    public let toTier: RecoveryEnergyXPTier
+    public let fromBalance: Int?
+    public let fromProvisional: Bool?
+    public let toBalance: Int
+    public let xpChange: Double
+    public let levelKept: Bool
+    public let includesLaterProgression: Bool?
+
+    public init(id: String, checkedAt: Date, source: String, fromTier: RecoveryEnergyXPTier?,
+                toTier: RecoveryEnergyXPTier, fromBalance: Int? = nil, fromProvisional: Bool? = nil,
+                toBalance: Int, xpChange: Double, levelKept: Bool, includesLaterProgression: Bool? = nil) {
+        self.id = id; self.checkedAt = checkedAt; self.source = source
+        self.fromTier = fromTier; self.toTier = toTier; self.fromBalance = fromBalance
+        self.fromProvisional = fromProvisional; self.toBalance = toBalance; self.xpChange = xpChange
+        self.levelKept = levelKept; self.includesLaterProgression = includesLaterProgression
+    }
+}
+
+public struct WorkoutHistoryAdjustmentPayload: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let occurredAt: Date
+    public let kind: String
+    public let xpChange: Double
+    public init(id: String, occurredAt: Date, kind: String, xpChange: Double) {
+        self.id = id; self.occurredAt = occurredAt; self.kind = kind; self.xpChange = xpChange
+    }
+}
+
+extension RecoveryEnergyCheckPayload {
+    public var historyComparison: String {
+        var text = "started at \(source == "serverReestimate" ? "about " : "")\(toBalance)"
+        if let fromBalance { text += ", not about \(fromBalance)" }
+        return text
     }
 }

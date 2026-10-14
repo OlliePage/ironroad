@@ -39,6 +39,15 @@ public struct RecoveryEnergyRules: Sendable, Equatable {
     public let deepSleepBonusThreshold: TimeInterval
     public let deepSleepBonusMultiplierNumerator: Int
     public let deepSleepBonusMultiplierDenominator: Int
+    /// Effort cost (formula v2): a workout whose effort equals the player's
+    /// recent median costs this many points. `nil` keeps the duration formula.
+    public let effortReferenceCost: Int?
+    /// The reference median uses at most this many previous sessions...
+    public let effortReferenceSessionCount: Int
+    /// ...started within this window before the workout...
+    public let effortReferenceWindow: TimeInterval
+    /// ...and needs at least this many of them, otherwise v1 duration cost.
+    public let effortReferenceMinimumSessions: Int
 
     public init(
         schemaVersion: Int = 1,
@@ -56,15 +65,29 @@ public struct RecoveryEnergyRules: Sendable, Equatable {
         sleepContinuityMaximumPoints: Int = 4,
         deepSleepBonusThreshold: TimeInterval = 90 * 60,
         deepSleepBonusMultiplierNumerator: Int = 11,
-        deepSleepBonusMultiplierDenominator: Int = 10
+        deepSleepBonusMultiplierDenominator: Int = 10,
+        effortReferenceCost: Int? = nil,
+        effortReferenceSessionCount: Int = 10,
+        effortReferenceWindow: TimeInterval = 42 * 86_400,
+        effortReferenceMinimumSessions: Int = 3
     ) {
         precondition(schemaVersion > 0)
         precondition(workoutFormulaVersion > 0)
-        precondition(minimumBalance == 0 && maximumBalance == 100)
-        precondition((minimumBalance...maximumBalance).contains(initialBalance))
+        // v1 is bounded 0...100. Later versions may allow a small debt below
+        // zero and, with effort cost, a single debit larger than the range.
+        precondition(minimumBalance <= 0 && maximumBalance == 100)
+        precondition(minimumBalance == 0 || schemaVersion > 1)
+        precondition((0...maximumBalance).contains(initialBalance))
         precondition(minimumWorkoutCost >= 0)
         precondition(maximumWorkoutCost >= minimumWorkoutCost)
-        precondition(maximumWorkoutCost <= maximumBalance)
+        precondition(
+            maximumWorkoutCost <= maximumBalance
+                || (effortReferenceCost != nil && maximumWorkoutCost <= 2 * maximumBalance)
+        )
+        precondition(effortReferenceCost.map { $0 > 0 } ?? true)
+        precondition(effortReferenceSessionCount > 0)
+        precondition(effortReferenceWindow.isFinite && effortReferenceWindow > 0)
+        precondition((1...effortReferenceSessionCount).contains(effortReferenceMinimumSessions))
         precondition((minimumWorkoutCost...maximumWorkoutCost).contains(fallbackWorkoutCost))
         precondition(passiveInterval.isFinite && passiveInterval > 0)
         precondition(passivePointsPerInterval > 0)
@@ -99,6 +122,10 @@ public struct RecoveryEnergyRules: Sendable, Equatable {
         self.deepSleepBonusThreshold = deepSleepBonusThreshold
         self.deepSleepBonusMultiplierNumerator = deepSleepBonusMultiplierNumerator
         self.deepSleepBonusMultiplierDenominator = deepSleepBonusMultiplierDenominator
+        self.effortReferenceCost = effortReferenceCost
+        self.effortReferenceSessionCount = effortReferenceSessionCount
+        self.effortReferenceWindow = effortReferenceWindow
+        self.effortReferenceMinimumSessions = effortReferenceMinimumSessions
     }
 
     /// Frozen rules used by every schema-v1 ledger. Keep this value available
@@ -109,12 +136,57 @@ public struct RecoveryEnergyRules: Sendable, Equatable {
         workoutFormulaVersion: 1
     )
 
+    /// Rules v2 (TestFlight feedback of 8 Oct 2026; Ollie's decisions of
+    /// 10 Oct 2026): effort-based workout cost relative to the player's own
+    /// median, Energy debt down to -25, and one passive point per six hours.
+    /// Sleep, tiers and XP multipliers are unchanged.
+    public static let v2 = RecoveryEnergyRules(
+        schemaVersion: 2,
+        workoutFormulaVersion: 2,
+        minimumBalance: -25,
+        minimumWorkoutCost: 2,
+        maximumWorkoutCost: 150,
+        passiveInterval: 6 * 60 * 60,
+        effortReferenceCost: 110
+    )
+
+    /// The wire and storage default for payloads that omit a version. Which
+    /// rules apply at a moment is decided by `RecoveryEnergyRulesSchedule`.
     public static let `default` = v1
 
+    public static let allSupported = [v1, v2]
+
     public static func supported(schemaVersion: Int) -> Self? {
-        switch schemaVersion {
-        case v1.schemaVersion: v1
-        default: nil
+        allSupported.first { $0.schemaVersion == schemaVersion }
+    }
+
+    public static func supported(workoutFormulaVersion: Int) -> Self? {
+        allSupported.first { $0.workoutFormulaVersion == workoutFormulaVersion }
+    }
+
+    /// Every balance any supported version can produce. Durable boundaries
+    /// (snapshots, attestations, the Watch replica, server columns) accept
+    /// this range so a ledger can cross a rules switch in either direction.
+    public static let supportedBalanceRange: ClosedRange<Int> =
+        allSupported.map(\.minimumBalance).min()!...allSupported.map(\.maximumBalance).max()!
+
+    /// The largest workout debit any supported formula can request.
+    public static let supportedMaximumWorkoutCost =
+        allSupported.map { max($0.maximumWorkoutCost, $0.maximumBalance) }.max()!
+
+    /// Validation bounds for ledger rows whose era is unknown, such as the
+    /// Watch replica: a superset of every supported version's bounds.
+    static let widestEventBounds = RecoveryEnergyRules.v2
+
+    var maximumWorkoutDebit: Int {
+        max(maximumBalance - minimumBalance, maximumWorkoutCost)
+    }
+
+    public var passiveDetail: String {
+        switch passiveInterval {
+        case 3 * 60 * 60: "Three hours elapsed"
+        case 6 * 60 * 60: "Six hours elapsed"
+        default: "\(Int(passiveInterval / 3_600)) hours elapsed"
         }
     }
 }
@@ -154,6 +226,10 @@ public struct RecoveryEnergyWorkoutDebit: Codable, Sendable, Equatable, Identifi
     public let title: String
     public let cost: Int
     public let formulaVersion: Int
+    /// Formula v2 audit fields: this workout's pre-modifier XP and the median
+    /// of the reference sessions. Absent for v1 and duration fallbacks.
+    public let effortXP: Double?
+    public let effortReferenceXP: Double?
 
     public var id: String { "workout:\(workoutID)" }
 
@@ -163,7 +239,9 @@ public struct RecoveryEnergyWorkoutDebit: Codable, Sendable, Equatable, Identifi
         occurredAt: Date,
         title: String,
         cost: Int,
-        formulaVersion: Int
+        formulaVersion: Int,
+        effortXP: Double? = nil,
+        effortReferenceXP: Double? = nil
     ) {
         self.workoutID = workoutID
         self.startedAt = startedAt
@@ -171,6 +249,8 @@ public struct RecoveryEnergyWorkoutDebit: Codable, Sendable, Equatable, Identifi
         self.title = title
         self.cost = cost
         self.formulaVersion = formulaVersion
+        self.effortXP = effortXP
+        self.effortReferenceXP = effortReferenceXP
     }
 
     public var event: RecoveryEnergyEvent {
@@ -201,7 +281,14 @@ public struct RecoveryEnergyWorkoutDebit: Codable, Sendable, Equatable, Identifi
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw RecoveryEnergyValidationError.invalidWorkoutTitle
         }
-        guard (0...RecoveryEnergyRules.default.maximumBalance).contains(cost) else {
+        let maximumCost = formulaVersion <= RecoveryEnergyRules.v1.workoutFormulaVersion
+            ? RecoveryEnergyRules.v1.maximumBalance
+            : RecoveryEnergyRules.supportedMaximumWorkoutCost
+        guard (0...maximumCost).contains(cost) else {
+            throw RecoveryEnergyValidationError.invalidWorkoutCost(cost)
+        }
+        guard effortXP.map({ $0.isFinite && $0 >= 0 }) != false,
+              effortReferenceXP.map({ $0.isFinite && $0 > 0 }) != false else {
             throw RecoveryEnergyValidationError.invalidWorkoutCost(cost)
         }
         guard formulaVersion > 0 else {
@@ -271,7 +358,7 @@ public struct RecoveryEnergyEvent: Codable, Sendable, Equatable, Identifiable {
         switch kind {
         case .workout:
             guard requestedDelta <= 0,
-                  requestedDelta >= -maximumMagnitude,
+                  requestedDelta >= -rules.maximumWorkoutDebit,
                   sleepDurationSeconds == nil
             else {
                 throw RecoveryEnergyValidationError.invalidRequestedDelta(id: id)
@@ -416,6 +503,89 @@ public enum RecoveryEnergyCalculator {
             )
         )
         return Int(bounded)
+    }
+
+    /// The cost under `rules`. Formula v2 is `round(reference x E / Eref)`,
+    /// clamped, where `Eref` is the median of `referenceEfforts`; with no
+    /// usable effort or fewer reference sessions than the rules require it
+    /// falls back to the frozen v1 duration cost. v1 ignores effort entirely.
+    public static func workoutCost(
+        effortXP: Double?,
+        referenceEfforts: [Double],
+        startedAt: Date?,
+        endedAt: Date?,
+        rules: RecoveryEnergyRules = .default
+    ) -> (cost: Int, reference: Double?) {
+        guard let referenceCost = rules.effortReferenceCost else {
+            return (workoutCost(startedAt: startedAt, endedAt: endedAt, rules: rules), nil)
+        }
+        let references = referenceEfforts.filter { $0.isFinite && $0 > 0 }
+        guard let effortXP, effortXP.isFinite, effortXP > 0,
+              references.count >= rules.effortReferenceMinimumSessions,
+              let reference = median(references), reference > 0
+        else {
+            return (workoutCost(startedAt: startedAt, endedAt: endedAt, rules: .v1), nil)
+        }
+        let scaled = (Double(referenceCost) * effortXP / reference)
+            .rounded(.toNearestOrAwayFromZero)
+        let bounded = min(Double(rules.maximumWorkoutCost), max(Double(rules.minimumWorkoutCost), scaled))
+        return (Int(bounded), reference)
+    }
+
+    /// The previous sessions a v2 cost is measured against: at most the
+    /// rules' session count, newest first, started strictly before `before`
+    /// and within the window, with positive effort only.
+    public static func effortReferenceSample(
+        history: [RecoveryEnergyEffortSample],
+        before: Date,
+        rules: RecoveryEnergyRules
+    ) -> [Double] {
+        let earliest = before.addingTimeInterval(-rules.effortReferenceWindow)
+        return history
+            .filter {
+                $0.startedAt < before && $0.startedAt >= earliest
+                    && $0.effortXP.isFinite && $0.effortXP > 0
+            }
+            .sorted { $0.startedAt > $1.startedAt }
+            .prefix(rules.effortReferenceSessionCount)
+            .map(\.effortXP)
+    }
+
+    static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let middle = sorted.count / 2
+        return sorted.count.isMultiple(of: 2)
+            ? (sorted[middle - 1] + sorted[middle]) / 2
+            : sorted[middle]
+    }
+
+    public static func workoutDebit(
+        workoutID: String,
+        title: String,
+        startedAt: Date?,
+        endedAt: Date?,
+        effortXP: Double?,
+        referenceEfforts: [Double],
+        rules: RecoveryEnergyRules
+    ) -> RecoveryEnergyWorkoutDebit {
+        let duration = workoutDebit(workoutID: workoutID, title: title, startedAt: startedAt,
+                                    endedAt: endedAt, rules: .v1)
+        let priced = workoutCost(effortXP: effortXP, referenceEfforts: referenceEfforts,
+                                 startedAt: duration.startedAt, endedAt: endedAt.flatMap {
+                                     $0.timeIntervalSince1970.isFinite ? $0 : nil
+                                 }, rules: rules)
+        let usesEffort = rules.effortReferenceCost != nil
+        return RecoveryEnergyWorkoutDebit(
+            workoutID: workoutID,
+            startedAt: duration.startedAt,
+            occurredAt: duration.occurredAt,
+            title: title,
+            cost: priced.cost,
+            formulaVersion: rules.workoutFormulaVersion,
+            effortXP: usesEffort ? effortXP.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil } : nil,
+            effortReferenceXP: priced.reference
+        )
     }
 
     public static func workoutDebit(
@@ -563,20 +733,49 @@ public enum RecoveryEnergyLedger {
         _ events: [RecoveryEnergyEvent],
         rules: RecoveryEnergyRules = .default
     ) throws -> RecoveryEnergySnapshot {
-        let events = try canonicalEvents(events, rules: rules)
-        var balance = rules.initialBalance
+        try replay(events, rules: rules, startingBalance: rules.initialBalance)
+    }
+
+    /// Replays a suffix from a validated balance, retaining the same IDs,
+    /// ordering and per-event clamping as a complete ledger replay.
+    public static func replay(
+        _ events: [RecoveryEnergyEvent],
+        rules: RecoveryEnergyRules = .default,
+        startingBalance: Int
+    ) throws -> RecoveryEnergySnapshot {
+        try replay(events, schedule: RecoveryEnergyRulesSchedule(base: rules),
+                   startingBalance: startingBalance)
+    }
+
+    /// Replays under the rules in force at each event's own time, so a v1
+    /// history keeps its v1 clamps after a later switch to v2.
+    public static func replay(
+        _ events: [RecoveryEnergyEvent],
+        schedule: RecoveryEnergyRulesSchedule,
+        startingBalance: Int? = nil
+    ) throws -> RecoveryEnergySnapshot {
+        let startingBalance = startingBalance ?? schedule.base.initialBalance
+        guard schedule.balanceRange.contains(startingBalance) else {
+            throw RecoveryEnergySnapshotValidationError.invalidBalance(startingBalance)
+        }
+        let events = try canonicalEvents(events, schedule: schedule)
+        var balance = startingBalance
         var entries: [RecoveryEnergyLedgerEntry] = []
         entries.reserveCapacity(events.count)
 
         for event in events {
+            let rules = schedule.rules(at: event.effectiveAt)
             let before = balance
+            // `max(0, ...)` keeps a carried balance that is already outside
+            // this era's bounds (debt from v2 meeting a floor-zero era) from
+            // being moved by the clamp itself: a debit can never raise it.
             if event.requestedDelta >= 0 {
                 balance += min(
                     event.requestedDelta,
-                    rules.maximumBalance - balance
+                    max(0, rules.maximumBalance - balance)
                 )
             } else {
-                balance -= min(-event.requestedDelta, balance - rules.minimumBalance)
+                balance -= min(-event.requestedDelta, max(0, balance - rules.minimumBalance))
             }
             entries.append(RecoveryEnergyLedgerEntry(
                 event: event,
@@ -586,10 +785,11 @@ public enum RecoveryEnergyLedger {
             ))
         }
 
+        let finalRules = events.last.map { schedule.rules(at: $0.effectiveAt) } ?? schedule.base
         return RecoveryEnergySnapshot(
-            schemaVersion: rules.schemaVersion,
+            schemaVersion: finalRules.schemaVersion,
             balance: balance,
-            band: RecoveryEnergyCalculator.band(for: balance, rules: rules),
+            band: RecoveryEnergyCalculator.band(for: balance, rules: finalRules),
             entries: entries
         )
     }
@@ -601,8 +801,16 @@ public enum RecoveryEnergyLedger {
         into events: [RecoveryEnergyEvent],
         rules: RecoveryEnergyRules = .default
     ) throws -> [RecoveryEnergyEvent] {
-        var canonical = try canonicalEvents(events, rules: rules)
-        try event.validated(rules: rules)
+        try inserting(event, into: events, schedule: RecoveryEnergyRulesSchedule(base: rules))
+    }
+
+    public static func inserting(
+        _ event: RecoveryEnergyEvent,
+        into events: [RecoveryEnergyEvent],
+        schedule: RecoveryEnergyRulesSchedule
+    ) throws -> [RecoveryEnergyEvent] {
+        var canonical = try canonicalEvents(events, schedule: schedule)
+        try event.validated(rules: schedule.rules(at: event.effectiveAt))
         if let existing = canonical.first(where: { $0.id == event.id }) {
             guard existing == event else {
                 throw RecoveryEnergyValidationError.contradictoryImmutableEvent(
@@ -622,11 +830,19 @@ public enum RecoveryEnergyLedger {
         in events: [RecoveryEnergyEvent],
         rules: RecoveryEnergyRules = .default
     ) throws -> [RecoveryEnergyEvent] {
+        try upsertingSleepEvent(event, in: events, schedule: RecoveryEnergyRulesSchedule(base: rules))
+    }
+
+    public static func upsertingSleepEvent(
+        _ event: RecoveryEnergyEvent,
+        in events: [RecoveryEnergyEvent],
+        schedule: RecoveryEnergyRulesSchedule
+    ) throws -> [RecoveryEnergyEvent] {
         guard event.kind == .sleep else {
             throw RecoveryEnergyValidationError.sleepCorrectionRequiresSleep
         }
-        try event.validated(rules: rules)
-        var canonical = try canonicalEvents(events, rules: rules)
+        try event.validated(rules: schedule.rules(at: event.effectiveAt))
+        var canonical = try canonicalEvents(events, schedule: schedule)
         if let index = canonical.firstIndex(where: { $0.id == event.id }) {
             guard canonical[index].kind == .sleep else {
                 throw RecoveryEnergyValidationError.contradictoryImmutableEvent(
@@ -642,11 +858,11 @@ public enum RecoveryEnergyLedger {
 
     private static func canonicalEvents(
         _ events: [RecoveryEnergyEvent],
-        rules: RecoveryEnergyRules
+        schedule: RecoveryEnergyRulesSchedule
     ) throws -> [RecoveryEnergyEvent] {
         var byID: [String: RecoveryEnergyEvent] = [:]
         for event in events {
-            try event.validated(rules: rules)
+            try event.validated(rules: schedule.rules(at: event.effectiveAt))
             if let existing = byID[event.id], existing != event {
                 throw RecoveryEnergyValidationError.contradictoryImmutableEvent(
                     id: event.id

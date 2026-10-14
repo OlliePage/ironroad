@@ -15,11 +15,14 @@ import plistlib
 import re
 import shutil
 import shlex
+import tempfile
 import subprocess
 import sys
+import threading
 import uuid
 
-from update_apps import UpdateError, RunOutput, atomic_json, command
+from update_apps import UpdateError, RunOutput, atomic_json, command, raw_output, command_diagnostics, run_concurrently
+from release_progress import Progress
 
 ROOT = Path(__file__).resolve().parents[1]
 # Each Mac has its own approved SSD (M5 Mac mini: 2 TB; Ollie's other Mac: 1 TB). The UUID
@@ -37,6 +40,9 @@ def approved_volume():
 
 VOLUME, VOLUME_UUID = approved_volume()
 RUNS = VOLUME / 'MacOffload/Development/Scratch/ironroad/testflight/runs'
+# SwiftPM's download cache is the one thing a release keeps between runs. The release lock means
+# only one release uses it at a time; clones and DerivedData stay private to each run.
+PACKAGE_CACHE = VOLUME / 'MacOffload/Development/Cache/ironroad-release-swiftpm'
 # Xcode can reserve 37 GiB for fixed CAS even with compile-cache flags disabled.
 MINIMUM_FREE = 60 * 1024**3
 TEAM = '4YXXQUP56L'
@@ -58,9 +64,37 @@ def build_number(value):
     return value
 
 
+def captured_command(arguments, *, timeout):
+    """Keep machine-readable stdout separate, with retained diagnostic output."""
+    arguments = list(map(str, arguments))
+    raw_output('+ ' + shlex.join(arguments) + '\n')
+    out = err = b''
+    try:
+        # A run's TMPDIR is external. Before run creation these small, anonymous
+        # files use the OS temporary location and are closed on every exit path.
+        with tempfile.TemporaryFile(dir=os.environ.get('TMPDIR')) as stdout, tempfile.TemporaryFile(dir=os.environ.get('TMPDIR')) as stderr:
+            try:
+                result = subprocess.run(arguments, stdout=stdout, stderr=stderr, timeout=timeout, check=True)
+                result.check_returncode()
+            finally:
+                stdout.seek(0); stderr.seek(0)
+                out, err = stdout.read(), stderr.read()
+                raw_output(out.decode(errors='replace'))
+                raw_output(err.decode(errors='replace'))
+        return out
+    except (OSError, subprocess.SubprocessError) as error:
+        detail = (err or out).decode(errors='replace')
+        first = next((line for line in detail.splitlines() if re.search(r'\b(error|fatal|failed|failure)\b', line, re.I)), None)
+        if getattr(sys.stdout, 'log', None) is None:
+            with redirect_stdout(sys.stderr):
+                command_diagnostics(arguments, detail, first, lines=11)
+        else:
+            command_diagnostics(arguments, detail, first, lines=11)
+        raise UpdateError(f'{Path(arguments[0]).name} could not finish; see the diagnostics above.') from error
+
+
 def volume_info():
-    return plistlib.loads(subprocess.check_output(
-        ['diskutil', 'info', '-plist', str(VOLUME)], stderr=subprocess.PIPE, timeout=15))
+    return plistlib.loads(captured_command(['diskutil', 'info', '-plist', VOLUME], timeout=15))
 
 
 def check_storage(minimum_free=MINIMUM_FREE):
@@ -90,7 +124,7 @@ def archive_command(run, revision, number):
             '-archivePath', str(run / 'Ironroad.xcarchive'),
             '-derivedDataPath', str(run / 'DerivedData'),
             '-clonedSourcePackagesDirPath', str(run / 'packages'),
-            '-packageCachePath', str(run / 'package-cache'), '-disablePackageRepositoryCache',
+            '-packageCachePath', str(PACKAGE_CACHE),
             '-disableAutomaticPackageResolution', '-onlyUsePackageVersionsFromResolvedFile',
             '-allowProvisioningUpdates', 'COMPILATION_CACHE_ENABLE_CACHING=NO',
             'SWIFT_ENABLE_COMPILE_CACHE=NO', 'CLANG_ENABLE_COMPILE_CACHE=NO',
@@ -102,11 +136,8 @@ def archive_command(run, revision, number):
 
 def signed_entitlements(bundle):
     # Strict verification covers every executable's code resources, including nested frameworks.
-    subprocess.run(['codesign', '--verify', '--deep', '--strict', str(bundle)],
-                   check=True, capture_output=True, timeout=60)
-    result = subprocess.run(['codesign', '--display', '--entitlements', ':-', str(bundle)],
-                            check=True, capture_output=True, timeout=30)
-    return plistlib.loads(result.stdout)
+    captured_command(['codesign', '--verify', '--deep', '--strict', bundle], timeout=60)
+    return plistlib.loads(captured_command(['codesign', '--display', '--entitlements', ':-', bundle], timeout=30))
 
 
 def audit(app, revision, number, *, distribution=False, signed=signed_entitlements):
@@ -164,7 +195,7 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
 
 
 def logged_command(arguments, **kwargs):
-    print('+ ' + shlex.join(list(map(str, arguments))), flush=True)
+    kwargs.setdefault('diagnostics_lines', 11)
     return command(arguments, **kwargs)
 
 
@@ -173,8 +204,11 @@ def storage_snapshot(run):
                 internalFreeBytes=shutil.disk_usage('/').free)
 
 
-def prepare(run, number, execute=logged_command, inspect=audit, *, before_archive=None, resume=False):
-    """Only local export. Every externally signed product is audited after export."""
+def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, resume=False):
+    """Only local export. Every externally signed product is audited after export.
+
+    `gate(source, revision, cancel)` is the release test gate. It runs beside the archive build and
+    is joined before anything is audited or exported; if it fails the archive is discarded."""
     prior = {}
     if resume:
         prior = json.loads((run / 'receipt.json').read_text())
@@ -185,10 +219,24 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, before_archiv
         receipt['revision'] = prior['revision']
     if prior.get('archiveSHA256'):
         receipt['archiveSHA256'] = prior['archiveSHA256']
+    progress = Progress()
+    current_stage = None
+    labels = {'fetching': 'Checks: merged source', 'preparing': 'Checks: archive inputs',
+              'fetching packages': 'Packages', 'archiving': 'Archive',
+              'auditing archive': 'Verify archive', 'auditing preserved archive': 'Verify preserved archive',
+              'exporting': 'Export', 'auditing export': 'Verify export'}
     def phase(value, **fields):
+        nonlocal current_stage
+        if current_stage is not None:
+            current_stage.__exit__(*(sys.exc_info() if value == 'failed' else (None, None, None)))
+            current_stage = None
+        if value in labels:
+            current_stage = progress.stage(labels[value])
+            current_stage.__enter__()
         receipt.update(phase=value, **fields)
         atomic_json(run / 'receipt.json', receipt)
-        print('TestFlight:', value, flush=True)
+        if value == 'failed':
+            print('TestFlight preparation stopped:', fields.get('failedPhase'), flush=True)
     try:
         source = run / 'source'
         if resume:
@@ -209,29 +257,42 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, before_archiv
         if (source / 'Secrets').exists() or (source / '.env').exists():
             raise UpdateError('Clean archive source unexpectedly contains local credentials.')
         execute([source / 'scripts/regenerate-project.sh', '--check'], cwd=source)
-        for name in ('DerivedData', 'packages', 'package-cache', 'module-cache'):
-            cache = run / name
-            cache.mkdir(exist_ok=resume)
-            execute(['tmutil', 'addexclusion', str(cache)], cwd=source)
-        if before_archive is not None:
-            phase('testing')
-            before_archive(source, revision)
-        from testflight_upload import tree_digest
+        for name in ('DerivedData', 'packages', 'module-cache'):
+            (run / name).mkdir(exist_ok=resume)
+        PACKAGE_CACHE.mkdir(parents=True, exist_ok=True)
+        from testflight_upload import tree_digest, warm_swift_packages
         checkpoint = prior.get('archiveSHA256')
         # A checkpoint exists only after a complete audit. Keep it through
         # failed retries so a later resume cannot silently rebuild a changed archive.
         export_retry = bool(checkpoint)
+        cancel = threading.Event()
+        def tests():
+            with progress.stage('Tests'):
+                gate(source, revision, cancel)
         if export_retry:
             if tree_digest(run / 'Ironroad.xcarchive') != checkpoint:
                 raise UpdateError('Resume archive differs from its verified checkpoint.')
+            if gate is not None:
+                tests()
             phase('auditing preserved archive')
         else:
-            phase('archiving')
-            execute(archive_command(run, revision, number), cwd=source, timeout=3600, build=True)
+            if gate is not None:
+                phase('fetching packages')
+                warm_swift_packages(source, run, execute, PACKAGE_CACHE)
+            phase('archiving', testsBesideArchive=gate is not None)
+            def build_archive():
+                execute(archive_command(run, revision, number), cwd=source, timeout=3600, build=True, cancel=cancel)
+            try:
+                run_concurrently(cancel, [build_archive] + ([tests] if gate is not None else []))
+            except BaseException:
+                # Nothing from an archive whose tests did not pass may reach export or upload.
+                shutil.rmtree(run / 'Ironroad.xcarchive', ignore_errors=True)
+                raise
             phase('auditing archive')
         app = run / 'Ironroad.xcarchive/Products/Applications/Ironroad.app'
         inspect(app, revision, number)
-        checkpoint = tree_digest(run / 'Ironroad.xcarchive')
+        if not export_retry:
+            checkpoint = tree_digest(run / 'Ironroad.xcarchive')
         options = run / 'ExportOptions.plist'
         options.write_bytes(plistlib.dumps(export_options()))
         phase('exporting', archiveSHA256=checkpoint)

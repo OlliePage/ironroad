@@ -22,33 +22,11 @@ private enum ParchmentInk {
     static let struckRed = Color(red: 0x8B / 255, green: 0x1A / 255, blue: 0x10 / 255)
 }
 
-/// The Achievements tab's icon for one of `ContentChecker.diaryIcons`
-/// (`DiariesPresentation.icon` has already folded any unknown name to
-/// `"book"`, so this always matches).
-enum DiarySymbol {
-    static func name(for icon: String) -> String {
-        switch icon {
-        case "barbell": "figure.strengthtraining.traditional"
-        case "dumbbell": "dumbbell.fill"
-        case "rings": "figure.gymnastics"
-        case "road": "road.lanes"
-        case "hills": "mountain.2.fill"
-        case "water": "figure.pool.swim"
-        case "lotus": "figure.mind.and.body"
-        case "star": "star.fill"
-        case "flame": "flame.fill"
-        case "shield": "shield.fill"
-        case "compass": "safari.fill"
-        default: "book.closed.fill"
-        }
-    }
-}
 
 /// Challenges opens achievements directly. A Visitor tab exists only while the
 /// store has a current encounter, including an unfinished granted reward.
 struct PhoneNoticeBoardScreen<Board: View>: View {
     @ObservedObject var diaries: PhoneDiaryStore
-    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @Binding var presentation: ChallengesPresentation
     var isActive: Bool
     /// nt-diary-notices: set when a tapped tier/diary push is already
@@ -94,7 +72,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
             if presentation.showsVisitor {
                 board()
             } else {
-                PhoneAchievementsScreen(diaries: diaries, strengthStandards: strengthStandards, path: $achievementsPath)
+                PhoneAchievementsScreen(diaries: diaries, path: $achievementsPath)
             }
         }
         .background(IronroadStyle.background)
@@ -127,7 +105,6 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
 /// tapping Achievements in the temporary switch or the contextual return control.
 struct PhoneAchievementsScreen: View {
     @ObservedObject var diaries: PhoneDiaryStore
-    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @Binding var path: [DiaryID]
     // DEBUG-only: a full-shell review screenshot can push straight to a
     // diary page (and scroll it to a task or reward) with no simulator
@@ -171,14 +148,15 @@ struct PhoneAchievementsScreen: View {
                         }
                     } else if diaries.isLoading {
                         ProgressView().tint(IronroadStyle.cream).padding(.top, 40)
+                    } else if diaries.emptyState == .notConnected {
+                        PhoneConnectPrompt()
+                            .padding(.top, 24)
                     } else {
-                        Text(diaries.showsAchievementsSwitch ? DiaryCopy.notConnected : DiaryCopy.switchedOff)
+                        Text(diaries.emptyState == .switchedOff ? DiaryCopy.switchedOff : DiaryCopy.refreshFailed)
                             .font(.subheadline)
                             .foregroundStyle(IronroadStyle.muted)
                             .padding(.top, 40)
                     }
-                    PhoneStrengthStandardsView(store: strengthStandards)
-                        .padding(.top, 16)
                     if let message = diaries.actionMessage {
                         Text(message).font(.caption).foregroundStyle(IronroadStyle.decayText)
                     }
@@ -244,10 +222,11 @@ struct DiaryListRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
-                Image(systemName: DiarySymbol.name(for: row.icon))
-                    .font(.system(size: 13))
-                    .foregroundStyle(IronroadStyle.phoneBronze)
-                    .frame(width: 16)
+                // The diary's pixel crest, as the celebration draws it, not
+                // an outline system symbol (audit F44). Two thirds of a
+                // point per cell keeps the row compact.
+                DiaryCrestView(glyph: PixelSprite.glyph(forDiaryIcon: row.icon), gold: row.isComplete,
+                               scale: 2.0 / 3.0)
                 Text(row.name)
                     .font(IronroadStyle.gameFont(size: 13))
                     .foregroundStyle(row.isComplete ? IronroadStyle.progress : IronroadStyle.cream)
@@ -373,9 +352,9 @@ struct PhoneDiaryPageScreen: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                Image(systemName: DiarySymbol.name(for: page.icon))
-                    .font(.largeTitle)
-                    .foregroundStyle(IronroadStyle.phoneBronze)
+                DiaryCrestView(glyph: PixelSprite.glyph(forDiaryIcon: page.icon),
+                               gold: !page.tiers.isEmpty && page.tiers.allSatisfy(\.isComplete),
+                               scale: 4.0 / 3.0)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(page.name).font(.system(.title, design: .serif).bold())
                         .foregroundStyle(IronroadStyle.darkLabel)

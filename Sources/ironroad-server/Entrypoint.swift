@@ -125,6 +125,19 @@ struct Entrypoint {
             logger.critical("Cannot open the database at \(configuration.databasePath): \(error)")
             exit(74) // EX_IOERR
         }
+        do {
+            let schedule = try await SQLiteRecoveryEnergyRules.record(
+                version: configuration.energyRulesVersion, at: Date(), in: database)
+            logger.info("Energy rules", metadata: [
+                "version": .string(String(schedule.latestRules.schemaVersion)),
+                "epochs": .string(schedule.epochs.map {
+                    "v\($0.schemaVersion)@\(Int($0.effectiveFrom.timeIntervalSince1970))"
+                }.joined(separator: ","))
+            ])
+        } catch {
+            logger.critical("Cannot record the Energy rules version: \(error)")
+            exit(74) // EX_IOERR
+        }
 
         let currentUser = SingleOwnerUserResolver()
         // Ingest has no request behind it, so the account comes from the
@@ -156,6 +169,7 @@ struct Entrypoint {
                 database: database, user: user,
                 energyXPDeadlinePolicy: energyXPDeadlinePolicy,
                 workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+                energyChecksEnabled: configuration.energyChecksEnabled,
                 deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
                 projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
@@ -176,6 +190,35 @@ struct Entrypoint {
                 exit(65)
             } catch {
                 logger.error("Rescore did not complete; inspect the database audit before retrying the same named operation")
+                exit(74)
+            }
+        }
+
+        // Same administrative shape as `.rescore`: the store set's dated
+        // body-mass resolver and the configured push gate, no server.
+        if case let .reattribute(operationID, dryRun) = command {
+            let administration = SQLiteStoreSet(
+                database: database, user: user,
+                energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+                workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+                energyChecksEnabled: configuration.energyChecksEnabled,
+                deliveryCreationEnabled: configuration.pushEnabled,
+                decayDigestEnabled: configuration.decayDigestEnabled,
+                projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+                diariesEnabled: configuration.diariesEnabled,
+                diaryPushEnabled: configuration.diaryPushEnabled,
+                refreshExerciseTemplates: { [] }
+            )
+            do {
+                let report = try await administration.projection.reattributeLifting(
+                    operationID: operationID, now: Date(), dryRun: dryRun, for: user)
+                FileHandle.standardOutput.write(try report.printableJSON() + Data("\n".utf8))
+                return
+            } catch let refusal as LiftingReattributionError {
+                FileHandle.standardError.write(Data((refusal.description + "\n").utf8))
+                exit(65)
+            } catch {
+                logger.error("Reattribution did not complete; nothing was changed: \(error)")
                 exit(74)
             }
         }
@@ -264,6 +307,7 @@ struct Entrypoint {
             user: user,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+            energyChecksEnabled: configuration.energyChecksEnabled,
             now: Date.init,
             deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
@@ -300,6 +344,9 @@ struct Entrypoint {
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+            energyChecksEnabled: configuration.energyChecksEnabled,
+            energyCheckIntervalSeconds: configuration.energyCheckIntervalSeconds,
             archiveDirectory: configuration.archiveDirectory,
             workoutReconciliationInterval: .seconds(
                 configuration.workoutReconciliationIntervalSeconds
