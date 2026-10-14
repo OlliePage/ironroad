@@ -1492,7 +1492,8 @@ func validate(sessionDrops: [SessionDropRoll]) throws {
 func validate(gearRolls: [GearDropRoll]) throws {
     var seenItemIDs: Set<ItemID> = []
     for gear in gearRolls {
-        guard gear.roll.isFinite, (0..<1).contains(gear.roll),
+        guard !gear.itemID.rawValue.isEmpty,
+              gear.roll.isFinite, (0..<1).contains(gear.roll),
               gear.oneIn.isFinite, gear.oneIn >= 1,
               gear.chance.isFinite, (0...1).contains(gear.chance)
         else {

@@ -153,7 +153,7 @@ struct ReplayClockTests {
                 scoreStore: LegacyPendingEnergyScoreStore(database: database, now: clock.now),
                 configuration: BodyweightConfiguration(bodyMassKilograms: 80),
                 // This protocol fixture never issues a clue scroll.
-                dropRoll: { 0.999 }
+                dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
             )
 
             let workoutA = try FixtureReplay.rewrite(
@@ -216,7 +216,7 @@ struct ReplayClockTests {
             templates: storeSet2.exerciseTemplates,
             scoreStore: LegacyPendingEnergyScoreStore(database: database2, now: clock2.now),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            dropRoll: { 0.999 }
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         )
 
         // Replay B, through the second set. Its deadline is measured from the

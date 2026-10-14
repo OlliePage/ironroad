@@ -179,10 +179,11 @@ struct GearDropPersistenceTests {
     }
 
     @Test("Gear rolls are validated before any write",
-          arguments: ["roll-negative", "roll-one", "roll-nan", "one-in-below-one", "one-in-nan", "chance-above-one", "chance-negative", "duplicate"])
+          arguments: ["empty-item", "roll-negative", "roll-one", "roll-nan", "one-in-below-one", "one-in-nan", "chance-above-one", "chance-negative", "duplicate"])
     func gearRollValidation(_ fault: String) {
         let good = dirkRoll(0.5)
         let rolls: [GearDropRoll] = switch fault {
+        case "empty-item": [GearDropRoll(itemID: "", roll: 0.5, oneIn: 150, chance: good.chance)]
         case "roll-negative": [GearDropRoll(itemID: dirk, roll: -0.1, oneIn: 150, chance: good.chance)]
         case "roll-one": [GearDropRoll(itemID: dirk, roll: 1, oneIn: 150, chance: good.chance)]
         case "roll-nan": [GearDropRoll(itemID: dirk, roll: .nan, oneIn: 150, chance: good.chance)]

@@ -167,7 +167,7 @@ private func score(_ database: IronroadDatabase, _ workout: HevyWorkout, at date
             database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: .immediateNeutral,
             now: { date }, user: .owner, pilotDropRoll: { 0.999 }),
         configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-        dropRoll: { 0.999 }
+        dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
     ).process(workoutID: workout.id!)
 }
 

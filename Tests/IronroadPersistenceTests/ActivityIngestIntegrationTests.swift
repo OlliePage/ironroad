@@ -35,7 +35,7 @@ private func process(_ workout: HevyWorkout, version: ScoringVersion, database: 
         scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner,
                                             pilotDropRoll: { 0.999 }),
         configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-        scoringVersion: version, dropRoll: { 0.999 }
+        scoringVersion: version, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
     ).process(workoutID: workout.id!)
 }
 
@@ -135,7 +135,7 @@ struct ActivityIngestIntegrationTests {
             scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: resolver,
                 workoutXPFinalizationPolicy: policy, now: { now }, user: user, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            scoringVersion: .v6, dropRoll: { 0.999 }
+            scoringVersion: .v6, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         ).process(workoutID: workout.id!)
     }
 
@@ -299,7 +299,7 @@ struct ActivityIngestIntegrationTests {
             try await ScoringWorkoutProcessor(fetchWorkout: { _ in workout },
                 templates: Templates(values: ["0222DB42": rowing]),
                 scoreStore: LegacyPendingEnergyScoreStore(database: database, committedAt: committedAt),
-                configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: .v6, dropRoll: { 0.999 })
+                configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: .v6, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 })
                 .process(workoutID: "legacy-pending")
             if mode != "legacy-only" {
                 let user = try UserID(mode == "cached-owner" ? "owner" : "other")

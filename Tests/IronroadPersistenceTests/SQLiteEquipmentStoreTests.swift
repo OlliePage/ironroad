@@ -327,7 +327,7 @@ struct SQLiteEquipmentStoreTests {
                 pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            dropRoll: { 0.0001 }
+            dropRoll: { 0.0001 }, gearRoll: { _ in 0.999 }
         )
     }
 
