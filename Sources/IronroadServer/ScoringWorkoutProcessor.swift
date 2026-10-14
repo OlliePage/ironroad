@@ -555,6 +555,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let scoringVersion: ScoringVersion
     private let bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)?
     private let dropRoll: @Sendable () -> Double
+    private let gearRoll: @Sendable (ItemID) -> Double
     /// `it-quests`'s odds (fixer pass M2+M3): the one source of truth is
     /// `ServerSettings.clueScrollRules`, threaded here so this processor's
     /// own chance and `SQLiteClueScrollStore`'s cap/generation can never
@@ -583,6 +584,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
+        gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
         logger: Logger = Logger(label: "ironroad.scoring"),
         diaryMaterialise: (@Sendable (Date) async throws -> Void)? = nil
@@ -594,6 +596,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.scoringVersion = scoringVersion
         self.bodyMassKilogramsAt = bodyMassKilogramsAt
         self.dropRoll = dropRoll
+        self.gearRoll = gearRoll
         self.clueScrollRules = clueScrollRules
         self.logger = logger
         self.diaryMaterialise = diaryMaterialise
@@ -611,6 +614,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
+        gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
         logger: Logger = Logger(label: "ironroad.scoring"),
         user: UserID
@@ -626,6 +630,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             configuration: configuration,
             scoringVersion: scoringVersion,
             dropRoll: dropRoll,
+            gearRoll: gearRoll,
             clueScrollRules: clueScrollRules,
             logger: logger
         )
@@ -882,7 +887,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             baseXPBySkill: baseResult.xpBySkill,
             occurredAt: occurredAt,
             clueScrollRules: clueScrollRules,
-            dropRoll: dropRoll
+            dropRoll: dropRoll,
+            gearRoll: gearRoll
         )
         let equipmentDrops = draws.equipmentDrops
         let petRolls = draws.petRolls

@@ -103,8 +103,14 @@ func settleActivity(
 
     let seed = ActivitySettlement.seed(user: user, recordIDs: payingRecordIDs)
     let roller = SeededActivityLootRoll(seed: seed)
+    // Its own stream per item, so no other draw depends on the gear table.
+    let gearRoll: (ItemID) -> Double = { itemID in
+        var stream = SeededStream(seed: seed, name: "gear:\(itemID.rawValue)")
+        return Double(stream.next() >> 11) / 9_007_199_254_740_992
+    }
     let draws = SessionRewardDraws.draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt,
-                                        clueScrollRules: rules.clueScrollRules, dropRoll: roller.next)
+                                        clueScrollRules: rules.clueScrollRules, dropRoll: roller.next,
+                                        gearRoll: gearRoll)
     let beforeTotals = try readTotals(in: db, for: user)
     // A Hevy-held activity opens no outcome of its own (owner decision 6):
     // it is shown inside its workout's entry (stage 5).

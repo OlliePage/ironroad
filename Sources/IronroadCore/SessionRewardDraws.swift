@@ -5,8 +5,10 @@ import Foundation
 /// whatever app recorded the activity): the equipment rolls, one per
 /// `EquipmentDropTable.default` entry; one pet roll per skill with base XP,
 /// in `Skill.allCases` order; then one unit roll per `SessionDropTable.default`
-/// entry, the fragment-set pick and the clue-scroll roll; then one gear roll
-/// per `GearDropTable.builtIn` entry. Every chance reads
+/// entry, the fragment-set pick and the clue-scroll roll. Gear rolls are not in
+/// that sequence: each `GearDropTable.builtIn` entry takes its own roll from
+/// `gearRoll`, keyed by item, so adding, removing or reordering a `gear_drop`
+/// row can never move any other draw. Every chance reads
 /// the unmodified base, so equipment never improves odds. Pure: the caller
 /// supplies the randomness.
 public struct SessionRewardDraws: Sendable, Equatable {
@@ -19,15 +21,29 @@ public struct SessionRewardDraws: Sendable, Equatable {
     public let clueScrollChance: Double
     /// The clue-scroll roll only when it won; nil on a loss.
     public let clueScrollRoll: Double?
-    /// Drawn last and kept apart from `unitRolls`, which is persisted as exactly
-    /// nine `session_drop_roll` rows.
+    /// One per gear entry in item-id order, kept apart from `unitRolls`, which is
+    /// persisted as exactly nine `session_drop_roll` rows.
     public let gearRolls: [GearDropRoll]
 
     public static func draw(
         baseXPBySkill: [Skill: Double],
         occurredAt: Date,
         clueScrollRules: ClueScrollRules,
-        dropRoll: () -> Double
+        dropRoll: () -> Double,
+        gearRoll: (ItemID) -> Double
+    ) -> SessionRewardDraws {
+        draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt, clueScrollRules: clueScrollRules,
+             dropRoll: dropRoll, gearTable: .builtIn, gearRoll: gearRoll)
+    }
+
+    /// The table is a parameter only so a test can show that changing it moves nothing else.
+    static func draw(
+        baseXPBySkill: [Skill: Double],
+        occurredAt: Date,
+        clueScrollRules: ClueScrollRules,
+        dropRoll: () -> Double,
+        gearTable: GearDropTable,
+        gearRoll: (ItemID) -> Double
     ) -> SessionRewardDraws {
         let baseWorkoutXP = baseXPBySkill.values.reduce(0, +)
         let equipmentUnitRolls = (0..<EquipmentDropTable.default.entries.count).map { _ in dropRoll() }
@@ -53,8 +69,9 @@ public struct SessionRewardDraws: Sendable, Equatable {
         )
         let clueScrollChance = clueScrollRules.chance(baseWorkoutXP: baseWorkoutXP)
         let clueScrollUnitRoll = unitRolls[entryCount + 1]
-        let gearUnitRolls = (0..<GearDropTable.builtIn.entries.count).map { _ in dropRoll() }
-        let gearRolls = GearDropTable.builtIn.roll(baseWorkoutXP: baseWorkoutXP, unitRolls: gearUnitRolls)
+        let gearRolls = gearTable.roll(
+            baseWorkoutXP: baseWorkoutXP, unitRolls: gearTable.entries.map { gearRoll($0.itemID) }
+        )
         return SessionRewardDraws(
             baseWorkoutXP: baseWorkoutXP, equipmentDrops: equipmentDrops, petRolls: petRolls,
             unitRolls: unitRolls, sessionDrops: sessionDrops, clueScrollChance: clueScrollChance,

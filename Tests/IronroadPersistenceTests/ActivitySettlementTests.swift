@@ -209,9 +209,8 @@ struct ActivitySettlementTests {
         // draw is an internal seeded stream with no injection point (unlike
         // `SQLiteDerivedAwardStore`'s own `pilotDropRoll`), so the only way
         // to exercise a real win deterministically is to pick a paying
-        // record-id pair whose derived seed happens to win. Index 175
-        // (re-searched on 14 Oct 2026, when the gear rolls were added after
-        // the clue-scroll roll and moved the pilot draw) with scaled-up evidence (near the drop table's 40,000 XP chance cap)
+        // record-id pair whose derived seed happens to win. Index 39 with
+        // scaled-up evidence (near the drop table's 40,000 XP chance cap)
         // was found offline (a brute-force search over indices, discarded)
         // to draw a real win; this pins that discovery so a future change to
         // the drop table or the seeded stream that silently loses the win
@@ -226,9 +225,9 @@ struct ActivitySettlementTests {
         // (owner decision 6). Fixed alongside the push in
         // `SQLiteEquipmentDiscoveryStore.swift`.
         let database = try IronroadDatabase.inMemory()
-        let hevy = hevyRow(175, active: 1500, metres: 5000)
-        let health = healthRow("health-w175", active: 1525, metres: 4950, duration: 1600)
-        let activityID = "activity-hevy-w-175"
+        let hevy = hevyRow(39, active: 1500, metres: 5000)
+        let health = healthRow("health-w39", active: 1525, metres: 4950, duration: 1600)
+        let activityID = "activity-hevy-w-39"
         try database.writer.write { db in
             try db.execute(sql: """
                 INSERT INTO device_push_registration
@@ -237,11 +236,11 @@ struct ActivitySettlementTests {
                 """, arguments: [Data([1]), t0.timeIntervalSince1970])
         }
         _ = try database.writer.write { db in
-            try resolveActivity(hevy, causeKey: "t:hevy175", recordedAt: t0.addingTimeInterval(5400),
+            try resolveActivity(hevy, causeKey: "t:hevy39", recordedAt: t0.addingTimeInterval(5400),
                                 bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }
         _ = try database.writer.write { db in
-            try resolveActivity(health, causeKey: "t:health175", recordedAt: t0.addingTimeInterval(9000),
+            try resolveActivity(health, causeKey: "t:health39", recordedAt: t0.addingTimeInterval(9000),
                                 settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: EnglishWorkoutOutcomeContentV1(), deliveryCreationEnabled: true),
                                 bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }

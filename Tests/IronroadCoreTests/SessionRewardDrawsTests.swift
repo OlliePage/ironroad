@@ -1,5 +1,5 @@
 import Foundation
-import IronroadCore
+@testable import IronroadCore
 import Testing
 
 private final class ScriptedRolls: @unchecked Sendable {
@@ -18,8 +18,8 @@ struct SessionRewardDrawsTests {
         let script: [Double] = [0.01, 0.2, 0.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.001]
         let rolls = ScriptedRolls(script)
         let draws = SessionRewardDraws.draw(baseXPBySkill: [.triceps: 300, .chest: 900],
-            occurredAt: at, clueScrollRules: .default, dropRoll: rolls.next)
-        #expect(rolls.drawn == 12 + GearDropTable.builtIn.entries.count)
+            occurredAt: at, clueScrollRules: .default, dropRoll: rolls.next, gearRoll: { _ in 0.5 })
+        #expect(rolls.drawn == 12)
         #expect(draws.baseWorkoutXP == 1_200)
         #expect(draws.equipmentDrops == EquipmentDropTable.default.roll(baseWorkoutXP: 1_200, unitRolls: [0.01], acquiredAt: at))
         #expect(draws.petRolls == [.chest: 0.2, .triceps: 0.3])
@@ -38,28 +38,36 @@ struct SessionRewardDrawsTests {
         let script: [Double] = [0.01, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0.001]
         let rolls = ScriptedRolls(script)
         let draws = SessionRewardDraws.draw(baseXPBySkill: [.prayer: 0, .chest: 20_000],
-            occurredAt: at, clueScrollRules: .default, dropRoll: rolls.next)
-        #expect(rolls.drawn == 11 + GearDropTable.builtIn.entries.count)
+            occurredAt: at, clueScrollRules: .default, dropRoll: rolls.next, gearRoll: { _ in 0.5 })
+        #expect(rolls.drawn == 11)
         #expect(draws.baseWorkoutXP == 20_000)
         #expect(draws.equipmentDrops == EquipmentDropTable.default.roll(baseWorkoutXP: 20_000, unitRolls: [0.01], acquiredAt: at))
         #expect(draws.equipmentDrops.map(\.itemID) == [.ironboundBarbell])
         #expect(draws.petRolls == [.chest: 0.5])
     }
 
-    @Test("Gear rolls come last and leave every earlier field exactly as the same rolls gave before")
+    private func unit(_ stream: inout SeededStream) -> Double { Double(stream.next() >> 11) / 9_007_199_254_740_992 }
+
+    private func itemRoll(_ id: ItemID) -> Double {
+        var stream = SeededStream(seed: 5, name: "gear:\(id.rawValue)")
+        return unit(&stream)
+    }
+
+    @Test("Gear rolls take no value from the shared sequence, so every earlier field is what the same rolls always gave")
     func gearRollsDoNotMoveEarlierFields() {
-        func unit(_ stream: inout SeededStream) -> Double { Double(stream.next() >> 11) / 9_007_199_254_740_992 }
         var stream = SeededStream(seed: 11, name: "session-reward-draws")
+        var drawn = 0
         let draws = SessionRewardDraws.draw(baseXPBySkill: [.triceps: 300, .chest: 900],
-            occurredAt: at, clueScrollRules: .default, dropRoll: { unit(&stream) })
+            occurredAt: at, clueScrollRules: .default, dropRoll: { drawn += 1; return unit(&stream) },
+            gearRoll: itemRoll)
 
         var replay = SeededStream(seed: 11, name: "session-reward-draws")
         let equipment = (0..<EquipmentDropTable.default.entries.count).map { _ in unit(&replay) }
         let chestPet = unit(&replay)
         let tricepsPet = unit(&replay)
         let tableRolls = (0..<(SessionDropTable.default.entries.count + 2)).map { _ in unit(&replay) }
-        let gear = (0..<GearDropTable.builtIn.entries.count).map { _ in unit(&replay) }
 
+        #expect(drawn == equipment.count + 2 + tableRolls.count)
         #expect(draws.equipmentDrops == EquipmentDropTable.default.roll(baseWorkoutXP: 1_200, unitRolls: equipment, acquiredAt: at))
         #expect(draws.petRolls == [.chest: chestPet, .triceps: tricepsPet])
         #expect(draws.unitRolls == tableRolls)
@@ -67,7 +75,35 @@ struct SessionRewardDrawsTests {
         #expect(draws.sessionDrops == SessionDropTable.default.roll(baseWorkoutXP: 1_200, unitRolls: Array(tableRolls[0..<8])))
         let clueChance = ClueScrollRules.default.chance(baseWorkoutXP: 1_200)
         #expect(draws.clueScrollRoll == (tableRolls[8] < clueChance ? tableRolls[8] : nil))
-        #expect(draws.gearRolls == GearDropTable.builtIn.roll(baseWorkoutXP: 1_200, unitRolls: gear))
-        #expect(draws.gearRolls.count == GearDropTable.builtIn.entries.count)
+        #expect(draws.gearRolls == GearDropTable.builtIn.roll(
+            baseWorkoutXP: 1_200, unitRolls: GearDropTable.builtIn.entries.map { itemRoll($0.itemID) }))
+    }
+
+    @Test("Adding, removing or reordering a gear entry moves no other field and no other item's roll")
+    func gearTableChangesMoveNothingElse() {
+        func run(_ table: GearDropTable) -> SessionRewardDraws {
+            var stream = SeededStream(seed: 11, name: "session-reward-draws")
+            return SessionRewardDraws.draw(baseXPBySkill: [.triceps: 300, .chest: 900],
+                occurredAt: at, clueScrollRules: .default, dropRoll: { unit(&stream) },
+                gearTable: table, gearRoll: itemRoll)
+        }
+        let a = GearDropEntry(itemID: "a_item", oneIn: 100)
+        let c = GearDropEntry(itemID: "c_item", oneIn: 300)
+        let empty = run(GearDropTable(entries: []))
+        let two = run(GearDropTable(entries: [c, a]))
+        let three = run(GearDropTable(entries: [c, GearDropEntry(itemID: "b_item", oneIn: 200), a]))
+
+        for other in [two, three] {
+            #expect(other.equipmentDrops == empty.equipmentDrops)
+            #expect(other.petRolls == empty.petRolls)
+            #expect(other.unitRolls == empty.unitRolls)
+            #expect(other.sessionDrops == empty.sessionDrops)
+            #expect(other.clueScrollRoll == empty.clueScrollRoll)
+        }
+        #expect(empty.gearRolls.isEmpty)
+        #expect(two.gearRolls.map(\.itemID.rawValue) == ["a_item", "c_item"])
+        #expect(three.gearRolls.map(\.itemID.rawValue) == ["a_item", "b_item", "c_item"])
+        #expect(three.gearRolls.filter { $0.itemID != "b_item" } == two.gearRolls)
+        #expect(two.gearRolls[0].roll == itemRoll("a_item"))
     }
 }

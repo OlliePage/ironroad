@@ -140,7 +140,7 @@ struct SQLiteDerivedAwardRewardTests {
         #expect(equipmentCount == 0)
         #expect(petRoll == 0.0)
         #expect(rollValues == Array(script[2...]))
-        #expect(rolls.drawn == 11 + GearDropTable.builtIn.entries.count)
+        #expect(rolls.drawn == 11)
     }
 
     @Test("A sittings scroll can be completed by a Health session; a set/rep scroll finds no evidence")
