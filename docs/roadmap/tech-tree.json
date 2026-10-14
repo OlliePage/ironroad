@@ -9070,7 +9070,7 @@
         "https://github.com/OlliePage/ironroad/pull/323 (brief only; no code yet)"
       ],
       "updated": "2026-10-14",
-      "session": "claude/it-wear-armour — Building: the phone knows what each item can be worn as and shows the server's refusal reasons"
+      "session": "claude/it-wear-armour — Building: bag menu Wear/Wield and an Equipment screen that shows every worn piece; next proof and release line"
     },
     {
       "id": "tf-log-item-images",
@@ -10665,16 +10665,20 @@
       "id": "tf-energy-assumed-sleep",
       "area": "energy",
       "title": "Energy stops punishing a split week; standard night when sleep is off",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Undo rules v2's drain (back to v1 cost and passive rate as rules v3), re-price and rescore the 13-14 Oct workouts, credit a standard 8-hour night while Sleep recovery is off, and stop app updates switching Sleep recovery off (TestFlight 14 Oct).",
-      "session": "claude/tf-energy-assumed-sleep — review fixes: v3 challenge version, night overlap, phone-first fields, upward-only reprice",
       "depends": [
         "tf-energy-balance-tuning",
         "tf-sleep-setting-survives-update"
       ],
-      "evidence": [],
-      "updated": "2026-10-14"
+      "evidence": [
+        "AppsTests/iOS/PhoneEnergyLifecycleTests.swift",
+        "Tests/IronroadCoreTests/RecoveryEnergyRulesV3Tests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteEnergyRepriceTests.swift"
+      ],
+      "updated": "2026-10-14",
+      "branch": "claude/tf-energy-assumed-sleep"
     },
     {
       "id": "tf-sleep-setting-survives-update",
