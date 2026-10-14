@@ -3732,10 +3732,11 @@
         "qa-python-pin",
         "qa-ui-suite-green-sep28",
         "qa-project-name-drift",
-        "qa-watch-viewplan-build"
+        "qa-watch-viewplan-build",
+        "qa-item-menu-cancel-hittable"
       ],
       "evidence": [],
-      "updated": "2026-09-08"
+      "updated": "2026-10-14"
     },
     {
       "id": "go-progression",
@@ -10751,6 +10752,20 @@
         "https://github.com/OlliePage/ironroad/pull/387",
         "teardown 2026-10-14: freed 0.0 GB; worktree removed"
       ],
+      "updated": "2026-10-14"
+    },
+    {
+      "id": "qa-item-menu-cancel-hittable",
+      "area": "quality",
+      "title": "Bag item menu Cancel UI test passes",
+      "status": "active",
+      "size": "S",
+      "summary": "testItemMenuRemainsAvailableInInventoryOnlyGrid fails on master after Cancel: the barbell slot is reported not hittable. Find the real cause, fix it and keep the test meaningful.",
+      "session": "claude/qa-item-menu-cancel — diagnose and fix the bag item menu Cancel UI test failing on master",
+      "depends": [
+        "qa-ui-suite-green"
+      ],
+      "evidence": [],
       "updated": "2026-10-14"
     },
     {
