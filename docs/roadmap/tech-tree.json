@@ -9070,7 +9070,7 @@
         "https://github.com/OlliePage/ironroad/pull/323 (brief only; no code yet)"
       ],
       "updated": "2026-10-14",
-      "session": "claude/it-wear-armour — Plan written: phone wear write, bag menu Wear/Wield, Equipment screen shows every worn piece"
+      "session": "claude/it-wear-armour — Building: the phone knows what each item can be worn as and shows the server's refusal reasons"
     },
     {
       "id": "tf-log-item-images",
@@ -10680,15 +10680,18 @@
       "id": "tf-sleep-setting-survives-update",
       "area": "energy",
       "title": "Sleep recovery stays on across app updates",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "TestFlight 14 Oct: every app update switches Sleep recovery off, so sleep stops restoring Energy. Reproduce with install-over-install, fix, guard with a UI test.",
-      "session": "claude/tf-sleep-setting-survives-update — reproduce and fix Sleep recovery switching off after app updates",
       "depends": [
         "en-sleep"
       ],
-      "evidence": [],
-      "updated": "2026-10-14"
+      "evidence": [
+        "Apps/Shared/releases.json",
+        "AppsTests/iOS/PhoneEnergyLifecycleTests.swift"
+      ],
+      "updated": "2026-10-14",
+      "branch": "claude/tf-sleep-setting-survives-update"
     },
     {
       "id": "qa-inventory-slots-reachable",

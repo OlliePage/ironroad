@@ -241,6 +241,44 @@ struct PhoneEnergyLifecycleTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
+    @Test("A saved Sleep recovery setting reads back as on after relaunch, and Settings holds the toggle until then")
+    func savedSleepSettingSurvivesRelaunch() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        var saved = RecoveryEnergyLocalDocument(activationAt: Date(timeIntervalSince1970: 1_800_000_000))
+        saved.sleepRecoveryEnabled = true
+        saved.sleepPresentationState = .enabledNoData
+        try await fixture.persistence.save(saved, scope: fixture.scope)
+
+        // A new store is what a relaunch after an app update builds.
+        let store = fixture.store()
+        #expect(!store.sleepSettingIsLoaded)
+        #expect(!store.sleepRecoveryEnabled)
+        await store.start()
+        #expect(store.sleepSettingIsLoaded)
+        #expect(store.sleepRecoveryEnabled)
+        #expect(try await fixture.saved().sleepRecoveryEnabled)
+    }
+
+    @Test("When the saved file cannot be opened the toggle stays held instead of showing a false off")
+    func unreadableSleepSettingKeepsToggleHeld() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        var saved = RecoveryEnergyLocalDocument(activationAt: Date(timeIntervalSince1970: 1_800_000_000))
+        saved.sleepRecoveryEnabled = true
+        try await fixture.persistence.save(saved, scope: fixture.scope)
+        // A directory where the file should be makes the read throw, as a
+        // protected file does before first unlock; it is not corrupt data.
+        let url = fixture.directory.appendingPathComponent("Ironroad/RecoveryEnergy")
+            .appendingPathComponent("energy-\(RecoveryEnergyPersistence.scopeToken(fixture.scope)).json")
+        try FileManager.default.removeItem(at: url)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+
+        let store = fixture.store()
+        await store.start()
+        #expect(!store.sleepSettingIsLoaded)
+    }
+
     @Test("A permitted Energy store initializes its own ledger")
     func permittedStoreInitializesEnergy() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
