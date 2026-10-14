@@ -70,6 +70,12 @@ public struct SeededStream: Sendable, Equatable {
         return lo + Int(next() % span)
     }
 
+    /// A unit roll in `[0, 1)` from the top 53 bits of the next value: every
+    /// stored loot roll is drawn this way, so a replay can redraw it exactly.
+    public mutating func nextUnit() -> Double {
+        Double(next() >> 11) / 9_007_199_254_740_992
+    }
+
     /// True with probability `percent` in a hundred. Out-of-range values clamp.
     public mutating func passes(percent: Int) -> Bool {
         draw(1, Self.percentDenominator) <= max(0, min(Self.percentDenominator, percent))

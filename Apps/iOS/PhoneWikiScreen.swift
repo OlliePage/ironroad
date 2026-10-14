@@ -19,7 +19,7 @@ enum PhoneWikiTopic: String, CaseIterable, Identifiable {
         case .fitness: "Why the two numbers are different"
         case .skills: "Training, levels and progress"
         case .kinetics: "Forging Kinetics and filling your pouch"
-        case .energy: "Recovery and your reserves"
+        case .energy: "Recovery, workout XP and Energy checks"
         case .movement: "Movement and your journey"
         case .equipment: "Your inventory, worn items and bonuses"
         }
@@ -39,6 +39,9 @@ enum PhoneWikiTopic: String, CaseIterable, Identifiable {
 struct PhoneWikiScreen: View {
     @ObservedObject var skills: SkillGridViewModel
     @Binding var topic: PhoneWikiTopic?
+    /// Move Points cannot be earned or spent in a release build, so their
+    /// topic only appears where the world is previewed.
+    var showsWorldTopics = false
     private var levels: [Skill: Int] { Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.level) }) }
 
     var body: some View {
@@ -57,7 +60,7 @@ struct PhoneWikiScreen: View {
                         PhoneWikiIcon().frame(width: 49, height: 43)
                         Text("A guide to Ironroad").font(IronroadStyle.gameFont(size: 21))
                     }.foregroundStyle(IronroadStyle.header).padding(.bottom, 3)
-                    ForEach(PhoneWikiTopic.allCases) { item in
+                    ForEach(PhoneWikiTopic.allCases.filter { $0 != .movement || showsWorldTopics }) { item in
                         Button { topic = item } label: {
                             HStack(spacing: 12) {
                                 Image(item.icon).resizable().interpolation(.none).scaledToFit().frame(width: 32, height: 32)
@@ -106,8 +109,7 @@ struct PhoneWikiScreen: View {
                         SkillIcon(skill: route.skill).frame(width: 25, height: 25)
                         Text(route.skill.displayName)
                         Spacer()
-                        Text("\(XPFormat.whole(route.xpNeeded)) XP")
-                            .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.muted)
+                        IronroadStyle.numberText("\(XPFormat.whole(route.xpNeeded)) XP", size: 13).foregroundStyle(IronroadStyle.muted)
                         Text("\(route.currentLevel) → \(route.targetLevel)").foregroundStyle(IronroadStyle.figure)
                     }.font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream)
                 }
@@ -130,9 +132,19 @@ struct PhoneWikiScreen: View {
                 heading("Kinetics and pouches")
                 paragraph("Your Kinetics share one inventory slot. Small balances show a few coins; above 15 they become a light pouch. At 60 the pouch is full, and at 250 it overflows. Drag that slot to arrange your inventory.")
             case .energy:
-                paragraph("Energy is a game resource from 0 to 100. It represents your recovery reserves, separately from health, Kinetics and Move Points.")
-                heading("Recovery")
-                paragraph("Energy can recover over time and through sleep when sleep sharing is enabled. Sleep restores this resource; it does not earn skill XP. You can inspect recovery in the Energy detail view.")
+                paragraph("Energy runs up to 100 and represents your recovery reserves in Ironroad. Workouts use Energy; time and recorded sleep help restore it. After a very hard workout it can go below zero, down to -25, and rest brings it back. It is a game resource, separate from health and Kinetics.")
+                heading("How Energy changes workout XP")
+                paragraph("Your Energy at the start of a workout sets its XP multiplier. The workout then uses Energy, so the cost of that session does not lower its own starting tier.")
+                paragraph("100 · Fresh legs: 110% of normal XP\n30–99 · Normal: 100% of normal XP\n10–29 · Low Energy: 75% of normal XP\n0–9 · Exhausted: 25% of normal XP")
+                paragraph("For example, 1,000 XP before the Energy multiplier becomes 1,100 with Fresh legs, 1,000 at Normal, 750 at Low Energy or 250 at Exhausted. Even at zero Energy, a workout can still earn XP.")
+                heading("Restoring your Energy")
+                paragraph("Energy recovers by one point every six hours, up to 100. When you share sleep through Apple Health, recorded sleep can restore more. Sleep restores Energy; it does not award skill XP.")
+                paragraph("Harder workouts use more Energy. The cost follows the XP a workout earns before bonuses, compared with your own recent sessions: a session as hard as your usual one uses about 110, a light one far less, and none uses more than 150. Below zero counts as Exhausted. Tap the Energy card to see your balance and recovery history. The card shows your reserves now; an earlier workout uses the balance at its own start.")
+                heading("XP straight away")
+                paragraph("When a workout arrives, Ironroad uses the latest Energy information it has to award XP straight away. If it cannot estimate your starting Energy, it awards normal XP provisionally, ready for a later check.")
+                heading("Why XP can change later")
+                paragraph("Sleep or workout information can arrive late. An Energy check can then correct the balance you had when you started and adjust the XP up or down. Look for Energy checks in your training history to see those changes.")
+                paragraph("A downward Energy correction can reduce progress towards your next level, but it protects the skill levels you have already reached. This protection applies to Energy checks; it does not prevent every other kind of XP change.")
             case .movement:
                 paragraph("Move Points are the resource for travelling through the world. They are separate from the Kinetics in your inventory.")
                 heading("The road ahead")

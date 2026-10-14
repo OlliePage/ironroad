@@ -64,7 +64,8 @@ final class WatchComplicationPublisher {
             }
             let energy = settings.recoveryEnergySnapshot
             if energy.storeInstanceID != "uninitialised", (try? energy.validated()) != nil {
-                readings[.energy] = .init(value: Int64(energy.balance), progress: Double(energy.balance) / 100,
+                readings[.energy] = .init(value: Int64(energy.balance),
+                    progress: Double(min(max(energy.balance, 0), 100)) / 100,
                     updatedAt: energy.refreshedAt)
             }
             context = .init(generation: generation, scope: current.scope,

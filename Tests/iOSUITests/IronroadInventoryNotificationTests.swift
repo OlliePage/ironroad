@@ -39,6 +39,19 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         Int(element.identifier.split(separator: ".")[3]) ?? -1
     }
 
+    func testInventoryHasNoFindsCatalogueLink() {
+        let app = app(balance: 71)
+        defer { app.terminate() }
+        XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["phone.inventory.summary"].exists)
+        XCTAssertFalse(app.buttons["phone.inventory.finds"].exists)
+        XCTAssertFalse(app.staticTexts["Found equipment"].exists)
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "Inventory — pouch beside its count, no finds link"
+        capture.lifetime = .keepAlways
+        add(capture)
+    }
+
     func testDragPersistsThroughRelaunchAndPouchStageChange() {
         var app = app()
         defer { app.terminate() }

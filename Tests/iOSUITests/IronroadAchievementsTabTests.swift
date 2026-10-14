@@ -25,6 +25,48 @@ final class IronroadAchievementsTabTests: XCTestCase {
         app = nil
     }
 
+    func testStrengthStandardsDoNotHaveASeparateSection() {
+        let diary = app.descendants(matching: .any).matching(identifier: "notice-board.diary-row.barbell").firstMatch
+        XCTAssertTrue(diary.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "strength-standards").firstMatch.exists,
+                       "Strength standards belong to ordinary diary tiers, not a separate block")
+    }
+
+    func testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks() {
+        let tasks = [
+            ("barbell", "barbell.medium.standard-bench-100pc"),
+            ("barbell", "barbell.medium.standard-squat-150pc"),
+            ("barbell", "barbell.hard.standard-deadlift-200pc"),
+            ("barbell", "barbell.elite.standard-overhead-100pc"),
+            ("calisthenics", "calisthenics.hard.standard-pull-ups-10")
+        ]
+        for (diaryID, taskID) in tasks {
+            app.terminate()
+            // The existing review route uses the real catalogue, judge, store and
+            // diary page. Its scroll target centres the row without fling gestures.
+            app.launchEnvironment["IRONROAD_DIARY_REVIEW_PUSH_ID"] = diaryID
+            app.launchEnvironment["IRONROAD_DIARY_REVIEW_SCROLL_ID"] = taskID
+            app.launch()
+            let page = app.descendants(matching: .any)
+                .matching(identifier: "notice-board.diary-page.\(diaryID)").firstMatch
+            let row = app.descendants(matching: .any)
+                .matching(identifier: "notice-board.diary-task.\(taskID)").firstMatch
+            XCTAssertTrue(page.waitForExistence(timeout: 10), "Expected the \(diaryID) diary")
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "Missing ordinary diary task \(taskID)")
+            let fullyVisible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                page.exists && row.exists && row.frame.height > 0
+                    && page.frame.insetBy(dx: 0, dy: 8).contains(row.frame)
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [fullyVisible], timeout: 5), .completed,
+                           "The whole task should be visible: \(taskID), row \(row.frame), page \(page.frame)")
+            XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "strength-standards").firstMatch.exists)
+            let screenshot = XCTAttachment(screenshot: app.screenshot())
+            screenshot.name = taskID
+            screenshot.lifetime = .keepAlways
+            add(screenshot)
+        }
+    }
+
     func testTappingAchievementsReturnsFromADiaryPageToTheList() {
         let row = app.descendants(matching: .any).matching(identifier: "notice-board.diary-row.barbell").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the Barbell diary row should be listed")

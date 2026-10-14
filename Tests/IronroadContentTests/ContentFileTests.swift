@@ -61,13 +61,133 @@ struct ContentFileTests {
         }
     }
 
-    @Test("create sets user_version 1")
+    @Test("create sets user_version 2 and reads as the current document version")
     func createSetsSchemaVersion() throws {
         try withScratchFile { url in
             try ContentFile.create(at: url)
+            #expect(try userVersion(of: url) == 2)
             let result = try ContentFile.read(at: url)
-            #expect(result.document.schemaVersion == 1)
+            #expect(result.document.schemaVersion == ContentDocument.currentSchemaVersion)
             #expect(result.document == ContentDocument())
+        }
+    }
+
+    private func userVersion(of url: URL) throws -> Int {
+        try DatabaseQueue(path: url.path).read { try Int.fetchOne($0, sql: "PRAGMA user_version") ?? -1 }
+    }
+
+    private static func itemSample() -> ContentDocument {
+        ContentDocument(
+            items: [
+                ItemRow(id: "iron_sword", position: 10, name: "Iron Sword", kind: "weapon", slot: "mainHand",
+                        requirementSkill: "strength", requirementLevel: 5, setID: nil, defence: 0, heals: 0,
+                        potion: nil, potionPercent: 0, sellPrice: 120, ledgerSide: false, twoHanded: false,
+                        soldInShop: true, assetName: "iron_sword"),
+                ItemRow(id: "ale", position: 20, name: "Ale", kind: "potion", slot: nil, requirementSkill: nil,
+                        requirementLevel: nil, setID: "pub", defence: 0, heals: 3, potion: "strength",
+                        potionPercent: 10, sellPrice: 7, ledgerSide: true, twoHanded: true, soldInShop: false,
+                        assetName: "ale")
+            ],
+            itemMoves: [
+                ItemMoveRow(itemID: "iron_sword", position: 1, name: "Slash", power: 4, damageType: "slash",
+                            staminaCost: 1, staggerPercent: 0),
+                ItemMoveRow(itemID: "iron_sword", position: 2, name: "Cleave", power: 9, damageType: "slash",
+                            staminaCost: 2, staggerPercent: 15)
+            ],
+            gearDrops: [GearDropRow(itemID: "iron_sword", oneIn: 12.5)])
+    }
+
+    @Test("item, item_move and gear_drop rows round-trip through create, write and read")
+    func itemRowsRoundTrip() throws {
+        try withScratchFile { url in
+            try ContentFile.create(at: url)
+            let document = Self.itemSample()
+            try ContentFile.write(document, to: url)
+            let result = try ContentFile.read(at: url)
+            #expect(result.problems.isEmpty, "\(result.problems)")
+            #expect(result.document == document)
+        }
+    }
+
+    @Test("The publish encoding carries exactly the server's five keys, even for a document with attribution and items")
+    func publishJSONHasOnlyPublishKeys() throws {
+        var document = Self.itemSample()
+        document.attribution = [ExerciseAttributionRow(
+            templateID: "T1", title: "Bench", movementKey: "bench-press", basis: "direct", confidence: "high")]
+        document.citations = [CitationRow(id: "c1", authors: "A", year: 2020, title: "T", url: "https://example.org")]
+        let object = try #require(JSONSerialization.jsonObject(with: document.publishJSON()) as? [String: Any])
+        #expect(Set(object.keys) == Set(ContentDocument.publishKeys))
+    }
+
+    @Test("A published document without the item keys decodes with them empty")
+    func oldDocumentDecodesWithoutItems() throws {
+        let published = ContentDocument(diaries: Self.sampleDocument().diaries)
+        var json = try #require(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(published)) as? [String: Any])
+        for key in ["items", "itemMoves", "gearDrops"] { json[key] = nil }
+        let decoded = try JSONDecoder().decode(
+            ContentDocument.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded == published)
+    }
+
+    /// Built from `create` rather than copied from the repo file, which this
+    /// same change upgrades.
+    @Test("A version 1 file gains the item tables through upgrade and then reads with no items")
+    func upgradeFromVersionOne() throws {
+        try withScratchFile { url in
+            try ContentFile.create(at: url)
+            let queue = try DatabaseQueue(path: url.path)
+            try queue.write { db in
+                try db.execute(sql: "DROP TABLE gear_drop")
+                try db.execute(sql: "DROP TABLE item_move")
+                try db.execute(sql: "DROP TABLE item")
+                try db.execute(sql: "PRAGMA user_version = 1")
+            }
+            try ContentFile.upgrade(at: url)
+            #expect(try userVersion(of: url) == 2)
+            let result = try ContentFile.read(at: url)
+            #expect(result.problems.isEmpty)
+            #expect(result.document.items.isEmpty && result.document.itemMoves.isEmpty
+                    && result.document.gearDrops.isEmpty)
+
+            try ContentFile.upgrade(at: url)
+            #expect(try userVersion(of: url) == 2)
+        }
+    }
+
+    @Test("A blank sell_price is a problem naming the table, the item and the column")
+    func blankSellPriceIsAProblem() throws {
+        try withScratchFile { url in
+            try ContentFile.create(at: url)
+            let queue = try DatabaseQueue(path: url.path)
+            try queue.write { db in
+                try db.execute(
+                    sql: "INSERT INTO item (id, position, name, kind, sell_price, asset_name) VALUES (?, ?, ?, ?, ?, ?)",
+                    arguments: ["ale", 10, "Ale", "food", "  ", "ale"])
+            }
+            let result = try ContentFile.read(at: url)
+            #expect(result.problems.map(\.description) == ["item ale: sell_price must not be blank"])
+        }
+    }
+
+    @Test("A DataGrip 5.0 in an item integer column reads as 5, and 1/0/true/false read as booleans")
+    func itemDataGripQuirks() throws {
+        try withScratchFile { url in
+            try ContentFile.create(at: url)
+            let queue = try DatabaseQueue(path: url.path)
+            try queue.write { db in
+                try db.execute(
+                    sql: """
+                        INSERT INTO item (id, position, name, kind, sell_price, asset_name, defence, ledger_side, two_handed, sold_in_shop)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                    arguments: ["shield", 10.0, "Shield", "armour", 5.0, "shield", "3", "true", "false", "0"])
+            }
+            let result = try ContentFile.read(at: url)
+            let item = try #require(result.document.items.first)
+            #expect(result.problems.isEmpty, "\(result.problems)")
+            #expect(item.position == 10 && item.sellPrice == 5 && item.defence == 3)
+            #expect(item.ledgerSide && !item.twoHanded && !item.soldInShop)
         }
     }
 

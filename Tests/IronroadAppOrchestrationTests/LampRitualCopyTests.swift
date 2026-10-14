@@ -74,7 +74,7 @@ struct LampRitualCopyTests {
             == "Your iPhone has an earlier lamp to finish. Check it on your iPhone.")
         #expect(LampRitualCopy.watchNotAccepted(.recoveryBlocked)
             == "Your iPhone needs to check an earlier lamp. Open Iron Road on your iPhone.")
-        #expect(LampRitualCopy.watchNotAccepted(.writeNotConfigured) == "Add the app write key on your iPhone to rub lamps.")
+        #expect(LampRitualCopy.watchNotAccepted(.writeNotConfigured) == "To rub lamps, reconnect your iPhone with a full setup code in Settings → Connection.")
         #expect(LampRitualCopy.watchNotAccepted(.phoneNotReady) == "Open Iron Road on your iPhone, then try again.")
         #expect(LampRitualCopy.watchNotAccepted(.connectionChanged) == "Your iPhone's account changed. Try again.")
         #expect(LampRelayNotAccepted(reason: "busy") == .busy)

@@ -10,6 +10,7 @@ enum PhoneShellNavigationDepth {
     static let firstPush = 2
     static let secondPush = 3
     static let thirdPush = 4
+    static let fourthPush = 5
 }
 
 enum PhoneShellRetainedDestinationLayout {

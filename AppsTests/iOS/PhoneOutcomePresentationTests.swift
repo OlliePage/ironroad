@@ -67,7 +67,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         defer { host.close() }
         try await settle()
         let text = try host.renderedText(test: self, name: "power-rewards-top")
-        XCTAssertTrue(text.contains("power level"), text)
+        XCTAssertFalse(text.contains("power level"), text)
         XCTAssertTrue(text.contains("skills grown") && text.contains("chest") && text.contains("back"), text)
         XCTAssertFalse(text.contains("stats at this update") || text.contains(".02"), text)
         func scrollView(_ view: UIView) -> UIScrollView? {
@@ -82,65 +82,116 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertFalse(bottom.contains(".11") || bottom.contains(".24") || bottom.contains(".53"), bottom)
     }
 
-    func testMuscleMemoryBonusTagsOnlyTheBoostedSkill() async throws {
-        let outcome = try phoneMuscleMemoryOutcomeFixture()
-        let inbox = PhoneOutcomeInbox(clientProvider: { nil })
-        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
+    /// Ollie, 10 Oct 2026: a raised-level result opens on its level-up cards
+    /// with nothing above them (no Kinetics line, no WORKOUT XP / TOTAL LEVEL
+    /// / POWER LEVEL tiles, no lift counts), and the per-skill XP list sits in
+    /// a fold that starts closed.
+    func testLevelUpResultOpensOnTheCardsWithTheXPListFolded() async throws {
+        let outcome = try powerRewardReviewFixture()
+        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
+            inbox: PhoneOutcomeInbox(clientProvider: { nil }),
             performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { host.close() }
         try await settle()
-        // What *this* test pins is the pixel a person actually
-        // sees: the tag lands on the boosted skill's row and no other, the
-        // same way every other test in this file already does, by OCRing the
-        // rendered pixels, but keeping each recognized line's on-screen
-        // position (not just its text) so it can tell *which* row a floating
-        // "muscle memory" string sits under. This fixture's "SKILLS GROWN"
-        // tiles also say "chest" and "triceps" regardless of any tag, which
-        // is exactly why position (not just presence of the word "chest" on
-        // the page) is what is checked.
+        let top = try host.renderedText(test: self, name: "folded-result-top")
+        XCTAssertTrue(top.contains("skills grown") && top.contains("chest"), top)
+        for removed in ["power level", "total level", "kinetics forged", "in your pouch", "counts"] {
+            XCTAssertFalse(top.contains(removed), "\(removed) is no longer on the result: \(top)")
+        }
+        let bottom = try scrolledToBottom(host, name: "folded-result-bottom")
+        XCTAssertTrue(bottom.contains("workout xp by skill") && bottom.contains("workout details"), bottom)
+        // Back's +22,856 XP and Glutes' +7,236 XP rows stay folded away.
+        XCTAssertFalse(bottom.contains("856") || bottom.contains("236"), bottom)
+    }
+
+    func testOpeningTheFoldShowsEverySkillsXP() async throws {
+        let outcome = try powerRewardReviewFixture()
+        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
+            inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true,
+            xpBySkillExpandedInitially: true))
+        defer { host.close() }
+        try await settle()
         func scrollView(_ view: UIView) -> UIScrollView? {
             if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
             return view.subviews.lazy.compactMap { scrollView($0) }.first
         }
-        func scrollToSkillRows(_ host: PhoneOutcomeTestHost) async throws {
-            if let scroll = scrollView(host.window) {
-                scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
-                try await settle()
-            }
+        let scroll = try XCTUnwrap(scrollView(host.window))
+        var seen = ""
+        for offset in stride(from: CGFloat(0), through: scroll.contentSize.height, by: scroll.bounds.height / 2) {
+            scroll.setContentOffset(CGPoint(x: 0, y: min(offset, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+            try await settle()
+            seen += " " + (try host.renderedText(test: self, name: "opened-fold-\(Int(offset))"))
         }
+        // Chest +3,965, Back +22,856 and Glutes +7,236 XP rows.
+        XCTAssertTrue(seen.contains("965") && seen.contains("856") && seen.contains("236"), seen)
+    }
 
-        try await scrollToSkillRows(host)
-        let boostedLines = try host.recognizedLines(test: self, name: "muscle-memory-tag-present")
-        let tagLines = boostedLines.filter { $0.text.contains("muscle memory") }
-        XCTAssertEqual(tagLines.count, 1,
-            "Expected exactly one visible \"muscle memory\" tag, on chest's row only: \(boostedLines.map(\.text))")
-        if let tagLine = tagLines.first {
-            // `PhoneMuscleMemoryTag` renders directly under its own skill's
-            // name, in the same leading-aligned VStack, so the nearest
-            // skill-name line above the tag (larger `midY` — Vision's boxes
-            // are normalized with the origin at the bottom left, so a larger
-            // y sits higher on screen) is the row the tag actually landed on.
-            // A build that moved the tag to triceps' row, or tagged both
-            // rows, fails here instead of merely passing a whole-page count.
-            let skillNamesAboveTag = boostedLines
-                .filter { $0.text == "chest" || $0.text == "triceps" }
-                .filter { $0.box.midY > tagLine.box.midY }
-                .sorted { $0.box.midY < $1.box.midY }
-            let taggedSkill = try XCTUnwrap(skillNamesAboveTag.first?.text,
-                "No skill name line renders above the muscle memory tag: \(boostedLines.map(\.text))")
-            XCTAssertEqual(taggedSkill, "chest", "The tag rendered under \"\(taggedSkill)\" instead of chest")
-        }
+    /// Ollie, 10 Oct 2026: with no level-ups the XP list is the result, so
+    /// its fold starts open.
+    func testNoLevelResultKeepsItsHeadlineAndOpensTheXP() async throws {
+        let outcome = try phoneSingleSkillRenderFixture(id: 905, beforeXP: 2_000, awardXP: 10,
+            title: "Workout complete!", body: "Chest earned XP.")
+        XCTAssertEqual(outcome.presentation.category, .workoutSummary)
+        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
+            inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "no-level-open")
+        XCTAssertTrue(text.contains("workout complete") && text.contains("skill xp"), text)
+        XCTAssertTrue(text.contains("+10 xp"), "The no-level XP list starts open: \(text)")
+        XCTAssertFalse(text.contains("total level"), text)
+    }
 
-        let unboosted = try phoneOutcomeFixture()
+    /// Ollie, 10 Oct 2026: muscle memory is marked by a green edge on the
+    /// boosted skill's level-up card, never by a text tag. Chest (left card)
+    /// carries a bonus in this fixture and Triceps (right card) does not, so
+    /// the edge's green may only appear on the left; an outcome with no bonus
+    /// draws none at all.
+    func testMuscleMemoryEdgeMarksOnlyTheBoostedSkillsCard() async throws {
+        let outcome = try phoneMuscleMemoryOutcomeFixture()
+        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
+            inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
+        defer { host.close() }
+        try await settle()
+        let (boostedImage, boostedLines) = try recognizedWindowLines(host.window)
+        XCTAssertFalse(boostedLines.contains { $0.text.lowercased().contains("muscle memory") },
+            "The text tag is gone: \(boostedLines.map(\.text))")
+        let boosted = try edgeGreenPixels(in: boostedImage)
+        XCTAssertGreaterThan(boosted.left, 200, "Chest's card should carry the green edge")
+        XCTAssertEqual(boosted.right, 0, "Triceps' card carries no bonus, so no green edge")
+
         let plainHost = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(
-            detail: .canonical(unboosted), inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            detail: .canonical(try phoneOutcomeFixture()), inbox: PhoneOutcomeInbox(clientProvider: { nil }),
             performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { plainHost.close() }
         try await settle()
-        try await scrollToSkillRows(plainHost)
-        let plainText = try plainHost.renderedText(test: self, name: "muscle-memory-tag-absent")
-        XCTAssertFalse(plainText.contains("muscle memory"),
-            "No skill in this outcome carries a bonus, so no tag should render: \(plainText)")
+        let plain = try edgeGreenPixels(in: recognizedWindowLines(plainHost.window).image)
+        XCTAssertEqual(plain.left + plain.right, 0, "No skill carries a bonus, so no edge is drawn")
+    }
+
+    /// Pixels within a small tolerance of `IronroadStyle.progress` (#4CE887),
+    /// split by which half of the screen they fall in.
+    private func edgeGreenPixels(in image: UIImage) throws -> (left: Int, right: Int) {
+        let cg = try XCTUnwrap(image.cgImage)
+        let width = cg.width, height = cg.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var left = 0, right = 0
+        for y in 0..<height {
+            for x in 0..<width {
+                let i = (y * width + x) * 4
+                let r = Int(pixels[i]), g = Int(pixels[i + 1]), b = Int(pixels[i + 2])
+                guard abs(r - 0x4C) < 24, abs(g - 0xE8) < 24, abs(b - 0x87) < 24 else { continue }
+                if x < width / 2 { left += 1 } else { right += 1 }
+            }
+        }
+        return (left, right)
     }
 
     func testContainedForgeReview() async throws {
@@ -182,13 +233,14 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("fitness level"), "A legacy receipt has no snapshot for a Fitness tile: \(text)")
         // The stored aggregate body ("Chest 1 → 4 · Triceps 1 → 2") is no
         // longer rendered; the level tiles carry the same recorded facts.
-        XCTAssertTrue(text.contains("skills grown") && text.contains("triceps"), text)
+        // OCR reads the card's "Triceps" in this face as "iriceps".
+        XCTAssertTrue(text.contains("skills grown") && text.contains("riceps"), text)
         XCTAssertTrue(text.contains("1 → 4") && text.contains("1 → 2"), text)
-        XCTAssertTrue(text.contains("498"), text)
-        XCTAssertTrue(text.contains("374"), text)
-        XCTAssertTrue(text.contains("123"), text)
-        XCTAssertTrue(text.contains("chest") && text.contains("triceps"), text)
-        XCTAssertTrue(text.contains("15") && text.contains("19"), text)
+        XCTAssertTrue(text.contains("chest"), text)
+        // Since 10 Oct 2026 the totals tiles are gone and the per-skill XP
+        // (+374 and +123) starts folded under its title.
+        XCTAssertTrue(text.contains("skill xp"), text)
+        XCTAssertFalse(text.contains("498") || text.contains("374") || text.contains("123"), text)
         let marked = await api.markedEventIDs()
         XCTAssertEqual(marked, [outcome.id])
     }
@@ -220,8 +272,11 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                 XCTAssertTrue(text.contains(outcome.presentation.title.lowercased()), text)
                 XCTAssertTrue(text.contains(outcome.presentation.body.lowercased()), text)
             }
-            XCTAssertTrue(text.contains("+\(Int(outcome.totalXP))"), text)
-            XCTAssertTrue(text.contains("\(outcome.totalLevelAfter)"), text)
+            // The XP list starts folded; a raised level shows on its card.
+            XCTAssertTrue(text.contains("skill xp"), text)
+            if let award = outcome.skillAwards.first, award.levelAfter > award.levelBefore {
+                XCTAssertTrue(text.contains("\(award.levelAfter)"), text)
+            }
             XCTAssertFalse(text.contains("100"), "The level cap must not invent a level 100: \(text)")
             host.close()
         }
@@ -369,7 +424,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         try await settle()
         try await settle()
         let text = try host.renderedText(test: self, name: "fallback-upgraded-in-place")
-        XCTAssertTrue(text.contains("498"), text)
+        XCTAssertTrue(text.contains("skills grown") && text.contains("riceps"), text)
         let marked = await api.markedEventIDs()
         XCTAssertEqual(marked, [outcome.id])
     }
@@ -512,6 +567,18 @@ final class PhoneOutcomePresentationTests: XCTestCase {
 
     private func settle() async throws {
         try await Task.sleep(for: .milliseconds(350))
+    }
+
+    private func scrolledToBottom(_ host: PhoneOutcomeTestHost, name: String) throws -> String {
+        func scrollView(_ view: UIView) -> UIScrollView? {
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
+            return view.subviews.lazy.compactMap { scrollView($0) }.first
+        }
+        if let scroll = scrollView(host.window) {
+            scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.35))
+        }
+        return try host.renderedText(test: self, name: name)
     }
 }
 

@@ -170,6 +170,9 @@ let package = Package(
         .testTarget(
             name: "IronroadCoreTests",
             dependencies: ["IronroadCore"],
+            // Read off disk by `PlayerTypographyScanTests` and
+            // `HouseNumberCommaScanTests` via `#filePath`, not bundled.
+            exclude: ["typography-allowlist.txt", "house-number-allowlist.txt"],
             // Fixtures/ is a symlink to ../Fixtures: the fixture is shared
             // with the app's Xcode-based tests (Task 3), so it lives at the
             // repo-level Tests/Fixtures/, not inside this target's own
@@ -181,7 +184,12 @@ let package = Package(
             name: "IronroadAppOrchestrationTests",
             dependencies: ["IronroadAppOrchestration", "IronroadCore"]
         ),
-        .testTarget(name: "IronroadContentTests", dependencies: ["IronroadContent", "IronroadCore"]),
+        .testTarget(
+            name: "IronroadContentTests",
+            dependencies: ["IronroadContent", "IronroadCore"],
+            // Read off disk by `ItemCatalogFixtureTests` via `#filePath`, not bundled.
+            exclude: ["Fixtures"]
+        ),
         .testTarget(name: "HevyKitTests", dependencies: ["HevyKit"]),
         .testTarget(
             name: "IronroadPersistenceTests",

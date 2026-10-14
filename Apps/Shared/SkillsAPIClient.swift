@@ -19,12 +19,20 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
     /// screen (spec §4).
     case diariesDisabled
 
+    var isNotConfigured: Bool { self == .notConfigured }
+
+    /// View models keep only the message text, so screens compare it to
+    /// recognise the one case that deserves the connect prompt.
+    static func isNotConfiguredMessage(_ message: String?) -> Bool {
+        message != nil && message == SkillsAPIError.notConfigured.errorDescription
+    }
+
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            "Add an HTTPS server address and access key in the iPhone app's Settings."
+            "Ironroad isn't connected yet. Add your setup code in Settings → Connection on iPhone."
         case .writeNotConfigured:
-            "Add the separate app write key in Settings to use Energy and equipment actions."
+            ConnectionCopy.needsFullAccess(to: "use Energy and equipment actions")
         case .unauthorised:
             "The server rejected the access key. Check it in Settings."
         case .conflict:
@@ -46,7 +54,7 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
             // copy is true of both.
             "This fight can no longer be finished, so nothing was recorded. Start a new one."
         case .diariesDisabled:
-            "The diaries are not switched on for this server yet."
+            "The diaries are not switched on yet."
         }
     }
 }
@@ -116,13 +124,10 @@ struct SkillsAPIClient: Sendable {
         try await get(baseURL.appendingPathComponent("sync"), as: WorkoutSyncPayload.self)
     }
 
-    func workout(id: String) async throws -> WorkoutDetailPayload {
-        try await get(
-            baseURL
-                .appendingPathComponent("workouts")
-                .appendingPathComponent(id),
-            as: WorkoutDetailPayload.self
-        )
+    func workout(id: String, frozenOriginal: Bool = false) async throws -> WorkoutDetailPayload {
+        var url = baseURL.appendingPathComponent("workouts").appendingPathComponent(id)
+        if frozenOriginal { url = url.appending(queryItems: [URLQueryItem(name: "history", value: "original")]) }
+        return try await get(url, as: WorkoutDetailPayload.self)
     }
 
     func removeWorkout(id: String) async throws {
@@ -142,13 +147,14 @@ struct SkillsAPIClient: Sendable {
         }
     }
 
-    func ledger(for skill: Skill) async throws -> SkillLedgerPayload {
+    func ledger(for skill: Skill, after: String? = nil) async throws -> SkillLedgerPayload {
         var request = readRequest(path: [
             "skills", skill.rawValue, "ledger"
         ])
         request.url = request.url?.appending(queryItems: [
             URLQueryItem(name: "limit", value: "100")
         ])
+        if let after { request.url = request.url?.appending(queryItems: [URLQueryItem(name: "after", value: after)]) }
         // This build renders Atrophy rows correctly (`nt-decay-warning-ux`,
         // blocker fix), so it opts in to receiving them.
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Ledger")
@@ -323,16 +329,6 @@ struct SkillsAPIClient: Sendable {
         components.queryItems = [URLQueryItem(name: "lift", value: key)]
         guard let url = components.url else { throw SkillsAPIError.malformedResponse }
         return try await get(url, as: LiftSessionsPayload.self)
-    }
-
-    /// `GET /workouts/{id}/counts`. A 404 means the workout has no lift
-    /// lines (unknown, deleted, or nothing trained that maps to a lift);
-    /// callers treat that the same as an empty panel.
-    func workoutCounts(id: String) async throws -> WorkoutLiftCountsPayload {
-        try await get(
-            baseURL.appendingPathComponent("workouts").appendingPathComponent(id).appendingPathComponent("counts"),
-            as: WorkoutLiftCountsPayload.self
-        )
     }
 
     /// This route uses Foundation's default date encoding, like the lift records.
@@ -516,11 +512,28 @@ struct SkillsAPIClient: Sendable {
         return try await sendAPI(request, as: XPForecastRoutineLibraryPayload.self)
     }
 
-    /// One routine in full: from the library by `routineID`, or a saved
-    /// plan's own copy by `planID`.
-    func xpForecastRoutine(routineID: String?, planID: String?, plannedAt: Date?, timeZone: String,
-                           energy: RecoveryEnergyXPTier?) async throws -> XPForecastRoutineDetailPayload {
-        let path = planID.map { ["forecast", "plans", $0, "routine"] } ?? ["forecast", "routines", routineID ?? ""]
+    /// `GET /forecast/past-sessions`: the latest of each session done in
+    /// the last 90 days, with estimates for `plannedAt`. Servers from before
+    /// past sessions answer 404.
+    func xpForecastPastSessions(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
+                                energy: RecoveryEnergyXPTier?) async throws -> XPForecastPastSessionListPayload {
+        var items = [URLQueryItem(name: "timeZone", value: timeZone)]
+        if let plannedAt { items.append(URLQueryItem(name: "plannedAt", value: Self.forecastDate(plannedAt))) }
+        if let weekStart { items.append(URLQueryItem(name: "weekStart", value: Self.forecastDate(weekStart))) }
+        if let weekEnd { items.append(URLQueryItem(name: "weekEnd", value: Self.forecastDate(weekEnd))) }
+        if let energy { items.append(URLQueryItem(name: "energy", value: energy.rawValue)) }
+        var request = readRequest(path: ["forecast", "past-sessions"])
+        request.url = request.url?.appending(queryItems: items)
+        return try await sendAPI(request, as: XPForecastPastSessionListPayload.self)
+    }
+
+    /// One routine in full: from the library by `routineID`, a saved plan's
+    /// own copy by `planID`, or a past workout by `pastSessionID`.
+    func xpForecastRoutine(routineID: String?, planID: String?, pastSessionID: String? = nil, plannedAt: Date?,
+                           timeZone: String, energy: RecoveryEnergyXPTier?) async throws -> XPForecastRoutineDetailPayload {
+        let path = planID.map { ["forecast", "plans", $0, "routine"] }
+            ?? pastSessionID.map { ["forecast", "past-sessions", $0] }
+            ?? ["forecast", "routines", routineID ?? ""]
         var items = [URLQueryItem(name: "timeZone", value: timeZone)]
         if let plannedAt { items.append(URLQueryItem(name: "plannedAt", value: Self.forecastDate(plannedAt))) }
         if let energy { items.append(URLQueryItem(name: "energy", value: energy.rawValue)) }
@@ -626,6 +639,28 @@ struct SkillsAPIClient: Sendable {
         } catch {
             throw SkillsAPIError.malformedResponse
         }
+    }
+
+    func putRecoveryEnergySnapshot(_ payload: RecoveryEnergySnapshotUploadPayload) async throws
+        -> RecoveryEnergySnapshotReceiptPayload {
+        guard let appWriteKey,
+              !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw SkillsAPIError.writeNotConfigured }
+        let payload = try payload.validated()
+        var request = URLRequest(url: baseURL.appendingPathComponent("energy")
+            .appendingPathComponent("snapshots").appendingPathComponent(payload.snapshotID))
+        request.httpMethod = "PUT"
+        request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 15
+        request.httpBody = try APIJSONCoding.encode(payload)
+        let receipt = try await sendAPI(request, as: RecoveryEnergySnapshotReceiptPayload.self)
+        guard receipt.snapshotID == payload.snapshotID,
+              receipt.receivedAt.timeIntervalSince1970.isFinite else {
+            throw SkillsAPIError.malformedResponse
+        }
+        return receipt
     }
 
     func recoveryEnergyWorkoutDebits(
