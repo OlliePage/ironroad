@@ -10537,7 +10537,7 @@
       "id": "sh-connection-paste-status",
       "area": "shell",
       "title": "Safe setup-code replacement and connection status",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Safe setup-code replacement and connection status",
       "depends": [
@@ -10545,10 +10545,10 @@
       ],
       "evidence": [
         "docs/qa/2026-10-15-connection-setup-paste-status.md",
+        "https://github.com/OlliePage/ironroad/commit/cd9b30e5212ca71a29ed39ea95dc8f3f79c2bd16",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/sh-connection-setup"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-diary-plain-wording",
