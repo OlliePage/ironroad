@@ -11318,7 +11318,8 @@
         "ch-held-lift-source-preservation"
       ],
       "evidence": [
-        "design/reviews/2026-10-15-held-lift-technical-review/README.md"
+        "design/reviews/2026-10-15-held-lift-technical-review/README.md",
+        "design/reviews/2026-10-15-held-lift-technical-review/originals-review.md"
       ],
       "updated": "2026-10-15",
       "branch": "codex/held-lift-technical-review-20261015"
