@@ -1,0 +1,176 @@
+// inventory: spoken text, grouping, hidden flags and text-size or Reduce Motion variants removed from the iPhone screens
+// Removed lines, grouped by original file and line (pre-removal numbering, at dfe677d4).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/PhoneInventoryScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneInventoryScreen.swift:29-29
+    @State private var accessibleMoveID: String?
+// --- Apps/iOS/PhoneInventoryScreen.swift:104-104
+                        .accessibilityHidden(true)
+// --- Apps/iOS/PhoneInventoryScreen.swift:115-115
+                            .accessibilityHidden(true)
+// --- Apps/iOS/PhoneInventoryScreen.swift:127-127
+                            .accessibilityHidden(true)
+// --- Apps/iOS/PhoneInventoryScreen.swift:221-221
+            accessibleMoveID = nil
+// --- Apps/iOS/PhoneInventoryScreen.swift:240-240
+            if !active { cancelDrag(); accessibleMoveID = nil; menuIndex = nil; pendingDrop = nil; readingClueID = nil }
+// --- Apps/iOS/PhoneInventoryScreen.swift:249-249
+            accessibleMoveID = nil
+// --- Apps/iOS/PhoneInventoryScreen.swift:299-301
+        let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
+            : item?.item.name ?? bagItem.map { "\(ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue), \($0.quantity)" }
+            ?? clue.map(PhoneClueScrollArt.label(for:)) ?? "Empty"
+// --- Apps/iOS/PhoneInventoryScreen.swift:320-321
+            if let moving = accessibleMoveID { move(moving, to: index); accessibleMoveID = nil }
+            else if let clue { use(clue) }
+// --- Apps/iOS/PhoneInventoryScreen.swift:328-331
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Slot \(index + 1), \(label)")
+        .accessibilityAddTraits(hasMenuOpen ? .isSelected : [])
+        .accessibilityHint(id == nil ? "Drop an item here" : "Drag to arrange")
+// --- Apps/iOS/PhoneInventoryScreen.swift:333-335
+        .accessibilityAction(named: "Place selected item here") {
+            if let moving = accessibleMoveID { move(moving, to: index); accessibleMoveID = nil }
+        }
+// --- Apps/iOS/PhoneInventoryScreen.swift:357-373
+            .accessibilityAction(named: "Pick up to move") { accessibleMoveID = id }
+            .accessibilityAction(named: "Cancel move") { accessibleMoveID = nil }
+            if item != nil {
+                draggable
+                    .accessibilityAction(named: "Equip") { equipFromMenu(index: index) }
+                    .accessibilityAction(named: "Drop") { dropFromMenu(index: index) }
+                    .accessibilityAction(named: "Examine") { examineFromMenu(index: index) }
+            } else if let clue {
+                draggable
+                    .accessibilityAction(named: clue.kind == .scroll ? "Read" : "Open") { use(clue) }
+            } else if bagItem.flatMap({ LampGrade(itemID: $0.itemID) }) != nil {
+                draggable
+                    .accessibilityAction(named: "Rub") { rubFromMenu(index: index) }
+                    .accessibilityAction(named: "Examine") { examineFromMenu(index: index) }
+            } else {
+                draggable
+            }
+// --- Apps/iOS/PhoneInventoryScreen.swift:609-609
+                .accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/PhoneInventoryScreen.swift:617-617
+        .accessibilityElement(children: .contain)
+// ===== Apps/iOS/PhoneBagItemDetail.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneBagItemDetail.swift:19-19
+        }.accessibilityHidden(true)
+// --- Apps/iOS/PhoneBagItemDetail.swift:40-40
+                    .font(.system(.title, design: .serif).bold()).accessibilityAddTraits(.isHeader)
+// ===== Apps/iOS/PhoneClueScrollViews.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneClueScrollViews.swift:20-20
+                    .accessibilityHidden(true)
+// --- Apps/iOS/PhoneClueScrollViews.swift:56-56
+                    .accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/PhoneClueScrollViews.swift:83-83
+                    .accessibilityHidden(true)
+// --- Apps/iOS/PhoneClueScrollViews.swift:99-103
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityHint("Tap to close")
+        .accessibilityAction(.escape, close)
+        .accessibilityAction(named: "Close", close)
+// ===== Apps/iOS/PhoneEquipmentScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneEquipmentScreen.swift:49-49
+                    .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:82-83
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(equipmentAccessibilityLabel)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:86-92
+
+    private var equipmentAccessibilityLabel: String {
+        guard let item = viewModel.equippedWeapon else {
+            return "Worn equipment. Zero of eleven slots equipped."
+        }
+        return "Worn equipment. One of eleven slots equipped. \(item.item.name), weapon."
+    }
+// --- Apps/iOS/PhoneEquipmentScreen.swift:227-232
+                .accessibilityLabel("Open worn equipment")
+                .accessibilityValue(
+                    equippedWeapon.map { "\($0.item.name) equipped" }
+                        ?? "No drops equipped"
+                )
+                .accessibilityHint("Opens all worn equipment slots and active bonuses")
+// --- Apps/iOS/PhoneEquipmentScreen.swift:247-247
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:289-289
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+// --- Apps/iOS/PhoneEquipmentScreen.swift:317-318
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:367-367
+        .onChange(of: reduceMotion) { _, _ in configureAnimator(bake: bake) }
+// --- Apps/iOS/PhoneEquipmentScreen.swift:377-377
+        .accessibilityAddTraits(.allowsDirectInteraction)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:398-404
+
+    private var accessibilityLabel: String {
+        if equipmentLayers.isEmpty, petLayer == nil {
+            return "Adventurer, no equipment or pet"
+        }
+        return "Adventurer"
+    }
+// --- Apps/iOS/PhoneEquipmentScreen.swift:439-439
+                    .accessibilityHidden(true)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:462-462
+            .accessibilityHidden(true)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:532-539
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(item != nil ? .isButton : [])
+        .accessibilityHint(item != nil ? "Unequips it and returns it to your inventory" : "")
+        .accessibilityAction {
+            guard item != nil, !isUpdating, let onUnequip else { return }
+            onUnequip()
+        }
+// --- Apps/iOS/PhoneEquipmentScreen.swift:542-547
+
+    private var accessibilityLabel: String {
+        if let item { return "\(slot.fullName) slot, \(item.item.name) equipped" }
+        if let blockedByWeaponName { return "Shield slot, blocked by two-handed \(blockedByWeaponName)" }
+        return "\(slot.fullName) slot, empty"
+    }
+// --- Apps/iOS/PhoneEquipmentScreen.swift:551-551
+/// accessibility label. Kept as a pure function so this is unit-testable
+// --- Apps/iOS/PhoneEquipmentScreen.swift:597-598
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(bonusAccessibilityLabel)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:616-621
+
+    private var bonusAccessibilityLabel: String {
+        equippedWeapon == nil
+            ? "Equipment bonuses. No modifiers are active."
+            : "Equipment bonuses. Ironbound Barbell adds five percent Chest XP to barbell exercises."
+    }
+// --- Apps/iOS/PhoneEquipmentScreen.swift:659-659
+                .accessibilityHidden(true)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:666-666
+                    .accessibilityHidden(true)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:708-713
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            percentage.map {
+                "\(skill.displayName) XP boost, plus \($0) percent on barbell exercises"
+            } ?? "\(skill.displayName) XP boost unavailable"
+        )
+// --- Apps/iOS/PhoneEquipmentScreen.swift:728-728
+            .accessibilityHidden(true)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:742-742
+                .accessibilityHidden(true)
+// --- Apps/iOS/PhoneEquipmentScreen.swift:779-779
+        .accessibilityElement(children: .contain)
+// ===== Apps/iOS/EquipmentSurfacePrimitives.swift (removed in dbeb4424) =====
+// --- Apps/iOS/EquipmentSurfacePrimitives.swift:77-77
+        .accessibilityHidden(true)
+// --- Apps/iOS/EquipmentSurfacePrimitives.swift:215-215
+        .accessibilityHidden(true)
+// --- Apps/iOS/EquipmentSurfacePrimitives.swift:368-368
+        .accessibilityHidden(true)
+// --- Apps/iOS/EquipmentSurfacePrimitives.swift:443-443
+        .accessibilityHidden(true)
+// ===== Apps/iOS/PhoneLampSpendSheet.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneLampSpendSheet.swift:124-124
+        .accessibilityElement(children: .combine)

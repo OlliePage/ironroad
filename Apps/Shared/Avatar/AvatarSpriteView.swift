@@ -95,14 +95,12 @@ public struct AvatarSpriteView: View {
             }
         }
         .offset(x: placement.offset.x, y: placement.offset.y)
-        .accessibilityHidden(true)
     }
 }
 
 /// Steps the frame index of one clip. Driven by a `TimelineView(.periodic)`
 /// calling `tick(now:)`; loops for `loop` clips, holds the last sampled
-/// frame and calls `onComplete` once for `once` clips, and holds frame 0
-/// without a `tick` producing any motion when Reduce Motion is set.
+/// frame and calls `onComplete` once for `once` clips.
 ///
 /// `sampled_frames` is not evenly spaced: a marker frame or (for a `once`
 /// clip) the clip's own last frame is always included even off the regular
@@ -118,7 +116,6 @@ public final class AvatarAnimator {
     private var totalFrames = 1
     private var isLoop = true
     private var fps: Double = 30
-    private var reduceMotion = false
     private var onComplete: (() -> Void)?
     private var lastTick: Date?
     /// Time accumulated toward `frameIndex`'s hold duration, carried across
@@ -130,12 +127,11 @@ public final class AvatarAnimator {
     public init() {}
 
     /// Starts (or restarts) playback of `clip`.
-    public func play(clip: BakeAtlas.Clip, reduceMotion: Bool, onComplete: (() -> Void)? = nil) {
+    public func play(clip: BakeAtlas.Clip, onComplete: (() -> Void)? = nil) {
         sampledFrames = clip.sampledFrames.isEmpty ? [0] : clip.sampledFrames
         totalFrames = max(clip.frames, (sampledFrames.last ?? 0) + 1)
         isLoop = clip.isLoop
         fps = Double(clip.fps)
-        self.reduceMotion = reduceMotion
         self.onComplete = onComplete
         frameIndex = 0
         lastTick = nil
@@ -145,10 +141,6 @@ public final class AvatarAnimator {
 
     /// Called from `TimelineView(.periodic)`'s current date each tick.
     public func tick(now: Date) {
-        guard !reduceMotion else {
-            frameIndex = 0
-            return
-        }
         guard let lastTick else {
             self.lastTick = now
             return

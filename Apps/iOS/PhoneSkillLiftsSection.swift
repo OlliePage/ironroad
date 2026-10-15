@@ -144,7 +144,6 @@ struct DiaryMarkIcon: View {
             .antialiased(false)
             .scaledToFit()
             .frame(width: size, height: size)
-            .accessibilityLabel(DiaryCopy.diaryMarkAccessibilityLabel)
             .accessibilityIdentifier(identifier)
     }
 }
@@ -198,8 +197,7 @@ struct PhoneLiftRowContent: View {
             Spacer(minLength: 6)
 
             VStack(alignment: .trailing, spacing: -2) {
-                Text(row.countText)
-                    .font(IronroadStyle.gameFont(size: 20))
+                IronroadStyle.numberText(row.countText, size: 20)
                     .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -214,7 +212,6 @@ struct PhoneLiftRowContent: View {
         // only hit-tests drawn pixels; without this the empty band between
         // the name and the count ignored taps (Ollie, 28 Sep 2026).
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

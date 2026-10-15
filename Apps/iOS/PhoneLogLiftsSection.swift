@@ -168,7 +168,7 @@ struct PhoneLogLiftsSection: View {
         VStack(alignment: .leading, spacing: 10) {
             if let historyStatus = model.historyStatus, let statusLine = LiftRecordCopy.historyStatus(historyStatus) {
                 Text(statusLine)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(IronroadStyle.font(.body, size: 14))
                     .foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -211,20 +211,20 @@ struct PhoneLogLiftsSection: View {
 
         if let partialFailureMessage = model.partialFailureMessage {
             Text(partialFailureMessage)
-                .font(.system(size: 10, weight: .semibold))
+                .font(IronroadStyle.font(.body, size: 14))
                 .foregroundStyle(IronroadStyle.lagging)
         }
 
         if mergedLifts.isEmpty {
             Text(LiftRecordCopy.logLiftsEmpty)
-                .font(.system(size: 12, weight: .medium))
+                .font(IronroadStyle.font(.body, size: 16))
                 .foregroundStyle(IronroadStyle.muted)
                 .padding(.vertical, 6)
         } else {
             let rows = LogLiftsPresentation.rows(mergedLifts, query: query, diaries: book)
             if rows.isEmpty {
                 Text(LiftRecordCopy.logLiftsNoMatch(query.trimmingCharacters(in: .whitespacesAndNewlines)))
-                    .font(.system(size: 12, weight: .medium))
+                    .font(IronroadStyle.font(.body, size: 16))
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.vertical, 6)
                     .accessibilityIdentifier("phone.log.lifts.no-match")
@@ -242,8 +242,7 @@ struct PhoneLogLiftsSection: View {
     }
 
     private func header(count: Int) -> some View {
-        Text(LiftRecordCopy.logLiftsHeading(count))
-            .font(IronroadStyle.gameFont(size: 18))
+        IronroadStyle.numberText(LiftRecordCopy.logLiftsHeading(count), size: 18)
             .foregroundStyle(IronroadStyle.figure)
     }
 
@@ -253,7 +252,7 @@ struct PhoneLogLiftsSection: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(IronroadStyle.muted)
             TextField("Search lifts", text: $query)
-                .font(.system(size: 13, weight: .medium))
+                .font(IronroadStyle.font(.body, size: 16))
                 .foregroundStyle(IronroadStyle.cream)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
@@ -267,7 +266,7 @@ struct PhoneLogLiftsSection: View {
                         .foregroundStyle(IronroadStyle.muted)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
+                .accessibilityIdentifier("phone.log.lifts.search.clear")
             }
         }
         .padding(.horizontal, 10)
@@ -298,7 +297,7 @@ struct PhoneLogLiftsSection: View {
         HStack(spacing: 9) {
             ProgressView().controlSize(.small).tint(IronroadStyle.figure)
             Text(LiftRecordCopy.loading)
-                .font(.system(size: 11, weight: .medium))
+                .font(IronroadStyle.font(.body))
                 .foregroundStyle(IronroadStyle.muted)
         }
         .padding(.vertical, 8)
@@ -307,10 +306,10 @@ struct PhoneLogLiftsSection: View {
     private func unavailablePanel(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(LiftRecordCopy.unavailableTitle)
-                .font(.system(size: 11, weight: .heavy))
+                .font(IronroadStyle.font(.body))
                 .foregroundStyle(IronroadStyle.lagging)
             Text(message)
-                .font(.system(size: 11, weight: .medium))
+                .font(IronroadStyle.font(.body))
                 .foregroundStyle(IronroadStyle.muted)
             Button {
                 Task { await model.refresh() }

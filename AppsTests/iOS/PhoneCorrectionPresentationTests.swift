@@ -13,7 +13,7 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
         await inbox.handle(userInfo: phonePushPayload(eventID: digest.id), origin: .response)
         XCTAssertEqual(inbox.presentedDetail, .decayDigest(digest))
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .decayDigest(digest), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
+            performStoredAction: { _ in }, openAdventureLog: {}))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "decay-digest-detail", until: {
             $0.replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression).contains("now → saturday")
@@ -62,7 +62,7 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { client })
         await inbox.handle(userInfo: phonePushPayload(eventID: correction.id), origin: .response)
         let old = PhoneWorkoutOutcomeScreen(detail: .correction(correction), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false)
+            performStoredAction: { _ in }, openAdventureLog: {})
         inbox.configure(clientProvider: { client }, identityProvider: {
             .init(readScope: "replacement-correction-presentation", configurationVersion: 1)
         })
@@ -84,7 +84,7 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { client })
         await inbox.handle(userInfo: phonePushPayload(eventID: correction.id), origin: .response)
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .correction(correction), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
+            performStoredAction: { _ in }, openAdventureLog: {}))
         defer { host.close() }
         let rendered = try await host.renderedText(test: self, name: "neutral-correction-detail", until: showsCorrection)
         let text = rendered.replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)

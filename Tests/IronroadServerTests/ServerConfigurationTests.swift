@@ -28,6 +28,39 @@ private func environment(
 
 @Suite("Server configuration")
 struct ServerConfigurationTests {
+    @Test func energyCheckCadence() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).energyCheckIntervalSeconds == 300)
+        for seconds in [0, 1, 47, 300] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_CHECK_INTERVAL_SECONDS": String(seconds)])).energyCheckIntervalSeconds == seconds)
+        }
+        for raw in ["-1", "1.5", "", "abc", "9999999999999999999999"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_CHECK_INTERVAL_SECONDS": raw]))
+            }
+        }
+    }
+
+    @Test func energyChecksDefaultOnAndExplicitDisable() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).energyChecksEnabled)
+        for (value, enabled) in [("true", true), ("1", true), ("false", false), ("0", false)] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_CHECKS_ENABLED": value])).energyChecksEnabled == enabled)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_CHECKS_ENABLED": "yes"]))
+        }
+    }
+
+    @Test func energyRulesDefaultToV2AndCanBeHeldAtV1() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).energyRulesVersion == 2)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_RULES_VERSION": "1"])).energyRulesVersion == 1)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_RULES_VERSION": "3"])).energyRulesVersion == 3)
+        for raw in ["0", "4", "v2", ""] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_RULES_VERSION": raw]))
+            }
+        }
+    }
+
     @Test("Roadwarden requires a valid explicit opt-in independent of lifting visitors")
     func roadwardenGate() throws {
         let defaults = try ServerConfiguration.fromEnvironment(environment())

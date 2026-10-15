@@ -5,12 +5,7 @@ struct AvatarRuntimeProofScreen: View {
     @StateObject private var renderer = AvatarProofRenderer()
     @State private var configuration = AvatarProofConfiguration()
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visible = false
-
-    private var stillPresentation: Bool {
-        reduceMotion || ProcessInfo.processInfo.arguments.contains("--ironroad-avatar-proof-reduce-motion")
-    }
 
     var body: some View {
         ScrollView {
@@ -28,7 +23,7 @@ struct AvatarRuntimeProofScreen: View {
                 .accessibilityIdentifier("avatar.proof.treatment")
                 AvatarProofViewport(
                     renderer: renderer, configuration: configuration,
-                    active: visible && scenePhase == .active, reduceMotion: stillPresentation
+                    active: visible && scenePhase == .active
                 )
                 .frame(height: 340)
                 .clipShape(RoundedRectangle(cornerRadius: 18))
@@ -56,9 +51,9 @@ struct AvatarRuntimeProofScreen: View {
                         .frame(minWidth: 52, minHeight: 44)
                         .accessibilityIdentifier("avatar.proof.pause")
                     Button { configuration.turned.toggle() } label: { Image(systemName: "arrow.triangle.2.circlepath") }
-                        .frame(minWidth: 44, minHeight: 44).accessibilityLabel("Turn camera around")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityIdentifier("avatar.proof.turn")
                 }
-                if stillPresentation { Text("Reduce Motion: still pose; idle and walk are paused.").font(.caption) }
                 HStack {
                     ForEach(AvatarProofConfiguration.Preset.allCases, id: \.self) { preset in
                         Button(preset.rawValue) { configuration.apply(preset) }
@@ -89,7 +84,7 @@ struct AvatarRuntimeProofScreen: View {
         .onAppear { visible = true }
         .onDisappear {
             visible = false
-            renderer.update(configuration, active: false, reduceMotion: stillPresentation)
+            renderer.update(configuration, active: false)
         }
     }
 

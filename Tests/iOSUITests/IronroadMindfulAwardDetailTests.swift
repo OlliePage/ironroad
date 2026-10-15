@@ -14,7 +14,7 @@ final class IronroadMindfulAwardDetailTests: XCTestCase {
         row.tap()
         let receipt = app.staticTexts["AWARD RECEIPT"]
         XCTAssertTrue(receipt.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "352.85")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["353"].exists, "the award shows its XP as a whole number")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "derived-aaaaaaaa-0000-0000-0000-000000000001")).firstMatch.exists)
         let unavailable = app.staticTexts["phone.mindful.health-unavailable"]
         if !unavailable.isHittable { app.swipeUp() }

@@ -2,11 +2,16 @@ import Combine
 import Foundation
 import IronroadCore
 
-/// Read-only canonical bag inventory. Grants, consumption and equipment writes
-/// remain owned by their existing server routes; reveal animations never add items.
+/// Canonical bag inventory. Grants and consumption remain owned by their
+/// existing server routes; reveal animations never add items. The one write
+/// here puts an item on or takes a slot off (`PUT /bag/worn/:slot`), whose
+/// answer is the whole bag, so it lands exactly as a read does.
 @MainActor
 final class PhoneBagStore: ObservableObject {
     typealias FetchBag = @Sendable (URL, String) async throws -> BagPayload
+    /// Server URL, read key, write key, the item to wear (nil takes the slot's
+    /// item off) and the slot.
+    typealias WearItem = @Sendable (URL, _ readKey: String, _ writeKey: String, ItemID?, WornSlot) async throws -> BagPayload
 
     @Published private var storedSnapshot: BagPayload?
     @Published private var storedItems: [ItemStack] = []
@@ -14,24 +19,42 @@ final class PhoneBagStore: ObservableObject {
     var snapshot: BagPayload? { isPreview || scope == currentScope ? storedSnapshot : nil }
     var items: [ItemStack] { isPreview || scope == currentScope ? storedItems : [] }
     var ready: Bool { isPreview || (scope == currentScope && loadedReady) }
+    /// What the server says is worn in each slot, for this account only.
+    var worn: [WornSlot: ItemID] { snapshot.map(BagInventoryProjection.worn) ?? [:] }
     @Published private(set) var isLoading = false
+    @Published private(set) var isUpdating = false
+    /// Why the last wear or take-off did not happen, in the server's own
+    /// words where it gave them; cleared by the next successful read or write.
+    @Published private(set) var wearErrorMessage: String?
     @Published private(set) var isLastKnown = false
     @Published private(set) var errorMessage: String?
+    @Published private(set) var lastSuccessfulReadStartedAt: Date?
 
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<BagPayload>
     private let fetchBag: FetchBag
+    private let wearItem: WearItem
     private let isPreview: Bool
+    private var previewItems: [ItemStack] = []
     private var scope: String?
     private var generation = 0
+    private var updatingConfigurationVersion: Int?
+    /// Whether the last failed wear was the server saying no, as opposed to a
+    /// call whose outcome the phone cannot know.
+    private var lastWearWasRefused = false
     private var active = true
     private var configurationObservation: AnyCancellable?
 
-    init(settings: ConnectionSettings, cache: ReadSnapshotCache<BagPayload>? = nil, fetchBag: FetchBag? = nil) {
+    init(settings: ConnectionSettings, cache: ReadSnapshotCache<BagPayload>? = nil, fetchBag: FetchBag? = nil,
+         wearItem: WearItem? = nil) {
         self.settings = settings
         self.isPreview = false
         self.cache = cache ?? .init(kind: "bag", validate: { _ = try BagInventoryProjection.rows($0) })
         self.fetchBag = fetchBag ?? { url, key in try await SkillsAPIClient(baseURL: url, readKey: key).bag() }
+        self.wearItem = wearItem ?? { url, readKey, writeKey, itemID, slot in
+            try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: writeKey)
+                .wear(itemID: itemID?.rawValue, slot: slot)
+        }
         loadScopeIfNeeded()
         configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] _ in
             self?.loadScopeIfNeeded()
@@ -54,40 +77,138 @@ final class PhoneBagStore: ObservableObject {
         isPreview = true
         cache = .init(kind: "bag-preview", validate: { _ = try BagInventoryProjection.rows($0) })
         fetchBag = { _, _ in BagPayload(stacks: [], worn: [], coins: 0) }
+        wearItem = { _, _, _, _, _ in BagPayload(stacks: [], worn: [], coins: 0) }
+        self.previewItems = previewItems
         storedItems = previewItems
         loadedReady = true
     }
 
     func setActive(_ value: Bool) {
         active = value
-        if !value { generation &+= 1; isLoading = false }
+        if !value { generation &+= 1; isLoading = false; endUpdating() }
     }
 
     func refresh() async {
+        if isPreview {
+            #if DEBUG
+            // The lamp ritual review's rubs come off the bag, as the server's would.
+            storedItems = previewItems.compactMap(LampRitualReviewServer.shared.remaining)
+            #endif
+            lastSuccessfulReadStartedAt = Date()
+            return
+        }
         guard active, !Task.isCancelled else { return }
         loadScopeIfNeeded()
+        // An earlier read must not visually undo a wear the server is still
+        // answering; a configuration change still overrides that write.
+        if isUpdating {
+            guard updatingConfigurationVersion != settings.configurationVersion else { return }
+            endUpdating()
+        }
         guard let connection = settings.configuration, let scope, scope != "unconfigured" else { return }
         generation &+= 1
         let owner = generation
+        let requestStartedAt = Date()
         let configurationVersion = settings.configurationVersion
         isLoading = true
         defer { if generation == owner { isLoading = false } }
         do {
             let payload = try await fetchBag(connection.url, connection.key)
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
-            let rows = try BagInventoryProjection.rows(payload)
-            storedSnapshot = payload
-            storedItems = rows.map(\.stack)
-            loadedReady = true
-            isLastKnown = false
-            errorMessage = nil
-            do { try cache.save(payload, at: Date(), scope: scope) }
-            catch { errorMessage = "Bag updated, but couldn't be saved for offline use." }
+            try accept(payload, scope: scope, startedAt: requestStartedAt)
         } catch {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
             isLastKnown = snapshot != nil
             errorMessage = "Your inventory couldn't refresh. Check the connection and try again."
         }
+    }
+
+    /// Puts `itemID` on in `slot`, or takes the slot's item off when it is
+    /// nil. The server owns every wear rule (ownership, slot, the levels the
+    /// traveller has reached, two-handed conflicts), so a refusal is shown in
+    /// its words and the bag stays as it was. True when the server accepted
+    /// the change for this account.
+    @discardableResult
+    func wear(_ itemID: ItemID?, in slot: WornSlot) async -> Bool {
+        guard !isPreview, active, !isUpdating, !Task.isCancelled else { return false }
+        loadScopeIfNeeded()
+        guard let scope, scope != "unconfigured", let read = settings.configuration else {
+            wearErrorMessage = SkillsAPIError.notConfigured.errorDescription
+            return false
+        }
+        guard let write = settings.writeConfiguration, write.url == read.url else {
+            wearErrorMessage = SkillsAPIError.writeNotConfigured.errorDescription
+            return false
+        }
+        // Bumping the generation retires any read already in flight: its bag
+        // predates this change and must not overwrite the answer.
+        generation &+= 1
+        let owner = generation
+        let requestStartedAt = Date()
+        let configurationVersion = settings.configurationVersion
+        isLoading = false
+        isUpdating = true
+        // An old refusal must not stay on screen, or stick to this attempt if its answer is discarded.
+        wearErrorMessage = nil
+        lastWearWasRefused = false
+        updatingConfigurationVersion = configurationVersion
+        defer { if generation == owner { endUpdating() } }
+        do {
+            let payload = try await wearItem(read.url, read.key, write.key, itemID, slot)
+            guard accepts(owner, scope: scope, configurationVersion: configurationVersion),
+                  settings.configuration?.url == read.url, settings.configuration?.key == read.key,
+                  settings.writeConfiguration?.url == write.url, settings.writeConfiguration?.key == write.key
+            else { return false }
+            try accept(payload, scope: scope, startedAt: requestStartedAt)
+            return true
+        } catch {
+            guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return false }
+            wearErrorMessage = Self.wearFailure(error)
+            lastWearWasRefused = error is WearRefusal
+            return false
+        }
+    }
+
+    /// `wear` for a screen that shows the outcome itself: nil when the server
+    /// accepted it or there is nothing to say, otherwise the sentence to show.
+    /// A refusal leaves the bag as it was. Any other failure, or an answer
+    /// discarded because the account changed, may still have been applied by
+    /// the server, so the bag is read again; that read clears
+    /// `wearErrorMessage`, which is why the sentence is handed back here.
+    func wearAndCatchUp(_ itemID: ItemID?, in slot: WornSlot) async -> String? {
+        // `wear` can fail at its early guards before it clears these, which would replay an old refusal.
+        wearErrorMessage = nil
+        lastWearWasRefused = false
+        if await wear(itemID, in: slot) { return nil }
+        let notice = wearErrorMessage
+        if !lastWearWasRefused { await refresh() }
+        return notice
+    }
+
+    /// A read or write's bag, once its owner, scope and configuration have
+    /// been accepted: shown, then saved for offline use.
+    private func accept(_ payload: BagPayload, scope: String, startedAt: Date) throws {
+        let rows = try BagInventoryProjection.rows(payload)
+        storedSnapshot = payload
+        storedItems = rows.map(\.stack)
+        loadedReady = true
+        lastSuccessfulReadStartedAt = startedAt
+        isLastKnown = false
+        errorMessage = nil
+        wearErrorMessage = nil
+        do { try cache.save(payload, at: Date(), scope: scope) }
+        catch { errorMessage = "Inventory updated, but couldn't be saved for offline use." }
+    }
+
+    private func endUpdating() {
+        isUpdating = false
+        updatingConfigurationVersion = nil
+    }
+
+    private static func wearFailure(_ error: Error) -> String {
+        if let refusal = error as? WearRefusal { return refusal.message }
+        if let known = error as? SkillsAPIError, known == .writeNotConfigured { return known.errorDescription ?? "" }
+        return "Couldn't change your kit. Try again."
     }
 
     private func loadScopeIfNeeded() {
@@ -98,7 +219,10 @@ final class PhoneBagStore: ObservableObject {
         storedSnapshot = nil
         storedItems = []
         loadedReady = false
+        lastSuccessfulReadStartedAt = nil
         isLoading = false
+        endUpdating()
+        wearErrorMessage = nil
         isLastKnown = false
         errorMessage = nil
         guard next != "unconfigured" else { return }
@@ -109,7 +233,7 @@ final class PhoneBagStore: ObservableObject {
                 loadedReady = true
                 isLastKnown = true
             }
-        } catch { errorMessage = "Saved bag items couldn't be read. Connect to refresh them." }
+        } catch { errorMessage = "Saved inventory items couldn't be read. Connect to refresh them." }
     }
 
     private var currentScope: String {

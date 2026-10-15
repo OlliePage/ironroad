@@ -92,13 +92,6 @@ struct DiaryCelebrationHapticsTests {
         #expect(DiaryCelebrationHaptics.remaining(beats, afterElapsedMS: 10_000).isEmpty)
     }
 
-    @Test("Reduce Motion plays exactly one success tap")
-    func reduceMotionOneTap() {
-        let beats = DiaryCelebrationHaptics.reduceMotionBeats()
-        #expect(beats.count == 1)
-        #expect(beats[0].atMS == 0)
-    }
-
     @Test("Claim plays exactly one transient at 0.7 / 0.5")
     func claimBeat() {
         let beats = DiaryCelebrationHaptics.claimBeats()

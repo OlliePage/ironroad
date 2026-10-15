@@ -3,10 +3,12 @@ import SwiftUI
 
 struct PhoneEnergyCard: View {
     @ObservedObject var store: RecoveryEnergyStore
+    let latestPolicy: WorkoutXPFinalizationPolicy?
+    var canWrite: Bool = true
 
     var body: some View {
         NavigationLink {
-            PhoneEnergyDetailScreen(store: store)
+            PhoneEnergyDetailScreen(store: store, latestPolicy: latestPolicy, canWrite: canWrite)
                 .phoneShellNavigationDepth(
                     PhoneShellNavigationDepth.firstPush
                 )
@@ -16,7 +18,7 @@ struct PhoneEnergyCard: View {
                     Circle()
                         .stroke(IronroadStyle.inset, lineWidth: 6)
                     Circle()
-                        .trim(from: 0, to: Double(store.balance) / 100)
+                        .trim(from: 0, to: RecoveryEnergyBalanceDisplay.ringFraction(store.balance))
                         .stroke(
                             store.band.colour,
                             style: StrokeStyle(lineWidth: 6, lineCap: .square)
@@ -28,30 +30,30 @@ struct PhoneEnergyCard: View {
                 .frame(width: 62, height: 62)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("ENERGY")
-                        .font(.system(size: 9, weight: .bold))
-                        .tracking(1.2)
-                        .foregroundStyle(IronroadStyle.header)
+                    SectionLabel("Energy")
 
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(store.balance, format: .number.grouping(.never))
+                        Text(verbatim: RecoveryEnergyBalanceDisplay.text(store.balance))
                             .font(IronroadStyle.gameFont(size: 31))
-                            .foregroundStyle(store.band.colour)
+                            .foregroundStyle(RecoveryEnergyBalanceDisplay.colour(store.balance, otherwise: store.band.colour))
                             .contentTransition(.numericText())
                         Text("/100")
                             .font(IronroadStyle.gameFont(size: 14))
                             .foregroundStyle(IronroadStyle.muted)
                     }
 
-                    Text(store.band.displayName.uppercased())
-                        .font(.system(size: 9, weight: .heavy))
-                        .tracking(0.8)
-                        .foregroundStyle(store.band.colour)
+                    SectionLabel(store.band.displayName, colour: store.band.colour)
 
-                    Text(xpTier.nextWorkoutHeadline)
-                        .font(.system(size: 8, weight: .heavy))
-                        .tracking(0.35)
-                        .foregroundStyle(xpTier.colour)
+                    if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy, canWrite: canWrite) {
+                        Text(headline)
+                            .ironroadText(.label, size: 12)
+                            .foregroundStyle(xpTier.colour)
+                    }
+                    if latestPolicy == .energyEvidence && !canWrite {
+                        Text(EnergyExplainer.connectionRequired)
+                            .ironroadText(.label, size: 11)
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
                 }
 
                 Spacer(minLength: 4)
@@ -60,20 +62,18 @@ struct PhoneEnergyCard: View {
                     if let latest = latestMaterialEntry {
                         RecoveryEnergySourceIcon(kind: latest.kind)
                             .frame(width: 25, height: 25)
-                        Text(changeText(latest))
-                            .font(.system(size: 10, weight: .semibold))
+                        IronroadStyle.numberText(changeText(latest), size: 14)
                             .foregroundStyle(IronroadStyle.cream)
                             .multilineTextAlignment(.trailing)
                             .lineLimit(2)
                     } else {
                         Text("REST RESTORES\nWORKOUTS SPEND")
-                            .font(.system(size: 9, weight: .bold))
+                            .ironroadText(.label, size: 12)
                             .foregroundStyle(IronroadStyle.muted)
                             .multilineTextAlignment(.trailing)
                     }
 
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
+                    PhoneLinkChevron()
                         .foregroundStyle(IronroadStyle.subdued)
                 }
             }
@@ -89,9 +89,6 @@ struct PhoneEnergyCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
-        .accessibilityHint("Opens Energy history and explanation")
         .accessibilityIdentifier("phone.energy.card")
         .phoneLinkIndicatorHidden()
     }
@@ -106,32 +103,14 @@ struct PhoneEnergyCard: View {
         case .sleep:
             entry.isDeepSleepBonus
                 ? "\(entry.signedAppliedChange) Deep sleep bonus"
+                : entry.isAssumedNight
+                ? "\(entry.signedAppliedChange) from a standard night"
                 : "\(entry.signedAppliedChange) from sleep"
         case .workout:
             "\(entry.signedAppliedChange) after \(entry.title)"
         case .passiveRest:
             "\(entry.signedAppliedChange) from rest"
         }
-    }
-
-    private var accessibilityText: String {
-        var value = "Energy, \(store.balance) of 100, \(store.band.displayName). \(xpTier.nextWorkoutHeadline)."
-        if let latest = latestMaterialEntry {
-            let amount = abs(latest.appliedDelta)
-            switch latest.kind {
-            case .sleep:
-                if latest.isDeepSleepBonus {
-                    value += " \(amount) bonus Energy restored for Deep sleep."
-                } else {
-                    value += " \(amount) Energy restored from sleep."
-                }
-            case .workout:
-                value += " \(amount) Energy spent by \(latest.title)."
-            case .passiveRest:
-                value += " \(amount) Energy restored by rest."
-            }
-        }
-        return value
     }
 
     private var xpTier: RecoveryEnergyXPTier {
@@ -153,7 +132,8 @@ struct PhoneEnergyCard: View {
                                 store: .preview(
                                     snapshot: RecoveryEnergyPreviewFixtures
                                         .boundary(balance)
-                                )
+                                ),
+                                latestPolicy: .energyEvidence
                             )
                         }
                     }
@@ -176,7 +156,8 @@ struct PhoneEnergyCard: View {
             PhoneEnergyCard(
                 store: .preview(
                     snapshot: RecoveryEnergyPreviewFixtures.longWorkoutTitle
-                )
+                ),
+                latestPolicy: .energyEvidence
             )
             .padding(14)
             .background(IronroadStyle.background)

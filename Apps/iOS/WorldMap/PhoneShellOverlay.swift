@@ -11,7 +11,6 @@ enum PhoneShellOverlayLayout {
     static let neckWidth: CGFloat = 36
     static let surfaceOpacity = 0.68
     static let presentationAnimationDuration = 0.45
-    static let reducedMotionDuration = 0.20
 
     static func wellFrame(in size: CGSize, inFight: Bool) -> CGRect {
         let top = inFight ? 0 : topRailHeight
@@ -53,13 +52,12 @@ struct PhoneDestinationBackground: View {
 }
 
 struct PhonePanelCell: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     func body(content: Content) -> some View {
         content
             .background(
                 RoundedRectangle(cornerRadius: 6)
                     .fill(Color(red: 0.16, green: 0.18, blue: 0.145)
-                        .opacity(reduceTransparency ? 1 : 0.30))
+                        .opacity(0.30))
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 6)
@@ -150,8 +148,6 @@ struct PhoneShellOverlay<Content: View>: View {
     let didDismiss: (ShellDestination) -> Void
     @ViewBuilder let content: (ShellDestination?) -> Content
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var displayed: ShellDestination?
     @State private var reveal: CGFloat = 0
     @State private var transitionID = 0
@@ -161,9 +157,7 @@ struct PhoneShellOverlay<Content: View>: View {
     }
     private var source: CGRect { displayed.flatMap { tabFrames[$0] } ?? .zero }
     private var animation: Animation {
-        reduceMotion
-            ? .easeInOut(duration: PhoneShellOverlayLayout.reducedMotionDuration)
-            : .timingCurve(0.4, 0, 0.2, 1, duration: PhoneShellOverlayLayout.presentationAnimationDuration)
+        .timingCurve(0.4, 0, 0.2, 1, duration: PhoneShellOverlayLayout.presentationAnimationDuration)
     }
 
     var body: some View {
@@ -175,13 +169,12 @@ struct PhoneShellOverlay<Content: View>: View {
                 .onTapGesture { }
                 .position(x: wellFrame.midX, y: wellFrame.midY)
                 .allowsHitTesting(displayed != nil)
-                .accessibilityHidden(true)
 
             ZStack(alignment: .topLeading) {
                 if let displayed {
                     PhoneConnectedPanelShape(source: source, panel: panelFrame, fromTop: displayed.opensFromTop)
                         .fill(Color(red: 0.094, green: 0.125, blue: 0.098)
-                            .opacity(reduceTransparency ? 1 : PhoneShellOverlayLayout.surfaceOpacity))
+                            .opacity(PhoneShellOverlayLayout.surfaceOpacity))
                         .overlay {
                             PhoneConnectedPanelShape(source: source, panel: panelFrame, fromTop: displayed.opensFromTop)
                                 .stroke(Color(red: 0.77, green: 0.68, blue: 0.41), lineWidth: 1.5)
@@ -195,7 +188,6 @@ struct PhoneShellOverlay<Content: View>: View {
                             .font(IronroadStyle.gameFont(size: 23))
                             .foregroundStyle(IronroadStyle.figure)
                             .lineLimit(1)
-                            .accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 8)
 
                     }
@@ -208,15 +200,12 @@ struct PhoneShellOverlay<Content: View>: View {
                 .frame(width: max(0, panelFrame.width), height: max(0, panelFrame.height))
                 .clipped()
                 .contentShape(Rectangle())
+                .containerIdentifier(displayed == nil ? "phone.shell.overlay.hidden" : "phone.shell.overlay")
                 .position(x: panelFrame.midX, y: panelFrame.midY)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier(displayed == nil ? "phone.shell.overlay.hidden" : "phone.shell.overlay")
-                .accessibilityAction(.escape, onDismiss)
             }
-            .mask(PhonePanelReveal(progress: reduceMotion ? 1 : reveal, source: source, panel: panelFrame))
-            .opacity(displayed == nil ? 0 : reduceMotion ? Double(reveal) : 1)
+            .mask(PhonePanelReveal(progress: reveal, source: source, panel: panelFrame))
+            .opacity(displayed == nil ? 0 : 1)
             .allowsHitTesting(destination != nil)
-            .accessibilityHidden(destination == nil)
         }
         .onChange(of: destination, initial: true) { _, new in
             transitionID += 1

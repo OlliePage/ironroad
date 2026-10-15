@@ -66,6 +66,8 @@ enum WatchComplicationArtwork {
 
 enum WatchComplicationStyle {
     static let gold = Color(red: 0.93, green: 0.72, blue: 0.34)
+    /// IronroadStyle.decay (#D8433B): Energy debt on every surface.
+    static let decay = Color(red: 0xD8 / 255, green: 0x43 / 255, blue: 0x3B / 255)
     /// Circular tokens stop growing here so the value stays proportionate.
     static let maximumTokenSide: CGFloat = 44
 }
@@ -105,13 +107,14 @@ struct WatchComplicationSlot<Content: View>: View {
 struct WatchComplicationIconValue<Icon: View>: View {
     let side: CGFloat
     let value: String
+    var valueColour: Color = .white
     @ViewBuilder let icon: Icon
 
     var body: some View {
         VStack(spacing: -1) {
             icon.frame(width: side * 0.53, height: side * 0.53)
             Text(value).font(.system(size: side * 0.49, weight: .bold, design: .rounded))
-                .lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(.white).widgetAccentable()
+                .lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(valueColour).widgetAccentable()
         }
     }
 }
@@ -129,12 +132,9 @@ struct WatchComplicationView: View {
         reading.map { $0.value.formatted(.number.notation(.compactName)) } ?? "—"
     }
     private var stale: Bool { reading?.isStale(for: metric, at: date) ?? false }
-    private var accessibilityText: String {
-        guard let reading else { return "\(metric.title) unavailable. Open Ironroad to connect and refresh." }
-        let suffix = metric == .energy ? " out of 100" : ""
-        return "\(metric.title), \(reading.value)\(suffix). \(stale ? "Last known reading. " : "")Updated \(reading.updatedAt.formatted(date: .abbreviated, time: .shortened))."
+    private var valueColour: Color {
+        metric == .energy && (reading?.value ?? 0) < 0 ? WatchComplicationStyle.decay : .white
     }
-
     var body: some View {
         Group {
             switch family {
@@ -156,7 +156,7 @@ struct WatchComplicationView: View {
                     } else {
                         icon.frame(width: 32, height: 32)
                         Text(value).font(.system(size: 34, weight: .bold, design: .rounded))
-                            .lineLimit(1).minimumScaleFactor(0.55).foregroundStyle(.white).widgetAccentable()
+                            .lineLimit(1).minimumScaleFactor(0.55).foregroundStyle(valueColour).widgetAccentable()
                     }
                     if let progress = reading?.progress, metric != .fitness {
                         ProgressView(value: progress).tint(gold).widgetAccentable()
@@ -171,8 +171,6 @@ struct WatchComplicationView: View {
                 Image(systemName: "clock").font(.system(size: 8, weight: .bold)).padding(1)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
         .widgetURL(metric.url)
         .containerBackground(for: .widget) { Color.black }
     }
@@ -180,7 +178,7 @@ struct WatchComplicationView: View {
     private var circular: some View {
         WatchComplicationSlot { side in
             if metric == .kinetics { coin }
-            else { WatchComplicationIconValue(side: side, value: value) { icon } }
+            else { WatchComplicationIconValue(side: side, value: value, valueColour: valueColour) { icon } }
         }
     }
 

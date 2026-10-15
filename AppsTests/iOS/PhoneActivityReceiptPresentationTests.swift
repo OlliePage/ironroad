@@ -218,6 +218,24 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
         XCTAssertTrue(text.contains("same") && text.contains("separate"), text)
     }
 
+    /// The `--ironroad-demo-activity-receipts` fixture that
+    /// `IronroadActivityReceiptAcceptanceTests` drives must place by
+    /// `hevyExerciseIndex` the way the server does; without it both of its
+    /// Hevy-held receipts silently vanished from their exercise rows.
+    func testDemoFixtureReceiptsSitUnderTheirExercises() async throws {
+        let fixture = PhoneActivityReceiptDemoFixture()
+        let fullBody = try await fixture.detail(for: PhoneActivityReceiptDemoFixture.fullBodyWorkoutID)
+        XCTAssertEqual(
+            ActivityReceiptLookup.byExerciseIndex(in: fullBody)[PhoneActivityReceiptDemoFixture.rowingExerciseIndex]?.activityID,
+            PhoneActivityReceiptDemoFixture.rowingActivityID
+        )
+        let legDay = try await fixture.detail(for: PhoneActivityReceiptDemoFixture.legDayWorkoutID)
+        XCTAssertEqual(
+            ActivityReceiptLookup.byExerciseIndex(in: legDay)[0]?.activityID,
+            PhoneActivityReceiptDemoFixture.legDayActivityID
+        )
+    }
+
     func testFindsPendingUntilSettled() async throws {
         let unsettled = Self.rowingReceipt(question: nil, settled: false)
         let unsettledHost = try WorkoutViewHost(receiptHost(unsettled))
@@ -318,38 +336,21 @@ actor ActivityFakeCounter {
 /// truncated. The name now has a line to itself, so every skill name must fit
 /// the width `TileLabelMetrics` gives it on a 402pt phone, two columns wide.
 final class SkillNameFitTests: XCTestCase {
-    private func nameWidth(of name: String, scale: CGFloat) -> CGFloat {
-        let base = UIFont.systemFont(ofSize: TileLabel<EmptyView>.nameSize, weight: .heavy)
-        let font = UIFontMetrics(forTextStyle: .body).scaledFont(
-            for: base, compatibleWith: UITraitCollection(preferredContentSizeCategory: scale > 1 ? .extraExtraExtraLarge : .large))
+    private func nameWidth(of name: String) -> CGFloat {
+        let font = UIFont.systemFont(ofSize: TileLabel<EmptyView>.nameSize, weight: .heavy)
         return (name as NSString).size(withAttributes: [
             .font: font, .kern: TileLabel<EmptyView>.nameTracking,
         ]).width.rounded(.up)
     }
 
-    func testEverySkillNameFitsTheTileAtDefaultAndLargestStandardType() {
+    func testEverySkillNameFitsTheTile() {
         let available = CGFloat(TileLabelMetrics.nameWidth(
             tileWidth: TileLabelMetrics.tileWidth(screenWidth: 402)))
         XCTAssertGreaterThan(available, 60)
         XCTAssertEqual(Skill.allCases.count, 15)
-        for scale in [CGFloat(1), 2] {
-            for skill in Skill.allCases {
-                let width = nameWidth(of: skill.displayName.uppercased(), scale: scale)
-                XCTAssertLessThanOrEqual(width, available, "\(skill.displayName) at scale \(scale)")
-            }
+        for skill in Skill.allCases {
+            let width = nameWidth(of: skill.displayName.uppercased())
+            XCTAssertLessThanOrEqual(width, available, "\(skill.displayName)")
         }
-    }
-}
-
-/// Audit finding F18: the within-level bar has no words on the grid tile, so
-/// its spoken value names the level it is heading for.
-final class SkillProgressBarAccessibilityTests: XCTestCase {
-    func testValueNamesThePercentageAndTheNextLevel() {
-        XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0.42, level: 61), "42 per cent to level 62")
-        XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0, level: 1), "0 per cent to level 2")
-    }
-
-    func testValueAtTheCapSaysMaximumLevel() {
-        XCTAssertEqual(SkillProgressBar.accessibilityValue(progress: 0.7, level: 99), "maximum level")
     }
 }

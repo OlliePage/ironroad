@@ -23,7 +23,6 @@ struct WorldMapAvatarMarker: View {
     /// advances instead of stalling on its first clip forever.
     let onClipComplete: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var animator = AvatarAnimator()
 
     private enum Metrics {
@@ -65,12 +64,9 @@ struct WorldMapAvatarMarker: View {
                     Text("\u{2248}") // "≈"
                         .font(.system(size: 6, weight: .bold))
                         .foregroundStyle(IronroadStyle.header)
-                        .accessibilityHidden(true)
                 }
             #endif
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("You are here")
         .accessibilityIdentifier("phone.map.avatar")
     }
 
@@ -94,12 +90,11 @@ struct WorldMapAvatarMarker: View {
         }
         .onAppear { configure(presentation: presentation, bake: bake) }
         .onChange(of: presentation.clip) { _, _ in configure(presentation: presentation, bake: bake) }
-        .onChange(of: reduceMotion) { _, _ in configure(presentation: presentation, bake: bake) }
     }
 
     private func configure(presentation: AvatarPresentation, bake: LoadedBake) {
         guard let clip = bake.atlas.clip(named: presentation.clip) else { return }
-        animator.play(clip: clip, reduceMotion: reduceMotion, onComplete: onClipComplete)
+        animator.play(clip: clip, onComplete: onClipComplete)
     }
 
     private var fallback: some View {
@@ -112,7 +107,6 @@ struct WorldMapAvatarMarker: View {
                 )
                 .offset(y: Metrics.glowVerticalOffset)
                 .blur(radius: Metrics.glowBlurRadius)
-                .accessibilityHidden(true)
 
             Image("WorldMapAvatar")
                 .resizable()
@@ -124,7 +118,6 @@ struct WorldMapAvatarMarker: View {
                     width: Metrics.avatarFrameWidth,
                     height: Metrics.avatarFrameHeight
                 )
-                .accessibilityHidden(true)
         }
     }
 

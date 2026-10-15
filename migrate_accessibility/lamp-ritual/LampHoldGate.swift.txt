@@ -1,0 +1,5 @@
+// Doc comment wording removed from LampHoldGate.confirm() (Apps/Shared/Orchestration/LampHoldGate.swift).
+// The function itself stays: the long-press gesture's `perform` uses it.
+    /// Submission without a timed hold: the accessible Rub after its
+    /// confirmation dialog, or the gesture system reporting a completed long
+    /// press. Latches like `shouldSubmit`, so whichever path comes first wins.

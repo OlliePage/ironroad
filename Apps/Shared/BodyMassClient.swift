@@ -8,11 +8,11 @@ enum BodyMassClientError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .readNotConfigured: "Connect Ironroad in Settings to read your recorded weight."
-        case .writeNotConfigured: "Save an app write key in Settings to record your weight."
+        case .writeNotConfigured: ConnectionCopy.needsFullAccess(to: "record your weight")
         case .invalidConfiguration: "Check the saved server connection in Settings."
         case .invalidInput: "Enter a weight from 40 to 250 kg and a valid measurement date."
         case .unauthorised: "The server rejected this connection. Check the saved keys in Settings."
-        case .unavailable: "Recorded weight is unavailable on this server. Try again later."
+        case .unavailable: "Recorded weight is unavailable. Try again later."
         case .conflict: "This reading ID is already used by a different measurement."
         case .rejected: "The server could not accept this reading. Check the measurement and try again."
         case .malformedResponse: "The server's reply could not confirm your recorded weight."

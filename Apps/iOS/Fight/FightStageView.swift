@@ -4,10 +4,9 @@ import UIKit
 
 /// The forge: backdrop, the enemy centre-right on an ember ring, you from
 /// behind bottom-left, your plate and the intent panel over the corners, and
-/// the hit splashes. Reduce Motion holds poses and drops the transitions.
+/// the hit splashes.
 struct FightStageView: View {
     let session: FightSession
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -46,11 +45,10 @@ struct FightStageView: View {
                 }
             }
             .id(session.state.events.count)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: session.state.events.count)
+            .animation(.easeOut(duration: 0.25), value: session.state.events.count)
         }
         .clipped()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("phone.fight.stage")
+        .containerIdentifier("phone.fight.stage")
     }
 
     private var backdrop: some View {
@@ -76,7 +74,6 @@ struct FightStageView: View {
         .scaleEffect(pose.scale, anchor: .bottom)
         .rotationEffect(.degrees(pose.leanDegrees), anchor: .bottom)
         .opacity(pose.opacity)
-        .accessibilityLabel(session.species.name + (session.state.enemyStaggered ? ", staggered" : ""))
     }
 
     private var characterFigure: some View {
@@ -84,7 +81,6 @@ struct FightStageView: View {
             .resizable()
             .interpolation(.none)
             .scaledToFit()
-            .accessibilityLabel("You")
     }
 
     private struct Splash: Equatable {
@@ -136,7 +132,6 @@ struct FightSplash: View {
             .multilineTextAlignment(.center)
             .foregroundStyle(tint)
             .shadow(color: .black.opacity(0.9), radius: 1, x: 1, y: 1)
-            .accessibilityLabel(text.replacingOccurrences(of: "\n", with: ", ").lowercased())
     }
 }
 

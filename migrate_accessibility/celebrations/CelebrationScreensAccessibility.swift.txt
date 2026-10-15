@@ -1,0 +1,564 @@
+// Celebration and reward screens: spoken labels, focus, Reduce Motion variants, large-text layouts
+// Removed lines, grouped by original file and line (pre-removal numbering).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/PhoneDiaryCelebrationView.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:23-23
+    var reduceMotionOverride: Bool? = nil
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:34-35
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicType
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:46-48
+    /// DESIGN.md §5: "The celebration is a modal: focus lands on its title
+    /// and one announcement is made." Set once per page in `startPage`.
+    @AccessibilityFocusState private var chatFocused: Bool
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:63-64
+    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion || dynamicType.isAccessibilitySize }
+
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:101-101
+            .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:103-103
+            .accessibilityAddTraits(.isModal)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:113-115
+    /// When the page has nothing left to move: Reduce Motion's three fades
+    /// are done by 320 ms; otherwise the page has settled and its last
+    /// ember has faded, and any claim animation has played out.
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:117-117
+        if reduceMotion { return 400 }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:143-143
+        guard previewElapsedMS == nil, !reduceMotion else { return false }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:159-159
+        chatFocused = true
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:183-183
+        guard soundsEnabled, !reduceMotion else { return }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:210-217
+        CelebrationPalette.dim.opacity(target * Motion.linear(elapsed, from: 0, duration: reduceMotion ? 100 : 220))
+    }
+
+    /// Reduce Motion (DESIGN.md §5): opacity fades only, in three steps
+    /// inside 320 ms — group 0 the kicker and coin, group 1 the bar and
+    /// headline, group 2 everything else.
+    private func fade(_ elapsed: Double, group: Int) -> Double {
+        Motion.linear(elapsed, from: Double(group) * 110, duration: 100)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:222-222
+        if reduceMotion { return (fade(elapsed, group: group), 0) }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:228-228
+    private func shown(_ elapsed: Double, at start: Double) -> Bool { reduceMotion || elapsed >= start }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:265-265
+                        .opacity(later || !reduceMotion ? 1 : fade(elapsed, group: 0))
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:267-267
+                        .overlay { if reduceMotion { staticStars(wrap: 72).opacity(fade(elapsed, group: 0)) } }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:339-339
+            if !reduceMotion, !skipped, let script = taskScript(page, size: size) {
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:356-356
+        if reduceMotion { return (fade(elapsed, group: 0), 0) }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:382-382
+                .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:396-396
+        let boxScale = isTarget && !reduceMotion && tickAge >= 0 && tickAge < 300
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:398-398
+        let ringProgress = isTarget && !reduceMotion && tickAge >= 0 && tickAge < 500 ? tickAge / 500 : nil
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:442-442
+        .accessibilityElement(children: .ignore)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:498-498
+                let growth = reduceMotion ? 1 : Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: times.growDuration))
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:501-505
+                if !reduceMotion {
+                    let edgeAge = elapsed - times.grow - 200
+                    if edgeAge >= 0, edgeAge < 520 {
+                        segment.edge = Motion.keyframes(edgeAge / 520, [(0, 0), (0.6, 1), (1, 0)])
+                    }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:517-517
+            .accessibilityElement(children: .ignore)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:542-542
+        .accessibilityHidden(!live)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:601-601
+            if !reduceMotion, !skipped, let script = heroScript(page, size: size) {
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:611-611
+                        .overlay { if reduceMotion { staticStars(wrap: wrap).opacity(fade(elapsed, group: 0)) } }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:674-688
+        var opacity = reduceMotion ? fade(elapsed, group: 0) : 1.0, offset = 0.0, zoom = 1.0
+        if !reduceMotion {
+            let age = elapsed - start
+            if age < 0 {
+                opacity = 0
+            } else if drop, age < dropDuration {
+                let p = Motion.bezier(0.3, 0.9, 0.4, 1, age / dropDuration)
+                offset = Motion.keyframes(p, [(0, -30), (0.7, 4), (1, 0)])
+                zoom = Motion.keyframes(p, [(0, 1.45), (0.7, 0.96), (1, 1)])
+                opacity = Motion.keyframes(p, [(0, 0), (0.7, 1), (1, 1)])
+            } else if !drop, age < 280 {
+                let p = Motion.bezier(0, 0, 0.58, 1, age / 280)
+                zoom = Motion.keyframes(p, [(0, 0.4), (0.65, 1.12), (1, 1)])
+                opacity = Motion.keyframes(p, [(0, 0), (0.65, 1), (1, 1)])
+            }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:698-698
+    /// plus 220 pt. Reduce Motion keeps a still glow and no rays.
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:700-701
+        let glowOpacity = reduceMotion ? fade(elapsed, group: 0) : Motion.linear(elapsed, from: glowAt, duration: 400)
+        let glowScale = reduceMotion || !bounceGlow ? 1
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:703-703
+        let raysOpacity = reduceMotion ? 0 : Motion.linear(elapsed, from: glowAt, duration: 500)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:728-749
+        .accessibilityHidden(true)
+    }
+
+    /// Reduce Motion's six static gold pixel stars round the coin
+    /// (`.stars`, at the prototype's positions).
+    private func staticStars(wrap: CGFloat) -> some View {
+        let width = wrap + 92, height = wrap + 12
+        let spots: [CGPoint] = [
+            CGPoint(x: 6, y: 30), CGPoint(x: width - 4 - 12, y: 18), CGPoint(x: 22, y: height - 6 - 12),
+            CGPoint(x: width - 18 - 12, y: height - 14 - 12), CGPoint(x: width / 2, y: -6),
+            CGPoint(x: width + 8 - 12, y: height * 0.52)
+        ]
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(spots.enumerated()), id: \.offset) { _, spot in
+                PixelStar().offset(x: spot.x, y: spot.y)
+            }
+        }
+        .frame(width: width, height: height, alignment: .topLeading)
+        // The prototype's star box runs 22 pt above the crest and stops
+        // 10 pt short of its foot.
+        .offset(y: -16)
+        .allowsHitTesting(false)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:768-768
+                let growth = reduceMotion ? 1 : Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: times.growDuration))
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:773-781
+                if !reduceMotion {
+                    let edgeAge = elapsed - times.grow - 200
+                    if edgeAge >= 0, edgeAge < 520 { segment.edge = Motion.keyframes(edgeAge / 520, [(0, 0), (0.6, 1), (1, 0)]) }
+                    let age = elapsed - times.complete
+                    if age >= 0, age < 260 { segment.flash = 1 - Motion.bezier(0, 0, 0.58, 1, age / 260) }
+                    if age >= 0, age < 700 { segment.ring = Motion.bezier(0, 0, 0.58, 1, age / 700) }
+                    if age >= 0, age < 260 {
+                        segment.scaleY = 1.5 - 0.5 * Motion.bezier(0.3, 1.6, 0.5, 1, age / 260)
+                    }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:787-787
+            if page.isDiaryComplete, !reduceMotion {
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:799-799
+            .accessibilityElement(children: .ignore)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:804-811
+        var zoom = 1.0, opacity = reduceMotion ? fade(elapsed, group: 1) : 1.0
+        if !reduceMotion {
+            let age = elapsed - start
+            if age < 0 { opacity = 0 } else if age < 300 {
+                let p = Motion.bezier(0, 0, 0.58, 1, age / 300)
+                zoom = Motion.keyframes(p, [(0, 0.5), (0.6, 1.12), (1, 1)])
+                opacity = Motion.keyframes(p, [(0, 0), (0.6, 1), (1, 1)])
+            }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:825-825
+            .accessibilityHidden(opacity == 0)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:860-863
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lines.map(\.0).joined(separator: " "))
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityFocused($chatFocused)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:869-869
+        let count = reduceMotion ? characters.count : max(0, min(characters.count, Int((elapsed - startAt) / Double(DiaryCelebrationHeroTimeline.msPerCharacter))))
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:911-918
+        var arrival = 1.0, rise = 0.0
+        if reduceMotion {
+            arrival = fade(elapsed, group: 2)
+        } else {
+            let p = Motion.linear(elapsed, from: start, duration: 450)
+            arrival = Motion.bezier(0, 0, 0.58, 1, p)
+            rise = 24 * (1 - Motion.bezier(0.2, 0.9, 0.3, 1.2, p))
+        }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:920-920
+        let bob = reduceMotion ? 0 : 2 * sin(max(0, elapsed - start - 450) / 1_000 * 2 * .pi / 2.4)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:927-927
+                if !reduceMotion { chestGlint(elapsed: elapsed, from: start + 700, size: size) }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:934-935
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(DiaryCopy.rewardChestLabel)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:959-959
+            diaryName: page.diaryName, tier: page.tier, items: page.rewardItems, reduceMotion: reduceMotion,
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:1002-1008
+        if !reduceMotion {
+            let age = elapsed - times.settled
+            if age >= 0, age < 900 {
+                let p = Motion.bezier(0.42, 0, 0.58, 1, age / 900)
+                pulseScale = Motion.keyframes(p, [(0, 1), (0.5, 1.045), (1, 1)])
+                pulseRing = Motion.keyframes(p, [(0, 0), (0.5, 1), (1, 0)])
+            }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:1031-1031
+        .accessibilityHidden(!live)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:1047-1050
+            if !reduceMotion {
+                DiaryFireworksLayer(script: script, elapsedMS: elapsed, front: false)
+                    .frame(width: size.width, height: size.height)
+            }
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:1058-1059
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($chatFocused)
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:1115-1115
+        .accessibilityLabel(DiaryCopy.closeCelebration(isSession: queue.isSession))
+// --- Apps/iOS/PhoneDiaryCelebrationView.swift:1295-1295
+        .accessibilityHidden(true)
+
+// ===== Apps/iOS/PhoneDiaryRewardChestScreen.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:19-20
+/// comes out. Reduce Motion opens the lid without the swing and shows the
+/// rewards without the rise, as the reveal does.
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:27-27
+    let reduceMotion: Bool
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:43-43
+    @AccessibilityFocusState private var headingFocused: Bool
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:66-66
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:71-71
+            headingFocused = true
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:77-77
+        guard previewOpenedAgoMS == nil, scenePhase == .active, !reduceMotion else { return false }
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:94-96
+        // Reduce Motion has no rise to wait for: the rewards, their names
+        // and Continue are all there as soon as the lid opens.
+        if reduceMotion { return 100_000 }
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:123-124
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($headingFocused)
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:142-143
+            let lid = age.map { reduceMotion ? 1 : Motion.bezier(0, 0, 0.58, 1, min(1, $0 / Self.lidMS)) } ?? 0
+            let shake = failAge.map { $0 < 450 && !reduceMotion ? sin($0 / 28) * 7 * (1 - $0 / 450) : 0 } ?? 0
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:145-145
+                RoadwardenCasketRig(progress: lid, reduceMotion: reduceMotion)
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:148-149
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(age == nil ? "Reward chest, closed" : "Reward chest, open")
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:168-168
+        let t = reduceMotion ? 1 : (age - riseStart(index)) / Self.riseMS
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:179-179
+            .accessibilityLabel(item.name)
+// --- Apps/iOS/PhoneDiaryRewardChestScreen.swift:248-249
+                haptics?.play(reduceMotion ? DiaryCelebrationHaptics.claimBeats()
+                                           : DiaryCelebrationHaptics.chestOpenBeats(landingsMS: landings))
+
+// ===== Apps/iOS/PhoneDiaryCelebrationReviewScreen.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhoneDiaryCelebrationReviewScreen.swift:16-17
+/// `IRONROAD_DIARY_CELEBRATION_REVIEW_REDUCE_MOTION=1` forces the static
+/// Reduce Motion variant instead.
+// --- Apps/iOS/PhoneDiaryCelebrationReviewScreen.swift:23-23
+    private static var reduceMotion: Bool { ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_REDUCE_MOTION"] == "1" }
+// --- Apps/iOS/PhoneDiaryCelebrationReviewScreen.swift:76-76
+                    reduceMotionOverride: Self.reduceMotion, previewElapsedMS: Self.elapsedMS,
+
+// ===== Apps/iOS/PhoneRandomEventViews.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhoneRandomEventViews.swift:58-58
+                .accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/PhoneRandomEventViews.swift:72-72
+    var reduceMotionOverride: Bool? = nil
+// --- Apps/iOS/PhoneRandomEventViews.swift:74-75
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
+// --- Apps/iOS/PhoneRandomEventViews.swift:83-83
+                    RandomEventRoadScene(artwork: artwork, portrait: true, reduceMotionOverride: reduceMotionOverride)
+// --- Apps/iOS/PhoneRandomEventViews.swift:93-93
+                        .frame(height: 230).clipped().accessibilityHidden(true)
+// --- Apps/iOS/PhoneRandomEventViews.swift:111-111
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneRandomEventViews.swift:115-115
+            guard !reduceMotion, scenePhase == .active else { stampLanded = true; return }
+// --- Apps/iOS/PhoneRandomEventViews.swift:132-132
+                        .accessibilityLabel("Complete")
+// --- Apps/iOS/PhoneRandomEventViews.swift:138-139
+                        .scaleEffect(stampLanded || reduceMotion ? 1 : 1.12)
+                        .opacity(stampLanded || reduceMotion ? 1 : 0)
+// --- Apps/iOS/PhoneRandomEventViews.swift:144-144
+                .accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/PhoneRandomEventViews.swift:148-148
+                    .font(.title3).accessibilityHidden(true)
+// --- Apps/iOS/PhoneRandomEventViews.swift:161-163
+                    .accessibilityLabel("Best outing")
+                    .accessibilityValue(notice.verified ? RandomEventPresentationCopy.verified :
+                        "\(notice.progress.bestKilometres) km")
+// --- Apps/iOS/PhoneRandomEventViews.swift:165-165
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: notice.bestMetres)
+// --- Apps/iOS/PhoneRandomEventViews.swift:170-171
+                .accessibilityLabel(notice.verified ? RandomEventPresentationCopy.verified :
+                    notice.checking ? RandomEventPresentationCopy.checking : "Challenge in progress")
+// --- Apps/iOS/PhoneRandomEventViews.swift:182-182
+            Image(image).resizable().scaledToFit().frame(width: 48, height: 48).accessibilityHidden(true)
+// --- Apps/iOS/PhoneRandomEventViews.swift:197-197
+    var reduceMotionOverride: Bool? = nil
+// --- Apps/iOS/PhoneRandomEventViews.swift:199-200
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
+// --- Apps/iOS/PhoneRandomEventViews.swift:205-205
+    @AccessibilityFocusState private var headingFocused: Bool
+// --- Apps/iOS/PhoneRandomEventViews.swift:228-228
+                    continueAction: advance, reduceMotionOverride: reduceMotionOverride, referenceDate: referenceDate)
+// --- Apps/iOS/PhoneRandomEventViews.swift:234-235
+                                                farewell: stage == .farewell, arrived: moved,
+                                                reduceMotionOverride: reduceMotionOverride)
+// --- Apps/iOS/PhoneRandomEventViews.swift:275-275
+        .accessibilityElement(children: .contain).accessibilityIdentifier("event.\(stage.rawValue)")
+// --- Apps/iOS/PhoneRandomEventViews.swift:280-286
+            if reduceMotion {
+                moved = true
+            } else {
+                moved = false
+                withAnimation(.easeOut(duration: stage == .opening ? 0.7 : 0.65)) { moved = true }
+            }
+            headingFocused = true
+// --- Apps/iOS/PhoneRandomEventViews.swift:317-317
+            .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
+// --- Apps/iOS/PhoneRandomEventViews.swift:332-332
+                    .frame(width: 280, height: 220).accessibilityHidden(true)
+// --- Apps/iOS/PhoneRandomEventViews.swift:335-337
+                    .offset(y: moved || reduceMotion ? 0 : 20)
+                    .opacity(moved || reduceMotion ? 1 : 0)
+                    .accessibilityLabel(stage == .lamp ? notice.lampName : "Roadwarden's Boots")
+// --- Apps/iOS/PhoneRandomEventViews.swift:340-343
+            RoadwardenCasketRig(isOpen: stage == .opening && (moved || reduceMotion),
+                                reduceMotion: reduceMotion)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(stage == .opening ? "Open casket" : "Reward casket")
+// --- Apps/iOS/PhoneRandomEventViews.swift:353-356
+    var reduceMotionOverride: Bool? = nil
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
+    private var entering: Bool { !portrait && !reduceMotion && !arrived }
+// --- Apps/iOS/PhoneRandomEventViews.swift:371-372
+                RoadwardenCharacterRig(farewell: farewell, animated: arrived && !portrait,
+                                        reduceMotion: reduceMotion)
+// --- Apps/iOS/PhoneRandomEventViews.swift:375-376
+                    .offset(x: arrived || reduceMotion ? 0 : 12, y: portrait ? 0 : 4)
+                    .opacity(arrived || reduceMotion ? 1 : 0)
+// --- Apps/iOS/PhoneRandomEventViews.swift:378-379
+                // the particle component and Reduce Motion omits it entirely.
+                RoadwardenMotes(reduceMotion: reduceMotion || portrait)
+// --- Apps/iOS/PhoneRandomEventViews.swift:381-381
+        }.accessibilityHidden(true)
+// --- Apps/iOS/PhoneRandomEventViews.swift:402-402
+                }.clipped().accessibilityHidden(true)
+// --- Apps/iOS/PhoneRandomEventViews.swift:412-412
+        Circle().fill(IronroadStyle.phoneBronze).frame(width: 5, height: 5).accessibilityHidden(true)
+
+// ===== Apps/iOS/PhoneRoadwardenArtwork.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:9-9
+    var reduceMotion: Bool
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:14-15
+                                paused: !animated || reduceMotion || scenePhase != .active)) { context in
+            let clock = animated && !reduceMotion && scenePhase == .active
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:23-23
+                        isEnabled: animated && !reduceMotion)
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:25-25
+        }.accessibilityHidden(true)
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:34-35
+    var reduceMotion: Bool
+    init(isOpen: Bool, reduceMotion: Bool) {
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:37-37
+        self.reduceMotion = reduceMotion
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:41-41
+    init(progress: Double, reduceMotion: Bool) {
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:43-43
+        self.reduceMotion = reduceMotion
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:70-70
+    private var lidAngle: Double { reduceMotion ? 0 : (1 - swing) * Self.swingDegrees }
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:86-86
+                RewardLightView(opening: .roadwardenOpen, layer: .haze, isOpen: true, reduceMotion: reduceMotion)
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:145-145
+/// app is inactive and absent under Reduce Motion; no timer advances a visit.
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:147-147
+    var reduceMotion: Bool
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:151-151
+        if !reduceMotion {
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:166-166
+            }.accessibilityHidden(true).allowsHitTesting(false)
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:192-193
+/// sealed and opened at its real 54 pt size. `--loot-casket-reduce-motion`
+/// renders the rig as Reduce Motion does. Launched with
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:200-200
+    private let reduceMotion: Bool
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:206-206
+        reduceMotion = arguments.contains("--loot-casket-reduce-motion")
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:210-210
+        var rig = RoadwardenCasketRig(isOpen: false, reduceMotion: reduceMotion)
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:229-229
+            LootCasketRevealReplay(reduceMotion: reduceMotion)
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:237-237
+            Text("LOOT CASKET · REVIEW · DEBUG · progress \(progress, specifier: "%.2f")\(reduceMotion ? " · reduce motion" : "")")
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:261-261
+    let reduceMotion: Bool
+// --- Apps/iOS/PhoneRoadwardenArtwork.swift:268-268
+                                  reduceMotionOverride: reduceMotion ? true : nil,
+
+// ===== Apps/iOS/PhoneRoadwardenProof.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhoneRoadwardenProof.swift:43-44
+    let reduceMotion: Bool
+    let largestText: Bool
+// --- Apps/iOS/PhoneRoadwardenProof.swift:59-60
+        reduceMotion = arguments.contains("--roadwarden-reduce-motion")
+        largestText = arguments.contains("--roadwarden-largest-text")
+// --- Apps/iOS/PhoneRoadwardenProof.swift:97-97
+    @Environment(\.dynamicTypeSize) private var systemTextSize
+// --- Apps/iOS/PhoneRoadwardenProof.swift:105-105
+    private var motionOverride: Bool? { configuration.reduceMotion ? true : nil }
+// --- Apps/iOS/PhoneRoadwardenProof.swift:111-111
+            .environment(\.dynamicTypeSize, configuration.largestText ? .accessibility5 : systemTextSize)
+// --- Apps/iOS/PhoneRoadwardenProof.swift:113-115
+            // Without a container boundary SwiftUI copies this identifier onto
+            // every child, replacing the review buttons' own identifiers.
+            .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneRoadwardenProof.swift:123-123
+                reduceMotionOverride: motionOverride, referenceDate: configuration.now)
+// --- Apps/iOS/PhoneRoadwardenProof.swift:127-127
+                .accessibilityHidden(true)
+// --- Apps/iOS/PhoneRoadwardenProof.swift:135-135
+                continueAction: { state.advance() }, reduceMotionOverride: motionOverride,
+// --- Apps/iOS/PhoneRoadwardenProof.swift:161-163
+        // Review controls stay compact; the production content above retains
+        // the requested maximum Dynamic Type size without clamping.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+
+// ===== Apps/iOS/RewardLightView.swift (removed in 68401f24) =====
+// --- Apps/iOS/RewardLightView.swift:110-112
+/// There are no ray stripes and no disc behind the chest. Reduce Motion
+/// keeps the still fill, spill and haze, without shimmer or motes
+/// (`RewardLightState`).
+// --- Apps/iOS/RewardLightView.swift:117-117
+    var reduceMotion: Bool
+// --- Apps/iOS/RewardLightView.swift:140-140
+                                    paused: !isOpen || reduceMotion || settled || scenePhase != .active
+// --- Apps/iOS/RewardLightView.swift:147-148
+                    let strength = reduceMotion ? 1 : min(1, raw / 250)
+                    let animated = !reduceMotion && (animatesContinuously || raw < Self.settleAfterMS)
+// --- Apps/iOS/RewardLightView.swift:169-169
+        .accessibilityHidden(true)
+
+// ===== Apps/iOS/PhoneSealedRewardView.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhoneSealedRewardView.swift:47-47
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+// --- Apps/iOS/PhoneSealedRewardView.swift:82-82
+                    PhoneDropCasketIcon(isOpen: opened != nil, reduceMotion: reduceMotion)
+// --- Apps/iOS/PhoneSealedRewardView.swift:138-138
+                                    .accessibilityLabel("New item in your collection log")
+
+// ===== Apps/iOS/PhoneKineticsForgeView.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhoneKineticsForgeView.swift:12-13
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicType
+// --- Apps/iOS/PhoneKineticsForgeView.swift:31-32
+    private var staticPresentation: Bool { reduceMotion || dynamicType.isAccessibilitySize }
+
+// --- Apps/iOS/PhoneKineticsForgeView.swift:44-58
+                if staticPresentation {
+                    KineticsRewardView(receipt: receipt)
+                } else {
+                    TimelineView(.animation(minimumInterval: 1.0 / 60,
+                        paused: !visible || scenePhase != .active || settled || stage == .workout || previewTime != nil)) { timeline in
+                        let time = previewTime ?? stage.animationTime(elapsed: elapsed + timeline.date.timeIntervalSince(began))
+                        forgeScene(time: time)
+                            .onChange(of: time) { _, value in
+                                let count = ForgeMotion(time: value, makesCoins: receipt.forged > 0).completedStrikes
+                                if stage == .forging, previewTime == nil, receipt.forged > 0,
+                                   count > strikesPlayed {
+                                    strikesPlayed = count
+                                    UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.7)
+                                }
+                                if value >= stage.endTime { settled = true }
+// --- Apps/iOS/PhoneKineticsForgeView.swift:60-71
+                    }
+                    VStack(spacing: 7) {
+                        Text(displayedStage == .workout ? "Your effort is ready" : !hasForged ? "Forging your effort"
+                            : receipt.forged > 0 ? "+\(receipt.forged.formatted()) Kinetics forged" : "Your effort carries forward")
+                            .font(IronroadStyle.gameFont(size: 25)).foregroundStyle(IronroadStyle.figure)
+                        Text(receipt.forged > 0 ? "Workout XP becomes Kinetics." : "Every spark counts towards your next Kinetic.")
+                            .font(.system(size: 13)).foregroundStyle(IronroadStyle.cream)
+                            .multilineTextAlignment(.center)
+                    }
+                    KineticsWalletView(wallet: displayedStage == .banked
+                        ? receipt.walletAfter : .init(balance: receipt.balanceAfter - receipt.forged,
+                                                     remainderUnits: receipt.remainderBefore))
+// --- Apps/iOS/PhoneKineticsForgeView.swift:73-73
+                Button(staticPresentation ? "Continue" : displayedStage.actionTitle, action: advance)
+// --- Apps/iOS/PhoneKineticsForgeView.swift:77-77
+                    .accessibilityIdentifier(staticPresentation ? "phone.forge.continue" : "phone.forge.advance")
+// --- Apps/iOS/PhoneKineticsForgeView.swift:92-92
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneKineticsForgeView.swift:97-97
+        guard !staticPresentation, let next = stage.next else { onContinue(); return }
+// --- Apps/iOS/PhoneKineticsForgeView.swift:103-103
+        if !reduceMotion { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+// --- Apps/iOS/PhoneKineticsForgeView.swift:157-157
+        .accessibilityHidden(true)
+// --- Apps/iOS/PhoneKineticsForgeView.swift:245-245
+        }.allowsHitTesting(false).accessibilityHidden(true)
+// --- Apps/iOS/PhoneKineticsForgeView.swift:282-282
+        }.allowsHitTesting(false).accessibilityHidden(true)
+// --- Apps/iOS/PhoneKineticsForgeView.swift:308-308
+        }.allowsHitTesting(false).accessibilityHidden(true)
+
+// ===== Apps/iOS/PhoneEquipmentDiscovery.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhoneEquipmentDiscovery.swift:9-9
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+// --- Apps/iOS/PhoneEquipmentDiscovery.swift:12-18
+    private var stillReveal: Bool {
+        #if DEBUG
+        return reduceMotion || ProcessInfo.processInfo.arguments.contains("--ironroad-equipment-discovery-reduce-motion")
+        #else
+        return reduceMotion
+        #endif
+    }
+// --- Apps/iOS/PhoneEquipmentDiscovery.swift:61-65
+            if stillReveal {
+                revealed = true
+                if isNewFind { feedback.celebrate(.medium) }
+                return
+            }
+// --- Apps/iOS/PhoneEquipmentDiscovery.swift:79-79
+                .accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/PhoneEquipmentDiscovery.swift:93-93
+                        Image(systemName: "chevron.right").accessibilityHidden(true)
+// --- Apps/iOS/PhoneEquipmentDiscovery.swift:109-109
+                .opacity(stillReveal || revealed ? 1 : 0)
+// --- Apps/iOS/PhoneEquipmentDiscovery.swift:114-114
+                .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/PhoneEquipmentDiscovery.swift:150-150
+        .accessibilityElement(children: .contain)
+
+// ===== Apps/iOS/PhoneAdventureLogScreen.swift (removed in 68401f24) =====
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1944-1944
+    var reduceMotion = false
+// --- Apps/iOS/PhoneAdventureLogScreen.swift:1959-1959
+                                reduceMotion: reduceMotion || !animatesReveal, animatesContinuously: false)
+
+// ===== AppsTests/iOS/PhoneRoadwardenPresentationTests.swift (removed in 68401f24) =====
+// --- AppsTests/iOS/PhoneRoadwardenPresentationTests.swift:19-20
+            "--roadwarden-beat=pending", "--roadwarden-grade=radiant",
+            "--roadwarden-reduce-motion", "--roadwarden-largest-text"
+// --- AppsTests/iOS/PhoneRoadwardenPresentationTests.swift:24-25
+        XCTAssertTrue(configuration.reduceMotion)
+        XCTAssertTrue(configuration.largestText)
+// --- AppsTests/iOS/PhoneRoadwardenPresentationTests.swift:49-49
+            stage: .cosmetic, advance: {}, skip: {}, reduceMotionOverride: true))
+// --- AppsTests/iOS/PhoneRoadwardenPresentationTests.swift:68-68
+    func testNarrowMaximumTextRewardKeepsPinnedActionAndReceipt() async throws {
+// --- AppsTests/iOS/PhoneRoadwardenPresentationTests.swift:72-73
+            reduceMotionOverride: true, referenceDate: configuration.now)
+            .environment(\.dynamicTypeSize, .accessibility5)
+// --- AppsTests/iOS/PhoneRoadwardenPresentationTests.swift:91-92
+            stage: .opening, advance: { advances += 1 }, skip: { skips += 1 },
+            reduceMotionOverride: true).environment(\.scenePhase, .background))
+// --- AppsTests/iOS/PhoneRoadwardenPresentationTests.swift:162-162
+    func testQuietBoardAndLargeTextKeepActionsReadable() async throws {
+// --- AppsTests/iOS/PhoneRoadwardenPresentationTests.swift:167-171
+        let large = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(), stage: .challenge,
+            advance: {}, skip: {}, reduceMotionOverride: true)
+            .environment(\.dynamicTypeSize, .accessibility5))
+        defer { large.close() }
+        let text = try await large.renderedText(test: self, name: "roadwarden-large-reduced-motion") {
+
+// --- Original: Apps/iOS/DiaryCelebrationPixelArt.swift:422-431 (PixelStar, drawn only by the static stars above;
+//     deleted once nothing else drew it, in the final-review fixes)
+/// `.stars i`: a 12 pt pixel cross (a 4 × 12 bar crossed by a 12 × 4 bar).
+struct PixelStar: View {
+    var body: some View {
+        Canvas { context, _ in
+            context.fill(Path(CGRect(x: 4, y: 0, width: 4, height: 12)), with: .color(CelebrationPalette.gold))
+            context.fill(Path(CGRect(x: 0, y: 4, width: 12, height: 4)), with: .color(CelebrationPalette.gold))
+        }
+        .frame(width: 12, height: 12)
+    }
+}

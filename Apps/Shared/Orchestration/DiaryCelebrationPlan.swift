@@ -35,11 +35,6 @@ public struct DiaryCelebrationChecklistRow: Identifiable, Sendable, Equatable {
     }
 
     public var rowLabel: String { DiaryCopy.checklistRowLabel(diaryName: diaryName, tier: tier) }
-
-    public func accessibilityLabel(justTicked: Bool) -> String {
-        let stateWord = state == .upcoming ? "Next." : justTicked ? "Ticked just now." : "Ticked."
-        return DiaryCopy.checklistRowAccessibilityLabel(taskText: taskText, diaryName: diaryName, tier: tier, state: stateWord)
-    }
 }
 
 /// A single or multi-task checklist page (DESIGN.md §1 and §3, "Task card").
@@ -67,7 +62,7 @@ public struct DiaryCelebrationTierPage: Sendable, Equatable {
     public let diaryID: DiaryID
     public let diaryName: String
     /// The diary's icon name (`ContentChecker.diaryIcons`), so the hero's
-    /// coin can show the same glyph `DiarySymbol`/the Achievements list use.
+    /// coin can show the same crest glyph the Achievements list uses.
     public let icon: String
     public let tier: DiaryTier
     public let intensity: DiaryCelebrationIntensity

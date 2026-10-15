@@ -7,13 +7,12 @@ import XCTest
 final class PhoneDiaryCelebrationUITests: XCTestCase {
     private var app: XCUIApplication!
 
-    private func launch(kind: String, ms: Int? = nil, reduceMotion: Bool = false) {
+    private func launch(kind: String, ms: Int? = nil) {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-diary-celebration-review"]
         var environment = ["IRONROAD_DIARY_CELEBRATION_REVIEW_KIND": kind]
         if let ms { environment["IRONROAD_DIARY_CELEBRATION_REVIEW_MS"] = String(ms) }
-        if reduceMotion { environment["IRONROAD_DIARY_CELEBRATION_REVIEW_REDUCE_MOTION"] = "1" }
         app.launchEnvironment = environment
         app.launch()
     }

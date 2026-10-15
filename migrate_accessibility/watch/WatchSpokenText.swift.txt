@@ -1,0 +1,109 @@
+// Apple Watch spoken text. Stored for the VoiceOver-native app; nothing compiles this file.
+// Line numbers are in the files as they were at commit 9828b56c, before the removal.
+
+// --- Original: Apps/watchOS/WatchCharacterHomeScreen.swift:31 and :46 (Home: portrait link, skill tile)
+                }.buttonStyle(.plain).accessibilityLabel("View equipped character")
+                        }.buttonStyle(.plain).accessibilityLabel("\(snapshot.skill.displayName), level \(snapshot.level)")
+
+// --- Original: Apps/watchOS/WatchHoneycombLauncher.swift:41, :67-68 (the launcher canvas and the re-centre button)
+                .accessibilityLabel("Navigation grid")
+                    .accessibilityLabel("Centre honeycomb")
+                    .accessibilityHint("Returns the Home tile to the middle")
+
+// --- Original: Apps/watchOS/WatchWorkoutDashboard.swift:116-119 (Home tile) and :156-160 (every other launcher tile)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Home")
+        .accessibilityValue(headline.map { "\(HomeHeadline.primaryTitle) \($0.primaryValue)" } ?? "Levels not loaded")
+        .accessibilityHint("Opens your progress and latest workout")
+
+        .accessibilityLabel(item.title)
+        .accessibilityValue(item == .results
+            ? unseenCount.map { "\($0) unread at last check" } ?? "Unread count not loaded"
+            : "")
+        .accessibilityHint("Opens \(item.title)")
+
+// --- Original: Apps/watchOS/WatchWorkoutsRootScreen.swift:80-90 and :113-123 (the status line under the launcher; `status.full` was the spoken, long form)
+    private var status: (short: String, full: String)? {
+        if skills.errorMessage != nil {
+            return skills.hasLoadedOnce
+                ? ("Saved levels", "Saved levels. Refresh to update.")
+                : ("Levels unavailable", "Levels could not be updated. Open Skills for details.")
+        }
+        if !skills.hasLoadedOnce { return ("Loading levels…", "Loading your levels.") }
+        if let message = notifications.receiptSyncMessage { return ("Read status pending", message) }
+        if let failure = results.failure { return ("Results need refresh", failure.message) }
+        return nil
+    }
+// used as: .accessibilityLabel(status.full) on the short status text
+
+// --- Original: Apps/watchOS/WatchResourceIsland.swift:45, :60, :67-69 (HP, Power, Energy, Kinetics chips)
+    .buttonStyle(.plain).accessibilityLabel("\(fact.title), \(fact.value)")
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(facts.map { "\($0.title), \($0.value)" }.joined(separator: ". "))
+    .accessibilityHint("Opens resource details")
+
+// --- Original: Apps/watchOS/WatchEquipmentScreens.swift:132-136, :159-161, :174-179, :188-193, :223-224, :472 (Inventory slots and Equipment slot buttons)
+        let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
+            : item?.item.name ?? unownedArt.map { entry in
+                heldQuantity.map { "\(entry.label), \($0)" } ?? entry.label
+              }
+            ?? (id == nil ? "Empty" : "Item available on iPhone")
+        // Clue slot, no move pending:
+                .accessibilityLabel("Slot \(index + 1), \(label)")
+                .accessibilityHint("Open Challenges")
+        // Clue slot, move pending:
+                .accessibilityHint("Tap to place selected item")
+                .accessibilityAction(named: "Place selected item here") {
+                    if let movingID { move(movingID, to: index); self.movingID = nil }
+                }
+        // Ordinary slot:
+                .accessibilityLabel("Slot \(index + 1), \(label)")
+                .accessibilityHint(movingID == nil ? "Drag to arrange" : "Tap to place selected item")
+                .accessibilityAction(named: "Place selected item here") {
+                    if let movingID { move(movingID, to: index); self.movingID = nil }
+                }
+        // Draggable slot (the VoiceOver route to move an item without a drag):
+                .accessibilityAction(named: "Pick up to move") { movingID = id }
+                .accessibilityAction(named: "Cancel move") { cancelMove() }
+        // Equipment slot button:
+                .accessibilityLabel("\(position.title), \(item?.item.name ?? "empty")")
+
+// --- Original: Apps/watchOS/WatchMasterStyle.swift:119-121, :131 (the character portrait)
+    var description: String {
+        self == .ironbound ? "Character holding the equipped Ironbound Barbell" : "Character with no weapon equipped"
+    }
+// used as: .accessibilityLabel(artwork.description)
+
+// --- Original: Apps/watchOS/WatchSkillGridScreen.swift:94-96, :184, :356-358, :874 (skill grid, adventure log)
+                                    .accessibilityHint(
+                                        "Opens \(snapshot.skill.displayName) progress and XP history"
+                                    )
+        .accessibilityLabel("\(label), \(value) XP")             // WatchSkillValueRow
+        .accessibilityLabel(
+            "\(workout.title), \(XPFormat.whole(workout.totalXP)) XP"   // WatchWorkoutRow
+        )
+        .accessibilityLabel(isScored ? "\(XPFormat.whole(xp)) XP gained" : "Not scored")   // WatchXPBadge
+
+// --- Original: Apps/watchOS/WatchWorkoutStyle.swift:129, :199 (Stats card and workout detail header)
+                    .accessibilityLabel("Total level \(totalLevel)")
+                .accessibilityLabel("\(xpText) XP gained")
+
+// --- Original: Apps/watchOS/WatchWorkoutOutcomeScreen.swift:20-23, :94, :203, :399-401 (workout result)
+    var spokenLabel: String {
+        let label = "\(award.skill.displayName), plus \(xpText) XP"
+        return bonusLabel == nil ? label : "\(label), boosted by muscle memory, times \(Self.multiplierText)"
+    }
+        .accessibilityLabel(spokenLabel)                          // WatchOutcomeSkillAwardRow
+                .accessibilityLabel("Close result")               // the toolbar close button
+                .accessibilityLabel(facts.forecastAt == nil       // current-stats skill row
+                    ? "\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), \(signedXP(row.xpChange)) current XP"
+                    : "\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), XP \(XPFormat.whole(row.totalXPBefore)) to \(XPFormat.whole(row.totalXPAfter))")
+
+// --- Original: Apps/watchOS/WatchLevelUpDialog.swift:36-37 (level-up result)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(gain.congratulations) \(gain.newLevel)")
+// (`congratulations` and `newLevel` live on the shared level-up gain type and are handled with the iPhone level-up files.)
+
+// --- Tests that checked this text (AppsTests/watchOS/WatchOutcomeReducerTests.swift, WatchMuscleMemoryTagTests)
+//   spokenLabel == "Chest, plus 374 XP, boosted by muscle memory, times 2" / "Triceps, plus 123 XP" / "Chest, plus 374 XP"
+//   rows.allSatisfy { $0.spokenLabel.contains("boosted by muscle memory") }

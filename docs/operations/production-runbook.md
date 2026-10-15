@@ -221,6 +221,118 @@ different target is refused. The name allows 1–128 ASCII letters, digits, `.`,
 migration. Missing historical adaptation data refuses the operation; do not
 repair that refusal by inventing present-day inputs or directly editing XP.
 
+### Reattribute lifting XP
+
+**PRODUCTION MUTATION.** The owner ruled on 12 October 2026 that lifting XP
+is split across muscle skills by a new per-exercise table and that every past
+workout is rescored under it. The split lives only in
+`workout_exercise_attribution`; `reattribute` recomputes it for every
+non-deleted scored exercise from the cached Hevy template (`exercise_template`),
+replays the whole history, and redraws the frozen "first shown" copy of each
+changed workout so its pages show the corrected split rather than a
+"Progression adjustment" line. It does not change scoring versions; never use
+`rescore --to` for this.
+
+1. Take the section 2 snapshot, then rehearse on a private copy of it (never
+   the live file) with the release binary and production configuration:
+
+   ```sh
+   DATABASE_PATH=/data/reattribute.rehearsal.sqlite ironroad-server reattribute --operation muscle-table-2026-10 --dry-run
+   ```
+
+   A dry run builds the full report and rolls everything back. Exit 65 means
+   it refused: stderr lists every workout/exercise whose template is missing
+   from the cache or whose new split is empty. Nothing was written; refresh the
+   template cache rather than editing shares by hand.
+2. Read the report (JSON on stdout): `skills` gives each skill's XP and level
+   before and after; `workouts` lists every exercise's old and new shares;
+   `rebasedWorkouts` lists redrawn display copies with their per-skill totals
+   and Journey base before and after; `notRebased` names any workout an Energy
+   check adjusted, which keeps its check record and shows an ordinary
+   adjustment line instead. Level drops produce a "Scoring was re-run"
+   correction (pushed only when `PUSH_ENABLED` is on).
+3. Apply in the maintenance window with the same name and no `--dry-run`.
+   Repeating the name returns the stored report without changing anything.
+   `lifting_reattribution_operation` keeps the report and a `before_json`
+   holding the replaced shares and display-copy rows for a manual reversal.
+4. Verify: `/skills` matches the report's `xpAfter` and levels, a rebased
+   workout's page shows the new per-set split, and the skill ledger shows no
+   new "Progression adjustment" line for those workouts. Immutable workout
+   receipts (`workout_calculation_*`, `game_event_skill_award`) keep the
+   original split by design.
+
+### Re-price workouts after Energy rules v2 was withdrawn
+
+**PRODUCTION MUTATION.** The owner ruled on 14 October 2026 that rules v2's
+effort-based workout cost is withdrawn (split routines were punished).
+`energy-reprice` writes one cost revision per v2-priced debit at the v1
+duration cost (`recovery_energy_debit_revision`; the debit feed itself never
+changes), then rechecks the pre-workout Energy of every Energy-scored workout
+that started before the run and after a re-priced debit, since only those can
+hold a withdrawn price. It replays from the last phone reading free of the old
+prices, because a reading taken after a v2 debit already holds its cost
+clamped at the floor. A correction is applied only when the new tier pays a
+higher multiplier (source `rulesRevision`: XP replays, the Energy history
+records it, levels never drop, a phone confirmation is kept). A lower figure is
+never applied: it is listed as "left as scored (would lower)", because the
+server's replay cannot see measured sleep or what the phone confirmed. Each
+account is one transaction.
+
+Run these steps in this order, all within 14 days of the re-priced workouts:
+phone readings older than 14 days are pruned unless an outcome or check names
+them, and the replay needs the reading before the first re-priced workout.
+
+1. Deploy the server with `ENERGY_RULES_VERSION = "3"` in `fly.toml` and
+   confirm the boot log's `Energy rules` line says version 3. `energy-reprice` refuses to run
+   (exit 65, nothing changed) while any earlier version is the latest in the
+   rules schedule, because new workouts would keep the withdrawn price.
+2. Rehearse with `--dry-run`, first on a private copy of the section 2
+   snapshot and then on production:
+
+   ```sh
+   DATABASE_PATH=/data/reprice.rehearsal.sqlite ironroad-server energy-reprice --operation rules-v2-withdrawn --dry-run
+   ```
+
+   It prints one line per workout (cost, pre-workout balance, tier,
+   multiplier and XP before and after, and what it would do) and rolls
+   everything back.
+3. Apply with the same command without `--dry-run`. A second run writes
+   nothing and corrects nothing.
+4. Verify: `GET /energy/workout-cost-revisions` lists the revisions, and the
+   rescored workout's page shows the new multiplier and an Energy check line.
+
+The phone build that reads cost revisions should be installed first. A phone
+without it never sends the new reading fields (`costRevisionCursor`, sleep
+source, time zone), so the server cannot tell that its readings are free of
+the old prices: every estimate for that account falls back to the last clean
+reading, from before the first re-priced workout, and rolls forward from
+there with passive recovery only. Scores stay correct but lean low until the
+new build uploads a reading. The new build also sends those fields only after
+`/energy/workout-cost-revisions` has answered, so it is safe to install before
+this server deploy.
+
+## Operator item grants (developer testing)
+
+**PRODUCTION MUTATION**, for testing only (lamps, caskets, stacking, newly
+drawn item art). Run `python3 scripts/grant_item.py` from the repository
+root. It asks for every value, prints each `fly ssh console` command before it
+runs, and asks for a typed `yes` before a grant. It runs the server binary as
+the server's own user (`setpriv --reuid=10001 ...`) so nothing on the volume
+becomes root-owned. Underneath:
+
+```sh
+ironroad-server list-users                      # READ-ONLY
+ironroad-server list-items [filter]             # READ-ONLY, no database
+ironroad-server grant-item --user <id> --item <item-id> --quantity <1-1000> --operation <name>
+```
+
+An unknown item is refused with close matches and nothing written (exit 65).
+A grant credits the bag through the shared bag writer and records one row in
+`operator_item_grant` (migration `v68-operator-item-grant`) in the same
+transaction. Repeating a grant adds again, by owner direction on 4 October
+2026, so stacking can be tested; the operation name labels the audit row and
+never blocks a repeat. Grant only to the owner's own account.
+
 ## 1. Release preflight
 
 Do this from the repository root. Stop if any gate fails.
@@ -474,6 +586,38 @@ scored workout already carries. A direct production upgrade from the
 currently deployed pre-Energy schema is expected to have no v5 prototype
 outcomes to remove.
 
+### Linux SQLite gate (before every release with a new migration)
+
+The Mac suite runs on macOS's SQLite (3.5x); the server runs Ubuntu jammy's
+SQLite 3.37.2. A statement can pass every Mac test and still crash the server
+at boot: the first `v76-energy-rules-v3` did exactly that on 14 Oct 2026,
+because 3.37.2 rejects `ALTER TABLE … ADD COLUMN … CHECK` on a GRDB connection
+with a bare `SQL logic error` (the cause is recorded in
+`Sources/IronroadPersistence/EnergyRulesV3Migration.swift`). The snapshot
+rehearsal below caught it, but only after the release image was built.
+
+Run the gate on the release commit before the rehearsal. It needs Docker
+(`DOCKER_CONTEXT=colima` on the Mac mini), reads the checkout read-only, and
+writes only under the work directory (about 4 GiB; reuse it so later runs only
+recompile what changed):
+
+```sh
+DOCKER_CONTEXT=colima ./scripts/linux-migration-gate.sh \
+    --work-dir /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/<node-id>/linux-gate
+```
+
+It builds the test bundle in the Dockerfile's pinned `swift:6.2.4-jammy` build
+image and runs every `IronroadPersistenceTests` suite there, so every migration
+runs through GRDB on SQLite 3.37.2, including the upgrade tests that start from
+an older schema. It prints the `libsqlite3-0` version it used and ends with
+`Linux migration gate passed.`; any failing test fails the gate. The host's
+own architecture is the default, and on the Mac mini that is arm64, whose
+`libsqlite3-0` is the same `3.37.2-2ubuntu0.8` build as production's amd64.
+`--platform linux/amd64` matches production exactly but is emulated and much
+slower. On the Mac mini a first run takes about ten minutes (four to compile,
+five to test); a rerun after a migration edit recompiles in seconds. No
+production data is involved.
+
 ### Local fixture rehearsal
 
 The focused database suite constructs old schemas and proves additive behaviour.
@@ -631,8 +775,66 @@ status with no fabricated phone evidence. Push creation still follows
 The choice is persisted per workout. Switching modes leaves existing pending
 evidence challenges and their deadlines intact, and the timeout worker remains
 running for them. Completed receipts and XP are never rewritten by a mode
-switch. To return future workouts to evidence handling, choose
-`energyEvidence` and restart normally; previously immediate outcomes stay final.
+switch; previously immediate outcomes stay final.
+
+### Cached Energy scoring and checks (slices 2–4)
+
+**Energy enabled, 6 October 2026, Server v30.**
+PRs #343 and #346 are merged. The serving machine runs the exact rehearsed
+v71 image under `energyEvidence`; runtime and authenticated `/sync` readbacks
+confirmed activation at 07:42 BST. Zero pending outcomes, unchanged existing
+levels and both Energy health signals passing are recorded in the
+[release receipt](2026-10-06-energy-activation-release.md). First real-workout
+receipt/card/log acceptance remains pending; configured activation and that
+observed acceptance are distinct. The phone release is in progress.
+
+Ollie explicitly said **“merged, turn it on”** after being told the gate
+timing. This authorises acceleration past the five-shadow-workout count
+(four with snapshots under 24 hours) and the requirement to install the final
+correction-stage physical-phone build before activation and wait at least a
+day for its snapshot timeline. The controller will deliver that phone build
+after the server release. Those gates are waived by owner decision, not passed
+by evidence. Verification, fresh backup,
+isolated rehearsal, the no-pending-outcomes check and the first real workout's
+receipt/card/log agreement remain required. The original timing requirements
+below remain the reference for the recorded waiver.
+
+Before deployment, confirm `/health/report` has `overdueEnergy` and
+`energySnapshotStale` OK, and the rehearsal reports zero pending outcomes
+and `energyEvidence`. After deployment, read back the serving policy with
+`fly config show -a ironroad` and `/sync`; record the actual release and image,
+then observe the first real workout's tier receipt, cached-Energy log and
+matching Home card. Only that evidence supports a live acceptance claim.
+The three rollback levers are recorded in **Cached Energy rollback levers**
+below; returning new scores to neutral alone does not stop later checks.
+
+Under `energyEvidence`, new workouts score immediately from
+the newest account snapshot before the workout starts, rolled forward using
+known debits and passive recovery. No usable reading or start time pays
+provisional `1.00×`; it does not create a new 24-hour wait. Legacy pending
+outcomes retain their original timeout path.
+
+For seven days from the workout's start, phone attestations and the
+five-minute server sweep can check cached or provisional scores in either
+direction. Checks append history; the original score and terminal receipt
+remain recorded. A downward check grants any floor credit needed to preserve
+every previously shown skill level, including skills outside that workout.
+`ENERGY_CHECKS_ENABLED` defaults to true and accepts `true`, `false`, `1` or
+`0`; blank and unknown values fail boot. Disabling it stops the sweep and
+removes open checks from phone challenges; an attestation for one returns
+its current outcome without applying a check. It does not undo prior checks.
+
+Implementation tests, a release rehearsal, deployment and observed phone
+behaviour are separate gates. Before slice 5: prove on isolated dev a workout
+scored from a snapshot, an upward phone check, a forced lower attestation
+whose check is capped by a level floor, and a sweep correcting an
+out-of-order workout. Record each receipt and log. The slice 4 iPhone build
+must be installed on Ollie's physical phone at least a day before the
+switch, with a real snapshot timeline. Slice 3 additionally requires five
+real shadow workouts, at least four with a snapshot under 24 hours old.
+After the authorised switch, observe the first real workout's tier receipt,
+`Workout scored from cached Energy` log and matching Energy card. A test or
+successful deployment alone proves none of these physical-phone gates.
 
 Before a later production release, take the section 2 backup and rehearse v33
 on a disposable copy using section 3. Do not enable the workout-only release
@@ -852,6 +1054,28 @@ manually appending XP.
 
 ## 7. Rollback decision tree
 
+### Cached Energy rollback levers
+
+Use the smallest applicable lever; these preserve the database:
+
+1. Return **new** workouts to `1.00×`: set
+   `WORKOUT_XP_FINALIZATION_POLICY = "immediateNeutral"` in `fly.toml` and
+   deploy through the authorised release process. The phone card follows
+   the live `/sync` policy on its next poll. Previously cached workouts
+   retain their current tier and remain eligible for checks.
+2. Stop corrections: set `ENERGY_CHECKS_ENABLED = "false"` and deploy.
+   The sweep stops and cached/provisional challenges disappear. Previously
+   applied checks and floor credits remain. Lever 1 alone does not stop
+   corrections to older workouts.
+3. Roll back the image only within the existing forward-only compatibility
+   boundaries below. v69–v71 are additive: a pre-snapshot image ignores
+   snapshots, and a pre-check image reads the current multiplier but shows
+   no check lines (a floor credit appears as a plain granted award). A
+   pre-cached-scoring image interprets `energyEvidence` as the old waiting
+   path, so pair that image rollback with lever 1. Record the exact image
+   and its schema/scoring compatibility; additive migrations do not make
+   any arbitrarily old image safe.
+
 The Energy release is a **forward-only server compatibility boundary**. The
 current server applies pending-as-zero and terminal rational multipliers when it
 reads immutable base XP, and its lifecycle service finalises expired pending
@@ -1025,7 +1249,23 @@ Until automated observability is added, use these minimum checks:
 - Fly Machine/check/volume state: every five minutes.
 - Log alerts: immediately for `critical`, `Workout ingest failed`, `Could not
   schedule failed workout retries`, `Could not finalize expired Energy XP`,
+  `Could not run Energy checks`, `Energy re-estimate row failed`,
   `Cannot open the database`, and restart loops.
+- `energySnapshotStale`: when this account scored a workout within 72 hours,
+  warns at a snapshot evidence age of 72 hours and becomes critical at
+  seven days. A missing snapshot is immediately critical with a missing
+  reading note; no recent scored workouts reports `ok`/null. Age comes from
+  the newest `asOf`, never its upload/`receivedAt` time. Check the phone's
+  write-key configuration, refresh/upload path, clock and fixed snapshot
+  rejection reasons. Uploading an old reading cannot clear the warning.
+- `energyProvisionalScores`: counts this account's **originally provisional
+  cached-era** scores within seven days of initial scoring, warning at one
+  and critical at five. Later successful checks do not erase that count;
+  historical neutral/timeout outcomes do not count. Inspect `Workout scored
+  provisionally`'s fixed `no snapshot`/`no start time` reason, then restore
+  the reading or investigate the missing start time. Both signal windows
+  include their exact boundary. The report takes the worst signal and
+  responds `503` for critical, `200` for warn/ok.
 - Energy challenge age/count: hourly (**covered by `GET /health/report`'s
   `overdueEnergy` signal**). A challenge beyond its deadline should be
   finalized neutral by the server sweep; a growing overdue count is an
@@ -1045,6 +1285,22 @@ Until automated observability is added, use these minimum checks:
 
 The current service has no durable log drain or metrics exporter. Adding those,
 plus a backup job that exercises restore, remains a production-readiness task.
+
+Energy shadow lines under `immediateNeutral` are observations, not XP awards
+or evidence of multiplier enablement: `Energy shadow estimate` carries the
+would-be `tier` (or `none`) and `snapshot_age_seconds`. Divide that age by
+3,600 for hours. `Energy shadow estimate unavailable` means the observation
+failed; the neutral score still commits. In evidence mode, `Workout scored
+from cached Energy` reports actual tier, `snapshot_age_minutes`, rolled
+`ticks` and `debits`; `Workout scored provisionally` reports a fixed reason.
+`Energy snapshot stored` reports disposition, evidence `age_seconds` and
+`cursor_gap`; `Energy snapshot rejected` reports a fixed reason.
+`Energy check applied` reports source, tier change, floored skills and floor
+credit. Sweep pass/row failures carry fixed `error_class` values, never raw
+database errors. Never add sleep facts, `storeInstanceID`, credentials or
+raw Health payloads to log/monitor output. A provisional-count warning can
+remain for seven days after recovery; a fresh evidence reading can clear
+snapshot staleness on the next monitor poll.
 
 ## 10. Credential rotation
 

@@ -10,8 +10,7 @@ struct XPForecastEstimateBadge: View {
     var size: CGFloat = 17
 
     var body: some View {
-        Text(XPForecastText.estimate(xp))
-            .font(IronroadStyle.gameFont(size: size))
+        IronroadStyle.numberText(XPForecastText.estimate(xp), size: size)
             .foregroundStyle(IronroadStyle.levelUp)
             .lineLimit(1)
             .fixedSize()
@@ -30,8 +29,7 @@ struct XPForecastEarnedBadge: View {
     var size: CGFloat = 17
 
     var body: some View {
-        Text(XPForecastText.earned(xp))
-            .font(IronroadStyle.gameFont(size: size))
+        IronroadStyle.numberText(XPForecastText.earned(xp), size: size)
             .foregroundStyle(IronroadStyle.progress)
             .lineLimit(1)
             .fixedSize()
@@ -122,7 +120,7 @@ struct XPForecastPeriodNavigator: View {
     private func pageButton(_ glyph: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(glyph)
-                .font(.system(size: 18, weight: .semibold))
+                .font(IronroadStyle.font(.body, size: 24))
                 .foregroundStyle(IronroadStyle.figure)
                 .frame(width: 36, height: 36)
                 .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
@@ -146,7 +144,7 @@ struct XPForecastDayTile: View {
     var body: some View {
         VStack(spacing: 2) {
             Text(compact ? String(tile.weekday.prefix(1)) : tile.weekday)
-                .font(.system(size: 10, weight: .bold))
+                .font(IronroadStyle.font(.label, size: 13))
                 .tracking(0.8)
                 .foregroundStyle(isSelected || tile.isToday ? IronroadStyle.figure : IronroadStyle.muted)
             Spacer(minLength: 0)
@@ -186,7 +184,7 @@ struct XPForecastDayTile: View {
         if let skill = tile.topSkill {
             SkillIcon(skill: skill).frame(width: compact ? 26 : 30, height: compact ? 26 : 30)
         } else if tile.canPlan {
-            Text("+").font(.system(size: 22)).foregroundStyle(tile.isToday ? IronroadStyle.phoneBronze : Color(hex: 0x55524A))
+            Text("+").font(IronroadStyle.font(.body, size: 29)).foregroundStyle(tile.isToday ? IronroadStyle.phoneBronze : Color(hex: 0x55524A))
         } else {
             Color.clear.frame(height: compact ? 26 : 30)
         }
@@ -237,23 +235,27 @@ struct XPForecastLevelTile: View {
     let next: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                SkillIcon(skill: skill).frame(width: 28, height: 28)
-                Text(skill.displayName)
-                    .font(IronroadStyle.gameFont(size: 14))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("\(level)").font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
-                if gained > 0 {
-                    Text("+\(gained)").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.levelUp)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(skill.displayName)
+                .font(IronroadStyle.gameFont(size: 16))
+                .foregroundStyle(IronroadStyle.figure)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            HStack(alignment: .bottom, spacing: 4) {
+                SkillIcon(skill: skill).frame(width: 30, height: 30)
+                Spacer(minLength: 0)
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text("\(level)").font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.progress)
+                    if gained > 0 {
+                        Text("+\(gained)").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
+                    }
                 }
             }
             if let next {
-                Text(next).font(.system(size: 10, weight: .semibold)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
+                // One line, as in the system font it replaced: the wider pixel face
+                // wrapped "65 in 7 workouts" and grew the tile.
+                Text(next).font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.cream).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .padding(8)
@@ -286,8 +288,9 @@ struct XPForecastScreen<Content: View>: View {
                         .minimumScaleFactor(0.7)
                     if let subtitle {
                         Text(subtitle.uppercased())
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(IronroadStyle.font(.body, size: 15))
                             .tracking(1.4)
+                            .lineLimit(1)
                             .foregroundStyle(IronroadStyle.muted)
                     }
                 }
@@ -340,10 +343,78 @@ struct XPForecastHeading: View {
             Text(title).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.cream)
             Spacer(minLength: 4)
             if let detail {
-                Text(detail).font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                Text(detail).font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
             }
         }
         .padding(.horizontal, 2)
+    }
+}
+
+/// The one notice under a planned session's XP for everything the estimate
+/// leaves out: "UNWEIGHED", "No forecast available", then each exercise with
+/// no weight yet once, ending "Add weight ›", and any other gap on its own line.
+struct XPForecastGapNoticeView<Destination: View>: View {
+    let notice: XPForecastGapNotice
+    let destination: (String) -> Destination
+
+    private let rowHeight: CGFloat = 36
+    private let visibleRows = 4
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(notice.heading).font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.lagging)
+                // On the heading, not the card: an identifier on the container would mask the rows' own.
+                .accessibilityIdentifier("phone.forecast.session.gaps")
+            if !notice.unweighed.isEmpty {
+                Text(XPForecastGapNotice.unweighedBody).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.cream)
+            }
+            if notice.unweighed.count > visibleRows {
+                ScrollView { rows }.frame(height: rowHeight * CGFloat(visibleRows))
+            } else {
+                rows
+            }
+            ForEach(Array(notice.others.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 6) {
+                    Text(row.title).foregroundStyle(IronroadStyle.cream).lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(row.line ?? "").foregroundStyle(IronroadStyle.muted).lineLimit(1)
+                }
+                .font(IronroadStyle.font(.body, size: 16))
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+    }
+
+    private var rows: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(notice.unweighed.enumerated()), id: \.offset) { index, row in
+                if let id = row.exerciseID {
+                    NavigationLink {
+                        destination(id)
+                    } label: { line(row) }
+                    .buttonStyle(.plain)
+                    .phoneLinkIndicatorHidden()
+                    .accessibilityIdentifier("phone.forecast.session.gaps.\(id)")
+                } else {
+                    line(row)
+                }
+            }
+        }
+    }
+
+    private func line(_ row: XPForecastGapNotice.Row) -> some View {
+        HStack(spacing: 8) {
+            Text(row.title).font(IronroadStyle.font(.body, size: 18)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
+            Spacer(minLength: 4)
+            if row.exerciseID != nil {
+                Text(XPForecastGapNotice.addWeight).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
+            }
+        }
+        .frame(minHeight: rowHeight)
+        .contentShape(Rectangle())
     }
 }
 
@@ -404,7 +475,7 @@ struct XPForecastStateView: View {
                 if showsProgress { ProgressView().tint(IronroadStyle.progress) }
                 Text(title).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
             }
-            Text(message).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted).fixedSize(horizontal: false, vertical: true)
+            Text(message).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted).fixedSize(horizontal: false, vertical: true)
             if let retry {
                 Button("Try again", action: retry)
                     .font(IronroadStyle.gameFont(size: 14))
@@ -431,5 +502,83 @@ extension Skill {
     init?(forecastRaw raw: String?) {
         guard let raw, let skill = Skill(rawValue: raw) else { return nil }
         self = skill
+    }
+}
+
+/// The gold "✦ XP FORECAST ✦" band that heads the block on first use and the
+/// reveal card.
+struct XPForecastBand<Trailing: View>: View {
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Color.clear.frame(width: 14, height: 1)
+            HStack(spacing: 8) {
+                sparkle
+                Text("XP FORECAST").font(IronroadStyle.gameFont(size: 18)).tracking(0.7).foregroundStyle(IronroadStyle.figure)
+                sparkle
+            }
+            .frame(maxWidth: .infinity)
+            trailing().frame(width: 14)
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
+        .background(Color(hex: 0x4B3C27))
+        .overlay(alignment: .top) { Rectangle().fill(Color(hex: 0x77502B)).frame(height: 1) }
+    }
+
+    private var sparkle: some View {
+        Image(systemName: "sparkle").font(.system(size: 11, weight: .bold)).foregroundStyle(IronroadStyle.figure)
+    }
+}
+
+extension XPForecastBand where Trailing == EmptyView {
+    init() { self.init(trailing: { EmptyView() }) }
+}
+
+/// The card the band sits on: bronze-gold rim with a faint glow.
+struct XPForecastGoldCard: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0xC8A060), lineWidth: 2) }
+            .shadow(color: IronroadStyle.figure.opacity(0.18), radius: 9)
+    }
+}
+
+/// Power in its glowing medallion: "35 › ?" before the reveal, "35 › 36"
+/// after, with when it levels underneath.
+struct XPForecastPowerMedallion: View {
+    let from: Int
+    let to: Int?
+    var caption: String?
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                .frame(width: 30, height: 38)
+                .frame(width: 64, height: 64)
+                .background(Color(hex: 0x1B160E), in: Circle())
+                .overlay { Circle().strokeBorder(to == nil ? IronroadStyle.phoneBronze : IronroadStyle.figure, lineWidth: 2) }
+                .shadow(color: IronroadStyle.figure.opacity(0.35), radius: 8)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(from)").font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.cream)
+                    Text("›").font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.phoneBronze)
+                    if let to {
+                        Text("\(to)").font(IronroadStyle.gameFont(size: 52))
+                            .foregroundStyle(to > from ? IronroadStyle.progress : IronroadStyle.cream)
+                    } else {
+                        Text("?").font(IronroadStyle.gameFont(size: 52)).foregroundStyle(IronroadStyle.figure)
+                            .shadow(color: IronroadStyle.figure.opacity(0.6), radius: 6)
+                    }
+                }
+                if let caption {
+                    Text(caption).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.cream)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }

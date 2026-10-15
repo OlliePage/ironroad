@@ -1,0 +1,14 @@
+// Removed from Tests/iOSUITests/IronroadLampRitualCaptureTests.swift (as at commit b065b44f)
+
+    /// Needs the simulator's Reduce Motion turned on first (Settings > Accessibility > Motion); a launch argument
+    /// cannot set it. Run with `TEST_RUNNER_IRONROAD_LAMP_CAPTURES_REDUCE_MOTION=1` as well.
+    func testCaptureReduceMotionReveal() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["IRONROAD_LAMP_CAPTURES_REDUCE_MOTION"] == "1",
+                          "Needs the simulator's Reduce Motion setting on")
+        let app = launch()
+        app.buttons["phone.lamp.ritual.skill.quads"].tap()
+        app.buttons["phone.lamp.ritual.hold"].press(forDuration: 1.5)
+        attach("phone-reveal-reduce-motion", XCUIScreen.main.screenshot())
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+    }
+}

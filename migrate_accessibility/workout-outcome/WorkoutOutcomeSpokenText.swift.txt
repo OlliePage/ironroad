@@ -1,0 +1,229 @@
+// workout-outcome: spoken text, grouping, hidden flags and text-size or Reduce Motion variants removed from the iPhone screens
+// Removed lines, grouped by original file and line (pre-removal numbering, at dfe677d4).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/PhoneWorkoutOutcomeScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:9-9
+        reduceMotion: Bool
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:11-11
+        reduceMotion ? finalPhase : storedPhase
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:32-32
+    private let reduceMotionOverride: Bool?
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:39-40
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:56-56
+        reduceMotionOverride: Bool? = nil,
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:70-70
+        self.reduceMotionOverride = reduceMotionOverride
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:75-76
+    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
+
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:90-90
+            reduceMotion: reduceMotion
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:116-116
+                } else if case .canonical = detail, !reduceMotion,
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:151-151
+            guard !reduceMotion, PhoneLevelUpSequence.gains(in: .outcome(outcome)).isEmpty else {
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:225-225
+                    .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:394-394
+                    .accessibilityLabel("Next update")
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:440-440
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:444-444
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:501-502
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(Self.skillAwardAccessibilityLabel(award))
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:520-520
+                                         count: textSize.isAccessibilitySize ? 1 : 2), spacing: 10) {
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:540-541
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(row.skill.displayName) level \(row.levelBefore) to \(row.levelAfter), gained \(row.levelChange) levels")
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:616-616
+                .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:645-645
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:687-701
+        .accessibilityElement(children: .contain)
+    }
+
+    /// The VoiceOver label for one skill-award row: a pure function so a
+    /// plain in-process unit test can check it directly (as
+    /// `PhoneBagItemMenuTests` does for menu rows), independent of whether
+    /// this XCTest process ever gets a real accessibility tree for the
+    /// SwiftUI hierarchy it hosts (it does not — see
+    /// `PhoneOutcomePresentationTests.testMuscleMemoryBonusTagsOnlyTheBoostedSkill`'s
+    /// own comment). This is the single source both the row and its test
+    /// read, so the two can't drift apart.
+    static func skillAwardAccessibilityLabel(_ award: WorkoutOutcomeSkillAward) -> String {
+        award.muscleMemoryBonusXP > 0
+            ? "\(award.skill.displayName), plus \(XPFormat.whole(award.xpAwarded)) XP, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
+            : "\(award.skill.displayName), plus \(XPFormat.whole(award.xpAwarded)) XP"
+// --- Apps/iOS/PhoneWorkoutOutcomeScreen.swift:726-726
+            .accessibilityHidden(true) // the row's own accessibilityLabel already says this
+// ===== Apps/iOS/PhoneOutcomeBanner.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneOutcomeBanner.swift:114-114
+            .accessibilityLabel("Dismiss notification")
+// --- Apps/iOS/PhoneOutcomeBanner.swift:117-117
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneOutcomeBanner.swift:235-235
+        .accessibilityHidden(true)
+// --- Apps/iOS/PhoneOutcomeBanner.swift:249-249
+                .accessibilityHidden(true)
+// ===== Apps/iOS/PhoneActivityReceiptView.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneActivityReceiptView.swift:59-59
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneActivityReceiptView.swift:114-114
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneActivityReceiptView.swift:175-175
+        .accessibilityElement(children: .contain)
+// ===== Apps/iOS/PhoneWorkoutSyncStatusView.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneWorkoutSyncStatusView.swift:44-44
+        .accessibilityElement(children: .contain)
+// ===== Apps/iOS/PhoneReadStatusView.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneReadStatusView.swift:24-24
+        .accessibilityElement(children: .contain)
+// ===== AppsTests/iOS/PhoneOutcomePresentationTests.swift (removed in dbeb4424) =====
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:45-45
+        for (name, size): (String, DynamicTypeSize) in [("regular", .large), ("large-text", .accessibility1)] {
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:49-49
+            }.environment(\.dynamicTypeSize, size))
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:67-67
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:90-90
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:93-107
+        // A plain (non-UI-test) XCTest process never gets a real accessibility
+        // tree for SwiftUI-hosted content: confirmed by walking the rendered
+        // hierarchy both via `accessibilityElements` and via the
+        // `UIAccessibilityContainer` index methods
+        // (`accessibilityElementCount()` / `accessibilityElement(at:)`) —
+        // every node reports zero children, even after an extra multi-second
+        // settle and a `.screenChanged` notification, and
+        // `UIAccessibility.isVoiceOverRunning` stays false throughout. So this
+        // test cannot read the row's `accessibilityLabel`/`accessibilityIdentifier`
+        // in-process, and nothing in this repo's XCUITest target
+        // (`Tests/iOSUITests`) reads `phone.outcome.skill-award.*` either —
+        // that label is covered separately, as a pure function, by
+        // `testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly` below.
+        // What *this* test pins is the pixel a person (or VoiceOver's own
+        // screen-reading, independent of the accessibility tree) actually
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:152-152
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:161-192
+    /// Covers the row's VoiceOver label directly, in-process, the way
+    /// `PhoneBagItemMenuTests` checks `rows.map(\.accessibilityLabel)` — no
+    /// rendering, no OCR, no dependence on this process ever building a real
+    /// accessibility tree.
+    func testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly() throws {
+        let boostedChest = WorkoutOutcomeSkillAward(
+            skill: .chest, xpAwarded: 374, totalXPBefore: 0, totalXPAfter: 374,
+            levelBefore: 0, levelAfter: 3, muscleMemoryBonusXP: 100)
+        let unboostedTriceps = WorkoutOutcomeSkillAward(
+            skill: .triceps, xpAwarded: 123, totalXPBefore: 0, totalXPAfter: 123,
+            levelBefore: 0, levelAfter: 1, muscleMemoryBonusXP: 0)
+
+        let chestLabel = PhoneWorkoutOutcomeScreen.skillAwardAccessibilityLabel(boostedChest)
+        let tricepsLabel = PhoneWorkoutOutcomeScreen.skillAwardAccessibilityLabel(unboostedTriceps)
+
+        XCTAssertTrue(chestLabel.contains("muscle memory"), chestLabel)
+        XCTAssertTrue(chestLabel.contains("Chest") && chestLabel.contains("374"), chestLabel)
+        XCTAssertFalse(tricepsLabel.contains("muscle memory"), tricepsLabel)
+        XCTAssertTrue(tricepsLabel.contains("Triceps") && tricepsLabel.contains("123"), tricepsLabel)
+    }
+
+    func testForgeLargeTextUsesStaticReward() async throws {
+        let outcome = try powerRewardReviewFixture()
+        let host = try PhoneOutcomeTestHost(PhoneKineticsForgeView(awards: outcome.skillAwards,
+            totalXP: outcome.totalXP, receipt: try XCTUnwrap(outcome.kinetics), onContinue: {})
+            .environment(\.dynamicTypeSize, .accessibility3))
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "forge-accessibility")
+        XCTAssertTrue(text.contains("kinetics") && text.contains("forged"), text)
+    }
+
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:222-222
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:259-259
+            let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:409-409
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:566-566
+    var reduceMotion: Bool?
+// --- AppsTests/iOS/PhoneOutcomePresentationTests.swift:571-571
+                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: reduceMotion)
+// ===== AppsTests/iOS/PhoneOutcomeInboxTests.swift (removed in dbeb4424) =====
+// --- AppsTests/iOS/PhoneOutcomeInboxTests.swift:883-884
+    @Test("Reduce Motion exposes the final factual phase immediately")
+    func reduceMotionRevealPolicy() {
+// --- AppsTests/iOS/PhoneOutcomeInboxTests.swift:887-887
+            reduceMotion: true
+// --- AppsTests/iOS/PhoneOutcomeInboxTests.swift:891-891
+            reduceMotion: false
+// ===== AppsTests/iOS/PhoneLampSpendRecoveryTests.swift (removed in dbeb4424) =====
+// --- AppsTests/iOS/PhoneLampSpendRecoveryTests.swift:174-174
+        for typeSize in [DynamicTypeSize.large, .accessibility3] {
+// --- AppsTests/iOS/PhoneLampSpendRecoveryTests.swift:177-177
+                .environment(\.dynamicTypeSize, typeSize)
+// --- AppsTests/iOS/PhoneLampSpendRecoveryTests.swift:183-183
+            try data.write(to: fixture.root.appendingPathComponent("recovery-\(typeSize).png"))
+// ===== AppsTests/iOS/PhoneStrengthStandardsPresentationTests.swift (removed in dbeb4424) =====
+// --- AppsTests/iOS/PhoneStrengthStandardsPresentationTests.swift:10-12
+    @Test("The five-standard report lays out at narrow width and accessibility text sizes")
+    func rendersNarrowAndAccessible() throws {
+        for (name, typeSize) in [("narrow", DynamicTypeSize.large), ("accessibility", .accessibility3)] {
+// --- AppsTests/iOS/PhoneStrengthStandardsPresentationTests.swift:19-19
+                .environment(\.dynamicTypeSize, typeSize)
+// --- AppsTests/iOS/PhoneStrengthStandardsPresentationTests.swift:23-26
+            // Accessibility expands this whole scrollable report beyond
+            // 4,000pt. Keep its actual layout, but capture at one pixel per
+            // point instead of producing a texture over 8,000px high.
+            renderer.scale = typeSize.isAccessibilitySize ? 1 : 2
+// --- AppsTests/iOS/PhoneStrengthStandardsPresentationTests.swift:33-34
+            // Fail explicitly before encoding an unbounded allocation; do
+            // not silently omit the accessibility case if layout regresses.
+// ===== AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift (removed in dbeb4424) =====
+// --- AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift:321-324
+    private func nameWidth(of name: String, scale: CGFloat) -> CGFloat {
+        let base = UIFont.systemFont(ofSize: TileLabel<EmptyView>.nameSize, weight: .heavy)
+        let font = UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: base, compatibleWith: UITraitCollection(preferredContentSizeCategory: scale > 1 ? .extraExtraExtraLarge : .large))
+// --- AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift:330-330
+    func testEverySkillNameFitsTheTileAtDefaultAndLargestStandardType() {
+// --- AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift:335-339
+        for scale in [CGFloat(1), 2] {
+            for skill in Skill.allCases {
+                let width = nameWidth(of: skill.displayName.uppercased(), scale: scale)
+                XCTAssertLessThanOrEqual(width, available, "\(skill.displayName) at scale \(scale)")
+            }
+// ===== AppsTests/iOS/PhoneCorrectionPresentationTests.swift (removed in dbeb4424) =====
+// --- AppsTests/iOS/PhoneCorrectionPresentationTests.swift:16-16
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
+// --- AppsTests/iOS/PhoneCorrectionPresentationTests.swift:65-65
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false)
+// --- AppsTests/iOS/PhoneCorrectionPresentationTests.swift:87-87
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
+// ===== AppsTests/iOS/PhoneLevelUpPresentationTests.swift (removed in dbeb4424) =====
+// --- AppsTests/iOS/PhoneLevelUpPresentationTests.swift:18-18
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+// --- AppsTests/iOS/PhoneLevelUpPresentationTests.swift:41-41
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
+// --- AppsTests/iOS/PhoneLevelUpPresentationTests.swift:65-65
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+// --- AppsTests/iOS/PhoneLevelUpPresentationTests.swift:82-82
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+// --- AppsTests/iOS/PhoneLevelUpPresentationTests.swift:99-99
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
+// ===== AppsTests/iOS/PhoneOutcomeProgressionPresentationTests.swift (removed in dbeb4424) =====
+// --- AppsTests/iOS/PhoneOutcomeProgressionPresentationTests.swift:44-44
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true)
+// --- AppsTests/iOS/PhoneOutcomeProgressionPresentationTests.swift:91-91
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true, detailsExpandedInitially: true))
+// --- AppsTests/iOS/PhoneOutcomeProgressionPresentationTests.swift:114-114
+                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false)
+// ===== AppsTests/iOS/PhoneWorkoutPresentationTests.swift (removed in dbeb4424) =====
+// --- AppsTests/iOS/PhoneWorkoutPresentationTests.swift:537-537
+                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true)

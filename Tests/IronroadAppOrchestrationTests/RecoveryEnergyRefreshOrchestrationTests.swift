@@ -542,3 +542,79 @@ struct RecoveryEnergyRefreshOrchestrationTests {
         )
     }
 }
+
+/// Rules v3: a night is counted once, as a standard night while Sleep
+/// recovery is off or as measured sleep while it is on, never both.
+@Suite("Standard and measured nights never overlap")
+struct StandardAndMeasuredNightTests {
+    private let london = TimeZone(identifier: "Europe/London")!
+    private let schedule = RecoveryEnergyRulesSchedule(epochs: [
+        .init(schemaVersion: 3, effectiveFrom: Date(timeIntervalSince1970: 1_792_000_000))
+    ])
+
+    private func utc(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour, minute: minute))!
+    }
+
+    /// 22:00 to 06:20 UTC (07:20 BST, after the standard night's 07:00).
+    private func night(endingOn day: Int) -> SleepRecoverySample {
+        SleepRecoverySample(id: "night-\(day)", start: utc(day - 1, 22), end: utc(day, 6, 20), value: .asleep,
+                            sourceKey: "watch", isUserEntered: false, hasSleepStage: false, isAppleWatchSource: true)
+    }
+
+    @Test("Turning sleep on after three standard nights adds only tonight's measured night")
+    func enablingAfterStandardNightsCountsOnlyNewNights() throws {
+        // Off from 20 Oct midday to 23 Oct midday: standard nights on the 21st, 22nd and 23rd.
+        var events = schedule.assumedNightEvents(timeZone: london, after: utc(20, 12), through: utc(23, 12),
+                                                 sleepRecoveryEnabled: false)
+        #expect(events.map(\.id) == ["sleep:assumed:2026-10-21", "sleep:assumed:2026-10-22", "sleep:assumed:2026-10-23"])
+        let before = try RecoveryEnergyLedger.replay(events, schedule: schedule, startingBalance: 20).balance
+
+        // On at 23 Oct midday. The full HealthKit read the next morning holds
+        // those three nights and tonight's.
+        let floor = RecoveryEnergyRefreshOrchestration.measuredSleepFloor(events: events)
+        let samples = [21, 22, 23, 24].map(night(endingOn:))
+        // Without the boundary all four would be added, three of them twice over.
+        #expect(SleepRecoveryReconciler.reconcile(existingSamplesByID: [:], additions: samples, deletedSampleIDs: [],
+            persistedEvents: events, authoritativeFullSnapshot: true).upsertedEvents.count == 4)
+        let reconciliation = SleepRecoveryReconciler.reconcile(
+            existingSamplesByID: [:], additions: samples, deletedSampleIDs: [],
+            persistedEvents: events, authoritativeFullSnapshot: true, countsNightsEndingAfter: floor)
+        #expect(reconciliation.upsertedEvents.map(\.effectiveAt) == [utc(24, 6, 20)])
+        #expect(reconciliation.removedEventIDs.isEmpty)
+        for event in reconciliation.upsertedEvents {
+            events = try RecoveryEnergyLedger.upsertingSleepEvent(event, in: events, schedule: schedule)
+        }
+        let measured = try #require(reconciliation.upsertedEvents.first)
+        #expect(try RecoveryEnergyLedger.replay(events, schedule: schedule, startingBalance: 20).balance
+            == min(100, before + measured.requestedDelta))
+
+        // Every sample is still indexed, so the 20-hour freshness rule sees
+        // last night, and a re-delivery changes nothing.
+        #expect(reconciliation.sampleIndex.count == 4)
+        #expect(RecoveryEnergyRefreshOrchestration.hasFreshSleepEvidence(
+            samples: Array(reconciliation.sampleIndex.values), activationAt: utc(1, 0), workoutStartedAt: utc(24, 9)))
+        let again = SleepRecoveryReconciler.reconcile(
+            existingSamplesByID: reconciliation.sampleIndex, additions: samples, deletedSampleIDs: [],
+            persistedEvents: events, countsNightsEndingAfter: RecoveryEnergyRefreshOrchestration.measuredSleepFloor(events: events))
+        #expect(again.upsertedEvents.isEmpty && again.removedEventIDs.isEmpty)
+    }
+
+    @Test("Turning sleep off after a measured night starts standard nights the next morning")
+    func disablingAfterAMeasuredNightSkipsThatMorning() throws {
+        let measured = SleepRecoveryReconciler.reconcile(existingSamplesByID: [:], additions: [night(endingOn: 23)],
+                                                         deletedSampleIDs: []).upsertedEvents
+        // Off at 06:40 BST, before the 07:00 standard night of the same morning.
+        let from = RecoveryEnergyRefreshOrchestration.standardNightsStart(disabledAt: utc(23, 5, 40), events: measured)
+        let nights = schedule.assumedNightEvents(
+            timeZone: london,
+            after: RecoveryEnergyRefreshOrchestration.assumedNightWatermark(
+                events: measured, activationAt: utc(1, 0), standardNightsFrom: from),
+            through: utc(25, 12), sleepRecoveryEnabled: false)
+        #expect(nights.map(\.id) == ["sleep:assumed:2026-10-24", "sleep:assumed:2026-10-25"])
+        // With no measured night it is the switch-off instant, as before.
+        #expect(RecoveryEnergyRefreshOrchestration.standardNightsStart(disabledAt: utc(23, 5, 40), events: []) == utc(23, 5, 40))
+    }
+}

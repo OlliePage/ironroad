@@ -20,7 +20,6 @@ struct WatchMasterIcon: View {
             .interpolation(.none).scaledToFit()
             .frame(width: size, height: size)
             .blendMode(name == "WatchHitPoints" ? .screen : .normal)
-            .accessibilityHidden(true)
     }
 }
 
@@ -99,7 +98,7 @@ struct WatchMasterProgress: View {
                     WatchMasterStyle.gold], startPoint: .leading, endPoint: .trailing))
                     .frame(width: proxy.size.width * max(0, min(1, fraction.isFinite ? fraction : 0)))
             }
-        }.frame(height: 5).accessibilityHidden(true)
+        }.frame(height: 5)
     }
 }
 
@@ -115,10 +114,6 @@ enum WatchCharacterArtwork: String, Equatable {
         if state.equippedItemIDs == [.ironboundBarbell] { return .ironbound }
         return nil
     }
-
-    var description: String {
-        self == .ironbound ? "Character holding the equipped Ironbound Barbell" : "Character with no weapon equipped"
-    }
 }
 
 struct WatchCharacterPortrait: View {
@@ -128,7 +123,6 @@ struct WatchCharacterPortrait: View {
         Group {
             if let artwork {
                 Image(artwork.rawValue).resizable().interpolation(.none).scaledToFit()
-                    .accessibilityLabel(artwork.description)
             } else {
                 VStack(spacing: 5) {
                     WatchMasterIcon(name: "NavEquipment", size: 30)

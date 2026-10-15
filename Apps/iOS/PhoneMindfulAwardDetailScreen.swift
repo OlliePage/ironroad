@@ -95,7 +95,6 @@ struct PhoneMindfulAwardDetailScreen: View {
             Text(value).font(.system(size: 14, weight: .medium)).foregroundStyle(IronroadStyle.cream)
                 .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityElement(children: .combine)
     }
 
     private func date(_ value: Date) -> String {

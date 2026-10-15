@@ -1,0 +1,67 @@
+// Skill tile, skill page and decay-forecast spoken text.
+// Stored for the VoiceOver-native app; nothing compiles this file.
+
+// --- Original: Apps/Shared/PixelIcon.swift:359-370 (SkillProgressBar.levelDescription and accessibilityValue)
+    /// How a screen reader names a level: "level 61", or "level 58 of a base 61"
+    /// while a fight has the skill drained or boosted. Shared by phone and Watch.
+    static func levelDescription(current: Int, base: Int) -> String {
+        current == base ? "level \(base)" : "level \(current) of a base \(base)"
+    }
+
+    /// What a screen reader says for the bar. At the cap there is no next level.
+    static func accessibilityValue(progress: Double, level: Int) -> String {
+        guard level < LevelCurve.maximumLevel else { return "maximum level" }
+        let percent = Int((min(max(progress, 0), 1) * 100).rounded(.down))
+        return "\(percent) per cent to level \(level + 1)"
+    }
+
+// --- Original: Apps/iOS/PhoneSkillGridScreen.swift:120-131 (PhoneSkillTile label, value and accessibilityValue builder)
+        .accessibilityLabel("\(snapshot.skill.displayName), "
+            + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level))
+        .accessibilityValue(accessibilityValue)
+    }
+
+    var accessibilityValue: String {
+        var parts = [SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)]
+        if let days = snapshot.decayDaysRemaining { parts.append("decaying in \(days) days") }
+        if snapshot.hasPet { parts.append("pet obtained") }
+        if let warning = snapshot.decayWarning { parts.append(warning.accessibilityText) }
+        return parts.joined(separator: ", ")
+    }
+
+// --- Original: Apps/watchOS/WatchSkillGridScreen.swift:226-234 (WatchSkillTile label, value and accessibilityValue builder)
+        .accessibilityLabel("\(snapshot.skill.displayName), "
+            + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level))
+        .accessibilityValue(accessibilityValue)
+    }
+
+    var accessibilityValue: String {
+        ([snapshot.isAtMaximumLevel ? "Mastered" : SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)]
+            + [snapshot.decayWarning?.accessibilityText].compactMap { $0 }).joined(separator: ", ")
+    }
+
+// --- Original: Apps/iOS/PhoneSkillDetailScreen.swift:171-178 (skill page hero label and value)
+        .accessibilityLabel(
+            "\(snapshot.skill.displayName), "
+                + SkillProgressBar.levelDescription(current: snapshot.displayedCurrentLevel, base: snapshot.level)
+                + (snapshot.xpToNextLevel.map { ", \(XPFormat.whole($0)) XP to level \(snapshot.level + 1)" } ?? "")
+        )
+        .accessibilityValue(
+            SkillProgressBar.accessibilityValue(progress: snapshot.progress, level: snapshot.level)
+        )
+
+// --- Original: Apps/Shared/PreviewSkillState.swift:9-9 (SkillDecayWarning.accessibilityText)
+    var accessibilityText: String { SkillDecayForecastContent.warning }
+
+// --- Original: Sources/IronroadCore/SkillDecayForecast.swift:69-74 (the only decay-warning string; shown to VoiceOver alone)
+/// `nt-decay-warning-ux` decision D1: no user-facing decay string may hedge
+/// with "may", "might" or "could" — the forecast holds new XP at zero, so
+/// the drop is a fact, not a possibility.
+public enum SkillDecayForecastContent {
+    public static let warning = "Drops a level within 48 hours unless you practise"
+}
+
+// --- Original: Sources/IronroadCore/DisplayCopyRegistry.swift:132-134 (its display-copy registry entry)
+        registerLocked(context: "skillDecayForecast") {
+            [SkillDecayForecastContent.warning]
+        }

@@ -13,14 +13,11 @@ import SwiftUI
 /// (a 3-task workout), `tier`, `elite`, `diary` or `catchUp`.
 /// `IRONROAD_DIARY_CELEBRATION_REVIEW_MS` picks the frozen elapsed time
 /// (defaults to a representative mid-fireworks instant per kind).
-/// `IRONROAD_DIARY_CELEBRATION_REVIEW_REDUCE_MOTION=1` forces the static
-/// Reduce Motion variant instead.
 struct PhoneDiaryCelebrationReviewScreen: View {
     @StateObject private var diaries: PhoneDiaryStore
     @StateObject private var queue: PhoneDiaryCelebrationQueue
 
     private static var kind: String { ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_KIND"] ?? "task" }
-    private static var reduceMotion: Bool { ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_REDUCE_MOTION"] == "1" }
     /// `IRONROAD_DIARY_CELEBRATION_REVIEW_MS=live` plays the celebration in
     /// real time so it can be tapped through by hand in a simulator.
     private static var elapsedMS: Int? {
@@ -73,7 +70,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
             }
             .fullScreenCover(isPresented: .constant(true)) {
                 PhoneDiaryCelebrationView(queue: queue, diaries: diaries,
-                    reduceMotionOverride: Self.reduceMotion, previewElapsedMS: Self.elapsedMS,
+                    previewElapsedMS: Self.elapsedMS,
                     claimOverride: Self.claimOverride, previewShowsChest: Self.showsChest,
                     previewChestOpenedAgoMS: Self.chestOpenedAgoMS)
             }
@@ -159,8 +156,8 @@ struct PhoneDiaryCelebrationReviewScreen: View {
     private static func sessionBook() -> DiariesPayload {
         let barbell = diary("barbell", "Barbell", icon: "barbell", done: [6, 5, 1, 0], totals: [6, 6, 7, 6],
                             named: [.medium: [("b-m1", "Medium one"), ("b-m2", "Medium two"), ("b-m3", "Medium three"),
-                                              ("b1", "Squat your body mass for five repetitions in one set."),
-                                              ("b2", "Deadlift 1.25 × your body mass for five repetitions in one set.")]])
+                                              ("b1", "Squat your body weight for five reps in one set."),
+                                              ("b2", "Deadlift 1.25 × your body weight for five reps in one set.")]])
         let core = diary("core", "Core", icon: "shield", done: [2, 0, 0, 0], totals: [4, 5, 5, 4],
                          named: [.easy: [("c-e1", "Easy one"), ("c1", "Hold a plank for 60 seconds.")]])
         return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [barbell, core], notices: [
@@ -173,11 +170,11 @@ struct PhoneDiaryCelebrationReviewScreen: View {
     /// More than three tasks in one visit: one already-ticked card whose
     /// checklist scrolls.
     private static func collapsedBook() -> DiariesPayload {
-        let names = [("b1", "Squat your body mass for five repetitions in one set."),
-                     ("b2", "Deadlift 1.25 × your body mass for five repetitions in one set."),
-                     ("b3", "Bench press three quarters of your body mass for five repetitions."),
-                     ("b4", "Overhead press half your body mass for five repetitions."),
-                     ("b5", "Row your body mass for five repetitions in one set.")]
+        let names = [("b1", "Squat your body weight for five reps in one set."),
+                     ("b2", "Deadlift 1.25 × your body weight for five reps in one set."),
+                     ("b3", "Bench press three quarters of your body weight for five reps."),
+                     ("b4", "Overhead press half your body weight for five reps."),
+                     ("b5", "Row your body weight for five reps in one set.")]
         let barbell = diary("barbell", "Barbell", icon: "barbell", done: [6, 5, 0, 0], totals: [6, 6, 7, 6],
                             named: [.medium: names])
         return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [barbell],
@@ -187,7 +184,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
     /// "Tier complete": Barbell medium, finished by the bench press.
     private static func tierBook() -> DiariesPayload {
         let names = (1...5).map { ("b-m\($0)", "Medium task \($0)") } +
-            [("b-bench", "Bench press three quarters of your body mass for five repetitions in one set.")]
+            [("b-bench", "Bench press three quarters of your body weight for five reps in one set.")]
         let barbell = diary("barbell", "Barbell", icon: "barbell", done: [6, 6, 1, 0], totals: [6, 6, 7, 6],
                             named: [.medium: names])
         return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [barbell],
@@ -197,7 +194,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
     /// An Elite tier that does not finish the diary (Hard still open).
     private static func eliteBook() -> DiariesPayload {
         let names = (1...5).map { ("b-x\($0)", "Elite task \($0)") } +
-            [("b-elite", "Bench press 1.5 × your body mass for five repetitions in one set.")]
+            [("b-elite", "Bench press 1.5 × your body weight for five reps in one set.")]
         let barbell = diary("barbell", "Barbell", icon: "barbell", done: [6, 6, 4, 6], totals: [6, 6, 7, 6],
                             named: [.elite: names],
                             cosmetic: DiaryRewardItemPayload(itemID: "knurled_tabard", name: "Knurled Tabard", quantity: 1))

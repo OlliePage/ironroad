@@ -6,11 +6,10 @@ struct WatchWorkoutsRootScreen: View {
     @ObservedObject var notifications: WatchNotificationCoordinator
     @ObservedObject var hub: WatchWorkoutHub
     let onConnect: () -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         GeometryReader { proxy in
-            if settings.configuration != nil, dynamicTypeSize <= .xLarge {
+            if settings.configuration != nil {
                 VStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
                     WatchDashboardOverview(skills: hub.skills, results: hub.results,
@@ -51,7 +50,7 @@ struct WatchWorkoutsRootScreen: View {
             }
         }
         .ignoresSafeArea(.container,
-            edges: settings.configuration != nil && dynamicTypeSize <= .xLarge ? .all : .bottom)
+            edges: settings.configuration != nil ? .all : .bottom)
         .background(WatchWorkoutStyle.background)
         .containerBackground(WatchWorkoutStyle.background.gradient, for: .navigation)
         .navigationTitle("")
@@ -71,48 +70,36 @@ private struct WatchDashboardOverview: View {
     @ObservedObject var results: WatchResultStore
     @ObservedObject var notifications: WatchNotificationCoordinator
     let size: CGSize
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        if dynamicTypeSize > .xLarge {
-            VStack(spacing: 8) {
-                dashboard
-                if let status { Text(status.full).font(.footnote).foregroundStyle(IronroadStyle.lagging) }
+        ZStack {
+            dashboard
+            if let status {
+                Text(status)
+                    .font(.footnote).foregroundStyle(IronroadStyle.lagging)
+                    .lineLimit(1)
+                    .position(x: size.width / 2, y: WatchLauncherGeometry(size: size).statusY)
             }
-            .fixedSize(horizontal: false, vertical: true)
-        } else {
-            ZStack {
-                dashboard
-                if let status {
-                    Text(status.short)
-                        .font(.footnote).foregroundStyle(IronroadStyle.lagging)
-                        .lineLimit(1)
-                        .accessibilityLabel(status.full)
-                        .position(x: size.width / 2, y: WatchLauncherGeometry(size: size).statusY)
-                }
-            }
-            .frame(width: size.width, height: size.height)
         }
+        .frame(width: size.width, height: size.height)
     }
 
     private var dashboard: some View {
         WatchWorkoutDashboard(size: CGSize(width: size.width,
-            height: size.height + (status == nil && dynamicTypeSize <= .xLarge
+            height: size.height + (status == nil
                 ? WatchLauncherGeometry(size: size).statusHeight : 0)),
             headline: skills.hasLoadedOnce ? skills.headline : nil, unseenCount: results.unseenCount)
-            .frame(width: size.width, height: dynamicTypeSize <= .xLarge ? size.height : nil, alignment: .top)
+            .frame(width: size.width, height: size.height, alignment: .top)
             .clipped()
     }
 
-    private var status: (short: String, full: String)? {
+    private var status: String? {
         if skills.errorMessage != nil {
-            return skills.hasLoadedOnce
-                ? ("Saved levels", "Saved levels. Refresh to update.")
-                : ("Levels unavailable", "Levels could not be updated. Open Skills for details.")
+            return skills.hasLoadedOnce ? "Saved levels" : "Levels unavailable"
         }
-        if !skills.hasLoadedOnce { return ("Loading levels…", "Loading your levels.") }
-        if let message = notifications.receiptSyncMessage { return ("Read status pending", message) }
-        if let failure = results.failure { return ("Results need refresh", failure.message) }
+        if !skills.hasLoadedOnce { return "Loading levels…" }
+        if notifications.receiptSyncMessage != nil { return "Read status pending" }
+        if results.failure != nil { return "Results need refresh" }
         return nil
     }
 }
@@ -167,7 +154,7 @@ private struct WatchDatedWorkouts: View {
                             Text(workout.endedAt.formatted(date: .omitted, time: .shortened))
                                 .foregroundStyle(WatchMasterStyle.muted)
                             Spacer(minLength: 0)
-                            Text("\(XPFormat.whole(workout.totalXP)) XP").foregroundStyle(WatchMasterStyle.gold)
+                            Text("\(XPFormat.whole(workout.totalXPIncludingMuscleMemory)) XP").foregroundStyle(WatchMasterStyle.gold)
                         }
                     }
                 }.buttonStyle(.plain).accessibilityIdentifier("watch.workouts.history.\(workout.id)")
@@ -213,7 +200,7 @@ struct WatchSourceStatusCard: View {
     }
 
     static func summary(_ state: WorkoutSyncPayload) -> String {
-        if !state.configured { return "Hevy import is not configured on this server." }
+        if !state.configured { return "Hevy import is not configured." }
         if let failure = state.failureCode { return failure.message }
         if state.failedCount > 0 { return "\(state.failedCount) imports need a server retry." }
         if state.queuedCount > 0 || state.processingCount > 0 {
@@ -247,7 +234,7 @@ private struct WatchRecentWorkouts: View {
                     onWorkout(workout.id)
                 } label: {
                     WatchWorkoutRecordLabel(title: workout.title, date: workout.endedAt,
-                        detail: "\(XPFormat.whole(workout.totalXP)) workout XP")
+                        detail: "\(XPFormat.whole(workout.totalXPIncludingMuscleMemory)) workout XP")
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("watch.workouts.history.\(workout.id)")

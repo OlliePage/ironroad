@@ -55,7 +55,6 @@ struct PhoneRandomEventArrivalBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(RandomEventPresentationCopy.arrival).font(.headline)
-                .accessibilityAddTraits(.isHeader)
             Text(RandomEventPresentationCopy.visitor).font(.subheadline)
         }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(IronroadStyle.darkLabel).background(IronroadStyle.cream)
@@ -69,10 +68,7 @@ struct PhoneRandomEventBoard: View {
     var stage: RandomEventPresentationStage = .board
     var artwork = RandomEventArtwork()
     var continueAction: () -> Void
-    var reduceMotionOverride: Bool? = nil
     var referenceDate: Date? = nil
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
     @Environment(\.scenePhase) private var scenePhase
     @State private var stampLanded = false
 
@@ -80,7 +76,7 @@ struct PhoneRandomEventBoard: View {
         ScrollView {
             VStack(spacing: 0) {
                 if let notice {
-                    RandomEventRoadScene(artwork: artwork, portrait: true, reduceMotionOverride: reduceMotionOverride)
+                    RandomEventRoadScene(artwork: artwork, portrait: true)
                         .frame(height: stage == .stamp ? 120 : 230)
                     noticePaper(notice)
                 } else {
@@ -90,7 +86,7 @@ struct PhoneRandomEventBoard: View {
                     }
                     .padding(16)
                     Image(artwork.road).resizable().scaledToFill()
-                        .frame(height: 230).clipped().accessibilityHidden(true)
+                        .frame(height: 230).clipped()
                     Text("There is nothing to hurry.")
                         .font(.body.italic()).foregroundStyle(IronroadStyle.cream)
                         .padding(20)
@@ -108,11 +104,10 @@ struct PhoneRandomEventBoard: View {
                     .background(IronroadStyle.background)
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(notice == nil ? "event.quiet" : "event.board")
+        .containerIdentifier(notice == nil ? "event.quiet" : "event.board")
         .task(id: stage) {
             guard stage == .stamp else { stampLanded = false; return }
-            guard !reduceMotion, scenePhase == .active else { stampLanded = true; return }
+            guard scenePhase == .active else { stampLanded = true; return }
             withAnimation(.spring(duration: 0.4, bounce: 0.12)) { stampLanded = true }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -129,23 +124,21 @@ struct PhoneRandomEventBoard: View {
                     Spacer(minLength: 0)
                     Text("COMPLETE").font(.system(size: 30, weight: .black, design: .serif))
                         .accessibilityIdentifier("event.complete-stamp")
-                        .accessibilityLabel("Complete")
                         .tracking(2).foregroundStyle(Color(red: 0.12, green: 0.28, blue: 0.18))
                         .padding(.horizontal, 12).padding(.vertical, 8)
                         .overlay(RoundedRectangle(cornerRadius: 3)
                             .stroke(Color(red: 0.12, green: 0.28, blue: 0.18), lineWidth: 3))
                         .rotationEffect(.degrees(-5))
-                        .scaleEffect(stampLanded || reduceMotion ? 1 : 1.12)
-                        .opacity(stampLanded || reduceMotion ? 1 : 0)
+                        .scaleEffect(stampLanded ? 1 : 1.12)
+                        .opacity(stampLanded ? 1 : 0)
                     Spacer(minLength: 0)
                 }.padding(.vertical, 16).allowsHitTesting(false)
             }
             Text(notice.title).font(.system(.title2, design: .serif).bold())
-                .accessibilityAddTraits(.isHeader)
             Text("Endurance").font(.subheadline)
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: notice.verified ? "checkmark.square" : "square")
-                    .font(.title3).accessibilityHidden(true)
+                    .font(.title3)
                 Text(notice.challenge).font(.system(.title3, design: .serif).bold())
                     .fixedSize(horizontal: false, vertical: true)
             }.padding(.vertical, 8)
@@ -158,17 +151,12 @@ struct PhoneRandomEventBoard: View {
                 }
                 ProgressView(value: notice.verified ? 1 : notice.progress.fraction)
                     .tint(Color(red: 0.20, green: 0.34, blue: 0.24))
-                    .accessibilityLabel("Best outing")
-                    .accessibilityValue(notice.verified ? RandomEventPresentationCopy.verified :
-                        "\(notice.progress.bestKilometres) km")
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: notice.bestMetres)
+            .animation(.easeOut(duration: 0.5), value: notice.bestMetres)
             Text(notice.verified ? RandomEventPresentationCopy.verified :
                  notice.checking ? RandomEventPresentationCopy.checking : notice.remaining(at: referenceDate ?? Date()))
                 .font(.subheadline.weight(notice.verified ? .bold : .regular))
                 .accessibilityIdentifier("event.proof-status")
-                .accessibilityLabel(notice.verified ? RandomEventPresentationCopy.verified :
-                    notice.checking ? RandomEventPresentationCopy.checking : "Challenge in progress")
             Divider().overlay(IronroadStyle.phoneBronze)
             rewardRow(image: artwork.lamp(for: notice.lampGrade) + "Icon", title: notice.lampName, subtitle: "Guaranteed reward")
             rewardRow(image: artwork.cosmetic + "Icon", title: "Roadwarden's Boots",
@@ -179,7 +167,7 @@ struct PhoneRandomEventBoard: View {
 
     private func rewardRow(image: String, title: String, subtitle: String) -> some View {
         HStack(spacing: 12) {
-            Image(image).resizable().scaledToFit().frame(width: 48, height: 48).accessibilityHidden(true)
+            Image(image).resizable().scaledToFit().frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
                 Text(subtitle).font(.subheadline)
@@ -194,15 +182,11 @@ struct PhoneRandomEventEncounter: View {
     var artwork = RandomEventArtwork()
     var advance: () -> Void
     var skip: () -> Void
-    var reduceMotionOverride: Bool? = nil
     var referenceDate: Date? = nil
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.celebrationFeedback) private var feedback
     @State private var moved = false
     @State private var animatedStage: RandomEventPresentationStage?
-    @AccessibilityFocusState private var headingFocused: Bool
 
     private var isScene: Bool { [.arrival, .challenge, .farewell].contains(stage) }
     private var title: String {
@@ -225,14 +209,13 @@ struct PhoneRandomEventEncounter: View {
             if stage == .stamp || stage == .board || (!notice.verified && !isScene)
                 || (stage == .cosmetic && !notice.cosmeticAwarded) {
                 PhoneRandomEventBoard(notice: notice, stage: stage, artwork: artwork,
-                    continueAction: advance, reduceMotionOverride: reduceMotionOverride, referenceDate: referenceDate)
+                    continueAction: advance, referenceDate: referenceDate)
             } else {
                 ScrollView {
                     VStack(spacing: 18) {
                         if isScene {
                             RandomEventRoadScene(artwork: artwork, portrait: false,
-                                                farewell: stage == .farewell, arrived: moved,
-                                                reduceMotionOverride: reduceMotionOverride)
+                                                farewell: stage == .farewell, arrived: moved)
                                 .containerRelativeFrame(.vertical) { height, _ in
                                     min(350, max(180, height * 0.57))
                                 }
@@ -272,18 +255,13 @@ struct PhoneRandomEventEncounter: View {
             }
         }
         .background(IronroadStyle.background).foregroundStyle(IronroadStyle.cream)
-        .accessibilityElement(children: .contain).accessibilityIdentifier("event.\(stage.rawValue)")
+        .containerIdentifier("event.\(stage.rawValue)")
         .task(id: "\(stage.rawValue):\(scenePhase)") {
             guard scenePhase == .active, animatedStage != stage else { return }
             animatedStage = stage
             celebrateRewardStage()
-            if reduceMotion {
-                moved = true
-            } else {
-                moved = false
-                withAnimation(.easeOut(duration: stage == .opening ? 0.7 : 0.65)) { moved = true }
-            }
-            headingFocused = true
+            moved = false
+            withAnimation(.easeOut(duration: stage == .opening ? 0.7 : 0.65)) { moved = true }
             // Readable stages remain until the player continues. Automatic motion
             // never runs an off-screen state transition after backgrounding.
         }
@@ -314,7 +292,6 @@ struct PhoneRandomEventEncounter: View {
     private var heading: some View {
         Text(title).font(.system(.title2, design: .serif).bold())
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
     }
     private var sceneCopy: String {
         switch stage {
@@ -329,18 +306,14 @@ struct PhoneRandomEventEncounter: View {
                 Ellipse().fill(RadialGradient(
                     colors: [IronroadStyle.levelUp.opacity(0.28), .clear],
                     center: .center, startRadius: 4, endRadius: 145))
-                    .frame(width: 280, height: 220).accessibilityHidden(true)
+                    .frame(width: 280, height: 220)
                 Image(stage == .lamp ? artwork.lamp(for: notice.lampGrade) : artwork.cosmetic)
                     .resizable().scaledToFit().padding(12)
-                    .offset(y: moved || reduceMotion ? 0 : 20)
-                    .opacity(moved || reduceMotion ? 1 : 0)
-                    .accessibilityLabel(stage == .lamp ? notice.lampName : "Roadwarden's Boots")
+                    .offset(y: moved ? 0 : 20)
+                    .opacity(moved ? 1 : 0)
             }
         } else {
-            RoadwardenCasketRig(isOpen: stage == .opening && (moved || reduceMotion),
-                                reduceMotion: reduceMotion)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(stage == .opening ? "Open casket" : "Reward casket")
+            RoadwardenCasketRig(isOpen: stage == .opening && moved)
         }
     }
 }
@@ -350,10 +323,7 @@ struct RandomEventRoadScene: View {
     var portrait: Bool
     var farewell = false
     var arrived = true
-    var reduceMotionOverride: Bool? = nil
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
-    private var entering: Bool { !portrait && !reduceMotion && !arrived }
+    private var entering: Bool { !portrait && !arrived }
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .top) {
@@ -368,17 +338,16 @@ struct RandomEventRoadScene: View {
                     .scaleEffect(1.04).offset(x: entering ? 3 : 0, y: entering ? 1 : 0)
                 LinearGradient(colors: [.black.opacity(0.08), .clear, .black.opacity(0.20)],
                                startPoint: .top, endPoint: .bottom)
-                RoadwardenCharacterRig(farewell: farewell, animated: arrived && !portrait,
-                                        reduceMotion: reduceMotion)
+                RoadwardenCharacterRig(farewell: farewell, animated: arrived && !portrait)
                     .aspectRatio(2.0 / 3.0, contentMode: .fit)
                     .frame(height: portrait ? geometry.size.height * 1.85 : geometry.size.height * 0.98)
-                    .offset(x: arrived || reduceMotion ? 0 : 12, y: portrait ? 0 : 4)
-                    .opacity(arrived || reduceMotion ? 1 : 0)
+                    .offset(x: arrived ? 0 : 12, y: portrait ? 0 : 4)
+                    .opacity(arrived ? 1 : 0)
                 // Board portraits stay still; inactive scenes are paused by
-                // the particle component and Reduce Motion omits it entirely.
-                RoadwardenMotes(reduceMotion: reduceMotion || portrait)
+                // the particle component.
+                RoadwardenMotes(still: portrait)
             }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top).clipped()
-        }.accessibilityHidden(true)
+        }
     }
 }
 
@@ -399,7 +368,7 @@ private struct EventParchment<Content: View>: View {
                     Image(artwork.parchment).resizable().scaledToFill().opacity(0.62)
                     // The centre stays light enough for every dynamic text size.
                     Color(red: 0.94, green: 0.87, blue: 0.70).opacity(0.38)
-                }.clipped().accessibilityHidden(true)
+                }.clipped()
             }
             .clipShape(RoundedRectangle(cornerRadius: 3))
             .overlay(RoundedRectangle(cornerRadius: 3)
@@ -409,7 +378,7 @@ private struct EventParchment<Content: View>: View {
             .overlay(alignment: .topTrailing) { pin.padding(8) }
     }
     private var pin: some View {
-        Circle().fill(IronroadStyle.phoneBronze).frame(width: 5, height: 5).accessibilityHidden(true)
+        Circle().fill(IronroadStyle.phoneBronze).frame(width: 5, height: 5)
     }
 }
 

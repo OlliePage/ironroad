@@ -1,0 +1,129 @@
+// World map and shell overlay: spoken labels, Reduce Motion and Reduce Transparency variants
+// Removed lines, grouped by original file and line (pre-removal numbering).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift (removed in 3b16991a) =====
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:7-7
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:36-36
+                        .opacity(reduceTransparency ? 1 : 0.91)
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:38-38
+                        .accessibilityHidden(true)
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:47-47
+                    .accessibilityHidden(true)
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:57-57
+                                .accessibilityHidden(true)
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:82-84
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("\(region.name) terrain")
+                .accessibilityValue("\(Int(zoom * 100)) per cent")
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:105-105
+            .accessibilityElement(children: .combine)
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:113-113
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:135-135
+            .allowsHitTesting(false).accessibilityHidden(true)
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:163-164
+        .accessibilityLabel("\(chart.title(for: node)). \(chart.detail(for: node))")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:171-171
+                chartButton("−", label: "Zoom out", id: "zoom-out", disabled: zoom <= 1) {
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:174-174
+                chartButton("+", label: "Zoom in", id: "zoom-in", disabled: zoom >= 2.5) {
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:179-179
+                chartButton("Fit", label: "Fit the whole region", id: "fit", disabled: zoom == 1) {
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:182-182
+                chartButton("You", label: "Find your position", id: "locate", disabled: chart.currentNode == nil) {
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:192-192
+    private func chartButton(_ title: String, label: String, id: String, disabled: Bool, action: @escaping () -> Void) -> some View {
+// --- Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift:201-201
+        .accessibilityLabel(label).accessibilityIdentifier("phone.route-map.\(id)")
+
+// ===== Apps/iOS/WorldMap/PhoneShellNavigationDepth.swift (removed in 3b16991a) =====
+// --- Apps/iOS/WorldMap/PhoneShellNavigationDepth.swift:100-100
+            .accessibilityHidden(true)
+
+// ===== Apps/iOS/WorldMap/PhoneShellOverlay.swift (removed in 3b16991a) =====
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:14-14
+    static let reducedMotionDuration = 0.20
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:56-56
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:62-62
+                        .opacity(reduceTransparency ? 1 : 0.30))
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:153-154
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:164-166
+        reduceMotion
+            ? .easeInOut(duration: PhoneShellOverlayLayout.reducedMotionDuration)
+            : .timingCurve(0.4, 0, 0.2, 1, duration: PhoneShellOverlayLayout.presentationAnimationDuration)
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:178-178
+                .accessibilityHidden(true)
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:184-184
+                            .opacity(reduceTransparency ? 1 : PhoneShellOverlayLayout.surfaceOpacity))
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:198-198
+                            .accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:212-212
+                .accessibilityElement(children: .contain)
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:214-214
+                .accessibilityAction(.escape, onDismiss)
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:216-217
+            .mask(PhonePanelReveal(progress: reduceMotion ? 1 : reveal, source: source, panel: panelFrame))
+            .opacity(displayed == nil ? 0 : reduceMotion ? Double(reveal) : 1)
+// --- Apps/iOS/WorldMap/PhoneShellOverlay.swift:219-219
+            .accessibilityHidden(destination == nil)
+
+// ===== Apps/iOS/WorldMap/WorldMapAvatarMarker.swift (removed in 3b16991a) =====
+// --- Apps/iOS/WorldMap/WorldMapAvatarMarker.swift:26-26
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+// --- Apps/iOS/WorldMap/WorldMapAvatarMarker.swift:68-68
+                        .accessibilityHidden(true)
+// --- Apps/iOS/WorldMap/WorldMapAvatarMarker.swift:72-73
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("You are here")
+// --- Apps/iOS/WorldMap/WorldMapAvatarMarker.swift:97-97
+        .onChange(of: reduceMotion) { _, _ in configure(presentation: presentation, bake: bake) }
+// --- Apps/iOS/WorldMap/WorldMapAvatarMarker.swift:115-115
+                .accessibilityHidden(true)
+// --- Apps/iOS/WorldMap/WorldMapAvatarMarker.swift:127-127
+                .accessibilityHidden(true)
+
+// ===== Apps/iOS/WorldMap/WorldMapNodeMarker.swift (removed in 3b16991a) =====
+// --- Apps/iOS/WorldMap/WorldMapNodeMarker.swift:64-64
+                    .accessibilityHint(tapHint)
+// --- Apps/iOS/WorldMap/WorldMapNodeMarker.swift:69-71
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(onTap != nil ? .isButton : [])
+// --- Apps/iOS/WorldMap/WorldMapNodeMarker.swift:90-90
+                    .accessibilityHidden(true)
+// --- Apps/iOS/WorldMap/WorldMapNodeMarker.swift:102-106
+
+    private var accessibilityLabel: String {
+        let state = isReached ? "reached" : "ahead"
+        return "\(node.kind.rawValue.capitalized), \(state)"
+    }
+
+// ===== Apps/iOS/WorldMap/WorldMapView.swift (removed in 3b16991a) =====
+// --- Apps/iOS/WorldMap/WorldMapView.swift:27-28
+    /// the fixed 0.45 s ease -- only when there is a real bake to walk and
+    /// Reduce Motion is off.
+// --- Apps/iOS/WorldMap/WorldMapView.swift:34-35
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+// --- Apps/iOS/WorldMap/WorldMapView.swift:46-46
+        if !reduceMotion, avatarBake != nil, let avatarWalkDuration, avatarWalkDuration > 0 {
+// --- Apps/iOS/WorldMap/WorldMapView.swift:84-84
+                    .accessibilityHidden(true)
+// --- Apps/iOS/WorldMap/WorldMapView.swift:120-128
+                reduceMotion ? nil : avatarMovementAnimation,
+                value: avatarLegIndex
+            )
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .easeInOut(
+                        duration: Metrics.overlayCameraAnimationDuration
+                    ),
+// --- Apps/iOS/WorldMap/WorldMapView.swift:134-134
+        .accessibilityElement(children: .contain)

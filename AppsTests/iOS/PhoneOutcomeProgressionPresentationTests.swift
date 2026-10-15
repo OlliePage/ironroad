@@ -27,7 +27,7 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
         let text = try host.renderedText(test: self, name: "no-level-upgrade-immediate-facts")
             .replacingOccurrences(of: "w'orkout", with: "workout")
         XCTAssertTrue(text.contains("workout xp by skill"), text)
-        XCTAssertTrue(text.contains("+83 xp"), text)
+        XCTAssertTrue(text.contains("chest"), text)
         XCTAssertTrue(text.contains("workout details"), text)
         XCTAssertNotNil(text.range(of: "[vy]iew le[vy]els", options: .regularExpression), text)
         XCTAssertFalse(text.contains("tap here to continue") || text.contains("skip"), text)
@@ -41,7 +41,7 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         let old = PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true)
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true)
         inbox.configure(clientProvider: { api }, identityProvider: {
             .init(readScope: "different-progression-scope", configurationVersion: 1)
         })
@@ -88,7 +88,8 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true, detailsExpandedInitially: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true, detailsExpandedInitially: true,
+            xpBySkillExpandedInitially: true))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(500))
         let text = try host.renderedText(test: self, name: "raw-award-and-current-stats")
@@ -101,7 +102,8 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
         XCTAssertNotNil(text.range(of: "[−-]91", options: .regularExpression), text)
         XCTAssertTrue(text.contains("+174"), text)
         XCTAssertTrue(text.contains("chest") && text.contains("triceps"), text)
-        XCTAssertTrue(text.contains("17 → 18"), text)
+        // The TOTAL LEVEL tile left the result on 10 Oct 2026.
+        XCTAssertFalse(text.contains("total level") || text.contains("17 → 18"), text)
     }
 }
 
@@ -111,7 +113,7 @@ private struct ProgressionDetailHost: View {
     var body: some View {
         if let detail = inbox.presentedDetail {
             PhoneWorkoutOutcomeScreen(detail: detail, inbox: inbox,
-                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false)
+                performStoredAction: { _ in }, openAdventureLog: {})
         }
     }
 }

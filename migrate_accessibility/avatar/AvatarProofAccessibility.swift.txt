@@ -1,0 +1,56 @@
+// Avatar lab: viewport label, Reduce Motion still pose
+// Removed lines, grouped by original file and line (pre-removal numbering).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/AvatarProof/AvatarProofConfiguration.swift (removed in 68401f24) =====
+// --- Apps/iOS/AvatarProof/AvatarProofConfiguration.swift:58-59
+    func shouldAnimate(active: Bool, reduceMotion: Bool) -> Bool {
+        active && !reduceMotion && !paused
+
+// ===== Apps/iOS/AvatarProof/AvatarProofRenderer.swift (removed in 68401f24) =====
+// --- Apps/iOS/AvatarProof/AvatarProofRenderer.swift:81-81
+    private var reduceMotion = false
+// --- Apps/iOS/AvatarProof/AvatarProofRenderer.swift:128-128
+                self.update(configuration, active: self.active, reduceMotion: self.reduceMotion)
+// --- Apps/iOS/AvatarProof/AvatarProofRenderer.swift:138-138
+    func update(_ configuration: AvatarProofConfiguration, active: Bool, reduceMotion: Bool) {
+// --- Apps/iOS/AvatarProof/AvatarProofRenderer.swift:140-140
+        self.reduceMotion = reduceMotion
+// --- Apps/iOS/AvatarProof/AvatarProofRenderer.swift:161-161
+        if configuration.shouldAnimate(active: active, reduceMotion: reduceMotion) {
+// --- Apps/iOS/AvatarProof/AvatarProofRenderer.swift:188-188
+        let expectedMotion = configuration.shouldAnimate(active: active, reduceMotion: reduceMotion)
+// --- Apps/iOS/AvatarProof/AvatarProofRenderer.swift:339-339
+    var reduceMotion: Bool
+// --- Apps/iOS/AvatarProof/AvatarProofRenderer.swift:343-343
+        view.accessibilityLabel = "Live technical avatar, \(configuration.treatment.rawValue) camera"
+// --- Apps/iOS/AvatarProof/AvatarProofRenderer.swift:348-349
+        renderer.update(configuration, active: active, reduceMotion: reduceMotion)
+        uiView.accessibilityLabel = "Live technical avatar, \(configuration.treatment.rawValue) camera"
+
+// ===== Apps/iOS/AvatarProof/AvatarRuntimeProofScreen.swift (removed in 68401f24) =====
+// --- Apps/iOS/AvatarProof/AvatarRuntimeProofScreen.swift:8-8
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+// --- Apps/iOS/AvatarProof/AvatarRuntimeProofScreen.swift:11-14
+    private var stillPresentation: Bool {
+        reduceMotion || ProcessInfo.processInfo.arguments.contains("--ironroad-avatar-proof-reduce-motion")
+    }
+
+// --- Apps/iOS/AvatarProof/AvatarRuntimeProofScreen.swift:31-31
+                    active: visible && scenePhase == .active, reduceMotion: stillPresentation
+// --- Apps/iOS/AvatarProof/AvatarRuntimeProofScreen.swift:59-59
+                        .frame(minWidth: 44, minHeight: 44).accessibilityLabel("Turn camera around")
+// --- Apps/iOS/AvatarProof/AvatarRuntimeProofScreen.swift:61-61
+                if stillPresentation { Text("Reduce Motion: still pose; idle and walk are paused.").font(.caption) }
+// --- Apps/iOS/AvatarProof/AvatarRuntimeProofScreen.swift:92-92
+            renderer.update(configuration, active: false, reduceMotion: stillPresentation)
+
+// ===== AppsTests/iOS/AvatarProofTests.swift (removed in 68401f24) =====
+// --- AppsTests/iOS/AvatarProofTests.swift:53-53
+    @Test func lifecycleAndAccessibilityOverridePlayback() {
+// --- AppsTests/iOS/AvatarProofTests.swift:55-57
+        #expect(sample.shouldAnimate(active: true, reduceMotion: false))
+        #expect(!sample.shouldAnimate(active: false, reduceMotion: false))
+        #expect(!sample.shouldAnimate(active: true, reduceMotion: true))
+// --- AppsTests/iOS/AvatarProofTests.swift:59-59
+        #expect(!sample.shouldAnimate(active: true, reduceMotion: false))

@@ -74,25 +74,23 @@ struct WatchMasterContractTests {
 @MainActor
 @Suite("Watch inventory slot geometry")
 struct WatchInventoryLayoutTests {
-    @Test("Coins, equipment and empty slots keep the same outer geometry at every text size")
+    @Test("Coins, equipment and empty slots keep the same outer geometry at any width")
     func uniformGeometry() throws {
         let item = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell,
             sourceWorkoutID: "fixture", acquiredAt: Date(), isEquipped: false)
-        for large in [false, true] {
-            for width in [CGFloat(40), 60, 94] {
-                for balance: Int64? in [nil, 1, 19, 250, Int64.max] {
-                    let renderer = ImageRenderer(content: WatchInventoryCell(item: nil, balance: balance,
-                        index: 0, large: large).frame(width: width))
-                    let image = try #require(renderer.cgImage)
-                    #expect(image.width == Int(width))
-                    #expect(image.height == (large ? 64 : 48))
-                }
-                let renderer = ImageRenderer(content: WatchInventoryCell(item: item, balance: nil,
-                    index: 0, large: large).frame(width: width))
+        for width in [CGFloat(40), 60, 94] {
+            for balance: Int64? in [nil, 1, 19, 250, Int64.max] {
+                let renderer = ImageRenderer(content: WatchInventoryCell(item: nil, balance: balance,
+                    index: 0).frame(width: width))
                 let image = try #require(renderer.cgImage)
                 #expect(image.width == Int(width))
-                #expect(image.height == (large ? 64 : 48))
+                #expect(image.height == 48)
             }
+            let renderer = ImageRenderer(content: WatchInventoryCell(item: item, balance: nil,
+                index: 0).frame(width: width))
+            let image = try #require(renderer.cgImage)
+            #expect(image.width == Int(width))
+            #expect(image.height == 48)
         }
     }
 }

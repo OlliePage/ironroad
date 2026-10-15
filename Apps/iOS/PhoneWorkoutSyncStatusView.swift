@@ -41,8 +41,7 @@ struct PhoneWorkoutSyncStatusView: View {
         .padding(12)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze,
                       cornerRadius: 5, seed: 3_010, shadow: false)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("phone.workout.source-status")
+        .containerIdentifier("phone.workout.source-status")
     }
 
     @ViewBuilder

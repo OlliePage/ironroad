@@ -10,7 +10,7 @@ import Foundation
 /// randomness: the same stream always folds to the same `ProjectionState`
 /// (`ProjectionTests.replayIsDeterministic`), and folding does not depend on
 /// the order entries arrive in the input array — only on their
-/// `(occurredAt, id)` order, which `replay` establishes itself
+/// `(occurredAt, energyFloorRank, id, typeOrder)` order, which `replay` establishes itself
 /// (`ProjectionTests.replayIsPathIndependent`).
 ///
 /// `docs/product/2026-09-06-grill-session-decisions.md` decision 5 is why
@@ -40,9 +40,9 @@ public enum Projection {
         private var lastEntry: ProjectionEntry?
         private let versions: [Int: ScoringVersion]
 
-        public init(versions: [Int: ScoringVersion]) {
+        public init(versions: [Int: ScoringVersion], captureWorkoutID: String? = nil) {
             self.versions = versions
-            fold = Fold(versions: versions)
+            fold = Fold(versions: versions, captureWorkoutID: captureWorkoutID)
         }
 
         /// Atrophy's manual pause, as effective intervals
@@ -55,7 +55,7 @@ public enum Projection {
         }
 
         /// Folds one source row. Entries must be supplied in non-decreasing
-        /// `(occurredAt, id, typeOrder)` order; batch callers should use
+        /// `(occurredAt, energyFloorRank, id, typeOrder)` order; batch callers should use
         /// `Projection.replay`, which establishes that order itself. If this
         /// method throws, discard the accumulator rather than trying another
         /// append or reading its state.
@@ -141,7 +141,7 @@ public enum Projection {
     ///
     /// - Parameters:
     ///   - stream: Every workout and derived award for one user, in any
-    ///     order — `replay` sorts by `(occurredAt, id)` itself.
+    ///     order — `replay` sorts by `(occurredAt, energyFloorRank, id, typeOrder)` itself.
     ///   - versions: The `ScoringVersion` registry, keyed by id
     ///     (`ScoringVersion.registry` in production). Each entry is scored
     ///     under *its own* stamped version, read from this map, never a
@@ -153,14 +153,15 @@ public enum Projection {
         stream: [ProjectionEntry],
         versions: [Int: ScoringVersion],
         evaluateDecayThrough: Date,
-        decayPauses: [SkillDecay.PauseInterval] = []
+        decayPauses: [SkillDecay.PauseInterval] = [],
+        captureWorkoutID: String? = nil
     ) throws -> ProjectionState {
         guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
         let sorted = stream.sorted { lhs, rhs in
             lhs.precedes(rhs)
         }
 
-        var accumulator = Accumulator(versions: versions)
+        var accumulator = Accumulator(versions: versions, captureWorkoutID: captureWorkoutID)
         accumulator.decayPauses = decayPauses
 
         for entry in sorted {
@@ -174,14 +175,14 @@ public enum Projection {
 // MARK: - Stream entries
 
 /// One row of the raw stream `Projection.replay` folds. Sorted by
-/// `(occurredAt, id)` before folding, so the array's own order never matters.
+/// `(occurredAt, energyFloorRank, id, typeOrder)` before folding, so the array's own order never matters.
 public enum ProjectionEntry: Sendable, Equatable {
     case workout(WorkoutEntry)
     case derivedAward(DerivedAwardEntry)
     case grant(GrantedXPEntry)
 
     public func precedes(_ other: ProjectionEntry) -> Bool {
-        (occurredAt, id, typeOrder) < (other.occurredAt, other.id, other.typeOrder)
+        (occurredAt, energyFloorRank, id, typeOrder) < (other.occurredAt, other.energyFloorRank, other.id, other.typeOrder)
     }
 
     var id: String {
@@ -200,6 +201,11 @@ public enum ProjectionEntry: Sendable, Equatable {
         }
     }
 
+    private var energyFloorRank: Int {
+        if case .grant(let grant) = self, grant.isEnergyFloor { return 1 }
+        return 0
+    }
+
     var typeOrder: Int {
         switch self { case .grant: 0; case .derivedAward: 1; case .workout: 2 }
     }
@@ -212,8 +218,11 @@ public struct GrantedXPEntry: Sendable, Equatable {
     public let occurredAt: Date
     public let xpBySkill: [Skill: Double]
 
-    public init(id: String, occurredAt: Date, xpBySkill: [Skill: Double]) {
+    public let isEnergyFloor: Bool
+
+    public init(id: String, occurredAt: Date, xpBySkill: [Skill: Double], isEnergyFloor: Bool = false) {
         self.id = id; self.occurredAt = occurredAt; self.xpBySkill = xpBySkill
+        self.isEnergyFloor = isEnergyFloor
     }
 }
 
@@ -458,7 +467,17 @@ public struct ProjectedBaseAward: Sendable, Equatable {
 }
 
 /// Everything one call to `Projection.replay` produces.
+/// Optional observation from the authoritative fold, before crediting this workout.
+/// Captured only on request; replay and scoring semantics are unchanged.
+public struct WorkoutCalculationTrace: Sendable, Equatable {
+    public let workout: WorkoutEntry
+    public let exercises: [LiftingXP.Exercise]
+    public let totalsBefore: [Skill: SkillTotals]
+    public let result: WorkoutScoring.Result
+}
+
 public struct ProjectionState: Sendable, Equatable {
+    public let workoutCalculation: WorkoutCalculationTrace?
     public let xpEvents: [ProjectedXPEvent]
     public let muscleMemoryEvents: [ProjectedMuscleMemoryEvent]
     public let setXP: [ProjectedSetXP]
@@ -479,7 +498,8 @@ public struct ProjectionState: Sendable, Equatable {
         movePointAwards: [ProjectedMovePointAward],
         totals: [Skill: SkillTotals],
         baseAwards: [ProjectedBaseAward] = [],
-        setStates: [ProjectedSetState] = []
+        setStates: [ProjectedSetState] = [],
+        workoutCalculation: WorkoutCalculationTrace? = nil
     ) {
         self.xpEvents = xpEvents
         self.muscleMemoryEvents = muscleMemoryEvents
@@ -490,6 +510,7 @@ public struct ProjectionState: Sendable, Equatable {
         self.totals = totals
         self.baseAwards = baseAwards
         self.setStates = setStates
+        self.workoutCalculation = workoutCalculation
     }
 }
 
@@ -501,6 +522,8 @@ public struct ProjectionState: Sendable, Equatable {
 /// stream.
 private struct Fold {
     let versions: [Int: ScoringVersion]
+    var captureWorkoutID: String? = nil
+    var workoutCalculation: WorkoutCalculationTrace?
     /// Effective pause intervals (see `Projection.Accumulator.decayPauses`).
     var decayPauses: [SkillDecay.PauseInterval] = []
 
@@ -581,6 +604,10 @@ private struct Fold {
                 modifiersByExerciseID: workout.modifiersByExerciseID
             )
             lastWorkoutScoringResult = result
+            if captureWorkoutID == workout.id {
+                workoutCalculation = WorkoutCalculationTrace(workout: workout, exercises: exercises,
+                    totalsBefore: currentTotals(), result: result)
+            }
             rollingBests.merge(result.progressionBeforeEnergy.rollingBestsByExerciseID) { _, new in new }
             for skill in result.progressionBeforeEnergy.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
                 credit(skill: skill, progressionBeforeEnergy: result.progressionBeforeEnergy.xpBySkill[skill],
@@ -792,7 +819,8 @@ private struct Fold {
             movePointAwards: movePointAwards,
             totals: totals,
             baseAwards: baseAwards,
-            setStates: setStates
+            setStates: setStates,
+            workoutCalculation: workoutCalculation
         )
     }
 }

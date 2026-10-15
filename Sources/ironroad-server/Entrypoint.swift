@@ -15,6 +15,11 @@ import ServiceLifecycle
 @main
 struct Entrypoint {
 
+    /// The same variable and default `ServerConfiguration` reads.
+    private static func operatorDatabasePath() -> String {
+        ProcessInfo.processInfo.environment["DATABASE_PATH"] ?? "./ironroad.sqlite"
+    }
+
     static func main() async throws {
         // `pl-monitoring`'s `reconciliationStale` staleness reference (fixer
         // pass M3) when no pass has ever completed: the process's own start
@@ -47,6 +52,51 @@ struct Entrypoint {
             return
         }
 
+        // `pl-grant-item`'s operator tool reads only the database path, not
+        // the full configuration: it runs over `fly ssh console`, whose
+        // session is not guaranteed the service's secrets, and it never
+        // needs Hevy, APNs or a listener.
+        if case let .listItems(filter) = command {
+            let needle = filter?.lowercased() ?? ""
+            for item in ItemCatalog.all
+            where needle.isEmpty || item.id.rawValue.contains(needle) || item.name.lowercased().contains(needle) {
+                print("\(item.id.rawValue)\t\(item.kind.rawValue)\t\(item.name)")
+            }
+            return
+        }
+        if command == .listUsers {
+            do {
+                let store = SQLiteOperatorItemGrantStore(database: try IronroadDatabase(path: operatorDatabasePath()))
+                for known in try store.knownUsers() {
+                    print("\(known.user)\tbag items: \(known.bagItems)\ttables: \(known.tables)")
+                }
+                return
+            } catch {
+                FileHandle.standardError.write(Data("list-users failed: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+        if case let .grantItem(userID, itemID, quantity, operationID) = command {
+            do {
+                let store = SQLiteOperatorItemGrantStore(database: try IronroadDatabase(path: operatorDatabasePath()))
+                let grant = try store.grant(item: ItemID(rawValue: itemID), quantity: quantity, operationID: operationID,
+                                            at: Date(), for: try UserID(userID))
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.sortedKeys]
+                encoder.dateEncodingStrategy = .iso8601
+                FileHandle.standardOutput.write(try encoder.encode(grant) + Data("\n".utf8))
+                return
+            } catch let SQLiteOperatorItemGrantStore.GrantError.unknownItem(suggestions) {
+                let hint = suggestions.isEmpty ? "no close matches; try list-items"
+                    : "did you mean: " + suggestions.map(\.rawValue).joined(separator: ", ")
+                FileHandle.standardError.write(Data("Unknown item \(itemID); nothing granted. \(hint)\n".utf8))
+                exit(65)
+            } catch {
+                FileHandle.standardError.write(Data("grant-item did not complete; nothing was granted: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+
         let logger: Logger = {
             var logger = Logger(label: "ironroad")
             logger.logLevel = ProcessInfo.processInfo.environment["LOG_LEVEL"]
@@ -73,6 +123,19 @@ struct Entrypoint {
             database = try IronroadDatabase(path: configuration.databasePath)
         } catch {
             logger.critical("Cannot open the database at \(configuration.databasePath): \(error)")
+            exit(74) // EX_IOERR
+        }
+        do {
+            let schedule = try await SQLiteRecoveryEnergyRules.record(
+                version: configuration.energyRulesVersion, at: Date(), in: database)
+            logger.info("Energy rules", metadata: [
+                "version": .string(String(schedule.latestRules.schemaVersion)),
+                "epochs": .string(schedule.epochs.map {
+                    "v\($0.schemaVersion)@\(Int($0.effectiveFrom.timeIntervalSince1970))"
+                }.joined(separator: ","))
+            ])
+        } catch {
+            logger.critical("Cannot record the Energy rules version: \(error)")
             exit(74) // EX_IOERR
         }
 
@@ -106,6 +169,7 @@ struct Entrypoint {
                 database: database, user: user,
                 energyXPDeadlinePolicy: energyXPDeadlinePolicy,
                 workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+                energyChecksEnabled: configuration.energyChecksEnabled,
                 deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
                 projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
@@ -126,6 +190,64 @@ struct Entrypoint {
                 exit(65)
             } catch {
                 logger.error("Rescore did not complete; inspect the database audit before retrying the same named operation")
+                exit(74)
+            }
+        }
+
+        // Same administrative shape as `.rescore`: the store set's dated
+        // body-mass resolver and the configured push gate, no server.
+        if case let .reattribute(operationID, dryRun) = command {
+            let administration = SQLiteStoreSet(
+                database: database, user: user,
+                energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+                workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+                energyChecksEnabled: configuration.energyChecksEnabled,
+                deliveryCreationEnabled: configuration.pushEnabled,
+                decayDigestEnabled: configuration.decayDigestEnabled,
+                projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+                diariesEnabled: configuration.diariesEnabled,
+                diaryPushEnabled: configuration.diaryPushEnabled,
+                refreshExerciseTemplates: { [] }
+            )
+            do {
+                let report = try await administration.projection.reattributeLifting(
+                    operationID: operationID, now: Date(), dryRun: dryRun, for: user)
+                FileHandle.standardOutput.write(try report.printableJSON() + Data("\n".utf8))
+                return
+            } catch let refusal as LiftingReattributionError {
+                FileHandle.standardError.write(Data((refusal.description + "\n").utf8))
+                exit(65)
+            } catch {
+                logger.error("Reattribution did not complete; nothing was changed: \(error)")
+                exit(74)
+            }
+        }
+
+        // Same administrative shape again. Every account is re-priced, each in
+        // its own transaction; the table goes to stdout for the operator.
+        if case let .energyReprice(operationID, dryRun) = command {
+            let administration = SQLiteStoreSet(
+                database: database, user: user,
+                energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+                workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+                energyChecksEnabled: configuration.energyChecksEnabled,
+                deliveryCreationEnabled: configuration.pushEnabled,
+                decayDigestEnabled: configuration.decayDigestEnabled,
+                projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+                diariesEnabled: configuration.diariesEnabled,
+                diaryPushEnabled: configuration.diaryPushEnabled,
+                refreshExerciseTemplates: { [] }
+            )
+            do {
+                let report = try await administration.workoutEnergyXP.repriceWithdrawnRulesV2(
+                    operationID: operationID, now: Date(), dryRun: dryRun)
+                print(report.table())
+                return
+            } catch let refusal as RecoveryEnergyRepriceError {
+                FileHandle.standardError.write(Data((refusal.description + "\n").utf8))
+                exit(65)
+            } catch {
+                logger.error("Energy re-price did not complete; nothing was changed for the failing account: \(error)")
                 exit(74)
             }
         }
@@ -214,6 +336,7 @@ struct Entrypoint {
             user: user,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+            energyChecksEnabled: configuration.energyChecksEnabled,
             now: Date.init,
             deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
@@ -250,6 +373,9 @@ struct Entrypoint {
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+            energyChecksEnabled: configuration.energyChecksEnabled,
+            energyCheckIntervalSeconds: configuration.energyCheckIntervalSeconds,
             archiveDirectory: configuration.archiveDirectory,
             workoutReconciliationInterval: .seconds(
                 configuration.workoutReconciliationIntervalSeconds

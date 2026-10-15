@@ -357,6 +357,5 @@ struct ExercisePictureImage: View {
             .resizable()
             .interpolation(.none)
             .scaledToFit()
-            .accessibilityHidden(true)
     }
 }

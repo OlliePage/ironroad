@@ -20,14 +20,6 @@ public struct PetCollection: Sendable, Equatable {
         public var name: String { "\(skill.displayName) pet" }
         /// The line under a slot not yet found. An owned pet needs none.
         public var status: String? { owned ? nil : PetCollection.chanceText(cumulativeProbability) }
-
-        public func accessibilityLabel(foundOn date: String?) -> String {
-            guard owned else { return "\(name), not found yet, \(PetCollection.chanceText(cumulativeProbability))" }
-            var parts = [name]
-            if let date { parts.append("found \(date)") }
-            if isActive { parts.append("active") }
-            return parts.joined(separator: ", ")
-        }
     }
 
     public let cards: [Card]

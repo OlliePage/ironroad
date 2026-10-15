@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "store_id": "reward-fragments-v1",
+  "approval_id": "AD-040",
+  "approval_status": "approved_artwork",
+  "runtime_export": {
+    "base_points": 256,
+    "scales": [
+      1,
+      2,
+      3
+    ],
+    "visible_content_fraction": 0.76,
+    "bounds_alpha_threshold": 8,
+    "colour_space": "sRGB",
+    "resampling": "high_quality",
+    "script": "tools/design/export_reward_art.swift"
+  },
+  "assets": [
+    {
+      "asset_id": "fragment_iron_frame",
+      "name": "Iron Frame Fragment",
+      "game_item_id": "fragment_iron_frame",
+      "selected_candidate": "iron-frame-c",
+      "shape": "Stepped corner",
+      "source": "images/fragment_iron_frame.png",
+      "prompt": "images/fragment_iron_frame.prompt.txt",
+      "source_sha256": "decc861ee5c1289afc9899973f3615c8573f3186bf8da48de4ea9732dfbf2d00",
+      "source_bytes": 755902,
+      "prompt_sha256": "f4eb8d7f04db925b70dcdafa52c99671a59a7b03dddf43580b757f5459479faf",
+      "asset_name": "Item_fragment_iron_frame",
+      "origin": "design/concepts/items/2026-09-24-reward-fragments-v1/iron-frame-c.png on origin/codex/asset-inspiration (draft PR #153)"
+    },
+    {
+      "asset_id": "fragment_ash_icons",
+      "name": "Ash Icon Fragment",
+      "game_item_id": "fragment_ash_icons",
+      "selected_candidate": "ash-icon-a",
+      "shape": "Square tablet",
+      "source": "images/fragment_ash_icons.png",
+      "prompt": "images/fragment_ash_icons.prompt.txt",
+      "source_sha256": "a667374e2567e61ce7fb4b0a5c464da2e4ce09b8226fa03fab51149b1dd0236a",
+      "source_bytes": 1345176,
+      "prompt_sha256": "c8951f32361661c7210a9c3f99bcddbf8d597eac2c0aaa656c08077b4fcc5ae3",
+      "asset_name": "Item_fragment_ash_icons",
+      "origin": "design/concepts/items/2026-09-24-reward-fragments-v1/ash-icon-a.png on origin/codex/asset-inspiration (draft PR #153)"
+    },
+    {
+      "asset_id": "fragment_moor_palette",
+      "name": "Moor Palette Fragment",
+      "game_item_id": "fragment_moor_palette",
+      "selected_candidate": "moor-palette-a",
+      "shape": "Pigment tile",
+      "source": "images/fragment_moor_palette.png",
+      "prompt": "images/fragment_moor_palette.prompt.txt",
+      "source_sha256": "3f51a9a0564361455620d6ec13eed7e20286ad54a72400a61969bc2a932a0593",
+      "source_bytes": 1255024,
+      "prompt_sha256": "b6ebe830ba9ce4d2c7e143b5786d1940ed8a16c57c87cea15256adab61e74c02",
+      "asset_name": "Item_fragment_moor_palette",
+      "origin": "design/concepts/items/2026-09-24-reward-fragments-v1/moor-palette-a.png on origin/codex/asset-inspiration (draft PR #153)"
+    }
+  ]
+}

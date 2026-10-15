@@ -266,7 +266,6 @@ struct PixelSpriteView: View {
             Self.draw(layers, scale: scale, into: &context)
         }
         .frame(width: CGFloat(sprite.width) * scale, height: CGFloat(sprite.height) * scale)
-        .accessibilityHidden(true)
     }
 
     static func draw(_ layers: [PixelLayer], scale: CGFloat, into context: inout GraphicsContext) {
@@ -348,7 +347,6 @@ struct DiaryCrestView: View {
             PixelSpriteView.draw(layers, scale: scale, into: &context)
         }
         .frame(width: CGFloat(DiaryCrest.size) * scale, height: CGFloat(DiaryCrest.size) * scale)
-        .accessibilityHidden(true)
     }
 }
 
@@ -400,9 +398,9 @@ struct CelebrationButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let height: CGFloat = kind == .quiet ? 44 : (big ? 54 : 48)
-        let size: CGFloat = kind == .quiet ? 16 : (big ? 21 : 18)
+        let size: CGFloat = kind == .quiet ? 20 : (big ? 26 : 22)
         configuration.label
-            .font(IronroadStyle.celebrationFont(size: size))
+            .font(IronroadStyle.font(.link, size: size))
             .foregroundStyle(kind == .primary ? CelebrationPalette.gold : kind == .quiet ? CelebrationPalette.muted : CelebrationPalette.cream)
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, minHeight: height)
@@ -418,17 +416,5 @@ struct CelebrationButtonStyle: ButtonStyle {
                 }
             }
             .contentShape(Rectangle())
-    }
-}
-
-/// `.stars i`: a 12 pt pixel cross (a 4 × 12 bar crossed by a 12 × 4 bar).
-struct PixelStar: View {
-    var body: some View {
-        Canvas { context, _ in
-            context.fill(Path(CGRect(x: 4, y: 0, width: 4, height: 12)), with: .color(CelebrationPalette.gold))
-            context.fill(Path(CGRect(x: 0, y: 4, width: 12, height: 4)), with: .color(CelebrationPalette.gold))
-        }
-        .frame(width: 12, height: 12)
-        .accessibilityHidden(true)
     }
 }

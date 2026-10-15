@@ -39,7 +39,6 @@ struct PixelIcon: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .accessibilityHidden(true)
     }
 }
 
@@ -188,6 +187,50 @@ extension Skill {
                 "......kk......", ".............."
             ]
         }
+    }
+}
+
+/// A content icon in the app's own pixel art (app audit F44), where a
+/// screen used to name an outline SF Symbol. Chevrons stay system glyphs
+/// (`PhoneLinkChevron`); everything that shows *what* a row is comes from
+/// here, `SkillIcon` or the asset catalogues. Guarded by
+/// `PlayerTypographyScanTests`.
+struct IconAsset: View {
+    enum Name: CaseIterable {
+        /// The Collections row for items and pet drops: the pack.
+        case itemCollection
+        /// The Collections row for pets.
+        case pets
+        /// A workout or lift with no picture of its own: the dumbbell.
+        case lift
+        /// XP that belongs to no skill: the fist.
+        case fist
+        /// The Log's book, as on the Log tab.
+        case logBook
+        /// Hitpoints' heart, as in the resource pill.
+        case heart
+    }
+
+    let name: Name
+
+    init(_ name: Name) {
+        self.name = name
+    }
+
+    var body: some View {
+        switch name {
+        case .itemCollection: PixelIcon(rows: InterfacePixelArt.pack)
+        case .pets: PixelIcon(rows: InterfacePixelArt.pet)
+        case .lift: PixelIcon(rows: InterfacePixelArt.lift)
+        case .fist: PixelIcon(rows: InterfacePixelArt.fist)
+        case .logBook: catalogue("NavLog")
+        // The heart is drawn on black; screen blending drops the black.
+        case .heart: catalogue("WatchHitPoints").blendMode(.screen)
+        }
+    }
+
+    private func catalogue(_ asset: String) -> some View {
+        Image(asset).resizable().interpolation(.none).scaledToFit()
     }
 }
 
@@ -341,13 +384,11 @@ struct StackedLevel: View {
             .font(IronroadStyle.gameFont(size: size))
             .foregroundStyle(IronroadStyle.figure)
         }
-        .accessibilityHidden(true)
     }
 }
 
 /// The within-level progress bar shared by the skill grid tile and the skill
-/// page, so the two cannot drift. It is a bare fill; the tile and the page each
-/// give it words (the tile as VoiceOver text only, the page as a visible label).
+/// page, so the two cannot drift. It is a bare fill; the page gives it a visible label.
 struct SkillProgressBar: View {
     let progress: Double
     let isDecaying: Bool
@@ -355,19 +396,6 @@ struct SkillProgressBar: View {
     /// Whether the empty part of the bar is drawn. The grid tile sits on its own
     /// stone and wants only the fill; the skill page wants the full track.
     let showsTrack: Bool
-
-    /// How a screen reader names a level: "level 61", or "level 58 of a base 61"
-    /// while a fight has the skill drained or boosted. Shared by phone and Watch.
-    static func levelDescription(current: Int, base: Int) -> String {
-        current == base ? "level \(base)" : "level \(current) of a base \(base)"
-    }
-
-    /// What a screen reader says for the bar. At the cap there is no next level.
-    static func accessibilityValue(progress: Double, level: Int) -> String {
-        guard level < LevelCurve.maximumLevel else { return "maximum level" }
-        let percent = Int((min(max(progress, 0), 1) * 100).rounded(.down))
-        return "\(percent) per cent to level \(level + 1)"
-    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -380,6 +408,5 @@ struct SkillProgressBar: View {
             }
         }
         .frame(height: height)
-        .accessibilityHidden(true)
     }
 }

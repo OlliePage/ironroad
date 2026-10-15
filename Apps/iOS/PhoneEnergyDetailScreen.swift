@@ -3,6 +3,8 @@ import SwiftUI
 
 struct PhoneEnergyDetailScreen: View {
     @ObservedObject var store: RecoveryEnergyStore
+    let latestPolicy: WorkoutXPFinalizationPolicy?
+    var canWrite: Bool = true
 
     var body: some View {
         ZStack {
@@ -27,7 +29,6 @@ struct PhoneEnergyDetailScreen: View {
                                 cornerRadius: 4,
                                 seed: 4_590
                             )
-                            .accessibilityLabel("Energy refresh error. \(error)")
                             .accessibilityIdentifier("phone.energy.error")
                     }
                 }
@@ -52,7 +53,7 @@ struct PhoneEnergyDetailScreen: View {
                 Circle()
                     .stroke(IronroadStyle.inset, lineWidth: 9)
                 Circle()
-                    .trim(from: 0, to: Double(store.balance) / 100)
+                    .trim(from: 0, to: RecoveryEnergyBalanceDisplay.ringFraction(store.balance))
                     .stroke(
                         store.band.colour,
                         style: StrokeStyle(lineWidth: 9, lineCap: .square)
@@ -64,9 +65,9 @@ struct PhoneEnergyDetailScreen: View {
             .frame(width: 112, height: 112)
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(store.balance, format: .number.grouping(.never))
+                Text(verbatim: RecoveryEnergyBalanceDisplay.text(store.balance))
                     .font(IronroadStyle.gameFont(size: 42))
-                    .foregroundStyle(IronroadStyle.figure)
+                    .foregroundStyle(RecoveryEnergyBalanceDisplay.colour(store.balance, otherwise: IronroadStyle.figure))
                 Text("/100")
                     .font(IronroadStyle.gameFont(size: 17))
                     .foregroundStyle(IronroadStyle.muted)
@@ -75,10 +76,12 @@ struct PhoneEnergyDetailScreen: View {
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(1.1)
                 .foregroundStyle(store.band.colour)
-            Text(xpTier.nextWorkoutHeadline)
-                .font(.system(size: 10, weight: .heavy))
-                .tracking(0.65)
-                .foregroundStyle(xpTier.colour)
+            if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy, canWrite: canWrite) {
+                Text(headline)
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(0.65)
+                    .foregroundStyle(xpTier.colour)
+            }
         }
         .padding(18)
         .frame(maxWidth: .infinity)
@@ -88,10 +91,6 @@ struct PhoneEnergyDetailScreen: View {
             cornerRadius: 5,
             seed: 4_500,
             shadow: true
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Energy, \(store.balance) of 100, \(store.band.displayName), \(xpTier.nextWorkoutHeadline)"
         )
         .accessibilityIdentifier("phone.energy.balance")
     }
@@ -112,9 +111,6 @@ struct PhoneEnergyDetailScreen: View {
                         border: IronroadStyle.phoneBevelDark,
                         cornerRadius: 4,
                         seed: 4_510
-                    )
-                    .accessibilityLabel(
-                        "No recent Energy changes. Workouts, elapsed rest and connected sleep will appear here."
                     )
                     .accessibilityIdentifier("phone.energy.history.empty")
             } else {
@@ -149,8 +145,7 @@ struct PhoneEnergyDetailScreen: View {
             Spacer(minLength: 4)
 
             VStack(alignment: .trailing, spacing: 2) {
-                Text(entry.signedAppliedChange)
-                    .font(IronroadStyle.gameFont(size: 17))
+                IronroadStyle.numberText(entry.signedAppliedChange, size: 17)
                     .foregroundStyle(entry.appliedDelta < 0
                         ? IronroadStyle.decayText
                         : IronroadStyle.progress)
@@ -161,22 +156,16 @@ struct PhoneEnergyDetailScreen: View {
         }
         .padding(11)
         .background(IronroadStyle.well)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(entry.sourceDescription), \(entry.title), change \(entry.signedAppliedChange), Energy \(entry.balanceBefore) to \(entry.balanceAfter)"
-        )
         .accessibilityIdentifier("phone.energy.history.\(entry.id)")
     }
 
     private var howItWorksPanel: some View {
         VStack(alignment: .leading, spacing: 7) {
             heading("HOW ENERGY WORKS")
-            Text(
-                "Completed workouts spend Energy. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3). Start at 100 for 1.10× Fresh legs XP; 30–99 earns full XP; 10–29 earns 0.75×; and below 10 earns 0.25×. Energy never blocks a workout."
-            )
-            .font(.system(size: 12))
-            .foregroundStyle(IronroadStyle.muted)
-            .fixedSize(horizontal: false, vertical: true)
+            Text(EnergyExplainer.howItWorks(policy: latestPolicy, canWrite: canWrite))
+                .font(.system(size: 12))
+                .foregroundStyle(IronroadStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(13)
         .stoneSurface(
@@ -185,7 +174,6 @@ struct PhoneEnergyDetailScreen: View {
             cornerRadius: 4,
             seed: 4_550
         )
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("phone.energy.explanation")
     }
 
@@ -212,10 +200,6 @@ struct PhoneEnergyDetailScreen: View {
             border: IronroadStyle.phoneBevelDark,
             cornerRadius: 4,
             seed: 4_570
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Sleep recovery. \(store.sleepState.title). Manage this optional connection in Settings."
         )
         .accessibilityIdentifier("phone.energy.sleep")
     }
@@ -250,7 +234,7 @@ struct PhoneEnergyDetailScreen: View {
 
         var body: some View {
             NavigationStack {
-                PhoneEnergyDetailScreen(store: store)
+                PhoneEnergyDetailScreen(store: store, latestPolicy: .energyEvidence)
             }
             .preferredColorScheme(.dark)
         }

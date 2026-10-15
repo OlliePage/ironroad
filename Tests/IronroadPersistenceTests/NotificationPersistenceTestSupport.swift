@@ -54,21 +54,8 @@ enum NotificationPersistenceTestSupport {
             detailMessage: nil,
             recoveryEnergyDebit: debit
         )
-        try await SQLiteWorkoutScoreStore(
-            database: database,
-            now: { committedAt },
-            user: user,
-            eventIDGenerator: { eventID },
-            pilotDropRoll: { 0.999 }
-        ).commit(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: .earned,
-            occurredAt: occurredAt,
-            rollingBests: [:],
-            workout: workout,
-            recoveryEnergyDebit: debit
-        )
+        try await insertLegacyPendingEnergyFixture(database: database, workout: workout,
+            xpBySkill: xpBySkill, committedAt: committedAt, eventID: eventID, user: user)
     }
 
     @discardableResult

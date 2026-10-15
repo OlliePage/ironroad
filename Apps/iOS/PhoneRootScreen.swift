@@ -21,7 +21,8 @@ struct PhoneRootScreen: View {
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
     @StateObject private var itemLogStore: PhoneItemLogStore
-    @StateObject private var lampSpends: PhoneLampSpendBook
+    /// Owned by the app, which installs the Watch relay on it at launch.
+    @ObservedObject private var lampSpends: PhoneLampSpendBook
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
@@ -43,7 +44,6 @@ struct PhoneRootScreen: View {
     /// unconditionally, since nothing ever passed the real one in
     /// (coordinator review 28 Sep, should-fix 11).
     @State private var lastWorkoutName = "Today"
-    @StateObject private var strengthStandards: PhoneStrengthStandardsStore
     /// The XP Forecast (`pr-xp-forecast-screens`); shown only while
     /// `XPForecastFeature` is on.
     @State private var xpForecast = XPForecastDemo.makeStore() ?? XPForecastPhoneStore()
@@ -67,7 +67,6 @@ struct PhoneRootScreen: View {
     private let runsLiveRefreshes: Bool
     private let runsPauseRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var shell: ShellOverlayPresentation
     // Remains true throughout the panel's closing animation, not just while
@@ -84,8 +83,10 @@ struct PhoneRootScreen: View {
     }
     @State private var tabFrames: [ShellDestination: CGRect] = [:]
     @State private var settingsPresentationID = UUID()
+    /// Set for one presentation of Settings: the one a CONNECT button opens,
+    /// which arrives at Connection rather than the overview.
+    @State private var settingsOpensConnection = false
     @State private var skillsPresentationID = UUID()
-    @AccessibilityFocusState private var focusedTab: ShellDestination?
     @State private var sceneRefreshTask: Task<Void, Never>?
 
     // Task 4 (S1/S4): the baked character on the map. `avatarStore` is the
@@ -112,6 +113,7 @@ struct PhoneRootScreen: View {
         settings: ConnectionSettings,
         energyStore: RecoveryEnergyStore,
         notifications: PhoneNotificationCoordinator,
+        lampSpends: PhoneLampSpendBook,
         runsLiveRefreshes: Bool = true,
         workoutCoordinator: PhoneWorkoutRefreshCoordinator? = nil,
         initialDestination: ShellDestination? = nil,
@@ -152,7 +154,7 @@ struct PhoneRootScreen: View {
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
-        _lampSpends = StateObject(wrappedValue: PhoneLampSpendBook(settings: settings))
+        _lampSpends = ObservedObject(wrappedValue: lampSpends)
         let clueStore = PhoneClueScrollStore(settings: settings)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-review-art-slots") {
@@ -160,7 +162,6 @@ struct PhoneRootScreen: View {
         }
         #endif
         _clueScrolls = StateObject(wrappedValue: clueStore)
-        _strengthStandards = StateObject(wrappedValue: PhoneStrengthStandardsStore(settings: settings))
         let sharedDiaries = diaries ?? PhoneDiaryStore(
             settings: settings, healthEnabled: { sharedCardioStore.enabled }
         )
@@ -173,7 +174,10 @@ struct PhoneRootScreen: View {
             sharedEquipment = PhoneEquipmentViewModel.preview(
                 equipped: CommandLine.arguments.contains("--ironroad-review-equipped"))
             _bagStore = StateObject(wrappedValue: PhoneBagStore.preview(
-                items: CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : []))
+                items: CommandLine.arguments.contains("--ironroad-lamp-ritual-review")
+                    ? [ItemStack(itemID: LampGrade.lesser.itemID, quantity: 3),
+                       ItemStack(itemID: LampGrade.greater.itemID, quantity: 5)]
+                    : (CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : [])))
         } else {
             sharedEquipment = PhoneEquipmentViewModel(settings: settings)
             _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
@@ -208,7 +212,15 @@ struct PhoneRootScreen: View {
         _journey = StateObject(wrappedValue: journeyStore)
 
         var initialShell = ShellOverlayPresentation()
-        if let initialDestination, initialDestination != .map || Self.previewsWorld { initialShell.select(initialDestination) }
+        if let initialDestination, initialDestination != .map || Self.previewsWorld {
+            initialShell.select(initialDestination)
+        } else if initialDestination == nil,
+                  ShellLaunchPolicy.opensHome(arguments: ProcessInfo.processInfo.arguments) {
+            // Open on Home rather than the bare gate, connected or not, so
+            // the first thing a player sees says something. The gate stays
+            // behind every panel and shows whenever none is open.
+            initialShell.select(.home)
+        }
         #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
             if arguments.contains("--ironroad-demo-equipment") {
@@ -260,7 +272,6 @@ struct PhoneRootScreen: View {
                                             .overlay {
                                                 Color.black.opacity(shell.isShowingJourney ? 0 : 0.55)
                                                     .allowsHitTesting(false)
-                                                    .accessibilityHidden(true)
                                             }
                                     } else if let session = fight.session {
                                         FightScreen(
@@ -297,15 +308,12 @@ struct PhoneRootScreen: View {
                                         journeyOverlay
                                     }
                                 }
-                                .accessibilityHidden(presentation.isClosed)
                                 pauseCurtain(presentation)
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipped()
                         .allowsHitTesting(shell.isShowingJourney && !shellOverlayVisible)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityHidden(!shell.isShowingJourney || shellOverlayVisible)
                         PhoneShellPillar(isTrailing: true).frame(width: PhoneShellOverlayLayout.sideRailWidth)
                     }
                     .frame(width: proxy.size.width, height: well.height)
@@ -319,8 +327,10 @@ struct PhoneRootScreen: View {
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             shellOverlayVisible = false
-                            focusedTab = $0
-                            if $0 == .settings { settingsPresentationID = UUID() }
+                            if $0 == .settings {
+                                settingsOpensConnection = false
+                                settingsPresentationID = UUID()
+                            }
                         }
                     ) { displayed in
                         ZStack {
@@ -339,7 +349,6 @@ struct PhoneRootScreen: View {
                                 edge: .top,
                                 connectionState: nil,
                                 unseenOutcomeCount: 0,
-                                focusedTab: $focusedTab,
                                 mapLocked: !Self.previewsWorld,
                                 hasActiveVisitor: randomEvents.currentEvent != nil
                             )
@@ -361,7 +370,6 @@ struct PhoneRootScreen: View {
                             edge: .bottom,
                             connectionState: connectionState,
                             unseenOutcomeCount: 0,
-                            focusedTab: $focusedTab,
                                 mapLocked: !Self.previewsWorld
                         )
                     }
@@ -371,7 +379,6 @@ struct PhoneRootScreen: View {
                         Button { fitnessGuideSource = nil } label: { Color.clear.contentShape(Rectangle()) }
                             .buttonStyle(.plain).frame(width: well.width, height: well.height)
                             .position(x: well.midX, y: well.midY)
-                            .accessibilityLabel("Dismiss Power guide")
                             .accessibilityIdentifier("phone.fitness.dismiss")
                         let anchor = fitnessAnchors[source] ?? CGRect(x: 0, y: well.minY + 60, width: 0, height: 0)
                         PhoneFitnessGuide(guide: fitnessGuide) {
@@ -393,7 +400,6 @@ struct PhoneRootScreen: View {
                 .overlay {
                     PhoneShellBoundary()
                         .allowsHitTesting(false)
-                        .accessibilityHidden(true)
                 }
                 // Retained panel outlines must not protrude beyond either rail.
                 .clipped()
@@ -418,7 +424,7 @@ struct PhoneRootScreen: View {
                 )
                 .padding(.horizontal, 15)
                 .padding(.top, 8)
-                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                .transition(.move(edge: .top).combined(with: .opacity))
                 .zIndex(5)
             } else if case .waiting(let count) = outcomeInbox.launchRule {
                 PhoneOutcomeWaitingBanner(count: count) {
@@ -428,12 +434,11 @@ struct PhoneRootScreen: View {
                 }
                 .padding(.horizontal, 15)
                 .padding(.top, 8)
-                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                .transition(.move(edge: .top).combined(with: .opacity))
                 .zIndex(5)
             }
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
-                   value: outcomeInbox.banner?.id)
+        .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
         .task { widgetPublisher.synchronize() }
         .onOpenURL { url in
             PhoneSkillsWidgetRoute.open(url, shell: &shell) {
@@ -499,9 +504,7 @@ struct PhoneRootScreen: View {
                 _ = await (equipment, bag)
             }
         }
-        .fullScreenCover(isPresented: $presentsRandomEvent, onDismiss: {
-            focusedTab = shell.openDestination
-        }) {
+        .fullScreenCover(isPresented: $presentsRandomEvent) {
             if let notice = randomEventNotice {
                 PhoneRandomEventEncounter(notice: notice,
                     stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
@@ -561,6 +564,9 @@ struct PhoneRootScreen: View {
         // pr-xp-forecast-nudges: a tapped planner nudge opens Home's
         // forecast on the week, day and screen it names. Cleared only after
         // the open finishes, since it is this task's own id.
+        .task {
+            if let nudge = XPForecastDemo.tappedNudge() { forecastNudgeRouter.pending = nudge }
+        }
         .task(id: forecastNudgeRouter.pending) {
             guard let nudge = forecastNudgeRouter.pending else { return }
             if XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled {
@@ -614,6 +620,7 @@ struct PhoneRootScreen: View {
     // remains tractable for the SwiftUI type checker as services are added.
     var body: some View {
         shellPresentation
+        .environment(\.openConnection, { openConnection() })
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.
         .task(id: "\(settings.configurationVersion)-\(scenePhase)") {
@@ -651,6 +658,10 @@ struct PhoneRootScreen: View {
             if Self.previewsWorld { await journey.refresh() }
         }
         .onAppear {
+            equipmentModel.onBarbellWriteFinished = { [weak bagStore] in await bagStore?.refresh() }
+            workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
+                Task { await energyStore?.refresh() }
+            }
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -721,11 +732,7 @@ struct PhoneRootScreen: View {
         // plain `.onChange` (which only fires on a transition) would never
         // fire at all and the override would be inert.
         .onChange(of: idleDays, initial: true) { _, newValue in
-            avatarDirector.reduceMotion = reduceMotion
             avatarDirector.idleDays(newValue)
-        }
-        .onChange(of: reduceMotion) { _, newValue in
-            avatarDirector.reduceMotion = newValue
         }
         // Drives AvatarDirector.walkDidFinish(): `.task(id:)` automatically
         // cancels and restarts this whenever walkDuration changes (a new
@@ -769,8 +776,7 @@ struct PhoneRootScreen: View {
             workoutCoordinator.progressionDidChange()
         }
         .preferredColorScheme(.dark)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("phone.root")
+        .containerIdentifier("phone.root")
     }
 
     private var randomEventNotice: RandomEventNotice? {
@@ -875,7 +881,6 @@ struct PhoneRootScreen: View {
                 presentsRandomEvent = false
                 if let destination = returnDestination { openDestination(destination) }
                 else { shell.dismiss() }
-                focusedTab = returnDestination
             }
         }
     }
@@ -905,6 +910,15 @@ struct PhoneRootScreen: View {
             }
             shell.select(destination)
         }
+    }
+
+    /// Every unconnected screen's CONNECT: Settings, opened fresh at
+    /// Connection, where the setup code goes at the top.
+    private func openConnection() {
+        fitnessGuideSource = nil
+        settingsOpensConnection = true
+        settingsPresentationID = UUID()
+        if shell.openDestination != .settings { shell.select(.settings) }
     }
 
     private func openDestination(_ destination: ShellDestination) {
@@ -968,8 +982,6 @@ struct PhoneRootScreen: View {
             .opacity(displayed == destination ? 1 : 0)
             .animation(nil, value: displayed)
             .allowsHitTesting(shell.openDestination == destination)
-            .accessibilityElement(children: .contain)
-            .accessibilityHidden(shell.openDestination != destination)
             .zIndex(displayed == destination ? 1 : 0)
     }
 
@@ -996,6 +1008,15 @@ struct PhoneRootScreen: View {
                 onClose: {
                     shell.dismiss()
                 },
+                onConnected: {
+                    // A full setup code has connected the phone: show Home,
+                    // where the progress it unlocked appears, and start
+                    // Settings afresh for next time.
+                    settingsOpensConnection = false
+                    settingsPresentationID = UUID()
+                    openDestination(.home)
+                },
+                opensConnection: settingsOpensConnection,
                 cardioStore: cardioStore,
                 prayerStore: prayerStore,
                 decayPauseStore: decayPause
@@ -1008,6 +1029,7 @@ struct PhoneRootScreen: View {
                     settings: settings,
                     energyStore: energyStore,
                     history: workoutHistory,
+                    syncStatus: workoutCoordinator.syncStatus,
                     unseenOutcomeCount: 0,
                     openOutcomeInbox: { outcomeInbox.openInbox() },
                     refreshWorkoutProgress: { await workoutCoordinator.refresh() },
@@ -1060,7 +1082,7 @@ struct PhoneRootScreen: View {
                 itemLog: itemLogStore
             )
         case .quests:
-            PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: strengthStandards,
+            PhoneNoticeBoardScreen(diaries: diaries,
                 presentation: $challengesPresentation,
                 isActive: shell.openDestination == .quests && !presentsRandomEvent && scenePhase == .active,
                 openDiaryID: $pendingDiaryPushRoute) {
@@ -1083,25 +1105,44 @@ struct PhoneRootScreen: View {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
                     lampSpends: lampSpends, clueScrolls: clueScrolls,
                     isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                    bagReady: bagStore.ready, bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt,
+                    bagIsLoading: bagStore.isLoading,
                     // Rubbing a lamp or opening a clue casket changes the bag
                     // on the server.
                     onBagChanged: {
                         async let bag: Void = bagStore.refresh()
                         async let skills: Void = viewModel.refresh()
                         _ = await (bag, skills)
-                    })
+                    },
+                    // Putting a weapon or shield on can take the Barbell (or
+                    // another held piece) off server-side, so the equipment
+                    // read follows, whatever the wear's outcome.
+                    onWear: { itemID, slot in await changeKit(itemID, in: slot) },
+                    wearIsUpdating: bagStore.isUpdating)
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
-            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic)
+            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld)
         case .wornEquipment:
-            PhoneEquipmentScreen(viewModel: equipmentModel)
+            PhoneEquipmentScreen(
+                viewModel: equipmentModel, bagWorn: bagStore.worn, bagIsUpdating: bagStore.isUpdating,
+                onTakeOff: { slot in await changeKit(nil, in: slot) },
+                onRefreshBag: { await bagStore.refresh() })
         case .bag:
             // The fight's Bag tab: food and potions as cards. Empty outside
             // a fight, when the tile is not shown.
             FightBagScreen(coordinator: fight, onPlayed: { shell.dismiss() })
         }
+    }
+
+    /// Puts bag kit on or, with a nil item, takes it off. Putting a weapon or
+    /// shield on can take the Barbell (or another held piece) off server-side,
+    /// and so can taking one off, so the equipment read follows whatever the
+    /// outcome. Returns the sentence to show when the change did not happen.
+    private func changeKit(_ itemID: ItemID?, in slot: WornSlot) async -> String? {
+        let notice = await bagStore.wearAndCatchUp(itemID, in: slot)
+        if slot == .weapon || slot == .shield { await equipmentModel.refresh() }
+        return notice
     }
 
     /// The fight's own overlays: opening, the encounter card, the endings
@@ -1113,7 +1154,6 @@ struct PhoneRootScreen: View {
             ProgressView().tint(IronroadStyle.cream)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.5))
-                .accessibilityLabel("Opening the fight")
         case .encounter(let encounter, let reveal):
             FightEncounterCard(encounter: encounter, revealState: reveal,
                                fight: { Task { await fight.fight() } }, walkOn: { fight.cancelEncounter() })
@@ -1170,7 +1210,6 @@ struct PhoneRootScreen: View {
         case .spending, .reading:
             ProgressView().tint(IronroadStyle.cream)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityLabel("Walking")
                 .accessibilityIdentifier("phone.journey.spending")
         case .notice(let message):
             journeyCard(id: "phone.journey.notice", title: nil, lines: [message]) {
@@ -1201,8 +1240,7 @@ struct PhoneRootScreen: View {
     ) -> some View {
         VStack(spacing: 10) {
             if let title {
-                Text(title)
-                    .font(IronroadStyle.gameFont(size: 18))
+                IronroadStyle.numberText(title, size: 18)
                     .foregroundStyle(IronroadStyle.levelUp)
                     .multilineTextAlignment(.center)
             }
@@ -1217,8 +1255,7 @@ struct PhoneRootScreen: View {
         .padding(14)
         .frame(maxWidth: 300)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 6, seed: 7_960)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(id)
+        .containerIdentifier(id)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -1226,8 +1263,7 @@ struct PhoneRootScreen: View {
         _ title: String, id: String, prominent: Bool = false, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text(title.uppercased())
-                .font(IronroadStyle.gameFont(size: 15))
+            IronroadStyle.numberText(title.uppercased(), size: 15)
                 .lineLimit(2)
                 .foregroundStyle(prominent ? IronroadStyle.levelUp : IronroadStyle.cream)
                 .frame(maxWidth: .infinity)
@@ -1365,7 +1401,6 @@ struct PhoneRootScreen: View {
               let to = WorldMapRegion.lowlands.node(atLegIndex: newLegIndex)?.position
         else { return }
         let walkClip = atlas.clip(named: "walk")
-        avatarDirector.reduceMotion = reduceMotion
         avatarDirector.legChanged(
             from: from,
             to: to,
@@ -1444,7 +1479,6 @@ private struct PhoneFrameNavigationBar: View {
     let edge: Edge
     let connectionState: PhoneConnectionState?
     let unseenOutcomeCount: Int
-    let focusedTab: AccessibilityFocusState<ShellDestination?>.Binding
     var mapLocked = false
     var hasActiveVisitor = false
 
@@ -1462,7 +1496,7 @@ private struct PhoneFrameNavigationBar: View {
                                         .frame(width: 9, height: 9)
                                         .overlay(Circle().stroke(IronroadStyle.background, lineWidth: 2))
                                         .offset(x: 4, y: -2)
-                                        .accessibilityHidden(true)
+                                        .accessibilityIdentifier("phone.navigation.quests.visitor-dot")
                                 }
                             }
                         Text(item.compactTitle)
@@ -1489,7 +1523,6 @@ private struct PhoneFrameNavigationBar: View {
                 .disabled(mapLocked && item == .map)
                 .saturation(mapLocked && item == .map ? 0 : 1)
                 .opacity(mapLocked && item == .map ? 0.4 : 1)
-                .accessibilityHint(mapLocked && item == .map ? "Locked" : "Tap to open; tap again to close")
                 .frame(maxWidth: .infinity)
                 .background {
                     GeometryReader { proxy in
@@ -1497,13 +1530,7 @@ private struct PhoneFrameNavigationBar: View {
                             value: [item: proxy.frame(in: .named("phone.shell"))])
                     }
                 }
-                .accessibilityLabel(item.title)
-                .accessibilityValue([selected == item ? "Selected" : nil,
-                    item == .quests && hasActiveVisitor ? "Visitor waiting" : nil].compactMap { $0 }.joined(separator: ", "))
-                .accessibilityAddTraits(selected == item ? .isSelected : [])
-                .accessibilityHint(selected == item ? "Closes this panel" : "Opens \(item.title)")
                 .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")
-                .accessibilityFocused(focusedTab, equals: item)
             }
         }
         .padding(.horizontal, PhoneShellOverlayLayout.sideRailWidth)
@@ -1530,7 +1557,6 @@ struct PhoneOutcomeCountBadge: View {
             .background(IronroadStyle.decay)
             .clipShape(Capsule())
             .overlay(Capsule().stroke(.black.opacity(0.9), lineWidth: 1))
-            .accessibilityLabel("\(count) unread notifications")
     }
 }
 
@@ -1546,7 +1572,6 @@ struct PhoneOutcomeWaitingBanner: View {
                 .interpolation(.none)
                 .scaledToFit()
                 .frame(width: 45, height: 45)
-                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(count) WORKOUT UPDATES")
@@ -1563,7 +1588,7 @@ struct PhoneOutcomeWaitingBanner: View {
             Button(action: openInbox) {
                 Image(systemName: "bell")
             }
-            .accessibilityLabel("Open notifications")
+            .accessibilityIdentifier("phone.outcome.waiting.open-inbox")
         }
         .padding(12)
         .stoneSurface(
@@ -1587,7 +1612,6 @@ private struct PhoneShellPillar: View {
             startPoint: .leading, endPoint: .trailing
         )
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -1614,8 +1638,6 @@ private struct PhoneClosedWorldView: View {
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .clipped()
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Closed iron gate. The world is not yet available.")
         .accessibilityIdentifier("phone.world.closed-gate")
     }
 }
@@ -1638,66 +1660,6 @@ private struct PhoneNavigationIcon: View {
         }
         }
             .frame(width: size, height: size)
-            .accessibilityHidden(true)
-    }
-}
-
-private struct PhoneLockedDestinationScreen: View {
-    let destination: ShellDestination
-
-    private var message: String {
-        switch destination {
-        case .quests:
-            "Challenges are not live yet. When they arrive, progress will be calculated from stored workouts rather than invented activity."
-        case .inventory:
-            "Rewards are locked until server-backed drops and collections ship. Nothing is missing from your account."
-        default:
-            "This destination is not available yet."
-        }
-    }
-
-    var body: some View {
-        ZStack {
-            PhoneDestinationBackground()
-
-            VStack(spacing: 14) {
-                PhoneNavigationIcon(
-                    assetName: destination.navigationAssetName,
-                    size: 86
-                )
-
-                Text(destination.title.uppercased())
-                    .font(IronroadStyle.gameFont(size: 27))
-                    .lineLimit(2)
-                    .foregroundStyle(IronroadStyle.figure)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-
-                Text("LOCKED FOR NOW")
-                    .font(.system(size: 10, weight: .heavy))
-                    .tracking(1.2)
-                    .foregroundStyle(IronroadStyle.header)
-
-                Text(message)
-                    .font(.system(size: 15))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(3)
-                    .frame(maxWidth: 290)
-            }
-            .padding(24)
-            .stoneSurface(
-                IronroadStyle.frame,
-                border: IronroadStyle.skillBevel,
-                cornerRadius: 7,
-                seed: destination.seed + 100,
-                shadow: true
-            )
-            .padding(24)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(
-            "phone.\(destination.accessibilityIDComponent).screen"
-        )
     }
 }
 
@@ -1716,7 +1678,9 @@ private struct PhoneResourceIsland: View {
                 fact("Power level", icon: "EquipmentWeapon", value: CountFormat.whole(skills.fitnessLevel), action: showFitnessGuide)
                     .fitnessAnchor("island")
             }
-            fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : CountFormat.whole(settings.recoveryEnergySnapshot.balance), action: openHome)
+            fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : RecoveryEnergyBalanceDisplay.text(settings.recoveryEnergySnapshot.balance),
+                 colour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance, otherwise: IronroadStyle.figure),
+                 action: openHome)
             fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { CountFormat.whole($0.balance) } ?? "—", action: openInventory)
         }
         .padding(.horizontal, 8)
@@ -1725,21 +1689,22 @@ private struct PhoneResourceIsland: View {
                 .overlay { Capsule().stroke(IronroadStyle.phoneBronze.opacity(0.85), lineWidth: 1) }
                 .shadow(color: .black.opacity(0.45), radius: 6, y: 3)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("phone.resources.island")
+        .containerIdentifier("phone.resources.island")
     }
 
-    private func fact(_ title: String, icon: String, value: String, action: @escaping () -> Void) -> some View {
+    private func fact(_ title: String, icon: String, value: String, colour: Color = IronroadStyle.figure,
+                      action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Image(icon).resizable().interpolation(.none).scaledToFit().frame(width: 21, height: 21)
                     .blendMode(icon == "WatchHitPoints" ? .screen : .normal)
-                Text(value).font(IronroadStyle.gameFont(size: 18)).monospacedDigit()
+                // Grouping commas drawn as the house pixel comma, so "2,547"
+                // never reads as "2.547" (owner review, 4 Oct 2026).
+                IronroadStyle.numberText(value, size: 18)
                     .lineLimit(1).minimumScaleFactor(0.65)
             }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).foregroundStyle(IronroadStyle.figure)
-        .accessibilityLabel("\(title), \(value)")
+        .buttonStyle(.plain).foregroundStyle(colour)
         .accessibilityIdentifier("phone.resources.\(icon)")
     }
 }

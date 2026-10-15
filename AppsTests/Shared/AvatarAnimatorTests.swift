@@ -35,7 +35,7 @@ struct AvatarAnimatorTests {
         let sampled = [0, 10, 20, 30, 40, 50, 55, 60, 70, 74]
         let clip = try testClip(kind: "once", frames: 75, fps: 30, sampledFrames: sampled, markers: ["fire_on": 55])
         let animator = AvatarAnimator()
-        animator.play(clip: clip, reduceMotion: false)
+        animator.play(clip: clip)
 
         var now = Date()
         animator.tick(now: now) // establishes the animator's clock; no motion yet
@@ -70,7 +70,7 @@ struct AvatarAnimatorTests {
     func loopWraparoundHoldsRemainingRawFrames() throws {
         let clip = try testClip(kind: "loop", frames: 40, fps: 30, sampledFrames: [0, 10, 20, 30])
         let animator = AvatarAnimator()
-        animator.play(clip: clip, reduceMotion: false)
+        animator.play(clip: clip)
 
         var now = Date()
         animator.tick(now: now)
@@ -93,7 +93,7 @@ struct AvatarAnimatorTests {
         var completions = 0
         let clip = try testClip(kind: "once", frames: 20, fps: 30, sampledFrames: [0, 10, 19])
         let animator = AvatarAnimator()
-        animator.play(clip: clip, reduceMotion: false, onComplete: { completions += 1 })
+        animator.play(clip: clip, onComplete: { completions += 1 })
 
         var now = Date()
         animator.tick(now: now)
@@ -115,19 +115,6 @@ struct AvatarAnimatorTests {
         #expect(completions == 1)
     }
 
-    @Test("Reduce Motion holds frame 0 regardless of elapsed time")
-    func reduceMotionHoldsFrameZero() throws {
-        let clip = try testClip(kind: "loop", frames: 40, fps: 30, sampledFrames: [0, 10, 20, 30])
-        let animator = AvatarAnimator()
-        animator.play(clip: clip, reduceMotion: true)
-
-        var now = Date()
-        animator.tick(now: now)
-        now.addTimeInterval(5.0)
-        animator.tick(now: now)
-        #expect(animator.frameIndex == 0)
-    }
-
     @Test("A tick's leftover time carries into the next tick, so playback does not drift")
     func remainderCarriesBetweenTicks() throws {
         // Two ticks of 0.20 s each (0.40 s total) must advance past the
@@ -137,7 +124,7 @@ struct AvatarAnimatorTests {
         // would ever advance.
         let clip = try testClip(kind: "loop", frames: 40, fps: 30, sampledFrames: [0, 10, 20, 30])
         let animator = AvatarAnimator()
-        animator.play(clip: clip, reduceMotion: false)
+        animator.play(clip: clip)
 
         var now = Date()
         animator.tick(now: now)

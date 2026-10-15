@@ -9,7 +9,6 @@ struct WatchHoneycombCanvas<Content: View>: View {
     var showsCentreControl = false
     @ViewBuilder let content: Content
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isAwayFromHome = false
 
     var body: some View {
@@ -38,7 +37,6 @@ struct WatchHoneycombCanvas<Content: View>: View {
                 .coordinateSpace(name: "watch.honeycomb.viewport")
                 .clipped()
                 .position(x: geometry.centreX, y: geometry.viewportY)
-                .accessibilityLabel("Navigation grid")
                 .onAppear { centreLauncher(proxy) }
                 .onChange(of: geometry.contentSize) { centreLauncher(proxy) }
                 .onChange(of: scenePhase) {
@@ -51,7 +49,7 @@ struct WatchHoneycombCanvas<Content: View>: View {
                 }
                 if showsCentreControl && isAwayFromHome {
                     Button {
-                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                        withAnimation(.easeOut(duration: 0.2)) {
                             centreLauncher(proxy)
                         }
                     } label: {
@@ -64,8 +62,6 @@ struct WatchHoneycombCanvas<Content: View>: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Centre honeycomb")
-                    .accessibilityHint("Returns the Home tile to the middle")
                     .accessibilityIdentifier("watch.navigation.recentre")
                     .position(x: max(22, geometry.size.width - 27),
                               y: max(22, geometry.viewportY + geometry.viewportHeight / 2 - 24))

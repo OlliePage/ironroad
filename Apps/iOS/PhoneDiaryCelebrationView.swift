@@ -6,7 +6,9 @@ import SwiftUI
 /// DESIGN.md), drawn to match the approved pixel-art prototype
 /// (`diary-celebration-design-0928/prototype.html`) element for element:
 /// the pixel crest, the seamed tier bar, the parchment chat box, stone
-/// tile buttons, Pixelify Sans throughout, and the prototype's fireworks.
+/// tile buttons and the prototype's fireworks. The words are in the house
+/// face (`IronroadStyle.font`), not the prototype's Pixelify Sans, whose 5
+/// read as S and 0 as 8 (audit F37, F38).
 /// One view handles all three page kinds — task checklist card,
 /// tier/Elite/diary hero, and the more-than-three-tiers catch-up page —
 /// since they share the dim, coin, fireworks and action-row layers
@@ -20,7 +22,6 @@ import SwiftUI
 struct PhoneDiaryCelebrationView: View {
     @ObservedObject var queue: PhoneDiaryCelebrationQueue
     @ObservedObject var diaries: PhoneDiaryStore
-    var reduceMotionOverride: Bool? = nil
     /// A fixed instant for DEBUG review screenshots; nil drives from real time.
     var previewElapsedMS: Int? = nil
     /// Review screens only: stands in for the diary claim so the chest's
@@ -31,8 +32,6 @@ struct PhoneDiaryCelebrationView: View {
     var previewShowsChest = false
     var previewChestOpenedAgoMS: Int? = nil
 
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicType
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("diaryCelebrationSoundsEnabled") private var soundsEnabled = false
 
@@ -43,9 +42,6 @@ struct PhoneDiaryCelebrationView: View {
     /// Continue on a tier page moved on to its chest screen.
     @State private var showingChest = false
     @State private var hapticPlayer = DiaryCelebrationHapticPlayer()
-    /// DESIGN.md §5: "The celebration is a modal: focus lands on its title
-    /// and one announcement is made." Set once per page in `startPage`.
-    @AccessibilityFocusState private var chatFocused: Bool
     /// Where the coin, the ticking row's box and the reward wells actually
     /// sit, read from their live layout so the fireworks fire from them.
     @State private var anchors = CelebrationAnchors()
@@ -59,8 +55,6 @@ struct PhoneDiaryCelebrationView: View {
     @State private var checklistHeight: CGFloat = 0
 
     enum ClaimState: Equatable { case idle, claiming, claimed, failed }
-
-    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion || dynamicType.isAccessibilitySize }
 
     var body: some View {
         if let page = queue.currentPage {
@@ -98,9 +92,7 @@ struct PhoneDiaryCelebrationView: View {
             // The `phone.root` pattern (PhoneRootScreen.swift): without
             // `.contain`, XCUITest could not find `phone.diary.celebration
             // .close`/`.next` by identifier even though the screen rendered.
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("phone.diary.celebration")
-            .accessibilityAddTraits(.isModal)
+            .containerIdentifier("phone.diary.celebration")
         }
     }
 
@@ -110,11 +102,9 @@ struct PhoneDiaryCelebrationView: View {
         return max(0, now.timeIntervalSince(began) * 1000)
     }
 
-    /// When the page has nothing left to move: Reduce Motion's three fades
-    /// are done by 320 ms; otherwise the page has settled and its last
-    /// ember has faded, and any claim animation has played out.
+    /// When the page has nothing left to move: the page has settled and its
+    /// last ember has faded, and any claim animation has played out.
     private func pauseAfterMS(_ page: DiaryCelebrationPage) -> Double {
-        if reduceMotion { return 400 }
         let settle: Double
         switch page {
         case .task(let taskPage): settle = TaskTimes(later: taskPage.pageNumber > 1).actions + 400
@@ -140,7 +130,7 @@ struct PhoneDiaryCelebrationView: View {
     /// pattern stop. Returns false when there was nothing to skip.
     @discardableResult
     private func skipToSettled(_ page: DiaryCelebrationPage) -> Bool {
-        guard previewElapsedMS == nil, !reduceMotion else { return false }
+        guard previewElapsedMS == nil else { return false }
         let settle = settleMS(page)
         guard currentElapsed() < settle else { return false }
         began = Date().addingTimeInterval(-settle / 1000)
@@ -156,22 +146,17 @@ struct PhoneDiaryCelebrationView: View {
         skipped = false
         timelinePaused = false
         showingChest = previewShowsChest
-        chatFocused = true
         let beats: [DiaryCelebrationHapticBeat]
-        if reduceMotion {
-            beats = DiaryCelebrationHaptics.reduceMotionBeats()
-        } else {
-            switch page {
-            case .task(let taskPage):
-                beats = DiaryCelebrationHaptics.taskBeats(
-                    rowIndex: taskPage.pageNumber - 1, pageCount: taskPage.pageCount,
-                    isLastOfSession: taskPage.isSession && taskPage.isLastPage,
-                    startMS: Int(TaskTimes(later: taskPage.pageNumber > 1).pop))
-            case .tier(let tierPage):
-                beats = DiaryCelebrationHaptics.beats(for: tierPage.intensity, timeline: HeroTimes(tierPage).timeline)
-            case .catchUp:
-                beats = DiaryCelebrationHaptics.beats(for: .catchUp)
-            }
+        switch page {
+        case .task(let taskPage):
+            beats = DiaryCelebrationHaptics.taskBeats(
+                rowIndex: taskPage.pageNumber - 1, pageCount: taskPage.pageCount,
+                isLastOfSession: taskPage.isSession && taskPage.isLastPage,
+                startMS: Int(TaskTimes(later: taskPage.pageNumber > 1).pop))
+        case .tier(let tierPage):
+            beats = DiaryCelebrationHaptics.beats(for: tierPage.intensity, timeline: HeroTimes(tierPage).timeline)
+        case .catchUp:
+            beats = DiaryCelebrationHaptics.beats(for: .catchUp)
         }
         hapticPlayer.start()
         hapticPlayer.play(beats)
@@ -184,7 +169,7 @@ struct PhoneDiaryCelebrationView: View {
     /// session is future work; this plays one system sound cue per event,
     /// which already respects the silent switch.
     private func playCelebrationSound(for intensity: DiaryCelebrationIntensity) {
-        guard soundsEnabled, !reduceMotion else { return }
+        guard soundsEnabled else { return }
         let soundID: SystemSoundID
         switch intensity {
         case .task: soundID = 1_057
@@ -211,25 +196,17 @@ struct PhoneDiaryCelebrationView: View {
     }
 
     private func dim(_ target: Double, elapsed: Double) -> some View {
-        CelebrationPalette.dim.opacity(target * Motion.linear(elapsed, from: 0, duration: reduceMotion ? 100 : 220))
-    }
-
-    /// Reduce Motion (DESIGN.md §5): opacity fades only, in three steps
-    /// inside 320 ms — group 0 the kicker and coin, group 1 the bar and
-    /// headline, group 2 everything else.
-    private func fade(_ elapsed: Double, group: Int) -> Double {
-        Motion.linear(elapsed, from: Double(group) * 110, duration: 100)
+        CelebrationPalette.dim.opacity(target * Motion.linear(elapsed, from: 0, duration: 220))
     }
 
     /// `.el` reveal: opacity over 220 ms, rising 8 pt with a small overshoot.
     private func reveal(_ elapsed: Double, at start: Double, group: Int = 2) -> (opacity: Double, offset: CGFloat) {
-        if reduceMotion { return (fade(elapsed, group: group), 0) }
         let opacity = Motion.bezier(0, 0, 0.58, 1, Motion.linear(elapsed, from: start, duration: 220))
         let rise = Motion.bezier(0.2, 0.9, 0.3, 1.25, Motion.linear(elapsed, from: start, duration: 260))
         return (opacity, CGFloat(8 * (1 - rise)))
     }
 
-    private func shown(_ elapsed: Double, at start: Double) -> Bool { reduceMotion || elapsed >= start }
+    private func shown(_ elapsed: Double, at start: Double) -> Bool { elapsed >= start }
 
     // MARK: - Task checklist card
 
@@ -266,14 +243,12 @@ struct PhoneDiaryCelebrationView: View {
                     .opacity(listReveal.opacity).offset(y: listReveal.offset)
                 HStack(spacing: 12) {
                     crest(glyph: glyph, gold: false, scale: 2, elapsed: elapsed, at: times.coin, drop: false)
-                        .opacity(later || !reduceMotion ? 1 : fade(elapsed, group: 0))
                         .frame(width: 72, height: 72)
-                        .overlay { if reduceMotion { staticStars(wrap: 72).opacity(fade(elapsed, group: 0)) } }
                         .reportFrame(CelebrationAnchors.coin)
                     VStack(alignment: .leading, spacing: 7) {
                         if let current {
                             Text("\(current.diaryName.uppercased()) DIARY · \(DiaryCopy.tierName(current.tier).uppercased())")
-                                .font(IronroadStyle.celebrationFont(size: 13)).tracking(1.5)
+                                .font(IronroadStyle.font(.label, size: 16)).tracking(1.5)
                                 .foregroundStyle(CelebrationPalette.cream)
                                 .lineLimit(1).minimumScaleFactor(0.7)
                                 .opacity(later ? 1 : reveal(elapsed, at: times.coin, group: 0).opacity)
@@ -310,7 +285,7 @@ struct PhoneDiaryCelebrationView: View {
                 chatBox(lines: [(page.chatLine, times.chat)], minHeight: 0, elapsed: elapsed, revealAt: times.chat)
                 if let summary = page.summaryLine {
                     let r = reveal(elapsed, at: times.summary)
-                    Text(summary).font(IronroadStyle.celebrationFont(size: 14)).tracking(0.5)
+                    Text(summary).font(IronroadStyle.font(.body, size: 17)).tracking(0.5)
                         .foregroundStyle(CelebrationPalette.greenHi)
                         .opacity(r.opacity).offset(y: r.offset)
                         .accessibilityIdentifier("phone.diary.celebration.summary")
@@ -323,7 +298,8 @@ struct PhoneDiaryCelebrationView: View {
                 if !page.isSession {
                     let r = reveal(elapsed, at: times.actions)
                     Text(DiaryCopy.taskCardHint.uppercased())
-                        .font(IronroadStyle.celebrationFont(size: 12)).tracking(1)
+                        .font(IronroadStyle.font(.label, size: 15)).tracking(1)
+                        .lineLimit(1)
                         .foregroundStyle(CelebrationPalette.hint)
                         .opacity(r.opacity).offset(y: r.offset)
                 }
@@ -340,7 +316,7 @@ struct PhoneDiaryCelebrationView: View {
             .opacity(cardReveal.opacity)
             .offset(y: top + cardReveal.offset)
 
-            if !reduceMotion, !skipped, let script = taskScript(page, size: size) {
+            if !skipped, let script = taskScript(page, size: size) {
                 DiaryFireworksLayer(script: script, elapsedMS: elapsed, front: true)
                     .frame(width: size.width, height: size.height)
             }
@@ -357,7 +333,6 @@ struct PhoneDiaryCelebrationView: View {
 
     /// The card rises 18 pt into place (`#body.card.el`).
     private func cardRise(_ elapsed: Double, at start: Double) -> (opacity: Double, offset: CGFloat) {
-        if reduceMotion { return (fade(elapsed, group: 0), 0) }
         let opacity = Motion.bezier(0, 0, 0.58, 1, Motion.linear(elapsed, from: start, duration: 220))
         let rise = Motion.bezier(0.2, 0.9, 0.3, 1.25, Motion.linear(elapsed, from: start, duration: 260))
         return (opacity, CGFloat(18 * (1 - rise)))
@@ -366,7 +341,7 @@ struct PhoneDiaryCelebrationView: View {
     private func workoutHeader(_ page: DiaryCelebrationTaskPage) -> some View {
         HStack {
             Text(DiaryCopy.workoutHeader(page.workoutName))
-                .font(IronroadStyle.celebrationFont(size: 12)).tracking(1.5)
+                .font(IronroadStyle.font(.label, size: 15)).tracking(1.5)
                 .foregroundStyle(CelebrationPalette.header)
                 .lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 6)
@@ -380,10 +355,9 @@ struct PhoneDiaryCelebrationView: View {
                             .overlay(Rectangle().strokeBorder(CelebrationPalette.seam, lineWidth: 1))
                     }
                     Text("\(page.pageNumber) of \(page.pageCount)")
-                        .font(IronroadStyle.celebrationFont(size: 12)).tracking(0.5)
+                        .font(IronroadStyle.font(.number, size: 15)).tracking(0.5)
                         .foregroundStyle(CelebrationPalette.cream)
                 }
-                .accessibilityElement(children: .combine)
             }
         }
         .frame(minHeight: 16)
@@ -397,16 +371,16 @@ struct PhoneDiaryCelebrationView: View {
         let isCurrent = row.state == .current
         let info = diaryInfo(forTaskID: row.id)
         let tickAge = elapsed - times.tick
-        let boxScale = isTarget && !reduceMotion && tickAge >= 0 && tickAge < 300
+        let boxScale = isTarget && tickAge >= 0 && tickAge < 300
             ? Motion.keyframes(Motion.bezier(0, 0, 0.58, 1, tickAge / 300), [(0, 0.6), (0.55, 1.3), (1, 1)]) : 1
-        let ringProgress = isTarget && !reduceMotion && tickAge >= 0 && tickAge < 500 ? tickAge / 500 : nil
+        let ringProgress = isTarget && tickAge >= 0 && tickAge < 500 ? tickAge / 500 : nil
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .center, spacing: 9) {
                 DiaryCrestView(glyph: PixelSprite.glyph(forDiaryIcon: info.icon), gold: false, scale: 1)
                     .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(row.taskText)
-                        .font(IronroadStyle.celebrationFont(size: 14))
+                        .font(IronroadStyle.font(.body, size: 17))
                         .foregroundStyle(isDone ? CelebrationPalette.muted : CelebrationPalette.cream)
                         .strikethrough(isDone, color: CelebrationPalette.strike)
                         // CSS lines here are 18.5 pt apart (the row's
@@ -415,7 +389,7 @@ struct PhoneDiaryCelebrationView: View {
                         .padding(.vertical, 1)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(row.rowLabel)
-                        .font(IronroadStyle.celebrationFont(size: 11)).tracking(0.5)
+                        .font(IronroadStyle.font(.label, size: 14)).tracking(0.5)
                         .foregroundStyle(CelebrationPalette.header)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -443,8 +417,6 @@ struct PhoneDiaryCelebrationView: View {
             }
         }
         .opacity(row.state == .upcoming ? 0.4 : 1)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(row.accessibilityLabel(justTicked: isTarget))
         .accessibilityIdentifier("phone.diary.celebration.row.\(row.id)")
     }
 
@@ -459,7 +431,7 @@ struct PhoneDiaryCelebrationView: View {
         } else {
             text = Text(line).foregroundColor(CelebrationPalette.gold)
         }
-        return text.font(IronroadStyle.celebrationFont(size: 12))
+        return text.font(IronroadStyle.font(.body, size: 15))
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -500,14 +472,12 @@ struct PhoneDiaryCelebrationView: View {
             } else if tier == row.tier, total > 0 {
                 let before = max(0, after - remaining)
                 let now = before + 1
-                let growth = reduceMotion ? 1 : Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: times.growDuration))
+                let growth = Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: times.growDuration))
                 segment.fill = (Double(before) + Double(now - before) * growth) / Double(total)
                 segment.current = true
-                if !reduceMotion {
-                    let edgeAge = elapsed - times.grow - 200
-                    if edgeAge >= 0, edgeAge < 520 {
-                        segment.edge = Motion.keyframes(edgeAge / 520, [(0, 0), (0.6, 1), (1, 0)])
-                    }
+                let edgeAge = elapsed - times.grow - 200
+                if edgeAge >= 0, edgeAge < 520 {
+                    segment.edge = Motion.keyframes(edgeAge / 520, [(0, 0), (0.6, 1), (1, 0)])
                 }
             } else {
                 segment.done = total > 0 && after >= total
@@ -519,10 +489,6 @@ struct PhoneDiaryCelebrationView: View {
         }
         return CelebrationTierBar(segments: segments, labels: labels, height: 14, gold: false, centredLabels: false)
             .frame(maxWidth: 320)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(row.diaryName) Diary progress: " + markers.map {
-                DiaryCopy.tierPhrase($0.id, isComplete: $0.kind == .done, completed: $0.completedCount, total: $0.taskCount)
-            }.joined(separator: ", "))
             .accessibilityIdentifier("phone.diary.celebration.bar")
     }
 
@@ -547,7 +513,6 @@ struct PhoneDiaryCelebrationView: View {
         }
         .opacity(r.opacity).offset(y: r.offset)
         .allowsHitTesting(live)
-        .accessibilityHidden(!live)
     }
 
     private func taskScript(_ page: DiaryCelebrationTaskPage, size: CGSize) -> FireworksScript? {
@@ -606,7 +571,7 @@ struct PhoneDiaryCelebrationView: View {
                 coinBackdrop(centre: CGPoint(x: coin.midX, y: coin.midY), wrap: wrap, elapsed: elapsed,
                              glowAt: times.glow, bounceGlow: !big)
             }
-            if !reduceMotion, !skipped, let script = heroScript(page, size: size) {
+            if !skipped, let script = heroScript(page, size: size) {
                 DiaryFireworksLayer(script: script, elapsedMS: elapsed, front: false)
                     .frame(width: size.width, height: size.height)
             }
@@ -616,7 +581,6 @@ struct PhoneDiaryCelebrationView: View {
                     crest(glyph: PixelSprite.glyph(forDiaryIcon: page.icon), gold: gold, scale: diaryMode ? 3 : 4,
                           elapsed: elapsed, at: times.crest, drop: true, dropDuration: times.crestDuration)
                         .frame(width: wrap, height: wrap)
-                        .overlay { if reduceMotion { staticStars(wrap: wrap).opacity(fade(elapsed, group: 0)) } }
                         .reportFrame(CelebrationAnchors.coin)
                     heroBar(page, elapsed: elapsed, times: times)
                     heroHeadline(page, elapsed: elapsed, at: times.headline)
@@ -624,7 +588,7 @@ struct PhoneDiaryCelebrationView: View {
                     if let lastTask = page.lastTaskText {
                         let r = reveal(elapsed, at: times.detail)
                         Text(lastTask)
-                            .font(IronroadStyle.celebrationFont(size: 14))
+                            .font(IronroadStyle.font(.body, size: 17))
                             .foregroundStyle(CelebrationPalette.muted)
                             .lineSpacing(1.6)
                             .multilineTextAlignment(.center)
@@ -669,7 +633,8 @@ struct PhoneDiaryCelebrationView: View {
     private func heroKicker(_ page: DiaryCelebrationTierPage, elapsed: Double, at start: Double) -> some View {
         let r = reveal(elapsed, at: start, group: 0)
         return Text("\(page.diaryName.uppercased()) DIARY")
-            .font(IronroadStyle.celebrationFont(size: 14)).tracking(2.5)
+            .font(IronroadStyle.font(.label, size: 17)).tracking(2.5)
+            .lineLimit(1)
             .foregroundStyle(CelebrationPalette.heroKicker)
             .opacity(r.opacity).offset(y: r.offset)
             .accessibilityIdentifier("phone.diary.celebration.kicker")
@@ -679,21 +644,19 @@ struct PhoneDiaryCelebrationView: View {
     /// or popping on a task card.
     private func crest(glyph: PixelSprite, gold: Bool, scale: CGFloat, elapsed: Double, at start: Double, drop: Bool,
                        dropDuration: Double = 340) -> some View {
-        var opacity = reduceMotion ? fade(elapsed, group: 0) : 1.0, offset = 0.0, zoom = 1.0
-        if !reduceMotion {
-            let age = elapsed - start
-            if age < 0 {
-                opacity = 0
-            } else if drop, age < dropDuration {
-                let p = Motion.bezier(0.3, 0.9, 0.4, 1, age / dropDuration)
-                offset = Motion.keyframes(p, [(0, -30), (0.7, 4), (1, 0)])
-                zoom = Motion.keyframes(p, [(0, 1.45), (0.7, 0.96), (1, 1)])
-                opacity = Motion.keyframes(p, [(0, 0), (0.7, 1), (1, 1)])
-            } else if !drop, age < 280 {
-                let p = Motion.bezier(0, 0, 0.58, 1, age / 280)
-                zoom = Motion.keyframes(p, [(0, 0.4), (0.65, 1.12), (1, 1)])
-                opacity = Motion.keyframes(p, [(0, 0), (0.65, 1), (1, 1)])
-            }
+        var opacity = 1.0, offset = 0.0, zoom = 1.0
+        let age = elapsed - start
+        if age < 0 {
+            opacity = 0
+        } else if drop, age < dropDuration {
+            let p = Motion.bezier(0.3, 0.9, 0.4, 1, age / dropDuration)
+            offset = Motion.keyframes(p, [(0, -30), (0.7, 4), (1, 0)])
+            zoom = Motion.keyframes(p, [(0, 1.45), (0.7, 0.96), (1, 1)])
+            opacity = Motion.keyframes(p, [(0, 0), (0.7, 1), (1, 1)])
+        } else if !drop, age < 280 {
+            let p = Motion.bezier(0, 0, 0.58, 1, age / 280)
+            zoom = Motion.keyframes(p, [(0, 0.4), (0.65, 1.12), (1, 1)])
+            opacity = Motion.keyframes(p, [(0, 0), (0.65, 1), (1, 1)])
         }
         return DiaryCrestView(glyph: glyph, gold: gold, scale: scale)
             .scaleEffect(zoom)
@@ -703,12 +666,12 @@ struct PhoneDiaryCelebrationView: View {
 
     /// The coin's glow and slowly turning gold rays, on the layer under the
     /// fireworks (`#celbg`): the glow is the crest box plus 92 pt, the rays
-    /// plus 220 pt. Reduce Motion keeps a still glow and no rays.
+    /// plus 220 pt.
     private func coinBackdrop(centre: CGPoint, wrap: CGFloat, elapsed: Double, glowAt: Double, bounceGlow: Bool) -> some View {
-        let glowOpacity = reduceMotion ? fade(elapsed, group: 0) : Motion.linear(elapsed, from: glowAt, duration: 400)
-        let glowScale = reduceMotion || !bounceGlow ? 1
+        let glowOpacity = Motion.linear(elapsed, from: glowAt, duration: 400)
+        let glowScale = !bounceGlow ? 1
             : 1.5 - 0.5 * Motion.bezier(0, 0, 0.58, 1, Motion.linear(elapsed, from: glowAt, duration: 600))
-        let raysOpacity = reduceMotion ? 0 : Motion.linear(elapsed, from: glowAt, duration: 500)
+        let raysOpacity = Motion.linear(elapsed, from: glowAt, duration: 500)
         let turn = max(0, elapsed - glowAt).truncatingRemainder(dividingBy: 24_000) / 24_000 * 360
         let glowSize = wrap + 92, raysSize = wrap + 220
         return ZStack {
@@ -733,28 +696,6 @@ struct PhoneDiaryCelebrationView: View {
             }
         }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    /// Reduce Motion's six static gold pixel stars round the coin
-    /// (`.stars`, at the prototype's positions).
-    private func staticStars(wrap: CGFloat) -> some View {
-        let width = wrap + 92, height = wrap + 12
-        let spots: [CGPoint] = [
-            CGPoint(x: 6, y: 30), CGPoint(x: width - 4 - 12, y: 18), CGPoint(x: 22, y: height - 6 - 12),
-            CGPoint(x: width - 18 - 12, y: height - 14 - 12), CGPoint(x: width / 2, y: -6),
-            CGPoint(x: width + 8 - 12, y: height * 0.52)
-        ]
-        return ZStack(alignment: .topLeading) {
-            ForEach(Array(spots.enumerated()), id: \.offset) { _, spot in
-                PixelStar().offset(x: spot.x, y: spot.y)
-            }
-        }
-        .frame(width: width, height: height, alignment: .topLeading)
-        // The prototype's star box runs 22 pt above the crest and stops
-        // 10 pt short of its foot.
-        .offset(y: -16)
-        .allowsHitTesting(false)
     }
 
     /// The hero's own four-segment bar (`.cbar`): the finished tier opens
@@ -773,26 +714,24 @@ struct PhoneDiaryCelebrationView: View {
             if tier == page.tier {
                 let complete = shown(elapsed, at: times.complete)
                 let almost = total > 0 ? Double(max(0, total - 1)) / Double(total) : 0
-                let growth = reduceMotion ? 1 : Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: times.growDuration))
+                let growth = Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: times.growDuration))
                 segment.fill = almost + (1 - almost) * growth
                 segment.current = true
                 segment.done = complete
                 labelState = complete ? .done : .current
-                if !reduceMotion {
-                    let edgeAge = elapsed - times.grow - 200
-                    if edgeAge >= 0, edgeAge < 520 { segment.edge = Motion.keyframes(edgeAge / 520, [(0, 0), (0.6, 1), (1, 0)]) }
-                    let age = elapsed - times.complete
-                    if age >= 0, age < 260 { segment.flash = 1 - Motion.bezier(0, 0, 0.58, 1, age / 260) }
-                    if age >= 0, age < 700 { segment.ring = Motion.bezier(0, 0, 0.58, 1, age / 700) }
-                    if age >= 0, age < 260 {
-                        segment.scaleY = 1.5 - 0.5 * Motion.bezier(0.3, 1.6, 0.5, 1, age / 260)
-                    }
+                let edgeAge = elapsed - times.grow - 200
+                if edgeAge >= 0, edgeAge < 520 { segment.edge = Motion.keyframes(edgeAge / 520, [(0, 0), (0.6, 1), (1, 0)]) }
+                let age = elapsed - times.complete
+                if age >= 0, age < 260 { segment.flash = 1 - Motion.bezier(0, 0, 0.58, 1, age / 260) }
+                if age >= 0, age < 700 { segment.ring = Motion.bezier(0, 0, 0.58, 1, age / 700) }
+                if age >= 0, age < 260 {
+                    segment.scaleY = 1.5 - 0.5 * Motion.bezier(0.3, 1.6, 0.5, 1, age / 260)
                 }
             } else {
                 segment.done = marker?.kind == .done
                 segment.fill = marker?.fillFraction ?? 0
             }
-            if page.isDiaryComplete, !reduceMotion {
+            if page.isDiaryComplete {
                 let age = elapsed - times.sweep - Double(index) * times.sweepStep
                 if age >= 0, age < 300 { segment.flash = max(segment.flash, Motion.keyframes(age / 300, [(0, 0), (0.5, 0.95), (1, 0)])) }
                 if age >= 0, age < 260 { segment.lift = -4 * Motion.keyframes((age / 260 * 3).rounded(.down) / 3, [(0, 0), (0.5, 1), (1, 0)]) }
@@ -801,30 +740,23 @@ struct PhoneDiaryCelebrationView: View {
             labels.append(.init(text: DiaryCopy.tierName(tier), state: labelState))
         }
         let goldRim = page.isDiaryComplete && shown(elapsed, at: times.goldRim)
-        let spoken = page.tierMarkers.map {
-            DiaryCopy.tierPhrase($0.id, isComplete: $0.kind == .done, completed: $0.completedCount, total: $0.taskCount)
-        }
         return CelebrationTierBar(segments: segments, labels: labels, height: 18, gold: goldRim, centredLabels: true)
             .frame(maxWidth: 300)
             .opacity(r.opacity).offset(y: r.offset)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(page.diaryName) Diary progress: " + spoken.joined(separator: ", "))
             .accessibilityIdentifier("phone.diary.celebration.bar")
     }
 
     private func heroHeadline(_ page: DiaryCelebrationTierPage, elapsed: Double, at start: Double) -> some View {
-        var zoom = 1.0, opacity = reduceMotion ? fade(elapsed, group: 1) : 1.0
-        if !reduceMotion {
-            let age = elapsed - start
-            if age < 0 { opacity = 0 } else if age < 300 {
-                let p = Motion.bezier(0, 0, 0.58, 1, age / 300)
-                zoom = Motion.keyframes(p, [(0, 0.5), (0.6, 1.12), (1, 1)])
-                opacity = Motion.keyframes(p, [(0, 0), (0.6, 1), (1, 1)])
-            }
+        var zoom = 1.0, opacity = 1.0
+        let age = elapsed - start
+        if age < 0 { opacity = 0 } else if age < 300 {
+            let p = Motion.bezier(0, 0, 0.58, 1, age / 300)
+            zoom = Motion.keyframes(p, [(0, 0.5), (0.6, 1.12), (1, 1)])
+            opacity = Motion.keyframes(p, [(0, 0), (0.6, 1), (1, 1)])
         }
         let diary = page.isDiaryComplete
         return Text(page.headline)
-            .font(IronroadStyle.celebrationFont(size: diary ? 38 : 36)).tracking(1)
+            .font(IronroadStyle.font(.title, size: diary ? 48 : 45)).tracking(1)
             .foregroundStyle(diary ? CelebrationPalette.diaryHeadline : CelebrationPalette.gold)
             .lineLimit(1).minimumScaleFactor(0.6)
             // CSS `line-height: 1`: the line box is exactly the font size,
@@ -834,7 +766,6 @@ struct PhoneDiaryCelebrationView: View {
             .shadow(color: diary ? CelebrationPalette.diaryHeadlineShadow : CelebrationPalette.headlineShadow, radius: 0, x: 3, y: 3)
             .scaleEffect(zoom)
             .opacity(opacity)
-            .accessibilityHidden(opacity == 0)
             .accessibilityIdentifier("phone.diary.celebration.headline")
     }
 
@@ -858,7 +789,7 @@ struct PhoneDiaryCelebrationView: View {
                 typedLine(line.0, startAt: line.1, elapsed: elapsed)
             }
         }
-        .font(IronroadStyle.celebrationFont(size: 16))
+        .font(IronroadStyle.font(.body, size: 20))
         .lineSpacing(1.3)
         .frame(maxWidth: .infinity, minHeight: max(0, minHeight - 22), alignment: .topLeading)
         // CSS padding 8 × 10 inside a 3 pt border.
@@ -869,16 +800,12 @@ struct PhoneDiaryCelebrationView: View {
         .clipShape(RoundedRectangle(cornerRadius: 3))
         .background(RoundedRectangle(cornerRadius: 4).fill(CelebrationPalette.outerRing).padding(-1))
         .opacity(r.opacity).offset(y: r.offset)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lines.map(\.0).joined(separator: " "))
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityFocused($chatFocused)
         .accessibilityIdentifier("phone.diary.celebration.chat")
     }
 
     private func typedLine(_ full: String, startAt: Double, elapsed: Double) -> Text {
         let characters = Array(full)
-        let count = reduceMotion ? characters.count : max(0, min(characters.count, Int((elapsed - startAt) / Double(DiaryCelebrationHeroTimeline.msPerCharacter))))
+        let count = max(0, min(characters.count, Int((elapsed - startAt) / Double(DiaryCelebrationHeroTimeline.msPerCharacter))))
         let leadLength = ["Well done!", "Congratulations!"].first { full.hasPrefix($0) }?.count ?? 0
         var highlight = 0..<0
         if let match = full.range(of: #"the [A-Z][a-z]+ Diary"#, options: .regularExpression) {
@@ -920,31 +847,25 @@ struct PhoneDiaryCelebrationView: View {
     private static let miniChestSize: CGFloat = 132
 
     private func rewardChest(_ page: DiaryCelebrationTierPage, elapsed: Double, at start: Double) -> some View {
-        var arrival = 1.0, rise = 0.0
-        if reduceMotion {
-            arrival = fade(elapsed, group: 2)
-        } else {
-            let p = Motion.linear(elapsed, from: start, duration: 450)
-            arrival = Motion.bezier(0, 0, 0.58, 1, p)
-            rise = 24 * (1 - Motion.bezier(0.2, 0.9, 0.3, 1.2, p))
-        }
+        let p = Motion.linear(elapsed, from: start, duration: 450)
+        let arrival = Motion.bezier(0, 0, 0.58, 1, p)
+        let rise = 24 * (1 - Motion.bezier(0.2, 0.9, 0.3, 1.2, p))
         let size = Self.miniChestSize
-        let bob = reduceMotion ? 0 : 2 * sin(max(0, elapsed - start - 450) / 1_000 * 2 * .pi / 2.4)
+        let bob = 2 * sin(max(0, elapsed - start - 450) / 1_000 * 2 * .pi / 2.4)
         return VStack(spacing: 4) {
             Text(DiaryCopy.rewardChestLabel.uppercased())
-                .font(IronroadStyle.celebrationFont(size: 12)).tracking(2)
+                .font(IronroadStyle.font(.label, size: 15)).tracking(2)
+                .lineLimit(1)
                 .foregroundStyle(CelebrationPalette.header)
             ZStack {
                 Image(RoadwardenCasketRig.closedImageName).resizable().scaledToFit()
-                if !reduceMotion { chestGlint(elapsed: elapsed, from: start + 700, size: size) }
+                chestGlint(elapsed: elapsed, from: start + 700, size: size)
             }
             .frame(width: size, height: size)
             .offset(y: bob)
         }
         .offset(y: rise)
         .opacity(arrival)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(DiaryCopy.rewardChestLabel)
         .accessibilityIdentifier("phone.diary.celebration.chest")
     }
 
@@ -968,7 +889,7 @@ struct PhoneDiaryCelebrationView: View {
     /// after Continue.
     private func chestScreen(_ page: DiaryCelebrationTierPage) -> some View {
         PhoneDiaryRewardChestScreen(
-            diaryName: page.diaryName, tier: page.tier, items: page.rewardItems, reduceMotion: reduceMotion,
+            diaryName: page.diaryName, tier: page.tier, items: page.rewardItems,
             claim: { await claimOutcome(page) }, done: queue.advance, haptics: hapticPlayer,
             previewOpenedAgoMS: previewChestOpenedAgoMS)
     }
@@ -993,10 +914,10 @@ struct PhoneDiaryCelebrationView: View {
         switch claimState {
         case .claimed:
             Text(DiaryCopy.claimedIntoInventory).foregroundStyle(CelebrationPalette.greenHi)
-                .font(IronroadStyle.celebrationFont(size: 13))
+                .font(IronroadStyle.font(.body, size: 16))
         case .failed:
             Text(DiaryCopy.claimOfflineMessage).foregroundStyle(CelebrationPalette.error)
-                .font(IronroadStyle.celebrationFont(size: 13))
+                .font(IronroadStyle.font(.body, size: 16))
                 .multilineTextAlignment(.center)
         default:
             EmptyView()
@@ -1011,13 +932,11 @@ struct PhoneDiaryCelebrationView: View {
         let live = shown(elapsed, at: times.actions)
         let settled = shown(elapsed, at: times.settled)
         var pulseScale = 1.0, pulseRing = 0.0
-        if !reduceMotion {
-            let age = elapsed - times.settled
-            if age >= 0, age < 900 {
-                let p = Motion.bezier(0.42, 0, 0.58, 1, age / 900)
-                pulseScale = Motion.keyframes(p, [(0, 1), (0.5, 1.045), (1, 1)])
-                pulseRing = Motion.keyframes(p, [(0, 0), (0.5, 1), (1, 0)])
-            }
+        let age = elapsed - times.settled
+        if age >= 0, age < 900 {
+            let p = Motion.bezier(0.42, 0, 0.58, 1, age / 900)
+            pulseScale = Motion.keyframes(p, [(0, 1), (0.5, 1.045), (1, 1)])
+            pulseRing = Motion.keyframes(p, [(0, 0), (0.5, 1), (1, 0)])
         }
         let opensChest = !page.alreadyClaimed && !page.rewardItems.isEmpty
         return VStack(spacing: 8) {
@@ -1040,7 +959,6 @@ struct PhoneDiaryCelebrationView: View {
         }
         .opacity(r.opacity).offset(y: r.offset)
         .allowsHitTesting(live)
-        .accessibilityHidden(!live)
     }
 
     // MARK: - Catch-up page
@@ -1056,26 +974,22 @@ struct PhoneDiaryCelebrationView: View {
         }
         return ZStack(alignment: .topLeading) {
             dim(0.93, elapsed: elapsed)
-            if !reduceMotion {
-                DiaryFireworksLayer(script: script, elapsedMS: elapsed, front: false)
-                    .frame(width: size.width, height: size.height)
-            }
+            DiaryFireworksLayer(script: script, elapsedMS: elapsed, front: false)
+                .frame(width: size.width, height: size.height)
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 10) {
                     Text(DiaryCopy.severalDiariesAdvanced)
-                        .font(IronroadStyle.celebrationFont(size: 30)).tracking(1)
+                        .font(IronroadStyle.font(.title, size: 38)).tracking(1)
                         .foregroundStyle(CelebrationPalette.gold)
                         .shadow(color: CelebrationPalette.headlineShadow, radius: 0, x: 3, y: 3)
                         .multilineTextAlignment(.center)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($chatFocused)
                     ForEach(page.items) { item in
                         HStack {
                             Text("\(item.diaryName) · \(DiaryCopy.tierName(item.tier))")
-                                .font(IronroadStyle.celebrationFont(size: 16)).foregroundStyle(CelebrationPalette.cream)
+                                .font(IronroadStyle.font(.body, size: 20)).foregroundStyle(CelebrationPalette.cream)
                             Spacer()
                             if item.alreadyClaimed || claimState == .claimed {
-                                Text(DiaryCopy.claimed).font(IronroadStyle.celebrationFont(size: 13))
+                                Text(DiaryCopy.claimed).font(IronroadStyle.font(.body, size: 16))
                                     .foregroundStyle(CelebrationPalette.greenHi)
                             }
                         }
@@ -1124,7 +1038,6 @@ struct PhoneDiaryCelebrationView: View {
             .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(DiaryCopy.closeCelebration(isSession: queue.isSession))
         .accessibilityIdentifier("phone.diary.celebration.close")
         .offset(x: width - 12 - 44, y: max(50, safeTop + 3))
     }
@@ -1229,7 +1142,7 @@ struct CelebrationTierBar: View {
             HStack(spacing: 4) {
                 ForEach(Array(labels.enumerated()), id: \.offset) { _, label in
                     Text(label.text)
-                        .font(IronroadStyle.celebrationFont(size: 12))
+                        .font(IronroadStyle.font(.body, size: 15))
                         .foregroundStyle(label.state == .current ? CelebrationPalette.cream
                                          : label.state == .done ? CelebrationPalette.greenHi : CelebrationPalette.hint)
                         .lineLimit(1)
@@ -1304,7 +1217,6 @@ struct CelebrationRays: View {
                                  center: .center, startRadius: 0, endRadius: hypot(size.width, size.height) / 2))
         }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

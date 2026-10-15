@@ -1,0 +1,25 @@
+// The sealed reward button spoken label and hint.
+// Stored for the VoiceOver-native app; nothing compiles this file.
+
+// --- Original: Apps/Shared/Orchestration/SealedRewardReveal.swift:78-78 (SealedRewardRevealCopy.accessibilityHint)
+    public static let accessibilityHint = "Opens this drop and adds it to your inventory"
+
+// --- Original: Apps/Shared/Orchestration/SealedRewardReveal.swift:87-100 (SealedRewardRevealCopy.name and accessibilityLabel)
+    public static func name(_ casket: SealedRewardReveal.Casket) -> String {
+        switch casket {
+        case .loot: "loot box"
+        case .clue: "clue casket"
+        }
+    }
+
+    public static func accessibilityLabel(_ reveal: SealedRewardReveal) -> String {
+        switch reveal.state {
+        case .sealed, .failed: "Sealed \(name(reveal.casket))"
+        case .opening: "Opening \(name(reveal.casket))"
+        case .opened: "Opened \(name(reveal.casket))"
+        }
+    }
+
+// --- Original: Apps/iOS/PhoneSealedRewardView.swift:117-118 (the sealed-reward button)
+            .accessibilityLabel(SealedRewardRevealCopy.accessibilityLabel(reveal))
+            .accessibilityHint(isTappable ? SealedRewardRevealCopy.accessibilityHint : "")

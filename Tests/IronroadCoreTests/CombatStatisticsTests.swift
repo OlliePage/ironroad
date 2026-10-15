@@ -100,9 +100,9 @@ struct CombatStatisticsTests {
         }
     }
 
-    @Test("v4 is the default for new fights; v2, v3 and v4 are looked up by version. v3 is frozen exactly as shipped 27 September: only v4 changes Flee")
+    @Test("v5 is the default for new fights; v2 to v5 are looked up by version. v3 is frozen exactly as shipped 27 September: only v4 changes Flee")
     func frozenRules() {
-        #expect(CombatRules.default == CombatRules.v4)
+        #expect(CombatRules.default == CombatRules.v5)
         #expect(CombatRules.v2.schemaVersion == 2)
         #expect(CombatRules.v3.schemaVersion == 3)
         #expect(CombatRules.v4.schemaVersion == 4)
@@ -124,7 +124,17 @@ struct CombatStatisticsTests {
         #expect(CombatRules.supported(schemaVersion: 3) == CombatRules.v3)
         #expect(CombatRules.supported(schemaVersion: 4) == CombatRules.v4)
         #expect(CombatRules.supported(schemaVersion: 1) == nil)
-        #expect(CombatRules.supported(schemaVersion: 5) == nil)
+        #expect(CombatRules.supported(schemaVersion: 5) == CombatRules.v5)
+        #expect(CombatRules.supported(schemaVersion: 6) == nil)
+        // v5 is v4 plus hit points from lifting and body mass, and nothing else.
+        #expect(!CombatRules.v4.hitPointsFromLiftingAndMass)
+        #expect(CombatRules.v5.hitPointsFromLiftingAndMass)
+        #expect(CombatRules(
+            schemaVersion: 5, damageFromWeaponSkills: true,
+            escapePerPointPercent: 1, minimumEscapePercent: 15, maximumEscapePercent: 90,
+            fleeIsEnduranceGamble: true, fleeUnlockEnduranceLevel: 50, fleeStaminaCost: 5,
+            hitPointsFromLiftingAndMass: true
+        ) == CombatRules.v5)
         #expect(CombatRules(
             schemaVersion: 4, damageFromWeaponSkills: true,
             escapePerPointPercent: 1, minimumEscapePercent: 15, maximumEscapePercent: 90,
@@ -138,7 +148,8 @@ struct CombatStatisticsTests {
         #expect(CombatRules.forClient(maximumVersion: 2) == CombatRules.v2)
         #expect(CombatRules.forClient(maximumVersion: 3) == CombatRules.v3)
         #expect(CombatRules.forClient(maximumVersion: 4) == CombatRules.v4)
-        #expect(CombatRules.forClient(maximumVersion: 7) == CombatRules.v4)
+        #expect(CombatRules.forClient(maximumVersion: 5) == CombatRules.v5)
+        #expect(CombatRules.forClient(maximumVersion: 7) == CombatRules.v5)
         #expect(CombatRules.forClient(maximumVersion: 1) == nil)
     }
 
@@ -176,5 +187,65 @@ struct CombatStatisticsTests {
         #expect(Set(object.keys) == [
             "maxHit", "accuracy", "defence", "hitPoints", "stamina", "staminaRegen", "escape", "prayer", "chi"
         ])
+    }
+
+    // Decision 19 and Assumption A7: hit points = 20 + floor(4 × mean(lifting)
+    // × √(body mass / 80 kg)), body mass the seven-day average (decision 35).
+
+    static func lifting(_ level: Int, others: Int = 1) -> [Skill: Int] {
+        Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, Skill.lifting.contains($0) ? level : others) })
+    }
+
+    @Test("Under v5 hit points follow mean lifting and body mass: the worked figures",
+          arguments: [(50, 60.0, 193), (50, 80.0, 220), (50, 120.0, 264), (1, 80.0, 24), (99, 160.0, 580)])
+    func liftingAndMass(lifting: Int, kilograms: Double, expected: Int) {
+        let stats = CombatStatistics.project(
+            levelsBySkill: Self.lifting(lifting), weapon: nil, bodyMassKilograms: kilograms, rules: .v5)
+        #expect(stats.hitPoints == expected)
+    }
+
+    @Test("Under v5 body mass is held between 40 and 160 kg, and an unknown mass reads as 80 kg")
+    func massClampAndFallback() {
+        func hitPoints(_ kilograms: Double?) -> Int {
+            CombatStatistics.project(
+                levelsBySkill: Self.lifting(50), weapon: nil, bodyMassKilograms: kilograms, rules: .v5).hitPoints
+        }
+        #expect(hitPoints(30) == hitPoints(40))
+        #expect(hitPoints(250) == hitPoints(160))
+        #expect(hitPoints(nil) == hitPoints(80))
+        #expect(hitPoints(nil) == 220)
+    }
+
+    @Test("Under v5 a balanced 80 kg character keeps the hit points v4 gave it", arguments: [1, 10, 25, 50, 75, 99])
+    func balancedUnchanged(level: Int) {
+        let v4 = CombatStatistics.project(levelsBySkill: Self.uniform(level), weapon: nil, rules: .v4)
+        let v5 = CombatStatistics.project(
+            levelsBySkill: Self.uniform(level), weapon: nil, bodyMassKilograms: 80, rules: .v5)
+        #expect(v5.hitPoints == v4.hitPoints)
+    }
+
+    @Test("Under v5 cardio and the passive skills no longer move hit points; under v4 they still do")
+    func cardioDoesNotMoveHitPoints() {
+        var cardio = Self.lifting(30, others: 30)
+        cardio[.endurance] = 99
+        cardio[.conditioning] = 99
+        cardio[.flexibility] = 99
+        cardio[.prayer] = 99
+        let plain = Self.lifting(30, others: 30)
+        #expect(CombatStatistics.project(levelsBySkill: cardio, weapon: nil, bodyMassKilograms: 80, rules: .v5).hitPoints
+            == CombatStatistics.project(levelsBySkill: plain, weapon: nil, bodyMassKilograms: 80, rules: .v5).hitPoints)
+        #expect(CombatStatistics.project(levelsBySkill: cardio, weapon: nil, rules: .v4).hitPoints
+            > CombatStatistics.project(levelsBySkill: plain, weapon: nil, rules: .v4).hitPoints)
+    }
+
+    @Test("v4 and earlier ignore body mass")
+    func olderRulesIgnoreMass() {
+        for rules in [CombatRules.v2, .v3, .v4] {
+            let light = CombatStatistics.project(
+                levelsBySkill: Self.lifting(50), weapon: nil, bodyMassKilograms: 50, rules: rules)
+            let heavy = CombatStatistics.project(
+                levelsBySkill: Self.lifting(50), weapon: nil, bodyMassKilograms: 150, rules: rules)
+            #expect(light.hitPoints == heavy.hitPoints)
+        }
     }
 }

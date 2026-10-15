@@ -1,0 +1,63 @@
+// diaries: spoken text, grouping, hidden flags and text-size or Reduce Motion variants removed from the iPhone screens
+// Removed lines, grouped by original file and line (pre-removal numbering, at dfe677d4).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/PhoneDiaryViews.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneDiaryViews.swift:81-81
+                .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneDiaryViews.swift:166-166
+                            .accessibilityAddTraits(.isHeader)
+// --- Apps/iOS/PhoneDiaryViews.swift:268-268
+        .accessibilityElement(children: .ignore)
+// --- Apps/iOS/PhoneDiaryViews.swift:275-278
+/// to its own fraction, an untouched one stays dark and empty. Hidden from
+/// VoiceOver — the row above already speaks every tier's standing in its
+/// own accessibility label, so the bar would only repeat it silently (it
+/// carries no text of its own to read).
+// --- Apps/iOS/PhoneDiaryViews.swift:290-290
+        .accessibilityHidden(true)
+// --- Apps/iOS/PhoneDiaryViews.swift:538-543
+                // Hidden from accessibility (review finding 5): VoiceOver
+                // cannot drag to reveal it, so it would otherwise read as a
+                // stray, unlabelled "Untick"/"Restore" button after every
+                // row. The equivalent action is the named
+                // `.accessibilityAction` below, on the row as a whole.
+                actionButton.frame(width: actionWidth).accessibilityHidden(true)
+// --- Apps/iOS/PhoneDiaryViews.swift:553-553
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneDiaryViews.swift:555-556
+        .modifier(DiaryTaskAccessibilityActions(swipeAction: task.swipeAction, taskText: task.text,
+                                                untick: untickAndClose, restore: restoreAndClose))
+// --- Apps/iOS/PhoneDiaryViews.swift:604-625
+/// Named accessibility actions naming the task itself (review finding 5),
+/// so VoiceOver reads "Untick: Log a working set…" rather than a bare
+/// "Untick" with no idea which row it belongs to.
+private struct DiaryTaskAccessibilityActions: ViewModifier {
+    let swipeAction: DiaryTaskSwipeAction
+    let taskText: String
+    let untick: () -> Void
+    let restore: () -> Void
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch swipeAction {
+        case .untick:
+            content.accessibilityAction(named: Text("\(DiaryCopy.untick): \(taskText)"), untick)
+        case .restore:
+            content.accessibilityAction(named: Text("\(DiaryCopy.restore): \(taskText)"), restore)
+        case .none:
+            content
+        }
+    }
+}
+
+// ===== Apps/iOS/DiaryCelebrationPixelArt.swift (removed in dbeb4424) =====
+// --- Apps/iOS/DiaryCelebrationPixelArt.swift:269-269
+        .accessibilityHidden(true)
+// --- Apps/iOS/DiaryCelebrationPixelArt.swift:351-351
+        .accessibilityHidden(true)
+// --- Apps/iOS/DiaryCelebrationPixelArt.swift:432-432
+        .accessibilityHidden(true)
+// ===== Apps/iOS/DiaryFireworksView.swift (removed in dbeb4424) =====
+// --- Apps/iOS/DiaryFireworksView.swift:29-29
+        .accessibilityHidden(true)

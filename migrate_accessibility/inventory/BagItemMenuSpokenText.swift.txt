@@ -1,0 +1,8 @@
+// Bag item menu row spoken label.
+// Stored for the VoiceOver-native app; nothing compiles this file.
+
+// --- Original: Apps/iOS/PhoneInventoryScreen.swift:486-486 (PhoneBagItemMenu.Row.accessibilityLabel)
+        var accessibilityLabel: String { [verb, itemName].compactMap { $0 }.joined(separator: " ") }
+
+// --- Original: Apps/iOS/PhoneInventoryScreen.swift:636-636 (the menu row button)
+        .accessibilityLabel(row.accessibilityLabel)

@@ -1,0 +1,147 @@
+// home: spoken text, grouping, hidden flags and text-size or Reduce Motion variants removed from the iPhone screens
+// Removed lines, grouped by original file and line (pre-removal numbering, at dfe677d4).
+// Stored as text so nothing compiles it.
+
+// ===== Apps/iOS/PhoneHomeScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneHomeScreen.swift:122-122
+                            .frame(width: 26, height: 34).accessibilityHidden(true)
+// --- Apps/iOS/PhoneHomeScreen.swift:128-129
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(HomeHeadline.primaryTitle) \(viewModel.headline.primaryValue)")
+// --- Apps/iOS/PhoneHomeScreen.swift:136-136
+                    .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneHomeScreen.swift:222-222
+                            SkillIcon(skill: route.skill).frame(width: 19, height: 19).accessibilityHidden(true)
+// --- Apps/iOS/PhoneHomeScreen.swift:233-234
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(route.skill.displayName), gain \(route.gain) levels")
+// --- Apps/iOS/PhoneHomeScreen.swift:290-290
+                .accessibilityHint("Opens the stored workout and set history")
+// --- Apps/iOS/PhoneHomeScreen.swift:383-383
+    let accessibilityLabel: String
+// --- Apps/iOS/PhoneHomeScreen.swift:398-399
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(accessibilityLabel) \(value)")
+// --- Apps/iOS/PhoneHomeScreen.swift:536-545
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var accessibilityText: String {
+        var text = "\(item.snapshot.skill.displayName), level \(item.snapshot.level)"
+        if let recentXP = item.recentXP {
+            text += ", gained \(XPFormat.whole(recentXP)) XP in the latest workout"
+        }
+        return text
+// --- Apps/iOS/PhoneHomeScreen.swift:633-636
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    "Workout Energy cost \(debit.cost). \(workout.recoveryEnergyXP.map { "\($0.headline). \($0.explanation)" } ?? "This earlier workout has no Energy XP outcome.")"
+                )
+// --- Apps/iOS/PhoneHomeScreen.swift:675-675
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneHomeScreen.swift:759-762
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "\(attribution.displayName), \(XPFormat.whole(attribution.xp)) XP"
+        )
+// --- Apps/iOS/PhoneHomeScreen.swift:860-861
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+// --- Apps/iOS/PhoneHomeScreen.swift:881-895
+
+    private var accessibilityText: String {
+        switch state {
+        case .loading:
+            "Refreshing your progress"
+        case .updated(let date):
+            "Last successful workout update, \(date.formatted(.relative(presentation: .named)))"
+        case .cached(let date):
+            "Cached data, saved \(date.formatted(.relative(presentation: .named)))"
+        case .offline:
+            "Server offline"
+        case .notConfigured:
+            "Connection setup required"
+        }
+    }
+// ===== Apps/iOS/PhoneEnergyCard.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneEnergyCard.swift:92-94
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityHint("Opens Energy history and explanation")
+// --- Apps/iOS/PhoneEnergyCard.swift:117-136
+    private var accessibilityText: String {
+        var value = "Energy, \(store.balance) of 100, \(store.band.displayName). \(xpTier.nextWorkoutHeadline)."
+        if let latest = latestMaterialEntry {
+            let amount = abs(latest.appliedDelta)
+            switch latest.kind {
+            case .sleep:
+                if latest.isDeepSleepBonus {
+                    value += " \(amount) bonus Energy restored for Deep sleep."
+                } else {
+                    value += " \(amount) Energy restored from sleep."
+                }
+            case .workout:
+                value += " \(amount) Energy spent by \(latest.title)."
+            case .passiveRest:
+                value += " \(amount) Energy restored by rest."
+            }
+        }
+        return value
+    }
+
+// ===== Apps/iOS/PhoneEnergyDetailScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneEnergyDetailScreen.swift:30-30
+                            .accessibilityLabel("Energy refresh error. \(error)")
+// --- Apps/iOS/PhoneEnergyDetailScreen.swift:92-95
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "Energy, \(store.balance) of 100, \(store.band.displayName), \(xpTier.nextWorkoutHeadline)"
+        )
+// --- Apps/iOS/PhoneEnergyDetailScreen.swift:116-118
+                    .accessibilityLabel(
+                        "No recent Energy changes. Workouts, elapsed rest and connected sleep will appear here."
+                    )
+// --- Apps/iOS/PhoneEnergyDetailScreen.swift:164-167
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "\(entry.sourceDescription), \(entry.title), change \(entry.signedAppliedChange), Energy \(entry.balanceBefore) to \(entry.balanceAfter)"
+        )
+// --- Apps/iOS/PhoneEnergyDetailScreen.swift:188-188
+        .accessibilityElement(children: .combine)
+// --- Apps/iOS/PhoneEnergyDetailScreen.swift:216-219
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "Sleep recovery. \(store.sleepState.title). Manage this optional connection in Settings."
+        )
+// ===== Apps/iOS/PhoneFitnessGuide.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneFitnessGuide.swift:25-25
+    @Environment(\.dynamicTypeSize) private var textSize
+// --- Apps/iOS/PhoneFitnessGuide.swift:31-31
+                    .frame(width: 30, height: 37).accessibilityHidden(true)
+// --- Apps/iOS/PhoneFitnessGuide.swift:57-57
+                        SkillIcon(skill: route.skill).frame(width: 25, height: 25).accessibilityHidden(true)
+// --- Apps/iOS/PhoneFitnessGuide.swift:67-68
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(route.skill.displayName), gain \(route.gain) levels, from \(route.currentLevel) to \(route.targetLevel)")
+// --- Apps/iOS/PhoneFitnessGuide.swift:82-82
+        .frame(width: textSize.isAccessibilitySize ? 310 : 264)
+// --- Apps/iOS/PhoneFitnessGuide.swift:97-97
+        .accessibilityElement(children: .contain)
+// --- Apps/iOS/PhoneFitnessGuide.swift:127-127
+        }.accessibilityHidden(true)
+// ===== Apps/iOS/PhoneSkillGridScreen.swift (removed in dbeb4424) =====
+// --- Apps/iOS/PhoneSkillGridScreen.swift:10-10
+    @Environment(\.dynamicTypeSize) private var dynamicType
+// --- Apps/iOS/PhoneSkillGridScreen.swift:14-14
+            let columnCount = dynamicType.isAccessibilitySize ? 2 : 3
+// --- Apps/iOS/PhoneSkillGridScreen.swift:16-16
+            let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 64,
+// --- Apps/iOS/PhoneSkillGridScreen.swift:27-27
+                            .accessibilityHint("Shows the levels needed for your next Power level")
+// --- Apps/iOS/PhoneSkillGridScreen.swift:43-43
+                            .accessibilityHint("Opens \(snapshot.skill.displayName) training history")
+// --- Apps/iOS/PhoneSkillGridScreen.swift:116-116
+                    .accessibilityHidden(true)
+// --- Apps/iOS/PhoneSkillGridScreen.swift:119-119
+        .accessibilityElement(children: .ignore)

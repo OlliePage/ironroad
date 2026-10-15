@@ -9,7 +9,7 @@ struct KineticsInventoryIcon: View {
         GeometryReader { proxy in
             let stage = KineticsInventoryStage(balance: balance)
             let text = InventoryQuantity.text(balance)
-            let badgeSize = InventoryBadgeLayout.badgeSize(characterCount: text.count, fontSize: countFontSize)
+            let badgeSize = InventoryBadgeLayout.badgeSize(text: text, fontSize: countFontSize)
             let frames = InventoryBadgeLayout.layout(
                 slotWidth: proxy.size.width, slotHeight: proxy.size.height,
                 artScale: artScale, relativeWidth: stage.relativeWidth,
@@ -18,10 +18,7 @@ struct KineticsInventoryIcon: View {
                 Image(stage.assetName).resizable().interpolation(.none).scaledToFit()
                     .frame(width: frames.art.width, height: frames.art.height)
                     .offset(x: frames.art.x, y: frames.art.y)
-                Text(text).font(IronroadStyle.gameFont(size: CGFloat(countFontSize)))
-                    // The box is measured at the default text size; the slot
-                    // does not grow with Dynamic Type, so neither does this.
-                    .dynamicTypeSize(...DynamicTypeSize.large)
+                IronroadStyle.numberText(text, size: CGFloat(countFontSize))
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .lineLimit(1).fixedSize()
@@ -29,7 +26,5 @@ struct KineticsInventoryIcon: View {
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(balance) Kinetics")
     }
 }

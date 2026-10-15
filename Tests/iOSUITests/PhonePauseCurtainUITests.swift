@@ -38,22 +38,6 @@ final class PhonePauseCurtainUITests: XCTestCase {
         XCTAssertTrue(app.buttons["phone.pause-curtain.resume"].isHittable)
     }
 
-    func testLargestTextKeepsResumeReachableWithReducedMotion() {
-        let app = launch(["--pause-curtain-largest-text", "--pause-curtain-reduce-motion"])
-        defer { app.terminate() }
-        let resume = app.buttons["phone.pause-curtain.resume"]
-        XCTAssertTrue(resume.waitForExistence(timeout: 15))
-        for _ in 0..<8 where !resume.isHittable {
-            app.scrollViews.firstMatch.swipeUp()
-        }
-        XCTAssertTrue(resume.isHittable)
-        resume.tap()
-        let world = app.buttons["pause-curtain.proof.world"]
-        XCTAssertTrue(world.waitForExistence(timeout: 5))
-        world.tap()
-        XCTAssertEqual(app.staticTexts["pause-curtain.proof.tap-count"].label, "World taps: 1")
-    }
-
     func testOpeningCanReverseWithoutRemovingTheClosedCurtain() {
         let app = launch(["--pause-curtain-reversal"])
         defer { app.terminate() }
@@ -145,21 +129,6 @@ final class PhonePauseCurtainUITests: XCTestCase {
         XCTAssertEqual(app.switches["phone.settings.decay.toggle"].value as? String, "1")
     }
 
-    func testShellLargestTextKeepsPlacardReachable() {
-        let app = launchShell(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        defer { app.terminate() }
-        pauseFromSettings(app)
-        let resume = app.buttons["phone.pause-curtain.resume"]
-        XCTAssertTrue(resume.waitForExistence(timeout: 8))
-        for _ in 0..<8 where !resume.isHittable { app.scrollViews.firstMatch.swipeUp() }
-        XCTAssertTrue(resume.isHittable)
-        attach(app, "shell-largest-text")
-        resume.tap()
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
-                                             object: app.otherElements["phone.pause-curtain"])
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 6), .completed)
-    }
-
     private func launchShell(_ flags: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -174,11 +143,22 @@ final class PhonePauseCurtainUITests: XCTestCase {
         let settings = app.buttons["phone.navigation.settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
-        let atrophy = app.buttons["phone.settings.decay"]
-        for _ in 0..<8 where !atrophy.isHittable { app.scrollViews.firstMatch.swipeUp() }
-        XCTAssertTrue(atrophy.isHittable)
-        atrophy.tap()
-        XCTAssertTrue(app.switches["phone.settings.decay.toggle"].waitForExistence(timeout: 5))
+        let toggle = app.switches["phone.settings.decay.toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        let scroll = app.scrollViews["phone.settings.screen"]
+        let viewport = scroll.frame.intersection(app.frame).insetBy(dx: 0, dy: 24)
+        for _ in 0..<12 {
+            let frame = toggle.frame
+            print("PAUSE GEOMETRY toggle=\(frame) viewport=\(viewport) hittable=\(toggle.isHittable)")
+            if toggle.isHittable && viewport.contains(frame) { break }
+            let movesUp = frame.midY > viewport.midY
+            let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: movesUp ? 0.65 : 0.35))
+            let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: movesUp ? 0.45 : 0.55))
+            start.press(forDuration: 0.1, thenDragTo: end)
+        }
+        XCTAssertTrue(toggle.isHittable)
+        XCTAssertTrue(viewport.contains(toggle.frame))
+        XCTAssertFalse(app.buttons["phone.settings.decay"].exists)
     }
 
     private func pauseFromSettings(_ app: XCUIApplication) {
@@ -188,8 +168,8 @@ final class PhonePauseCurtainUITests: XCTestCase {
         // SwiftUI exposes the label and switch as one wide accessibility frame.
         // Tap the actual trailing switch, rather than the centre of its label.
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        XCTAssertTrue(app.descendants(matching: .any)["phone.settings.decay.screen"].exists,
-                      "Confirming Pause must leave Settings open until the player returns to the world")
+        XCTAssertTrue(app.descendants(matching: .any)["phone.settings.screen"].exists,
+                      "Confirming Pause must leave the Settings overview open until the player returns to the world")
         let confirmed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
         XCTAssertEqual(XCTWaiter.wait(for: [confirmed], timeout: 5), .completed)
         app.buttons["phone.navigation.settings"].tap()

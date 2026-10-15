@@ -22,23 +22,39 @@ enum WatchMasterProof {
             snapshot: RecoveryEnergyPreviewFixtures.moonRestoration), freshDelivery: true)
         return settings
     }
+    /// The lamp ritual review (`--watch-lamp-ritual-review`): reads stamped with
+    /// the real clock so the ritual's live-levels and fresh-stock gates open, and
+    /// Quads at 27, one Lesser Lamp short of 28, as the approved frames draw it.
+    static var lampRitualReview: Bool { ProcessInfo.processInfo.arguments.contains("--watch-lamp-ritual-review") }
+    static var kineticsBalance: Int64 {
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: "--watch-proof-kinetics"), args.indices.contains(index + 1),
+              let value = Int64(args[index + 1]) else { return 2_547 }
+        return value
+    }
     static var skillsPayload: SkillsPayload {
-        let levels = [30,29,1,14,12,1,24,20,1,1,14,1,1,1,1]
+        let levels = [30,29,1,14,12,1,lampRitualReview ? 27 : 24,20,1,1,14,1,1,1,1]
         return .init(skills: zip(Skill.allCases, levels).map { skill, level in
             let floor = LevelCurve.xp(forLevel: level)
             let ceiling = LevelCurve.xp(forLevel: level + 1)
-            let xp = floor + Int(Double(ceiling - floor) * 0.62)
+            let xp = floor + Int(Double(ceiling - floor) * (lampRitualReview && skill == .quads ? 0.985 : 0.62))
             return .init(skill: skill.rawValue, displayName: skill.displayName, level: level,
                 earnedXP: Double(xp), grantedXP: 0, totalXP: Double(xp),
                 xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: xp), progress: Double(xp - floor) / Double(ceiling - floor))
-        }, totalLevel: levels.reduce(0,+), kinetics: .init(balance: 6, remainderUnits: 2_000_000))
+        // 2,547 Kinetics, as in the QA rig's sample history, so the island and
+        // the bag show a grouped figure and its pixel comma (app audit PC1).
+        // `--watch-proof-kinetics <n>` overrides it, e.g. a five-digit balance
+        // that the compact island has to squeeze.
+        }, totalLevel: levels.reduce(0,+), kinetics: .init(balance: kineticsBalance, remainderUnits: 2_000_000))
     }
     static func hub(settings: ConnectionSettings, notifications: WatchNotificationCoordinator) -> WatchWorkoutHub {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("watch-master-" + UUID().uuidString)
         let skillPayload = skillsPayload
+        let review = lampRitualReview
+        let readDate: @Sendable () -> Date = { review ? Date() : date }
         let skills = SkillGridViewModel(settings: settings,
             cache: .init(kind: "skills", rootURL: root, validate: ReadPayloadValidation.skills),
-            now: { date }, request: { _, _ in skillPayload })
+            now: readDate, request: { _, _ in skillPayload })
         let history = WatchWorkoutListViewModel(settings: settings,
             cache: .init(kind: "history", rootURL: root, validate: ReadPayloadValidation.workouts), now: { date },
             request: { _, _ in .init(workouts: [.init(id: "proof-push", title: "Push workout",
@@ -58,7 +74,7 @@ enum WatchMasterProof {
         // A held lamp stack proves `sh-watch-bag-stack-art`'s Inventory fix
         // (real Roadwarden art and a count, not the empty reserved box) on a
         // real review capture rather than only in unit tests.
-        let bag = WatchBagReadModel(settings: settings, rootURL: root, now: { date }, request: { _, _ in
+        let bag = WatchBagReadModel(settings: settings, rootURL: root, now: readDate, request: { _, _ in
             .init(stacks: ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"].map { .init(itemID: $0, quantity: 3) },
                   worn: [], coins: 0)
         })
@@ -127,29 +143,6 @@ enum WatchMasterProof {
         case "skill", "levelup", "item", "receipt", "notification", "forge": [.proof(screen!)]
         default: []
         }
-    }
-}
-#endif
-#if DEBUG
-struct WatchProofEnvironmentCapture: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-    var body: some View {
-        Color.clear.frame(width: 0, height: 0).onAppear {
-            guard WatchMasterProof.screen != nil else { return }
-            let file = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("watch-master-environment.txt")
-            try? String(describing: typeSize).write(to: file, atomically: true, encoding: .utf8)
-        }
-    }
-}
-#endif
-
-#if DEBUG
-struct WatchProofDisplayOptions: ViewModifier {
-    @ViewBuilder func body(content: Content) -> some View {
-        if WatchMasterProof.screen != nil && ProcessInfo.processInfo.arguments.contains("--watch-proof-large-text") {
-            content.environment(\.dynamicTypeSize, .xxxLarge)
-        } else { content }
     }
 }
 #endif

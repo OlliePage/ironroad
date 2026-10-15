@@ -47,6 +47,5 @@ struct LevelUpParchment: View {
         }
         .shadow(color: .black.opacity(0.4), radius: 12, y: 5)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }

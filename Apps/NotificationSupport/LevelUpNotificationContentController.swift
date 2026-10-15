@@ -25,10 +25,6 @@ final class LevelUpNotificationContentController: UIViewController, UNNotificati
         ])
         host.didMove(toParent: self)
         self.host = host
-        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
-            (controller: LevelUpNotificationContentController, _: UITraitCollection) in
-            controller.updatePreferredSize()
-        }
     }
 
     func didReceive(_ notification: UNNotification) { display(notification.request.content) }
@@ -82,6 +78,9 @@ private struct LevelUpNotificationContentView: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+        // The notification extension runs outside the app, so the app root's
+        // text cap does not reach it; one cap here keeps the layout intact.
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityIdentifier("notification.level-up.content")
     }
 }

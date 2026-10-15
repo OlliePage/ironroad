@@ -1,0 +1,16 @@
+{
+  "created": "2026-10-07T16:28:37.208541+00:00",
+  "owner": "sh-kinetic-forge-redesign",
+  "pr": "https://github.com/OlliePage/ironroad/pull/353",
+  "featureHead": "3cdfe3099383af296ae1961bd8c18516fe21dcfb",
+  "integratedBase": "cff2d671c534b362f08bb57d9b519005b08f3033",
+  "resolution": "Retain every release note; use latest master roadmap graph (forge node identical) and regenerate both pages. No app-source conflicts.",
+  "validation": {
+    "portable": "3811 tests, 443 suites, exit 0; logs/merge-portable-gate.log",
+    "native": "8 PhoneFeedbackTests and 4 IronroadPhoneFeedbackTests passed, xcodebuild exit 0; merge-qualified.xcresult; logs/merge-native-gate.log",
+    "art": "python3 tools/art/validate_art.py passed",
+    "diff": "git diff --check passed",
+    "review": "Independent read-only merge review found no integration blockers; forge implementation unchanged; notification overlay matches master."
+  },
+  "limits": "Server-backed acceptance runner and physical haptics retain previously recorded qualification boundaries. No deployment."
+}

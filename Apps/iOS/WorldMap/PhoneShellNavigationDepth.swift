@@ -10,6 +10,7 @@ enum PhoneShellNavigationDepth {
     static let firstPush = 2
     static let secondPush = 3
     static let thirdPush = 4
+    static let fourthPush = 5
 }
 
 enum PhoneShellRetainedDestinationLayout {
@@ -97,6 +98,5 @@ struct PhoneLinkChevron: View {
     var body: some View {
         Image(systemName: "chevron.right")
             .font(.system(size: 12, weight: .black))
-            .accessibilityHidden(true)
     }
 }

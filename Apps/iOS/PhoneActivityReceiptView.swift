@@ -56,7 +56,6 @@ struct PhoneActivityReceiptView: View {
             cornerRadius: 4,
             seed: PhoneActivityReceiptSeed.value(for: receipt.activityID)
         )
-        .accessibilityElement(children: .contain)
     }
 
     private var creditedSection: some View {
@@ -71,8 +70,7 @@ struct PhoneActivityReceiptView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 6)
-                    Text("+\(XPFormat.whole(attribution.xp)) XP")
-                        .font(IronroadStyle.gameFont(size: 14))
+                    IronroadStyle.numberText("+\(XPFormat.whole(attribution.xp)) XP", size: 14)
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("activity-receipt-credited-\(attribution.skill)")
                 }
@@ -111,7 +109,6 @@ struct PhoneActivityReceiptView: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("activity-receipt-finds")
     }
 
@@ -172,8 +169,7 @@ struct PhoneActivityReceiptView: View {
             cornerRadius: 4,
             seed: PhoneActivityReceiptSeed.value(for: receipt.activityID) &+ 3
         )
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("activity-question-card")
+        .containerIdentifier("activity-question-card")
     }
 
     private func respond(_ value: ActivityAnswer) {

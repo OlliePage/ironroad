@@ -63,7 +63,6 @@ struct DiariesPresentationTests {
             Self.tier(.easy, tasks: [Self.task(id: "e1", completedAt: Date(), evidence: "done")]),
         ]))
         #expect(row.markers.map(\.id) == [.easy])
-        #expect(row.accessibilityLabel == "Barbell, 1 of 1 tasks; Easy complete")
     }
 
     // MARK: - OSRS-style bar segments (it-diaries-polish)
@@ -97,22 +96,6 @@ struct DiariesPresentationTests {
         ]))
         #expect(complete.fractionText == "1/1")
         #expect(complete.isComplete)
-    }
-
-    @Test("The row's VoiceOver sentence names the diary, its overall count, then each tier's own standing")
-    func rowAccessibilityLabel() {
-        let payload = Self.diary(tiers: [
-            Self.tier(.easy, tasks: [Self.task(id: "e1", completedAt: Date(), evidence: "done")]),
-            Self.tier(.medium, tasks: [
-                Self.task(id: "m1", completedAt: Date(), evidence: "done"),
-                Self.task(id: "m2"), Self.task(id: "m3"),
-            ]),
-            Self.tier(.hard, tasks: [Self.task(id: "h1")]),
-            Self.tier(.elite, tasks: [Self.task(id: "x1")]),
-        ])
-        let row = DiariesPresentation.listRow(payload)
-        #expect(row.accessibilityLabel ==
-            "Barbell, 2 of 6 tasks; Easy complete, Medium 1 of 3, Hard not started, Elite not started")
     }
 
     // MARK: - Counted items (it-diaries-polish task 2)
@@ -157,18 +140,18 @@ struct DiariesPresentationTests {
         #expect(openRow.struckNote == nil)
     }
 
-    @Test("A struck task shows as not done, with a note naming the ignored evidence and the standing hint")
+    @Test("An unticked task shows one concise restore hint without repeating task detail")
     func struckTaskShowsNote() {
         let row = DiariesPresentation.taskRow(Self.task(
-            id: "t3",
+            id: "t3", detail: "Against your body mass on the day of the set.",
             strike: DiaryStrikePayload(evidence: "Bench Press (Barbell), 80 kg × 5",
                                       struckAt: Date(timeIntervalSince1970: 1_756_857_600))
         ))
         #expect(!row.isDone)
         #expect(row.evidenceLine == nil)
         #expect(row.swipeAction == .restore)
-        #expect(row.struckNote == "Ignored: 3 Sep 2025 · Bench Press (Barbell), 80 kg × 5. " +
-                "This won't count for this task. Swipe back to restore.")
+        #expect(row.struckNote == "Unticked · Swipe right to restore")
+        #expect(row.detail == nil)
     }
 
     // MARK: - Claimable vs claimed

@@ -29,19 +29,6 @@ struct SkillPanelLevelTests {
         )
     }
 
-    @Test("Phone risk markers speak the registered warning without claiming active decay")
-    @MainActor
-    func forecastMarkerAccessibility() {
-        var value = snapshot(level: 74)
-        let at = Date(timeIntervalSince1970: 1_800_000_000)
-        value.decayWarning = .init(generatedAt: at, validUntil: at.addingTimeInterval(300), forecastAt: at.addingTimeInterval(172_800))
-        #expect(PhoneSkillTile(snapshot: value, height: 64).accessibilityValue.contains(SkillDecayForecastContent.warning))
-        #expect(!value.isDecaying && value.decayDaysRemaining == nil)
-        #expect(DisplayCopyPolicy.violations(in: value.decayWarning!.accessibilityText).isEmpty)
-        value.decayWarning = nil
-        #expect(!PhoneSkillTile(snapshot: value, height: 64).accessibilityValue.contains(SkillDecayForecastContent.warning))
-    }
-
     @Test("At rest both numbers are the earned level")
     func atRest() {
         let s = snapshot(level: 74)

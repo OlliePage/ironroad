@@ -43,7 +43,7 @@ private final class ClipDrivenPlayback {
         guard configuredClip != director.presentation.clip else { return }
         configuredClip = director.presentation.clip
         guard let clip = clips[director.presentation.clip] else { return }
-        animator.play(clip: clip, reduceMotion: false, onComplete: { [director] in
+        animator.play(clip: clip, onComplete: { [director] in
             director.clipDidComplete()
         })
     }

@@ -1,6 +1,6 @@
 # Armoury: names, requirements and first-pass balance
 
-**Draft for Ollie's review, 23 September 2026.** The artwork is approved under AD-032; the names, requirements and balance below are proposals. [ASSUMPTION] Every number in this draft is a starting value for playtesting and progression calibration.
+**Approved as starting values by Ollie on 14 October 2026** (drafted 23 September 2026; owner answers 3.5b). The artwork is approved under AD-032; the names, requirements and balance below are the starting values for building and playtesting, to be tuned from play. Two effects stay unsettled by that approval: gear that halves skill decay while worn conflicts with the 3 October ruling that nothing softens atrophy, and fight drops of XP gear await their amendment pass. [ASSUMPTION] Every number in this draft is a starting value for playtesting and progression calibration.
 
 All **48 approved assets** have one base item entry, joined by their stable `asset_id`. Two mixed-drink variants reuse existing shake art; they are additional proposed content records, not extra images. The [JSON catalogue](catalogue.json) is the design source; the [CSV](catalogue.csv) is a matching flat export. Neither is a runtime import or an approved game schema. The approved image manifest and its empty game-item mappings remain unchanged.
 

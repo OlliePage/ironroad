@@ -17,7 +17,6 @@ struct WorkoutReadModelTests {
         await model.refresh()
         let chest = try #require(model.snapshots.first { $0.skill == .chest })
         #expect(chest.decayWarning != nil && !chest.isDecaying && chest.decayDaysRemaining == nil)
-        #expect(chest.decayWarning?.accessibilityText == SkillDecayForecastContent.warning)
         #expect(model.snapshots.filter { $0.decayWarning != nil }.map(\.skill) == [.chest])
         #expect(fixture.skills(api: api, date: at).snapshots.allSatisfy { $0.decayWarning == nil })
         model.expireDecayWarnings(at: at.addingTimeInterval(300))

@@ -27,6 +27,40 @@ struct ServerCommandLineTests {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
     }
 
+    @Test("Reattribute takes one named operation and an optional dry run, in either order")
+    func parsesReattribute() throws {
+        #expect(try ServerCommandLine.parse(["reattribute", "--operation", "muscle-table-2026-10"]) ==
+            .reattribute(operationID: "muscle-table-2026-10", dryRun: false))
+        #expect(try ServerCommandLine.parse(["reattribute", "--operation", "muscle-table-2026-10", "--dry-run"]) ==
+            .reattribute(operationID: "muscle-table-2026-10", dryRun: true))
+        #expect(try ServerCommandLine.parse(["reattribute", "--dry-run", "--operation", "muscle-table-2026-10"]) ==
+            .reattribute(operationID: "muscle-table-2026-10", dryRun: true))
+    }
+
+    @Test("energy-reprice shares reattribute's grammar: one named operation and an optional dry run")
+    func parsesEnergyReprice() throws {
+        #expect(try ServerCommandLine.parse(["energy-reprice", "--operation", "rules-v2-withdrawn"]) ==
+            .energyReprice(operationID: "rules-v2-withdrawn", dryRun: false))
+        #expect(try ServerCommandLine.parse(["energy-reprice", "--dry-run", "--operation", "rules-v2-withdrawn"]) ==
+            .energyReprice(operationID: "rules-v2-withdrawn", dryRun: true))
+        for invalid in [["energy-reprice"], ["energy-reprice", "--dry-run"], ["energy-reprice", "--operation", "--dry-run"],
+                        ["energy-reprice", "--operation", "bad/id"], ["energy-reprice", "--operation", "a", "--dry-run", "--dry-run"]] {
+            #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(invalid) }
+        }
+    }
+
+    @Test("Reattribute refuses anything but its exact grammar", arguments: [
+        ["reattribute"], ["reattribute", "--dry-run"], ["reattribute", "--operation"],
+        ["reattribute", "--operation", ""], ["reattribute", "--operation", "bad/id"],
+        ["reattribute", "--operation", "a", "--operation", "b"],
+        ["reattribute", "--operation", "a", "--dry-run", "--dry-run"],
+        ["reattribute", "--operation", "a", "extra"], ["reattribute", "--to", "2", "--operation", "a"],
+        ["reattribute", "--operation", "--dry-run"]
+    ])
+    func invalidReattribute(arguments: [String]) {
+        #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
+    }
+
     private static let sixtyFourHex = String(repeating: "a", count: 64)
 
     @Test("activity-correction preview and apply parse, either flag order")
@@ -65,6 +99,34 @@ struct ServerCommandLineTests {
         ["activity-correction", "preview", "--workout", "a", "--exercise", "4", "--operation", "op"]
     ])
     func rejectsABatchOrAMissingDigest(arguments: [String]) {
+        #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
+    }
+    @Test("grant-item, list-users and list-items parse, flags in any order")
+    func parsesOperatorItemCommands() throws {
+        #expect(try ServerCommandLine.parse([
+            "grant-item", "--user", "owner", "--item", "lamp_lesser", "--quantity", "3", "--operation", "lamps-2026-10-04"
+        ]) == .grantItem(userID: "owner", itemID: "lamp_lesser", quantity: 3, operationID: "lamps-2026-10-04"))
+        #expect(try ServerCommandLine.parse([
+            "grant-item", "--operation", "op", "--quantity", "1000", "--item", "coins", "--user", "owner"
+        ]) == .grantItem(userID: "owner", itemID: "coins", quantity: 1000, operationID: "op"))
+        #expect(try ServerCommandLine.parse(["list-users"]) == .listUsers)
+        #expect(try ServerCommandLine.parse(["list-items"]) == .listItems(filter: nil))
+        #expect(try ServerCommandLine.parse(["list-items", "lamp"]) == .listItems(filter: "lamp"))
+    }
+
+    @Test("grant-item refuses a malformed value or flag set before any database opens", arguments: [
+        ["grant-item", "--user", "owner", "--item", "lamp_lesser", "--quantity", "0", "--operation", "op"],
+        ["grant-item", "--user", "owner", "--item", "lamp_lesser", "--quantity", "1001", "--operation", "op"],
+        ["grant-item", "--user", "owner", "--item", "lamp_lesser", "--quantity", "-3", "--operation", "op"],
+        ["grant-item", "--user", "owner", "--item", "lamp_lesser", "--quantity", "3"],
+        ["grant-item", "--user", "owner", "--item", "lamp_lesser", "--quantity", "3", "--operation", "bad/name"],
+        ["grant-item", "--user", "own er", "--item", "lamp_lesser", "--quantity", "3", "--operation", "op"],
+        ["grant-item", "--user", "owner", "--item", "", "--quantity", "3", "--operation", "op"],
+        ["grant-item", "--user", "owner", "--user", "friend", "--quantity", "3", "--operation", "op"],
+        ["grant-item", "--user", "owner", "--item", "lamp_lesser", "--quantity", "3", "--operation", "op", "--extra", "x"],
+        ["list-users", "owner"], ["list-items", "a", "b"], ["list-items", "--all"]
+    ])
+    func rejectsMalformedOperatorItemCommands(arguments: [String]) {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
     }
 }

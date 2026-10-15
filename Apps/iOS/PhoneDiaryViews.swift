@@ -22,33 +22,11 @@ private enum ParchmentInk {
     static let struckRed = Color(red: 0x8B / 255, green: 0x1A / 255, blue: 0x10 / 255)
 }
 
-/// The Achievements tab's icon for one of `ContentChecker.diaryIcons`
-/// (`DiariesPresentation.icon` has already folded any unknown name to
-/// `"book"`, so this always matches).
-enum DiarySymbol {
-    static func name(for icon: String) -> String {
-        switch icon {
-        case "barbell": "figure.strengthtraining.traditional"
-        case "dumbbell": "dumbbell.fill"
-        case "rings": "figure.gymnastics"
-        case "road": "road.lanes"
-        case "hills": "mountain.2.fill"
-        case "water": "figure.pool.swim"
-        case "lotus": "figure.mind.and.body"
-        case "star": "star.fill"
-        case "flame": "flame.fill"
-        case "shield": "shield.fill"
-        case "compass": "safari.fill"
-        default: "book.closed.fill"
-        }
-    }
-}
 
 /// Challenges opens achievements directly. A Visitor tab exists only while the
 /// store has a current encounter, including an unfinished granted reward.
 struct PhoneNoticeBoardScreen<Board: View>: View {
     @ObservedObject var diaries: PhoneDiaryStore
-    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @Binding var presentation: ChallengesPresentation
     var isActive: Bool
     /// nt-diary-notices: set when a tapped tier/diary push is already
@@ -78,8 +56,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
                 .padding(.top, 10)
                 .padding(.bottom, 6)
                 .background(IronroadStyle.background)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("notice-board.tab-switch")
+                .containerIdentifier("notice-board.tab-switch")
             } else if !achievementsPath.isEmpty {
                 Button { achievementsPath = [] } label: {
                     Label(DiaryCopy.achievementsTab, systemImage: "chevron.left")
@@ -95,7 +72,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
             if presentation.showsVisitor {
                 board()
             } else {
-                PhoneAchievementsScreen(diaries: diaries, strengthStandards: strengthStandards, path: $achievementsPath)
+                PhoneAchievementsScreen(diaries: diaries, path: $achievementsPath)
             }
         }
         .background(IronroadStyle.background)
@@ -128,7 +105,6 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
 /// tapping Achievements in the temporary switch or the contextual return control.
 struct PhoneAchievementsScreen: View {
     @ObservedObject var diaries: PhoneDiaryStore
-    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @Binding var path: [DiaryID]
     // DEBUG-only: a full-shell review screenshot can push straight to a
     // diary page (and scroll it to a task or reward) with no simulator
@@ -163,7 +139,6 @@ struct PhoneAchievementsScreen: View {
                             .textCase(.uppercase)
                             .lineLimit(2)
                             .foregroundStyle(IronroadStyle.header)
-                            .accessibilityAddTraits(.isHeader)
                         ForEach(DiariesPresentation.listRows(book)) { row in
                             NavigationLink(value: row.id) {
                                 DiaryListRowView(row: row)
@@ -173,14 +148,15 @@ struct PhoneAchievementsScreen: View {
                         }
                     } else if diaries.isLoading {
                         ProgressView().tint(IronroadStyle.cream).padding(.top, 40)
+                    } else if diaries.emptyState == .notConnected {
+                        PhoneConnectPrompt()
+                            .padding(.top, 24)
                     } else {
-                        Text(diaries.showsAchievementsSwitch ? DiaryCopy.notConnected : DiaryCopy.switchedOff)
+                        Text(diaries.emptyState == .switchedOff ? DiaryCopy.switchedOff : DiaryCopy.refreshFailed)
                             .font(.subheadline)
                             .foregroundStyle(IronroadStyle.muted)
                             .padding(.top, 40)
                     }
-                    PhoneStrengthStandardsView(store: strengthStandards)
-                        .padding(.top, 16)
                     if let message = diaries.actionMessage {
                         Text(message).font(.caption).foregroundStyle(IronroadStyle.decayText)
                     }
@@ -239,19 +215,18 @@ struct PhoneAchievementsScreen: View {
 /// with thin dark gaps (`DiaryProgressBarView`). Once every tier is
 /// complete the name and count both turn the same green a finished
 /// segment uses. Compact height, so more diaries fit on screen than the
-/// old "✓ Easy / ◐ Medium 4/5 / ○ Hard" word markers did. The whole row is
-/// one VoiceOver element reading `row.accessibilityLabel`
-/// ("Barbell, 12 of 21 tasks; Easy complete, Medium 3 of 5, …").
+/// old "✓ Easy / ◐ Medium 4/5 / ○ Hard" word markers did.
 struct DiaryListRowView: View {
     let row: DiaryListRow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
-                Image(systemName: DiarySymbol.name(for: row.icon))
-                    .font(.system(size: 13))
-                    .foregroundStyle(IronroadStyle.phoneBronze)
-                    .frame(width: 16)
+                // The diary's pixel crest, as the celebration draws it, not
+                // an outline system symbol (audit F44). Two thirds of a
+                // point per cell keeps the row compact.
+                DiaryCrestView(glyph: PixelSprite.glyph(forDiaryIcon: row.icon), gold: row.isComplete,
+                               scale: 2.0 / 3.0)
                 Text(row.name)
                     .font(IronroadStyle.gameFont(size: 13))
                     .foregroundStyle(row.isComplete ? IronroadStyle.progress : IronroadStyle.cream)
@@ -267,18 +242,13 @@ struct DiaryListRowView: View {
         .padding(.vertical, 6)
         .background(IronroadStyle.phoneTile)
         .clipShape(RoundedRectangle(cornerRadius: 6))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(row.accessibilityLabel)
-        .accessibilityIdentifier("notice-board.diary-row.\(row.id.rawValue)")
+        .containerIdentifier("notice-board.diary-row.\(row.id.rawValue)")
     }
 }
 
 /// The four-segment OSRS bar, one segment per `DiaryTier`: a finished tier
 /// is solid green, a started one is dark with an orange fill in proportion
-/// to its own fraction, an untouched one stays dark and empty. Hidden from
-/// VoiceOver — the row above already speaks every tier's standing in its
-/// own accessibility label, so the bar would only repeat it silently (it
-/// carries no text of its own to read).
+/// to its own fraction, an untouched one stays dark and empty.
 struct DiaryProgressBarView: View {
     let markers: [DiaryTierMarker]
     var height: CGFloat = 7
@@ -290,7 +260,6 @@ struct DiaryProgressBarView: View {
             }
         }
         .frame(height: height)
-        .accessibilityHidden(true)
     }
 }
 
@@ -383,9 +352,9 @@ struct PhoneDiaryPageScreen: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                Image(systemName: DiarySymbol.name(for: page.icon))
-                    .font(.largeTitle)
-                    .foregroundStyle(IronroadStyle.phoneBronze)
+                DiaryCrestView(glyph: PixelSprite.glyph(forDiaryIcon: page.icon),
+                               gold: !page.tiers.isEmpty && page.tiers.allSatisfy(\.isComplete),
+                               scale: 4.0 / 3.0)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(page.name).font(.system(.title, design: .serif).bold())
                         .foregroundStyle(IronroadStyle.darkLabel)
@@ -538,12 +507,7 @@ struct DiaryTaskSwipeRow: View {
     var body: some View {
         ZStack(alignment: task.swipeAction == .restore ? .leading : .trailing) {
             if task.swipeAction != .none {
-                // Hidden from accessibility (review finding 5): VoiceOver
-                // cannot drag to reveal it, so it would otherwise read as a
-                // stray, unlabelled "Untick"/"Restore" button after every
-                // row. The equivalent action is the named
-                // `.accessibilityAction` below, on the row as a whole.
-                actionButton.frame(width: actionWidth).accessibilityHidden(true)
+                actionButton.frame(width: actionWidth)
             }
             DiaryTaskContentView(task: task, isPending: isPending)
                 .background(IronroadStyle.cream)
@@ -553,10 +517,7 @@ struct DiaryTaskSwipeRow: View {
                 ))
         }
         .clipped()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("notice-board.diary-task.\(task.id)")
-        .modifier(DiaryTaskAccessibilityActions(swipeAction: task.swipeAction, taskText: task.text,
-                                                untick: untickAndClose, restore: restoreAndClose))
+        .containerIdentifier("notice-board.diary-task.\(task.id)")
     }
 
     private func untickAndClose() {
@@ -600,28 +561,6 @@ struct DiaryTaskSwipeRow: View {
             .buttonStyle(.plain)
         case .none:
             EmptyView()
-        }
-    }
-}
-
-/// Named accessibility actions naming the task itself (review finding 5),
-/// so VoiceOver reads "Untick: Log a working set…" rather than a bare
-/// "Untick" with no idea which row it belongs to.
-private struct DiaryTaskAccessibilityActions: ViewModifier {
-    let swipeAction: DiaryTaskSwipeAction
-    let taskText: String
-    let untick: () -> Void
-    let restore: () -> Void
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        switch swipeAction {
-        case .untick:
-            content.accessibilityAction(named: Text("\(DiaryCopy.untick): \(taskText)"), untick)
-        case .restore:
-            content.accessibilityAction(named: Text("\(DiaryCopy.restore): \(taskText)"), restore)
-        case .none:
-            content
         }
     }
 }

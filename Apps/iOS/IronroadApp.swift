@@ -1,6 +1,7 @@
 import Foundation
 import IronroadCore
 import SwiftUI
+import UIKit
 
 @main
 struct IronroadApp: App {
@@ -13,6 +14,7 @@ struct IronroadApp: App {
     @StateObject private var prayerStore: PrayerAwardStore
     @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var notifications: PhoneNotificationCoordinator
+    @StateObject private var lampSpends: PhoneLampSpendBook
     private let runsLiveRefreshes: Bool
     #if DEBUG
     @State private var activityReceiptFixture = PhoneActivityReceiptDemoFixture()
@@ -25,7 +27,12 @@ struct IronroadApp: App {
                 ? PhoneMindfulDetailProofScreen.makeSettings()
                 : (PhonePauseCurtainShellProof.isRequested
                     ? PhonePauseCurtainShellProof.makeSettings()
-                    : (isUISmokeTest ? ConnectionSettings.preview() : ConnectionSettings()))
+                    // `--ironroad-energy-debt-review`: Energy in rules-v2 debt
+                    // (-12), for review and `IronroadEnergyDebtCaptureTests`.
+                    : (isUISmokeTest
+                        ? ConnectionSettings.preview(snapshot: ProcessInfo.processInfo.arguments
+                            .contains("--ironroad-energy-debt-review") ? RecoveryEnergyPreviewFixtures.debt : .initial())
+                        : ConnectionSettings()))
         #else
             let isUISmokeTest = false
             let settings = ConnectionSettings()
@@ -88,7 +95,9 @@ struct IronroadApp: App {
 
         _settings = StateObject(wrappedValue: settings)
         #if DEBUG
-        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-inventory-review") {
+        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-lamp-ritual-review") {
+            _viewModel = StateObject(wrappedValue: SkillGridViewModel.lampRitualReview())
+        } else if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-inventory-review") {
             let balance = Int64(ProcessInfo.processInfo.environment["IRONROAD_REVIEW_BALANCE"] ?? "8") ?? 8
             _viewModel = StateObject(wrappedValue: SkillGridViewModel.preview(kineticsBalance: balance))
         } else {
@@ -113,6 +122,27 @@ struct IronroadApp: App {
             notifications.configure(settings: settings)
         }
         _notifications = StateObject(wrappedValue: notifications)
+
+        // The Watch can wake Iron Road in the background to rub a lamp, with no
+        // scene and so no shell. The book that spends it, and the handler the
+        // Watch's message reaches, are therefore set up here at launch; until
+        // this line runs the iPhone answers "not ready" and nothing is spent.
+        // The handler holds the book strongly: both live as long as the app.
+        #if DEBUG
+        let lampSpends: PhoneLampSpendBook
+        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-lamp-ritual-review") {
+            lampSpends = PhoneLampSpendBook.review(settings: settings)
+            // The review account now set, its slots start from the default
+            // layout, so the UI tests' slot index is always the Lesser Lamp.
+            settings.forgetInventoryArrangementForReview()
+        } else {
+            lampSpends = PhoneLampSpendBook(settings: settings)
+        }
+        #else
+        let lampSpends = PhoneLampSpendBook(settings: settings)
+        #endif
+        settings.lampRelayHandler = { request in await lampSpends.relay(request) }
+        _lampSpends = StateObject(wrappedValue: lampSpends)
     }
 
     var body: some Scene {
@@ -148,6 +178,8 @@ struct IronroadApp: App {
                     PhoneSkillSetLedgerDemoScreen(settings: settings)
                         .environmentObject(settings)
                         .preferredColorScheme(.dark)
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-item-log") {
+                    PhoneItemLogDemoScreen()
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-drop-log"
                 ) {
@@ -168,7 +200,7 @@ struct IronroadApp: App {
                     let fixture = activityReceiptFixture
                     PhoneRootScreen(
                         viewModel: viewModel, settings: settings, energyStore: energyStore,
-                        notifications: notifications,
+                        notifications: notifications, lampSpends: lampSpends,
                         // `--ironroad-ui-smoke`'s own `runsLiveRefreshes`
                         // would leave `workoutCoordinator` never `setActive`,
                         // so the Adventure Log would never read even this
@@ -214,7 +246,7 @@ struct IronroadApp: App {
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-visitor-qualification") {
                     PhoneVisitorQualificationScreen(settings: settings, cardio: cardioStore) { events in
                         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
-                            notifications: notifications, runsLiveRefreshes: true, initialDestination: .quests,
+                            notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: true, initialDestination: .quests,
                             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
                             diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date())),
                             randomEvents: events)
@@ -232,7 +264,7 @@ struct IronroadApp: App {
                     // isolated screen `--ironroad-diaries-review` shows.
                     PhoneRootScreen(
                         viewModel: viewModel, settings: settings, energyStore: energyStore,
-                        notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
+                        notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
                         initialDestination: .quests, cardioStore: cardioStore, prayerStore: prayerStore,
                         bodyMassHealthSync: bodyMassHealthSync,
                         diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date()))
@@ -250,11 +282,17 @@ struct IronroadApp: App {
 
     private var rootScreen: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
-            notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
+            notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
             pauseStore: pauseReviewStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
+            // Ironroad is designed at one text size range (owner decision,
+            // 4 October 2026), so the whole app, and every sheet presented
+            // from inside it, is capped here. The VoiceOver note below is
+            // presented from outside this cap and carries its own.
+            .dynamicTypeSize(...DynamicTypeSize.large)
+            .modifier(ScreenReaderPointerSheet())
     }
 
     private var pauseReviewStore: (() -> PhoneDecayPauseStore)? {
@@ -266,4 +304,68 @@ struct IronroadApp: App {
         return nil
     }
 
+}
+
+/// Shows `ScreenReaderPointer` once, to a player who launches with VoiceOver running.
+/// A DEBUG build launched with `--force-voiceover-pointer` shows it regardless, so the
+/// sheet can be reviewed on a simulator; that path reads no accessibility setting and
+/// does not mark the note as shown.
+private struct ScreenReaderPointerSheet: ViewModifier {
+    @State private var isPresented = false
+    @State private var forced = false
+    private let pointer = ScreenReaderPointer()
+
+    func body(content: Content) -> some View {
+        content
+            .task {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("--force-voiceover-pointer") {
+                    forced = true
+                    isPresented = true
+                    return
+                }
+                #endif
+                let running = UIAccessibility.isVoiceOverRunning
+                if pointer.shouldShow(screenReaderActive: running) { isPresented = true }
+            }
+            .sheet(isPresented: $isPresented, onDismiss: { if !forced { pointer.markShown() } }) {
+                ScreenReaderPointerNote { isPresented = false }
+                    .presentationDetents([.height(340)])
+                    .presentationBackground(IronroadStyle.background)
+                    .preferredColorScheme(.dark)
+                    // The sheet's fixed 340 pt height holds the OK button only
+                    // at the app's capped text size.
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+            }
+    }
+}
+
+/// The note itself, on the same parchment as the level-up notice.
+private struct ScreenReaderPointerNote: View {
+    let dismiss: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(ScreenReaderPointer.title)
+                    .font(IronroadStyle.gameFont(size: 24))
+                    .foregroundStyle(LevelUpNotice.blue)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(ScreenReaderPointer.message)
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .foregroundStyle(LevelUpNotice.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 22)
+            .background { LevelUpParchment() }
+            EventAction(title: "OK", identifier: "phone.screen-reader-pointer.ok", action: dismiss)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 28)
+        .padding(.bottom, 12)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .accessibilityIdentifier("phone.screen-reader-pointer")
+    }
 }

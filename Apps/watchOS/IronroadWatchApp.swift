@@ -36,7 +36,10 @@ struct IronroadWatchApp: App {
         let settings = ConnectionSettings()
         let notifications = WatchNotificationCoordinator.shared
         notifications.configure(settings: settings)
-        let viewModel = SkillGridViewModel(settings: settings)
+        var viewModel = SkillGridViewModel(settings: settings)
+        #if DEBUG
+        if CommandLine.arguments.contains("--watch-lamp-ritual-review") { viewModel = SkillGridViewModel.lampRitualReview() }
+        #endif
         _settings = StateObject(wrappedValue: settings)
         _viewModel = StateObject(wrappedValue: viewModel)
         _notifications = StateObject(wrappedValue: notifications)
@@ -70,9 +73,6 @@ struct IronroadWatchApp: App {
                     hub: workouts,
                     onConnect: { connectionRecovery = nil; outcomePath = [.connection] }
                 )
-                // Keep the accepted honeycomb and resource rail at larger system
-                // text sizes. Destination screens retain the user's text size.
-                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .navigationDestination(for: WatchOutcomeDestination.self) { destination in
                     Group {
                     switch destination {
@@ -123,7 +123,7 @@ struct IronroadWatchApp: App {
                             hub: workouts, onWorkout: { outcomePath.append(.workout($0)) })
                     case .tab(.inventory):
                         WatchInventoryScreen(model: workouts.equipment, skills: viewModel, settings: settings,
-                            bag: workouts.bag, refresh: { await workouts.refreshEquipment() })
+                            bag: workouts.bag, lampRitual: workouts.lampRitual, refresh: { await workouts.refreshEquipment() })
                     case .tab(.wornEquipment):
                         WatchEquipmentScreen(model: workouts.equipment,
                             refresh: { await workouts.refreshEquipment() })
@@ -187,6 +187,8 @@ struct IronroadWatchApp: App {
                             case .viewDiary:
                                 // No diary board on the Watch yet (nt-diary-notices).
                                 outcomePath = [.results]
+                            case .viewPlan:
+                                outcomePath = [.forecastToday]
                             }
                         },
                         onConnection: { captured in
@@ -204,10 +206,13 @@ struct IronroadWatchApp: App {
                     )
                 }
             }
-            #if DEBUG
-            .background { WatchProofEnvironmentCapture() }
-            .modifier(WatchProofDisplayOptions())
-            #endif
+            // Ironroad is designed at one text size range (owner decision,
+            // 4 October 2026); capped here so pushed destinations and the
+            // outcome sheet hold their layouts too. The Watch's own default
+            // is xLarge on 44 mm and larger cases, the size its screens were
+            // drawn and approved at, so the cap sits there, not at the
+            // iPhone's large.
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .preferredColorScheme(.dark)
             .onOpenURL { url in
                 let destination: WatchOutcomeDestination
@@ -243,6 +248,9 @@ struct IronroadWatchApp: App {
                 forecastNudgeSelection.clear()
             }
             .task {
+                #if DEBUG
+                if WatchForecastDemo.tapped { forecastNudgeSelection.receive() }
+                #endif
                 if forecastNudgeSelection.tappedAt != nil {
                     outcomePath = [.forecastToday]
                     forecastNudgeSelection.clear()

@@ -74,11 +74,9 @@ struct PetCollectionTests {
         let chest = try #require(collection.cards.first { $0.skill == .chest })
         #expect(chest.name == "Chest pet")
         #expect(chest.status == nil)
-        #expect(chest.accessibilityLabel(foundOn: "1 September 2026") == "Chest pet, found 1 September 2026, active")
         let forearms = try #require(collection.cards.first { $0.skill == .forearms })
         #expect(forearms.name == "Forearms pet")
         #expect(forearms.status == "23% by now")
-        #expect(forearms.accessibilityLabel(foundOn: nil) == "Forearms pet, not found yet, 23% by now")
     }
 
     @Test("A payload with an impossible chance or a repeated skill is refused", arguments: [

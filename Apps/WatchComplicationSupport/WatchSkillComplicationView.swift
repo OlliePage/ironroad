@@ -30,16 +30,6 @@ struct WatchSkillComplicationView: View {
         choice == .totalLevel ? "Total" : skill?.displayName ?? choice.title
     }
 
-    private var accessibilityText: String {
-        guard let reading else { return "\(choice.title) unavailable. Open Ironroad to connect and refresh." }
-        let fact = switch choice {
-        case .totalLevel: "Total level, \(reading.value)"
-        case .lowestSkill: "Lowest skill, \(skill?.displayName ?? ""), level \(reading.value)"
-        default: "\(choice.title), level \(reading.value)"
-        }
-        return "\(fact). \(stale ? "Last known reading. " : "")Updated \(reading.updatedAt.formatted(date: .abbreviated, time: .shortened))."
-    }
-
     var body: some View {
         Group {
             switch family {
@@ -72,8 +62,6 @@ struct WatchSkillComplicationView: View {
                 Image(systemName: "clock").font(.system(size: 8, weight: .bold)).padding(1)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
         .widgetURL(WatchSkillComplicationChoice.url)
         .containerBackground(for: .widget) { Color.black }
     }

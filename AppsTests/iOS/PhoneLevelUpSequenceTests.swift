@@ -11,7 +11,6 @@ struct PhoneLevelUpSequenceTests {
     func singleIncrement() throws {
         let gains = PhoneLevelUpSequence.gains(in: .outcome(try phoneLevelUpFixture()))
         #expect(gains.count == 1)
-        #expect(gains.first?.congratulations == "Congratulations, you just advanced a Chest level.")
         #expect(gains.first?.newLevel == "Your Chest level is now 2.")
     }
 
@@ -31,7 +30,6 @@ struct PhoneLevelUpSequenceTests {
         sequence.activate(outcome, identity: identity)
         let first = try #require(sequence.currentPage)
         #expect(first.gain.subject == .skill(.chest) && first.number == 1 && first.count == 2)
-        #expect(first.gain.congratulations == "Congratulations, you just advanced a Chest level.")
         #expect(first.gain.newLevel == "Your Chest level is now 4.")
         sequence.advance(first)
         let second = try #require(sequence.currentPage)
@@ -48,7 +46,6 @@ struct PhoneLevelUpSequenceTests {
         sequence.activate(try phoneLevelUpFixture(chestLevel: 30), identity: identity)
         let page = try #require(sequence.currentPage)
         #expect(page.count == 2 && page.number == 1)
-        #expect(page.gain.congratulations == "Congratulations, you just advanced a Chest level.")
         #expect(page.gain.newLevel == "Your Chest level is now 30.")
         sequence.advance(page)
         let power = try #require(sequence.currentPage)
@@ -78,7 +75,6 @@ struct PhoneLevelUpSequenceTests {
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
         let gains = PhoneLevelUpSequence.gains(in: .outcome(outcome))
         #expect(gains == [.init(subject: .skill(.chest), before: 1, after: 60), .init(subject: .fitness, before: 1, after: 7)])
-        #expect(gains.last?.congratulations == "Congratulations, you just advanced a Power level.")
         #expect(gains.last?.newLevel == "Your Power level is now 7.")
         let sequence = PhoneLevelUpSequence()
         sequence.activate(outcome, identity: identity)
@@ -93,53 +89,16 @@ struct PhoneLevelUpSequenceTests {
         #expect(PhoneLevelUpSequence.gains(in: .outcome(try phoneOutcomeFixture())).allSatisfy { $0.subject.skill != nil })
     }
 
-    @Test("Notification rows lead with the biggest gain, then the rest, then Power on its own line")
-    func historyCopy() throws {
-        #expect(PhoneLevelUpSequence.historyCopy(for: []) == nil)
-        let single = PhoneLevelUpSequence.gains(in: .outcome(try phoneLevelUpFixture()))
-        let one = try #require(PhoneLevelUpSequence.historyCopy(for: single))
-        #expect(one.title == "Congratulations!" && one.headline == "Your Chest level is now 2.")
-        #expect(one.others == nil && one.power == nil)
-        #expect(one.icon == .token(.skill(.chest)))
-
-        let several = PhoneLevelUpSequence.gains(in: .outcome(try phoneLevelUpFixture(chestLevel: 60)))
-        let chestAndPower = try #require(PhoneLevelUpSequence.historyCopy(for: several))
-        #expect(chestAndPower.headline == "Chest 60" && chestAndPower.others == nil)
-        #expect(chestAndPower.power == "Power level 7")
-        #expect(chestAndPower.icon == .token(.skill(.chest)))
-    }
-
-    @Test("A multi-skill row names the biggest jump first and keeps Power out of the skill list")
-    func multiSkillHistoryCopy() throws {
-        let gains: [PhoneLevelUpSequence.Gain] = [
-            .init(skill: .chest, before: 60, after: 62),
-            .init(skill: .back, before: 63, after: 64),
-            .init(skill: .biceps, before: 54, after: 55),
-            .init(subject: .fitness, before: 87, after: 88),
-        ]
-        let copy = try #require(PhoneLevelUpSequence.historyCopy(for: gains))
-        #expect(copy.title == "Congratulations!")
-        #expect(copy.headline == "Chest 62")
-        #expect(copy.others == "Back 64 \u{00B7} Biceps 55")
-        #expect(copy.power == "Power level 88")
-        #expect(!(copy.others ?? "").contains("Power") && !copy.headline.contains("Power"))
-        #expect(copy.icon == .levels)
-        #expect(copy.spoken == "Congratulations! Chest 62. Also Back 64, Biceps 55. Power level 88.")
-
-        // The biggest jump leads even when it is not first in Stats order; ties keep Stats order.
-        let jump: [PhoneLevelUpSequence.Gain] = [
-            .init(skill: .chest, before: 10, after: 11),
-            .init(skill: .back, before: 10, after: 13),
-            .init(skill: .biceps, before: 10, after: 13),
-        ]
-        let led = try #require(PhoneLevelUpSequence.historyCopy(for: jump))
-        #expect(led.headline == "Back 13" && led.others == "Chest 11 \u{00B7} Biceps 13")
-        #expect(led.power == nil)
-
-        // Power alone has its own icon and no skill list.
-        let powerOnly = try #require(PhoneLevelUpSequence.historyCopy(for: [.init(subject: .fitness, before: 1, after: 2)]))
-        #expect(powerOnly.headline == "Your Power level is now 2." && powerOnly.others == nil && powerOnly.power == nil)
-        #expect(powerOnly.icon == .token(.fitness))
+    @Test("Inbox gains retain exact recorded ranges in Stats order, regardless of jump size")
+    func inboxRecordedTransitionsAndOrder() throws {
+        let outcome = try phoneInboxTileFixture([
+            .chest: (41, 42), .back: (47, 51), .biceps: (24, 27), .hamstrings: (30, 31)])
+        let gains = PhoneLevelUpSequence.gains(in: .outcome(outcome))
+        #expect(gains.filter { $0.subject != .fitness } == [
+            .init(skill: .chest, before: 41, after: 42), .init(skill: .back, before: 47, after: 51),
+            .init(skill: .biceps, before: 24, after: 27), .init(skill: .hamstrings, before: 30, after: 31)])
+        let power = try #require(outcome.progression?.fitnessLevelIncrease)
+        #expect(gains.last == .init(subject: .fitness, before: power.before, after: power.after))
     }
 
     @Test("A correction or no-level workout never creates a celebration page")

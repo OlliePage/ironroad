@@ -23,7 +23,6 @@ struct FightScreen: View {
                         .padding(.vertical, 3)
                         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 3, seed: 7_700)
                         .padding(.top, 4)
-                        .accessibilityLabel("Turn \(session.turn)")
                         .accessibilityIdentifier("phone.fight.turn")
                 }
             FightTellLine(text: session.tellLine)
@@ -33,8 +32,7 @@ struct FightScreen: View {
         }
         .padding(6)
         .background(IronroadStyle.background)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("phone.fight.screen")
+        .containerIdentifier("phone.fight.screen")
     }
 }
 

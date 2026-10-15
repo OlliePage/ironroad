@@ -198,12 +198,17 @@ public protocol WorkoutHistoryStore: Sendable {
         for user: UserID
     ) async throws -> [WorkoutSummaryPayload]
     func workout(id: String, for user: UserID) async throws -> WorkoutDetailPayload?
+    func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload?
     /// Excludes training and replays its progression atomically; source data is retained.
     func removeWorkout(id: String, for user: UserID) async throws -> Bool
 }
 
 public enum WorkoutRemovalError: Error { case unavailable }
 public extension WorkoutHistoryStore {
+    func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload? {
+        guard !frozenOriginal else { throw SkillLedgerContinuationError.unsupported }
+        return try await workout(id: id, for: user)
+    }
     func removeWorkout(id: String, for user: UserID) async throws -> Bool { throw WorkoutRemovalError.unavailable }
 }
 
@@ -216,6 +221,30 @@ public protocol WorkoutEnergyDebitStore: Sendable {
         limit: Int,
         for user: UserID
     ) async throws -> RecoveryEnergyWorkoutDebitPagePayload
+}
+
+/// The append-only feed of workout cost revisions (rules v2 withdrawn,
+/// 14 Oct 2026), paged by revision sequence like the debit feed.
+public protocol WorkoutEnergyCostRevisionStore: Sendable {
+    func revisions(
+        after sequence: Int64,
+        limit: Int,
+        for user: UserID
+    ) async throws -> RecoveryEnergyWorkoutCostRevisionPagePayload
+}
+
+/// Result of a scoped, idempotent derived Energy snapshot upload.
+public enum RecoveryEnergySnapshotStoreResult: Sendable, Equatable {
+    case stored(RecoveryEnergySnapshotReceiptPayload)
+    case duplicate(RecoveryEnergySnapshotReceiptPayload)
+    case conflict
+    /// A fixed, privacy-safe reason; never request content or an identifier.
+    case invalid(String)
+}
+
+public protocol RecoveryEnergySnapshotStore: Sendable {
+    func store(_ payload: RecoveryEnergySnapshotUploadPayload, body: Data, receivedAt: Date,
+               for user: UserID) async throws -> RecoveryEnergySnapshotStoreResult
 }
 
 /// Result of the narrow, idempotent Energy-XP write boundary.
@@ -269,6 +298,36 @@ public protocol WorkoutEnergyXPTimeoutStore: Sendable {
         at now: Date,
         limit: Int
     ) async throws -> WorkoutEnergyXPTimeoutBatch
+}
+
+/// Stable position in one finite pass. Rows added after upperRowID wait for
+/// the next cadence; unchanged and failed rows still advance afterRowID.
+public struct RecoveryEnergyCheckCursor: Sendable, Equatable {
+    public let afterRowID: Int64
+    public let upperRowID: Int64
+    public init(afterRowID: Int64, upperRowID: Int64) {
+        self.afterRowID = afterRowID
+        self.upperRowID = upperRowID
+    }
+}
+
+public struct RecoveryEnergyCheckBatch: Sendable, Equatable {
+    public let attemptedCount: Int
+    public let changedCount: Int
+    public let continuation: RecoveryEnergyCheckCursor?
+    public init(attemptedCount: Int, changedCount: Int, continuation: RecoveryEnergyCheckCursor?) {
+        precondition(attemptedCount >= 0 && changedCount >= 0 && changedCount <= attemptedCount)
+        self.attemptedCount = attemptedCount
+        self.changedCount = changedCount
+        self.continuation = continuation
+    }
+}
+
+/// All accounts are scanned; each individual mutation remains account scoped.
+/// Continuation measures attempts, never changed tiers, so inert rows cannot
+/// repeatedly occupy the first page.
+public protocol RecoveryEnergyCheckSweepStore: Sendable {
+    func reestimateOpen(at now: Date, limit: Int, cursor: RecoveryEnergyCheckCursor?) async throws -> RecoveryEnergyCheckBatch
 }
 
 /// Retain the server-facing name while sharing the saved wire policy with clients.
@@ -346,12 +405,13 @@ public struct WorkoutEnergyDebitConstants: Sendable, Equatable {
 public struct SkillLedgerPage: Sendable, Equatable {
     public let entries: [SkillLedgerEntryPayload]
     public let hasMore: Bool
-
-    public init(entries: [SkillLedgerEntryPayload], hasMore: Bool) {
-        self.entries = entries
-        self.hasMore = hasMore
+    public let nextCursor: String?
+    public init(entries: [SkillLedgerEntryPayload], hasMore: Bool, nextCursor: String? = nil) {
+        self.entries = entries; self.hasMore = hasMore; self.nextCursor = nextCursor
     }
 }
+
+public enum SkillLedgerContinuationError: Error { case invalidCursor, unsupported }
 
 /// Read-only skill history, kept separate from the append-only write protocol.
 ///
@@ -362,12 +422,14 @@ public struct SkillLedgerPage: Sendable, Equatable {
 /// has no rendering for. The route, not the store, decides this from the
 /// request header, the same shape as `X-Ironroad-Decay-Forecast` on `/skills`.
 public protocol SkillLedgerStore: Sendable {
-    func entries(
-        for skill: Skill,
-        awardLimit: Int,
-        includeDecayEvents: Bool,
-        user: UserID
-    ) async throws -> SkillLedgerPage
+    func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool, user: UserID) async throws -> SkillLedgerPage
+    func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool, after: String?, user: UserID) async throws -> SkillLedgerPage
+}
+public extension SkillLedgerStore {
+    func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool, after: String?, user: UserID) async throws -> SkillLedgerPage {
+        guard after == nil else { throw SkillLedgerContinuationError.unsupported }
+        return try await entries(for: skill, awardLimit: awardLimit, includeDecayEvents: includeDecayEvents, user: user)
+    }
 }
 
 public struct SkillLedgerConstants: Sendable, Equatable {
@@ -710,11 +772,17 @@ public enum ProjectionOperations {
         guard ScoringVersion.supported(id: toScoringVersion) != nil else {
             throw Projection.Error.unsupportedScoringVersion(toScoringVersion)
         }
+        guard isValidOperationID(operationID) else { throw ProjectionOperationError.invalidOperationID }
+    }
+
+    /// 1–128 ASCII letters, digits, `.`, `_` and `-`: the one shape every
+    /// named operator operation takes.
+    public static func isValidOperationID(_ operationID: String) -> Bool {
         let characters = Array(operationID.utf8)
-        guard (1...128).contains(characters.count), characters.allSatisfy({
+        return (1...128).contains(characters.count) && characters.allSatisfy {
             (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
                 || $0 == 45 || $0 == 46 || $0 == 95
-        }) else { throw ProjectionOperationError.invalidOperationID }
+        }
     }
 }
 

@@ -22,8 +22,6 @@ struct FightLoadoutStrip: View {
                 }
             }
             .frame(width: 104)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Equipped: \(weaponName), armour \(session.state.input.armourDefence)")
 
             box(title: "PRAYERS", seed: 7_601) {
                 HStack(spacing: 6) {
@@ -83,17 +81,7 @@ struct FightLoadoutStrip: View {
         }
         .buttonStyle(.plain)
         .disabled(!entry.isUnlocked || (!entry.isLit && !entry.canLight))
-        .accessibilityLabel(sealLabel(entry))
-        .accessibilityValue(entry.isLit ? "lit" : "")
-        .accessibilityAddTraits(entry.isLit ? .isSelected : [])
         .accessibilityIdentifier(FightIdentifiers.prayer(entry.prayer.id))
-    }
-
-    private func sealLabel(_ entry: FightSession.PrayerEntry) -> String {
-        guard entry.isUnlocked else { return "\(entry.prayer.name), locked, needs prayer \(entry.prayer.unlockLevel)" }
-        var label = "\(entry.prayer.name), drains \(entry.prayer.drain) Chi a turn"
-        if !entry.isLit && !entry.canLight { label += ", not enough Chi" }
-        return label
     }
 
     private var perkSeal: some View {
@@ -113,10 +101,6 @@ struct FightLoadoutStrip: View {
                 .font(IronroadStyle.gameFont(size: 10))
                 .foregroundStyle(perk.isEarned ? IronroadStyle.fightChi : IronroadStyle.subdued)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(perk.isEarned
-            ? "Protect Item: a fourth item is kept on death"
-            : "Protect Item, locked, needs prayer \(perk.level)")
         .accessibilityIdentifier("phone.fight.protect-item")
     }
 }

@@ -71,7 +71,6 @@ struct WatchEquipmentDiscoveryScreen: View {
             Text(EquipmentDiscoveryPresentation.rarity(find.rarity).uppercased())
                 .font(.caption2.bold()).foregroundStyle(WatchMasterStyle.gold)
             Text(find.item.name).font(.headline).multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
             ForEach(EquipmentDiscoveryPresentation.benefits(find.item), id: \.self) { fact in
                 Text(fact).font(.caption2).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -98,7 +97,6 @@ struct WatchEquipmentDiscoveryScreen: View {
             Button("All finds") { store.showList() }
                 .buttonStyle(WatchWorkoutButtonStyle())
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("watch.discovery.detail.\(find.item.id.rawValue)")
+        .containerIdentifier("watch.discovery.detail.\(find.item.id.rawValue)")
     }
 }

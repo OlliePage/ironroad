@@ -171,22 +171,21 @@ struct PhoneLampSpendRecoveryTests {
         let fixture = try LampRecoveryFixture()
         let book = fixture.book { _ in throw SkillsAPIError.transport }
         await book.spend(grade: .lesser, skill: .conditioning, quantity: 1)
-        for typeSize in [DynamicTypeSize.large, .accessibility3] {
+        do {
             let view = PhoneLampRecoveryPanel(book: book, onRecovered: {})
                 .padding().frame(width: 320).background(IronroadStyle.background)
-                .environment(\.dynamicTypeSize, typeSize)
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
             let image = try #require(renderer.uiImage)
             let data = try #require(image.pngData())
             #expect(image.size.height > 100 && data.count > 1000)
-            try data.write(to: fixture.root.appendingPathComponent("recovery-\(typeSize).png"))
+            try data.write(to: fixture.root.appendingPathComponent("recovery.png"))
         }
     }
 }
 
 @MainActor
-private struct LampRecoveryFixture {
+struct LampRecoveryFixture {
     let settings = ConnectionSettings.preview()
     let root: URL
     var directory: URL { root.appendingPathComponent("intent") }
@@ -210,7 +209,7 @@ private struct LampRecoveryFixture {
     }
 }
 
-private func lampResponse(_ request: LampSpendRequest, duplicate: Bool = false) -> LampSpendResponse {
+func lampResponse(_ request: LampSpendRequest, duplicate: Bool = false) -> LampSpendResponse {
     .init(requestID: request.requestID, itemID: request.itemID, skill: request.skill, quantity: request.quantity,
         xpByLamp: Array(repeating: 12, count: request.quantity), levelBefore: 1, levelAfter: 1,
         bag: .init(stacks: [], worn: [], coins: 0), duplicate: duplicate)

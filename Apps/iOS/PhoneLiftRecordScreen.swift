@@ -145,7 +145,6 @@ struct PhoneLiftRecordScreen: View {
         }
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
     private var hero: some View {
@@ -185,7 +184,6 @@ struct PhoneLiftRecordScreen: View {
             seed: skill.designSeed &+ 2_800,
             shadow: true
         )
-        .accessibilityElement(children: .combine)
     }
 
     private var picture: some View {
@@ -249,8 +247,7 @@ struct PhoneLiftRecordScreen: View {
 
     private func countColumn(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value)
-                .font(IronroadStyle.gameFont(size: 24))
+            IronroadStyle.numberText(value, size: 24)
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -268,8 +265,7 @@ struct PhoneLiftRecordScreen: View {
                 .font(.system(size: 9, weight: .heavy))
                 .tracking(0.4)
                 .foregroundStyle(IronroadStyle.header)
-            Text(bestText)
-                .font(IronroadStyle.gameFont(size: 20))
+            IronroadStyle.numberText(bestText, size: 20)
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -297,8 +293,7 @@ struct PhoneLiftRecordScreen: View {
                 .font(.system(size: 9, weight: .heavy))
                 .tracking(0.4)
                 .foregroundStyle(IronroadStyle.header)
-            Text(SkillLiftsPresentation.volume(record.lifetimeVolumeKilograms))
-                .font(IronroadStyle.gameFont(size: 20))
+            IronroadStyle.numberText(SkillLiftsPresentation.volume(record.lifetimeVolumeKilograms), size: 20)
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -336,7 +331,6 @@ struct PhoneLiftRecordScreen: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
                 }
-                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("phone.lift.\(record.key).counts-towards.\(row.id)")
             }
         }
@@ -347,8 +341,7 @@ struct PhoneLiftRecordScreen: View {
         // `.contain`, not the default: an identifier on this container
         // would otherwise hide each row's own identifier beneath it (the
         // switch-container pattern every screen in this feature follows).
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("phone.lift.\(record.key).counts-towards")
+        .containerIdentifier("phone.lift.\(record.key).counts-towards")
     }
 
     private var milestonesCard: some View {

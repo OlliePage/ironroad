@@ -39,8 +39,7 @@ struct WatchActivityReceiptView: View {
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 4)
-                    Text("+\(XPFormat.whole(attribution.xp))")
-                        .font(IronroadStyle.gameFont(size: 10))
+                    IronroadStyle.numberText("+\(XPFormat.whole(attribution.xp))", size: 10)
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("watch-activity-receipt-credited-\(attribution.skill)")
                 }
@@ -68,8 +67,7 @@ struct WatchActivityReceiptView: View {
             cornerRadius: 2,
             seed: WatchActivityReceiptSeed.value(for: receipt.activityID)
         )
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("watch-activity-receipt")
+        .containerIdentifier("watch-activity-receipt")
     }
 }
 

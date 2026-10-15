@@ -41,8 +41,6 @@ struct FightEnemyPlate: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 4, seed: 7_100)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier("phone.fight.enemy")
     }
 
@@ -51,17 +49,6 @@ struct FightEnemyPlate: View {
         let weak = line.weakness.map { "WEAK: \($0.uppercased())" } ?? "WEAK: ?"
         let resists = line.resistances.map { "RESISTS: \($0.map { $0.uppercased() }.joined(separator: ", "))" } ?? "RESISTS: ?"
         return "\(line.lean.uppercased()) • \(weak) • \(resists)"
-    }
-
-    private var accessibilityLabel: String {
-        var parts = [
-            "\(session.species.name), tier \(session.species.tier)",
-            "\(session.enemyHitPoints.current) of \(session.enemyHitPoints.maximum) hit points",
-            session.traitLine.lean.lowercased()
-        ]
-        parts.append(session.traitLine.weakness.map { "weak to \($0.lowercased())" } ?? "weakness unknown")
-        parts += session.enemyConditions.map { $0.lowercased() }
-        return parts.joined(separator: ", ")
     }
 }
 
@@ -81,7 +68,6 @@ struct FightBar: View {
             .overlay(Rectangle().stroke(IronroadStyle.phoneBevelDark, lineWidth: 1))
         }
         .frame(height: 10)
-        .accessibilityHidden(true)
     }
 
     private var fraction: CGFloat {

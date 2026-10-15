@@ -128,7 +128,7 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         assertVisible("phone.map.screen")
         let den = element("phone.map.node.moor")
         XCTAssertTrue(den.waitForExistence(timeout: 10), "the moor den is on the avatar's leg")
-        XCTAssertEqual(den.label, "Den, reached", "the avatar stands on the den, so it is tappable")
+        XCTAssertTrue(den.isHittable, "the avatar stands on the den, so it is tappable")
         den.tap()
 
         let encounter = element("phone.fight.encounter")

@@ -43,6 +43,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
     public func open(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        bodyMassKilograms: Double?,
         rules: CombatRules,
         seed: UInt64,
         at date: Date,
@@ -56,7 +57,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 return .encounterOpen(open)
             }
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
-                                          seed: seed, rules: rules, for: user)
+                                          bodyMassKilograms: bodyMassKilograms, seed: seed, rules: rules, for: user)
             if let reason = Self.unplayableReason(weapon: input.weapon, character: input.character, rules: rules) {
                 throw FightOpenError.unplayable(reason)
             }
@@ -84,6 +85,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
     public func preview(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        bodyMassKilograms: Double?,
         rules: CombatRules,
         for user: UserID
     ) async throws -> FightPreviewPayload? {
@@ -91,7 +93,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
         return try await database.writer.read { db in
             // The snapshot needs a seed; a preview's is discarded unread.
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
-                                          seed: 0, rules: rules, for: user)
+                                          bodyMassKilograms: bodyMassKilograms, seed: 0, rules: rules, for: user)
             return FightPreviewPayload(
                 species: species, character: input.character, weapon: input.weapon,
                 rulesVersion: input.rulesVersion
@@ -105,6 +107,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
         _ db: Database,
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        bodyMassKilograms: Double?,
         seed: UInt64,
         rules: CombatRules,
         for user: UserID
@@ -121,7 +124,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
             .filter { [.food, .potion].contains(ItemCatalog.item($0.itemID)?.kind) }
             .map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
         let weapon = wornWeapon ?? (barbellEquipped ? ItemID(rawValue: EquipmentItemID.ironboundBarbell.rawValue) : nil)
-        let character = CombatStatistics.project(levelsBySkill: levelsBySkill, weapon: weapon, rules: rules)
+        let character = CombatStatistics.project(
+            levelsBySkill: levelsBySkill, weapon: weapon, bodyMassKilograms: bodyMassKilograms, rules: rules)
         return FightInput(
             character: character,
             weapon: weapon,

@@ -31,10 +31,6 @@ enum SkillsWidgetPortrait: String, Codable, Sendable {
         if equippedIDs.isEmpty { return .unarmed }
         return equippedIDs == ["ironbound_barbell"] ? .ironbound : nil
     }
-
-    var description: String {
-        self == .ironbound ? "Character holding the equipped Ironbound Barbell" : "Character with no weapon equipped"
-    }
 }
 
 struct SkillsWidgetEquipment: Codable, Equatable, Sendable {

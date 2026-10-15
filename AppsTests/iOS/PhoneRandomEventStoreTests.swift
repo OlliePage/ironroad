@@ -227,7 +227,8 @@ final class PhoneVisitorLifecycleTests: XCTestCase {
         let host = try WorkoutViewHost(PhoneRootScreen(viewModel: fixture.coordinator.skills,
             settings: settings, energyStore: RecoveryEnergyStore(settings: settings,
                 persistence: RecoveryEnergyPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("energy")),
-                permitsRefresh: { false }), notifications: notifications, runsLiveRefreshes: false,
+                permitsRefresh: { false }), notifications: notifications, lampSpends: PhoneLampSpendBook(settings: settings),
+            runsLiveRefreshes: false,
             workoutCoordinator: fixture.coordinator, initialDestination: .quests,
             cardioStore: cardio, randomEvents: store).environment(\.scenePhase, .active))
         defer { host.close(); store.setActive(false) }
@@ -299,10 +300,9 @@ private final class VisitorNoticeVisibility: ObservableObject {
 @MainActor
 private struct VisitorNoticeHost: View {
     let diaries: PhoneDiaryStore
-    let standards: PhoneStrengthStandardsStore
     @ObservedObject var visibility: VisitorNoticeVisibility
     var body: some View {
-        PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: standards,
+        PhoneNoticeBoardScreen(diaries: diaries,
             presentation: $visibility.presentation, isActive: visibility.active) {
                 Text("Visitor test destination")
             }
@@ -319,7 +319,12 @@ private actor VisitorNoticeReceipts {
 }
 
 extension PhoneVisitorLifecycleTests {
-    func testNoticeDelayCancelsWhenHiddenAndVisitorSelectedThenRestartsOnAchievements() async throws {
+    // The board once marked every notice seen four seconds after Achievements
+    // showed. Since 2 Oct the diary celebration (PhoneDiaryCelebrationQueue)
+    // acknowledges each notice itself on advance or close, and a board timer
+    // racing it could mark a notice seen before the celebration showed it, so
+    // the board must leave notices alone however long any section stays up.
+    func testNoticeBoardLeavesNoticesForTheCelebrationWhetherHiddenOnVisitorOrOnAchievements() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
         let settings = fixture.reads.settings
@@ -336,8 +341,7 @@ extension PhoneVisitorLifecycleTests {
         await diaries.refresh()
         let visibility = VisitorNoticeVisibility()
         visibility.presentation.updateVisitor(42)
-        let host = try WorkoutViewHost(VisitorNoticeHost(diaries: diaries,
-            standards: PhoneStrengthStandardsStore(settings: settings), visibility: visibility))
+        let host = try WorkoutViewHost(VisitorNoticeHost(diaries: diaries, visibility: visibility))
         defer { host.close() }
         let shown = try await host.renderedText(test: self, name: "notice-delay-start", until: { $0.contains("task is complete") })
         XCTAssertTrue(shown.contains("task is complete"), shown)
@@ -352,15 +356,12 @@ extension PhoneVisitorLifecycleTests {
         let visitorIDs = await receipts.values()
         XCTAssertEqual(visitorIDs, [])
         visibility.presentation.select(.achievements)
-        try await Task.sleep(for: .seconds(1))
-        let earlyIDs = await receipts.values()
-        XCTAssertEqual(earlyIDs, [], "A return must start a full new delay")
-        let deadline = ContinuousClock.now.advanced(by: .seconds(6))
-        while diaries.book?.notices.isEmpty != true, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        let finalIDs = await receipts.values()
-        XCTAssertEqual(finalIDs, ["completed-task"])
-        XCTAssertTrue(diaries.book?.notices.isEmpty == true)
+        let returned = try await host.renderedText(test: self, name: "notice-delay-achievements",
+            until: { $0.contains("task is complete") })
+        XCTAssertTrue(returned.contains("task is complete"), returned)
+        try await Task.sleep(for: .milliseconds(4_200))
+        let achievementsIDs = await receipts.values()
+        XCTAssertEqual(achievementsIDs, [], "Only the celebration acknowledges a notice")
+        XCTAssertEqual(diaries.book?.notices.map(\.taskID), ["completed-task"])
     }
 }
