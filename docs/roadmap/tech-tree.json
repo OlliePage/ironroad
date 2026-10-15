@@ -10387,7 +10387,7 @@
       "id": "sh-skill-page-history",
       "area": "shell",
       "title": "A skill page that tells you where you stand: peak, decay, memory and twelve weeks",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
       "depends": [
@@ -10398,7 +10398,7 @@
       ],
       "updated": "2026-10-15",
       "branch": "claude/sh-skill-page-history",
-      "session": "claude/sh-skill-page-history — Record owner actual-capture approval of At peak and N levels below captions; presentation bytes unchanged and native runtime capacity hold retained"
+      "pauseReason": "Owner approved actual native At peak and N levels below captions on15October; copy gate cleared. Integrated4bb signed BFT and99affectedhosttests16suites pass, native source/project unchanged. Two corrected full-shell selectors remain unrun after30GiB guard stopped before boot at29.8GiB; latest internal28.77GiB still below guard. Resume only with measured capacity/headroom. No physical/welcome/deploy permission inferred."
     },
     {
       "id": "ui-testflight-small-fixes",
