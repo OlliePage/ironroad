@@ -10387,7 +10387,7 @@
       "id": "sh-skill-page-history",
       "area": "shell",
       "title": "A skill page that tells you where you stand: peak, decay, memory and twelve weeks",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
       "depends": [
@@ -10397,7 +10397,8 @@
         "https://github.com/OlliePage/ironroad/pull/327 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/sh-skill-page-history — Build approved twelve-week training XP line with weekly totals on tap, peak decay and memory standing; preserve awards and release gates"
+      "branch": "claude/sh-skill-page-history",
+      "pauseReason": "Integrated4bb58268 signed native BFT passed and99affectedhosttests16suites passed; compiled source/project unchanged at checkpoint. Corrected weekly and focusedpause UI selectors remain UNRUN after confirmed footer-ID helper fix because30GiB capacity guard stopped before boot at29.8GiB (29.1GiB handoff). Prior actual trained/decaying/new/weekly taps and pause assertions/captures preserved, not complete-selector passes. Owner approval of At peak and N levels below captions remains pending actual capture question. Resume after measured capacity admission and owner answer; no physical/deploy."
     },
     {
       "id": "ui-testflight-small-fixes",
@@ -10943,7 +10944,7 @@
       "id": "pr-personal-best-presentation",
       "area": "progression",
       "title": "Approved personal-best rosette in workout Log",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Owner approved exact 454cb85f artwork at native 24 and 32 points. Preserve source prompt approval hashes, integrate asset and qualify Log row detail and once-only account-scoped sheen; no awards or deployment changes.",
       "depends": [
@@ -10952,7 +10953,7 @@
       "evidence": [],
       "updated": "2026-10-15",
       "branch": "codex/personal-best-presentation-20261015",
-      "pauseReason": "Owner-approved exact rosette454cb85f integrated with source/prompt/provenance and native catalogue;40hosttests pass. Native8tests are uncompiled/unrun, flag staysOFF. Known existing detail-account clearing and cachedfalse-to-true sheen task identity await native RED then fixes; actual Log/sheens/account/cold-entry proof pending. Internal29GiB below unchanged30GiB runtime guard; no physical or deployment."
+      "session": "codex/personal-best-presentation-20261015 — Prepare bounded normal-loopback HTTPS Log acceptance test source and cleanup-safe native tests without running a server compiler simulator or altering OFF presentation"
     },
     {
       "id": "tf-energy-receipt-multiplier",
@@ -11231,13 +11232,14 @@
       "id": "in-activity-instant-settle",
       "area": "ingest",
       "title": "Workout rewards arrive the moment a workout lands",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A single-source activity settles as soon as it is recorded instead of six hours later, so the push, Kinetics forge and drops follow the workout immediately; a later matching record still merges and re-prices XP while the loot stands.",
       "depends": [
         "in-activity-identity"
       ],
       "evidence": [
+        "Fly release v37 deployed 2026-10-15 16:16 BST (image deployment-01M501RRQD3J8JXEH0VN4H302R); boot settled 1 due activity and pushed its notification; rollback snapshot vs_ZkvP6a0G9jjkFzY5K6B6k",
         "PR #405 merged as c58f89f",
         "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift",
         "teardown 2026-10-15: kept resources — Built in a cloud session with no SSD; no MacOffload Scratch or worktree was ever created for this node"
