@@ -10783,7 +10783,8 @@
         "sh-lift-history"
       ],
       "evidence": [
-        "docs/operations/2026-10-15-personal-best-implementation.md"
+        "docs/operations/2026-10-15-personal-best-implementation.md",
+        "docs/operations/2026-10-15-personal-best-integration.json"
       ],
       "updated": "2026-10-15",
       "branch": "claude/pr-new-best-rosette"
