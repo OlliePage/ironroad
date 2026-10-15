@@ -1,0 +1,185 @@
+{
+  "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-growth-v5.blend",
+  "source_sha256": "c2de3739b6924a07c1dcbc1068ac094a2fa309df6ddb0f095c9d761ca34e5589",
+  "candidate": "traveller-v5-neutral-skin-CANDIDATE.blend",
+  "candidate_sha256": "2ecf24631df77485f5bac30eeba797e20e4bf993e48a4457f933457380377b8f",
+  "blender": "5.2.0 LTS",
+  "levels": {
+    "chest": 1,
+    "back": 1,
+    "shoulders": 1,
+    "biceps": 1,
+    "triceps": 1,
+    "forearms": 1,
+    "quads": 1,
+    "hamstrings": 1,
+    "glutes": 1,
+    "calves": 1
+  },
+  "scope": "Saved level-1 source material candidate; no live account or runtime adoption",
+  "parity_sha256": "4ab5e361ce8541a609593a74f02d1c8eb1da7d2928b6e20115ee1356614b85fc",
+  "body_shape_keys": 191,
+  "mesh_count": 18,
+  "packed_images": {
+    "middleage_lightskinned_male_diffuse.png": "3f94f3f6a5cab92dedf5cce392a87332312fc435f1cb44c6e7b897daef9a5fbb",
+    "R01.png": "9e6d6f882d7c13d274d7f33945b4d4ea47bc6c577ba0f6bdd812b2eeddf1b184",
+    "R02.png": "e05a29ab81c93c08c17c8d704a4ee0583f4e5a98d88beb90d880fa856b0b5951",
+    "R03.png": "5843a4f2fa719f09be5c4d49e9c267481abb2a31482705be95f16cc52ef1d134",
+    "R04.png": "1b8f6e6aa7460776046d6bef624ddb1b770bc45c9fbd6c261aa75a9115ccd695"
+  },
+  "material_whitelist": {
+    "Traveller | level 1 reference study": [
+      "Skin | CC0 native UV body + retained reference head",
+      "CANDIDATE | neutral skin, no projected lighting"
+    ]
+  },
+  "original_material_retention_fake_user": {
+    "before": false,
+    "candidate": true
+  },
+  "factory_handlers_preserved": {
+    "_extension_repos_files_clear": [
+      "bl_pkg.extension_repos_files_clear"
+    ],
+    "_extension_repos_sync": [
+      "bl_pkg.extension_repos_sync"
+    ],
+    "_extension_repos_update_post": [
+      "bl_pkg.monkeypatch_extensions_repos_update_post"
+    ],
+    "_extension_repos_update_pre": [
+      "bl_pkg.monkeypatch_extensions_repos_update_pre"
+    ],
+    "animation_playback_post": [],
+    "animation_playback_pre": [],
+    "annotation_post": [],
+    "annotation_pre": [],
+    "blend_import_post": [],
+    "blend_import_pre": [],
+    "composite_cancel": [],
+    "composite_post": [],
+    "composite_pre": [],
+    "depsgraph_update_post": [],
+    "depsgraph_update_pre": [],
+    "exit_pre": [],
+    "frame_change_post": [],
+    "frame_change_pre": [],
+    "load_factory_preferences_post": [],
+    "load_factory_startup_post": [],
+    "load_post": [
+      "bl_operators.copy_global_transform._on_blendfile_load_post",
+      "pose_library.gui._on_blendfile_load_post"
+    ],
+    "load_post_fail": [],
+    "load_pre": [
+      "pose_library.gui._on_blendfile_load_pre"
+    ],
+    "object_bake_cancel": [],
+    "object_bake_complete": [],
+    "object_bake_pre": [],
+    "redo_post": [],
+    "redo_pre": [],
+    "render_cancel": [],
+    "render_complete": [],
+    "render_init": [],
+    "render_post": [],
+    "render_pre": [],
+    "render_stats": [],
+    "render_write": [],
+    "save_post": [],
+    "save_post_fail": [],
+    "save_pre": [],
+    "translation_update_post": [
+      "bl_ui.translation_update"
+    ],
+    "undo_post": [],
+    "undo_pre": [],
+    "version_update": [
+      "cycles.version_update.do_versions"
+    ],
+    "xr_session_start_pre": []
+  },
+  "temporary_driver_mutes": 1332,
+  "source_texts_never_executed": [
+    "READ ME | Reference study"
+  ],
+  "renders": [
+    {
+      "file": "original-front.png",
+      "sha256": "4507a629fb7415913b1eaeb7d6c5e70eddb51e64e5ee48b6b507568e6923e036",
+      "treatment": "original",
+      "camera": "01 | Front orthographic"
+    },
+    {
+      "file": "original-profile.png",
+      "sha256": "155c8498715f5cb595675f5bc1787250b4b99c2d8864efa77efc765becde22b8",
+      "treatment": "original",
+      "camera": "02 | Left profile"
+    },
+    {
+      "file": "original-portrait.png",
+      "sha256": "c71769459d5973250693d4c7604254c7c64f4eded0746e72aa3c549a61bb5dc5",
+      "treatment": "original",
+      "camera": "05 | Face three quarter"
+    },
+    {
+      "file": "neutral-skin-front.png",
+      "sha256": "aa34c36133794d8d95bf5df37cbd79554dbb86a0e5393fbed270388e42d6e574",
+      "treatment": "neutral-skin",
+      "camera": "01 | Front orthographic"
+    },
+    {
+      "file": "neutral-skin-profile.png",
+      "sha256": "522e9aaa5fcce60c494f82b8bca84d7c71eca617f129607d32ed32a03debb81c",
+      "treatment": "neutral-skin",
+      "camera": "02 | Left profile"
+    },
+    {
+      "file": "neutral-skin-portrait.png",
+      "sha256": "b5a81a393bd94a6d6e1189dcd6d5f5cf49478361f0d4155e88af9763276551d2",
+      "treatment": "neutral-skin",
+      "camera": "05 | Face three quarter"
+    },
+    {
+      "file": "clay-front.png",
+      "sha256": "710784aa413df661e0e6ab81487bd6f6ed0149bed2ea49bada7c4b1ef364e8c4",
+      "treatment": "clay",
+      "camera": "01 | Front orthographic"
+    },
+    {
+      "file": "clay-profile.png",
+      "sha256": "071aa65b234b633789a52b9cf70432298eb8412e1e37b0bb7c79c1556061305d",
+      "treatment": "clay",
+      "camera": "02 | Left profile"
+    },
+    {
+      "file": "clay-portrait.png",
+      "sha256": "7b3e5480a4e6ffe5e932a27914d936e5068b8a5dff19894241442c76b584600a",
+      "treatment": "clay",
+      "camera": "05 | Face three quarter"
+    }
+  ],
+  "output_bytes": 30832885,
+  "holds": [
+    "Reference likeness and material adoption need owner visual review",
+    "Full rig, schema/export, animation, six poses, kit fit, native/device gates remain open"
+  ],
+  "pipeline_script_sha256": "c1fff0c132c37b1b2c2119f21f2d12c0182cdaef3622b3cfea151455cca5953a",
+  "pipeline": "tools/character/traveller_material_candidate.py",
+  "rendering": {
+    "resolution": [
+      384,
+      576
+    ],
+    "samples": 8,
+    "device": "CPU",
+    "threads": 2,
+    "autoexec": false,
+    "factory_startup": true
+  },
+  "decision": "Diagnostic only. Root reviewed actual renders; face remains smooth/waxlike and eyes dark. No owner or production acceptance.",
+  "source_parity_report_sha256": "33014b425e3c073e54fed9718ec416f6f5f71aa8168fc7b55d6ae0f2270d2759",
+  "durable_candidate": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-15-traveller-neutral-material/traveller-v5-neutral-skin-CANDIDATE.blend",
+  "executed_pipeline_preserved": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-traveller-neutral-material/executed-pipeline-v2.py",
+  "node_graph_check_scope": "Recorded node RNA scalar/vector properties, links and socket defaults match; no exhaustive nested ColorRamp/CurveMapping serialization. Original full .blend source SHA unchanged."
+}
