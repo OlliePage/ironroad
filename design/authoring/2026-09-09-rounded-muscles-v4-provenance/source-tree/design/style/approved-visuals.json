@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "standard": "docs/art/visual-standard.md",
+  "intent": "docs/product/2026-09-08-intent-only-combat.md",
+  "anchors": [
+    {
+      "id": "character",
+      "path": "design/style/character.png",
+      "source": "design/concepts/fight/2026-09-08-world-fight-same-traveller.png",
+      "prompt": "design/concepts/fight/2026-09-08-world-fight-same-traveller.prompt.txt",
+      "decision": "AD-018",
+      "scope": "Same body and kit, dimensional world and illustrated fight treatments",
+      "sha256": "5cc55921a8ef73dd047c62dae6786d56d6fdd964daafb35bf6e0fac7788ace7a"
+    },
+    {
+      "id": "fight",
+      "path": "design/style/fight.png",
+      "source": "design/concepts/fight/2026-09-08-approved-fight-intent-only.png",
+      "prompt": "design/concepts/fight/2026-09-08-approved-fight-intent-only.prompt.txt",
+      "decision": "AD-019",
+      "scope": "AD-018 fight composition, corrected for AD-019 intent-only information",
+      "sha256": "1695822f9915ee42142197c476a41a218c392319621568fa7fc5530f91564097"
+    },
+    {
+      "id": "map-framing",
+      "path": "design/style/map-framing.png",
+      "source": "design/concepts/character/2026-09-08-avatar-move-steps-96pt-iphone17pro-v2.png",
+      "prompt": "design/concepts/character/2026-09-08-avatar-move-steps-96pt-iphone17pro-v2.prompt.txt",
+      "decision": "AD-016",
+      "scope": "Framing only; neither exact runtime constants nor all biome/prop designs",
+      "sha256": "8d64231094dc175a503532ff86ddb6c64a413fae0fd4859eaa3784642683c708"
+    }
+  ]
+}

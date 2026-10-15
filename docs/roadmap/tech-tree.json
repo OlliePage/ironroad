@@ -10346,7 +10346,7 @@
       "id": "sh-skill-page-history",
       "area": "shell",
       "title": "A skill page that tells you where you stand: peak, decay, memory and twelve weeks",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
       "depends": [
@@ -10355,7 +10355,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/327 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "session": "claude/sh-skill-page-history — Build approved twelve-week training XP line with weekly totals on tap, peak decay and memory standing; preserve awards and release gates"
     },
     {
       "id": "ui-testflight-small-fixes",
@@ -10491,16 +10492,20 @@
       "id": "ch-rounded-v4-source-preservation",
       "area": "character",
       "title": "Accepted rounded-v4 source preservation",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Preserve the accepted rounded-v4 shape, approval hashes and historical author dependency closure without claiming production channels, garment, pose or runtime acceptance.",
-      "session": "codex/rounded-v4-preservation-20261015 — Preserve already accepted rounded-v4 source and exact author lineage from PR52 without replacing current runtime or visual authority",
       "depends": [
         "ch-visual-standard",
         "ch-sculpted-loader"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "design/authoring/2026-09-09-rounded-muscles-v4-provenance/preservation.json",
+        "docs/operations/2026-10-15-rounded-v4-source-preservation.md",
+        "https://github.com/OlliePage/ironroad/pull/401"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/rounded-v4-preservation-20261015"
     },
     {
       "id": "tf-health-allow",

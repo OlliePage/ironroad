@@ -1,5 +1,13 @@
 # Ironroad — handover
 
+**ROUNDED-V4 SOURCE PRESERVATION, 2026-10-15 (`ch-rounded-v4-source-preservation`).**
+The accepted lower-muscle source from PR #52 is now stored with its exact
+33-file evidence package and archival author dependencies. This preserves
+source-shape acceptance; it does not adopt the historical runtime body or
+complete `ch-muscle-growth`. Production channels/identity, mixed poses,
+garments and live-camera acceptance remain open. See
+[the receipt](docs/operations/2026-10-15-rounded-v4-source-preservation.md).
+
 **WORKOUT CALCULATION RECEIPTS AND DATAGRIP AUDIT, 2026-10-06 (`da-workout-audit`).**
 Branch `codex/da-workout-audit` adds v72 immutable original-calculation evidence
 and a private account-scoped SQLite analyst exporter. The audit catalogues all

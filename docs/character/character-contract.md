@@ -2015,6 +2015,41 @@ notifications, share cards). Creature blockouts share the fight treatment's
 camera, so perspective, proportion and line weight agree with the
 flat-rendered character exactly. Nothing in §3 to §12 changes.
 
+**13.25 (2026-10-15 reconciliation of the 2026-09-08 source requirement):
+independent lower-muscle growth remains required.** Calves, quads, hamstrings
+and glutes must respond independently to their existing skills, with fixed
+stature and skeleton. A source study with four artist controls does not
+change the executable registries, appearance identity, cache schema or
+production assets. Their versioned migration still follows §10, preserving
+legacy semantics and requiring explicit compatibility evidence.
+
+**13.26 (2026-10-15 reconciliation of the 2026-09-09 source requirement):
+preserve prominent local growth.** The accepted comparison retains the
+stronger quad/hamstring/glute range and unchanged calf field. Added local
+muscle volume is distinct from whole-limb scaling. Neutral-clay stills and a
+100 pt orthographic size proxy do not prove readability under garments or in
+the actual map/fight cameras, and no numerical growth/collision gate is relaxed.
+
+**13.27 (2026-10-15 reconciliation of the rounded source requirement):
+retain rounded anatomy.** Full rounded glutes and continuous quad/hamstring
+transitions replace the rejected angular source shapes. The v4 basis change
+is declared and measured in its original receipts; it does not authorise an
+unversioned replacement of the frozen/runtime body, rig or legacy buffers.
+
+**13.28 (2026-10-15 preservation of the 2026-09-09 scoped acceptance):
+rounded-v4 source shape is accepted.** Preserve source
+`8b7c7c081cb6b5da27d0b1b64c6f9f365fcfd02327ea06117a1df6bf8618808a`
+and its exact author/reviewed image pins in
+[the original approval](../../design/authoring/2026-09-09-rounded-muscles-v4/approval.md).
+This is lower-muscle source-shape acceptance only: production channels,
+appearance identity, mixed growth/definition and pose checks, garment fit,
+materials, motion and live map/fight presentation remain open. Historical
+capture-time `art_approved: false` receipts retain their original meaning.
+The source branch's character-decision AD-023–AD-027 labels are historical;
+they do not replace the current art decision log's separate AD namespace or
+[approved visual authority](../art/visual-standard.md). See
+[the preservation receipt](../operations/2026-10-15-rounded-v4-source-preservation.md).
+
 ---
 
 ## Appendix A. Worked derivation and golden vectors
