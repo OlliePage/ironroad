@@ -29,7 +29,7 @@ struct ShellChromeTests {
     func readings() {
         #expect(ShellChrome.reading(.hitpoints, hitPoints: 1_234, powerLevel: 49, energyBalance: 0, kinetics: 2_547) == "1,234")
         #expect(ShellChrome.reading(.powerLevel, hitPoints: nil, powerLevel: 49, energyBalance: nil, kinetics: nil) == "49")
-        #expect(ShellChrome.reading(.energy, hitPoints: nil, powerLevel: 49, energyBalance: -123, kinetics: nil) == "−123")
+        #expect(ShellChrome.reading(.energy, hitPoints: nil, powerLevel: 49, energyBalance: -123, kinetics: nil) == "-123")
         #expect(ShellChrome.reading(.kinetics, hitPoints: nil, powerLevel: 49, energyBalance: nil, kinetics: 2_547) == "2,547")
         #expect(ShellChrome.reading(.hitpoints, hitPoints: nil, powerLevel: 49, energyBalance: nil, kinetics: nil) == "—")
     }
