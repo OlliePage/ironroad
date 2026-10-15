@@ -57,11 +57,18 @@ final class IronroadPersonalBestAcceptanceTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5) && field.isHittable)
         // Private runner logs must redact typeText events. No connection screenshots/tree dumps.
         field.tap(); field.typeText(config.setupCode + "\n")
+        // A shared QA phone may retain another local profile, even in smoke setup.
+        let replacement = app.buttons["phone.settings.setup-code.confirm-replacement"].firstMatch
+        if replacement.waitForExistence(timeout: 3) {
+            reveal(replacement, in: app)
+            XCTAssertTrue(replacement.isHittable)
+            replacement.tap()
+        }
         XCTAssertTrue(element("phone.home.screen", in: app).waitForExistence(timeout: 10))
         XCTAssertFalse(connection.isHittable)
         app.terminate()
 
-        // Smoke settings are in memory. Normal relaunch must load the saved Keychain profile.
+        // Normal relaunch must load the saved Keychain profile.
         app.launchArguments = ["--ironroad-demo-log", "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB"]
         app.launch()
         try showRow(row, xp: xp, in: app, capture: "Normal HTTPS Log list with approved rosette")
