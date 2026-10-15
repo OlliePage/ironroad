@@ -1,0 +1,291 @@
+{
+  "recordedAt": "2026-10-15T09:48:43.660714+00:00",
+  "scope": "PR311 bounded explicit Retry Settings integration; broader server diagnosis/APNs acceptance remain separate",
+  "sourceCommit": "c232e521020b9312c76ef04999c79059a270aa95",
+  "integrationCommit": "53a14c4b376e3e0f4b187b179ae28144f706a296",
+  "integratedMaster": "3ffc49f17f00651e16984d8a5436568cf3636403",
+  "stack": [
+    "7cd8990ff150571052b6ed760a1dbd5afd1a4b35",
+    "726920893c0064cbb49eb429ca1f2fbc30599a83",
+    "b77b184dd0ad94f57305d6e982ba80acf8707fe9"
+  ],
+  "integrationEvidence": {
+    "normalMerges": [
+      "246fdbb9",
+      "2bcc3c80ad0883596300e962abc1ebaa7e38391d",
+      "53a14c4b376e3e0f4b187b179ae28144f706a296"
+    ],
+    "onlyInitialConflict": "Both unique 15 October release notes retained in one dated entry",
+    "appAndFocusedTestsByteIdenticalAfterMasterMerge": true,
+    "diffProof": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/post-master-native-source-diff.txt"
+  },
+  "sha256": {
+    "Apps/iOS/AvatarProof/AvatarProofConfiguration.swift": "631334190717949b5b7331b9cd03c302f0cb9987a9e0a9a6c603b5de961cc2ae",
+    "Apps/iOS/IronroadApp.swift": "7d6b3918921d3d650d9742fe20f46b0243ea45d7ea2e519bcd9b796ea083182b",
+    "Apps/iOS/PhoneNotificationCoordinator.swift": "9a444ff90dfb3788ea5d8785b8d335e87970013a7c7aeb130dfdcf3c029dc591",
+    "Apps/iOS/PhoneNotificationRetryProof.swift": "2acc777716c1a78fe44551def1d52170a206cfd1602f7f35e0033daee7b76017",
+    "Apps/iOS/SettingsScreen.swift": "6a3edff6f6534c9f25e7454bbe8f4c3b153127a53485d0b5962e127e51034838",
+    "Apps/watchOS/IronroadWatchApp.swift": "e2988129828b2ce619b568c86c9ecaba09ee4b95aa3951680b60dfa3327c0ab8",
+    "Apps/watchOS/IronroadWatchAppDelegate.swift": "7a8d487bbfe5cfa93e80b8a91c37a75783e0f4081efe0a7e10c70ed5c984442f",
+    "Apps/watchOS/WatchMasterStyle.swift": "a9203e81a0a77014615a013c1aeb3d7e23cddad122c1d0f4ba2540e76f3815cf",
+    "Apps/watchOS/WatchNotificationCoordinator.swift": "db8ec791a7a9ddc1b4d02b864e1987b55fb4bb9450a26e3dce3b3a9a5399c736",
+    "Apps/watchOS/WatchNotificationRetryProof.swift": "4fce5692509d99f54ecd71f2bb7543b30c729ad0809f41fa03a8ae780efb76e3",
+    "Apps/watchOS/WatchSettingsScreen.swift": "b8822416dc85e7f9ef0ad40b5dba357fab8788593bc7f6876b13b52a84e47c6d",
+    "AppsTests/iOS/PhoneNotificationCoordinatorTests.swift": "bea442a5d768fed1f1091fd9a5a59a31758470b28fd0cf0a199a60a26caf26cb",
+    "AppsTests/watchOS/WatchNotificationCoordinatorTests.swift": "b2403dc614d9f8b227946c8b4e1f2a95cc3a1424c7567c343ad937e870ef181e",
+    "Ironroad.xcodeproj/project.pbxproj": "55b81f025710756e6d2f410008b254af2f1dad474747ed99ce9808fc38ce21c3",
+    "Tests/iOSUITests/PhoneNotificationRetryUITests.swift": "90a71e4a7c4515df08113729a4700d6440410081a37e5aaa829a21c5f1edc8fe",
+    "Apps/Shared/releases.json": "17bf2b7aeaa795308adde1037f5d7ec5265d1d75e39438fe8f7c60dc064fa885"
+  },
+  "results": {
+    "SettingsPhoneRED": {
+      "result": "Failed",
+      "totalTestCount": 27,
+      "passedTests": 22,
+      "failedTests": 5,
+      "skippedTests": 0,
+      "devicesAndConfigurations": [
+        {
+          "device": {
+            "architecture": "arm64",
+            "deviceId": "0A8FA21A-6DBA-41C6-B649-C454AF1E7B9F",
+            "deviceName": "Ironroad-PR311finish20261015-Phone",
+            "modelName": "iPhone 17 Pro",
+            "osBuildNumber": "23F77",
+            "osVersion": "26.5",
+            "platform": "iOS Simulator"
+          },
+          "expectedFailures": 0,
+          "failedTests": 6,
+          "passedTests": 22,
+          "skippedTests": 0,
+          "testPlanConfiguration": {
+            "configurationId": "1",
+            "configurationName": "Test Scheme Action"
+          }
+        }
+      ],
+      "xcresult": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/SettingsPhoneRED.xcresult",
+      "summary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/SettingsPhoneRED-summary.json"
+    },
+    "SettingsUIRED": {
+      "result": "Failed",
+      "totalTestCount": 3,
+      "passedTests": 1,
+      "failedTests": 2,
+      "skippedTests": 0,
+      "devicesAndConfigurations": [
+        {
+          "device": {
+            "architecture": "arm64",
+            "deviceId": "0A8FA21A-6DBA-41C6-B649-C454AF1E7B9F",
+            "deviceName": "Ironroad-PR311finish20261015-Phone",
+            "modelName": "iPhone 17 Pro",
+            "osBuildNumber": "23F77",
+            "osVersion": "26.5",
+            "platform": "iOS Simulator"
+          },
+          "expectedFailures": 0,
+          "failedTests": 2,
+          "passedTests": 1,
+          "skippedTests": 0,
+          "testPlanConfiguration": {
+            "configurationId": "1",
+            "configurationName": "Test Scheme Action"
+          }
+        }
+      ],
+      "xcresult": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/SettingsUIRED.xcresult",
+      "summary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/SettingsUIRED-summary.json"
+    },
+    "SettingsWatchRED": {
+      "result": "Failed",
+      "totalTestCount": 41,
+      "passedTests": 39,
+      "failedTests": 2,
+      "skippedTests": 0,
+      "devicesAndConfigurations": [
+        {
+          "device": {
+            "architecture": "arm64",
+            "deviceId": "DEEA871E-F44D-4368-B760-3212C4B84172",
+            "deviceName": "Ironroad-PR311finish20261015-Phone",
+            "modelName": "Apple Watch Series 11",
+            "osBuildNumber": "23T570",
+            "osVersion": "26.5",
+            "platform": "watchOS Simulator"
+          },
+          "expectedFailures": 0,
+          "failedTests": 3,
+          "passedTests": 40,
+          "skippedTests": 0,
+          "testPlanConfiguration": {
+            "configurationId": "1",
+            "configurationName": "Test Scheme Action"
+          }
+        }
+      ],
+      "xcresult": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/SettingsWatchRED.xcresult",
+      "summary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/SettingsWatchRED-summary.json"
+    },
+    "SettingsPhoneGREEN": {
+      "result": "Passed",
+      "totalTestCount": 27,
+      "passedTests": 27,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "devicesAndConfigurations": [
+        {
+          "device": {
+            "architecture": "arm64",
+            "deviceId": "0A8FA21A-6DBA-41C6-B649-C454AF1E7B9F",
+            "deviceName": "Ironroad-PR311finish20261015-Phone",
+            "modelName": "iPhone 17 Pro",
+            "osBuildNumber": "23F77",
+            "osVersion": "26.5",
+            "platform": "iOS Simulator"
+          },
+          "expectedFailures": 0,
+          "failedTests": 0,
+          "passedTests": 28,
+          "skippedTests": 0,
+          "testPlanConfiguration": {
+            "configurationId": "1",
+            "configurationName": "Test Scheme Action"
+          }
+        }
+      ],
+      "xcresult": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/SettingsPhoneGREEN.xcresult",
+      "summary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/SettingsPhoneGREEN-summary.json"
+    },
+    "SettingsWatchGREEN": {
+      "result": "Passed",
+      "totalTestCount": 41,
+      "passedTests": 41,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "devicesAndConfigurations": [
+        {
+          "device": {
+            "architecture": "arm64",
+            "deviceId": "DEEA871E-F44D-4368-B760-3212C4B84172",
+            "deviceName": "Ironroad-PR311finish20261015-Phone",
+            "modelName": "Apple Watch Series 11",
+            "osBuildNumber": "23T570",
+            "osVersion": "26.5",
+            "platform": "watchOS Simulator"
+          },
+          "expectedFailures": 0,
+          "failedTests": 0,
+          "passedTests": 43,
+          "skippedTests": 0,
+          "testPlanConfiguration": {
+            "configurationId": "1",
+            "configurationName": "Test Scheme Action"
+          }
+        }
+      ],
+      "xcresult": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/SettingsWatchGREEN.xcresult",
+      "summary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/SettingsWatchGREEN-summary.json"
+    }
+  },
+  "redNotes": [
+    "Existing Settings eligibility was extracted unchanged before RED; Phone/Watch availability matrices and registered healthy/lost tests failed at unavailable Retry.",
+    "First Phone UI run failed before the action because the test queried standalone status values; native RED remains valid. Actual hierarchy showed combined LabeledContent labels. Corrected UI RED passed denied state and failed both registered cases exactly at missing Retry.",
+    "First generic build omitted arm64 and began extra architecture work; it was intentionally interrupted (exit75). Corrected arm64 destination-driven builds succeeded."
+  ],
+  "captures": {
+    "docs/operations/captures/2026-10-15-push-registration-retry/phone-healthy-retry.png": {
+      "bytes": 125866,
+      "sha256": "e3427fe2bc196717425ca246eac8d5428b1567894c60bd3a49971a45c88b0e3f"
+    },
+    "docs/operations/captures/2026-10-15-push-registration-retry/phone-restored-retry.png": {
+      "bytes": 125406,
+      "sha256": "516c2ac9b250c28b720f3c6f14c2593eac0c1b6284d1bf569ed4b9a911931645"
+    },
+    "docs/operations/captures/2026-10-15-push-registration-retry/watch-registered-retry.png": {
+      "bytes": 201486,
+      "sha256": "192f7e0698cfe686d9d49a0e73fce7763f84f6ef828d2bc5ffe37b559779fd9b"
+    }
+  },
+  "watchUI": {
+    "render": "Actual WatchSettingsScreen rendered Allowed, Registered and visible Retry registration; capture inspected",
+    "tap": "Not observed; CUA Device Hub menu actions returned stale-element -10005 and Watch content exposed no actionable Retry element. No Watch tap success is claimed.",
+    "actionEvidence": "WatchSettingsScreen actual Button calls retryRegistration; 41 native coordinator tests include availability matrix, healthy/no duplicate, missing row, repeated404 bound, held Retry and obsolete-account response rejection",
+    "isolation": "DEBUG fixture uses memory installation/fictitious credentials/fake center/application/API; all Watch delegate callbacks bypass the shared live coordinator. This is not Apple or APNs delivery qualification.",
+    "gui": "Only new Device Hub Window-AppWindow-2 selected owned Watch; original Rhythm window/filter retained. Owned window closed."
+  },
+  "checks": {
+    "brand": "6172 maintained files passed",
+    "releaseLog": "Shape/date/order/note limits verified; both 15 October notes retained",
+    "accessibility": "No forbidden API in added app lines. Whole changed-file preliminary scan found inherited permanent-allowlisted Watch root cap; unchanged. No accessibility feature added.",
+    "whitespace": "git diff --check passed",
+    "package": "Controller will run combined master package gate; no repeated full suite here by controller direction."
+  },
+  "build": {
+    "status": "TEST BUILD SUCCEEDED",
+    "log": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/settings-post-master-build.log",
+    "jobs": 2,
+    "arch": "arm64",
+    "compilationCache": false,
+    "derivedData": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/PhoneDerived",
+    "packages": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/packages",
+    "exitCode": 0
+  },
+  "storage": {
+    "externalUUID": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "externalWritable": true,
+    "freeInternalGiB": 87,
+    "freeExternalGiB": 855,
+    "derivedDataMeasured": "39 GiB before final prune",
+    "packagesMeasured": "757 MiB",
+    "simulators": {
+      "owner": "PR311 finish / finish_retry",
+      "createdAt": "2026-10-15T09:32:40.628796+00:00",
+      "phone": "0A8FA21A-6DBA-41C6-B649-C454AF1E7B9F",
+      "watch": "DEEA871E-F44D-4368-B760-3212C4B84172",
+      "pair": "3CFF3B45-056F-4C48-A91F-8A9AAFE95BE9",
+      "runtime": "26.5",
+      "state": "both task-owned devices shut down after GREEN and committed captures; retained for controller acceptance/cleanup",
+      "internalReason": "macOS-managed CoreSimulator, temporary storage standing permission",
+      "internalRoot": "/Users/olliepage/Library/Developer/CoreSimulator/Devices",
+      "retention": "Root-owned cleanup after final test evidence; preserve xcresults externally; no foreign devices touched",
+      "watchBytesBeforeShutdown": 1529815040,
+      "phoneBytesBeforeShutdown": 2801438720,
+      "shutdownAt": "2026-10-15T09:47:22.804758+00:00",
+      "gui": "Run-owned Device Hub Window-AppWindow-2 closed; original Rhythm Window-AppWindow-1/filter restored unchanged; no Watch tap observed"
+    },
+    "screenshotTemporaryStaging": {
+      "source": "/var/folders/3v/2ghgtnzd08qf8mx7kdsdfxf80000gn/T/ironroad-pr311-render-3va8l6iu/watch-retry-registered.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/watch-retry-registered.png",
+      "bytes": 201486,
+      "sha256": "192f7e0698cfe686d9d49a0e73fce7763f84f6ef828d2bc5ffe37b559779fd9b",
+      "reason": "CoreSimulator screenshot service denied external write NSCocoaErrorDomain513; supported temporary internal staging used",
+      "state": "hash verified external copy; owned internal staging removed on context exit"
+    },
+    "retention": "External results/captures retained for controller review; task-owned pair shut down and held for controller acceptance/cleanup. No other task data removed."
+  },
+  "limits": [
+    "No production query, server endpoint/schema or disabled-reason diagnostics",
+    "Watch simulator tap not observed",
+    "No physical Phone/Watch/APNs/TestFlight/deployment qualification",
+    "Root owns roadmap/node release/publication, push checkpoint, independent review and merge"
+  ],
+  "finalBaseCheckpoint": {
+    "integrationCommit": "28e31a10d8b24a0ac8ae70982067524fd973b093",
+    "master": "8cd391ef82a4223fbf6df55a429a164334d8cdea",
+    "genericBuildResult": {
+      "head": "28e31a10d8b24a0ac8ae70982067524fd973b093",
+      "exit": 0,
+      "finished": "2026-10-15T10:11:30.429584+00:00"
+    },
+    "changedEarlierReceiptSource": {
+      "Apps/iOS/SettingsScreen.swift": "085edf3d2bbecc1b0e2c0726a3ff7189f290d5c412306003d9669a49d71a1f64"
+    },
+    "reason": "Existing house chevron from397; no notification-control or Watch-source delta",
+    "unchangedSourceHashesVerified": 15,
+    "captureHashesVerified": 3,
+    "packageMatchesMaster": true,
+    "hostGate": "4052 tests/472 suites passed on byte-identical master package/scans"
+  }
+}

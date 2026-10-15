@@ -68,6 +68,7 @@ enum DeveloperLaunchMode {
             || arguments.contains(RoadwardenProofConfiguration.launchArgument)
             || arguments.contains(EquipmentArtProof.launchArgument)
             || arguments.contains(EquipmentDiscoveryProof.launchArgument)
+            || arguments.contains(PhoneNotificationRetryProof.launchArgument)
             || arguments.contains(PhonePauseCurtainProof.launchArgument)
             || arguments.contains(PhonePauseCurtainShellProof.launchArgument)
     }

@@ -52,12 +52,13 @@ struct WatchSettingsScreen: View {
                     Button("Enable alerts") { Task { await notifications.requestPermissionFromUser() } }
                         .accessibilityIdentifier("watch.settings.notifications.enable")
                 }
-                if notifications.registrationState == .retryRequired || notifications.registrationState == .missingConfiguration {
+                if notifications.registrationState.offersRetry(authorization: notifications.authorizationState) {
                     Button("Retry registration") { Task { await notifications.retryRegistration() } }
                         .accessibilityIdentifier("watch.settings.notifications.retry")
                 }
                 if let message = notifications.statusMessage { Text(message) }
             }
+            .id("watch.settings.notifications")
             WatchMasterPanel {
                 Text("Watch face").foregroundStyle(WatchMasterStyle.gold)
                 Text("Power, Energy, Kinetics and Skills")

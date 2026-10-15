@@ -54,7 +54,9 @@ struct WatchMasterScreen<Content: View>: View {
             .scrollIndicators(.hidden)
             #if DEBUG
             .task {
-                if WatchMasterProof.screen != nil && ProcessInfo.processInfo.arguments.contains("--watch-proof-bottom") {
+                if WatchNotificationRetryProof.isRequested {
+                    proxy.scrollTo("watch.settings.notifications", anchor: .center)
+                } else if WatchMasterProof.screen != nil && ProcessInfo.processInfo.arguments.contains("--watch-proof-bottom") {
                     try? await Task.sleep(for: .milliseconds(350))
                     proxy.scrollTo("watch.master.bottom", anchor: .bottom)
                 }
