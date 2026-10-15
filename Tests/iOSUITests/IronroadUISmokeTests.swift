@@ -322,6 +322,34 @@ final class IronroadUISmokeTests: XCTestCase {
         XCTAssertTrue(app.segmentedControls["phone.settings.world"].firstMatch.exists)
     }
 
+    func testConnectionWithTwentyResultsWaitsForThePlayer() {
+        app.terminate()
+        app.launchArguments += ["--ironroad-demo-bundled-worlds=dev", "--ironroad-demo-connection-backlog"]
+        app.launch()
+        button("phone.navigation.settings").tap()
+        button("phone.settings.connection").tap()
+        assertVisible("phone.settings.connection.screen")
+        reveal("phone.settings.bundled-connect").tap()
+        reveal("phone.settings.connection.status", up: false)
+        let waiting = element("phone.outcome.waiting")
+        XCTAssertTrue(waiting.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["20 WORKOUT UPDATES"].firstMatch.exists)
+        XCTAssertTrue(element("phone.settings.connection.screen").isHittable,
+            "Connecting must leave this read-only connection page visible, without opening history.")
+        XCTAssertEqual(app.staticTexts["phone.settings.connection.status"].firstMatch.label,
+            "Connected to the test world.")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Twenty results wait after connecting"
+        shot.lifetime = .keepAlways
+        add(shot)
+        // SwiftUI propagates this container identifier to its children.
+        app.buttons.matching(identifier: "phone.outcome.waiting")
+            .matching(NSPredicate(format: "label == %@", "Notifications")).firstMatch.tap()
+        XCTAssertFalse(waiting.exists, "Only the player's explicit action opens the inbox.")
+        XCTAssertTrue(app.buttons["phone.notifications.entry.evt_00000000000000000000000000000014"]
+            .firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testSetupCodeReplacementCanBeCancelledThenConfirmed() throws {
         func code(writeKey: String) throws -> String {
             let data = try JSONSerialization.data(withJSONObject: [
