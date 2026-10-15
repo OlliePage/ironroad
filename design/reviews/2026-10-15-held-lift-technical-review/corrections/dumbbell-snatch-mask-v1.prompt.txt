@@ -1,0 +1,5 @@
+Make one strictly local MUSCLE-HIGHLIGHT COLOUR correction to this exact pixel-art DUMBBELL SNATCH sprite.
+
+Keep the pose, every body/limb outline, face, hair, hands/grip, one overhead dumbbell, balance arm, squat legs, shorts, shoes, chunky pixel scale, canvas and black background exactly as supplied. Do not redraw or change anatomy, camera, equipment, shading style or composition.
+
+The only change: restrict the red on the loaded overhead-arm side to the DELTOID SHOULDER CAP. The current red has an elongated narrow tail running from the shoulder/armpit down onto the side of the upper chest, and extends beyond the intended shoulder cap. Remove that trailing red below the shoulder onto the torso, and any red on biceps or triceps. Restore those small pixels to natural tan skin with the surrounding three-tone pixel shading. Keep one small, anatomically local red shoulder cap where the raised upper arm meets the torso. Preserve the existing red quadriceps and small glute highlight unchanged. Everything else stays tan/charcoal/iron-grey exactly as before. No added marks, text, labels or pixels outside this local mask correction.

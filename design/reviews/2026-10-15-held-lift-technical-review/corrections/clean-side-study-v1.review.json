@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "status": "HOLD: SUPPORT CONTACT UNRESOLVED",
+  "tool": "built-in image_gen.imagegen",
+  "model_version": "not exposed",
+  "created_utc": "2026-10-15T21:13:42.106902+00:00",
+  "image": "clean-side-study-v1.hold.png",
+  "sha256": "22732f9c7480b54135f3e67cae5bda3ef10bedec299cd2add89d40e6a3458cf7",
+  "bytes": 735023,
+  "prompt": "clean-side-study-v1.prompt.txt",
+  "prompt_sha256": "c75db1c308d66a08f8254a8819015ecaad81dba66f85f0671719a0e869b7ccb3",
+  "inputs": [
+    {
+      "path": "design/concepts/records/exercises/bench-press-barbell.png",
+      "role": "character/style only",
+      "sha256": "f28a3d885e4426f2b1ee7f0eb457714103b90132b3fecb1685fbd59c0ad2a9a6"
+    },
+    {
+      "path": "../clean-front-rack-geometry.reference.png",
+      "role": "root-reviewed code-native support geometry only",
+      "sha256": "2090c1a118005364bc09856891560da909149d3d760861eeae2c87b4504af329",
+      "original_input_path": "geometry-preview.png"
+    }
+  ],
+  "self_review": {
+    "improved": "Near upper arm projects forward nearly horizontally; forearm folds back. This is materially closer to required chain.",
+    "unresolved": "Near plate obscures shoulder support; visible short shaft appears above shoulder contour. Direct shaft-to-shelf contact is not established. Hand is closed rather than clearly relaxed fingertips below shaft.",
+    "legs": "Deep squat, two planted shoes, quad/glute masks visible.",
+    "result": "Hold for independent root review; no owner request. No more Clean generations under this bounded sequence."
+  },
+  "internal_original": "/Users/olliepage/.codex/generated_images/01a14153-9cd5-74c0-bb45-81b0c5d9aed7/exec-12a3f6a7-0741-4e29-a63c-b581eeeb794f.png",
+  "preservation": "Verified external hold copy; internal original retained.",
+  "root_review": "Root independently viewed actual image; agrees HOLD because hand/near plate occlude shoulder contact. Improved arm geometry is study evidence only."
+}

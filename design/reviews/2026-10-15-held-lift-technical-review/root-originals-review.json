@@ -1,0 +1,84 @@
+{
+  "reviewed_utc": "2026-10-15T21:04:26.317206+00:00",
+  "candidates": [
+    {
+      "image_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/burpee.png",
+      "prompt_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/burpee.prompt.txt",
+      "sha256": "7cbb335dab88557275cd583a6c81f304db066fe664b1f4d499c91806e660d786",
+      "status": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION; owner approval pending",
+      "root_review": "Full original and exact preserved pose/muscle prompt inspected independently; plausible anatomy, depicted phase, support/equipment and mask."
+    },
+    {
+      "image_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/burpee-broad-jumps.png",
+      "prompt_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/burpee-broad-jumps.prompt.txt",
+      "sha256": "5c51a1355aa7105d3310d1e7d43c78499c69156a198bacefbef2ae10cb36b08f",
+      "status": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION; owner approval pending",
+      "root_review": "Full original and exact preserved pose/muscle prompt inspected independently; plausible anatomy, depicted phase, support/equipment and mask."
+    },
+    {
+      "image_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/burpee-over-the-bar.png",
+      "prompt_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/burpee-over-the-bar.prompt.txt",
+      "sha256": "397edadfd179672f453c72c8f7e34f2f8f5f72bf63bf1ec1d0885d1f130a6f70",
+      "status": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION; owner approval pending",
+      "root_review": "Full original and exact preserved pose/muscle prompt inspected independently; plausible anatomy, depicted phase, support/equipment and mask."
+    },
+    {
+      "image_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/clean-and-press.png",
+      "prompt_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/clean-and-press.prompt.txt",
+      "sha256": "efabc4f0e7af8a6cd82e65dbee6841847590a1ba40ae63a7d1445248d6486e0c",
+      "status": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION; owner approval pending",
+      "root_review": "Full original and exact preserved pose/muscle prompt inspected independently; plausible anatomy, depicted phase, support/equipment and mask."
+    },
+    {
+      "image_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/wrist-roller.png",
+      "prompt_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/wrist-roller.prompt.txt",
+      "sha256": "9295269d4e8621882fb1369c5a1c0616a12613889989f1e3c2335c38e8e9b5ea",
+      "status": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION; owner approval pending",
+      "root_review": "Full original and exact preserved pose/muscle prompt inspected independently; plausible anatomy, depicted phase, support/equipment and mask."
+    },
+    {
+      "image_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/ball-slams.png",
+      "prompt_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/ball-slams.prompt.txt",
+      "sha256": "791c235c52cb38eddb3f9a0f2058aa7fa6c40f27970e216f64b2552ac82395bd",
+      "status": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION; owner approval pending",
+      "root_review": "Full original and exact preserved pose/muscle prompt inspected independently; plausible anatomy, depicted phase, support/equipment and mask."
+    },
+    {
+      "image_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/bear-crawl.png",
+      "prompt_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/bear-crawl.prompt.txt",
+      "sha256": "f702c9bd80818b8e88de7422ad38f5033e871a0cff7f484bd4a56492635ab3f8",
+      "status": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION; owner approval pending",
+      "root_review": "Full original and exact preserved pose/muscle prompt inspected independently; plausible anatomy, depicted phase, support/equipment and mask."
+    },
+    {
+      "image_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/seated-calf-raise.png",
+      "prompt_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/seated-calf-raise.prompt.txt",
+      "sha256": "c67f2873de61480b0e9240d20697f186756be136421e2e69eaf11c0b4f2f744f",
+      "status": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION; owner approval pending",
+      "root_review": "Full original and exact preserved pose/muscle prompt inspected independently; plausible anatomy, depicted phase, support/equipment and mask."
+    },
+    {
+      "image_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/downward-dog.png",
+      "prompt_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/downward-dog.prompt.txt",
+      "sha256": "9cfee147ad81e107ba29d516dbf8f469b58dea3cea44774b3ee5233a9a40278e",
+      "status": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION; owner approval pending",
+      "root_review": "Full original and exact preserved pose/muscle prompt inspected independently; plausible anatomy, depicted phase, support/equipment and mask."
+    },
+    {
+      "image_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/farmers-walk.png",
+      "prompt_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/farmers-walk.prompt.txt",
+      "sha256": "cbaa058f82c6c94c10d54a10a7761ab064358d7b85d1414ffe8daab84dc92375",
+      "status": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION; owner approval pending",
+      "root_review": "Full original and exact preserved pose/muscle prompt inspected independently; plausible anatomy, depicted phase, support/equipment and mask."
+    },
+    {
+      "image_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/handstand-hold.png",
+      "prompt_path": "/Users/olliepage/Developer/ironroad/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/handstand-hold.prompt.txt",
+      "sha256": "c2d46db69c8b48b7846444c116c8cd6930d2ca5f7b3c1d8f817e0aeaa4bbec6d",
+      "status": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION; owner approval pending",
+      "root_review": "Full original and exact preserved pose/muscle prompt inspected independently; plausible anatomy, depicted phase, support/equipment and mask."
+    }
+  ],
+  "held_count": 13,
+  "adoption": false
+}

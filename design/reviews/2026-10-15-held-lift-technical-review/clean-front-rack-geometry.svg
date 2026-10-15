@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="currentColor" stroke-width="1.3"/></marker></defs>
+<rect width="1120" height="720" fill="#faf9f5"/>
+<g font-family="Arial,sans-serif" fill="#202832">
+<text x="38" y="48" font-size="26" font-weight="bold">Clean front rack: joint and load study</text>
+<text x="38" y="77" font-size="15">Sagittal correction reference, facing right. Root-reviewed support geometry; not production artwork.</text>
+<text x="38" y="102" font-size="14">Bar axis points into the page; circle shows shaft cross-section, not a plate.</text>
+<!-- Near-side torso/shoulder. Shaft underside at y=300 touches shoulder shelf. -->
+<path d="M345 340 Q345 310 375 303 L405 300 L455 300 L460 525 L338 525 Z" fill="#dde2e4" stroke="#64717c" stroke-width="2"/>
+<path d="M370 271 L375 303 M412 266 L405 300" fill="none" stroke="#64717c" stroke-width="12"/>
+<ellipse cx="382" cy="221" rx="38" ry="49" fill="#dde2e4" stroke="#64717c" stroke-width="2"/>
+<path d="M415 210 L428 226 L416 236" fill="#dde2e4" stroke="#64717c" stroke-width="2"/>
+<!-- The far chain is an explicit depth offset, not a third limb. -->
+<path d="M393 319 L566 274 L456 254" fill="none" stroke="#a6aeb7" stroke-width="10" stroke-dasharray="9 7" stroke-linecap="round"/>
+<!-- Shoulder S -> elbow E -> wrist W. Elbow is forward and higher than shaft. -->
+<path d="M400 325 L575 280 L465 260" fill="none" stroke="#256784" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Extended wrist and open finger hook under shaft; no fist above shaft. -->
+<path d="M465 260 L455 276 L457 298 Q452 311 438 307 L432 301" fill="none" stroke="#256784" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="440" cy="286" r="14" fill="#8b9298" stroke="#272f37" stroke-width="3"/>
+<path d="M424 300 H455" stroke="#b17126" stroke-width="5"/>
+<path d="M440 310 V416" stroke="#b17126" stroke-width="3" marker-end="url(#arrow)"/>
+<g fill="#faf9f5" stroke="#256784" stroke-width="3"><circle cx="400" cy="325" r="7"/><circle cx="575" cy="280" r="7"/><circle cx="465" cy="260" r="7"/></g>
+<g font-size="15" font-weight="bold"><text x="369" y="353">S</text><text x="588" y="282">E</text><text x="471" y="246">W</text></g>
+<path d="M438 286 H635" stroke="#272f37" stroke-dasharray="4 5"/>
+<path d="M575 280 L616 239" stroke="#256784" fill="none"/>
+<text x="490" y="220" font-size="14">High forward elbow;</text><text x="490" y="238" font-size="14">upper arm near horizontal</text>
+<path d="M460 260 L500 177" stroke="#256784" fill="none"/>
+<text x="453" y="150" font-size="14">Forearm folds back</text><text x="453" y="168" font-size="14">towards extended wrist</text>
+<path d="M425 300 L283 283" stroke="#b17126" fill="none"/>
+<text x="45" y="260" font-size="14">Shaft touches anterior</text><text x="45" y="279" font-size="14">deltoid shelf</text>
+<text x="465" y="398" font-size="14" fill="#925a1e">Load into shoulder / torso</text>
+<text x="47" y="445" font-size="14">Blue: near shoulder S, elbow E, wrist W.</text>
+<text x="47" y="468" font-size="14">Dashed grey: far chain, displaced only to show ownership.</text>
+<text x="47" y="491" font-size="14">Open fingertips hook under shaft; hands do not form the shelf.</text>
+<g transform="translate(690 145)">
+<rect x="-20" y="-22" width="396" height="390" rx="10" fill="#eef1ee"/>
+<text y="8" font-size="20" font-weight="bold">Before a style pass</text>
+<g font-size="16">
+<text y="52">1. Root reviews joint/support geometry.</text>
+<text y="90">2. Keep each arm rooted at its shoulder.</text>
+<text y="128">3. Keep visible shaft-to-shoulder contact.</text>
+<text y="166">4. Preserve high forward elbows.</text>
+<text y="204">5. Fingers remain beneath the shaft.</text>
+<text y="242">6. Review quarter and deep catch legs</text>
+<text y="265">    separately, on this same rack.</text>
+<text y="309">Review the support geometry first.</text>
+<text y="332">A finished sprite needs separate review.</text>
+</g></g>
+<text x="38" y="588" font-size="15">Diagram limits: schematic scale; no exact joint angles, finger anatomy, perspective or complete squat is approved.</text>
+<text x="38" y="615" font-size="15">The far chain is a depth annotation. Production art needs two anatomically coherent arms in one camera projection.</text>
+<text x="38" y="659" font-size="14" fill="#58636c">15 October 2026 · ch-held-lift-technical-review · SVG authored from explicit joint/contact constraints.</text>
+<text x="38" y="683" font-size="14" fill="#58636c">No ImageGen or original raster edits. Prior failed Clean candidates remain rejected and preserved.</text>
+</g></svg>
