@@ -5,12 +5,13 @@ import Testing
 
 @Suite("Random event presentation")
 struct RandomEventPresentationTests {
-    @Test("Visitors are absent when idle and appear without taking over achievements")
+    @Test("The permanent board remains selectable between visits without taking over achievements")
     func visitorAvailability() {
         var state = ChallengesPresentation()
         #expect(!state.hasVisitor)
         state.select(.visitor)
-        #expect(state.selectedSection == .achievements)
+        #expect(state.showsVisitor)
+        state.select(.achievements)
         state.updateVisitor(42)
         #expect(state.hasVisitor)
         #expect(!state.showsVisitor)
@@ -20,7 +21,7 @@ struct RandomEventPresentationTests {
         #expect(state.showsVisitor)
         state.updateVisitor(nil)
         #expect(!state.hasVisitor)
-        #expect(state.selectedSection == .achievements)
+        #expect(state.showsVisitor)
     }
 
     @Test("A replacement visit does not inherit the previous visitor selection")
@@ -77,5 +78,59 @@ struct RandomEventPresentationTests {
         for text in RandomEventPresentationCopy.all {
             #expect(forbidden.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) == nil)
         }
+    }
+}
+
+
+extension RandomEventPresentationTests {
+    @Test func eachChallengeDisplaysItsOwnCountableUnit() {
+        let cases: [(RandomEventTemplateID, Int, Int, Int, String)] = [
+            (.distanceOuting, 8_500, 8_000, 0, "8.5 / 8 km"),
+            (.pacedDistance, 7_500, 10_000, 0, "7.5 / 10 km"),
+            (.mindfulSitting, 12, 20, 0, "12 / 20 minutes"),
+            (.conditioningOuting, 10, 30, 0, "10 / 30 minutes"),
+            (.flexibilityOuting, 5, 15, 0, "5 / 15 minutes"),
+            (.effortsOnSkill, 3, 5, 0, "3 / 5 efforts"),
+            (.effortsAcrossGroup, 2, 3, 0, "2 / 3 efforts"),
+            (.coreHold, 40, 60, 0, "40 / 60 seconds"),
+            (.strengthGoal, 575, 800, 5, "57.5 / 80 kg · 5 times")
+        ]
+        for (template, progress, target, repetitions, expected) in cases {
+            let display = RandomEventChallengeProgress(templateID: template, progress: progress,
+                target: target, repetitions: repetitions)
+            #expect(display.label == expected)
+            #expect(display.fraction == min(1, Double(progress) / Double(target)))
+        }
+        let unknown = RandomEventChallengeProgress(templateID: .strengthGoal, progress: nil, target: 800)
+        #expect(unknown.label == "Progress not yet recorded")
+        #expect(unknown.fraction == 0)
+        let invalid = RandomEventChallengeProgress(templateID: .effortsOnSkill, progress: -10, target: 0)
+        #expect(invalid.fraction == 0)
+    }
+
+    @Test func oldOrAcknowledgedDeparturesCannotReplayAndReceiptRetentionIsBounded() {
+        let instant = Date(timeIntervalSince1970: 1_800_000_000)
+        func visit(departsAt: Date, completed: Bool = false) -> RandomEventPayload {
+            .init(id: 42, visitorID: .quarryman, templateID: .effortsOnSkill,
+                params: .init(skill: .chest, target: 5), conditionText: "Make five efforts",
+                pitch: .atLevel, targetLevel: 20, lampGrade: .lesser, cosmeticAlreadyOwned: false,
+                arrivedAt: instant.addingTimeInterval(-1_000), departsAt: departsAt,
+                completedAt: completed ? instant : nil, reward: [], rewardWorkoutID: nil)
+        }
+        let departure = instant.addingTimeInterval(-100)
+        #expect(RandomEventFarewellPolicy.shouldPresent(visit(departsAt: departure), at: instant, seen: [:]))
+        #expect(!RandomEventFarewellPolicy.shouldPresent(visit(departsAt: departure), at: instant, seen: ["42": departure]))
+        #expect(!RandomEventFarewellPolicy.shouldPresent(visit(departsAt: departure, completed: true), at: instant, seen: [:]))
+        #expect(!RandomEventFarewellPolicy.shouldPresent(visit(departsAt: instant.addingTimeInterval(1)), at: instant, seen: [:]))
+        #expect(!RandomEventFarewellPolicy.shouldPresent(visit(departsAt: instant.addingTimeInterval(-604_801)), at: instant, seen: [:]))
+        var receipts = Dictionary(uniqueKeysWithValues: (1...100).map { (String($0), instant.addingTimeInterval(Double($0 - 101))) })
+        receipts["101"] = instant.addingTimeInterval(20)
+        receipts["102"] = instant.addingTimeInterval(-604_801)
+        let kept = RandomEventFarewellPolicy.retained(receipts, at: instant)
+        #expect(kept.count == 64)
+        #expect(kept["1"] == nil)
+        #expect(kept["100"] != nil)
+        #expect(kept["101"] == nil)
+        #expect(kept["102"] == nil)
     }
 }

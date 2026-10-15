@@ -34,6 +34,18 @@ func migrateRandomEvents(in db: Database) throws {
         """)
 }
 
+/// Arrival payloads remain frozen. Only the best display progress changes,
+/// in the existing score transaction; this table cannot grant a reward.
+func migrateRandomEventProgress(in db: Database) throws {
+    try db.execute(sql: """
+        CREATE TABLE random_event_progress (
+            event_id INTEGER PRIMARY KEY NOT NULL REFERENCES random_event(id),
+            user_id TEXT NOT NULL,
+            progress INTEGER NOT NULL CHECK(progress >= 0)
+        )
+        """)
+}
+
 /// Roadwarden-only capability boundary. Both composition and the phone must opt in.
 /// Rewards use a dedicated ledger because a session_drop row can already be open,
 /// and its unique workout/item key cannot represent two independent opening states.
@@ -74,7 +86,8 @@ public struct SQLiteRandomEventStore: RandomEventStore {
             }
             let departed = payloads.filter { event in event.hasDeparted(at: date) && visible(event) }
             return RandomEventsPayload(enabled: enabled && capable, active: active,
-                completed: payloads.filter { $0.completedAt != nil }, departed: departed, serverNow: date)
+                completed: payloads.filter { $0.completedAt != nil }, departed: departed, serverNow: date,
+                liftingEnabled: liftingVisitorsEnabled)
         }
     }
 
@@ -213,7 +226,9 @@ private func readRandomEvent(_ row: Row, in db: Database, for user: UserID) thro
         lampGrade: frozen.lampGrade,
         cosmeticAlreadyOwned: try randomEventCosmeticOwned(in: db, for: user, visitor: frozen.visitorID),
         arrivedAt: frozen.arrivedAt, departsAt: frozen.departsAt, completedAt: completed,
-        reward: rewards, rewardWorkoutID: row["completed_ref"])
+        reward: rewards, rewardWorkoutID: row["completed_ref"],
+        progress: try Int.fetchOne(db, sql: "SELECT progress FROM random_event_progress WHERE event_id = ? AND user_id = ?",
+            arguments: [row["id"] as Int64, user.rawValue]))
 }
 
 /// Runs only inside the successful derived-award transaction, after
@@ -370,9 +385,14 @@ private func judgeLiftingVisitors(workout: WorkoutDetailPayload, occurredAt: Dat
     for row in rows {
         let event = try readRandomEvent(row, in: db, for: user)
         guard RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace,
-              startedAt >= event.arrivedAt, event.departsAt.map({ occurredAt < $0 }) ?? true,
-              RandomEventJudge.evaluate(templateID: event.templateID, params: event.params, session: session).satisfied
+              startedAt >= event.arrivedAt, event.departsAt.map({ occurredAt < $0 }) ?? true
         else { continue }
+        let judgement = RandomEventJudge.evaluate(templateID: event.templateID, params: event.params, session: session)
+        try db.execute(sql: """
+            INSERT INTO random_event_progress(event_id, user_id, progress) VALUES (?, ?, ?)
+            ON CONFLICT(event_id) DO UPDATE SET progress = MAX(progress, excluded.progress)
+            """, arguments: [event.id, user.rawValue, max(0, judgement.progress)])
+        guard judgement.satisfied else { continue }
         try db.execute(sql: """
             UPDATE random_event SET completed_at = ?, completed_ref = ?
             WHERE id = ? AND user_id = ? AND completed_at IS NULL

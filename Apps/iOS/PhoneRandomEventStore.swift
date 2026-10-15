@@ -26,13 +26,27 @@ final class PhoneRandomEventStore: ObservableObject {
     var currentEvent: RandomEventPayload? {
         guard activeScope == currentScope, let payload else { return nil }
         if let completed = payload.completed.first(where: {
-            $0.visitorID == .roadwarden && Self.hasGrantedReward($0)
+            Self.hasGrantedReward($0)
                 && document.presentations[String($0.id)]?.stage != "finished"
         }) { return completed }
-        guard payload.enabled, let event = payload.active, event.visitorID == .roadwarden,
-              event.completedAt == nil, let instant = presentationNow, instant >= event.arrivedAt,
-              event.departsAt.map({ instant < $0 }) ?? true else { return nil }
-        return event
+        guard let instant = presentationNow else { return nil }
+        if let event = payload.active, visible(event, in: payload),
+           event.completedAt == nil, instant >= event.arrivedAt,
+           event.departsAt.map({ instant < $0 }) ?? true { return event }
+        let departed = payload.departed + [payload.active].compactMap { $0 }
+        return departed.sorted { ($0.departsAt ?? .distantPast) > ($1.departsAt ?? .distantPast) }
+            .first { visible($0, in: payload) && RandomEventFarewellPolicy.shouldPresent(
+                $0, at: instant, seen: document.seenFarewells ?? [:]) }
+    }
+
+    var isDepartureFarewell: Bool {
+        guard let event = currentEvent, let instant = presentationNow else { return false }
+        return event.hasDeparted(at: instant)
+    }
+
+    private func visible(_ event: RandomEventPayload, in payload: RandomEventsPayload) -> Bool {
+        RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace
+            ? payload.liftingEnabled : payload.enabled
     }
 
     private let settings: ConnectionSettings
@@ -110,6 +124,18 @@ final class PhoneRandomEventStore: ObservableObject {
         defer { releaseOperation() }
         guard let event = currentEvent, eventID.map({ $0 == event.id }) ?? true,
               let scope = activeScope, permits(scope) else { return false }
+        // A departure acknowledgement never consumes a completed reward's
+        // presentation. A late authoritative grant must still reach stamp.
+        if isDepartureFarewell {
+            guard stage == "finished", let departedAt = event.departsAt,
+                  let instant = presentationNow else { return false }
+            var candidate = document
+            var seen = candidate.seenFarewells ?? [:]
+            seen[String(event.id)] = departedAt
+            candidate.seenFarewells = RandomEventFarewellPolicy.retained(seen, at: instant)
+            do { try await commit(candidate, scope: scope); publish(); return true }
+            catch { errorMessage = "The visitor's farewell couldn't be saved. Try again."; return false }
+        }
         // Reward pages are reachable only after authoritative completion.
         let rewardStages: Set<String> = ["stamp", "casket", "opening", "lamp", "cosmetic", "farewell", "finished"]
         let allStages = rewardStages.union(["arrival", "challenge", "board"])
@@ -226,9 +252,10 @@ final class PhoneRandomEventStore: ObservableObject {
     private func reconcile(_ fetched: RandomEventsPayload, scope: String) async throws {
         var candidate = document
         var newlyCompleted = false
+        candidate.seenFarewells = RandomEventFarewellPolicy.retained(candidate.seenFarewells ?? [:], at: fetched.serverNow ?? now())
         candidate.cachedPayload = fetched
         candidate.cachedAt = now()
-        for event in fetched.completed where event.visitorID == .roadwarden && Self.hasGrantedReward(event) {
+        for event in fetched.completed where Self.hasGrantedReward(event) {
             let id = String(event.id)
             var presentation = candidate.presentations[id] ?? .init()
             if ["arrival", "challenge", "board"].contains(presentation.stage) {
@@ -334,7 +361,7 @@ final class PhoneRandomEventStore: ObservableObject {
         let id = String(event.id)
         let presentation = document.presentations[id] ?? .init()
         bestMetres = presentation.bestMetres
-        presentationStage = presentation.stage
+        presentationStage = isDepartureFarewell ? "farewell" : presentation.stage
         returnDestination = presentation.returnDestination
         returnDestinationRecorded = presentation.returnDestinationRecorded == true
         checking = document.proofs[id] != nil && event.completedAt == nil

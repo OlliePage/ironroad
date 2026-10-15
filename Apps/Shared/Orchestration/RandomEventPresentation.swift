@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// Presentation receipts never change proof, rewards or the visitor's lifetime.
 public enum RandomEventPresentationStage: String, Codable, Sendable, CaseIterable {
@@ -53,7 +54,7 @@ public struct RandomEventBoardProgress: Sendable {
     }
 }
 
-/// All static player-facing encounter copy, including accessible status labels.
+/// Static player-facing encounter copy scanned with the visitor vocabulary.
 public enum RandomEventPresentationCopy {
     public static let visitor = "The Roadwarden"
     public static let arrival = "A visitor has arrived"
@@ -64,7 +65,11 @@ public enum RandomEventPresentationCopy {
     public static let bag = "Added to your inventory"
     public static let quiet = "The road is quiet."
     public static let quietDetail = "Travellers appear when they have business with you."
-    public static let all = [visitor, arrival, greeting, checking, verified, recorded, bag,
+    public static let progressUnknown = "Progress not yet recorded"
+    public static let visitorsTab = "Visitors"
+    public static let leavesToday = "Leaves in less than a day"
+    public static func leaves(days: Int) -> String { "Leaves in \(days) \(days == 1 ? "day" : "days")" }
+    public static let all = [progressUnknown, visitorsTab, leavesToday, leaves(days: 1), leaves(days: 3), visitor, arrival, greeting, checking, verified, recorded, bag,
         quiet, quietDetail, "Continue", "Skip", "Return", "Open casket", "Best outing",
         "Guaranteed reward", "Possible keepsake", "Keepsake collected", "COMPLETE",
         "A promise kept", "Your reward awaits.", "A rare keepsake", "Cosmetic",
@@ -73,7 +78,7 @@ public enum RandomEventPresentationCopy {
         "Endurance", "No visit time limit", "Less than a day remaining", "Challenge in progress"]
 }
 
-/// An encounter is a temporary destination. A new visit never takes over an
+/// The board remains between visits. A new visit never takes over an
 /// achievements page; only an explicit selection or accepted challenge opens it.
 public struct ChallengesPresentation: Equatable, Sendable {
     public enum Section: Hashable, Sendable { case achievements, visitor }
@@ -82,15 +87,66 @@ public struct ChallengesPresentation: Equatable, Sendable {
 
     public init() {}
     public var hasVisitor: Bool { visitorID != nil }
-    public var showsVisitor: Bool { hasVisitor && selectedSection == .visitor }
+    public var showsVisitor: Bool { selectedSection == .visitor }
 
     public mutating func updateVisitor(_ id: Int64?) {
         guard visitorID != id else { return }
         visitorID = id
-        selectedSection = .achievements
+        if id != nil { selectedSection = .achievements }
     }
 
     public mutating func select(_ section: Section) {
-        selectedSection = section == .visitor && !hasVisitor ? .achievements : section
+        selectedSection = section
+    }
+}
+
+
+/// Server and Health evidence keep their original units. Only the bar is capped;
+/// a missing server field never masquerades as a measured zero.
+public struct RandomEventChallengeProgress: Sendable {
+    public let templateID: RandomEventTemplateID
+    public let progress: Int?
+    public let target: Int
+    public let repetitions: Int
+    public init(templateID: RandomEventTemplateID, progress: Int?, target: Int, repetitions: Int = 0) {
+        self.templateID = templateID
+        self.progress = progress.map { max(0, $0) }
+        self.target = max(0, target)
+        self.repetitions = max(0, repetitions)
+    }
+    public var fraction: Double {
+        guard let progress, target > 0 else { return 0 }
+        return min(1, Double(progress) / Double(target))
+    }
+    public var label: String {
+        guard let progress else { return RandomEventPresentationCopy.progressUnknown }
+        switch templateID {
+        case .distanceOuting, .pacedDistance:
+            return "\(RandomEventCopy.kilometres(metres: progress)) / \(RandomEventCopy.kilometres(metres: target)) km"
+        case .mindfulSitting, .conditioningOuting, .flexibilityOuting:
+            return "\(progress) / \(target) minutes"
+        case .effortsOnSkill, .effortsAcrossGroup:
+            return "\(progress) / \(target) efforts"
+        case .coreHold:
+            return "\(progress) / \(target) seconds"
+        case .strengthGoal:
+            return "\(RandomEventCopy.kilograms(deciKilograms: progress)) / \(RandomEventCopy.kilograms(deciKilograms: target)) kg · \(repetitions) times"
+        }
+    }
+}
+
+/// A reinstall may hear about historical departures. Only recent visits get a
+/// farewell, and remembered departures are bounded independently of rewards.
+public enum RandomEventFarewellPolicy {
+    private static let grace: TimeInterval = 7 * 86_400
+    public static func shouldPresent(_ event: RandomEventPayload, at now: Date, seen: [String: Date]) -> Bool {
+        guard event.hasDeparted(at: now), let date = event.departsAt,
+              now.timeIntervalSince(date) <= grace else { return false }
+        return seen[String(event.id)] == nil
+    }
+    public static func retained(_ seen: [String: Date], at now: Date) -> [String: Date] {
+        let recent = seen.filter { (Int64($0.key) ?? 0) > 0 && $0.value <= now && now.timeIntervalSince($0.value) <= grace }
+            .sorted { $0.value == $1.value ? $0.key > $1.key : $0.value > $1.value }
+        return Dictionary(uniqueKeysWithValues: recent.prefix(64).map { ($0.key, $0.value) })
     }
 }

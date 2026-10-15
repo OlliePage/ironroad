@@ -16,12 +16,15 @@ public struct RandomEventPayload: Codable, Equatable, Sendable, Identifiable {
     public let completedAt: Date?
     public let reward: [SessionDropItemPayload]
     public let rewardWorkoutID: String?
+    /// Best qualifying attempt in the template's units, judged by the server.
+    /// Missing on old servers and before a traced attempt has been recorded.
+    public let progress: Int?
 
     public init(id: Int64, visitorID: RandomEventVisitorID, templateID: RandomEventTemplateID,
                 params: RandomEventParameters, conditionText: String, pitch: RandomEventPitch,
                 targetLevel: Int, lampGrade: RandomEventLampGrade, cosmeticAlreadyOwned: Bool,
                 arrivedAt: Date, departsAt: Date?, completedAt: Date?,
-                reward: [SessionDropItemPayload], rewardWorkoutID: String?) {
+                reward: [SessionDropItemPayload], rewardWorkoutID: String?, progress: Int? = nil) {
         self.id = id
         self.visitorID = visitorID
         self.templateID = templateID
@@ -36,6 +39,7 @@ public struct RandomEventPayload: Codable, Equatable, Sendable, Identifiable {
         self.completedAt = completedAt
         self.reward = reward
         self.rewardWorkoutID = rewardWorkoutID
+        self.progress = progress
     }
 
     /// True once `now` has reached `departsAt` with no completion — the same
@@ -51,6 +55,8 @@ public struct RandomEventPayload: Codable, Equatable, Sendable, Identifiable {
 
 public struct RandomEventsPayload: Codable, Equatable, Sendable {
     public let enabled: Bool
+    /// Independent from the Roadwarden Health capability and its flag.
+    public let liftingEnabled: Bool
     public let active: RandomEventPayload?
     public let completed: [RandomEventPayload]
     /// Visits that reached their departure window with no completion (Ollie,
@@ -76,22 +82,24 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     public let serverNow: Date?
     public init(
         enabled: Bool, active: RandomEventPayload?, completed: [RandomEventPayload],
-        departed: [RandomEventPayload] = [], serverNow: Date? = nil
+        departed: [RandomEventPayload] = [], serverNow: Date? = nil, liftingEnabled: Bool = false
     ) {
         self.serverNow = serverNow
         self.enabled = enabled
+        self.liftingEnabled = liftingEnabled
         self.active = active
         self.completed = completed
         self.departed = departed
     }
 
     private enum CodingKeys: String, CodingKey {
-        case enabled, active, completed, departed, serverNow
+        case enabled, active, completed, departed, serverNow, liftingEnabled
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try c.decode(Bool.self, forKey: .enabled)
+        liftingEnabled = try c.decodeIfPresent(Bool.self, forKey: .liftingEnabled) ?? false
         active = try c.decodeIfPresent(RandomEventPayload.self, forKey: .active)
         completed = try c.decode([RandomEventPayload].self, forKey: .completed)
         departed = try c.decodeIfPresent([RandomEventPayload].self, forKey: .departed) ?? []

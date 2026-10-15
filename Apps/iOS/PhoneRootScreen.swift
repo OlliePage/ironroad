@@ -519,6 +519,7 @@ struct PhoneRootScreen: View {
             if let notice = randomEventNotice {
                 PhoneRandomEventEncounter(notice: notice,
                     stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
+                    artwork: RandomEventArtwork(visitorID: notice.visitorID),
                     advance: advanceRandomEvent, skip: skipRandomEvent)
             }
         }
@@ -588,7 +589,7 @@ struct PhoneRootScreen: View {
         }
         .overlay(alignment: .top) {
             if announcesRandomEvent {
-                PhoneRandomEventArrivalBanner()
+                PhoneRandomEventArrivalBanner(visitorName: randomEventNotice?.title ?? RandomEventPresentationCopy.visitor)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -598,8 +599,9 @@ struct PhoneRootScreen: View {
             keyboardVisible = false
         }
         .task(id: randomEventPresentationKey) {
-            guard canPresentRandomEvent, randomEvents.presentationStage == "arrival" else { return }
-            announcesRandomEvent = true
+            guard canPresentRandomEvent,
+                  randomEvents.presentationStage == "arrival" || randomEvents.isDepartureFarewell else { return }
+            announcesRandomEvent = !randomEvents.isDepartureFarewell
             defer { announcesRandomEvent = false }
             do { try await Task.sleep(for: .milliseconds(700)) } catch { return }
             guard canPresentRandomEvent, !Task.isCancelled else { return }
@@ -800,12 +802,8 @@ struct PhoneRootScreen: View {
 
     private var randomEventNotice: RandomEventNotice? {
         guard let event = randomEvents.currentEvent else { return nil }
-        return RandomEventNotice(challenge: event.conditionText, lampGrade: event.lampGrade,
-            bestMetres: randomEvents.bestMetres, targetMetres: event.params.target,
-            checking: randomEvents.checking,
-            verified: event.completedAt != nil && event.rewardWorkoutID != nil && !event.reward.isEmpty,
-            cosmeticAwarded: event.reward.contains { $0.itemID == "roadwarden_boots" },
-            cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt)
+        return RandomEventNotice(event: event, bestMetres: randomEvents.bestMetres,
+            checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell)
     }
 
     private var canPresentRandomEvent: Bool {
@@ -885,7 +883,7 @@ struct PhoneRootScreen: View {
     private func advanceRandomEvent() {
         guard let notice = randomEventNotice else { return }
         let stage = RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board
-        let next = stage.next(verified: notice.verified, hasCosmetic: notice.cosmeticAwarded)
+        let next: RandomEventPresentationStage = notice.isDeparture ? .finished : stage.next(verified: notice.verified, hasCosmetic: notice.cosmeticAwarded)
         let eventID = randomEvents.currentEvent?.id
         let returnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
         Task {
@@ -1107,8 +1105,14 @@ struct PhoneRootScreen: View {
                 openDiaryID: $pendingDiaryPushRoute) {
                 if let notice = randomEventNotice {
                     PhoneRandomEventBoard(notice: notice,
-                        stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
-                            guard notice.verified, let eventID = randomEvents.currentEvent?.id else { return }
+                        stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
+                        artwork: RandomEventArtwork(visitorID: notice.visitorID)) {
+                            guard let eventID = randomEvents.currentEvent?.id else { return }
+                            if notice.isDeparture {
+                                Task { await randomEvents.setPresentationStage("finished", eventID: eventID) }
+                                return
+                            }
+                            guard notice.verified else { return }
                             let destination = shell.openDestination
                             Task {
                                 guard await randomEvents.setReturnDestination(destination?.rawValue,
@@ -1117,6 +1121,8 @@ struct PhoneRootScreen: View {
                                 presentsRandomEvent = true
                             }
                         }
+                } else {
+                    PhoneRandomEventBoard(notice: nil, continueAction: {})
                 }
             }
         case .inventory:

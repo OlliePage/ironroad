@@ -2587,6 +2587,9 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+        migrator.registerMigration("v79-random-event-progress") { db in
+            try migrateRandomEventProgress(in: db)
+        }
         return migrator
     }
 }

@@ -4,9 +4,9 @@
 see "Ollie's answers, 2026-09-24" below. The pure rules are built and tested in
 `IronroadCore`; the two lifting visitors are drawn, judged and paid on the
 server behind `LIFTING_VISITORS_ENABLED` (still off). The Roadwarden's phone
-encounter is merged (`it-roadwarden-native`), also behind its own switch; no
-visitor is live on a device yet, and no live number or historical award
-changes.
+encounter is merged (`it-roadwarden-native`), with its production switch enabled on 27 September 2026. Other visitor
+switches remain off; this phone-board implementation does not activate them or
+change historical awards.
 **Roadmap:** `it-random-events` (rules, ladders, copy), `it-random-events-server`
 (server judging), `it-visitor-rework` (this amendment: farewell on departure,
 the Quarryman's strength goal). Follow-ups: `it-random-events-health`,
@@ -14,27 +14,29 @@ the Quarryman's strength goal). Follow-ups: `it-random-events-health`,
 **Spec:** amends `ironroad-app-spec.md`, *Drops*, beside *Clue scroll*; every
 number below is an **Assumption** unless it quotes an existing rule.
 
-## Phone navigation amendment — 30 September 2026
+## Phone navigation amendment — 5 October 2026
 
-Owner direction: an absent random event must consume no permanent destination,
-indicator or empty-state space. Challenges opens the achievement list directly
-when the road has no current visitor. A temporary **Visitor** tab, beside
-**Achievements**, and a small marker on Challenges appear only while the existing
-phone event store exposes a current encounter. Accepting the arrival challenge
-opens Visitor; returning manually is possible through Challenges. A newly
-available visitor does not replace an achievement page the player is reading.
+Ollie's 5 October decision supersedes the 30 September temporary-tab direction:
+Challenges keeps **Achievements** and **Visitors** as permanent destinations.
+Between visits the Visitors board stands bare, with the quiet-road line. The
+Challenges marker still appears only while an encounter is available. An arrival
+never takes over an achievement page; accepting its challenge opens Visitors.
 
-An unfinished, already granted reward keeps Visitor available until the existing
-farewell flow finishes, even if the original visit deadline has elapsed. An
-expired uncompleted visit or finished farewell removes the tab and marker and
-returns the panel to achievements. This changes presentation only: arrival
-interruption gates, deadlines, proof collection, reward grants and persistent
-presentation receipts retain their existing rules. The isolated artwork/review
-fixture may still render the quiet-road scene; the live shell does not.
+A granted reward remains available until its presentation finishes, even after
+the original deadline. An unfinished departure shows the visitor's existing
+farewell line once, without a failure notice or departure push. Returning leaves
+the permanent board bare. A later authoritative completion still opens its
+reward: a farewell acknowledgement never consumes a reward receipt. The phone
+remembers recent departure ids per server/account, for seven days after departure
+and at most 64 ids. Older departures stay silent after reinstall; late grants do
+not expire with this presentation-only window.
 
-Achievement detail pages retain their path when a visitor appears or disappears.
-With the temporary switch absent, a contextual **Achievements** return control
-replaces the switch's former route back to the list.
+Achievement detail paths survive visitor changes. Tapping Achievements in the
+permanent switch returns to its list. Proof collection, deadlines, grants,
+arrival interruption gates and production visitor switches keep their rules.
+The Watch glance and five missing visitor paintings remain separate acceptance
+gates. The generic board uses neutral parchment until each approved scene ships;
+it never portrays a different visitor with the Roadwarden's character.
 
 ## Ollie's answers, 2026-09-24
 

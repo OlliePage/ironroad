@@ -1,6 +1,6 @@
 # A home for visitors: the live notice board with progress and days left
 
-**Status:** Not built. Brief written 5 October 2026 so this is picked up in due course. This draft PR is its tracking home: build it on this branch (roadmap node `it-random-events-ui`), tick the checklist, then mark the PR ready.
+**Status:** Phone implementation in progress on 15 October 2026. Host qualification is recorded in `docs/qa/2026-10-15-visitors-board.md`; native runtime captures, the five missing paintings, Watch glance and activation acceptance remain gates. This PR is the tracking home for roadmap node `it-random-events-ui`.
 
 ## Summary
 
@@ -33,7 +33,7 @@ Two parts of the concept have been overtaken and must not be copied as drawn. Th
 1. One board that renders any visitor from the server's own data, not only the Roadwarden: the visitor's name and arrival line, the challenge sentence, a countable progress line suited to the challenge, the lamp grade and keepsake on offer, and the days left. This is the work that lets the lifting visitors (and later the Health visitors) be switched on.
 2. The visitor's own backdrop. Six backdrops are owed (mountain shrine, open road, furnace room, quarry face, sparring yard, riverbank; product doc, "Backdrops"). Only the open road exists. The builder ships the board with per-visitor art slots and a safe fallback, and the other five paintings come from the art pipeline. Do not generate or invent art here; request it through the art quality gate.
 3. The "Leaves in N days" label from the concept, in place of or beside the current "N days remaining" text, in the game's own look.
-4. The farewell. When the server's `departed` list holds an unfinished visit the app has not yet shown a farewell for, show the visitor's farewell line once (`RandomEventVisitor.farewellLine`, for example "The roadwarden moves on. Till next time."), then let the Visitor tab go. No failure language.
+4. The farewell. When the server's `departed` list holds an unfinished visit the app has not yet shown a farewell for, show the visitor's farewell line once (`RandomEventVisitor.farewellLine`, for example "The roadwarden moves on. Till next time."), then leave the permanent Visitors board bare. No failure language.
 5. Between visits the Visitors tab stays and its board stands bare, with a quiet line such as "No visitor on the road", as the concept draws it (Ollie, 5 October 2026). Amend the 30 September navigation section of `docs/product/2026-09-14-random-events.md` to match in this PR.
 6. A Watch glance of the live board is part of the node's summary; treat it as a second step after the phone board ships (`[ASSUMPTION]`: separate PR).
 
@@ -85,11 +85,11 @@ The lifting visitors stay off until this ships and has been seen working. The re
 
 - A Quarryman or Ironbelly visit (from the QA server with `LIFTING_VISITORS_ENABLED` on in the QA environment only) shows its own challenge sentence, a progress line in the right unit, the lamp grade and keepsake, and days left, with the Roadwarden's board unchanged in behaviour.
 - Completing a visit stamps the board and Continue opens the casket exactly as for the Roadwarden.
-- A visit past `departsAt` with no completion shows the farewell once, then the Visitor tab disappears; relaunching does not repeat it; a completion that arrives after departure still pays out and is shown.
-- With no visit, there is no Visitor tab, no marker and no bare board.
+- A visit past `departsAt` with no completion shows the farewell once, then the permanent Visitors board stands bare; relaunching does not repeat it; a completion that arrives after departure still pays out and is shown.
+- With no visit, the permanent Visitors tab opens its bare board; Challenges has no visitor marker.
 - Tests: the store returns non-Roadwarden visits; the farewell is shown once and its seen set is bounded; decoding a payload without `departed` still works; a copy scan covers the new strings; the Roadwarden's existing store and view tests still pass.
 - After captures, in `design/reviews/2026-10-03-app-audit/after/visitors/`: a Roadwarden board with "Leaves in N days", a lifting visitor board, the stamped board, and the farewell. Review side by side with the concept frame, not the text of this brief.
-- Release-log line (`Apps/Shared/releases.json`) when a visitor beyond the Roadwarden is switched on: "Visitors now have a notice board showing their challenge, your progress and days left." (84 characters). Skip the line while the flag stays off.
+- Release-log line (`Apps/Shared/releases.json`) when a visitor beyond the Roadwarden is switched on: "Visitors now have a notice board showing their challenge, your progress and days left." (84 characters). The permanent board and existing Roadwarden farewell are visible changes and get a release-log line even while other visitor flags stay off.
 
 ## Open questions for Ollie
 
