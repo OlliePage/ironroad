@@ -29,29 +29,29 @@
 
 ## Task 1: Published policy, title and outcome presentation
 
-- [ ] Write and run failing core tests for neutral balances, invalid tables, compatibility and derived titles.
-- [ ] Add `WorkoutXPPolicy.swift`, `WorkoutDisplayTitle.swift`; extend `WorkoutSync.swift` and the existing `withLivePolicy` server response.
-- [ ] Wire Home/card/detail to the validated table and shared saved-outcome copy; preserve existing multiplier treatment.
+- [x] Write and run failing core tests for neutral balances, invalid tables, compatibility and derived titles.
+- [x] Add `WorkoutXPPolicy.swift`, `WorkoutDisplayTitle.swift`; extend `WorkoutSync.swift` and the existing `withLivePolicy` server response.
+- [x] Wire Home/card/detail to the validated table and shared saved-outcome copy; preserve existing multiplier treatment.
 - [ ] Run focused host and native tests; commit checkpoint.
 
 ## Task 2: Equipped boost summary
 
-- [ ] Write a failing equipped/unequipped, multi-effect, tag-qualified test in `EquipmentBoostSummaryTests.swift`.
-- [ ] Derive rows from actual equipped payload items; show active rows before inactive skills and place the summary before the figure.
+- [x] Write a failing equipped/unequipped, multi-effect, tag-qualified test in `EquipmentBoostSummaryTests.swift`.
+- [x] Derive rows from actual equipped payload items; show active rows before inactive skills and place the summary before the figure.
 - [ ] Run focused tests; commit checkpoint.
 
 ## Task 3: Diary standard exclusions and legacy safety
 
-- [ ] Write failing dumbbell-bench and unrelated/custom/warm-up tests in `DiaryJudgeLiftTests.swift`.
-- [ ] Add strict standard near-miss progress text without changing completion rules.
-- [ ] Inspect original policies and immutable receipts. Add a preservation guard; create v80 only if a provable incorrect-policy predicate exists.
+- [x] Write failing dumbbell-bench and unrelated/custom/warm-up tests in `DiaryJudgeLiftTests.swift`.
+- [x] Add strict standard near-miss progress text without changing completion rules.
+- [x] Inspect original policies and immutable receipts. Add a preservation guard; create v80 only if a provable incorrect-policy predicate exists.
 - [ ] Run focused tests; commit checkpoint.
 
 ## Task 4: Qualification and review
 
-- [ ] Add the player-facing release line and evidence receipt, retaining source/build provenance.
+- [x] Add the player-facing release line and evidence receipt, retaining source/build provenance.
 - [ ] Run full host gate, integrate root-provided current master, then affected native build/tests.
-- [ ] Request runtime transfer before PC7 captures; preserve failures and owned device shutdown receipts.
+- [x] Request runtime transfer before PC7 captures; preserve failures and owned device shutdown receipts.
 - [ ] Obtain fresh independent review through root, resolve findings and stop at a clean checkpoint for root's PR integration.
 
 ## Decisions and execution ledger
@@ -68,3 +68,10 @@
 +- Current cache estimates with source `none` are not historical deadline timeouts. Optional `neutralReason` is derived read-only only for a proven deadline settlement; copy remains pending owner approval.
 +- Equipment summary lists actual effects instead of 15 empty dashes, precedes the figure, and honours stale equipment hidden by a resolved bag loadout.
 +- First build produced about 40GiB of rebuildable Swift output and 10GiB reusable cache externally. Internal free space 54GiB and external 909GiB at checkpoint. No simulator or other task's output touched.
+
++- Current-master integration13048931 passed full host4,120/484 and generic native build. Root owns later329 integration; do not relabel130 results.
++- Fresh review found only P3 duplicate pending copy. Context now suppresses pending explanation because row/detail empty XP breakdown owns it. Native negative control detects exactly2 copies; exact source restored, then native once-only test passed.
++- Native production-component coverage: all20 XCTest definitions now have passing evidence across bounded runs, plus16 EnergyForecast definitions. Two OCR failures and the first test-fixture compile failure remain retained as failures; three affected cases passed after digits-preserving OCR tolerance.
++- Five PC7 component images promoted with SHA/source/fixture provenance. Root viewed/accepted the injected component scope; actual560pt Home scroll is guarded. Black unused window space, component viewport, full-shell/live/physical limitations remain explicit.
++- Handed-off simulator3C54457A verified Shutdown and released. Seven internal xcresult duplicates were SHA-copied externally, original manifests reverified after preserving supported-export query indexes separately, and only owned internal duplicates removed. Raw results/source snapshot/build output remain under root acceptance/archive hold.
++- Checkpoint does not complete the unapproved deadline sentence. Root will own final narrow review/329 integration/PR merge; next approved implementation lane is327 after root's claim transfer.

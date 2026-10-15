@@ -860,7 +860,10 @@ struct PhoneWorkoutXPContext: View {
             } else if let outcome, outcome.hasEstimatedOrProvisionalEnergyReceipt {
                 outcomeNotice(outcome)
             }
-            if outcome?.finalizationPolicy != .immediateNeutral, let note = outcome?.receiptCopy.explanation {
+            // Pending copy belongs to the empty XP breakdown in row/detail.
+            // This context owns explanations of settled outcomes only.
+            if outcome?.status != .pending, outcome?.finalizationPolicy != .immediateNeutral,
+               let note = outcome?.receiptCopy.explanation {
                 Text(note)
                     .font(IronroadStyle.gameFont(size: 11))
                     .foregroundStyle(IronroadStyle.muted)
