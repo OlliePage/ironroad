@@ -10392,15 +10392,17 @@
       "id": "ch-exercise-art-coverage-tooling",
       "area": "character",
       "title": "Read-only exercise artwork coverage tooling",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Read-only exercise artwork coverage tooling",
-      "session": "claude/ch-exercise-picture-coverage — Completed slice independently reviewed and verified; original parent remains unfinished",
       "depends": [
         "sh-audit-punchcards"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/reviews/2026-10-15-exercise-art-coverage-tooling.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/ch-exercise-picture-coverage"
     },
     {
       "id": "tf-health-allow",
