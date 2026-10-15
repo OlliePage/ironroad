@@ -35,6 +35,14 @@ struct SettingsScreen: View {
     /// dismissing.
     @State private var setupCodeMessage: String?
     @State private var setupCodeFailed = false
+    @State private var showsDeveloperSettings = false
+    @FocusState private var isSetupCodeFocused: Bool
+    private struct PendingReplacement {
+        let code: String
+        let configurationVersion: Int
+        let canWrite: Bool
+    }
+    @State private var pendingReplacement: PendingReplacement?
     /// The three keys, hidden by default. They are still three keys and
     /// still separately scoped; nobody should have to look at them.
     @State private var showsIndividualKeys = false
@@ -119,9 +127,11 @@ struct SettingsScreen: View {
     /// the same save and remember calls as "Save connection". The fields and
     /// the picker then show what was saved. A full code moves on to Home; a
     /// read-only one stays here to say what it cannot do.
-    private func applySetupCode(_ pasted: String) {
-        switch SetupCodeConnector.connect(pasted, settings: settings) {
+    private func applySetupCode(_ pasted: String, replacingConfigurationVersion: Int? = nil) {
+        switch SetupCodeConnector.connect(pasted, settings: settings,
+                                         replacingConfigurationVersion: replacingConfigurationVersion) {
         case .connected(let summary, let canWrite):
+            pendingReplacement = nil
             serverURLString = settings.serverURLString
             readKey = settings.readKey
             appWriteKey = settings.appWriteKey
@@ -142,8 +152,14 @@ struct SettingsScreen: View {
                 if let onConnected { onConnected() } else { closeScreen() }
             }
         case .failed(let message):
+            pendingReplacement = nil
             setupCodeFailed = true
             setupCodeMessage = message
+        case .confirmationRequired(_, let canWrite):
+            isSetupCodeFocused = false
+            setupCodeMessage = nil
+            pendingReplacement = .init(code: pasted, configurationVersion: settings.configurationVersion,
+                                       canWrite: canWrite)
         }
     }
 
@@ -277,6 +293,13 @@ struct SettingsScreen: View {
     private var connectionPage: some View {
         PhoneSettingsPage(title: "Connection", identifier: "phone.settings.connection.screen") {
                 Section {
+                    Text(ConnectionPageLayout.statusLine(
+                        connectedURLString: settings.configuration?.url.absoluteString))
+                        .font(IronroadStyle.font(.body))
+                        .accessibilityIdentifier("phone.settings.connection.status")
+                }
+                .listRowBackground(IronroadStyle.inset)
+                Section {
                     HStack {
                         TextField(ConnectionCopy.setupCodeField, text: $setupCode)
                             .textContentType(.none)
@@ -284,6 +307,8 @@ struct SettingsScreen: View {
                             .textInputAutocapitalization(.never)
                             .foregroundStyle(IronroadStyle.cream)
                             .accessibilityIdentifier("phone.settings.setup-code")
+                            .focused($isSetupCodeFocused)
+                            .onChange(of: setupCode) { _, _ in pendingReplacement = nil }
                             .submitLabel(.go)
                             // Return connects. One less control to find, and
                             // the button below can sit under the keyboard.
@@ -325,114 +350,194 @@ struct SettingsScreen: View {
                     Text(ConnectionCopy.setupCodeHint)
                 }
                 .listRowBackground(IronroadStyle.inset)
-                Section {
-                    Picker("World", selection: $selectedWorldID) {
-                        ForEach(ServerWorld.all) { world in
-                            Text(world.name).tag(world.id)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("phone.settings.world")
-                    .onChange(of: selectedWorldID) { _, newValue in
-                        guard !isApplyingSetupCode else {
-                            isApplyingSetupCode = false
-                            return
-                        }
-                        guard let world = ServerWorld.world(withID: newValue) else { return }
-                        selectWorld(world)
-                    }
-
-                    Text(selectedWorld.summary)
-                        .font(.footnote)
-                        .foregroundStyle(IronroadStyle.muted)
-
-                    // Picking a world is the whole of setup on a build that
-                    // carries its owner's keys: the address and all three
-                    // keys arrive with the choice, and Done connects
-                    // (Ollie, 2026-09-07). Said out loud, because fields
-                    // that fill themselves are otherwise unnerving.
-                    if BundledWorlds.isAvailable {
-                        Label(
-                            "Access is included in this build.",
-                            systemImage: "checkmark.circle.fill"
-                        )
-                        .font(IronroadStyle.font(.body))
-                        .foregroundStyle(IronroadStyle.progress)
-                        .accessibilityIdentifier("phone.settings.stored-keys")
-                    }
-
-                    // The placeholder must never be the address the owner is
-                    // meant to type. It was, and on a real phone it rendered
-                    // in link blue, so an empty field was indistinguishable
-                    // from a filled one and Done refused a form that looked
-                    // complete (2026-09-06).
-                    TextField("https://example.com", text: $serverURLString)
-                        .textContentType(.URL)
-                        .keyboardType(.URL)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .foregroundStyle(IronroadStyle.cream)
-                        .accessibilityIdentifier("phone.settings.server-url")
-
-                    if let error = settings.persistenceErrorMessage {
-                        Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
+                if let pending = pendingReplacement {
+                    Section {
+                        Text(ConnectionCopy.replaceTitle).font(IronroadStyle.font(.body))
+                        Text(pending.canWrite ? ConnectionCopy.replaceHint : ConnectionCopy.readOnlyCode)
                             .font(IronroadStyle.font(.body))
-                            .accessibilityIdentifier("phone.settings.error")
+                        Button(ConnectionCopy.replaceAction) {
+                            applySetupCode(pending.code,
+                                replacingConfigurationVersion: pending.configurationVersion)
+                        }
+                        .accessibilityIdentifier("phone.settings.setup-code.confirm-replacement")
+                        Button("Cancel") { pendingReplacement = nil }
+                            .accessibilityIdentifier("phone.settings.setup-code.cancel-replacement")
                     }
-
-                    // Folded away, not removed. A setup code above fills
-                    // these in, and the only reasons to open this are
-                    // rotating one key on its own and reading an error about
-                    // a specific one.
-                    // An explicit button rather than a DisclosureGroup: the
-                    // group's header did not reliably toggle under UI test,
-                    // and a control whose only job is to show four fields
-                    // should not be the subtle part of the screen.
+                    .listRowBackground(IronroadStyle.inset)
+                }
+                if let world = selectedBundledWorld {
+                    Section {
+                        if connectionLayout.showsWorldPicker {
+                        Picker("World", selection: $selectedWorldID) {
+                            ForEach(connectionLayout.worldChoices) { world in
+                                Text(world == .production ? "Ironroad" : "Test world").tag(world.id)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("phone.settings.bundled-world")
+                        }
+                        Button(world == .production ? ConnectionCopy.connectProduction : ConnectionCopy.connectTest) {
+                            connectBundledWorld(world)
+                        }
+                        .accessibilityIdentifier("phone.settings.bundled-connect")
+                    }
+                    .listRowBackground(IronroadStyle.inset)
+                }
+                Section {
                     Button {
-                        showsIndividualKeys.toggle()
+                        showsDeveloperSettings.toggle()
                     } label: {
                         HStack {
-                            Text(showsIndividualKeys ? "Hide access details" : "Access details")
+                            Text("Developer settings")
                             Spacer()
-                            Image(
-                                systemName: showsIndividualKeys
-                                    ? "chevron.up" : "chevron.down"
-                            )
-                            .foregroundStyle(IronroadStyle.muted)
+                            PhoneLinkChevron().rotationEffect(.degrees(showsDeveloperSettings ? -90 : 90))
                         }
                     }
-                    .accessibilityIdentifier("phone.settings.keys-disclosure")
+                    .accessibilityIdentifier("phone.settings.developer-disclosure")
+                    if showsDeveloperSettings {
+                        Picker("World", selection: $selectedWorldID) {
+                            ForEach(ServerWorld.all) { world in
+                                Text(world.name).tag(world.id)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("phone.settings.world")
 
-                    if showsIndividualKeys {
-                        SecureField("Access key", text: $readKey)
-                            .textContentType(.password)
-                            .foregroundStyle(IronroadStyle.cream)
-                            .accessibilityIdentifier("phone.settings.read-key")
+                        Text(selectedWorld.summary)
+                            .font(.footnote)
+                            .foregroundStyle(IronroadStyle.muted)
 
-                        SecureField("App write key", text: $appWriteKey)
-                            .textContentType(.password)
-                            .foregroundStyle(IronroadStyle.cream)
-                            .accessibilityIdentifier("phone.settings.app-write-key")
+                        // Picking a world is the whole of setup on a build that
+                        // carries its owner's keys: the address and all three
+                        // keys arrive with the choice, and Done connects
+                        // (Ollie, 2026-09-07). Said out loud, because fields
+                        // that fill themselves are otherwise unnerving.
+                        if !connectionLayout.worldChoices.isEmpty {
+                            Label(
+                                "Access is included in this build.",
+                                systemImage: "checkmark.circle.fill"
+                            )
+                            .font(IronroadStyle.font(.body))
+                            .foregroundStyle(IronroadStyle.progress)
+                            .accessibilityIdentifier("phone.settings.stored-keys")
+                        }
 
-                        SecureField("Notification write key", text: $notificationWriteKey)
-                            .textContentType(.password)
+                        // The placeholder must never be the address the owner is
+                        // meant to type. It was, and on a real phone it rendered
+                        // in link blue, so an empty field was indistinguishable
+                        // from a filled one and Done refused a form that looked
+                        // complete (2026-09-06).
+                        TextField("https://example.com", text: $serverURLString)
+                            .textContentType(.URL)
+                            .keyboardType(.URL)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
                             .foregroundStyle(IronroadStyle.cream)
-                            .accessibilityIdentifier("phone.settings.notification-write-key")
+                            .accessibilityIdentifier("phone.settings.server-url")
+
+                        if let error = settings.persistenceErrorMessage {
+                            Label(error, systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.red)
+                                .font(IronroadStyle.font(.body))
+                                .accessibilityIdentifier("phone.settings.error")
+                        }
+
+                        // Folded away, not removed. A setup code above fills
+                        // these in, and the only reasons to open this are
+                        // rotating one key on its own and reading an error about
+                        // a specific one.
+                        // An explicit button rather than a DisclosureGroup: the
+                        // group's header did not reliably toggle under UI test,
+                        // and a control whose only job is to show four fields
+                        // should not be the subtle part of the screen.
+                        Button {
+                            showsIndividualKeys.toggle()
+                        } label: {
+                            HStack {
+                                Text(showsIndividualKeys ? "Hide access details" : "Access details")
+                                Spacer()
+                                Image(
+                                    systemName: showsIndividualKeys
+                                        ? "chevron.up" : "chevron.down"
+                                )
+                                .foregroundStyle(IronroadStyle.muted)
+                            }
+                        }
+                        .accessibilityIdentifier("phone.settings.keys-disclosure")
+
+                        if showsIndividualKeys {
+                            TextField("Access key", text: $readKey)
+                                .textContentType(.none)
+                                .privacySensitive()
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                                .foregroundStyle(IronroadStyle.cream)
+                                .accessibilityIdentifier("phone.settings.read-key")
+
+                            TextField("App write key", text: $appWriteKey)
+                                .textContentType(.none)
+                                .privacySensitive()
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                                .foregroundStyle(IronroadStyle.cream)
+                                .accessibilityIdentifier("phone.settings.app-write-key")
+
+                            TextField("Notification write key", text: $notificationWriteKey)
+                                .textContentType(.none)
+                                .privacySensitive()
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                                .foregroundStyle(IronroadStyle.cream)
+                                .accessibilityIdentifier("phone.settings.notification-write-key")
+                        }
                     }
-                } header: {
-                    Text("World & access").font(IronroadStyle.gameFont(size: 17))
                 } footer: {
-                    Text("Choose a world, then save to connect. Keys are stored securely on this device.")
+                    if showsDeveloperSettings {
+                        Text("Choose a world, then save to connect. Keys are stored securely on this device.")
+                    }
                 }
                 .listRowBackground(IronroadStyle.inset)
-            Section {
-                Button("Save connection") { saveConnection() }
-                    .font(IronroadStyle.gameFont(size: 20))
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .accessibilityIdentifier("phone.settings.save")
-            }.listRowBackground(IronroadStyle.inset)
+            if showsDeveloperSettings {
+                Section {
+                    Button("Save connection") { saveConnection() }
+                        .font(IronroadStyle.gameFont(size: 20))
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .accessibilityIdentifier("phone.settings.save")
+                }.listRowBackground(IronroadStyle.inset)
+            }
         }
+        .onChange(of: selectedWorldID) { _, newValue in worldSelectionChanged(newValue) }
+    }
+
+    private var connectionLayout: ConnectionPageLayout {
+        .init(bundledWorlds: settings.availableBundledWorlds)
+    }
+
+    private var selectedBundledWorld: ServerWorld? {
+        connectionLayout.worldChoices.first { $0.id == selectedWorldID }
+            ?? connectionLayout.worldChoices.first
+    }
+
+    private func connectBundledWorld(_ world: ServerWorld) {
+        do {
+            // Use the same validation, save boundary and version-bound
+            // replacement consent as paste. A picker change only previews.
+            let code = try SetupCode.encode(settings.fields(for: world))
+            applySetupCode(code)
+        } catch {
+            setupCodeFailed = true
+            setupCodeMessage = ConnectionCopy.bundledConnectionUnreadable
+        }
+    }
+
+    private func worldSelectionChanged(_ newValue: String) {
+        guard !isApplyingSetupCode else {
+            isApplyingSetupCode = false
+            return
+        }
+        guard let world = ServerWorld.world(withID: newValue) else { return }
+        pendingReplacement = nil
+        selectWorld(world)
     }
 
     /// The latest release's display date, or a plain fallback for the
@@ -510,7 +615,7 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("phone.settings.notifications.system")
                     }
 
-                    if notifications.registrationState == .retryRequired {
+                    if notifications.registrationState.offersRetry(authorization: notifications.authorizationState) {
                         Button("Retry device registration") {
                             Task { await notifications.retryRegistration() }
                         }

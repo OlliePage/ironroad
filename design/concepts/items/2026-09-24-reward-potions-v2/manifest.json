@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "date": "2026-09-24",
+  "generator": "built-in image_gen",
+  "status": "Preservation A and Bonus XP C selected by user under AD-037; other candidates not selected",
+  "assets": [
+    {
+      "id": "preservation-a",
+      "title": "Preservation A \u00b7 Round flask",
+      "item_id": "preservation_potion",
+      "path": "preservation-a.png",
+      "prompt_path": "preservation-a.prompt.txt",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "sha256": "4595cb0eb0027515b2eacf810319032f620baedf7578b5af8baf1e17c90ed2a3",
+      "prompt_sha256": "2f9d6f1df01d346c1866b3f8f8c180a6ed1986fdff7bf52f36678f6ddd5f5496",
+      "bytes": 1228105,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 928945,
+      "alpha_bounds_threshold_8": [
+        206,
+        62,
+        1050,
+        1179
+      ],
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-e87d2999-3b6a-4dc4-8cce-aea667c868b9.png",
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-e87d2999-3b6a-4dc4-8cce-aea667c868b9.png",
+      "status": "selected_by_user",
+      "runtime_ready": false,
+      "approval_id": "AD-037",
+      "approved_master": "design/items/approved/reward-potions-v1/images/preservation_potion.png"
+    },
+    {
+      "id": "preservation-b",
+      "title": "Preservation B \u00b7 Square flask",
+      "item_id": "preservation_potion",
+      "path": "preservation-b.png",
+      "prompt_path": "preservation-b.prompt.txt",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "sha256": "6844041e8ef14011d077fc3382b6b9b9c5ebee3f9777dfccdc4ea778fe63985c",
+      "prompt_sha256": "3161b3d4f22c843c98f03c12b71488657bbf00cb5f0f2815af3e7d55cd08da8c",
+      "bytes": 1126064,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 934911,
+      "alpha_bounds_threshold_8": [
+        241,
+        72,
+        1020,
+        1177
+      ],
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-d2e9a675-2ca6-4b0f-82c9-e58bdb963ff5.png",
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-d2e9a675-2ca6-4b0f-82c9-e58bdb963ff5.png",
+      "status": "not_selected",
+      "runtime_ready": false
+    },
+    {
+      "id": "preservation-c",
+      "title": "Preservation C \u00b7 Field flask",
+      "item_id": "preservation_potion",
+      "path": "preservation-c.png",
+      "prompt_path": "preservation-c.prompt.txt",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "sha256": "cf352a2158bdccfbac1861fb0db0573b925915f14a6f6faca8cc2d4f052bf84a",
+      "prompt_sha256": "8782695ec1bea364ecdc1e31c28dd75f7d40a36b8650254d02b45ccc35dd3fcf",
+      "bytes": 1088140,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 967641,
+      "alpha_bounds_threshold_8": [
+        217,
+        95,
+        1054,
+        1157
+      ],
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-95c50243-fafa-40f2-a2ce-b6484d2e95a1.png",
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-95c50243-fafa-40f2-a2ce-b6484d2e95a1.png",
+      "status": "not_selected",
+      "runtime_ready": false
+    },
+    {
+      "id": "bonus-xp-a",
+      "title": "Bonus XP A \u00b7 Tapered vial",
+      "item_id": "bonus_xp_potion",
+      "path": "bonus-xp-a.png",
+      "prompt_path": "bonus-xp-a.prompt.txt",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "sha256": "fe7c5237973423d719cefb08f785abc4b2fab598e812cc0c7c44f9b135d94c8c",
+      "prompt_sha256": "6793800de184f6de9270b2290f6915fc21e1e4fb27a7d9c8a26d2a9ef7997443",
+      "bytes": 766138,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 1166029,
+      "alpha_bounds_threshold_8": [
+        341,
+        68,
+        912,
+        1169
+      ],
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-232c0070-9c62-469a-860c-7c87bf9fe494.png",
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-232c0070-9c62-469a-860c-7c87bf9fe494.png",
+      "status": "not_selected",
+      "runtime_ready": false
+    },
+    {
+      "id": "bonus-xp-b",
+      "title": "Bonus XP B \u00b7 Pear bottle",
+      "item_id": "bonus_xp_potion",
+      "path": "bonus-xp-b.png",
+      "prompt_path": "bonus-xp-b.prompt.txt",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "sha256": "cf8dc9cf2deefc8749ae47af383b362d62cf034e6acb8afb2f129b59cabb9517",
+      "prompt_sha256": "2da82651bdcc16529675308f25245487ecc6fa753a62ae47618c606637bc4fec",
+      "bytes": 817835,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 1123289,
+      "alpha_bounds_threshold_8": [
+        298,
+        50,
+        965,
+        1172
+      ],
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-4ce00d3f-d32e-4655-a05d-cc25481a0279.png",
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-4ce00d3f-d32e-4655-a05d-cc25481a0279.png",
+      "status": "not_selected",
+      "runtime_ready": false
+    },
+    {
+      "id": "bonus-xp-c",
+      "title": "Bonus XP C \u00b7 Octagonal bottle",
+      "item_id": "bonus_xp_potion",
+      "path": "bonus-xp-c.png",
+      "prompt_path": "bonus-xp-c.prompt.txt",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "sha256": "626f89fab306f1446467314a02dfc918ce246a88e8e87fbfaa65567ea8060e38",
+      "prompt_sha256": "d7fb15bc0f2cad6c70bfb5247fa0722c7a8d8754dff34168c1179d79c59c86f2",
+      "bytes": 1176714,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 883773,
+      "alpha_bounds_threshold_8": [
+        213,
+        58,
+        1032,
+        1171
+      ],
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-e699433b-9dac-4c46-8745-21abf4ab9871.png",
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-e699433b-9dac-4c46-8745-21abf4ab9871.png",
+      "status": "selected_by_user",
+      "runtime_ready": false,
+      "approval_id": "AD-037",
+      "approved_master": "design/items/approved/reward-potions-v1/images/bonus_xp_potion.png"
+    }
+  ],
+  "reference_images": [
+    {
+      "path": "design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+      "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8",
+      "approval": "AD-033"
+    },
+    {
+      "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+      "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b",
+      "approval": "AD-033"
+    }
+  ],
+  "storage": {
+    "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "media_total_bytes": 6202996,
+    "originals_on_ssd": true,
+    "new_internal_media_bytes": 0
+  },
+  "scope": "Six concepts for two existing item IDs. Preservation A and Bonus XP C approved as artwork under AD-037. No new gameplay or runtime exports; native qualification remains pending.",
+  "decision": "AD-036",
+  "comparison": {
+    "path": "potion-comparison.pdf",
+    "bytes": 13289547,
+    "sha256": "529de13adc3d149363c806e2be5d62edde19b0c39185d653a9b43962b02d5056",
+    "pages": 2,
+    "status": "historical pre-selection comparison; both pages visually inspected",
+    "source_pixels_edited": false
+  },
+  "selection": {
+    "approval_id": "AD-037",
+    "selected_ids": [
+      "preservation-a",
+      "bonus-xp-c"
+    ],
+    "approved_directory": "design/items/approved/reward-potions-v1",
+    "approval_quote": "Preservation Potion: A)\nBonus XP: C)"
+  }
+}

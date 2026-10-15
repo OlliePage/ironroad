@@ -13,6 +13,7 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     case armour
     case food
     case potion
+    case ingredient
     case coin
     case cosmetic
     /// Ledger-side only: rubbed from the bag into granted XP (`LampSpend`).

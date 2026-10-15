@@ -42,6 +42,7 @@ struct PhoneWikiScreen: View {
     /// Move Points cannot be earned or spent in a release build, so their
     /// topic only appears where the world is previewed.
     var showsWorldTopics = false
+    var showsMixing = false
     private var levels: [Skill: Int] { Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.level) }) }
 
     var body: some View {
@@ -153,6 +154,15 @@ struct PhoneWikiScreen: View {
                 paragraph("Inventory holds the items you carry. Equipped items move out of your inventory and appear in Equipment, where you can inspect their active bonuses.")
                 heading("Arrange your inventory")
                 paragraph("Drag an item to an empty slot to move it. Drop it on another item to swap positions. Your arrangement is saved.")
+                if showsMixing {
+                    heading("Mixing")
+                    paragraph("Choose Use on an ingredient, then tap another item in your inventory. Each recipe uses one of each ingredient. Mixing gives no XP or Kinetics, and shakes never pause decay.")
+                    ForEach(ItemRecipeBook.builtIn.recipes) { recipe in
+                        paragraph(recipe.inputs.map { ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue }.joined(separator: " + ")
+                            + " → " + (ItemCatalog.item(recipe.outputID)?.name ?? recipe.outputID.rawValue))
+                    }
+                    .accessibilityIdentifier("phone.wiki.mixing.recipes")
+                }
             case .fitness: EmptyView()
             }
         }

@@ -54,10 +54,10 @@ PC0 comes first. Then the small, isolated cards (PC2, PC3, PC4), then the shell 
 **Closes:** none directly; it makes every other card provable.
 **Cause:** the QA server cannot start on master. `Sources/ironroad-qa-server/Entrypoint.swift` drops `activityScoringEnabled`, and `ServerComposition.build` refuses to boot when scoring version 6 carries activity rules without it. That fix is written and tested on `claude/design-audit-captures` and moves here.
 
-- [ ] Bring the QA server fix and its `QAServerConfigurationTests.activityScoringGate` test onto this branch (node `qa-rig-activity-flag`).
-- [ ] Add `Tests/IronroadCoreTests/AppAuditRegisterTests.swift`, which locates the repo via `#filePath` as `ReleaseLogFileTests` does, and enforces the four rules under "How proof works".
+- [x] Bring the QA server fix and its `QAServerConfigurationTests.activityScoringGate` test onto this branch (node `qa-rig-activity-flag`).
+- [x] Add `Tests/IronroadCoreTests/AppAuditRegisterTests.swift`, which locates the repo via `#filePath` as `ReleaseLogFileTests` does, and enforces the four rules under "How proof works".
 - [x] Commit the 20 "before" captures (JPEG, about 5.4 MB) to `design/reviews/2026-10-03-app-audit/before/`, with a README listing the build, the data and each screen.
-- [ ] Write `design/reviews/2026-10-03-app-audit/capture-runbook.md`, covering the exact rig commands, the simulator, the Settings entry and the tap sequence for each of the 29 screens. Pass the simulator to `ironroad-qa` explicitly, never via `booted`.
+- [x] Write `design/reviews/2026-10-03-app-audit/capture-runbook.md`, covering the exact rig commands, the simulator, the Settings entry and the tap sequence for each of the 29 screens. Pass the simulator to `ironroad-qa` explicitly, never via `booted`.
 - [ ] `./scripts/test.sh` green.
 
 ### PC1 · One house face and named text styles (R1). Waits on decision 1.

@@ -1,0 +1,180 @@
+{
+  "date": "2026-10-15",
+  "node": "nt-push-registration-recovery",
+  "nodeStatus": "active",
+  "scope": "Partial explicit-Retry coordinator recovery only; no Settings integration or live APNs delivery",
+  "baseCommit": "fe050f45f9b91cf9692d5ec2c215902e78ca5aa5",
+  "sourceSHA256": {
+    "Apps/iOS/PhoneNotificationCoordinator.swift": "1fad53ffa756282f0693c86731a6bf71918f2f8ade5675c944149f5d00a874ef",
+    "Apps/watchOS/WatchNotificationCoordinator.swift": "658afdd11b3fe6a70aa2a2fe03e7bf2a47e0653dab1501893bfb0ecf311e45d9",
+    "AppsTests/iOS/PhoneNotificationCoordinatorTests.swift": "335bf9fbf4f9d88ab0d45607f70402e3f1f33bd8d21a73304b445a34f78fb41a",
+    "AppsTests/watchOS/WatchNotificationCoordinatorTests.swift": "36f0ecaff9b146702de99644cc8b049b9e4114a228918f258b3a23ca4be07379",
+    "Apps/Shared/releases.json": "81963e9e9e7a2d8093c4840c20d84e1c656cbea84dd707eb7675da539d29f37e"
+  },
+  "native": {
+    "PhoneRED": {
+      "result": "Failed",
+      "totalTestCount": 23,
+      "passedTests": 19,
+      "failedTests": 4,
+      "deviceConfigurations": [
+        {
+          "device": {
+            "architecture": "arm64",
+            "deviceId": "3C7E570E-2001-4611-A247-A5455C4BF0C9",
+            "deviceName": "Ironroad-PR-326-phone-20261015",
+            "modelName": "iPhone 17 Pro",
+            "osBuildNumber": "23F77",
+            "osVersion": "26.5",
+            "platform": "iOS Simulator"
+          },
+          "expectedFailures": 0,
+          "failedTests": 5,
+          "passedTests": 19,
+          "skippedTests": 0,
+          "testPlanConfiguration": {
+            "configurationId": "1",
+            "configurationName": "Test Scheme Action"
+          }
+        }
+      ],
+      "xcresult": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/PhoneRED.xcresult",
+      "summary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/PhoneRED-summary.json"
+    },
+    "WatchRED": {
+      "result": "Failed",
+      "totalTestCount": 40,
+      "passedTests": 36,
+      "failedTests": 4,
+      "deviceConfigurations": [
+        {
+          "device": {
+            "architecture": "arm64",
+            "deviceId": "28152DCF-C105-4023-9EBB-4CE94ED9EA98",
+            "deviceName": "Ironroad-PR-326-phone-20261015",
+            "modelName": "Apple Watch Series 11",
+            "osBuildNumber": "23T570",
+            "osVersion": "26.5",
+            "platform": "watchOS Simulator"
+          },
+          "expectedFailures": 0,
+          "failedTests": 5,
+          "passedTests": 37,
+          "skippedTests": 0,
+          "testPlanConfiguration": {
+            "configurationId": "1",
+            "configurationName": "Test Scheme Action"
+          }
+        }
+      ],
+      "xcresult": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/WatchRED.xcresult",
+      "summary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/WatchRED-summary.json"
+    },
+    "PhoneGREEN": {
+      "result": "Passed",
+      "totalTestCount": 23,
+      "passedTests": 23,
+      "failedTests": 0,
+      "deviceConfigurations": [
+        {
+          "device": {
+            "architecture": "arm64",
+            "deviceId": "3C7E570E-2001-4611-A247-A5455C4BF0C9",
+            "deviceName": "Ironroad-PR-326-phone-20261015",
+            "modelName": "iPhone 17 Pro",
+            "osBuildNumber": "23F77",
+            "osVersion": "26.5",
+            "platform": "iOS Simulator"
+          },
+          "expectedFailures": 0,
+          "failedTests": 0,
+          "passedTests": 24,
+          "skippedTests": 0,
+          "testPlanConfiguration": {
+            "configurationId": "1",
+            "configurationName": "Test Scheme Action"
+          }
+        }
+      ],
+      "xcresult": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/PhoneGREEN.xcresult",
+      "summary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/PhoneGREEN-summary.json"
+    },
+    "WatchGREEN": {
+      "result": "Passed",
+      "totalTestCount": 40,
+      "passedTests": 40,
+      "failedTests": 0,
+      "deviceConfigurations": [
+        {
+          "device": {
+            "architecture": "arm64",
+            "deviceId": "28152DCF-C105-4023-9EBB-4CE94ED9EA98",
+            "deviceName": "Ironroad-PR-326-phone-20261015",
+            "modelName": "Apple Watch Series 11",
+            "osBuildNumber": "23T570",
+            "osVersion": "26.5",
+            "platform": "watchOS Simulator"
+          },
+          "expectedFailures": 0,
+          "failedTests": 0,
+          "passedTests": 42,
+          "skippedTests": 0,
+          "testPlanConfiguration": {
+            "configurationId": "1",
+            "configurationName": "Test Scheme Action"
+          }
+        }
+      ],
+      "xcresult": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/WatchGREEN.xcresult",
+      "summary": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/WatchGREEN-summary.json"
+    }
+  },
+  "genericBuild": {
+    "result": "BUILD FOR TESTING SUCCEEDED",
+    "log": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-push-registration-recovery/green-build.log",
+    "jobs": 2,
+    "signing": "ad hoc signed simulator host",
+    "sdkSelection": "destination-driven; no global -sdk override"
+  },
+  "limits": [
+    "Healthy registered-state Retry UI remains absent; Settings owned by PR334",
+    "No production/server query, status GET, schema or disable-reason store",
+    "No physical-device/APNs/TestFlight/deployment qualification",
+    "Original server diagnosis/status plan remains proposed"
+  ],
+  "storage": {
+    "externalUUID": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "freeInternalGiB": 93,
+    "freeExternalGiB": 979,
+    "derivedDataMeasured": "38 GiB",
+    "packagesMeasured": "757 MiB",
+    "internalSimulatorData": {
+      "28152DCF-C105-4023-9EBB-4CE94ED9EA98": "1.5 GiB",
+      "3C7E570E-2001-4611-A247-A5455C4BF0C9": "2.5 GiB"
+    },
+    "internalReason": "macOS-managed CoreSimulator dedicated parent-owned pair, standing storage permission",
+    "retention": "Parent removed the run-owned dedicated pair via supported simctl after GREEN and verified exact device paths absent; external xcresults retained.",
+    "timeMachine": "Disposable PhoneDerived/packages explicitly excluded; entire SSD and Worktrees parent already report excluded. No worktree exclusion was added by this task; backup coverage remains a pre-existing hold.",
+    "cleanupReceipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-backlog-20261015/temporary-internal-storage.json",
+    "cleanup": [
+      {
+        "path": "/Users/olliepage/Library/Developer/CoreSimulator/Devices/3C7E570E-2001-4611-A247-A5455C4BF0C9",
+        "bytes": 2112544768,
+        "owner": "PR backlog run 20261015",
+        "state": "removed after accepted focused tests and externally retained evidence",
+        "next_action": "None; device-specific disposable data removed via supported simctl. Preserve SSD xcresults and committed screenshots.",
+        "final_bytes_before_cleanup": 2692710400,
+        "removed_at": "2026-10-15T06:33:26.741678+00:00"
+      },
+      {
+        "path": "/Users/olliepage/Library/Developer/CoreSimulator/Devices/28152DCF-C105-4023-9EBB-4CE94ED9EA98",
+        "bytes": 1515577344,
+        "owner": "PR backlog run 20261015",
+        "state": "removed after accepted focused tests and externally retained evidence",
+        "next_action": "None; device-specific disposable data removed via supported simctl. Preserve SSD xcresults and committed screenshots.",
+        "final_bytes_before_cleanup": 8192,
+        "removed_at": "2026-10-15T06:33:26.884585+00:00"
+      }
+    ]
+  }
+}

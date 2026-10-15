@@ -1,0 +1,118 @@
+{
+  "date": "2026-10-15",
+  "authority": "Approved armoury-runtime-v1 exports; no new art or image edits",
+  "identities": {
+    "whey_shake": "Item_whey_shake.imageset",
+    "creatine_shake": "Item_creatine_shake.imageset",
+    "whey_lump": "Item_whey_lump.imageset",
+    "creatine_salts": "Item_creatine_salts.imageset",
+    "fortified_whey_shake": "Item_whey_shake.imageset",
+    "fortified_creatine_shake": "Item_creatine_shake.imageset"
+  },
+  "assets": {
+    "Item_whey_shake.imageset": {
+      "source": "design/items/approved/armoury-runtime-v1/imagesets/Item_whey_shake.imageset",
+      "shipped": "Apps/Shared/SkillAssets.xcassets/Items/Item_whey_shake.imageset",
+      "files": [
+        {
+          "file": "Contents.json",
+          "sha256": "e7b27c61b38f8bac763cf424225810ff2f76928cf7111c48a4b9b8ef97e07747",
+          "bytes": 403
+        },
+        {
+          "file": "Item_whey_shake.png",
+          "sha256": "c87dfbfb9af17b378c638847ffab01315cdf921de5685284c48afa119ff74cd6",
+          "bytes": 50874
+        },
+        {
+          "file": "Item_whey_shake@2x.png",
+          "sha256": "ad75ffad5bcfe2015c0735556223bef00f92b004fd690c7518addb63d9c0e0d5",
+          "bytes": 164600
+        },
+        {
+          "file": "Item_whey_shake@3x.png",
+          "sha256": "ef02bf1a9aa5fdea95aef2543a467cd2cab91399ce7d739bdc4c722ad93a20e6",
+          "bytes": 323900
+        }
+      ]
+    },
+    "Item_creatine_shake.imageset": {
+      "source": "design/items/approved/armoury-runtime-v1/imagesets/Item_creatine_shake.imageset",
+      "shipped": "Apps/Shared/SkillAssets.xcassets/Items/Item_creatine_shake.imageset",
+      "files": [
+        {
+          "file": "Contents.json",
+          "sha256": "9bd0a5adeebdc8664c60f183631c9ec016f7cf54f5293ddd8c34539a46c0e5bc",
+          "bytes": 415
+        },
+        {
+          "file": "Item_creatine_shake.png",
+          "sha256": "8c6c18bf86b57edd95980b815f0975e4aefc7726500336603a64e317de18ed8d",
+          "bytes": 56620
+        },
+        {
+          "file": "Item_creatine_shake@2x.png",
+          "sha256": "d8a5d85b476fd2a6c27c41690c00a92353c2283f73f3be44e04717f4b934cdd2",
+          "bytes": 186157
+        },
+        {
+          "file": "Item_creatine_shake@3x.png",
+          "sha256": "3df87e67b6531f94fa99b2978e8f52b2fd27ab3d5449907f9455d1824272d194",
+          "bytes": 367920
+        }
+      ]
+    },
+    "Item_whey_lump.imageset": {
+      "source": "design/items/approved/armoury-runtime-v1/imagesets/Item_whey_lump.imageset",
+      "shipped": "Apps/Shared/SkillAssets.xcassets/Items/Item_whey_lump.imageset",
+      "files": [
+        {
+          "file": "Contents.json",
+          "sha256": "4a43f73fd1ad1f61abc72929781fba958def83271d1a2bb089375ff398634912",
+          "bytes": 400
+        },
+        {
+          "file": "Item_whey_lump.png",
+          "sha256": "364b5d740b1381db0687c0ca4ce9c59208518cc343b32815139704e3b710db3e",
+          "bytes": 48421
+        },
+        {
+          "file": "Item_whey_lump@2x.png",
+          "sha256": "5d3d56dbac0eefc97074e430c46dd2dccd6924597086f7779e5ff2d22ebec069",
+          "bytes": 149322
+        },
+        {
+          "file": "Item_whey_lump@3x.png",
+          "sha256": "76745b7e20b7914197becb291a2fb3b1d63b9cf2e4b6c9e417f5e6b91107c071",
+          "bytes": 290994
+        }
+      ]
+    },
+    "Item_creatine_salts.imageset": {
+      "source": "design/items/approved/armoury-runtime-v1/imagesets/Item_creatine_salts.imageset",
+      "shipped": "Apps/Shared/SkillAssets.xcassets/Items/Item_creatine_salts.imageset",
+      "files": [
+        {
+          "file": "Contents.json",
+          "sha256": "9e790916aea736f28808ccadc717f7313ebdc64b6e08abbc1e66bf8cfb253599",
+          "bytes": 415
+        },
+        {
+          "file": "Item_creatine_salts.png",
+          "sha256": "b024d1e1e9ea8d76492dd67b3dbe0060020387b524bfb8d2ac811726cc1d7287",
+          "bytes": 68999
+        },
+        {
+          "file": "Item_creatine_salts@2x.png",
+          "sha256": "f3f03dc70c36c2f2e5a54a58105b8b59eb1f302bb95a53fed6e9c1bddd2e0726",
+          "bytes": 213597
+        },
+        {
+          "file": "Item_creatine_salts@3x.png",
+          "sha256": "a948e86bddf90c95049a10e66c0df9128658bcfa02057905db6804136a2b6164",
+          "bytes": 418168
+        }
+      ]
+    }
+  }
+}

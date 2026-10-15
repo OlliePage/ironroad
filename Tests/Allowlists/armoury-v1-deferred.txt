@@ -20,8 +20,6 @@ cape_of_the_iron_bar it-catalogue-drops-and-art
 cape_of_the_long_road it-catalogue-drops-and-art
 cape_of_the_still_hour it-catalogue-drops-and-art
 chalk_block it-catalogue-drops-and-art
-creatine_salts it-catalogue-drops-and-art
-creatine_shake it-catalogue-drops-and-art
 fellrunners_breeches it-catalogue-drops-and-art
 fellrunners_cap it-catalogue-drops-and-art
 fellrunners_gloves it-catalogue-drops-and-art
@@ -46,6 +44,4 @@ tidewalker_coat it-catalogue-drops-and-art
 tidewalker_gloves it-catalogue-drops-and-art
 tidewalker_hood it-catalogue-drops-and-art
 tidewrack_greatsword it-catalogue-drops-and-art
-whey_lump it-catalogue-drops-and-art
-whey_shake it-catalogue-drops-and-art
 wooden_heeled_boots it-catalogue-drops-and-art
