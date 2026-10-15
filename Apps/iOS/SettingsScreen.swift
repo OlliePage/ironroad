@@ -390,7 +390,7 @@ struct SettingsScreen: View {
                         HStack {
                             Text("Developer settings")
                             Spacer()
-                            Image(systemName: showsDeveloperSettings ? "chevron.up" : "chevron.down")
+                            PhoneLinkChevron().rotationEffect(.degrees(showsDeveloperSettings ? -90 : 90))
                         }
                     }
                     .accessibilityIdentifier("phone.settings.developer-disclosure")
