@@ -99,6 +99,7 @@ final class PhoneLevelUpBannerDecorationCaptureTests: XCTestCase {
                 permitsRefresh: { false }),
             notifications: notifications, lampSpends: PhoneLampSpendBook(settings: settings),
             runsLiveRefreshes: false, initialDestination: .home)
+            .environment(\.scenePhase, .active)
             .preferredColorScheme(.dark))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(600))
