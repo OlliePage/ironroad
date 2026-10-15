@@ -61,3 +61,9 @@ and closed. CoreSimulator denied a direct external screenshot write, so its
 hash after transfer to the SSD and removed. External build/package/results stay
 under the existing node Scratch root. The controller owns roadmap publication,
 node release, push checkpoint, independent review and merge.
+
+## Final current-base checkpoint
+
+The source-guard fix #397 was normally integrated at `28e31a10d8b24a0ac8ae70982067524fd973b093` from master `8cd391ef82a4223fbf6df55a429a164334d8cdea`. The only changed file in the earlier UI receipt's 16-source hash set is SettingsScreen's existing house-chevron substitution, outside the notification action. All other 15 source hashes and all three capture hashes were independently verified. The entire Watch app and focused Phone/Watch/UI test source remain byte-identical to the successful runtime checkpoint. No future Watch tap or physical delivery is inferred.
+
+The final generic iOS Simulator arm64 build-for-testing passed on that integrated source (`post-policy-build.log`, exit receipt in external node scratch). Package sources/tests/manifests match master exactly; the integrated 4,052-test / 472-suite host gate for #397 therefore covers the inherited package and strict scans. The later spec scope and evidence updates change no executable code. The broad diagnosis/status/physical acceptance remains in the paused parent; only `nt-registration-retry-ui` is completed here.

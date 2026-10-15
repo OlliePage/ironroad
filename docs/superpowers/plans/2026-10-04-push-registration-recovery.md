@@ -1,10 +1,15 @@
 # The iPhone re-registers for notifications the server dropped
 
-Status, 15 October 2026: the bounded explicit-Retry coordinator continuation
-passed Phone 23 and Watch 40 native tests. The original server diagnosis/status
-architecture below remains proposed. See the
-[continuation receipt](../../operations/2026-10-15-push-registration-retry.md).
-No complete-feedback or device-delivery qualification is claimed.
+Status, 15 October 2026: this PR delivers the bounded explicit-Retry repair and
+reachable Phone/Watch Settings action. Phone 27 native/UI and Watch 41 native
+tests passed; actual Watch Settings render was captured, but its simulator tap
+was not observed. See the [UI continuation receipt](../../operations/2026-10-15-push-registration-retry-ui.md).
+The completed child is `nt-registration-retry-ui`. The parent
+`nt-push-registration-recovery` retains diagnosis, server status/disable reasons,
+physical/APNs and TestFlight acceptance. Those remain required follow-ups and
+release gates, not merge evidence for this bounded source change.
+The original architecture and historical source observations below remain a
+proposal; no complete-feedback or device-delivery qualification is claimed.
 App: Iron Road, App Store Connect app 6817876444, bundle `uk.co.ollie.ironroad`.
 Inspected source: master `499e86f5` (4 October 2026); live server release v24 (2 October 2026).
 Roadmap node: `nt-push-registration-recovery`.

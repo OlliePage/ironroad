@@ -270,5 +270,22 @@
     "Watch simulator tap not observed",
     "No physical Phone/Watch/APNs/TestFlight/deployment qualification",
     "Root owns roadmap/node release/publication, push checkpoint, independent review and merge"
-  ]
+  ],
+  "finalBaseCheckpoint": {
+    "integrationCommit": "28e31a10d8b24a0ac8ae70982067524fd973b093",
+    "master": "8cd391ef82a4223fbf6df55a429a164334d8cdea",
+    "genericBuildResult": {
+      "head": "28e31a10d8b24a0ac8ae70982067524fd973b093",
+      "exit": 0,
+      "finished": "2026-10-15T10:11:30.429584+00:00"
+    },
+    "changedEarlierReceiptSource": {
+      "Apps/iOS/SettingsScreen.swift": "085edf3d2bbecc1b0e2c0726a3ff7189f290d5c412306003d9669a49d71a1f64"
+    },
+    "reason": "Existing house chevron from397; no notification-control or Watch-source delta",
+    "unchangedSourceHashesVerified": 15,
+    "captureHashesVerified": 3,
+    "packageMatchesMaster": true,
+    "hostGate": "4052 tests/472 suites passed on byte-identical master package/scans"
+  }
 }
