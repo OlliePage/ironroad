@@ -6699,7 +6699,7 @@
       "id": "it-random-events-ui",
       "area": "items",
       "title": "The visitor cutscene and notice board",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board. The Quests panel is its home: the clue scroll lives in the bag (it-quests-ui), and between visits the panel shows the bare board. Ollie 24 Sep: design accepted; the five placeholder visitors are renamed with new art in keeping with the app's texture, protagonist and scenes (the Floating Llama stays); an expiring visitor bids farewell till next time (it-visitor-rework).",
       "depends": [
@@ -6711,7 +6711,8 @@
         "https://github.com/OlliePage/ironroad/pull/329 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/it-visitor-notice-board — Build the approved generic phone Visitors board, countable progress and account-scoped farewells; retain art, Watch and activation gates"
+      "branch": "claude/it-visitor-notice-board",
+      "pauseReason": "Missing approved paintings and names, Watch glance, activation and physical release acceptance remain parent follow-ups; completed permanent phone board, authoritative countable progress, bounded farewells and presentation guards are a separate child."
     },
     {
       "id": "it-roadwarden-native",
@@ -9714,13 +9715,14 @@
       "depends": [
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
-        "nt-reward-reveal"
+        "nt-reward-reveal",
+        "nt-celebration-foundations"
       ],
       "evidence": [
         "docs/art/decision-log.md",
         "docs/superpowers/specs/2026-10-03-celebrations-design.md"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-15"
     },
     {
       "id": "nt-reward-haptics",
@@ -10087,6 +10089,22 @@
         "https://github.com/OlliePage/ironroad/commit/6aa933e708e5be4bbfaf6a5a427f10ce519e40d1",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "nt-celebration-foundations",
+      "area": "outcomes",
+      "title": "Shared Sound and celebration event foundations",
+      "status": "active",
+      "size": "M",
+      "summary": "Preserve Sound choice and companion propagation, classify accepted reward events and conservatively model a seven-day return without activating art or the game gate.",
+      "session": "codex/celebration-foundations-20261015 — Build approved Sound preference, dormant return/event models and accepted terminal pet evidence; preserve all artwork and game gates",
+      "depends": [
+        "nt-diary-celebration",
+        "nt-phone-level-up-surfaces",
+        "nt-reward-reveal"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {
