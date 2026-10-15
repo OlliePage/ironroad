@@ -9,3 +9,7 @@ The original approved-potion pack and old HANDOVER/decision-log edits are not im
 No code, catalogue, app imageset, approved reference or item behaviour changes. This preserves source lineage; it does not supply new native/device proof. Existing production adoption evidence remains authoritative.
 
 Validation: all 15 image/prompt pairs match their original manifests, all five selected masters match their candidates, 39 unchanged/original-readme file hashes match the source commit, and all 169 local gallery links resolve. The two HTML pages differ only by their current-status banner. The repository art validator and whitespace check pass. No executable source changed, so native tests were not repeated for this preservation change.
+
+## PDF metadata follow-up
+
+The original comparison PDF is ASCII-encoded, so Git initially treated its cross-reference records as text and reported their required trailing spaces during a downstream staged merge. The earlier unstaged whitespace check did not cover that newly added file. The source-preservation follow-up declares `*.pdf binary` in `.gitattributes`, verifies the staged diff and keeps the PDF bytes unchanged (`529de13adc3d149363c806e2be5d62edde19b0c39185d653a9b43962b02d5056`). Removing those spaces would damage byte offsets and original-source provenance. This is file classification, with no PDF rewrite or runtime change.
