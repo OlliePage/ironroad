@@ -51,6 +51,31 @@ private func expectSameErrorAsProduction(_ overrides: [String: String]) {
 
 @Suite("QA server configuration")
 struct QAServerConfigurationTests {
+    @Test func energyCheckCadenceReachesQAComposition() throws {
+        for seconds in [0, 47, 300] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["ENERGY_CHECK_INTERVAL_SECONDS": String(seconds), "ENERGY_CHECKS_ENABLED": "false"]), fileExists: alwaysExists)
+            let settings = configuration.serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+            #expect(settings.energyCheckIntervalSeconds == seconds)
+            #expect(!settings.energyChecksEnabled)
+        }
+    }
+
+    @Test func energyCheckFlagReachesQAComposition() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).energyChecksEnabled)
+        let configuration = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["ENERGY_CHECKS_ENABLED": "false"]), fileExists: alwaysExists)
+        #expect(!configuration.energyChecksEnabled)
+    }
+
+    @Test(arguments: [IronroadCore.WorkoutXPFinalizationPolicy.immediateNeutral, .energyEvidence])
+    func livePolicyReachesComposition(policy: IronroadCore.WorkoutXPFinalizationPolicy) throws {
+        let configuration = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["WORKOUT_XP_FINALIZATION_POLICY": policy.rawValue]), fileExists: alwaysExists)
+        let settings = configuration.serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+        #expect(settings.workoutXPFinalizationPolicy == policy)
+    }
+
     @Test("QA Roadwarden follows the production flag independently of lifting visitors")
     func roadwardenGate() throws {
         let defaults = try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists)

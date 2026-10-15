@@ -578,6 +578,7 @@ struct MultiUserScopingTests {
         // have credited the owner's Move Points.
         let database = try IronroadDatabase.inMemory()
         let other = try UserID("someone-else")
+        try await seedEnergyTestNotificationPreferences(database, user: other)
         let occurredAt = Date(timeIntervalSince1970: 1_788_270_000)
         let attributions = [WorkoutXPAttributionPayload(skill: .chest, xp: 1_500)]
         let debit = RecoveryEnergyWorkoutDebit(

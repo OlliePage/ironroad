@@ -53,31 +53,52 @@ public enum InventoryBadgeLayout {
 
     public static let gap = 2.0
 
-    /// The count's point size on the phone, before Dynamic Type; the view caps
-    /// the badge at the default size so the reserved box always holds it.
-    /// 17pt is the size players already read; Ollie found 13pt hard to read
-    /// (4 Oct 2026), so the art gives way instead.
+    /// The count's point size on the phone. The count is drawn at this fixed
+    /// size (`IronroadStyle.numberText`), so the box measured here always
+    /// holds it. 17pt is the size players already read; Ollie found 13pt hard
+    /// to read (4 Oct 2026), so the art gives way instead.
     public static let countFontSize = 17.0
     /// The Watch's slots are as narrow as 40pt, where a 17pt four-digit count
     /// would not fit at all, so the Watch keeps a smaller count.
     public static let watchCountFontSize = 13.0
-    /// Widest glyph a count can use, as a fraction of the point size: "m" is
-    /// 0.5625em in `runescape_uf.ttf`, digits at most 0.5em (read from the
-    /// font's advance widths).
-    public static let glyphAdvance = 0.5625
+    /// The house face (`runescape_uf.ttf`) is drawn on a grid of 16 pixels
+    /// to the em.
+    public static let pixelsPerEm = 16.0
+    /// Advance widths, in those pixels, of every character a count can show:
+    /// the digits, the "k" and "m" that `InventoryQuantity` writes, and the
+    /// grouping comma, which `HouseComma` draws with the font comma's own
+    /// 3-pixel advance. Read from the font with CoreText;
+    /// `InventoryBadgeLayoutTests` measures the file again and fails if any
+    /// entry drifts.
+    public static let pixelAdvances: [Character: Int] = [
+        "0": 7, "1": 5, "2": 7, "3": 7, "4": 8, "5": 7, "6": 7, "7": 7, "8": 7, "9": 7,
+        "k": 7, "m": 9, ",": 3,
+    ]
+    /// A character outside the table is sized as "m", the widest of them.
+    public static let fallbackPixelAdvance = 9
     /// Ascent plus descent in that face (0.75em + 0.25em).
     public static let lineHeight = 1.0
     public static let padding = 3.0
 
-    /// The box a count needs, sized from the widest glyph so a count that
-    /// fits the box fits on screen.
-    public static func badgeSize(characterCount: Int, fontSize: Double = countFontSize) -> (width: Double, height: Double) {
-        (Double(max(1, characterCount)) * glyphAdvance * fontSize + padding * 2,
+    /// The width the house face gives `text` at `fontSize`: the sum of its
+    /// characters' advances, so a "1" takes less room than a "4".
+    public static func textWidth(_ text: String, fontSize: Double) -> Double {
+        let pixels = text.reduce(0) { $0 + (pixelAdvances[$1] ?? fallbackPixelAdvance) }
+        return Double(pixels) * fontSize / pixelsPerEm
+    }
+
+    /// The box the count needs: its measured width and the face's line
+    /// height, with `padding` all round.
+    public static func badgeSize(text: String, fontSize: Double = countFontSize) -> (width: Double, height: Double) {
+        (textWidth(text, fontSize: fontSize) + padding * 2,
          lineHeight * fontSize + padding * 2)
     }
 
     /// The art keeps its requested size when the badge leaves room for it.
     /// Otherwise it shrinks to the larger free strip below or beside the badge.
+    /// On the phone that is beside, so the pouch stays large right of its
+    /// count: the 7 Oct centring squeezed it under the count, and Ollie chose
+    /// this placement back on 14 Oct 2026 (TestFlight, build 3596).
     public static func layout(
         slotWidth: Double, slotHeight: Double,
         artScale: Double, relativeWidth: Double,

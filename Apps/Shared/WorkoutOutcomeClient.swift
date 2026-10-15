@@ -19,9 +19,9 @@ enum WorkoutOutcomeClientError: Error, LocalizedError, Equatable {
         case .readNotConfigured:
             "Add an HTTPS server address and read key in Settings."
         case .notificationWriteNotConfigured:
-            "Add the notification write key in Settings to sync notifications."
+            ConnectionCopy.needsFullAccess(to: "sync notifications")
         case .appWriteNotConfigured:
-            "Add the app write key in Settings to update notification preferences."
+            ConnectionCopy.needsFullAccess(to: "update notification preferences")
         case .invalidConfiguration:
             "The saved server configuration is invalid."
         case .invalidRequest:

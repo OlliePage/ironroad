@@ -84,7 +84,11 @@ struct HeadlineNumbersTests {
         #expect(HeadlineNumbers.totalLevel(levelsBySkill: profile) == 280)
         #expect(HeadlineNumbers.powerLevel(levelsBySkill: profile) == 21)
         #expect(HeadlineNumbers.legacyCombatLevel(levelsBySkill: profile) == 8)
-        #expect(CombatStatistics.project(levelsBySkill: profile, weapon: nil).hitPoints == 52)
+        // Power level never fed combat: under v4 hit points still read the legacy fitness level.
+        #expect(CombatStatistics.project(levelsBySkill: profile, weapon: nil, rules: .v4).hitPoints == 52)
+        // v5 (decision 19): mean lifting 266 / 11 = 24 at 80 kg, so 20 + 4 × 24 = 116.
+        #expect(CombatStatistics.project(levelsBySkill: profile, weapon: nil, bodyMassKilograms: 80, rules: .v5)
+            .hitPoints == 116)
     }
 
     @Test("Every skill contributes at its group weight, rounding only the final result", arguments: Skill.allCases)

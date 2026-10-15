@@ -2,6 +2,7 @@ import Foundation
 import Hummingbird
 import HummingbirdTesting
 import IronroadCore
+import IronroadPersistence
 import Testing
 
 @testable import IronroadServer
@@ -45,7 +46,9 @@ struct BagRouteTests {
         }
     }
 
-    private func makeApplication(bag: (any BagStore)?) -> some ApplicationProtocol {
+    private func makeApplication(
+        bag: (any BagStore)?, xpStore: any SkillXPStore = InMemorySkillXPStore()
+    ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
             ledger: InMemoryIngestLedger(),
@@ -56,7 +59,7 @@ struct BagRouteTests {
         return Application(router: WebhookRouter.build(
             ingest: ingest,
             webhookPath: "/webhooks/hevy",
-            xpStore: InMemorySkillXPStore(),
+            xpStore: xpStore,
             readAPIKey: Self.readKey,
             appWriteAPIKey: Self.writeKey,
             bag: bag,
@@ -135,6 +138,61 @@ struct BagRouteTests {
         }
         let wears = await store.wears
         #expect(wears.count == 1 && wears.first?.0 == nil)
+    }
+
+    // MARK: Gear is worn by best-ever level (accepted rule EP13)
+
+    /// Forearms with `earned` XP for `peak` and `decayed` XP removed so the
+    /// current level sits at `current`, the state atrophy leaves behind.
+    private struct ForearmsAtrophyStore: SkillXPStore {
+        let peak: Int
+        let current: Int
+
+        func append(workoutID: String, xpBySkill: [Skill: Double], kind: XPKind,
+                    occurredAt: Date, for user: UserID) async throws {}
+
+        func totals(for user: UserID) async throws -> [SkillTotals] {
+            Skill.allCases.map { skill in
+                guard skill == .forearms else { return SkillTotals(skill: skill, earned: 0, granted: 0) }
+                return SkillTotals(
+                    skill: .forearms, earned: Double(LevelCurve.xp(forLevel: peak)), granted: 0,
+                    decayed: Double(LevelCurve.xp(forLevel: peak) - LevelCurve.xp(forLevel: current)))
+            }
+        }
+    }
+
+    private func wearPlateFlail(peak: Int, current: Int) async throws -> (HTTPResponse.Status, String) {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at)
+                VALUES ('owner', 'plate_flail', 1, NULL, 1788270000)
+                """)
+        }
+        let store = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
+        let application = makeApplication(bag: store, xpStore: ForearmsAtrophyStore(peak: peak, current: current))
+        return try await application.test(.router) { client in
+            try await client.execute(
+                uri: "/bag/worn/weapon", method: .put,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"itemID":"plate_flail"}"#)
+            ) { response in
+                (response.status, String(decoding: response.body.readableBytesView, as: UTF8.self))
+            }
+        }
+    }
+
+    @Test("A decayed skill still wears gear its best-ever level earned")
+    func wearJudgedByPeakLevel() async throws {
+        let (status, _) = try await wearPlateFlail(peak: 20, current: 12)
+        #expect(status == .ok)
+    }
+
+    @Test("A skill whose best-ever level is too low still cannot wear the gear")
+    func wearRefusedBelowPeakRequirement() async throws {
+        let (status, body) = try await wearPlateFlail(peak: 14, current: 12)
+        #expect(status == .conflict)
+        #expect(body.contains("requirement_not_met"))
     }
 
     @Test("The pile reads and recovers")

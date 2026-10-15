@@ -39,6 +39,19 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         Int(element.identifier.split(separator: ".")[3]) ?? -1
     }
 
+    func testInventoryHasNoFindsCatalogueLink() {
+        let app = app(balance: 71)
+        defer { app.terminate() }
+        XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["phone.inventory.summary"].exists)
+        XCTAssertFalse(app.buttons["phone.inventory.finds"].exists)
+        XCTAssertFalse(app.staticTexts["Found equipment"].exists)
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "Inventory — pouch beside its count, no finds link"
+        capture.lifetime = .keepAlways
+        add(capture)
+    }
+
     func testDragPersistsThroughRelaunchAndPouchStageChange() {
         var app = app()
         defer { app.terminate() }
@@ -92,6 +105,7 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         defer { app.terminate() }
         let weapon = content(containing: "barbell", in: app)
         XCTAssertTrue(weapon.waitForExistence(timeout: 10))
+        let weaponSlot = slotIndex(of: weapon)
         weapon.tap()
         for action in ["equip", "drop", "examine", "cancel"] {
             XCTAssertTrue(app.buttons["phone.inventory.menu.\(action)"].isHittable)
@@ -102,7 +116,13 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         add(capture)
         app.buttons["phone.inventory.menu.cancel"].tap()
         XCTAssertTrue(app.buttons["phone.inventory.menu.cancel"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(weapon.isHittable)
+        // Cancel hands the bag back: the item keeps its slot and the next tap
+        // reaches it rather than a dismiss layer left behind. `isHittable`
+        // cannot show this: since the slots stopped being accessibility
+        // elements (4 Oct) every bag element reports false, menu or not.
+        XCTAssertTrue(contentID(at: weaponSlot, in: app).contains("barbell"), contentID(at: weaponSlot, in: app))
+        weapon.tap()
+        XCTAssertTrue(app.buttons["phone.inventory.menu.equip"].waitForExistence(timeout: 5))
     }
 
     func testZeroBalanceLeavesNoFakeCurrencySlots() {

@@ -80,6 +80,10 @@ public struct ItemDefinition: Codable, Sendable, Equatable, Identifiable {
     /// equipment screen blocks the shield slot while it stays equipped. Only
     /// the Ironbound Barbell is two-handed today.
     public let twoHanded: Bool
+    /// False keeps a weapon or armour out of the shop's rotating gear stock
+    /// (drop-only gear). Decoded as true when absent, so catalogues saved
+    /// before the field existed read back unchanged.
+    public let soldInShop: Bool
 
     public init(
         id: ItemID, name: String, kind: ItemKind, slot: WornSlot? = nil,
@@ -87,7 +91,7 @@ public struct ItemDefinition: Codable, Sendable, Equatable, Identifiable {
         moves: [WeaponMove] = [], defence: Int = 0, heals: Int = 0,
         potion: PotionEffect? = nil, potionPercent: Int = 0,
         sellPrice: Int, ledgerSide: Bool = false, assetName: String,
-        twoHanded: Bool = false
+        twoHanded: Bool = false, soldInShop: Bool = true
     ) {
         self.id = id
         self.name = name
@@ -104,6 +108,32 @@ public struct ItemDefinition: Codable, Sendable, Equatable, Identifiable {
         self.ledgerSide = ledgerSide
         self.assetName = assetName
         self.twoHanded = twoHanded
+        self.soldInShop = soldInShop
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, kind, slot, requirement, setID, moves, defence, heals, potion, potionPercent
+        case sellPrice, ledgerSide, assetName, twoHanded, soldInShop
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(ItemID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        kind = try container.decode(ItemKind.self, forKey: .kind)
+        slot = try container.decodeIfPresent(WornSlot.self, forKey: .slot)
+        requirement = try container.decodeIfPresent(EquipRequirement.self, forKey: .requirement)
+        setID = try container.decodeIfPresent(String.self, forKey: .setID)
+        moves = try container.decode([WeaponMove].self, forKey: .moves)
+        defence = try container.decode(Int.self, forKey: .defence)
+        heals = try container.decode(Int.self, forKey: .heals)
+        potion = try container.decodeIfPresent(PotionEffect.self, forKey: .potion)
+        potionPercent = try container.decode(Int.self, forKey: .potionPercent)
+        sellPrice = try container.decode(Int.self, forKey: .sellPrice)
+        ledgerSide = try container.decode(Bool.self, forKey: .ledgerSide)
+        assetName = try container.decode(String.self, forKey: .assetName)
+        twoHanded = try container.decode(Bool.self, forKey: .twoHanded)
+        soldInShop = try container.decodeIfPresent(Bool.self, forKey: .soldInShop) ?? true
     }
 }
 

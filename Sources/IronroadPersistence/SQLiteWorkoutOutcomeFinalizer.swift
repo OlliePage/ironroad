@@ -184,6 +184,14 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         guard beforeTotals.map(\.skill) == Skill.allCases, afterTotals.map(\.skill) == Skill.allCases else {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: workoutID)
         }
+        // Cached history explains canonical zero clamping explicitly. A later
+        // neutral score must still work after an ordinary correction made raw
+        // totals negative; legacy-only accounts retain their original guard.
+        let permitsNegativeRawTotals = try schemaVersion == 2 && (Bool.fetchOne(db, sql: """
+            SELECT EXISTS(SELECT 1 FROM energy_history_source WHERE user_id = ?)
+                OR EXISTS(SELECT 1 FROM recovery_energy_xp_outcome WHERE user_id = ?
+                          AND evidence_source IN ('cachedSnapshot', 'none'))
+            """, arguments: [user.rawValue, user.rawValue]) == true)
         let baseAwards = try readBaseEarnedXP(workoutID: workoutID, for: user, from: db)
         let bonusAwards = try readStoredMuscleMemoryXP(workoutID: workoutID, for: user, from: db)
         var awards: [WorkoutOutcomeSkillAward] = []
@@ -198,8 +206,9 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             let components = [before.earned, before.granted, before.decayed, before.muscleMemory,
                               after.earned, after.granted, after.decayed, after.muscleMemory]
             guard components.allSatisfy({ $0.isFinite && $0 >= 0 }),
-                  before.decayed <= before.earned + before.granted + before.muscleMemory + 1e-8,
-                  after.decayed <= after.earned + after.granted + after.muscleMemory + 1e-8,
+                  (permitsNegativeRawTotals ||
+                    (before.decayed <= before.earned + before.granted + before.muscleMemory + 1e-8 &&
+                     after.decayed <= after.earned + after.granted + after.muscleMemory + 1e-8)),
                   baseXP.isFinite, baseXP >= 0, bonusXP.isFinite, bonusXP >= 0,
                   (baseXP + bonusXP).isFinite,
                   awardedXP.isFinite, awardedXP >= 0,

@@ -11,7 +11,7 @@ struct WatchQuestsScreen: View {
                 if value.active.isEmpty {
                     WatchMasterPanel {
                         Text("No active scroll").font(IronroadStyle.gameFont(size: 20)).foregroundStyle(WatchMasterStyle.gold)
-                        Text("Earn a clue on your journey. Your next objective will appear here.")
+                        Text("Clue scrolls come in reward drops. Your next one will appear here.")
                     }
                 }
                 ForEach(value.active) { clue in card(clue) }

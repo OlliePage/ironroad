@@ -141,6 +141,10 @@ struct WatchComplicationTests {
         var future = context(); future.schemaVersion = WatchComplicationContext.currentSchemaVersion + 1
         #expect(!future.isValid)
         #expect(!context(readings: [.energy: .init(value: 101, progress: 1, updatedAt: date)]).isValid)
+        // Rules v2: Energy debt down to -25 is a real reading; below that is not.
+        #expect(context(readings: [.energy: .init(value: -25, progress: 0, updatedAt: date)]).isValid)
+        #expect(!context(readings: [.energy: .init(value: -26, progress: 0, updatedAt: date)]).isValid)
+        #expect(!context(readings: [.kinetics: .init(value: -1, progress: nil, updatedAt: date)]).isValid)
         #expect(!context(readings: [.fitness: .init(value: 0, progress: 0, updatedAt: date)]).isValid)
         #expect(!context(readings: [.kinetics: .init(value: 3, progress: .nan, updatedAt: date)]).isValid)
     }

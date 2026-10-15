@@ -72,6 +72,41 @@ struct SQLiteDiaryTierPushTests {
         #expect(remaining.isEmpty)
     }
 
+    @Test("Adding a task to a claimed tier cannot reannounce or repay it when completed again")
+    func expandedClaimedTierDoesNotPushTwice() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database)
+        try await registerDevice(database)
+        let source = makeSource()
+        let store = SQLiteDiaryStore(database: database, bodyMass: SQLiteBodyMassProvider(database: database),
+            source: source, enabled: true, pushEnabled: true, deliveryCreationEnabled: true)
+        let date = Date(timeIntervalSince1970: 1_788_267_600)
+        _ = try await store.diaries(at: date, for: .owner)
+        try await seedWorkout(database, id: "old-completion", endedAt: date,
+            exercises: [("press", [(0, 5)]), ("row", [(40, 5)])])
+        _ = try await store.diaries(at: date.addingTimeInterval(1), for: .owner)
+        let original = try await store.claimReward(diary: "notify", tier: .easy,
+            at: date.addingTimeInterval(2), for: .owner)
+        #expect(try await diaryTierNoticeCount(database) == 1)
+        #expect(try await pushDeliveryCount(database) == 1)
+        var expanded = source.current.catalogue.document
+        expanded.tasks.append(DiaryTaskRow(id: "notify.easy.added", diaryID: "notify", tier: "easy", position: 3,
+            text: "Press ten times in one set.", checkKind: "reps_in_one_set", movement: "press", repetitions: 10))
+        source.replace(with: .init(version: 2, catalogue: try DiaryCatalogue(document: expanded)))
+        let incomplete = try await store.diaries(at: date.addingTimeInterval(3), for: .owner)
+        #expect(task(incomplete, "notify.easy.added")?.isComplete == false)
+        try await seedWorkout(database, id: "new-completion", endedAt: date.addingTimeInterval(4),
+            exercises: [("press", [(0, 10)])])
+        let complete = try await store.diaries(at: date.addingTimeInterval(5), for: .owner)
+        #expect(task(complete, "notify.easy.added")?.isComplete == true)
+        _ = try await store.diaries(at: date.addingTimeInterval(6), for: .owner)
+        let duplicate = try await store.claimReward(diary: "notify", tier: .easy,
+            at: date.addingTimeInterval(7), for: .owner)
+        #expect(duplicate.duplicate && duplicate.items == original.items && duplicate.claimedAt == original.claimedAt)
+        #expect(try await diaryTierNoticeCount(database) == 1)
+        #expect(try await pushDeliveryCount(database) == 1)
+    }
+
     @Test("Completing the whole diary in one pass sends one diary push, not one per tier")
     func wholeDiarySendsOnePush() async throws {
         let database = try IronroadDatabase.inMemory()

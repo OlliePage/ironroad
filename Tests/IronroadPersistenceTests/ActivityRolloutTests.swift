@@ -43,7 +43,7 @@ struct ActivityRolloutTests {
             scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner,
                                                 pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            scoringVersion: version, dropRoll: { 0.999 }
+            scoringVersion: version, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         )
     }
 

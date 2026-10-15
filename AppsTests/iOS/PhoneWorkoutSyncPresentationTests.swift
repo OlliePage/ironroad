@@ -33,7 +33,7 @@ final class PhoneWorkoutSyncPresentationTests: XCTestCase {
         defer { host.close() }
         try await settle()
         let unsupported = try host.renderedText(test: self, name: "workout-source-route-unavailable")
-        XCTAssertTrue(unsupported.contains("available on this server yet"), unsupported)
+        XCTAssertTrue(unsupported.contains("available yet"), unsupported)
         XCTAssertFalse(unsupported.contains("connected") || unsupported.contains("check complete"), unsupported)
 
         await fixture.api.succeed(.init(configured: false))

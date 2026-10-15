@@ -61,10 +61,13 @@ public enum FightOpenError: Error, Equatable, Sendable {
 /// replays a submission through the engine, and records what happened.
 public protocol FightStore: Sendable {
     /// Opens an encounter under `rules` unless one is already open. The open
-    /// check and the insert share one write transaction.
+    /// check and the insert share one write transaction. `bodyMassKilograms`
+    /// is the seven-day average v5 reads for hit points (decision 19); nil
+    /// means the rules' reference mass.
     func open(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        bodyMassKilograms: Double?,
         rules: CombatRules,
         seed: UInt64,
         at date: Date,
@@ -80,6 +83,7 @@ public protocol FightStore: Sendable {
     func preview(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        bodyMassKilograms: Double?,
         rules: CombatRules,
         for user: UserID
     ) async throws -> FightPreviewPayload?
@@ -102,19 +106,36 @@ public protocol FightStore: Sendable {
 public extension FightStore {
     func hasOpenFight(for user: UserID) async throws -> Bool? { nil }
 
-    /// Under the rules new fights open with. The routes never call this:
-    /// they pass what the phone can play (`CombatRules.forClient`).
+    /// Under the rules new fights open with, at the reference body mass. The
+    /// routes never call these: they pass what the phone can play
+    /// (`CombatRules.forClient`) and the player's body-mass average.
     func open(
         speciesID: SpeciesID, levelsBySkill: [Skill: Int], seed: UInt64, at date: Date, for user: UserID
     ) async throws -> FightOpening {
-        try await open(speciesID: speciesID, levelsBySkill: levelsBySkill, rules: .default,
-                       seed: seed, at: date, for: user)
+        try await open(speciesID: speciesID, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
+                       rules: .default, seed: seed, at: date, for: user)
+    }
+
+    func open(
+        speciesID: SpeciesID, levelsBySkill: [Skill: Int], rules: CombatRules, seed: UInt64,
+        at date: Date, for user: UserID
+    ) async throws -> FightOpening {
+        try await open(speciesID: speciesID, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
+                       rules: rules, seed: seed, at: date, for: user)
     }
 
     func preview(
         speciesID: SpeciesID, levelsBySkill: [Skill: Int], for user: UserID
     ) async throws -> FightPreviewPayload? {
-        try await preview(speciesID: speciesID, levelsBySkill: levelsBySkill, rules: .default, for: user)
+        try await preview(speciesID: speciesID, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
+                          rules: .default, for: user)
+    }
+
+    func preview(
+        speciesID: SpeciesID, levelsBySkill: [Skill: Int], rules: CombatRules, for user: UserID
+    ) async throws -> FightPreviewPayload? {
+        try await preview(speciesID: speciesID, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
+                          rules: rules, for: user)
     }
 }
 

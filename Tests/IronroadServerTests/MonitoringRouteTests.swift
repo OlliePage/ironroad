@@ -190,6 +190,37 @@ struct MonitoringRouteTests {
         #expect(await store.users.isEmpty)
     }
 
+    @Test("Energy warning and critical signals survive the HTTP report with the correct status")
+    func energySignalsReachMonitor() async throws {
+        for count in [1, 5] {
+            var measurements = Self.allOK
+            measurements.energyRecentScoredWorkouts = 1
+            measurements.energySnapshotAsOf = Self.instant.addingTimeInterval(-72 * 3_600)
+            measurements.energyProvisionalScores = count
+            let store = RecordingMonitoringStore(measurements: measurements)
+            try await makeApplication(monitoring: store).test(.router) { client in
+                let response = try await client.execute(uri: "/health/report", method: .get,
+                    headers: [.authorization: Self.readKey])
+                #expect(response.status == (count == 5 ? .serviceUnavailable : .ok))
+                let payload = try APIJSONCoding.decode(MonitoringReportPayload.self, from: Data(buffer: response.body))
+                #expect(payload.status == (count == 5 ? .critical : .warn))
+                #expect(payload.signals.first { $0.id == .energySnapshotStale }?.status == .warn)
+                #expect(payload.signals.first { $0.id == .energyProvisionalScores }?.value == Double(count))
+                #expect(response.headers[.cacheControl] == "no-store")
+            }
+        }
+        var missing = Self.allOK
+        missing.energyRecentScoredWorkouts = 1
+        let store = RecordingMonitoringStore(measurements: missing)
+        try await makeApplication(monitoring: store).test(.router) { client in
+            let response = try await client.execute(uri: "/health/report", method: .get,
+                headers: [.authorization: Self.readKey])
+            #expect(response.status == .serviceUnavailable)
+            let payload = try APIJSONCoding.decode(MonitoringReportPayload.self, from: Data(buffer: response.body))
+            #expect(payload.signals.first { $0.id == .energySnapshotStale }?.note?.lowercased().contains("missing") == true)
+        }
+    }
+
     @Test("A router without the store answers 503 monitoring_unavailable")
     func unavailableWhenNoStore() async throws {
         try await makeApplication(monitoring: nil).test(.router) { client in

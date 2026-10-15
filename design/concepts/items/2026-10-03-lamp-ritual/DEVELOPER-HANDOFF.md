@@ -62,7 +62,7 @@ Reference: [frame 4](lamp-ritual-iphone-4-light.png) and [frame 5](lamp-ritual-i
 
 After the hold completes, show a pending state while the server result is unknown. A gentle halo is permissible; confirmed XP, a full reward bar, success haptics and a level-up announcement must wait for a validated successful response and durable local settlement.
 
-[ASSUMPTION] Once confirmed, run an approximately two-second reveal: white-gold illumination with amber falloff, slow rays and motes travelling from the lamp into an enlarged selected-skill tile. Count to the **returned** XP, not the preview. A tap skips the remaining presentation to the same confirmed result; it does not cancel or repeat the spend.
+[ASSUMPTION] Once confirmed, run an approximately three-second reveal (lengthened from two on 10 October 2026; see decision 14 in the design spec, which also keeps the lamp on the result): white-gold illumination with amber falloff, slow rays and motes travelling from the lamp into an enlarged selected-skill tile. Count to the **returned** XP, not the preview. A tap skips the remaining presentation to the same confirmed result; it does not cancel or repeat the spend.
 
 If a level was gained, reuse the app's established level-up language and presentation treatment before settling on the result. `PhoneLevelUpSequence` currently belongs to workout outcomes and documents banner/notification presentation, not an arbitrary full-screen level dialog. Share or adapt its presentation primitives for a lamp response; do not manufacture a workout receipt, change its seen state or introduce an extra acknowledgement merely to play a fanfare.
 

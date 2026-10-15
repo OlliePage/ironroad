@@ -246,7 +246,15 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Server-clock window in which a phone may complete Energy-aware XP.
     /// Expiry records the neutral 1.00x fallback, never a tiredness penalty.
     public let energyXPGracePeriodSeconds: Int
+    public let energyChecksEnabled: Bool
+    public let energyCheckIntervalSeconds: Int
     public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
+    /// `ENERGY_RULES_VERSION`: the Energy rules new workouts use. A change is
+    /// recorded at boot as a new dated epoch, never a rewrite of earlier ones.
+    public let energyRulesVersion: Int
+    /// Rules v2 (10 Oct 2026). Deploy only after the iPhone build that
+    /// understands v2 is installed; `ENERGY_RULES_VERSION=1` holds v1.
+    public static let defaultEnergyRulesVersion = 2
 
     /// Cadence for `WorkoutReconciliationService`'s pass against
     /// `/v1/workouts/events`. `0` disables the service.
@@ -307,6 +315,9 @@ public struct ServerConfiguration: Sendable, Equatable {
         failedIngestRetryIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
+        energyRulesVersion: Int = ServerConfiguration.defaultEnergyRulesVersion,
+        energyChecksEnabled: Bool = true,
+        energyCheckIntervalSeconds: Int = 300,
         workoutReconciliationIntervalSeconds: Int = Constants.default.defaultWorkoutReconciliationIntervalSeconds,
         workoutImportIntervalSeconds: Int = Int(WorkoutImportConstants.default.intervalSeconds),
         activitySettlementIntervalSeconds: Int = Constants.default.defaultActivitySettlementIntervalSeconds,
@@ -347,6 +358,9 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
+        self.energyRulesVersion = energyRulesVersion
+        self.energyChecksEnabled = energyChecksEnabled
+        self.energyCheckIntervalSeconds = energyCheckIntervalSeconds
         self.workoutReconciliationIntervalSeconds = workoutReconciliationIntervalSeconds
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.activitySettlementIntervalSeconds = activitySettlementIntervalSeconds
@@ -704,12 +718,31 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
+        let energyCheckIntervalRaw = environment["ENERGY_CHECK_INTERVAL_SECONDS"] ?? "300"
+        guard let energyCheckInterval = Int(energyCheckIntervalRaw), energyCheckInterval >= 0 else {
+            throw ConfigurationError.invalid(variable: "ENERGY_CHECK_INTERVAL_SECONDS", reason: "must be a non-negative whole number; 0 disables the sweep")
+        }
+        let energyChecksEnabled: Bool
+        switch environment["ENERGY_CHECKS_ENABLED"]?.lowercased() ?? "true" {
+        case "true", "1": energyChecksEnabled = true
+        case "false", "0": energyChecksEnabled = false
+        default: throw ConfigurationError.invalid(variable: "ENERGY_CHECKS_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
         let workoutXPPolicyRaw = environment["WORKOUT_XP_FINALIZATION_POLICY"]
             ?? WorkoutXPFinalizationPolicy.default.rawValue
         guard let workoutXPPolicy = WorkoutXPFinalizationPolicy(rawValue: workoutXPPolicyRaw) else {
             throw ConfigurationError.invalid(
                 variable: "WORKOUT_XP_FINALIZATION_POLICY",
                 reason: "must be " + WorkoutXPFinalizationPolicy.allCases.map(\.rawValue).joined(separator: " or ")
+            )
+        }
+
+        let energyRulesRaw = environment["ENERGY_RULES_VERSION"] ?? String(Self.defaultEnergyRulesVersion)
+        guard let energyRulesVersion = Int(energyRulesRaw),
+              RecoveryEnergyRules.supported(schemaVersion: energyRulesVersion) != nil else {
+            throw ConfigurationError.invalid(
+                variable: "ENERGY_RULES_VERSION",
+                reason: "must be " + RecoveryEnergyRules.allSupported.map { String($0.schemaVersion) }.joined(separator: " or ")
             )
         }
 
@@ -846,6 +879,9 @@ public struct ServerConfiguration: Sendable, Equatable {
             failedIngestRetryIntervalSeconds: retryInterval,
             energyXPGracePeriodSeconds: energyXPGrace,
             workoutXPFinalizationPolicy: workoutXPPolicy,
+            energyRulesVersion: energyRulesVersion,
+            energyChecksEnabled: energyChecksEnabled,
+            energyCheckIntervalSeconds: energyCheckInterval,
             workoutReconciliationIntervalSeconds: reconciliationInterval,
             workoutImportIntervalSeconds: importInterval,
             activitySettlementIntervalSeconds: activitySettlementInterval,

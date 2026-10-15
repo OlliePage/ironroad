@@ -27,8 +27,9 @@ func evaluateProjectedDecay(at now: Date, in db: Database, for user: UserID,
         let oldLevel = beforeBySkill[row.skill] ?? 1
         if oldLevel != row.level { changed[row.skill] = (before: oldLevel, after: row.level) }
     }
-    _ = try recordProjectionRun(reason: .decayEvaluation, now: now,
+    let receipt = try recordProjectionRun(reason: .decayEvaluation, now: now,
         workoutsReplayed: context.occurredAtByWorkoutID.count, levelsChanged: changed, in: db, for: user)
+    try reconcileProtectedEnergyHistory(operation: .projection(runID: receipt.runID, at: now), in: db, for: user)
     let removedBefore = before.reduce(0) { $0 + $1.decayed }
     let removedAfter = after.reduce(0) { $0 + $1.decayed }
     return SkillDecayBatch(appendedRowCount: result.inserted, totalXPRemoved: max(0, removedAfter - removedBefore))

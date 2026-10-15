@@ -48,7 +48,10 @@ func evaluate(_ document: ContentDocument) -> Evaluation {
 
 func summary(for document: ContentDocument, file: String) -> String {
     "Checked \(file): \(document.diaries.count) diaries, \(document.tasks.count) tasks, "
-        + "\(document.movements.count) movements, \(document.rewards.count) rewards."
+        + "\(document.movements.count) movements, \(document.rewards.count) rewards, "
+        + "\(document.attribution.count) exercise attributions, \(document.citations.count) citations, "
+        + "\(document.items.count) items, \(document.itemMoves.count) item moves, "
+        + "\(document.gearDrops.count) gear drops."
 }
 
 /// The document the current, committed `BuiltInContent.swift` decodes to —
@@ -73,6 +76,7 @@ func runCheck(_ arguments: [String]) {
 
     let result: ContentReadResult
     do {
+        try ContentFile.upgrade(at: URL(fileURLWithPath: file))
         result = try ContentFile.read(at: URL(fileURLWithPath: file))
     } catch {
         fail("Could not read \(file): \(error)", code: CLIExitCode.problems)
@@ -121,6 +125,7 @@ func runExportJSON(_ arguments: [String]) {
 
     let result: ContentReadResult
     do {
+        try ContentFile.upgrade(at: URL(fileURLWithPath: file))
         result = try ContentFile.read(at: URL(fileURLWithPath: file))
     } catch {
         FileHandle.standardError.write(Data("Could not read \(file): \(error)\n".utf8))
@@ -140,7 +145,7 @@ func runExportJSON(_ arguments: [String]) {
     }
 
     do {
-        let data = try APIJSONCoding.encode(result.document)
+        let data = try result.document.publishJSON()
         print(String(decoding: data, as: UTF8.self))
     } catch {
         FileHandle.standardError.write(Data("Could not encode document: \(error)\n".utf8))
@@ -148,14 +153,25 @@ func runExportJSON(_ arguments: [String]) {
     }
 }
 
+/// Prints `ItemCatalog.all` as sorted-key JSON: the frozen copy the move
+/// into the content file is proved against.
+func runDumpItems() -> Never {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+    let data = try! encoder.encode(ItemCatalog.all)
+    print(String(decoding: data, as: UTF8.self))
+    exit(0)
+}
+
 let allArguments = Array(CommandLine.arguments.dropFirst())
 guard let command = allArguments.first else {
-    fail("Usage: ironroad-content <check|export-json> [--file <path>] [--movements]")
+    fail("Usage: ironroad-content <check|export-json|dump-items> [--file <path>] [--movements]")
 }
 let commandArguments = Array(allArguments.dropFirst())
 
 switch command {
 case "check": runCheck(commandArguments)
 case "export-json": runExportJSON(commandArguments)
+case "dump-items": runDumpItems()
 default: fail("Unknown command \"\(command)\"")
 }
