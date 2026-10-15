@@ -249,6 +249,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     private var activeRefresh: Refresh?
     private var refreshQueued = false
     private var launchEvaluationRequested = false
+    private var discoveryFollowsConnectionChange = false
     private var launchBacklog = false
     private var isResetting = false
     private let envelopeStore: CachedNotificationEnvelopeStore
@@ -292,6 +293,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     func connectionDidChange(_ identity: PhoneOutcomeConnectionIdentity) {
         guard identity != activeIdentity else { return }
         invalidate(connection: identity)
+        discoveryFollowsConnectionChange = true
     }
 
     private func invalidate(connection: PhoneOutcomeConnectionIdentity) {
@@ -319,6 +321,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         errorMessage = nil
         launchRule = .none
         launchEvaluationRequested = true
+        discoveryFollowsConnectionChange = false
         launchBacklog = false
         presentedDetail = nil
         banner = nil
@@ -442,7 +445,11 @@ final class PhoneOutcomeInbox: ObservableObject {
     private func evaluateLaunch() {
         guard banner == nil, presentedDetail == nil, !isShowingInbox else { return }
         launchEvaluationRequested = false
-        launchRule = Self.launchRule(for: unseenCount)
+        // Old results belong behind the waiting banner when a code changes
+        // connection. Only a genuine launch may open its existing backlog.
+        launchRule = discoveryFollowsConnectionChange && unseenCount > 0
+            ? .waiting(count: unseenCount) : Self.launchRule(for: unseenCount)
+        discoveryFollowsConnectionChange = false
         switch launchRule {
         case .presentOnlyOutcome:
             if let only = items.first { open(only) }
