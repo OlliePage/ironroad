@@ -9732,16 +9732,17 @@
       "id": "nt-push-registration-recovery",
       "area": "outcomes",
       "title": "iPhone re-registers for notifications the server dropped",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
-      "session": "claude/push-registration-recovery — Explicit Retry coordinator slice verified at 9d22ab09: 23 Phone and 40 Watch tests passed with bounded recovery and obsolete-response guards; docs/operations/2026-10-15-push-registration-retry.md; healthy-state Retry UI, full diagnostics and live APNs pending",
       "depends": [
         "nt-apns",
         "nt-outbox"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "claude/push-registration-recovery",
+      "pauseReason": "Diagnosis, server status/disable reasons and physical APNs/TestFlight remain parent follow-ups; completed bounded explicit Retry and Settings UI are separate child."
     },
     {
       "id": "pr-xp-forecast",
