@@ -19,6 +19,17 @@ struct WatchStatComplicationTests {
               readKey: "fixture-read", readings: [:], character: character)
     }
 
+    @Test("watchOS 26 exposes the full native stat picker instead of legacy presets")
+    func nativeGalleryConfiguration() {
+        for version in [26, 27] {
+            #expect(WatchSkillComplicationChoice.galleryRecommendationChoices(watchOSMajorVersion: version).isEmpty)
+        }
+        for version in [11, 25] {
+            #expect(WatchSkillComplicationChoice.galleryRecommendationChoices(watchOSMajorVersion: version)
+                == WatchSkillComplicationChoice.allCases)
+        }
+    }
+
     @Test("Schema 1 and 2 snapshots without character data remain readable")
     func olderSchemas() throws {
         for version in [1, 2] {

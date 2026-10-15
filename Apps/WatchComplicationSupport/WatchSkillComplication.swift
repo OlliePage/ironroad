@@ -18,6 +18,12 @@ enum WatchSkillComplicationChoice: String, CaseIterable, Codable, Sendable {
     /// The Watch STATS card's art for total level; the skills use their own tiles.
     static let totalLevelAsset = "NavSkills"
 
+    /// watchOS 26 opts into the native parameter picker with no presets.
+    /// Earlier versions still require preconfigured recommendations.
+    static func galleryRecommendationChoices(watchOSMajorVersion: Int) -> [Self] {
+        watchOSMajorVersion >= 26 ? [] : allCases
+    }
+
     var skill: Skill? { Skill(rawValue: rawValue) }
 
     var title: String {

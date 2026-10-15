@@ -1,4 +1,5 @@
 import AppIntents
+import Foundation
 import SwiftUI
 import WidgetKit
 
@@ -104,10 +105,11 @@ struct IronroadSkillComplicationEntry: TimelineEntry {
 }
 
 struct IronroadSkillComplicationProvider: AppIntentTimelineProvider {
-    // watchOS has no widget configuration screen: each recommendation is one
-    // entry in the face editor, so every choice must be listed.
+    // Empty recommendations enable native configuration from watchOS 26.
+    // Keep legacy presets for earlier systems and every saved intent intact.
     func recommendations() -> [AppIntentRecommendation<IronroadSkillComplicationIntent>] {
-        WatchSkillComplicationChoice.allCases.map {
+        WatchSkillComplicationChoice.galleryRecommendationChoices(
+            watchOSMajorVersion: ProcessInfo.processInfo.operatingSystemVersion.majorVersion).map {
             AppIntentRecommendation(intent: .init(choice: $0), description: $0.title)
         }
     }

@@ -54,13 +54,45 @@ after updating publishes its existing reads; Watch Settings explains the picker.
   workout, Health or ledger source changed. Native tests and focused data tests
   are separate evidence.
 
+## Physical picker correction
+
+A signed development candidate from `5bee48b5` was installed as an update on
+an iPhone 17 Pro (iOS 27.0.1) and Apple Watch Ultra (watchOS 26.6). Both apps
+launched with their existing data; direct physical captures are retained in
+the private run below. No uninstall, account switch, gameplay, upload or
+deployment was performed. The original active face was preserved.
+
+The actual iPhone Watch face editor offered the three fixed kinds and only
+the first fifteen configurable presets, ending at Conditioning. Hitpoints,
+the appended resource presets, Flexibility and Prayer were absent. This is
+an observed result on this pair, not a claimed documented limit on every OS.
+It blocks the original candidate's face acceptance.
+
+The original provider incorrectly assumed watchOS had no configuration UI.
+Apple's [watchOS 26 guidance](https://developer.apple.com/videos/play/wwdc2025/334/)
+and [configurable widget contract](https://developer.apple.com/documentation/widgetkit/making-a-configurable-widget)
+require an empty recommendations array to enable native parameter selection
+on watchOS 26 and later. The correction uses that route; earlier systems keep
+the existing presets. Saved widget kind, intent, parameter and case identifiers
+remain unchanged, as does the default Power choice. The earlier-OS face editor
+has not been physically qualified and its complete preset coverage is not claimed.
+
+The availability-policy regression failed with the old behavior (one test,
+two expected failures), then all ten focused production-source data tests
+passed after the correction. A deprecated build-system invocation built the
+tests without executing them; only the subsequent Swift Testing run counts.
+The corrected signed candidate and physical picker repeat remain pending.
+
+Private device receipts/captures, signing/source hashes and logs:
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-watch-stat-complications/physical-20261015`.
+
 ## Remaining acceptance
 
 Inspect the rendered family sheets (including debt and unknown readings) and
 face editor, then place several different Stats choices on a physical Watch.
 Watch scheduling is system-owned; a complication is a last-known reading, not
-a live HP display. No TestFlight upload, physical install or deployment is
-claimed. The parent controller owns roadmap release/publication.
+a live HP display. The physical update installation above is proved; no TestFlight upload or
+deployment is claimed. The parent controller owns roadmap release/publication.
 
 ## Resource receipt
 
