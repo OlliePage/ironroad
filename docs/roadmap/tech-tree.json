@@ -9736,7 +9736,8 @@
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
         "nt-reward-reveal",
-        "nt-celebration-foundations"
+        "nt-celebration-foundations",
+        "nt-level-up-banner-decoration"
       ],
       "evidence": [
         "docs/art/decision-log.md",
@@ -10133,6 +10134,21 @@
         "https://github.com/OlliePage/ironroad/commit/d57e140be3c699ee75e62cafa13b0f4c2c5b9753",
         "teardown 2026-10-15: kept resources — Root retains exact external source/native results, failed qualification attempts and ownership receipts for parent celebration visual/game follow-up; simulator pairs are removed. Preserve raw failures through resolution plus14days and small receipts90days; root reviews rebuildable cache/worktree cleanup by17October2026 and retained failure evidence by29October2026. No other session resources may be removed."
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "nt-level-up-banner-decoration",
+      "area": "outcomes",
+      "title": "Approved phone level-up banner ring and pixel rays",
+      "status": "active",
+      "size": "S",
+      "summary": "AD-043 selects02b: same parchment banner with thin filled gold ring around actual skill icon, short stepped rays and sparks. Native code decoration only, no bitmap replacement or character scenes, no acknowledgement award queue sound or release changes beyond visible note.",
+      "session": "codex/level-up-banner-decoration-20261015 — Implement already owner-selected02b phone in-app banner decoration while preserving canonical per-skill notices and actions",
+      "depends": [
+        "nt-celebration-foundations",
+        "nt-phone-level-up-surfaces"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {
