@@ -12,10 +12,14 @@ import Testing
 /// must never be readable by scoring, drops, decay or the projection.
 @Suite("Lift history isolation")
 struct LiftHistoryIsolationTests {
-    @Test("Only the lift stores name the history tables")
+    @Test("Only lift stores and the read-only artwork report name the history tables")
     func onlyTheLiftStoresNameTheHistoryTables() throws {
         let allowed: Set<String> = [
             "Database.swift", "SQLiteLiftHistoryImportStore.swift", "SQLiteLiftRecordsStore.swift",
+            // Operator-only counting report, deliberately opened read-only without
+            // migrations. Its byte/no-create tests cover this additional reader;
+            // scoring, drops, decay and projection remain forbidden consumers.
+            "ExerciseArtworkCoverageReport.swift",
         ]
         let sourcesRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
