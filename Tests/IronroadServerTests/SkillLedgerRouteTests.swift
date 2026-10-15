@@ -87,6 +87,23 @@ struct SkillLedgerRouteTests {
         #expect(await ledger.lastCall() == nil)
     }
 
+    @Test("The authenticated route preserves authoritative weekly history beside a partial page")
+    func returnsWeeklyHistory() async throws {
+        let weekly = [WeeklyXPPayload(weekStart: Self.date, xp: 125.5)]
+        let ledger = RecordingLedger(page: .init(entries: [], hasMore: true,
+            nextCursor: "next-page", weeklyXP: weekly))
+        try await makeApplication(ledger: ledger).test(.router) { client in
+            try await client.execute(uri: "/skills/chest/ledger?limit=1", method: .get,
+                headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .ok)
+                let payload = try JSONDecoder().decode(SkillLedgerPayload.self, from: Data(buffer: response.body))
+                #expect(payload.weeklyXP == weekly)
+                #expect(payload.nextCursor == "next-page")
+                #expect(payload.entries.isEmpty)
+            }
+        }
+    }
+
     @Test("The route returns the selected skill and an explicitly empty effects list")
     func returnsContract() async throws {
         let ledger = RecordingLedger(page: SkillLedgerPage(

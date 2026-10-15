@@ -33,6 +33,10 @@ struct SkillSnapshot: Identifiable, Sendable {
     var hasPet: Bool
     let isLagging: Bool
     var decayWarning: SkillDecayWarning? = nil
+    var peakLevel: Int? = nil
+    var decayedXP: Double? = nil
+    var decayStartsAt: Date? = nil
+    var decayClockIsKnown: Bool = false
 
     var id: Skill { skill }
     var isDecaying: Bool { decayDaysRemaining != nil }
@@ -134,7 +138,9 @@ enum PreviewSkillState {
                 xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: wholeXP),
                 decayDaysRemaining: sample.decayDaysRemaining,
                 hasPet: sample.hasPet,
-                isLagging: Double(sample.level) < liftingAverage - Double(laggingThreshold)
+                isLagging: Double(sample.level) < liftingAverage - Double(laggingThreshold),
+                peakLevel: sample.level,
+                decayedXP: 0
             )
         }
     }

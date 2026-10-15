@@ -1,0 +1,42 @@
+import Foundation
+
+/// Read-only copy for canonical standing. Missing legacy metadata stays unknown.
+public struct SkillStandingPresentation: Equatable, Sendable {
+    public struct Box: Equatable, Sendable {
+        public let value: String
+        public let caption: String
+    }
+    public let peak: Box
+    public let decay: Box
+    public let memory: Box
+
+    public init(level: Int, peakLevel: Int?, decayedXP: Double?, decayStartsAt: Date?,
+                decayClockIsKnown: Bool, isPaused: Bool, now: Date) {
+        if let peakLevel {
+            let gap = max(0, peakLevel - level)
+            peak = Box(value: CountFormat.whole(peakLevel),
+                caption: gap == 0 ? "At peak" : "\(gap) \(gap == 1 ? "level" : "levels") below")
+            memory = gap > 0 ? Box(value: "Active", caption: "Double XP to peak")
+                : Box(value: "None", caption: "Nothing lost")
+        } else {
+            peak = Box(value: "—", caption: "Not available")
+            memory = Box(value: "—", caption: "Not available")
+        }
+        if isPaused {
+            decay = Box(value: "Paused", caption: "In Settings")
+        } else if !decayClockIsKnown {
+            decay = Box(value: "—", caption: "Not available")
+        } else if let decayStartsAt {
+            let remaining = decayStartsAt.timeIntervalSince(now)
+            if remaining > 0, remaining.isFinite {
+                let days = min(remaining / 86_400, Double(Int.max / 2)).rounded(.up)
+                let count = Int(days)
+                decay = Box(value: "Safe", caption: "\(CountFormat.whole(count)) \(count == 1 ? "day" : "days") until decay")
+            } else {
+                decay = Box(value: "Decaying", caption: decayedXP.map { "\(XPFormat.whole($0)) XP lost" } ?? "XP lost unavailable")
+            }
+        } else {
+            decay = Box(value: "Safe", caption: "No training yet")
+        }
+    }
+}

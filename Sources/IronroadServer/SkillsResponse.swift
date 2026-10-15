@@ -1,8 +1,9 @@
+import Foundation
 import IronroadCore
 
 extension SkillPayload {
     /// Builds the shared wire type from the server's append-only ledger view.
-    public init(totals: SkillTotals) {
+    public init(totals: SkillTotals, decayStartsAt: Date? = nil, decayClockIsKnown: Bool = false) {
         // Level-99 display maths cannot distinguish XP above the cap. Clamp
         // before converting so a valid but enormous finite ledger total does
         // not trap at the narrower `Double` -> `Int` boundary.
@@ -25,16 +26,16 @@ extension SkillPayload {
             xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: wholeXP),
             progress: LevelCurve.progressThroughLevel(fromXP: wholeXP),
             decayed: totals.decayed,
-            peakLevel: totals.peakLevel
+            peakLevel: totals.peakLevel, decayStartsAt: decayStartsAt, decayClockIsKnown: decayClockIsKnown
         )
     }
 }
 
 extension SkillsPayload {
-    public init(totals: [SkillTotals], kinetics: KineticsWallet? = nil, decayForecast: SkillDecayForecastPayload? = nil, bonusWeekend: BonusWeekend? = nil) {
+    public init(totals: [SkillTotals], kinetics: KineticsWallet? = nil, decayForecast: SkillDecayForecastPayload? = nil, bonusWeekend: BonusWeekend? = nil, decayStartsAt: [Skill: Date]? = nil) {
         let levels = Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
         self.init(
-            skills: totals.map(SkillPayload.init(totals:)),
+            skills: totals.map { SkillPayload(totals: $0, decayStartsAt: decayStartsAt?[$0.skill], decayClockIsKnown: decayStartsAt != nil) },
             totalLevel: HeadlineNumbers.totalLevel(levelsBySkill: levels), kinetics: kinetics, decayForecast: decayForecast, bonusWeekend: bonusWeekend
         )
     }

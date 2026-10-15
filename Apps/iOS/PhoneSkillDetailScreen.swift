@@ -8,6 +8,7 @@ import SwiftUI
 /// state and individual ledger rows arrive from a separate immutable read so
 /// this screen never reconstructs historical XP on-device.
 struct PhoneSkillDetailScreen: View {
+    @Environment(\.scenePhase) private var scenePhase
     private let initialSnapshot: SkillSnapshot
     @ObservedObject var skillGridViewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
@@ -15,6 +16,7 @@ struct PhoneSkillDetailScreen: View {
     private let refreshSkills: @MainActor () async -> Void
     @StateObject private var ledgerModel: PhoneSkillLedgerViewModel
     @StateObject private var liftsModel: PhoneSkillLiftsViewModel
+    @StateObject private var decayPause: PhoneDecayPauseStore
 
     init(
         snapshot: SkillSnapshot,
@@ -24,6 +26,7 @@ struct PhoneSkillDetailScreen: View {
         refreshSkills: (@MainActor () async -> Void)? = nil,
         ledgerRequest: PhoneSkillLedgerRequest? = nil
     ) {
+        _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
         initialSnapshot = snapshot
         self.skillGridViewModel = skillGridViewModel
         self.settings = settings
@@ -51,6 +54,11 @@ struct PhoneSkillDetailScreen: View {
             ScrollView {
                 VStack(spacing: 12) {
                     hero
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        PhoneSkillStandingRow(snapshot: snapshot,
+                            isPaused: decayPause.presentation(at: context.date).isClosed, now: context.date)
+                    }
+                    PhoneSkillTrainingHistory(weeklyXP: ledgerModel.payload?.weeklyXP)
                     // A lifting skill's lifts replace the inline XP ledger
                     // (D9, plan 2026-09-27): the ledger moves one level down,
                     // behind its own row. Every other skill is unchanged.
@@ -69,6 +77,7 @@ struct PhoneSkillDetailScreen: View {
             .scrollIndicators(.hidden)
             .refreshable {
                 await refreshSkills()
+                await decayPause.refresh()
                 await ledgerModel.refresh()
                 if snapshot.skill.isLifting { await liftsModel.refresh() }
             }
@@ -82,6 +91,22 @@ struct PhoneSkillDetailScreen: View {
             await ledgerModel.refresh()
             if snapshot.skill.isLifting { await liftsModel.refresh() }
         }
+        .task(id: "\(settings.configurationVersion)-\(scenePhase)") {
+            decayPause.setActive(scenePhase == .active)
+            guard scenePhase == .active else { return }
+            await decayPause.refresh()
+            await refreshSkills()
+        }
+        .task(id: decayPause.refreshDeadline) {
+            guard let deadline = decayPause.refreshDeadline else { return }
+            let delay = deadline.timeIntervalSinceNow
+            guard delay > 0 else { return }
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            guard !Task.isCancelled, scenePhase == .active else { return }
+            await decayPause.refresh()
+            await refreshSkills()
+        }
+        .onDisappear { decayPause.setActive(false) }
         .onChange(of: xpFinalizationRevision) { _, _ in
             Task {
                 await ledgerModel.refresh()
@@ -151,7 +176,9 @@ struct PhoneSkillDetailScreen: View {
                     .tracking(1)
                     .foregroundStyle(IronroadStyle.header)
 
-                StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 28)
+                StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 28,
+                    currentColourOverride: snapshot.displayedCurrentLevel == snapshot.level
+                        && (snapshot.peakLevel.map { snapshot.level < $0 } ?? false) ? IronroadStyle.decayText : nil)
                     .frame(width: 76, height: 56, alignment: .leading)
 
                 progressBlock
