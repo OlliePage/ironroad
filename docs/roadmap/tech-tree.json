@@ -10784,7 +10784,8 @@
       ],
       "evidence": [
         "docs/operations/2026-10-15-personal-best-implementation.md",
-        "docs/operations/2026-10-15-personal-best-integration.json"
+        "docs/operations/2026-10-15-personal-best-integration.json",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-15",
       "branch": "claude/pr-new-best-rosette"
