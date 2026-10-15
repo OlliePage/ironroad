@@ -974,6 +974,22 @@ final class ConnectionSettings: NSObject, ObservableObject {
     }
 
     #if os(iOS)
+        /// Apply only the mix's confirmed bag delta to the layout accepted most
+        /// recently, including a Watch move received while transport awaited.
+        /// Other readers' readiness/freshness gates remain responsible for
+        /// establishing absence of equipment, currency and clues.
+        func applyInventoryMixResult(_ response: ItemMixResponse) {
+            guard let output = response.output,
+                  let recipe = ItemRecipeBook.builtIn.recipes.first(where: { $0.id == response.recipeID }),
+                  recipe.outputID == output.itemID,
+                  let rows = try? BagInventoryProjection.rows(response.bag),
+                  rows.contains(where: { $0.stack.itemID == output.itemID }) else { return }
+            var latest = inventoryArrangement
+            latest.replaceAfterMix(inputs: recipe.inputs.map { "bag:\($0.itemID.rawValue)" },
+                output: "bag:\(output.itemID.rawValue)", availableBagIDs: rows.map(\.id))
+            saveInventoryArrangement(latest)
+        }
+
         /// Compare with committed fields, never editable Settings drafts. The
         /// reverse channel can only update the saved account's presentation.
         @discardableResult

@@ -488,7 +488,6 @@ struct PhoneInventoryScreen: View {
         let requestScope = scope
         let owner = UUID()
         mixGeneration = owner
-        var priorArrangement = arrangement
         Task {
             let reply: ItemMixResponse?
             if let first, let second { reply = await onMix(first, second) }
@@ -498,15 +497,8 @@ struct PhoneInventoryScreen: View {
             mixIsUpdating = false
             guard let reply else { return }
             mixNotice = reply.message
-            if let output = reply.output {
-                let inputs = ItemRecipeBook.builtIn.recipes.first { $0.id == reply.recipeID }?.inputs ?? []
-                let ids = (balance > 0 ? [InventoryArrangement.currencyID] : []) + items.map(\.id)
-                    + ((try? BagInventoryProjection.rows(reply.bag)) ?? []).map(\.id) + clueScrolls.bag.entries.map(\.id)
-                priorArrangement.replaceAfterMix(inputs: inputs.map { "bag:\($0.itemID.rawValue)" },
-                    output: "bag:\(output.itemID.rawValue)", availableIDs: ids)
-                arrangement = priorArrangement
-                settings.saveInventoryArrangement(priorArrangement)
-            }
+            settings.applyInventoryMixResult(reply)
+            arrangement = settings.inventoryArrangement
         }
     }
 

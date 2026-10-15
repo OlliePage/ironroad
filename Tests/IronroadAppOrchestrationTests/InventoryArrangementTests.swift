@@ -11,7 +11,7 @@ struct InventoryArrangementTests {
         bag.move("bag:whey_shake", to: 17)
         bag.move("weapon", to: 20)
         bag.replaceAfterMix(inputs: ["bag:creatine_salts", "bag:whey_shake"], output: "bag:creatine_shake",
-                            availableIDs: ["bag:creatine_shake", "weapon"])
+                            availableBagIDs: ["bag:creatine_shake"])
         #expect(bag.slots[17] == "bag:creatine_shake")
         #expect(bag.slots[20] == "weapon")
         #expect(bag.isValid)
@@ -22,10 +22,54 @@ struct InventoryArrangementTests {
         bag.reconcile(availableIDs: ["bag:whey_shake", "bag:creatine_salts", "bag:creatine_shake"])
         bag.move("bag:creatine_shake", to: 19)
         bag.replaceAfterMix(inputs: ["bag:creatine_salts", "bag:whey_shake"], output: "bag:creatine_shake",
-                            availableIDs: ["bag:whey_shake", "bag:creatine_shake"])
+                            availableBagIDs: ["bag:whey_shake", "bag:creatine_shake"])
         #expect(bag.slots[0] == "bag:whey_shake")
         #expect(bag.slots[19] == "bag:creatine_shake")
         #expect(bag.isValid)
+    }
+
+    @Test("A successful mix cannot establish absence for unavailable equipment, skills or clues")
+    func mixingPartialReadsPreserveUnrelatedSlots() {
+        var bag = InventoryArrangement()
+        bag.reconcile(availableIDs: ["bag:whey_shake", "bag:creatine_salts", "weapon", "kinetics", "clue:held", "bag:bread"])
+        bag.move("weapon", to: 20)
+        bag.move("kinetics", to: 21)
+        bag.move("clue:held", to: 22)
+        bag.move("bag:bread", to: 23)
+        bag.replaceAfterMix(inputs: ["bag:creatine_salts", "bag:whey_shake"], output: "bag:creatine_shake",
+                            availableBagIDs: ["bag:creatine_shake"])
+        #expect(bag.slots[0] == "bag:creatine_shake")
+        #expect(bag.slots[20] == "weapon")
+        #expect(bag.slots[21] == "kinetics")
+        #expect(bag.slots[22] == "clue:held")
+        #expect(bag.slots[23] == "bag:bread")
+        #expect(!bag.slots.contains("bag:creatine_salts"))
+        #expect(bag.isValid)
+    }
+
+    @Test("The latest layout's consumed shake slot takes the output without displacing its other choices")
+    func mixingUsesCurrentShakePosition() {
+        var bag = InventoryArrangement()
+        bag.reconcile(availableIDs: ["bag:whey_shake", "bag:creatine_salts", "weapon"])
+        // A companion has moved the shake and put equipment in its former slot.
+        bag.move("bag:whey_shake", to: 17)
+        bag.move("weapon", to: 0)
+        bag.replaceAfterMix(inputs: ["bag:creatine_salts", "bag:whey_shake"], output: "bag:creatine_shake",
+                            availableBagIDs: ["bag:creatine_shake"])
+        #expect(bag.slots[17] == "bag:creatine_shake")
+        #expect(bag.slots[0] == "weapon")
+    }
+
+    @Test("An output already placed by a companion stays where it was accepted")
+    func mixingPreservesCurrentOutputPosition() {
+        var bag = InventoryArrangement()
+        bag.reconcile(availableIDs: ["bag:whey_shake", "bag:creatine_salts", "bag:creatine_shake", "weapon"])
+        bag.move("bag:creatine_shake", to: 26)
+        bag.move("weapon", to: 27)
+        bag.replaceAfterMix(inputs: ["bag:creatine_salts", "bag:whey_shake"], output: "bag:creatine_shake",
+                            availableBagIDs: ["bag:creatine_shake"])
+        #expect(bag.slots[26] == "bag:creatine_shake")
+        #expect(bag.slots[27] == "weapon")
     }
 
     @Test func movesSwapWithoutChangingContentsAndSurviveReconstruction() throws {
