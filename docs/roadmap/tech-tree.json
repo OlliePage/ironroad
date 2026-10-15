@@ -10850,15 +10850,17 @@
       "id": "qa-accessibility-exception-removal",
       "area": "quality",
       "title": "Reconcile setup source guards",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Remove obsolete iOS scan rows, redundant fixed-font widget cap and raw disclosure chevron; three legacy fixed-size guards await semantic-font migration",
-      "session": "codex/pr-finish-merge-20261015 — Reconcile no-accessibility policy and stale scan exceptions after setup removal",
       "depends": [
         "sh-first-run-truth-core"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/qa/2026-10-15-source-guard-reconciliation.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/pr-finish-merge-20261015"
     },
     {
       "id": "tf-coin-pouch-size",
