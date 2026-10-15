@@ -10140,7 +10140,7 @@
       "id": "nt-level-up-banner-decoration",
       "area": "outcomes",
       "title": "Approved phone level-up banner ring and pixel rays",
-      "status": "paused",
+      "status": "active",
       "size": "S",
       "summary": "AD-043 selects02b: same parchment banner with thin filled gold ring around actual skill icon, short stepped rays and sparks. Native code decoration only, no bitmap replacement or character scenes, no acknowledgement award queue sound or release changes beyond visible note.",
       "depends": [
@@ -10150,7 +10150,7 @@
       "evidence": [],
       "updated": "2026-10-15",
       "branch": "codex/level-up-banner-decoration-20261015",
-      "pauseReason": "Pre-native source ca17046a implements already approved AD-04302b phone-only banner decoration. Syntax art brand regeneration and source review pass, but native BFT timing sequence action tests and actual peak/rest captures are UNRUN. Runtime stopped before boot at29.1GiB internal free below unchanged30GiB guard. Resume after measured capacity recovery; no physical or welcome work."
+      "session": "codex/level-up-banner-decoration-20261015 — Finish approved banner decoration native shell acceptance under authorised storage recovery"
     },
     {
       "id": "pl-testflight-workout-push",
@@ -10944,7 +10944,7 @@
       "id": "pr-personal-best-presentation",
       "area": "progression",
       "title": "Approved personal-best rosette in workout Log",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Owner approved exact 454cb85f artwork at native 24 and 32 points. Preserve source prompt approval hashes, integrate asset and qualify Log row detail and once-only account-scoped sheen; no awards or deployment changes.",
       "depends": [
@@ -10953,7 +10953,7 @@
       "evidence": [],
       "updated": "2026-10-15",
       "branch": "codex/personal-best-presentation-20261015",
-      "pauseReason": "Approved exact rosette preserved;40hosttests5suites pass. Source-only addendum8fe5a5e3 adds183line normalHTTPS Log/cold-entry UI test, normal retained-profile replacement confirmation, testIDs and safe teardown; parser/regeneration/art/brand checks pass. All8hosted native tests plus1UI test uncompiled/unrun. FlagOFF; detail-account invalidation/cancellation and cachedfalse-to-true sheen task identity await nativeRED then fixes/GREEN. Actual Log/sheens/account proof pending measured capacity recovery from unchanged30GiB guard stop. No server/build/simulator/physical/deploy during addendum."
+      "session": "codex/personal-best-presentation-20261015 — Finish approved rosette runtime acceptance and account-safe presentation under authorised storage recovery"
     },
     {
       "id": "tf-energy-receipt-multiplier",
