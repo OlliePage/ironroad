@@ -10440,17 +10440,19 @@
       "id": "ch-reward-art-provenance",
       "area": "character",
       "title": "Preserve reward art candidates and current provenance",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Reconcile historical reward candidate sources with selected master hashes and current adoption, without reimporting stale decisions or app source.",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
-        "docs/art/2026-10-15-reward-candidate-preservation/README.md"
+        "docs/art/2026-10-15-reward-candidate-preservation/README.md",
+        "https://github.com/OlliePage/ironroad/pull/398",
+        "https://github.com/OlliePage/ironroad/pull/399",
+        "teardown 2026-10-15: kept resources — Controller retains clean reward-art-provenance-20261015 worktree (1.22 GiB) for merged source/provenance verification and scoped cleanup; owner current backlog controller, next action verify processes and remove accepted checkout after PR integration completes"
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/reward-pdf-attribute-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-health-allow",
