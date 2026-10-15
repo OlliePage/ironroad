@@ -1,10 +1,41 @@
 @testable import Ironroad
 import SwiftUI
 import Testing
+import XCTest
+import Vision
 
 @Suite("Connected phone panel")
 @MainActor
 struct PhoneShellLayoutTests {
+    @Test("A real house-font heading crossing the viewport edge fades instead of ending at full opacity")
+    func clippedHeadingFades() throws {
+        func heading() -> some View {
+            Text("LIFTING HISTORY").font(IronroadStyle.gameFont(size: 23))
+                .foregroundStyle(.white).offset(y: 22)
+                .frame(width: 260, height: 44, alignment: .topLeading).clipped()
+        }
+        let clipped = ImageRenderer(content: heading())
+        let faded = ImageRenderer(content: heading().mask { PhonePanelViewportFade() })
+        clipped.scale = 1
+        faded.scale = 1
+        let clippedInk = try alphaInk(#require(clipped.uiImage))
+        let fadedInk = try alphaInk(#require(faded.uiImage))
+        #expect(clippedInk > 0)
+        #expect(fadedInk > 0)
+        #expect(fadedInk < clippedInk * 0.9)
+    }
+
+    private func alphaInk(_ image: UIImage) throws -> Double {
+        let pixels = try #require(image.cgImage)
+        let width = pixels.width, height = pixels.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(data: &bytes, width: width, height: height,
+            bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(pixels, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return stride(from: 3, to: bytes.count, by: 4).reduce(0) { $0 + Double(bytes[$1]) }
+    }
+
     @Test("The outline contains the tab, connecting neck and panel on either rail", arguments: [true, false])
     func joinedOutline(_ top: Bool) {
         let size = CGSize(width: 390, height: 740)
@@ -32,5 +63,42 @@ struct PhoneShellLayoutTests {
     @Test("The approved parchment is bundled in the iPhone app")
     func bundledMap() {
         #expect(UIImage(named: "WorldMapParchment") != nil)
+    }
+}
+
+/// The real shell capsule, with deterministic readings rather than a server fixture.
+@MainActor
+final class PhoneResourceCapsuleRenderTests: XCTestCase {
+    func testFourPopulatedReadingsUseTheRealHouseFontAtBothPhoneWidths() throws {
+        for width: CGFloat in [323, 350] {
+            let capsule = PhoneResourceCapsule(
+                chrome: ShellChrome(destination: .home, inFight: false, isConnected: true),
+                hitPoints: 1_234, powerLevel: 49, energyBalance: -123, kinetics: 2_547_123,
+                energyColour: RecoveryEnergyBalanceDisplay.colour(-123, otherwise: IronroadStyle.figure),
+                showFitnessGuide: {}, openHome: {}, openInventory: {}, openConnection: {})
+                .frame(width: width, height: 44)
+            let renderer = ImageRenderer(content: capsule)
+            renderer.scale = 3
+            let image = try XCTUnwrap(renderer.uiImage)
+            XCTAssertEqual(image.size, CGSize(width: width, height: 44))
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "PC5-populated-capsule-\(Int(width))"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            let pixels = try XCTUnwrap(image.cgImage)
+            let cellWidth = (width - 16) / 4
+            for (index, digits) in ["1234", "49", "123", "2547123"].enumerated() {
+                let cell = CGRect(x: (8 + CGFloat(index) * cellWidth) * 3, y: 0,
+                                  width: cellWidth * 3, height: 44 * 3)
+                let reading = try XCTUnwrap(pixels.cropping(to: cell))
+                let request = VNRecognizeTextRequest()
+                request.recognitionLevel = .accurate
+                request.usesLanguageCorrection = false
+                try VNImageRequestHandler(cgImage: reading).perform([request])
+                let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined()
+                XCTAssertEqual(text.filter(\.isNumber), digits,
+                               "Fact \(index) must render all its digits at \(width) points: \(text)")
+            }
+        }
     }
 }
