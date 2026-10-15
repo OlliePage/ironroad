@@ -7538,7 +7538,7 @@
       "id": "ch-asset-inventory-plan",
       "area": "character",
       "title": "Whole-game asset inventory and production plan",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "Evidence-based visual inventory across native assets, procedural renderers, approved source art and concepts, with missing-asset batches and acceptance gates. Planning only; asset generation and integration follow review.",
       "depends": [
@@ -7551,7 +7551,8 @@
       ],
       "updated": "2026-10-15",
       "releaseExemption": "Inventory and proposed production sequence only; creation, integration, device qualification and approval remain separate deliverables.",
-      "branch": "codex/asset-inventory-plan"
+      "branch": "codex/asset-inventory-plan",
+      "pauseReason": "Old dated inventory and production proposal are stale; original dirty worktree remains protected. A separate child refreshes factual coverage and preserves the baseline; artwork creation, owner selection and runtime/device gates are not granted by the plan."
     },
     {
       "id": "ch-asset-inspiration",
