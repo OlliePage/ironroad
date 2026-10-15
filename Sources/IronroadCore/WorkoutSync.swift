@@ -34,15 +34,46 @@ public struct WorkoutSyncPayload: Codable, Sendable, Equatable {
     public let failureCode: FailureCode?
     /// Raw so future policies never prevent older clients decoding sync status.
     public private(set) var workoutXPFinalizationPolicy: String?
+    public private(set) var workoutXPPolicy: WorkoutXPPolicyPayload?
+
+    public var liveWorkoutXPPolicy: WorkoutXPPolicyPayload? {
+        workoutXPPolicy.flatMap { $0.isValid ? $0 : nil }
+    }
 
     public var liveWorkoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy? {
-        workoutXPFinalizationPolicy.flatMap(WorkoutXPFinalizationPolicy.init(rawValue:))
+        liveWorkoutXPPolicy?.finalizationPolicy
+            ?? workoutXPFinalizationPolicy.flatMap(WorkoutXPFinalizationPolicy.init(rawValue:))
     }
 
     public func withLivePolicy(_ policy: WorkoutXPFinalizationPolicy) -> Self {
         var payload = self
         payload.workoutXPFinalizationPolicy = policy.rawValue
+        payload.workoutXPPolicy = .published(policy: policy)
         return payload
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, configured, connectedAt, bootstrapCompletedAt, bootstrapWorkoutID, lastSourceContactAt, lastCompletedSourceCheckAt, lastSuccessfulImportAt, queuedCount, processingCount, failedCount, scanPending, failureCode, workoutXPFinalizationPolicy, workoutXPPolicy
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        configured = try container.decode(Bool.self, forKey: .configured)
+        connectedAt = try container.decodeIfPresent(Date.self, forKey: .connectedAt)
+        bootstrapCompletedAt = try container.decodeIfPresent(Date.self, forKey: .bootstrapCompletedAt)
+        bootstrapWorkoutID = try container.decodeIfPresent(String.self, forKey: .bootstrapWorkoutID)
+        lastSourceContactAt = try container.decodeIfPresent(Date.self, forKey: .lastSourceContactAt)
+        lastCompletedSourceCheckAt = try container.decodeIfPresent(Date.self, forKey: .lastCompletedSourceCheckAt)
+        lastSuccessfulImportAt = try container.decodeIfPresent(Date.self, forKey: .lastSuccessfulImportAt)
+        queuedCount = try container.decode(Int.self, forKey: .queuedCount)
+        processingCount = try container.decode(Int.self, forKey: .processingCount)
+        failedCount = try container.decode(Int.self, forKey: .failedCount)
+        scanPending = try container.decode(Bool.self, forKey: .scanPending)
+        failureCode = try container.decodeIfPresent(FailureCode.self, forKey: .failureCode)
+        workoutXPFinalizationPolicy = try container.decodeIfPresent(String.self, forKey: .workoutXPFinalizationPolicy)
+        // Optional extension: malformed future tables must not discard sync status.
+        workoutXPPolicy = try? container.decodeIfPresent(WorkoutXPPolicyPayload.self, forKey: .workoutXPPolicy)
     }
 
     public init(
@@ -74,5 +105,6 @@ public struct WorkoutSyncPayload: Codable, Sendable, Equatable {
         self.scanPending = scanPending
         self.failureCode = failureCode
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
+        self.workoutXPPolicy = nil
     }
 }

@@ -594,6 +594,7 @@ func readRecoveryEnergyXPOutcome(
             SELECT outcome.status, outcome.pre_workout_balance, outcome.tier,
                    outcome.multiplier_numerator,
                    outcome.multiplier_denominator, outcome.formula_version, outcome.finalization_policy, outcome.evidence_source,
+                   outcome.deadline_at, outcome.finalized_at, outcome.store_instance_id, outcome.computed_at,
                    COALESCE(SUM(event.xp), 0) AS base_xp
             FROM recovery_energy_xp_outcome outcome
             LEFT JOIN xp_event event
@@ -639,7 +640,8 @@ func readRecoveryEnergyXPOutcome(
         baseXP: baseXP,
         awardedXP: multiplier.applying(to: baseXP),
         finalizationPolicy: finalizationPolicy,
-        evidenceSource: row["evidence_source"]
+        evidenceSource: row["evidence_source"],
+        neutralReason: deadlineNeutralReason(row, policy: finalizationPolicy, status: status)
     )
     do {
         return try outcome.validated()
@@ -668,6 +670,7 @@ func readHistoricalRecoveryEnergyXPOutcome(
                    CASE WHEN \(original) THEN outcome.scored_multiplier_numerator ELSE outcome.multiplier_numerator END AS multiplier_numerator,
                    CASE WHEN \(original) THEN outcome.scored_multiplier_denominator ELSE outcome.multiplier_denominator END AS multiplier_denominator,
                    outcome.formula_version, outcome.finalization_policy, outcome.evidence_source,
+                   outcome.deadline_at, outcome.finalized_at, outcome.store_instance_id, outcome.computed_at,
                    COALESCE(SUM(event.xp), 0) AS base_xp
             FROM recovery_energy_xp_outcome outcome
             LEFT JOIN xp_event event
@@ -721,7 +724,8 @@ func readHistoricalRecoveryEnergyXPOutcome(
         awardedXP: awardedXP,
         finalizationPolicy: finalizationPolicy,
         evidenceSource: row["evidence_source"],
-        energyChecks: (row["original_status"] as String?) == nil && checks.isEmpty ? nil : checks
+        energyChecks: (row["original_status"] as String?) == nil && checks.isEmpty ? nil : checks,
+        neutralReason: deadlineNeutralReason(row, policy: finalizationPolicy, status: status)
     )
     do {
         return try outcome.validated()
@@ -861,4 +865,18 @@ func finalizeFromCachedEnergy(workoutID: String, startedAt: Date?, finalizedAt: 
             user.rawValue, workoutID, finalizedAt.timeIntervalSince1970])
     guard db.changesCount == 1 else { throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID) }
     return estimate
+}
+
+/// Cached no-reading estimates are provisional, and phone-declared unavailability
+/// is not a deadline either. Only the original deadline writer's stored shape
+/// supports this explanation. This never mutates the historical outcome.
+private func deadlineNeutralReason(_ row: Row, policy: WorkoutXPFinalizationPolicy,
+                                  status: RecoveryEnergyXPStatus) -> String? {
+    guard policy == .energyEvidence, status == .neutralUnavailable,
+          (row["evidence_source"] as String?) == nil,
+          (row["store_instance_id"] as String?) == nil,
+          (row["computed_at"] as Double?) == nil,
+          let finalized: Double = row["finalized_at"], let deadline: Double = row["deadline_at"],
+          finalized.isFinite, deadline.isFinite, finalized >= deadline else { return nil }
+    return "readingDeadlinePassed"
 }

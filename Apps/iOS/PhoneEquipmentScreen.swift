@@ -33,6 +33,13 @@ struct PhoneEquipmentScreen: View {
 
             ScrollView(.vertical) {
                 VStack(spacing: 0) {
+                    PhoneEquipmentBonusSummary(
+                        boostRows: loadout.xpBoostRows,
+                        totalDefence: loadout.totalDefence
+                    )
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 18)
+
                     ZStack {
                         EquipmentRailLayer(segments: PhoneWornSlot.railSegments)
 
@@ -55,12 +62,6 @@ struct PhoneEquipmentScreen: View {
                     }
                     .frame(height: gridHeight)
 
-                    PhoneEquipmentBonusSummary(
-                        wieldsIronboundBarbell: loadout.wieldsIronboundBarbell,
-                        totalDefence: loadout.totalDefence
-                    )
-                        .padding(.horizontal, 18)
-                        .padding(.top, 18)
 
                     if SkillsAPIError.isNotConfiguredMessage(viewModel.errorMessage) {
                         PhoneConnectPrompt()
@@ -554,7 +555,7 @@ enum PhoneShieldSlotBlock {
 }
 
 private struct PhoneEquipmentBonusSummary: View {
-    let wieldsIronboundBarbell: Bool
+    let boostRows: [EquipmentBoostSummary.Row]
     let totalDefence: Int
 
     var body: some View {
@@ -593,9 +594,21 @@ private struct PhoneEquipmentBonusSummary: View {
                 .shadow(color: .black.opacity(0.6), radius: 0, x: 1, y: 1)
                 .lineLimit(1)
 
-            PhoneEquipmentSkillBonusGrid(
-                hasIronboundBarbell: wieldsIronboundBarbell
-            )
+            if boostRows.isEmpty {
+                Text("No skill XP boosts equipped.")
+                    .font(IronroadStyle.gameFont(size: 12))
+                    .foregroundStyle(EquipmentSurfacePalette.inscription)
+            } else {
+                ForEach(Array(boostRows.enumerated()), id: \.offset) { index, row in
+                    HStack(alignment: .top, spacing: 8) {
+                        Text(row.text)
+                            .font(IronroadStyle.gameFont(size: 12))
+                            .foregroundStyle(EquipmentSurfacePalette.bonusValue)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityIdentifier("phone.equipment.boost.\(index)")
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -609,96 +622,11 @@ private struct PhoneEquipmentBonusSummary: View {
     }
 
     private var availabilityLabel: some View {
-        Text(wieldsIronboundBarbell ? "1 ACTIVE" : "NONE ACTIVE")
+        Text(boostRows.isEmpty ? "NONE ACTIVE" : "\(boostRows.count) ACTIVE")
             .font(IronroadStyle.gameFont(size: 10))
             .tracking(0.8)
             .foregroundStyle(EquipmentSurfacePalette.inscription)
             .lineLimit(1)
-    }
-}
-
-private struct PhoneEquipmentSkillBonusGrid: View {
-    let hasIronboundBarbell: Bool
-    private let leftColumn: [Skill] = [
-        .chest,
-        .shoulders,
-        .triceps,
-        .quads,
-        .glutes,
-        .core,
-        .conditioning,
-        .prayer
-    ]
-    private let rightColumn: [Skill] = [
-        .back,
-        .biceps,
-        .forearms,
-        .hamstrings,
-        .calves,
-        .endurance,
-        .flexibility
-    ]
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            skillColumn(leftColumn)
-
-            Rectangle()
-                .fill(EquipmentSurfacePalette.keyline.opacity(0.76))
-                .frame(width: 1, height: 160)
-                .overlay(alignment: .trailing) {
-                    Rectangle()
-                        .fill(EquipmentSurfacePalette.bevelLight.opacity(0.13))
-                        .frame(width: 1)
-                        .offset(x: 1)
-                }
-
-            VStack(spacing: 0) {
-                skillColumn(rightColumn)
-
-                Color.clear
-                    .frame(height: 20)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func skillColumn(_ skills: [Skill]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(skills, id: \.self) { skill in
-                PhoneEquipmentSkillBonusRow(
-                    skill: skill,
-                    percentage: hasIronboundBarbell && skill == .chest ? 5 : nil
-                )
-                    .frame(height: 20)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-private struct PhoneEquipmentSkillBonusRow: View {
-    let skill: Skill
-    let percentage: Int?
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text("\(skill.displayName.uppercased()):")
-                .font(IronroadStyle.gameFont(size: 12))
-                .tracking(0.18)
-                .foregroundStyle(EquipmentSurfacePalette.inscription)
-                .lineLimit(1)
-                .minimumScaleFactor(0.82)
-
-            Spacer(minLength: 3)
-
-            Text(percentage.map { "+\($0)%" } ?? "—")
-                .font(IronroadStyle.gameFont(size: 16))
-                .foregroundStyle(EquipmentSurfacePalette.bonusValue)
-                .shadow(color: .black.opacity(0.6), radius: 0, x: 1, y: 1)
-                .frame(minWidth: 21, alignment: .trailing)
-                .lineLimit(1)
-        }
     }
 }
 

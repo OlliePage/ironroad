@@ -32,6 +32,15 @@ struct WornLoadout: Equatable {
         }
     }
 
+    /// Use the resolved loadout so stale equipment hidden by worn bag kit
+    /// contributes no advertised XP effect.
+    var xpBoostRows: [EquipmentBoostSummary.Row] {
+        EquipmentBoostSummary.rows(equippedItems: bySlot.values.compactMap { occupant in
+            guard case .barbell(let owned) = occupant else { return nil }
+            return owned.item
+        })
+    }
+
     /// The XP boosts follow what is drawn in the hand, so a Barbell record hidden as stale earns none.
     var wieldsIronboundBarbell: Bool {
         guard case .barbell(let owned)? = bySlot[.weapon] else { return false }

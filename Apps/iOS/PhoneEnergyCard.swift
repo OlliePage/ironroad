@@ -5,10 +5,11 @@ struct PhoneEnergyCard: View {
     @ObservedObject var store: RecoveryEnergyStore
     let latestPolicy: WorkoutXPFinalizationPolicy?
     var canWrite: Bool = true
+    var publishedPolicy: WorkoutXPPolicyPayload? = nil
 
     var body: some View {
         NavigationLink {
-            PhoneEnergyDetailScreen(store: store, latestPolicy: latestPolicy, canWrite: canWrite)
+            PhoneEnergyDetailScreen(store: store, latestPolicy: latestPolicy, canWrite: canWrite, publishedPolicy: publishedPolicy)
                 .phoneShellNavigationDepth(
                     PhoneShellNavigationDepth.firstPush
                 )
@@ -44,10 +45,11 @@ struct PhoneEnergyCard: View {
 
                     SectionLabel(store.band.displayName, colour: store.band.colour)
 
-                    if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy, canWrite: canWrite) {
+                    if let headline = EnergyExplainer.forecastHeadline(balance: store.balance, published: publishedPolicy,
+                        fallback: latestPolicy, canWrite: canWrite) {
                         Text(headline)
                             .ironroadText(.label, size: 12)
-                            .foregroundStyle(xpTier.colour)
+                            .foregroundStyle(latestPolicy == .immediateNeutral || !canWrite ? IronroadStyle.cream : xpTier.colour)
                     }
                     if latestPolicy == .energyEvidence && !canWrite {
                         Text(EnergyExplainer.connectionRequired)
@@ -107,7 +109,7 @@ struct PhoneEnergyCard: View {
                 ? "\(entry.signedAppliedChange) from a standard night"
                 : "\(entry.signedAppliedChange) from sleep"
         case .workout:
-            "\(entry.signedAppliedChange) after \(entry.title)"
+            "\(entry.signedAppliedChange) after \(WorkoutDisplayTitle.make(entry.title))"
         case .passiveRest:
             "\(entry.signedAppliedChange) from rest"
         }

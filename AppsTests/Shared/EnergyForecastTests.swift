@@ -126,6 +126,10 @@ struct EnergyForecastTests {
         #expect(EnergyExplainer.howItWorks(policy: policy).contains("Energy bonuses are switched off"))
     }
     @Test func absentLivePolicyFallsBackToSaved() {
+        #expect(EnergyExplainer.forecastHeadline(balance: 0, published: nil,
+            fallback: .energyEvidence, canWrite: true) == "NEXT WORKOUT · EXHAUSTED · 0.25× XP")
+        #expect(EnergyExplainer.forecastHeadline(balance: 0, published: .published(policy: .immediateNeutral),
+            fallback: .energyEvidence, canWrite: true) == "NEXT WORKOUT · FULL XP")
         #expect(EnergyExplainer.effectivePolicy(live: nil,
             workouts: [workout("old", policy: .energyEvidence)]) == .energyEvidence)
         #expect(EnergyExplainer.effectivePolicy(live: nil, workouts: []) == nil)

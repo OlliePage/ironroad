@@ -45,6 +45,11 @@ struct WornLoadoutTests {
     }
 
     @Test func onlyAShownBarbellEarnsItsBoosts() {
+        #expect(WornLoadout(equipment: equipment(barbell), bagWorn: [:]).xpBoostRows.map(\.text)
+            == ["Chest +5% on barbell lifts"])
+        #expect(WornLoadout(equipment: nil, bagWorn: [:]).xpBoostRows.isEmpty)
+        #expect(WornLoadout(equipment: equipment(barbell), bagWorn: [.shield: "wayfarer_shield"]).xpBoostRows.isEmpty)
+        #expect(WornLoadout(equipment: equipment(barbell), bagWorn: [.weapon: "plate_flail"]).xpBoostRows.isEmpty)
         #expect(WornLoadout(equipment: equipment(barbell), bagWorn: [:]).wieldsIronboundBarbell)
         #expect(!WornLoadout(equipment: nil, bagWorn: [:]).wieldsIronboundBarbell)
         // Both hidden-as-stale cases: a bag shield displacing the two-handed Barbell, and a bag weapon replacing it.
