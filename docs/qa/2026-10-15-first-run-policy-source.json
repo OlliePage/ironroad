@@ -8,7 +8,10 @@
   "native_permission_union": {
     "red": "Missing authorizer, exit65",
     "green": "Phone/Watch and native tests compile, exit0",
-    "execution": "PENDING isolated four-test simulator run"
+    "execution": "4 passed,0 failed/skipped; injected authorization callback in isolated unit host",
+    "tested_build_code": "12d953be",
+    "execution_receipt": "authorization-20261015T122401Z-receipt.json",
+    "result_summary_sha256": "460adca30aa992d4c338cd6ce919929228f7e7e53a834d5d527c51987ae57644"
   },
   "welcome_ui": "Unchanged and deferred; no rejected screen imported or activated",
   "scope": "Reusable policies and shared permission type set only; current workout authorization request type membership preserved",
@@ -41,5 +44,6 @@
       "path": "AppsTests/iOS/FirstRunHealthAuthorizationTests.swift",
       "sha256": "735c2e403c7f047c6d71f5c84947f8f285e0f45ce02ee3d7455a0f177bc8bdb2"
     }
-  ]
+  ],
+  "physical_actions": false
 }
