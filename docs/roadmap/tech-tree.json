@@ -8872,16 +8872,17 @@
       "id": "ch-lift-art-batch-26",
       "area": "character",
       "title": "Lift art batch 26",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Eight forearm calf and conditioning lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-26 — Generate and review eight batch 26 forearm calf and conditioning candidates with 64px icons; integration pending owner approval",
       "depends": [
         "ch-exercise-pictures",
         "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "codex/lift-art-batch-26",
+      "pauseReason": "Original candidates remain QA HOLD under AD-036; anatomy grip contact and consolidated owner acceptance are unqualified. Exact source preservation is a separate child and never authorises runtime adoption."
     },
     {
       "id": "ch-lift-art-batch-28",
