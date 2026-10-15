@@ -1,3 +1,4 @@
+import Combine
 import IronroadCore
 import SwiftUI
 import UIKit
@@ -343,6 +344,7 @@ struct PhoneAdventureLogScreen: View {
                     }
                     .buttonStyle(.plain)
                     .phoneLinkIndicatorHidden()
+                    .accessibilityIdentifier("phone.workout.row.\(workout.id)")
 
                     if viewModel.drops.unopened(for: workout.id) != nil {
                         PhoneWorkoutDropButton(
@@ -455,9 +457,10 @@ private struct PhoneAdventureLogHero: View {
     }
 }
 
-private struct PhoneWorkoutRow: View {
+struct PhoneWorkoutRow: View {
     let workout: WorkoutSummaryPayload
     var accountScope: String = ""
+    var sheenStore: PhonePersonalBestSheenStore = .shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -525,7 +528,7 @@ private struct PhoneWorkoutRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
-        .modifier(PhonePersonalBestSheen(workoutID: workout.id, hasNewBest: workout.hasNewBest, accountScope: accountScope))
+        .modifier(PhonePersonalBestSheen(workoutID: workout.id, hasNewBest: workout.hasNewBest, accountScope: accountScope, store: sheenStore))
     }
 
     private var metadata: String {
@@ -560,6 +563,9 @@ struct PhoneWorkoutDetailScreen: View {
     private let foldsExpandedInitially: Bool
     /// This page's own depth in the shell stack; everything it opens goes one deeper.
     private let depth: Int
+    // SwiftUI can reconstruct this value with the old summary after settings change.
+    // State retains the scope that originally mounted this destination.
+    @State private var originScope: String
     @StateObject private var viewModel: PhoneWorkoutDetailViewModel
 
     init(
@@ -573,6 +579,7 @@ struct PhoneWorkoutDetailScreen: View {
         foldsExpandedInitially: Bool = false,
         depth: Int = PhoneShellNavigationDepth.firstPush
     ) {
+        _originScope = State(initialValue: ReadRequestIdentity.current(settings).scope)
         self.depth = depth
         self.summary = summary
         self.settings = settings
@@ -594,43 +601,62 @@ struct PhoneWorkoutDetailScreen: View {
         ZStack {
             PhoneDestinationBackground()
 
-            ScrollView {
-                LazyVStack(spacing: 10) {
-                    PhoneLogHeroCard(
-                        eyebrow: "WORKOUT",
-                        title: viewModel.detail?.title ?? summary.title,
-                        metadata: workoutMetadata,
-                        xp: displayTotalXP,
-                        icon: .journal,
-                        seed: 3_400
-                    )
-                    if let outcomeInbox {
-                        PhoneWorkoutResultButton(workoutID: summary.id,
-                            settings: settings, inbox: outcomeInbox)
+            if isOriginCurrent {
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        PhoneLogHeroCard(
+                            eyebrow: "WORKOUT",
+                            title: viewModel.detail?.title ?? summary.title,
+                            metadata: workoutMetadata,
+                            xp: displayTotalXP,
+                            icon: .journal,
+                            seed: 3_400
+                        )
+                        if let outcomeInbox {
+                            PhoneWorkoutResultButton(workoutID: summary.id,
+                                settings: settings, inbox: outcomeInbox, originScope: originScope)
+                        }
+                        detailContent
+                        if let adjustments = viewModel.detail?.historyAdjustments, !adjustments.isEmpty {
+                            PhoneWorkoutAdjustmentFolds(adjustments: adjustments, expanded: foldsExpandedInitially)
+                        }
                     }
-                    detailContent
-                    if let adjustments = viewModel.detail?.historyAdjustments, !adjustments.isEmpty {
-                        PhoneWorkoutAdjustmentFolds(adjustments: adjustments, expanded: foldsExpandedInitially)
-                    }
+                    .frame(maxWidth: 700)
+                    .padding(.horizontal, CGFloat(TileLabelMetrics.screenContentPadding))
+                    .padding(.top, 8)
+                    .padding(.bottom, 28)
                 }
-                .frame(maxWidth: 700)
+                .scrollIndicators(.hidden)
+                .refreshable { await refreshIfCurrent() }
+            } else {
+                PhoneLogMessagePanel(
+                    title: "WORKOUT UNAVAILABLE",
+                    message: "Open this workout again from your current Log.",
+                    icon: .pixels(PhoneLogPixelArt.lock),
+                    seed: 3_404
+                )
                 .padding(.horizontal, CGFloat(TileLabelMetrics.screenContentPadding))
-                .padding(.top, 8)
-                .padding(.bottom, 28)
             }
-            .scrollIndicators(.hidden)
-            .refreshable { await viewModel.refresh() }
         }
         .navigationTitle("Workout")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(IronroadStyle.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .task(id: settings.configurationVersion) {
-            await viewModel.refresh()
+            await refreshIfCurrent()
         }
         .onChange(of: xpFinalizationRevision) { _, _ in
-            Task { await viewModel.refresh() }
+            Task { await refreshIfCurrent() }
         }
+    }
+
+    private var isOriginCurrent: Bool {
+        settings.configuration != nil && ReadRequestIdentity.current(settings).scope == originScope
+    }
+
+    private func refreshIfCurrent() async {
+        guard isOriginCurrent else { return }
+        await viewModel.refresh()
     }
 
     @ViewBuilder
@@ -678,7 +704,7 @@ struct PhoneWorkoutDetailScreen: View {
             if let activity = detail.activity {
                 PhoneLogSectionTitle(title: "ACTIVITY", detail: activity.evidenceLabel.uppercased())
                 PhoneActivityReceiptView(receipt: activity) { answer in
-                    guard let recordID = activity.question?.recordID else { return }
+                    guard isOriginCurrent, let recordID = activity.question?.recordID else { return }
                     await viewModel.answerActivityQuestion(recordID: recordID, answer: answer)
                 }
             }
@@ -729,7 +755,7 @@ struct PhoneWorkoutDetailScreen: View {
                             PhoneExerciseRow(
                                 exercise: exercise,
                                 activityReceipt: activitiesByExercise[exercise.index],
-                                newBest: detail.newBests?.first { $0.exerciseIndex == exercise.index }
+                                newBest: PhoneNewBestPresentation.evidence(in: detail, for: exercise)
                             )
                         }
                         .buttonStyle(.plain)
@@ -737,7 +763,7 @@ struct PhoneWorkoutDetailScreen: View {
 
                         if let receipt = activitiesByExercise[exercise.index] {
                             PhoneActivityReceiptView(receipt: receipt) { answer in
-                                guard let recordID = receipt.question?.recordID else { return }
+                                guard isOriginCurrent, let recordID = receipt.question?.recordID else { return }
                                 await viewModel.answerActivityQuestion(recordID: recordID, answer: answer)
                             }
                         }
@@ -767,7 +793,7 @@ struct PhoneWorkoutDetailScreen: View {
                 seed: 3_404,
                 actionTitle: "TRY AGAIN"
             ) {
-                Task { await viewModel.refresh() }
+                Task { await refreshIfCurrent() }
             }
         }
     }
@@ -821,12 +847,14 @@ private struct PhoneWorkoutResultButton: View {
     let workoutID: String
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var inbox: PhoneOutcomeInbox
+    let originScope: String
 
     var body: some View {
-        if let outcome = inbox.canonicalWorkout(for: workoutID,
-            connection: .current(settings)) {
+        if PhoneOutcomeConnectionIdentity.current(settings).readScope == originScope,
+           let outcome = inbox.canonicalWorkout(for: workoutID, connection: .current(settings)) {
             let identity = inbox.presentationIdentity
             Button {
+                guard PhoneOutcomeConnectionIdentity.current(settings).readScope == originScope else { return }
                 inbox.open(outcome, identity: identity)
             } label: {
                 HStack {
@@ -966,6 +994,9 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
     private let workoutID: String
     private let settings: ConnectionSettings
     private var refreshGeneration = 0
+    private var answerGeneration = 0
+    private var activeIdentity: ReadRequestIdentity?
+    private var configurationObservation: AnyCancellable?
     private let request: @Sendable (URL, String, String) async throws -> WorkoutDetailPayload
     private let answerRequest: @Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload
     private let onAnswered: (@MainActor () async -> Void)?
@@ -982,11 +1013,25 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         self.request = request
         self.answerRequest = answerRequest
         self.onAnswered = onAnswered
+        configurationDidChange()
+        configurationObservation = Publishers.CombineLatest3(
+            settings.$serverURLString, settings.$readKey, settings.$configurationVersion
+        ).dropFirst().sink { [weak self] urlString, key, version in
+            // @Published sends before storage changes. Use the incoming pair,
+            // and only retire data here: saving still owns refresh triggers.
+            let scope = RecoveryEnergyScopeIdentity.make(
+                baseURL: ConnectionSettings.validatedHTTPSURL(from: urlString), readKey: key
+            )
+            self?.configurationDidChange(identity: .init(scope: scope, configurationVersion: version))
+        }
     }
 
     func refresh() async {
+        guard !Task.isCancelled else { return }
+        configurationDidChange()
         refreshGeneration &+= 1
         let generation = refreshGeneration
+        let identity = ReadRequestIdentity.current(settings)
 
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription
@@ -995,19 +1040,18 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         }
 
         isLoading = true
+        defer {
+            if generation == refreshGeneration, identity == activeIdentity { isLoading = false }
+        }
 
         do {
             let payload = try await request(configuration.url, configuration.key, workoutID)
-            guard generation == refreshGeneration else { return }
+            guard accepts(identity), generation == refreshGeneration else { return }
             detail = payload
             errorMessage = nil
         } catch {
-            guard generation == refreshGeneration else { return }
+            guard accepts(identity), generation == refreshGeneration else { return }
             errorMessage = PhoneAdventureLogError.message(for: error)
-        }
-
-        if generation == refreshGeneration {
-            isLoading = false
         }
     }
 
@@ -1019,6 +1063,8 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
     /// which rows list at all — so `onAnswered` also refreshes the list
     /// this detail was pushed from, not only this screen's own detail.
     func answerActivityQuestion(recordID: String, answer: ActivityAnswer) async {
+        guard !Task.isCancelled else { return }
+        configurationDidChange()
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription
             return
@@ -1028,19 +1074,45 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         // showing SkillsAPIError.unauthorised's generic message — the same
         // check `PhoneAdventureLogViewModel.openDrop` already makes before
         // its own write, with the same wording.
-        guard !settings.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        let writeKey = settings.appWriteKey
+        guard !writeKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             errorMessage = ConnectionCopy.needsFullAccess(to: "answer this question")
             return
         }
+        let identity = ReadRequestIdentity.current(settings)
+        answerGeneration &+= 1
+        let generation = answerGeneration
         isAnsweringQuestion = true
-        defer { isAnsweringQuestion = false }
+        defer { if generation == answerGeneration { isAnsweringQuestion = false } }
         do {
-            _ = try await answerRequest(configuration.url, configuration.key, settings.appWriteKey, recordID, answer)
+            _ = try await answerRequest(configuration.url, configuration.key, writeKey, recordID, answer)
+            guard accepts(identity), generation == answerGeneration else { return }
             await refresh()
+            guard accepts(identity), generation == answerGeneration else { return }
             await onAnswered?()
         } catch {
+            guard accepts(identity), generation == answerGeneration else { return }
             errorMessage = PhoneAdventureLogError.message(for: error)
         }
+    }
+
+    private func configurationDidChange(identity: ReadRequestIdentity? = nil) {
+        let identity = identity ?? ReadRequestIdentity.current(settings)
+        guard identity != activeIdentity else { return }
+        let changedScope = identity.scope != activeIdentity?.scope
+        activeIdentity = identity
+        refreshGeneration &+= 1
+        answerGeneration &+= 1
+        isLoading = false
+        isAnsweringQuestion = false
+        if changedScope {
+            detail = nil
+            errorMessage = nil
+        }
+    }
+
+    private func accepts(_ identity: ReadRequestIdentity) -> Bool {
+        !Task.isCancelled && identity == activeIdentity && identity == .current(settings)
     }
 }
 

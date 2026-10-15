@@ -4,7 +4,19 @@ import UIKit
 
 /// Enable only after an approved PersonalBestRosette asset is added and visually qualified.
 enum PhoneNewBestPresentation {
-    static let approvedArtworkAvailable = false
+    static let approvedArtworkAvailable = true
+
+    static func evidence(in detail: WorkoutDetailPayload, for exercise: WorkoutExercisePayload) -> WorkoutNewBestPayload? {
+        guard detail.detailsAvailable, detail.frozenOriginal != true, detail.sourceRemoved != true else { return nil }
+        return detail.newBests?.first { evidence in
+            evidence.isPresentationEligible && evidence.exerciseIndex == exercise.index
+                && evidence.templateID == exercise.templateID
+                && exercise.sets.contains { set in
+                    set.index == evidence.setIndex && set.isScored && set.type != "warmup"
+                        && set.weightKilograms == evidence.weightKilograms && set.repetitions == evidence.repetitions
+                }
+        }
+    }
 }
 
 struct PhoneNewBestRosette: View {
@@ -14,10 +26,12 @@ struct PhoneNewBestRosette: View {
         if let image {
             image.resizable().interpolation(.none).antialiased(false).scaledToFit()
                 .frame(width: size, height: size)
+                .accessibilityIdentifier("phone.personal-best.rosette")
         } else if PhoneNewBestPresentation.approvedArtworkAvailable {
             Image("PersonalBestRosette")
                 .resizable().interpolation(.none).antialiased(false).scaledToFit()
                 .frame(width: size, height: size)
+                .accessibilityIdentifier("phone.personal-best.rosette")
         }
     }
 }
@@ -26,12 +40,13 @@ struct PhoneNewBestEvidenceLine: View {
     let evidence: WorkoutNewBestPayload
     var candidateImage: Image?
     var body: some View {
-        if PhoneNewBestPresentation.approvedArtworkAvailable || candidateImage != nil {
+        if evidence.isPresentationEligible && (PhoneNewBestPresentation.approvedArtworkAvailable || candidateImage != nil) {
             HStack(spacing: 5) {
                 PhoneNewBestRosette(image: candidateImage)
                 IronroadStyle.numberText("New best · \(estimate(evidence.previousEstimatedOneRepMaxKilograms)) → \(estimate(evidence.estimatedOneRepMaxKilograms)) kg estimated 1RM", size: 11)
                     .foregroundStyle(IronroadStyle.header)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("phone.personal-best.evidence")
             }
         }
     }
@@ -40,18 +55,21 @@ struct PhoneNewBestEvidenceLine: View {
     }
 }
 
-@MainActor private final class PhonePersonalBestSheenStore {
+@MainActor final class PhonePersonalBestSheenStore {
     static let shared = PhonePersonalBestSheenStore()
-    private let key = "ironroad.personal-best.sheen-history.v1"
+    private let key: String
+    private let defaults: UserDefaults
     private var history: PersonalBestSheenHistory
-    private init() {
-        history = UserDefaults.standard.data(forKey: key)
+    init(defaults: UserDefaults = .standard, key: String = "ironroad.personal-best.sheen-history.v1") {
+        self.defaults = defaults
+        self.key = key
+        history = defaults.data(forKey: key)
             .flatMap { try? JSONDecoder().decode(PersonalBestSheenHistory.self, from: $0) }
             ?? PersonalBestSheenHistory()
     }
-    func claim(workoutID: String, accountScope: String) -> Bool {
-        guard history.claim(workoutID: workoutID, hasNewBest: true, accountScope: accountScope) else { return false }
-        if let data = try? JSONEncoder().encode(history) { UserDefaults.standard.set(data, forKey: key) }
+    func claim(workoutID: String, hasNewBest: Bool = true, accountScope: String) -> Bool {
+        guard history.claim(workoutID: workoutID, hasNewBest: hasNewBest, accountScope: accountScope) else { return false }
+        if let data = try? JSONEncoder().encode(history) { defaults.set(data, forKey: key) }
         return true
     }
 }
@@ -60,8 +78,16 @@ struct PhonePersonalBestSheen: ViewModifier {
     let workoutID: String
     let hasNewBest: Bool
     let accountScope: String
+    var store: PhonePersonalBestSheenStore = .shared
+    struct Identity: Hashable {
+        let account: String
+        let workout: String
+        let hasNewBest: Bool
+    }
+    var taskIdentity: Identity { .init(account: accountScope, workout: workoutID, hasNewBest: hasNewBest) }
     @State private var position: CGFloat = -1
     @State private var active = false
+    @State private var presentationToken: UUID?
 
     func body(content: Content) -> some View {
         content.overlay {
@@ -78,13 +104,22 @@ struct PhonePersonalBestSheen: ViewModifier {
                 .allowsHitTesting(false)
             }
         }
-        .task(id: "\(accountScope)/\(workoutID)") {
+        .task(id: taskIdentity) {
+            let token = UUID()
+            presentationToken = token
             active = false
             position = -1
-            guard PhoneNewBestPresentation.approvedArtworkAvailable, hasNewBest,
-                  PhonePersonalBestSheenStore.shared.claim(workoutID: workoutID, accountScope: accountScope) else { return }
+            defer {
+                if presentationToken == token {
+                    active = false
+                    presentationToken = nil
+                }
+            }
+            guard !Task.isCancelled, PhoneNewBestPresentation.approvedArtworkAvailable, hasNewBest,
+                  store.claim(workoutID: workoutID, accountScope: accountScope) else { return }
             active = true
             withAnimation(.easeInOut(duration: 1.1)) { position = 1.2 }
+            try? await Task.sleep(for: .seconds(1.1))
         }
     }
 }
@@ -103,7 +138,7 @@ struct PhoneNewBestCandidateProofScreen: View {
         previousEstimatedOneRepMaxKilograms: 110, estimatedOneRepMaxKilograms: 116.7)
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text("UNAPPROVED ROSETTE CANDIDATE")
+            Text("EXTERNAL ROSETTE PREVIEW")
                 .font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.header)
             if let candidate {
                 HStack(spacing: 48) {
@@ -118,7 +153,7 @@ struct PhoneNewBestCandidateProofScreen: View {
                 }
                 PhoneNewBestEvidenceLine(evidence: evidence, candidateImage: Image(uiImage: candidate))
                     .padding(12).background(IronroadStyle.phoneRail)
-                Text("Unchanged candidate pixels. Production presentation remains off.")
+                Text("External preview only. The Log uses the approved bundled artwork.")
                     .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.muted)
             } else {
                 Text("External candidate image was not injected.")

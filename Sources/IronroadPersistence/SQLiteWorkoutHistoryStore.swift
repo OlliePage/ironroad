@@ -277,7 +277,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             ) else { return nil }
 
             let workoutID: String = row["workout_id"]
-            if let original = try readFrozenWorkout(id: workoutID, in: db, for: user) { return original }
+            if let original = try readFrozenWorkout(id: workoutID, in: db, for: user,
+                                                   classifyCurrentSource: true) { return original }
             let occurredAt: Double = row["occurred_at"]
             let endedAt: Double? = row["ended_at"]
             let startedAt: Double? = row["started_at"]
@@ -672,7 +673,8 @@ private func mergeAttributions(
 func readEnergyHistoryExercises(
     workoutID: String,
     for user: UserID,
-    from db: Database
+    from db: Database,
+    includeAttributions: Bool = true
 ) throws -> [WorkoutExercisePayload] {
     let exerciseRows = try Row.fetchAll(
         db,
@@ -696,7 +698,9 @@ func readEnergyHistoryExercises(
             """,
         arguments: [workoutID, user.rawValue]
     )
-    let attributionRows = try Row.fetchAll(
+    // Classification needs source facts only; unknown or repriced live XP
+    // cannot break an otherwise readable protected receipt.
+    let attributionRows: [Row] = includeAttributions ? try Row.fetchAll(
         db,
         sql: """
             SELECT set_xp.exercise_index, set_xp.set_index, set_xp.skill,
@@ -708,7 +712,7 @@ func readEnergyHistoryExercises(
             WHERE set_xp.workout_id = ? AND set_xp.user_id = ?
             """,
         arguments: [workoutID, user.rawValue]
-    )
+    ) : []
 
     var attributionsBySet: [StoredSetKey: [Skill: Double]] = [:]
     for row in attributionRows {

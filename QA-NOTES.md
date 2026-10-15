@@ -48,3 +48,25 @@ Focused package/persistence GREEN passed 11 tests across two suites in 0.100 s.
 Art/branding/diff receipts are retained in external
 `Scratch/ironroad/sh-energy-deadline-copy`. Root owns review/integration/shipping;
 no native/device, production action or feedback deletion is part of this change.
+
+
+## PR411 approved rosette final qualification — 15 October 2026
+
+- Exact approved art is enabled; no XP/rule/schema changes. Source `87470f32`
+  preserves protected receipt XP while classifying only identical live source
+  facts as current. Explicit original/edited/removed/account boundaries remain.
+- Full host: 4,169 tests / 492 suites pass. Native regressions: 28/28 pass;
+  complete 1,676-file Apps/AppsTests/Core/project blob identity and 566 actual
+  source SHA256 pins justify reuse. Final signed BFT `2eed0ff4` passes.
+- Actual normal HTTPS Connection/Keychain/Log list/detail/cold re-entry UI passes
+  one test. Readback preserves 436.40997035402467 XP, one 80→90 best, and frozen
+  explicit original without best evidence. Root viewed/accepted actual captures
+  and hosted finite sweep frames. Five exact PNGs total 4,551,886 bytes.
+- [Final source/runtime evidence](docs/operations/2026-10-15-personal-best-presentation.md)
+  and [capture manifest](docs/operations/captures/2026-10-15-personal-best/manifest.json)
+  retain provenance and historic REDs separately. Private keys/codes/DB/raw typing
+  results remain in owning external Scratch, never Git.
+- Own server stopped exit 0; own guards/build/tests complete; leased simulator
+  handed to root verified Shutdown with 80.1 GiB internal free. No further device
+  use by this worker. Root owns graph/push/merge; physical/Watch/welcome/deployment
+  remain deferred. No feedback deletion.

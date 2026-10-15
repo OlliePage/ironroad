@@ -1,0 +1,92 @@
+{
+  "owner": "PR411 build_visitors",
+  "createdAt": "2026-10-15T17:29:28.796592+00:00",
+  "sourceCheckpoint": "2eed0ff4191b6dc60ffad91a30565306cb6fd27f",
+  "captureBudgetBytes": 5242880,
+  "captureBytes": 4551886,
+  "approvedArtworkSHA256": "454cb85fdae5d802fb29c3cb365016a1aa324541f52e88a8ac66ad71225df904",
+  "acceptance": "Parent independently viewed and accepted actual Log list/detail/cold-entry and actual hosted sheen midpoint/settled. Screenshots are runtime evidence, not design targets or deployment receipts.",
+  "captures": [
+    {
+      "file": "normal-log-list.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-best-presentation/captures/fullshell002/6361BB00-DC65-4FE5-8FEC-DA9C55B496A4.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/pr-personal-best-presentation/docs/operations/captures/2026-10-15-personal-best/normal-log-list.png",
+      "bytes": 1190842,
+      "sha256": "846b75c1aeb76ef02df739da44fc1586448fa4bb0fa4ed7dae4c8b4db746f1c1",
+      "purpose": "Actual full shell, normal saved Keychain profile and own canonical HTTPS fixture",
+      "sourcePreserved": true
+    },
+    {
+      "file": "normal-log-detail.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-best-presentation/captures/fullshell002/03C8D4E5-1BAE-4D24-954F-2F1F89ECEC40.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/pr-personal-best-presentation/docs/operations/captures/2026-10-15-personal-best/normal-log-detail.png",
+      "bytes": 1543648,
+      "sha256": "f0acbbd901e75d7c5e00ad08492c409dd82fd82fc85cbcb5f8fa93181ecf00c1",
+      "purpose": "Actual full shell, source-matched 80 to90kg evidence",
+      "sourcePreserved": true
+    },
+    {
+      "file": "normal-log-cold-reentry.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-best-presentation/captures/fullshell002/45587F37-A68D-4E94-A082-BDFF093283B3.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/pr-personal-best-presentation/docs/operations/captures/2026-10-15-personal-best/normal-log-cold-reentry.png",
+      "bytes": 1191262,
+      "sha256": "4af557ec4e908a05d9f63a4eb6ce77b5f7433ff62ae88dd081418ebe86e2f4ed",
+      "purpose": "Actual full shell after a second cold launch",
+      "sourcePreserved": true
+    },
+    {
+      "file": "sheen-midpoint.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-best-presentation/captures/sheen-green001/33AB4F11-224C-4E02-9CA2-A7F95A2766A7.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/pr-personal-best-presentation/docs/operations/captures/2026-10-15-personal-best/sheen-midpoint.png",
+      "bytes": 363975,
+      "sha256": "c84ae2cb6122adc5e7f2e0ced47fa72b6b4111b2128fa4b7d57d00f374342f7b",
+      "purpose": "Hosted actual row; cached false becomes live true, badge already present",
+      "sourcePreserved": true
+    },
+    {
+      "file": "sheen-settled.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-best-presentation/captures/sheen-green001/669E2248-3BD5-4B85-9DC2-98FED762714A.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/pr-personal-best-presentation/docs/operations/captures/2026-10-15-personal-best/sheen-settled.png",
+      "bytes": 262159,
+      "sha256": "3f410a49507837fa70dc6781acabfb9a9751e6ea559d15ab39000e5d5a28bb9c",
+      "purpose": "Same hosted row after finite sweep; not full-shell timing proof",
+      "sourcePreserved": true
+    }
+  ],
+  "native28SourceClosure": {
+    "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-best-presentation/verification/native28-complete-source-closure.json",
+    "sha256": "3074ee212b1c927f65bb86b3e25ff63bed8f8d70e42f8b0eb90efc4c5d08fedb",
+    "allGitBlobsIdentical": true,
+    "trackedFiles": 1676,
+    "actualSourceSHA256Count": 566,
+    "base": "c448e8ebc6ab35bbf34c4c8c04d7eff4842a9295",
+    "final": "2eed0ff4191b6dc60ffad91a30565306cb6fd27f"
+  },
+  "gates": {
+    "fullHost": {
+      "source": "87470f32",
+      "tests": 4169,
+      "suites": 492,
+      "exit": 0
+    },
+    "nativeUnit": {
+      "source": "c448e8ebc6ab35bbf34c4c8c04d7eff4842a9295",
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0
+    },
+    "finalSignedBFT": {
+      "source": "2eed0ff4191b6dc60ffad91a30565306cb6fd27f",
+      "exit": 0
+    },
+    "normalHTTPSUI": {
+      "source": "2eed0ff4191b6dc60ffad91a30565306cb6fd27f",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "retention": "Committed five exact captures and small receipts are durable. External raw successes held until root acceptance; resolved failed raw evidence at least14days; small reports/source closure at least90days. Private setup codes/keys/DB/TLS and raw typing log/result bundle stay outsideGit.",
+  "runtimeHandoff": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-best-presentation/verification/final-phone-handoff.json",
+  "holds": "Root owns final integration, graph, push and merge. Physical devices, Watch, welcome art and deployment deferred."
+}

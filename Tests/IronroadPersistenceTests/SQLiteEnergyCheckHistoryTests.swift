@@ -56,9 +56,12 @@ struct SQLiteEnergyCheckHistoryTests {
         let database = try await fixture.fixture(balance: 22)
         let history = SQLiteWorkoutHistoryStore(database: database)
         let before = try #require(try await history.workout(id: "checked", for: .owner))
+        #expect(before.frozenOriginal == false)
+        #expect(try await history.workout(id: "checked", frozenOriginal: true, for: .owner)?.frozenOriginal == true)
         _ = try await SQLiteRecoveryEnergyXPStore(database: database, now: { fixture.now })
             .apply(fixture.attestation(balance: 48), for: .owner)
         let after = try #require(try await history.workout(id: "checked", for: .owner))
+        #expect(after.frozenOriginal == false, "Repricing XP cannot make unchanged source facts stale")
         #expect(after.attributions == before.attributions)
         #expect(after.exercises == before.exercises)
         #expect(after.recoveryEnergyXP?.preWorkoutBalance == 22)
@@ -71,6 +74,50 @@ struct SQLiteEnergyCheckHistoryTests {
         _ = try await history.recentWorkouts(limit: 10, for: .owner)
         _ = try await SQLiteSkillLedgerStore(database: database).entries(for: .chest, awardLimit: 1, user: .owner)
         #expect(try await fixture.snapshot(database) == state)
+    }
+
+    @Test("Changed source facts keep the complete protected receipt original", arguments: [
+        "UPDATE workout_log SET title = 'Changed' WHERE workout_id = 'checked'",
+        "UPDATE workout_log SET started_at = COALESCE(started_at, 0) + 1 WHERE workout_id = 'checked'",
+        "UPDATE workout_log SET ended_at = ended_at + 1 WHERE workout_id = 'checked'",
+        "UPDATE workout_exercise SET title = 'Changed' WHERE workout_id = 'checked'",
+        "UPDATE workout_exercise SET template_id = 'changed' WHERE workout_id = 'checked'",
+        "PRAGMA defer_foreign_keys = ON; UPDATE workout_exercise SET exercise_index = exercise_index + 100 WHERE workout_id = 'checked'; UPDATE workout_set SET exercise_index = exercise_index + 100 WHERE workout_id = 'checked'; UPDATE workout_set_xp SET exercise_index = exercise_index + 100 WHERE workout_id = 'checked'",
+        "INSERT INTO workout_exercise(user_id, workout_id, exercise_index, title, template_id) SELECT user_id, workout_id, exercise_index + 100, title, template_id FROM workout_exercise WHERE workout_id = 'checked'",
+        "UPDATE workout_set SET set_type = 'warmup' WHERE workout_id = 'checked'",
+        "UPDATE workout_set SET weight_kg = COALESCE(weight_kg, 0) + 1 WHERE workout_id = 'checked'",
+        "UPDATE workout_set SET repetitions = COALESCE(repetitions, 0) + 1 WHERE workout_id = 'checked'",
+        "UPDATE workout_set SET distance_metres = 123 WHERE workout_id = 'checked'",
+        "UPDATE workout_set SET duration_seconds = 123 WHERE workout_id = 'checked'",
+        "UPDATE workout_set SET rpe = 9 WHERE workout_id = 'checked'",
+        "UPDATE workout_set SET is_scored = 0 WHERE workout_id = 'checked'",
+        "UPDATE workout_set SET message = 'Changed' WHERE workout_id = 'checked'",
+        "DELETE FROM workout_set_xp WHERE workout_id = 'checked'; UPDATE workout_set SET set_index = set_index + 100 WHERE workout_id = 'checked'",
+        "DELETE FROM workout_set_xp WHERE workout_id = 'checked'; DELETE FROM workout_set WHERE workout_id = 'checked'"
+    ])
+    func changedSourceStaysOriginal(sql: String) async throws {
+        let fixture = SQLiteEnergyCheckTests()
+        let database = try await fixture.fixture(balance: 22)
+        let history = SQLiteWorkoutHistoryStore(database: database)
+        let original = try #require(try await history.workout(id: "checked", frozenOriginal: true, for: .owner))
+        #expect(try await history.workout(id: "checked", for: .owner)?.frozenOriginal == false)
+        try await database.writer.write { db in try db.execute(sql: sql) }
+        let after = try #require(try await history.workout(id: "checked", for: .owner))
+        #expect(after == original, "Source edits must not relabel or rewrite original XP, Energy or trace")
+        #expect(try await history.workout(id: "checked", frozenOriginal: true, for: .owner) == original)
+        #expect(try await history.workout(id: "checked", for: UserID("other")) == nil)
+    }
+
+    @Test func sourceClassificationDoesNotReadRepricedSkillXP() async throws {
+        let database = try await SQLiteEnergyCheckTests().fixture(balance: 22)
+        let history = SQLiteWorkoutHistoryStore(database: database)
+        let before = try #require(try await history.workout(id: "checked", for: .owner))
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE workout_set_xp SET skill = 'future-skill' WHERE workout_id = 'checked' AND skill = 'chest'")
+        }
+        let after = try #require(try await history.workout(id: "checked", for: .owner))
+        #expect(after == before, "Source classification must not parse or replace immutable XP with live XP")
+        #expect(after.frozenOriginal == false)
     }
 
     @Test func floorAwardIsFoldedIntoCheckLine() async throws {

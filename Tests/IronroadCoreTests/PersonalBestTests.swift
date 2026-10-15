@@ -104,4 +104,29 @@ import Testing
         let emptyScope = state.claim(workoutID: "w", hasNewBest: true, accountScope: "")
         #expect(!emptyScope)
     }
+    @Test func presentationAcceptsOnlyKnownFiniteActualImprovements() throws {
+        func best(previous: Double = 110, next: Double = 116.7, weight: Double = 100,
+                  repetitions: Double = 5, skill: Skill = .chest, index: Int = 0) -> WorkoutNewBestPayload {
+            .init(key: "bench", name: "Bench press", skill: skill, templateID: "bench",
+                  exerciseIndex: index, setIndex: 0, weightKilograms: weight, repetitions: repetitions,
+                  previousEstimatedOneRepMaxKilograms: previous, estimatedOneRepMaxKilograms: next)
+        }
+        #expect(best().isPresentationEligible)
+        for invalid in [best(previous: 0), best(previous: 116.7), best(previous: 116.69),
+                        best(next: .infinity), best(weight: .nan), best(weight: 0),
+                        best(repetitions: -1), best(skill: .endurance), best(index: -1)] {
+            #expect(!invalid.isPresentationEligible)
+        }
+        let encoded = try JSONEncoder().encode(best())
+        var fields = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        fields["ruleVersion"] = 2
+        let future = try JSONDecoder().decode(WorkoutNewBestPayload.self, from: JSONSerialization.data(withJSONObject: fields))
+        #expect(!future.isPresentationEligible)
+        fields["ruleVersion"] = 1
+        fields["provenance"] = "futureOrPartialHistory"
+        let unproven = try JSONDecoder().decode(WorkoutNewBestPayload.self, from: JSONSerialization.data(withJSONObject: fields))
+        #expect(!unproven.isPresentationEligible)
+        #expect(best().previousEstimatedOneRepMaxKilograms == 110)
+    }
+
 }
