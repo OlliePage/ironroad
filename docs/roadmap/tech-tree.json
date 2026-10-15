@@ -11055,7 +11055,8 @@
         "qa-vocabulary-scan"
       ],
       "evidence": [
-        "docs/qa/2026-10-15-immutable-brand-evidence.md"
+        "docs/qa/2026-10-15-immutable-brand-evidence.md",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-10-15",
       "branch": "codex/immutable-brand-evidence-20261015"
