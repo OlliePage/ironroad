@@ -150,16 +150,25 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
         // false negatives here, so actual navigation/value changes prove taps.
         let scroll = app.scrollViews.containing(.any, identifier: value.identifier).firstMatch
         for _ in 0..<8 {
-            let viewport = (scroll.exists ? scroll.frame : app.frame).intersection(app.frame).insetBy(dx: 8, dy: 24)
+            var viewport = (scroll.exists ? scroll.frame : app.frame).intersection(app.frame).insetBy(dx: 8, dy: 24)
+            let capsule = element("phone.resources.island")
+            if capsule.exists, capsule.frame.minY > viewport.minY {
+                viewport.size.height = max(0, min(viewport.maxY, capsule.frame.minY - 12) - viewport.minY)
+            }
             let frame = value.frame
-            if value.exists && frame.width > 0 && frame.height > 0
-                && viewport.contains(CGPoint(x: frame.midX, y: frame.midY)) { return }
+            if value.exists && frame.width > 0 && frame.height > 0 && viewport.contains(frame) { return }
             if !scroll.exists { break }
-            if frame.maxY < viewport.minY { scroll.swipeDown() } else { scroll.swipeUp() }
+            // Move only far enough to clear an edge. Full swipes overshoot
+            // the pause row and can leave it underneath the floating rail.
+            let movement = frame.maxY > viewport.maxY
+                ? frame.maxY - viewport.maxY + 12 : frame.minY - viewport.minY - 12
+            let limit = viewport.height * 0.45
+            let delta = max(-limit, min(limit, movement))
+            let start = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: viewport.midX, dy: viewport.midY))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -delta)))
         }
-        XCTAssertTrue(value.exists)
-        XCTAssertGreaterThan(value.frame.width, 0)
-        XCTAssertTrue(app.frame.contains(CGPoint(x: value.frame.midX, y: value.frame.midY)))
+        XCTFail("Control did not clear the actual shell viewport: \(value.identifier)")
     }
 
     private func tapVisible(_ control: XCUIElement) {
@@ -175,6 +184,8 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
     }
 
     private func capture(_ name: String) {
+        // Include the entire graph above the actual floating capsule.
+        reveal(app.staticTexts["This week"])
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "skill-history-qa-shell-\(name)"
         shot.lifetime = .keepAlways
