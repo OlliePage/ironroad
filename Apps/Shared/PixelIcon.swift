@@ -317,9 +317,11 @@ struct StackedLevel: View {
     let current: Int
     let base: Int
     let size: CGFloat
+    var currentColourOverride: Color? = nil
 
     /// Drained reads low and boosted reads high, as OSRS colours them.
     private var currentColour: Color {
+        if let currentColourOverride { return currentColourOverride }
         if current < base { return IronroadStyle.decayText }
         if current > base { return IronroadStyle.levelUp }
         return IronroadStyle.figure

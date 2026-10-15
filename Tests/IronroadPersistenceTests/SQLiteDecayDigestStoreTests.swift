@@ -343,6 +343,43 @@ struct SQLiteDecayDigestStoreTests {
         #expect(try await liveSnapshotRows(database) == afterReceipt)
     }
 
+    @Test("Standing grace date follows canonical pause and version without writes", arguments: ScoringVersion.registry.keys.sorted())
+    func standingGrace(version: Int) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seed(database, scoringVersion: version)
+        let pauseStart = origin.addingTimeInterval(86_400)
+        _ = try await SQLiteDecayPauseStore(database: database).start(at: pauseStart, for: .owner)
+        _ = try await SQLiteDecayPauseStore(database: database).end(at: pauseStart.addingTimeInterval(2 * 86_400), for: .owner)
+        let before = try await liveSnapshotRows(database)
+        let live = try #require(try await SQLiteDecayDigestStore(database: database, enabled: true).skillsSnapshot(at: now, for: .owner))
+        let dates = try #require(live.decayStartsAt)
+        let expected = SkillDecay.graceEndInstant(lastFedAt: origin,
+            graceDays: try #require(ScoringVersion.registry[version]).decay.cardio.graceDays,
+            pausedIntervals: [.init(start: pauseStart, end: pauseStart.addingTimeInterval(2 * 86_400))])
+        #expect(dates[.endurance] == expected)
+        #expect(dates[.chest] == nil)
+        #expect(try await liveSnapshotRows(database) == before)
+        let other = try #require(try await SQLiteDecayDigestStore(database: database, enabled: true).skillsSnapshot(at: now, for: UserID("other")))
+        #expect(other.decayStartsAt?.isEmpty == true)
+    }
+
+    @Test("Legacy grants do not reset standing grace; open pauses stop at their effective allowance")
+    func legacyStandingGrace() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteSkillXPStore(database: database)
+        try await store.append(workoutID: "training", xpBySkill: [.chest: 1000], kind: .earned, occurredAt: origin, for: .owner)
+        try await store.append(workoutID: "lamp", xpBySkill: [.chest: 1000], kind: .granted, occurredAt: now, for: .owner)
+        let pauseStart = origin.addingTimeInterval(86_400)
+        _ = try await SQLiteDecayPauseStore(database: database).start(at: pauseStart, for: .owner)
+        let late = origin.addingTimeInterval(60 * 86_400)
+        let before = try await liveSnapshotRows(database)
+        let live = try #require(try await SQLiteDecayDigestStore(database: database, enabled: true).skillsSnapshot(at: late, for: .owner))
+        let effective = SkillDecay.effectiveIntervals([.init(start: pauseStart, end: nil)], rules: .default, now: late)
+        #expect(live.decayStartsAt?[.chest] == SkillDecay.graceEndInstant(lastFedAt: origin,
+            graceDays: SkillDecay.Rules.default.group(for: .chest).graceDays, pausedIntervals: effective))
+        #expect(try await liveSnapshotRows(database) == before)
+    }
+
     @Test("Live forecasts clear after pause or fresh training, retaining the old receipt", arguments: [false, true])
     func liveSnapshotClears(legacy: Bool) async throws {
         let database = try IronroadDatabase.inMemory()

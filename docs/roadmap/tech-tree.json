@@ -10387,18 +10387,20 @@
       "id": "sh-skill-page-history",
       "area": "shell",
       "title": "A skill page that tells you where you stand: peak, decay, memory and twelve weeks",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
       "depends": [
         "sh-audit-punchcards"
       ],
       "evidence": [
-        "https://github.com/OlliePage/ironroad/pull/327 (brief only; no code yet)"
+        "docs/qa/2026-10-15-skill-history-source-checkpoint.md",
+        "https://github.com/OlliePage/ironroad/commit/7394163964524883d1d637172bfe4df10fbbdf0a",
+        "https://github.com/OlliePage/ironroad/pull/327",
+        "https://github.com/OlliePage/ironroad/pull/327 (brief only; no code yet)",
+        "teardown 2026-10-15: kept resources — Owner root/pr-final-three-20261015 retains exact sh-skill-page-history worktree and Scratch: thirteen immutable native result bundles, failed diagnostics, source/capture provenance and qualified app/server reused during the three-PR acceptance. Runtime lease transferred to PR411; no history server/guard remains. Reports >=90 days; failed/private evidence held for review 2026-10-29 and >=14 days after resolution. Remove rebuildable outputs only after final three-PR resource/user checks; no bulk evidence deletion."
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/sh-skill-page-history",
-      "session": "claude/sh-skill-page-history — Finish two corrected full-shell skill-history checks after safely recovering space; owner captions approved, reuse exact scoped qualified code and retain30GiB guard"
+      "updated": "2026-10-15"
     },
     {
       "id": "ui-testflight-small-fixes",

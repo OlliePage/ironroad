@@ -264,7 +264,11 @@ final class SkillGridViewModel: ObservableObject {
                 isLagging: false,
                 decayWarning: warnedSkills.contains($0.skill) ? forecast.map {
                     SkillDecayWarning(generatedAt: $0.generatedAt, validUntil: $0.validUntil, forecastAt: $0.forecastAt)
-                } : nil
+                } : nil,
+                peakLevel: entry?.peakLevelIsKnown == true ? entry?.peakLevel : nil,
+                decayedXP: entry?.decayedIsKnown == true ? entry?.decayed : nil,
+                decayStartsAt: entry?.decayStartsAt,
+                decayClockIsKnown: entry?.decayClockIsKnown ?? false
             )
         }
         if let forecast, !warnedSkills.isEmpty { scheduleWarningExpiry(forecast) }
@@ -314,6 +318,8 @@ final class SkillGridViewModel: ObservableObject {
         totalLevel: Int,
         fitnessLevel: Int
     ) = {
+        // No server read yet: standing metadata stays unknown, rather than
+        // presenting the empty seed as a confirmed new account.
         let payload = SkillsPayload(skills: [], totalLevel: Skill.allCases.count)
         let states = HeadlineNumbers.displayStates(from: payload)
         let snapshots = states.map {
