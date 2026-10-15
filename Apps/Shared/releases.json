@@ -3,6 +3,7 @@
   "releases": [
     {
       "date": "2026-10-15",
+      "label": "Server v37",
       "notes": [
         "Each skill page now shows your peak, decay, muscle memory and twelve weeks of XP.",
         "Workout receipts now explain when Energy timed out and full XP was kept.",
