@@ -10002,17 +10002,18 @@
       "id": "nt-watch-stat-complications",
       "area": "outcomes",
       "title": "Watch complications for whichever stat the player wants",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
       "depends": [
         "sh-headline-everywhere"
       ],
       "evidence": [
+        "design/reviews/2026-10-15-watch-stat-complications/README.md",
         "https://github.com/OlliePage/ironroad/pull/326 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/nt-watch-stat-complications — Implement approved Hitpoints and all-stat configurable complication picker; preserve existing kinds and configurations"
+      "branch": "claude/nt-watch-stat-complications"
     },
     {
       "id": "nt-inbox-skill-tiles",
