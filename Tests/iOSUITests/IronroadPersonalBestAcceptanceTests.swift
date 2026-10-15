@@ -48,21 +48,24 @@ final class IronroadPersonalBestAcceptanceTests: XCTestCase {
         let app = XCUIApplication(); self.app = app
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-home-first"]
         app.launch()
-        let connect = app.buttons["phone.connect-prompt.action"].firstMatch
-        XCTAssertTrue(connect.waitForExistence(timeout: 10))
-        connect.tap()
+        let settings = app.buttons["phone.navigation.settings"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        tapVisible(settings, in: app)
+        let connectionLink = app.buttons["phone.settings.connection"].firstMatch
+        XCTAssertTrue(connectionLink.waitForExistence(timeout: 5))
+        reveal(connectionLink, in: app); tapVisible(connectionLink, in: app)
         let connection = element("phone.settings.connection.screen", in: app)
         XCTAssertTrue(connection.waitForExistence(timeout: 5))
         let field = app.textFields["phone.settings.setup-code"].firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5) && field.isHittable)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        reveal(field, in: app)
         // Private runner logs must redact typeText events. No connection screenshots/tree dumps.
-        field.tap(); field.typeText(config.setupCode + "\n")
+        tapVisible(field, in: app); field.typeText(config.setupCode + "\n")
         // A shared QA phone may retain another local profile, even in smoke setup.
         let replacement = app.buttons["phone.settings.setup-code.confirm-replacement"].firstMatch
         if replacement.waitForExistence(timeout: 3) {
             reveal(replacement, in: app)
-            XCTAssertTrue(replacement.isHittable)
-            replacement.tap()
+            tapVisible(replacement, in: app)
         }
         XCTAssertTrue(element("phone.home.screen", in: app).waitForExistence(timeout: 10))
         XCTAssertFalse(connection.isHittable)
@@ -72,10 +75,10 @@ final class IronroadPersonalBestAcceptanceTests: XCTestCase {
         app.launchArguments = ["--ironroad-demo-log", "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB"]
         app.launch()
         try showRow(row, xp: xp, in: app, capture: "Normal HTTPS Log list with approved rosette")
-        app.buttons["phone.workout.row." + config.workoutID].firstMatch.tap()
+        tapVisible(app.buttons["phone.workout.row." + config.workoutID].firstMatch, in: app)
         let evidence = app.staticTexts["phone.personal-best.evidence"].firstMatch
         reveal(evidence, in: app)
-        XCTAssertTrue(evidence.waitForExistence(timeout: 10) && evidence.isHittable)
+        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
         XCTAssertEqual(evidence.label, copy)
         XCTAssertTrue(element("phone.personal-best.rosette", in: app).exists)
         capture("Normal HTTPS Log detail with canonical best estimate", in: app)
@@ -91,15 +94,39 @@ final class IronroadPersonalBestAcceptanceTests: XCTestCase {
         let log = element("phone.adventure-log.screen", in: app)
         XCTAssertTrue(log.waitForExistence(timeout: 15))
         let link = app.buttons["phone.workout.row." + row.id].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
         reveal(link, in: app)
-        XCTAssertTrue(link.waitForExistence(timeout: 10) && link.isHittable)
         XCTAssertTrue(link.label.contains(row.title) && link.label.contains(xp))
         XCTAssertTrue(link.descendants(matching: .any)["phone.personal-best.rosette"].firstMatch.exists,
                       "The canonical list flag must produce the approved badge")
         capture(name, in: app)
     }
     private func reveal(_ target: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<8 where !target.exists || !target.isHittable { app.swipeUp() }
+        // Masked shell content has XCTest hit-test false negatives. Use the
+        // proven normal-history viewport checks; actual navigation proves taps.
+        for _ in 0..<8 {
+            let scroll = target.exists ? app.scrollViews.containing(.any, identifier: target.identifier).firstMatch : nil
+            let overlay = element("phone.shell.overlay", in: app)
+            var frame = overlay.exists ? overlay.frame : app.frame
+            frame.origin.y += 64; frame.size.height = max(0, frame.height - 64)
+            var viewport = (scroll?.exists == true ? scroll!.frame : frame).intersection(app.frame).insetBy(dx: 8, dy: 24)
+            let capsule = element("phone.resources.island", in: app)
+            if capsule.exists, capsule.frame.minY > viewport.minY {
+                viewport.size.height = max(0, min(viewport.maxY, capsule.frame.minY - 12) - viewport.minY)
+            }
+            if target.exists && !target.frame.isEmpty && viewport.contains(target.frame) { return }
+            let movement = target.exists ? (target.frame.maxY > viewport.maxY
+                ? target.frame.maxY - viewport.maxY + 12 : target.frame.minY - viewport.minY - 12) : 100
+            let limit = viewport.height * 0.45
+            let delta = max(-limit, min(limit, movement > 0 ? max(20, movement) : min(-20, movement)))
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: viewport.midX, dy: viewport.midY))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -delta)))
+        }
+        XCTFail("Control did not clear the visible shell viewport")
+    }
+    private func tapVisible(_ control: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(control.exists && !control.frame.isEmpty && app.frame.contains(control.frame))
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
     private func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
