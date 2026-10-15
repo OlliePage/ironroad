@@ -10063,15 +10063,17 @@
       "id": "nt-registration-retry-ui",
       "area": "outcomes",
       "title": "Reachable bounded notification registration Retry",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Reachable bounded notification registration Retry",
-      "session": "claude/push-registration-recovery — Completed independently reviewed slice; parent remains unfinished",
       "depends": [
         "nt-apns"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/operations/2026-10-15-push-registration-retry-ui.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/push-registration-recovery"
     },
     {
       "id": "pl-testflight-workout-push",
