@@ -10851,7 +10851,7 @@
       "id": "qa-accessibility-exception-removal",
       "area": "quality",
       "title": "Reconcile setup source guards",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Remove obsolete iOS scan rows, redundant fixed-font widget cap and raw disclosure chevron; three legacy fixed-size guards await semantic-font migration",
       "depends": [
@@ -10859,10 +10859,11 @@
       ],
       "evidence": [
         "docs/qa/2026-10-15-source-guard-reconciliation.md",
-        "https://github.com/OlliePage/ironroad/commit/d12a218a72f87ad919f73081893f4181032eb8e2"
+        "https://github.com/OlliePage/ironroad/commit/d12a218a72f87ad919f73081893f4181032eb8e2",
+        "https://github.com/OlliePage/ironroad/commit/fc7edd2a8614899d6a36fc557a1f5263b7fcb360",
+        "teardown 2026-10-15: kept resources — Active backlog controller worktree and accepted host evidence retained during sibling PR integration; root owns cleanup after the coherent batch"
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/pr-finish-merge-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-coin-pouch-size",
