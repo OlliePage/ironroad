@@ -10536,15 +10536,17 @@
       "id": "sh-connection-paste-status",
       "area": "shell",
       "title": "Safe setup-code replacement and connection status",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Safe setup-code replacement and connection status",
-      "session": "claude/sh-connection-setup — Completed independently reviewed slice; parent remains unfinished",
       "depends": [
         "sh-first-run-truth-core"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/qa/2026-10-15-connection-setup-paste-status.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/sh-connection-setup"
     },
     {
       "id": "tf-diary-plain-wording",
