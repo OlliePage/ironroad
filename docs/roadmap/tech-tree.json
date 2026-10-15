@@ -7816,7 +7816,8 @@
         "it-wear-armour",
         "sh-house-face",
         "sh-first-run-truth-core",
-        "qa-audit-register-part-a"
+        "qa-audit-register-part-a",
+        "qa-accessibility-exception-removal"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
@@ -10845,6 +10846,23 @@
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-15"
+    },
+    {
+      "id": "qa-accessibility-exception-removal",
+      "area": "quality",
+      "title": "Reconcile setup source guards",
+      "status": "branch",
+      "size": "S",
+      "summary": "Remove obsolete iOS scan rows, redundant fixed-font widget cap and raw disclosure chevron; three legacy fixed-size guards await semantic-font migration",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-source-guard-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/commit/d12a218a72f87ad919f73081893f4181032eb8e2"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/pr-finish-merge-20261015"
     },
     {
       "id": "tf-coin-pouch-size",
