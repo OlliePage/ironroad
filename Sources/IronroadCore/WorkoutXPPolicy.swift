@@ -93,9 +93,13 @@ public struct WorkoutEnergyReceiptCopy: Sendable, Equatable {
 
 public extension RecoveryEnergyXPOutcomePayload {
     var receiptCopy: WorkoutEnergyReceiptCopy {
-        WorkoutEnergyReceiptCopy(multiplier: status == .pending ? "×—" : "×" + multiplier.displayValue,
+        let deadlineExplanation: String? = status == .neutralUnavailable
+            && finalizationPolicy == .energyEvidence && evidenceSource == nil
+            && neutralReason == "readingDeadlinePassed" && (try? validated()) != nil
+            ? "Energy timed out. Full XP." : nil
+        return WorkoutEnergyReceiptCopy(multiplier: status == .pending ? "×—" : "×" + multiplier.displayValue,
             explanation: status == .pending
                 ? (finalizationPolicy == .immediateNeutral ? "Your workout is being processed."
-                    : "Base XP is recorded while Energy is checked.") : nil)
+                    : "Base XP is recorded while Energy is checked.") : deadlineExplanation)
     }
 }
