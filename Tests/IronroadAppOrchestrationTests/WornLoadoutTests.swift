@@ -1,0 +1,74 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import IronroadAppOrchestration
+
+struct WornLoadoutTests {
+    private let barbell = OwnedEquipmentItemPayload(
+        item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-1",
+        acquiredAt: Date(timeIntervalSince1970: 0), isEquipped: true)
+
+    private func equipment(_ items: OwnedEquipmentItemPayload...) -> EquipmentStatePayload {
+        EquipmentStatePayload(items: items)
+    }
+
+    @Test func theBarbellAndTheBagsPiecesAllShow() {
+        let loadout = WornLoadout(
+            equipment: equipment(barbell),
+            bagWorn: [.feet: "wayfarer_boots", .head: "leather_hood"])
+        #expect(loadout.bySlot == [
+            .weapon: .barbell(barbell), .feet: .bagItem("wayfarer_boots"), .head: .bagItem("leather_hood")])
+    }
+
+    @Test func aBarbellThatIsOnlyOwnedNotWornDoesNotShow() {
+        let owned = OwnedEquipmentItemPayload(
+            item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-1",
+            acquiredAt: Date(timeIntervalSince1970: 0), isEquipped: false)
+        #expect(WornLoadout(equipment: equipment(owned), bagWorn: [:]).bySlot.isEmpty)
+    }
+
+    /// The server clears the Barbell when a bag weapon goes on, so a read of the
+    /// equipment taken a moment earlier must not put the Barbell back in the hand.
+    @Test func aBagWeaponBeatsAStaleBarbellRecord() {
+        #expect(ItemCatalog.item("plate_flail") != nil)
+        let loadout = WornLoadout(equipment: equipment(barbell), bagWorn: [.weapon: "plate_flail"])
+        #expect(loadout.bySlot[.weapon] == .bagItem("plate_flail"))
+        #expect(loadout.twoHandedWeaponName != "Ironbound Barbell")
+    }
+
+    /// The server takes a two-handed weapon off when a shield goes on, so the Barbell record is the stale one.
+    @Test func aWornBagShieldHidesAStaleTwoHandedBarbellRecord() {
+        #expect(ItemCatalog.isTwoHanded("ironbound_barbell"))
+        let loadout = WornLoadout(equipment: equipment(barbell), bagWorn: [.shield: "wayfarer_shield"])
+        #expect(loadout.bySlot == [.shield: .bagItem("wayfarer_shield")])
+        #expect(loadout.twoHandedWeaponName == nil)
+    }
+
+    @Test func onlyAShownBarbellEarnsItsBoosts() {
+        #expect(WornLoadout(equipment: equipment(barbell), bagWorn: [:]).wieldsIronboundBarbell)
+        #expect(!WornLoadout(equipment: nil, bagWorn: [:]).wieldsIronboundBarbell)
+        // Both hidden-as-stale cases: a bag shield displacing the two-handed Barbell, and a bag weapon replacing it.
+        #expect(!WornLoadout(equipment: equipment(barbell), bagWorn: [.shield: "wayfarer_shield"]).wieldsIronboundBarbell)
+        #expect(!WornLoadout(equipment: equipment(barbell), bagWorn: [.weapon: "plate_flail"]).wieldsIronboundBarbell)
+    }
+
+    @Test func defenceAddsUpTheBagPieces() {
+        let loadout = WornLoadout(equipment: nil, bagWorn: [.head: "leather_hood", .shield: "wayfarer_shield"])
+        #expect(loadout.totalDefence == 8)
+        #expect(WornLoadout(equipment: equipment(barbell), bagWorn: [:]).totalDefence == 0)
+    }
+
+    @Test func theBarbellIsTwoHandedAndABagWeaponMayNotBe() {
+        #expect(WornLoadout(equipment: equipment(barbell), bagWorn: [:]).twoHandedWeaponName == "Ironbound Barbell")
+        let oneHanded = WornLoadout(equipment: nil, bagWorn: [.weapon: "wood_axe"])
+        #expect(!ItemCatalog.isTwoHanded("wood_axe"))
+        #expect(oneHanded.twoHandedWeaponName == nil)
+        #expect(WornLoadout(equipment: nil, bagWorn: [:]).twoHandedWeaponName == nil)
+    }
+
+    @Test func aTwoHandedBagWeaponNamesItself() throws {
+        let twoHanded = try #require(ItemCatalog.all.first { $0.slot == .weapon && $0.twoHanded })
+        let loadout = WornLoadout(equipment: nil, bagWorn: [.weapon: twoHanded.id])
+        #expect(loadout.twoHandedWeaponName == twoHanded.name)
+    }
+}

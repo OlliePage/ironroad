@@ -115,6 +115,37 @@ struct ItemCatalogTests {
         }
     }
 
+    /// The four Armoury weapons that need no new rules (design/items/approved/
+    /// armoury-v1/balance-draft/catalogue.json; sell prices from the item
+    /// concepts document). They drop from workouts, never from the shop.
+    @Test("The four Armoury weapons carry the approved numbers and stay out of the shop")
+    func armouryWeapons() throws {
+        let expected: [(id: String, name: String, skill: Skill, level: Int, sell: Int, type: DamageType, moves: [WeaponMove])] = [
+            ("stack_pin_dirk", "Stack-Pin Dirk", .forearms, 5, 10, .pierce, [
+                WeaponMove(name: "Stab", power: 8, type: .pierce, staminaCost: 1),
+                WeaponMove(name: "Pin", power: 10, type: .pierce, staminaCost: 2)]),
+            ("plate_flail", "Plate Flail", .forearms, 15, 45, .crush, [
+                WeaponMove(name: "Whirl", power: 11, type: .crush, staminaCost: 1),
+                WeaponMove(name: "Flail", power: 13, type: .crush, staminaCost: 2, staggerPercent: 20)]),
+            ("braemar_hammer", "Braemar Hammer", .triceps, 30, 180, .crush, [
+                WeaponMove(name: "Spin", power: 15, type: .crush, staminaCost: 1),
+                WeaponMove(name: "Release", power: 19, type: .crush, staminaCost: 2, staggerPercent: 20)]),
+            ("fellrunners_spear", "Fellrunner's Spear", .calves, 70, 800, .pierce, [
+                WeaponMove(name: "Long Stride", power: 29, type: .pierce, staminaCost: 1),
+                WeaponMove(name: "Downhill Charge", power: 34, type: .pierce, staminaCost: 2)])
+        ]
+        for row in expected {
+            let item = try #require(ItemCatalog.item(ItemID(rawValue: row.id)))
+            #expect(item.name == row.name)
+            #expect(item.kind == .weapon && item.slot == .weapon)
+            #expect(item.requirement == EquipRequirement(skill: row.skill, level: row.level))
+            #expect(item.sellPrice == row.sell)
+            #expect(item.moves == row.moves)
+            #expect(!item.ledgerSide && !item.twoHanded && !item.soldInShop)
+            #expect(item.assetName == "Item_\(row.id)")
+        }
+    }
+
     @Test("Only the Ironbound Barbell is two-handed")
     func twoHandedWeapons() {
         let twoHanded = Self.weapons.filter(\.twoHanded)

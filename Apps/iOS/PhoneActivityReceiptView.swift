@@ -70,8 +70,7 @@ struct PhoneActivityReceiptView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 6)
-                    Text("+\(XPFormat.whole(attribution.xp)) XP")
-                        .font(IronroadStyle.gameFont(size: 14))
+                    IronroadStyle.numberText("+\(XPFormat.whole(attribution.xp)) XP", size: 14)
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("activity-receipt-credited-\(attribution.skill)")
                 }

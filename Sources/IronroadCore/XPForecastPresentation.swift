@@ -23,6 +23,41 @@ public enum XPForecastText {
         return "\(next.level) in \(repeats) workout\(repeats == 1 ? "" : "s")"
     }
 
+    /// "Sat 3 Oct", in the calendar's zone.
+    public static func shortDate(_ date: Date, calendar: XPForecastCalendar) -> String {
+        let day = calendar.day(containing: date)
+        let weekday = calendar.dayTitle(day).split(separator: " ").first.map { String($0.prefix(3)) } ?? ""
+        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        return "\(weekday) \(day.day) \(months[day.month - 1])"
+    }
+
+    /// A past session's line in the picker: when, then the exercise count
+    /// or the distance and time ("Sat 3 Oct · 1.5 km · 35 min").
+    public static func pastSessionMeta(_ session: XPForecastPastSessionPayload, calendar: XPForecastCalendar) -> String {
+        var parts = [shortDate(session.occurredAt, calendar: calendar)]
+        if let count = session.exerciseCount {
+            parts.append("\(count) exercise\(count == 1 ? "" : "s")")
+        }
+        if let metres = session.distanceMetres, metres > 0 {
+            if metres < 1_000 {
+                parts.append("\(Int(metres.rounded())) m")
+            } else {
+                let tenths = (metres / 100).rounded() / 10
+                parts.append((tenths == tenths.rounded() ? String(Int(tenths)) : String(format: "%.1f", tenths)) + " km")
+            }
+        }
+        if let seconds = session.activeSeconds, seconds > 0 {
+            let minutes = Int((seconds / 60).rounded())
+            parts.append(minutes >= 60 ? "\(minutes / 60) h \(minutes % 60) min" : "\(minutes) min")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Plan your week's line under a repeated past session.
+    public static func repeatsSession(from date: Date, calendar: XPForecastCalendar) -> String {
+        "Repeats your session from \(shortDate(date, calendar: calendar))."
+    }
+
     /// "+4 levels", "+1 level".
     public static func levels(_ count: Int) -> String { "+\(count) level\(count == 1 ? "" : "s")" }
 
@@ -111,6 +146,51 @@ public enum XPForecastText {
         case .unavailable: "Your routines could not be reached. Showing the last saved copy."
         }
     }
+}
+
+/// The one notice a planned session shows for everything its estimate leaves
+/// out, in the game's voice: the exercises with no weight yet (each tappable
+/// into the weight editor) and, under the same heading, any other gap on a
+/// line of its own.
+public struct XPForecastGapNotice: Equatable, Sendable {
+    public struct Row: Equatable, Sendable {
+        public let title: String
+        /// The exercise to open in the weight editor; nil when there is nothing to weigh.
+        public let exerciseID: String?
+        /// The short line for a gap that is not a missing weight.
+        public let line: String?
+    }
+
+    public static let unweighedHeading = "UNWEIGHED"
+    public static let notEstimatedHeading = "NOT ESTIMATED"
+    public static let unweighedBody = "No forecast available"
+    public static let addWeight = "Add weight ›"
+
+    public let unweighed: [Row]
+    public let others: [Row]
+
+    public init(coverage: XPForecastCoveragePayload, exercises: [XPForecastExercisePayload]) {
+        var unweighed: [Row] = []
+        var others: [Row] = []
+        var seen = Set<String>()
+        for gap in coverage.notEstimated {
+            let key = "\(gap.exerciseIndex ?? -1)|\(gap.notEstimatedKind?.rawValue ?? gap.reason)|\(gap.exerciseTitle)"
+            guard seen.insert(key).inserted else { continue }
+            if gap.notEstimatedKind == .noWeight {
+                let id = exercises.first { exercise in
+                    exercise.sets.contains { $0.exerciseIndex == gap.exerciseIndex }
+                }?.exerciseID
+                unweighed.append(Row(title: gap.exerciseTitle, exerciseID: id, line: nil))
+            } else {
+                others.append(Row(title: gap.exerciseTitle, exerciseID: nil, line: gap.notEstimatedKind?.shortLine ?? gap.reason))
+            }
+        }
+        self.unweighed = unweighed
+        self.others = others
+    }
+
+    public var isEmpty: Bool { unweighed.isEmpty && others.isEmpty }
+    public var heading: String { unweighed.isEmpty ? Self.notEstimatedHeading : Self.unweighedHeading }
 }
 
 /// How far Power is through its current level, 0 to 1, from the same

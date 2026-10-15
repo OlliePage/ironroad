@@ -91,6 +91,30 @@ struct WorkoutSyncClientTests {
         #expect(request.url?.query?.contains("limit=100") == true)
     }
 
+    @Test func ledgerContinuationIsEscapedAndReturned() async throws {
+        let payload = SkillLedgerPayload(skill: "biceps", displayName: "Biceps", activeEffects: [], entries: [],
+            hasMore: true, nextCursor: "next")
+        let recorder = SyncHTTPRecorder(status: 200, body: try JSONEncoder().encode(payload))
+        let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid/api")!, readKey: "read",
+            transport: { try await recorder.send($0) })
+        let response = try await client.ledger(for: .biceps, after: "a+/=cursor")
+        #expect(response.nextCursor == "next")
+        let request = try #require(await recorder.requests.first)
+        let items = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!.queryItems!
+        #expect(items.first { $0.name == "after" }?.value == "a+/=cursor")
+    }
+
+    @Test func originalWorkoutModeIsExplicit() async throws {
+        let detail = WorkoutDetailPayload(id: "removed", title: "Original", startedAt: nil, endedAt: Date(),
+            attributions: [], exercises: [], detailsAvailable: false, detailMessage: nil,
+            frozenOriginal: true, sourceRemoved: true)
+        let recorder = SyncHTTPRecorder(status: 200, body: try JSONEncoder().encode(detail))
+        let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid/api")!, readKey: "read",
+            transport: { try await recorder.send($0) })
+        #expect(try await client.workout(id: "removed", frozenOriginal: true).sourceRemoved == true)
+        #expect(try #require(await recorder.requests.first).url?.query == "history=original")
+    }
+
     @Test("Arbitrary transport text cannot reach the status presentation")
     func transportTextIsDiscarded() async throws {
         let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read",

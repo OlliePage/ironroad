@@ -171,6 +171,8 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     public let recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?
     /// Server-finalized XP context. Missing on legacy workouts.
     public let recoveryEnergyXP: RecoveryEnergyXPOutcomePayload?
+    public let bonusAttributions: [WorkoutXPAttributionPayload]?
+    public let historyAdjustments: [WorkoutHistoryAdjustmentPayload]?
 
     public init(
         id: String,
@@ -181,7 +183,9 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         attributions: [WorkoutXPAttributionPayload],
         detailsAvailable: Bool,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit? = nil,
-        recoveryEnergyXP: RecoveryEnergyXPOutcomePayload? = nil
+        recoveryEnergyXP: RecoveryEnergyXPOutcomePayload? = nil,
+        bonusAttributions: [WorkoutXPAttributionPayload]? = nil,
+        historyAdjustments: [WorkoutHistoryAdjustmentPayload]? = nil
     ) {
         self.id = id
         self.title = title
@@ -193,6 +197,8 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         self.detailsAvailable = detailsAvailable
         self.recoveryEnergyDebit = recoveryEnergyDebit
         self.recoveryEnergyXP = recoveryEnergyXP
+        self.bonusAttributions = bonusAttributions
+        self.historyAdjustments = historyAdjustments
     }
 }
 
@@ -222,6 +228,8 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
     public let recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?
     /// Server-finalized XP context. Missing on legacy workouts.
     public let recoveryEnergyXP: RecoveryEnergyXPOutcomePayload?
+    public let bonusAttributions: [WorkoutXPAttributionPayload]?
+    public let historyAdjustments: [WorkoutHistoryAdjustmentPayload]?
     /// Stage 5: set only on the detail of an activity with no Hevy record
     /// (its own Adventure Log entry). Older payloads and older apps decode
     /// a missing key as `nil` — the synthesized `Decodable` conformance
@@ -232,6 +240,8 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
     /// whose founding or linked Hevy record came from that workout, in
     /// source exercise order (owner decision 6).
     public let activities: [ActivityReceiptPayload]?
+    public let frozenOriginal: Bool?
+    public let sourceRemoved: Bool?
 
     public init(
         id: String,
@@ -245,7 +255,11 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit? = nil,
         recoveryEnergyXP: RecoveryEnergyXPOutcomePayload? = nil,
         activity: ActivityReceiptPayload? = nil,
-        activities: [ActivityReceiptPayload]? = nil
+        activities: [ActivityReceiptPayload]? = nil,
+        bonusAttributions: [WorkoutXPAttributionPayload]? = nil,
+        historyAdjustments: [WorkoutHistoryAdjustmentPayload]? = nil,
+        frozenOriginal: Bool? = nil,
+        sourceRemoved: Bool? = nil
     ) {
         self.id = id
         self.title = title
@@ -258,7 +272,11 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
         self.detailMessage = detailMessage
         self.recoveryEnergyDebit = recoveryEnergyDebit
         self.recoveryEnergyXP = recoveryEnergyXP
+        self.bonusAttributions = bonusAttributions
+        self.historyAdjustments = historyAdjustments
         self.activity = activity
         self.activities = activities
+        self.frozenOriginal = frozenOriginal
+        self.sourceRemoved = sourceRemoved
     }
 }

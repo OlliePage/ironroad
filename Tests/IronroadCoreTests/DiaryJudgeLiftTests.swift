@@ -123,7 +123,7 @@ struct DiaryJudgeLiftTests {
         let staleResult = standing(.loadForRepetitions(TestMovements.bench, bodyMassRatio: 0.75, repetitions: 5),
                                    heavy, bodyMass: stale)
         #expect(staleResult.completion == nil)
-        #expect(staleResult.progress?.text == "Needs a recorded body mass")
+        #expect(staleResult.progress?.text == "Add your body weight in Settings to count this")
 
         let configured = standing(.loadForRepetitions(TestMovements.bench, bodyMassRatio: 0.75, repetitions: 5), heavy)
         #expect(configured.completion != nil)
@@ -145,7 +145,7 @@ struct DiaryJudgeLiftTests {
             set("single", day: 1, kg: 100, reps: 1)
         ])
         #expect(single.completion == nil)
-        #expect(single.progress?.text == "best 0 of 1.25 × body mass")
+        #expect(single.progress?.text == "Best so far: 0 × your body weight (goal 1.25 ×)")
 
         // Epley: 95 × (1 + 2/30) = 101.33, which is 1.27 × 80.
         let double = standing(.estimatedMax(TestMovements.bench, bodyMassRatio: 1.25), [
@@ -164,7 +164,7 @@ struct DiaryJudgeLiftTests {
             set("light", day: 1, kg: 60, reps: 30)
         ])
         #expect(tooMany.completion == nil)
-        #expect(tooMany.progress?.text == "best 0 of 1.5 × body mass")
+        #expect(tooMany.progress?.text == "Best so far: 0 × your body weight (goal 1.5 ×)")
 
         // Epley: 75 × (1 + 12/30) = 105, which is 1.31 × 80 kg — twelve
         // repetitions is still within bound.
@@ -180,7 +180,7 @@ struct DiaryJudgeLiftTests {
             set("a", day: 1, kg: 60, reps: 5), set("b", day: 2, kg: 69, reps: 5)
         ])
         // 69 × (1 + 5/30) = 80.5 → 1.01 of 80 kg.
-        #expect(open.progress?.text == "best 1.01 of 1.25 × body mass")
+        #expect(open.progress?.text == "Best so far: 1.01 × your body weight (goal 1.25 ×)")
 
         let done = standing(.estimatedMax(TestMovements.bench, bodyMassRatio: 1.0), [
             set("first", day: 1, kg: 70, reps: 5), set("better", day: 2, kg: 90, reps: 5)
@@ -206,10 +206,10 @@ struct DiaryJudgeLiftTests {
             dead("heavy", 4, 120)
         ])
         #expect(result.completion?.evidenceRef == "heavy")
-        #expect(result.completion?.summary == "Squat 1.6 + bench press 1.4 + deadlift 1.75 = 4.75 × body mass")
+        #expect(result.completion?.summary == "Squat 1.6 + bench press 1.4 + deadlift 1.75 = 4.75 × your body weight")
 
         let open = standing(requirement, [set("bench", day: 1, kg: 96, reps: 5), squat("squat", 2, 110)])
-        #expect(open.progress?.text == "3 of 4.5 × body mass")
+        #expect(open.progress?.text == "Combined so far: 3 × your body weight (goal 4.5 ×)")
     }
 
     @Test("The barbell total shows the body-mass hint when candidate sets exist but none has a verified mass")
@@ -225,7 +225,7 @@ struct DiaryJudgeLiftTests {
         ], bodyMass: stale)
         #expect(result.completion == nil)
         #expect(result.progress?.fraction == 0)
-        #expect(result.progress?.text == "Needs a recorded body mass")
+        #expect(result.progress?.text == "Add your body weight in Settings to count this")
     }
 
     @Test("A hold ticks on a long enough timed set")
@@ -288,6 +288,11 @@ struct DiaryJudgeLiftTests {
             set("heavy", day: 2, title: "Pull Up (Weighted)", type: "bodyweight_weighted", primary: "lats", kg: 20, reps: 5)
         ])
         #expect(result.completion?.evidenceRef == "heavy")
+
+        let open = standing(.addedLoadForRepetitions(TestMovements.weightedPullOrChin, bodyMassRatio: 0.25, repetitions: 5), [
+            set("light", day: 1, title: "Pull Up (Weighted)", type: "bodyweight_weighted", primary: "lats", kg: 16, reps: 5)
+        ])
+        #expect(open.progress?.text == "Best so far: 0.2 × your body weight added for 5 reps (goal 0.25 ×)")
     }
 
     @Test("An unsound set (NaN, negative or absurd) is filtered out entirely, never half-counted by the task it would otherwise tick")
@@ -314,7 +319,7 @@ struct DiaryJudgeLiftTests {
             set("bad", day: 1, kg: 5_000, reps: 5)
         ])
         #expect(absurdWeight.completion == nil)
-        #expect(absurdWeight.progress?.text == "best 0 of 0.75 × body mass for 5")
+        #expect(absurdWeight.progress?.text == "Best so far: 0 × your body weight for 5 reps (goal 0.75 ×)")
     }
 
     @Test("A stored summary uses the singular unit word for a count of one, not a hardcoded plural")

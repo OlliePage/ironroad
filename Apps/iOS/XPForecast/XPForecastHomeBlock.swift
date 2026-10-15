@@ -80,8 +80,7 @@ struct XPForecastHomeBlock: View {
                 closedHeader
             }
         }
-        .padding(12)
-        .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 3, seed: 4_150, shadow: true)
+        .phoneFoldSurface(seed: 4_150)
     }
 
     private func toggle() {
@@ -89,10 +88,7 @@ struct XPForecastHomeBlock: View {
     }
 
     private func chevron(_ color: Color) -> some View {
-        Image(systemName: "chevron.down")
-            .font(.system(size: 12, weight: .heavy))
-            .foregroundStyle(color)
-            .rotationEffect(.degrees(store.isHomeBlockOpen ? 180 : 0))
+        PhoneFoldChevron(isOpen: store.isHomeBlockOpen, colour: color)
     }
 
     /// Folded: one summary row of levels, Kinetics and total level.
@@ -124,7 +120,7 @@ struct XPForecastHomeBlock: View {
             Button(action: toggle) {
                 HStack(spacing: 5) {
                     Text("XP FORECAST")
-                        .font(.system(size: 10, weight: .bold)).tracking(1.6)
+                        .font(IronroadStyle.font(.label, size: 13)).tracking(1.6)
                         .foregroundStyle(IronroadStyle.muted)
                         .lineLimit(1).fixedSize()
                     chevron(IronroadStyle.figure)
@@ -137,7 +133,7 @@ struct XPForecastHomeBlock: View {
 
             HStack(spacing: 0) {
                 Text("WEEK")
-                    .font(.system(size: 10, weight: .bold)).tracking(1.2)
+                    .font(IronroadStyle.font(.label, size: 13)).tracking(1.2)
                                                 .lineLimit(1).fixedSize()
                     .foregroundStyle(IronroadStyle.figure)
                     .padding(.horizontal, 12).frame(minHeight: 28)
@@ -147,7 +143,7 @@ struct XPForecastHomeBlock: View {
                         .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                 } label: {
                     Text("MONTH")
-                        .font(.system(size: 10, weight: .bold)).tracking(1.2)
+                        .font(IronroadStyle.font(.label, size: 13)).tracking(1.2)
                                                          .lineLimit(1).fixedSize()
                         .foregroundStyle(IronroadStyle.muted)
                         .padding(.horizontal, 12).frame(minHeight: 28)
@@ -206,7 +202,7 @@ struct XPForecastHomeBlock: View {
             } label: {
                 HStack(spacing: 8) {
                     Text("Set up").font(IronroadStyle.gameFont(size: 22))
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .heavy))
+                    PhoneLinkChevron()
                 }
                 .foregroundStyle(IronroadStyle.figure)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
@@ -241,7 +237,7 @@ struct XPForecastHomeBlock: View {
             total("TOTAL LEVEL", model.totalLevel)
             total("LEVELS", model.levels)
             VStack(alignment: .leading, spacing: 2) {
-                Text("KINETICS").font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+                Text("KINETICS").font(IronroadStyle.font(.label, size: 12)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
                 XPForecastKinetics(text: model.kinetics, size: 16)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -256,7 +252,7 @@ struct XPForecastHomeBlock: View {
                     Text("Against a week of rest").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 4)
                     Text(model.againstRest).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.progress)
-                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundStyle(IronroadStyle.header)
+                    PhoneLinkChevron().foregroundStyle(IronroadStyle.header)
                 }
                 .frame(minHeight: 44)
                 .padding(.horizontal, 10)
@@ -271,7 +267,7 @@ struct XPForecastHomeBlock: View {
 
     private func total(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+            Text(title).font(IronroadStyle.font(.label, size: 12)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
             Text(value).font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -288,7 +284,7 @@ struct XPForecastDayPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(dayLine)
-                .font(.system(size: 11, weight: .semibold)).tracking(1.4)
+                .font(IronroadStyle.font(.body, size: 15)).tracking(1.4)
                 .foregroundStyle(tile.state == .done ? IronroadStyle.progress : IronroadStyle.muted)
             if let actual = tile.actual {
                 HStack(spacing: 8) {
@@ -322,35 +318,37 @@ struct XPForecastDayPanel: View {
                 }
             } else {
                 ForEach(tile.sessions, id: \.planID) { session in
-                    HStack(spacing: 8) {
-                        Text(session.title)
-                            .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
-                            .lineLimit(1).truncationMode(.tail)
-                        Spacer(minLength: 4)
-                        XPForecastEstimateBadge(xp: session.xp)
-                        if session.kineticsForged > 0 { XPForecastKinetics(text: "+\(session.kineticsForged)", size: 15) }
+                    if session.planID != tile.sessions.first?.planID {
+                        Rectangle().fill(Color(hex: 0x4A3D2A)).frame(height: 1)
                     }
-                    if !session.coverage.isComplete {
-                        Text(session.coverage.estimatedExerciseCount == 0 ? "Not estimated"
-                             : "\(session.coverage.notEstimatedExerciseCount) not estimated")
-                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(IronroadStyle.lagging)
-                    }
-                    if session.raisesPower { powerLine(session.powerAfter) }
-                    levelUps(session.levelUps)
                     NavigationLink {
                         XPForecastSessionScreen(store: store, session: session)
                             .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                     } label: {
-                        Text("XP breakdown ›").font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
-                            .shadow(color: .black, radius: 0, x: 1, y: 1)
-                            .frame(maxWidth: .infinity, minHeight: 46)
-                            .background(IronroadStyle.phoneSelectedTile, in: RoundedRectangle(cornerRadius: 8))
-                            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.figure, lineWidth: 2) }
+                        HStack(spacing: 8) {
+                            Text(session.title)
+                                .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
+                                .lineLimit(1).truncationMode(.tail)
+                            Spacer(minLength: 4)
+                            XPForecastEstimateBadge(xp: session.xp)
+                            if session.kineticsForged > 0 { XPForecastKinetics(text: "+\(session.kineticsForged)", size: 15) }
+                            PhoneLinkChevron().foregroundStyle(IronroadStyle.muted)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .phoneLinkIndicatorHidden()
-                    .accessibilityIdentifier("phone.home.forecast.breakdown")
+                    .accessibilityIdentifier("phone.home.forecast.session.\(session.planID)")
+                    if !session.coverage.isComplete {
+                        Text(session.coverage.estimatedExerciseCount == 0 ? "Not estimated"
+                             : "\(session.coverage.notEstimatedExerciseCount) not estimated")
+                            .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.lagging)
+                    }
+                    if session.raisesPower { powerLine(session.powerAfter) }
+                    levelUps(session.levelUps)
                 }
+                breakdownLink
             }
         }
         .padding(10)
@@ -359,6 +357,29 @@ struct XPForecastDayPanel: View {
         .overlay {
             RoundedRectangle(cornerRadius: 8).strokeBorder(tile.raisesPower ? IronroadStyle.figure : Color(hex: 0x4A3D2A), lineWidth: 2)
         }
+    }
+
+    /// One button for the whole day: a lone workout opens its own breakdown,
+    /// several open that day's planning screen, where each has its own link.
+    private var breakdownLink: some View {
+        NavigationLink {
+            if tile.sessions.count == 1, let only = tile.sessions.first {
+                XPForecastSessionScreen(store: store, session: only)
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+            } else {
+                XPForecastPlanScreen(store: store, initialDay: tile.day.start)
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+            }
+        } label: {
+            Text("XP breakdown ›").font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
+                .shadow(color: .black, radius: 0, x: 1, y: 1)
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .background(IronroadStyle.phoneSelectedTile, in: RoundedRectangle(cornerRadius: 8))
+                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.figure, lineWidth: 2) }
+        }
+        .buttonStyle(.plain)
+        .phoneLinkIndicatorHidden()
+        .accessibilityIdentifier("phone.home.forecast.breakdown")
     }
 
     private var dayLine: String {
@@ -379,7 +400,7 @@ struct XPForecastDayPanel: View {
                 if let skill = Skill(rawValue: row.skill) {
                     HStack(spacing: 6) {
                         SkillIcon(skill: skill).frame(width: 22, height: 22)
-                        Text(skill.displayName).font(.system(size: 13)).foregroundStyle(IronroadStyle.cream)
+                        Text(skill.displayName).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.cream)
                         Spacer(minLength: 4)
                         Text("\(row.from) ›").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.muted)
                         Text("\(row.to)").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.progress)

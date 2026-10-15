@@ -84,8 +84,104 @@ struct MigrationLedgerTests {
         "v65-activity-correction-operation",
         "v66-xp-forecast",
         "v67-xp-forecast-nudges",
-        "v68-operator-item-grant"
+        "v68-operator-item-grant",
+        "v69-energy-snapshots",
+        "v70-energy-cached-scoring",
+        "v71-energy-checks",
+        "v72-workout-calculation-receipts",
+        "v73-energy-rules-v2",
+        "v74-lifting-reattribution",
+        "v75-gear-drop-roll",
+        "v76-energy-rules-v3"
     ]
+
+    @Test func energyChecksMigrationPreservesPopulatedV70() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v70-energy-cached-scoring")
+        try queue.write { db in
+            for (id, status, policy, cached) in [("pending", "pending", "energyEvidence", false),
+                ("neutral", "neutralUnavailable", "immediateNeutral", false),
+                ("provisional", "neutralUnavailable", "energyEvidence", true)] {
+                try db.execute(sql: "INSERT INTO xp_award(user_id,workout_id,kind,occurred_at) VALUES ('owner',?,'earned',100)", arguments: [id])
+                try db.execute(sql: "INSERT INTO workout_log(user_id,workout_id,title,ended_at) VALUES ('owner',?,'Migration',100)", arguments: [id])
+                try db.execute(sql: "INSERT INTO recovery_energy_workout_debit(user_id,workout_id,occurred_at,title,cost,formula_version) VALUES ('owner',?,100,'Migration',10,1)", arguments: [id])
+                try db.execute(sql: """
+                    INSERT INTO recovery_energy_xp_outcome(user_id,workout_id,challenge,status,deadline_at,multiplier_numerator,multiplier_denominator,
+                        formula_version,evidence_version,issued_energy_rules_version,finalization_policy,evidence_status,finalized_at,evidence_source,
+                        scored_status,scored_multiplier_numerator,scored_multiplier_denominator,check_closes_at)
+                    VALUES ('owner',?,?,?,1000,1,1,1,1,1,?,?,?,?,?,?,?,?)
+                    """, arguments: [id,id,status,policy,status == "pending" ? nil : "recoveryUnavailable",status == "pending" ? nil : 100,
+                        cached ? "none" : nil,cached ? "neutralUnavailable" : nil,cached ? 1 : nil,cached ? 1 : nil,cached ? 604900 : nil])
+            }
+        }
+        let before = try queue.read { try SQLiteTestRowSnapshot.fetchAll($0, sql: "SELECT * FROM recovery_energy_xp_outcome ORDER BY workout_id") }
+        try IronroadDatabase.migrator.migrate(queue)
+        try queue.read { db throws -> Void in
+            #expect(try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM recovery_energy_xp_outcome ORDER BY workout_id") == before)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM recovery_energy_check") == 0)
+            #expect(try Row.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+        }
+    }
+
+    @Test("v70 adds nullable original evidence and empty immutable accounting without legacy backfill")
+    func cachedEnergyMigrationIsAdditive() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v69-energy-snapshots")
+        try queue.write { db in
+            try db.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES ('owner', 'legacy', 'earned', 100)")
+            try db.execute(sql: "INSERT INTO workout_log (user_id, workout_id, title, ended_at) VALUES ('owner', 'legacy', 'Legacy', 100)")
+            try db.execute(sql: "INSERT INTO recovery_energy_workout_debit (user_id, workout_id, occurred_at, title, cost, formula_version) VALUES ('owner', 'legacy', 100, 'Legacy', 10, 1)")
+            try db.execute(sql: "INSERT INTO recovery_energy_xp_outcome (user_id, workout_id, challenge, status, deadline_at, multiplier_numerator, multiplier_denominator, formula_version, evidence_version, issued_energy_rules_version, finalization_policy) VALUES ('owner', 'legacy', 'challenge', 'pending', 86500, 1, 1, 1, 1, 1, 'energyEvidence')")
+        }
+        let before = try queue.read { try Row.fetchOne($0, sql: "SELECT * FROM recovery_energy_xp_outcome")! }
+        try IronroadDatabase.migrator.migrate(queue)
+        try queue.write { db in
+            let after = try #require(try Row.fetchOne(db, sql: "SELECT * FROM recovery_energy_xp_outcome"))
+            for column in before.columnNames { #expect(after[column] as DatabaseValue == before[column] as DatabaseValue) }
+            for column in ["evidence_source", "energy_snapshot_row", "estimate_debit_high_water", "check_closes_at", "check_confirmed_at", "scored_status", "scored_tier", "scored_balance", "scored_multiplier_numerator", "scored_multiplier_denominator"] {
+                #expect(after[column] as DatabaseValue == .null)
+            }
+            for table in ["energy_history_source", "energy_history_origin_amount", "energy_history_adjustment"] {
+                #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table)") == 0)
+            }
+            try db.execute(sql: "INSERT INTO energy_history_source (user_id, source_kind, source_id, schema_version, captured_at, occurred_at, capture_reason, display_json) VALUES ('owner', 'balanceClamp', 'chest', 1, 100, 100, 'beforeEnergyCheck', '{}')")
+            for (index, kind) in ["award", "decay"].enumerated() {
+                try db.execute(sql: "INSERT INTO energy_history_adjustment (user_id, operation_key, operation_kind, occurred_at, source_kind, source_id, skill, component, amount, after_amount, revision) VALUES ('owner', ?, ?, 100, 'balanceClamp', 'chest', 'chest', 'clamp', -10, 0, ?)", arguments: [kind + ":fixture", kind, index + 1])
+            }
+            #expect(try Row.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+        }
+    }
+
+    @Test("v69 preserves every populated v68 table and schema")
+    func energySnapshotsAreAdditive() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v68-operator-item-grant")
+        try queue.write { db in
+            try db.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES ('owner', 'fixture', 'earned', 100)")
+            try db.execute(sql: "INSERT INTO workout_log (user_id, workout_id, title, started_at, ended_at) VALUES ('owner', 'fixture', 'Fixture', 90, 100)")
+            try db.execute(sql: "INSERT INTO recovery_energy_workout_debit (user_id, workout_id, occurred_at, title, cost, formula_version) VALUES ('owner', 'fixture', 100, 'Fixture', 10, 1)")
+            try db.execute(sql: "INSERT INTO operator_item_grant (user_id, item_id, quantity, operation_id, granted_at) VALUES ('owner', 'fixture', 2, 'test', 100)")
+        }
+        let before = try queue.read { db -> [(String, [Row])] in
+            try Row.fetchAll(db, sql: "SELECT name, sql, type FROM sqlite_schema WHERE type IN ('table', 'index', 'trigger') AND (name NOT LIKE 'sqlite_%' OR name = 'sqlite_sequence') AND name <> 'grdb_migrations' ORDER BY name").map { row in
+                let name: String = row["name"], sql: String? = row["sql"], type: String = row["type"]
+                return (name + ":" + (sql ?? ""), type == "table" ? try Row.fetchAll(db, sql: "SELECT * FROM \(name) ORDER BY rowid") : [])
+            }
+        }
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v69-energy-snapshots")
+        try queue.read { db throws -> Void in
+            for (schema, rows) in before {
+                let name = String(schema.prefix { $0 != ":" })
+                let sql: String? = try String.fetchOne(db, sql: "SELECT sql FROM sqlite_schema WHERE name = ?", arguments: [name])
+                #expect(schema == name + ":" + (sql ?? ""))
+                if try String.fetchOne(db, sql: "SELECT type FROM sqlite_schema WHERE name = ?", arguments: [name]) == "table" {
+                    #expect(try Row.fetchAll(db, sql: "SELECT * FROM \(name) ORDER BY rowid") == rows)
+                }
+            }
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sqlite_schema WHERE name IN ('recovery_energy_snapshot', 'idx_recovery_energy_snapshot_user_as_of')") == 2)
+            #expect(try String.fetchOne(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY rowid DESC LIMIT 1") == "v69-energy-snapshots")
+        }
+    }
 
     @Test("The registered ledger is exactly the expected identifiers, in order")
     func registeredLedgerMatchesExpected() throws {

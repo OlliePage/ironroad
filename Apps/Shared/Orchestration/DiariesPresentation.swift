@@ -255,13 +255,12 @@ public enum DiariesPresentation {
                 progressFraction: nil, progressText: nil, struckNote: nil, swipeAction: .untick
             )
         }
-        if let strike = task.strike {
-            let line = evidenceLine(date: strike.struckAt, evidence: strike.evidence)
+        if task.strike != nil {
             return DiaryTaskRow(
-                id: task.id, text: task.text, detail: task.detail, isDone: false,
+                id: task.id, text: task.text, detail: nil, isDone: false,
                 evidenceLine: nil, progressFraction: task.progress?.fraction, progressText: task.progress?.text,
                 countedLine: countedLine(task.progress),
-                struckNote: DiaryCopy.struckNote(evidenceLine: line), swipeAction: .restore
+                struckNote: DiaryCopy.struckHint, swipeAction: .restore
             )
         }
         return DiaryTaskRow(

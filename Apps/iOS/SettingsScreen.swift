@@ -15,6 +15,8 @@ struct SettingsScreen: View {
     private let refreshWorkoutProgress: () async -> Void
     @ObservedObject var notifications: PhoneNotificationCoordinator
     private let onClose: (() -> Void)?
+    /// Where a full setup code takes the player once it has connected them.
+    private let onConnected: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var serverURLString: String
@@ -42,6 +44,9 @@ struct SettingsScreen: View {
     /// is blank -- and erases the keys the code had just supplied. The UI
     /// test caught this: Done then refused a form that looked complete.
     @State private var isApplyingSetupCode = false
+    /// Settings › Connection pushed on arrival: an unconnected screen's
+    /// CONNECT button opens Settings here, straight at the setup code.
+    @State private var showsConnection: Bool
 
     init(
         settings: ConnectionSettings,
@@ -53,6 +58,8 @@ struct SettingsScreen: View {
         syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
         refreshWorkoutProgress: @escaping () async -> Void = {},
         onClose: (() -> Void)? = nil,
+        onConnected: (() -> Void)? = nil,
+        opensConnection: Bool = false,
         cardioStore: CardioAwardStore? = nil,
         prayerStore: PrayerAwardStore? = nil,
         decayPauseStore: PhoneDecayPauseStore? = nil
@@ -69,6 +76,8 @@ struct SettingsScreen: View {
         self.refreshWorkoutProgress = refreshWorkoutProgress
         self.notifications = notifications
         self.onClose = onClose
+        self.onConnected = onConnected
+        _showsConnection = State(initialValue: opensConnection)
         let world = ServerWorld.world(matching: settings.serverURLString)
             ?? ServerWorld.production
         _selectedWorldID = State(initialValue: world.id)
@@ -106,34 +115,35 @@ struct SettingsScreen: View {
         notificationWriteKey = fields.notificationWriteKey
     }
 
-    /// Reads a pasted setup code into the fields. Nothing is saved here:
-    /// Done still does that, so a code can be pasted, looked at, and
-    /// abandoned exactly like a typed one.
+    /// One paste connects: the code is decoded and saved at once, through
+    /// the same save and remember calls as "Save connection". The fields and
+    /// the picker then show what was saved. A full code moves on to Home; a
+    /// read-only one stays here to say what it cannot do.
     private func applySetupCode(_ pasted: String) {
-        do {
-            let credentials = try SetupCode.decode(pasted)
-            serverURLString = credentials.urlString
-            readKey = credentials.readKey
-            appWriteKey = credentials.appWriteKey
-            notificationWriteKey = credentials.notificationWriteKey
+        switch SetupCodeConnector.connect(pasted, settings: settings) {
+        case .connected(let summary, let canWrite):
+            serverURLString = settings.serverURLString
+            readKey = settings.readKey
+            appWriteKey = settings.appWriteKey
+            notificationWriteKey = settings.notificationWriteKey
             // Follow the address to its world, so the picker agrees with the
             // fields instead of contradicting them. The flag covers the one
-            // change this makes, so the picker's handler does not undo the
-            // fill that just happened.
-            if let world = ServerWorld.world(matching: credentials.urlString),
+            // change this makes, so the picker's handler does not refill
+            // the fields that were just saved.
+            if let world = ServerWorld.world(matching: serverURLString),
                world.id != selectedWorldID {
                 isApplyingSetupCode = true
                 selectedWorldID = world.id
             }
             setupCodeFailed = false
-            setupCodeMessage = "Filled in \(ServerWorld.world(matching: credentials.urlString)?.name ?? "your server"). Save to connect."
+            setupCodeMessage = canWrite ? summary : summary + " " + ConnectionCopy.readOnlyCode
             setupCode = ""
-        } catch let error as SetupCode.DecodingError {
+            if canWrite {
+                if let onConnected { onConnected() } else { closeScreen() }
+            }
+        case .failed(let message):
             setupCodeFailed = true
-            setupCodeMessage = error.description
-        } catch {
-            setupCodeFailed = true
-            setupCodeMessage = "That setup code could not be read."
+            setupCodeMessage = message
         }
     }
 
@@ -151,11 +161,7 @@ struct SettingsScreen: View {
                             settingsDivider
                         }
                         if let energyStore {
-                            settingsLink("Sleep recovery", detail: "Apple Health & Energy", icon: "moon", id: "sleep") {
-                                PhoneSettingsPage(title: "Sleep recovery", identifier: "phone.settings.sleep.screen") {
-                                    SettingsEnergySection(energyStore: energyStore)
-                                }
-                            }
+                            SettingsEnergySection(energyStore: energyStore)
                             settingsDivider
                         }
                         if let cardioStore {
@@ -167,20 +173,12 @@ struct SettingsScreen: View {
                             settingsDivider
                         }
                         if let prayerStore {
-                            settingsLink("Mindfulness from Health", detail: "Apple Health & Prayer XP", icon: "sparkles", id: "prayer") {
-                                PhoneSettingsPage(title: "Mindfulness from Health", identifier: "phone.settings.prayer.screen") {
-                                    SettingsPrayerSection(store: prayerStore)
-                                }
-                            }
+                            SettingsPrayerSection(store: prayerStore)
                             settingsDivider
                         }
                         if let decayPauseStore {
-                            settingsLink("Atrophy", detail: "Pause decay", icon: "pause.circle", id: "decay") {
-                                PhoneSettingsPage(title: "Atrophy", identifier: "phone.settings.decay.screen") {
-                                    SettingsDecayPauseSection(store: decayPauseStore)
-                                        .task { await decayPauseStore.refresh() }
-                                }
-                            }
+                            SettingsDecayPauseSection(store: decayPauseStore)
+                                .task { await decayPauseStore.refresh() }
                             settingsDivider
                         }
                         settingsLink("Notifications", detail: "Choose your workout alerts", icon: "bell", id: "notifications") {
@@ -227,8 +225,8 @@ struct SettingsScreen: View {
 
                     VStack(alignment: .leading, spacing: 5) {
                         Text("IRONROAD").font(IronroadStyle.gameFont(size: 17))
-                        Text(AppBuildInfo.current.versionLabel).font(.system(size: 12))
-                        Text("Build \(AppBuildInfo.current.sourceLabel)").font(.system(size: 10, design: .monospaced))
+                        Text(AppBuildInfo.current.versionLabel).font(IronroadStyle.font(.body, size: 16))
+                        Text("Build \(AppBuildInfo.current.sourceLabel)").font(IronroadStyle.font(.body, size: 14))
                     }
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.horizontal, 4)
@@ -241,6 +239,7 @@ struct SettingsScreen: View {
             .scrollIndicators(.hidden)
             .background { PhoneDestinationBackground() }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showsConnection) { connectionPage }
             .accessibilityIdentifier("phone.settings.screen")
             .task {
                 await notifications.refreshAuthorizationAndRegistration()
@@ -252,7 +251,7 @@ struct SettingsScreen: View {
     }
 
     private func settingsHeading(_ title: String) -> some View {
-        Text(title).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.header)
+        IronroadStyle.numberText(title, size: 18).foregroundStyle(IronroadStyle.header)
             .padding(.horizontal, 4)
     }
 
@@ -264,12 +263,7 @@ struct SettingsScreen: View {
         icon: String, id: String, @ViewBuilder destination: () -> Destination) -> some View {
         NavigationLink(destination: destination) {
             HStack(spacing: 13) {
-                Image(systemName: icon).font(.system(size: 21, weight: .regular))
-                    .foregroundStyle(IronroadStyle.header).frame(width: 29)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                    Text(detail).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
-                }
+                SettingsPreferenceLabel(title: title, detail: detail, icon: icon)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 14).padding(.vertical, 15)
@@ -282,6 +276,55 @@ struct SettingsScreen: View {
 
     private var connectionPage: some View {
         PhoneSettingsPage(title: "Connection", identifier: "phone.settings.connection.screen") {
+                Section {
+                    HStack {
+                        TextField(ConnectionCopy.setupCodeField, text: $setupCode)
+                            .textContentType(.none)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .foregroundStyle(IronroadStyle.cream)
+                            .accessibilityIdentifier("phone.settings.setup-code")
+                            .submitLabel(.go)
+                            // Return connects. One less control to find, and
+                            // the button below can sit under the keyboard.
+                            .onSubmit { applySetupCode(setupCode) }
+
+                        Button("Paste") {
+                            guard let pasted = UIPasteboard.general.string else {
+                                setupCodeFailed = true
+                                setupCodeMessage = "There is nothing on the clipboard."
+                                return
+                            }
+                            applySetupCode(pasted)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("phone.settings.setup-code.paste")
+                    }
+
+                    if let message = setupCodeMessage {
+                        Label(
+                            message,
+                            systemImage: setupCodeFailed
+                                ? "exclamationmark.triangle.fill"
+                                : "checkmark.circle.fill"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
+                        .accessibilityIdentifier("phone.settings.setup-code.message")
+                    }
+
+                    if !setupCode.isEmpty {
+                        Button(ConnectionCopy.setupCodeConnect) {
+                            applySetupCode(setupCode)
+                        }
+                        .accessibilityIdentifier("phone.settings.setup-code.apply")
+                    }
+                } header: {
+                    Text(ConnectionCopy.setupCodeHeader).font(IronroadStyle.gameFont(size: 17))
+                } footer: {
+                    Text(ConnectionCopy.setupCodeHint)
+                }
+                .listRowBackground(IronroadStyle.inset)
                 Section {
                     Picker("World", selection: $selectedWorldID) {
                         ForEach(ServerWorld.all) { world in
@@ -313,7 +356,7 @@ struct SettingsScreen: View {
                             "Access is included in this build.",
                             systemImage: "checkmark.circle.fill"
                         )
-                        .font(.footnote)
+                        .font(IronroadStyle.font(.body))
                         .foregroundStyle(IronroadStyle.progress)
                         .accessibilityIdentifier("phone.settings.stored-keys")
                     }
@@ -334,14 +377,14 @@ struct SettingsScreen: View {
                     if let error = settings.persistenceErrorMessage {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
-                            .font(.footnote)
+                            .font(IronroadStyle.font(.body))
                             .accessibilityIdentifier("phone.settings.error")
                     }
 
-                    // Folded away, not removed. A setup code fills these
-                    // in, and the only reasons to open this are rotating one
-                    // key on its own and reading an error about a specific
-                    // one.
+                    // Folded away, not removed. A setup code above fills
+                    // these in, and the only reasons to open this are
+                    // rotating one key on its own and reading an error about
+                    // a specific one.
                     // An explicit button rather than a DisclosureGroup: the
                     // group's header did not reliably toggle under UI test,
                     // and a control whose only job is to show four fields
@@ -362,50 +405,6 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("phone.settings.keys-disclosure")
 
                     if showsIndividualKeys {
-                        HStack {
-                            TextField("Paste a setup code", text: $setupCode)
-                                .textContentType(.none)
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
-                                .foregroundStyle(IronroadStyle.cream)
-                                .accessibilityIdentifier("phone.settings.setup-code")
-                                .submitLabel(.done)
-                                // Return applies it. One less control to
-                                // find, and the button below can sit under
-                                // the keyboard where it is hard to reach.
-                                .onSubmit { applySetupCode(setupCode) }
-
-                            Button("Paste") {
-                                guard let pasted = UIPasteboard.general.string else {
-                                    setupCodeFailed = true
-                                    setupCodeMessage = "There is nothing on the clipboard."
-                                    return
-                                }
-                                applySetupCode(pasted)
-                            }
-                            .buttonStyle(.borderless)
-                            .accessibilityIdentifier("phone.settings.setup-code.paste")
-                        }
-
-                        if let message = setupCodeMessage {
-                            Label(
-                                message,
-                                systemImage: setupCodeFailed
-                                    ? "exclamationmark.triangle.fill"
-                                    : "checkmark.circle.fill"
-                            )
-                            .font(.footnote)
-                            .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
-                            .accessibilityIdentifier("phone.settings.setup-code.message")
-                        }
-
-                        if !setupCode.isEmpty {
-                            Button("Use this code") {
-                                applySetupCode(setupCode)
-                            }
-                            .accessibilityIdentifier("phone.settings.setup-code.apply")
-                        }
-
                         SecureField("Access key", text: $readKey)
                             .textContentType(.password)
                             .foregroundStyle(IronroadStyle.cream)
@@ -457,7 +456,7 @@ struct SettingsScreen: View {
                             Text(note).foregroundStyle(IronroadStyle.cream)
                         }
                     } header: {
-                        Text(whatsNewSectionHeader(for: release)).font(IronroadStyle.gameFont(size: 17))
+                        IronroadStyle.numberText(whatsNewSectionHeader(for: release), size: 17)
                     }
                     .listRowBackground(IronroadStyle.inset)
                 }
@@ -489,7 +488,7 @@ struct SettingsScreen: View {
                             Text(
                                 "Get an alert when your workout rewards are ready."
                             )
-                            .font(.system(size: 12))
+                            .font(IronroadStyle.font(.body))
                             .foregroundStyle(IronroadStyle.muted)
 
                             Button("Enable workout notifications") {
@@ -607,60 +606,86 @@ struct SettingsScreen: View {
     }
 }
 
+/// The same label metrics as the neighbouring settings links and celebration toggle.
+struct SettingsPreferenceLabel: View {
+    let title: String
+    let detail: String
+    let icon: String
+    var detailIdentifier: String? = nil
+
+    var body: some View {
+        HStack(spacing: 13) {
+            Image(systemName: icon).font(.system(size: 21, weight: .regular))
+                .foregroundStyle(IronroadStyle.header).frame(width: 29)
+            VStack(alignment: .leading, spacing: 4) {
+                IronroadStyle.numberText(title, size: 21).foregroundStyle(IronroadStyle.cream)
+                    .fixedSize(horizontal: false, vertical: true)
+                Group {
+                    if let detailIdentifier {
+                        IronroadStyle.numberText(detail, size: 15).accessibilityIdentifier(detailIdentifier)
+                    } else {
+                        IronroadStyle.numberText(detail, size: 15)
+                    }
+                }
+                .foregroundStyle(IronroadStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
 private struct SettingsEnergySection: View {
     @ObservedObject var energyStore: RecoveryEnergyStore
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-                Section {
-                    Toggle(
-                        isOn: Binding(
-                            get: { energyStore.sleepRecoveryEnabled },
-                            set: { enabled in
-                                Task {
-                                    await energyStore.setSleepRecoveryEnabled(enabled)
-                                }
-                            }
-                        )
-                    ) {
-                        HStack(spacing: 10) {
-                            RecoverySleepMoonIcon()
-                                .frame(width: 30, height: 30)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Sleep recovery")
-                                    .foregroundStyle(IronroadStyle.cream)
-                                Text(energyStore.sleepState.title)
-                                    .font(.system(size: 11))
-                                    .lineLimit(2, reservesSpace: true)
-                                    .foregroundStyle(IronroadStyle.muted)
-                            }
-                        }
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle(
+                isOn: Binding(
+                    get: { energyStore.sleepRecoveryEnabled },
+                    set: { enabled in
+                        Task { await energyStore.setSleepRecoveryEnabled(enabled) }
                     }
-                    .tint(IronroadStyle.progress)
+                )
+            ) {
+                SettingsPreferenceLabel(title: "Sleep recovery", detail: energyStore.sleepRecoveryEnabled
+                        ? "Apple Health & Energy"
+                        : "When off, Iron Road counts a standard 8-hour night each morning.", icon: "moon")
+            }
+            .tint(IronroadStyle.phoneBronze)
+            .disabled(!energyStore.sleepSettingIsLoaded)
+            .accessibilityIdentifier("phone.settings.sleep.toggle")
 
-                    if energyStore.sleepRecoveryEnabled {
-                        Button("Review Apple Health access") {
-                            guard let url = URL(
-                                string: UIApplication.openSettingsURLString
-                            ) else { return }
-                            openURL(url)
-                        }
-                    }
-                } header: {
-                    Text("Energy").font(IronroadStyle.gameFont(size: 17))
-                } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                IronroadStyle.numberText(energyStore.sleepState.title, size: 14)
+                DisclosureGroup("About sleep recovery") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(energyStore.sleepState.detail).lineLimit(3, reservesSpace: true)
-                        Text(
-                            "Sleep restores Energy. It does not award skill XP."
-                        )
-                        if let error = energyStore.errorMessage {
-                            Text(error)
-                                .foregroundStyle(.red)
-                        }
+                        Text(energyStore.sleepState.detail)
+                        Text("Sleep restores Energy. It does not award skill XP.")
                     }
+                    .padding(.top, 4)
                 }
-                .listRowBackground(IronroadStyle.well)
+                .tint(IronroadStyle.header)
+                if energyStore.sleepRecoveryEnabled {
+                    Button {
+                        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                        openURL(url)
+                    } label: {
+                        Text("Review Apple Health access").underline()
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(IronroadStyle.header)
+                    .accessibilityIdentifier("phone.settings.sleep.health-access")
+                }
+                if let error = energyStore.errorMessage {
+                    Text(error).foregroundStyle(.red)
+                }
+            }
+            .font(IronroadStyle.font(.body))
+            .foregroundStyle(IronroadStyle.muted)
+            .padding(.leading, 42)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 15)
     }
 }
 
@@ -677,7 +702,7 @@ struct CelebrationSoundsRow: View {
                     .foregroundStyle(IronroadStyle.header).frame(width: 29)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(DiaryCopy.celebrationSoundsSetting).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                    Text(DiaryCopy.celebrationSoundsSettingSubtitle).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                    Text(DiaryCopy.celebrationSoundsSettingSubtitle).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.muted)
                 }
             }
         }
@@ -707,15 +732,12 @@ struct SettingsCardioSection: View {
                 )
             ) {
                 HStack(spacing: 10) {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 22))
-                        .foregroundStyle(IronroadStyle.decayText)
+                    IconAsset(.heart)
                         .frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Recorded workouts")
                             .foregroundStyle(IronroadStyle.cream)
-                        Text(store.state.title)
-                            .font(.system(size: 11))
+                        IronroadStyle.numberText(store.state.title, size: 14)
                             .lineLimit(2, reservesSpace: true)
                             .foregroundStyle(IronroadStyle.muted)
                     }
@@ -782,8 +804,7 @@ struct SettingsCardioSection: View {
                     }
                     .accessibilityIdentifier("phone.settings.cardio.last")
                     if let detail = Self.detail(for: last) {
-                        Text(detail)
-                            .font(.system(size: 11))
+                        IronroadStyle.numberText(detail, size: 14)
                             .foregroundStyle(IronroadStyle.muted)
                             .accessibilityIdentifier("phone.settings.cardio.last-detail")
                     }
@@ -808,7 +829,7 @@ struct SettingsCardioSection: View {
                     "A workout recorded in Apple Health earns Endurance or Conditioning XP, scored on this iPhone from its heart rate."
                 )
                 Text(
-                    "Effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five are Fitness's zones two to five."
+                    "Effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five match the Apple Fitness app's zones two to five."
                 )
                 if let error = store.errorMessage {
                     Text(error)
@@ -898,13 +919,13 @@ struct PhoneSettingsPage<Content: View>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.panel.back")
-                Text(title.uppercased()).font(IronroadStyle.gameFont(size: 21)).lineLimit(2)
+                IronroadStyle.numberText(title.uppercased(), size: 21).lineLimit(2)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(IronroadStyle.figure)
             .padding(.horizontal, 14)
             Form { content() }
-                .font(.system(size: 14))
+                .font(IronroadStyle.font(.body, size: 17))
                 .foregroundStyle(IronroadStyle.cream)
                 .listSectionSpacing(14)
                 .scrollContentBackground(.hidden)

@@ -272,8 +272,8 @@ adding the items to the game is separate, later work (`it-item-concepts`, `it-eq
 - **Legendary rarity.** *Question:* keep the roughly 18% chance of ever finding a legendary over
   1,000 full-size workouts, or make legendaries more common? *Answer:* **"keep that rate."**
 - **Armoury stats draft approval.** *Question:* approve the Armoury stats draft as the starting
-  numbers for testing and calibration? *Answer:* **"pass."** — **still open, not decided.** See
-  Postponed section below (referenced there as 3.5b, matching Ollie's own numbering of his reply).
+  numbers for testing and calibration? *Answer:* **"pass."** on 24 September; **approved on
+  14 October 2026** (see the Postponed section below, 3.5b).
 - **Level-99 capes.** *Question:* should the three level-99 mastery capes (Iron Bar/Chest, Long
   Road/Endurance, Still Hour/Prayer) be awarded automatically on reaching level 99, rather than
   dropping at random? *Answer:* **"awarded at 99."** — yes, automatic award.
@@ -427,6 +427,12 @@ branches that build them.
   calibration, and states that approving it also adopts its rules for chalk, four shake recipes and
   prayer armour. Ollie's reply was "pass" — explicitly undecided, not a rejection. Source:
   `design/items/approved/armoury-v1/balance-draft/README.md`.
+  **Answered 14 October 2026:** asked "Do you want to approve the 23 September numbers as starting
+  values?", Ollie replied **"yes"**. The draft's names, requirements and numbers are now the
+  starting values for building and playtesting, tunable afterwards, and its chalk, shake-recipe and
+  prayer-armour rules are adopted with them. Two of its effects still clash with later rulings and
+  are not settled by this answer: gear that halves skill decay while worn (3 October: nothing
+  softens atrophy) and fight drops of XP gear (24 September answer 11, pending its amendment pass).
 - **Picture choices (4.3): fragment picks still open; potions decided; Lowlands and Moor Bandit
   have no candidates yet.** See "4.3 Picture choices" above for the full history. The original
   seven options Ollie passed on are quoted below **for the record only — all seven are retired

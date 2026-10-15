@@ -83,18 +83,12 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
 
     private func setPause(_ paused: Bool) throws {
         button("phone.navigation.settings").tap()
-        let page = element("phone.settings.decay.screen")
-        // Settings reopens on the page it last showed, so a second visit may land on Atrophy.
-        if !(page.waitForExistence(timeout: 2) && page.isHittable) {
-            let overview = element("phone.settings.screen")
-            XCTAssertTrue(overview.waitForExistence(timeout: 5))
-            let link = button("phone.settings.decay")
-            try reveal(link, in: overview)
-            link.tap()
-        }
-        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        let overview = element("phone.settings.screen")
+        XCTAssertTrue(overview.waitForExistence(timeout: 5))
         let toggle = app.switches["phone.settings.decay.toggle"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        try reveal(toggle, in: overview)
+        XCTAssertFalse(button("phone.settings.decay").exists)
         let target = paused ? "1" : "0"
         if toggle.value as? String != target {
             // The switch knob, not the label, is the control on iOS 26.
@@ -135,24 +129,13 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
         // Only disposable local credentials are typed; Settings is never captured.
-        let disclosure = button("phone.settings.keys-disclosure")
-        try reveal(disclosure, in: screen)
-        disclosure.tap()
+        // The setup code sits at the top of Connection and connects on
+        // Return; a full code then moves on to Home with no Save step.
         let code = app.textFields["phone.settings.setup-code"].firstMatch
         try reveal(code, in: screen)
         code.tap()
         code.typeText(configuration.setupCode + "\n")
-        let server = app.textFields["phone.settings.server-url"].firstMatch
-        try reveal(server, in: screen, scrollUp: false)
-        let exactURL = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value == %@", configuration.baseURL.absoluteString), object: server)
-        guard XCTWaiter.wait(for: [exactURL], timeout: 5) == .completed else {
-            throw AcceptanceFailure.setupCodeDidNotFillExpectedServer
-        }
-        let save = button("phone.settings.save")
-        try reveal(save, in: screen)
-        save.tap()
-        guard element("phone.shell.overlay").waitForNonExistence(timeout: 5), !screen.isHittable else {
+        guard element("phone.home.screen").waitForExistence(timeout: 10), !screen.isHittable else {
             throw AcceptanceFailure.connectionProfileDidNotSave
         }
         isConfiguringConnection = false
@@ -269,7 +252,6 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
         case requiresSeededForecast
         case forecastDisabled
         case requiredConnectionControlUnavailable
-        case setupCodeDidNotFillExpectedServer
         case connectionProfileDidNotSave
         case requestRejected
     }
