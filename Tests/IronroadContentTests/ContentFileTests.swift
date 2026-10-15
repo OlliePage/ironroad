@@ -61,11 +61,11 @@ struct ContentFileTests {
         }
     }
 
-    @Test("create sets user_version 2 and reads as the current document version")
+    @Test("create sets user_version 3 and reads as the current document version")
     func createSetsSchemaVersion() throws {
         try withScratchFile { url in
             try ContentFile.create(at: url)
-            #expect(try userVersion(of: url) == 2)
+            #expect(try userVersion(of: url) == ContentFile.fileVersion)
             let result = try ContentFile.read(at: url)
             #expect(result.document.schemaVersion == ContentDocument.currentSchemaVersion)
             #expect(result.document == ContentDocument())
@@ -138,20 +138,51 @@ struct ContentFileTests {
             try ContentFile.create(at: url)
             let queue = try DatabaseQueue(path: url.path)
             try queue.write { db in
+                try db.execute(sql: "DROP TABLE item_recipe_input")
+                try db.execute(sql: "DROP TABLE item_recipe")
                 try db.execute(sql: "DROP TABLE gear_drop")
                 try db.execute(sql: "DROP TABLE item_move")
                 try db.execute(sql: "DROP TABLE item")
                 try db.execute(sql: "PRAGMA user_version = 1")
             }
             try ContentFile.upgrade(at: url)
-            #expect(try userVersion(of: url) == 2)
+            #expect(try userVersion(of: url) == ContentFile.fileVersion)
             let result = try ContentFile.read(at: url)
             #expect(result.problems.isEmpty)
             #expect(result.document.items.isEmpty && result.document.itemMoves.isEmpty
                     && result.document.gearDrops.isEmpty)
 
             try ContentFile.upgrade(at: url)
-            #expect(try userVersion(of: url) == 2)
+            #expect(try userVersion(of: url) == ContentFile.fileVersion)
+        }
+    }
+
+    @Test("Version 2 upgrades preserve catalogue rows and recipe rows round-trip")
+    func upgradeRecipes() throws {
+        try withScratchFile { url in
+            try ContentFile.create(at: url)
+            try ContentFile.write(Self.itemSample(), to: url)
+            let queue = try DatabaseQueue(path: url.path)
+            try queue.write { db in
+                try db.execute(sql: "DROP TABLE item_recipe_input")
+                try db.execute(sql: "DROP TABLE item_recipe")
+                try db.execute(sql: "PRAGMA user_version = 2")
+            }
+            try ContentFile.upgrade(at: url)
+            var document = try ContentFile.read(at: url).document
+            #expect(document.items == Self.itemSample().items)
+            #expect(document.recipes.isEmpty)
+            let id = try #require(document.items.first?.id)
+            document.recipes = [.init(id: "fixture", inputs: [.init(itemID: ItemID(rawValue: id), quantity: 2),
+                .init(itemID: "fixture-second", quantity: 3)].sorted { $0.itemID.rawValue < $1.itemID.rawValue }, outputID: "fixture-output", outputQuantity: 4, message: "Fixture result.")]
+            // The content writer's foreign keys also require the fixture identities.
+            let template = try #require(document.items.first)
+            var second = template; second.id = "fixture-second"
+            var output = template; output.id = "fixture-output"
+            document.items += [second, output]
+            document.items.sort { $0.position != $1.position ? $0.position < $1.position : $0.id < $1.id }
+            try ContentFile.write(document, to: url)
+            #expect(try ContentFile.read(at: url).document == document)
         }
     }
 

@@ -469,6 +469,7 @@ struct Entrypoint {
                     connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
                     configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user)),
                 xpForecastEnabled: configuration.xpForecastEnabled,
+                mixingEnabled: configuration.mixingEnabled,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
                     ? SQLiteXPForecastNudgeStore(database: database, pushEnabled: configuration.pushEnabled) : nil,
                 logger: logger

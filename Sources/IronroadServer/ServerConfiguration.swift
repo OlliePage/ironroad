@@ -211,6 +211,7 @@ public struct ServerConfiguration: Sendable, Equatable {
     public let liftHistoryImportEnabled: Bool
     /// `IRONROAD_XP_FORECAST` (`pr-xp-forecast-api`). Off by default: the
     /// forecast routes answer 503 until the phone's screens ship.
+    public let mixingEnabled: Bool
     public let xpForecastEnabled: Bool
     /// `IRONROAD_XP_FORECAST_NUDGES` (`pr-xp-forecast-nudges`). Off by
     /// default; only acts when the forecast itself is on. Nudges are queued
@@ -299,6 +300,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         liftingVisitorsEnabled: Bool = false,
         liftHistoryImportEnabled: Bool = true,
         xpForecastEnabled: Bool = false,
+        mixingEnabled: Bool = false,
         xpForecastNudgesEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
@@ -341,6 +343,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.diaryPushEnabled = diaryPushEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
+        self.mixingEnabled = mixingEnabled
         self.xpForecastEnabled = xpForecastEnabled
         self.xpForecastNudgesEnabled = xpForecastNudgesEnabled
         self.roadwardenEnabled = roadwardenEnabled
@@ -568,6 +571,12 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": liftHistoryImportEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "IRONROAD_LIFT_HISTORY_IMPORT", reason: "Use true, false, 1 or 0.")
+        }
+        let mixingEnabled: Bool
+        switch environment["IRONROAD_ITEM_MIXING"]?.lowercased() ?? "false" {
+        case "true", "1": mixingEnabled = true
+        case "false", "0": mixingEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_ITEM_MIXING", reason: "Use true, false, 1 or 0.")
         }
         let xpForecastEnabled: Bool
         switch environment["IRONROAD_XP_FORECAST"]?.lowercased() ?? "false" {
@@ -863,6 +872,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             liftingVisitorsEnabled: liftingVisitorsEnabled,
             liftHistoryImportEnabled: liftHistoryImportEnabled,
             xpForecastEnabled: xpForecastEnabled,
+            mixingEnabled: mixingEnabled,
             xpForecastNudgesEnabled: xpForecastNudgesEnabled,
             roadwardenEnabled: roadwardenEnabled,
             activityScoringEnabled: activityScoringEnabled,

@@ -1,0 +1,192 @@
+{
+  "base_commit": "fe15107f1c85dafef1e120582f2a88429421de79",
+  "previous_version": 2,
+  "version": 3,
+  "existing_item_rows_changed": [],
+  "gear_drop_rows_changed": false,
+  "new_items": [
+    {
+      "id": "creatine_salts",
+      "position": 554,
+      "name": "Creatine Salts",
+      "kind": "ingredient",
+      "slot": null,
+      "requirement_skill": null,
+      "requirement_level": null,
+      "set_id": null,
+      "defence": 0,
+      "heals": 0,
+      "potion": null,
+      "potion_percent": 0,
+      "sell_price": 0,
+      "ledger_side": 1,
+      "two_handed": 0,
+      "sold_in_shop": 0,
+      "asset_name": "Item_creatine_salts"
+    },
+    {
+      "id": "creatine_shake",
+      "position": 552,
+      "name": "Creatine Shake",
+      "kind": "potion",
+      "slot": null,
+      "requirement_skill": null,
+      "requirement_level": null,
+      "set_id": null,
+      "defence": 0,
+      "heals": 0,
+      "potion": null,
+      "potion_percent": 0,
+      "sell_price": 0,
+      "ledger_side": 1,
+      "two_handed": 0,
+      "sold_in_shop": 0,
+      "asset_name": "Item_creatine_shake"
+    },
+    {
+      "id": "fortified_creatine_shake",
+      "position": 556,
+      "name": "Thick Creatine Shake",
+      "kind": "potion",
+      "slot": null,
+      "requirement_skill": null,
+      "requirement_level": null,
+      "set_id": null,
+      "defence": 0,
+      "heals": 0,
+      "potion": null,
+      "potion_percent": 0,
+      "sell_price": 0,
+      "ledger_side": 1,
+      "two_handed": 0,
+      "sold_in_shop": 0,
+      "asset_name": "Item_creatine_shake"
+    },
+    {
+      "id": "fortified_whey_shake",
+      "position": 555,
+      "name": "Thick Whey Shake",
+      "kind": "potion",
+      "slot": null,
+      "requirement_skill": null,
+      "requirement_level": null,
+      "set_id": null,
+      "defence": 0,
+      "heals": 0,
+      "potion": null,
+      "potion_percent": 0,
+      "sell_price": 0,
+      "ledger_side": 1,
+      "two_handed": 0,
+      "sold_in_shop": 0,
+      "asset_name": "Item_whey_shake"
+    },
+    {
+      "id": "whey_lump",
+      "position": 553,
+      "name": "Lump of Whey",
+      "kind": "ingredient",
+      "slot": null,
+      "requirement_skill": null,
+      "requirement_level": null,
+      "set_id": null,
+      "defence": 0,
+      "heals": 0,
+      "potion": null,
+      "potion_percent": 0,
+      "sell_price": 0,
+      "ledger_side": 1,
+      "two_handed": 0,
+      "sold_in_shop": 0,
+      "asset_name": "Item_whey_lump"
+    },
+    {
+      "id": "whey_shake",
+      "position": 551,
+      "name": "Whey Shake",
+      "kind": "potion",
+      "slot": null,
+      "requirement_skill": null,
+      "requirement_level": null,
+      "set_id": null,
+      "defence": 0,
+      "heals": 0,
+      "potion": null,
+      "potion_percent": 0,
+      "sell_price": 0,
+      "ledger_side": 1,
+      "two_handed": 0,
+      "sold_in_shop": 0,
+      "asset_name": "Item_whey_shake"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "fortify_creatine",
+      "output_id": "fortified_creatine_shake",
+      "output_quantity": 1,
+      "message": "You stir the whey into the creatine shake."
+    },
+    {
+      "id": "fortify_whey",
+      "output_id": "fortified_whey_shake",
+      "output_quantity": 1,
+      "message": "You stir the whey into the shake."
+    },
+    {
+      "id": "mix_creatine",
+      "output_id": "creatine_shake",
+      "output_quantity": 1,
+      "message": "You stir the salts into the whey shake."
+    },
+    {
+      "id": "mix_fortified_creatine",
+      "output_id": "fortified_creatine_shake",
+      "output_quantity": 1,
+      "message": "You stir the salts into the thick whey shake."
+    }
+  ],
+  "recipe_inputs": [
+    {
+      "recipe_id": "fortify_creatine",
+      "item_id": "creatine_shake",
+      "quantity": 1
+    },
+    {
+      "recipe_id": "fortify_creatine",
+      "item_id": "whey_lump",
+      "quantity": 1
+    },
+    {
+      "recipe_id": "fortify_whey",
+      "item_id": "whey_lump",
+      "quantity": 1
+    },
+    {
+      "recipe_id": "fortify_whey",
+      "item_id": "whey_shake",
+      "quantity": 1
+    },
+    {
+      "recipe_id": "mix_creatine",
+      "item_id": "creatine_salts",
+      "quantity": 1
+    },
+    {
+      "recipe_id": "mix_creatine",
+      "item_id": "whey_shake",
+      "quantity": 1
+    },
+    {
+      "recipe_id": "mix_fortified_creatine",
+      "item_id": "creatine_salts",
+      "quantity": 1
+    },
+    {
+      "recipe_id": "mix_fortified_creatine",
+      "item_id": "fortified_whey_shake",
+      "quantity": 1
+    }
+  ],
+  "sqlite_sha256": "0b12deaf27749e11439f90c2f578412bbc8855fc1f05074c2b8a8651d453e443"
+}
