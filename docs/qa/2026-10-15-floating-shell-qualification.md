@@ -25,3 +25,6 @@ Five slow and five fast Settings swipes did not close the panel on either phone.
 The reference result retains the existing runtime warning `Invalid frame dimension (negative or non-finite)`, also present before the capsule extraction. These unsigned simulator checks cover UI behaviour; HealthKit entitlements, live resource data, physical devices, deployment and TestFlight require their own evidence.
 
 The owning external node Scratch is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-shell-floating-bar`. Its `verification/qualification-resume.md`, run JSON/logs, xcresults and raw capture manifests preserve exact source/binary provenance. Both owned simulators were verified Shutdown after qualification. Unique evidence must be preserved before roadmap teardown; root owns final review, integration checks and acceptance.
+
+
+Final independent review approved clean source checkpoint `3c934d40`, verified all14 capture hashes and raw check receipts, and found no P1/P2 blocker. F49 remains unproven after five slow/five fast Settings swipes; this source merge does not close that finding or establish physical/live-data/TestFlight acceptance. The separately recorded invalid-frame warning remains a limitation.
