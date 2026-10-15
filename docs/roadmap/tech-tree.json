@@ -5393,7 +5393,8 @@
       "summary": "AD-027: rounded v4 muscle sculpt accepted by Ollie and saved as the source-shape baseline, retaining prominent independent calves/quads/hamstrings/glutes. Still implement versioned production channels/appearance identity, mixed-growth and pose coverage, matching garment deformation and shared live/still consumers. AD-025 gameplay/clothing readability and AD-026 rounded fullness stay binding. Aggregate lower-body mass is legacy compatibility, not acceptance.",
       "depends": [
         "ch-visual-standard",
-        "ch-sculpted-loader"
+        "ch-sculpted-loader",
+        "ch-rounded-v4-source-preservation"
       ],
       "evidence": [
         "docs/character/2026-09-08-independent-muscle-growth.md",
@@ -5433,7 +5434,7 @@
         "design/authoring/2026-09-09-rounded-muscles-v4/approval.md",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
+      "updated": "2026-10-15",
       "branch": "codex/avatar-body-source",
       "pauseReason": "Ollie accepted source sculpt 8b7c7c08, preserved in draft PR #52. Production channels/identity/import/runtime, mixed poses, garments and real map/fight evidence remain. Resume from that accepted source, not a new sculpt."
     },
@@ -6120,7 +6121,7 @@
       "id": "pr-personal-record-bonus",
       "area": "progression",
       "title": "Personal-record XP bonus",
-      "status": "active",
+      "status": "paused",
       "size": "L",
       "summary": "E7: supported Hevy API has no documented PR marker; baseline complete history independently, detect versioned records and calibrate an exercise XP bump.",
       "depends": [
@@ -6133,7 +6134,8 @@
         "https://github.com/OlliePage/ironroad/pull/328 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/pr-new-best-rosette — Build approved e1RM-only personal-best evidence and rosette presentation, showing old and new estimates with no extra XP; preserve art approval gate"
+      "branch": "claude/pr-new-best-rosette",
+      "pauseReason": "Rosette artwork approval, full Log/sheens runtime proof, presentation activation and release acceptance remain parent follow-ups; completed account-scoped strict lifetime estimated-1RM evidence, immutable-original guards and dormant UI are a separate child. No extra XP is included."
     },
     {
       "id": "pr-kinetics-conversion-contract",
@@ -10482,6 +10484,21 @@
         "https://github.com/OlliePage/ironroad/pull/399",
         "teardown 2026-10-15: kept resources — Controller retains clean reward-art-provenance-20261015 worktree (1.22 GiB) for merged source/provenance verification and scoped cleanup; owner current backlog controller, next action verify processes and remove accepted checkout after PR integration completes"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-rounded-v4-source-preservation",
+      "area": "character",
+      "title": "Accepted rounded-v4 source preservation",
+      "status": "active",
+      "size": "M",
+      "summary": "Preserve the accepted rounded-v4 shape, approval hashes and historical author dependency closure without claiming production channels, garment, pose or runtime acceptance.",
+      "session": "codex/rounded-v4-preservation-20261015 — Preserve already accepted rounded-v4 source and exact author lineage from PR52 without replacing current runtime or visual authority",
+      "depends": [
+        "ch-visual-standard",
+        "ch-sculpted-loader"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {
