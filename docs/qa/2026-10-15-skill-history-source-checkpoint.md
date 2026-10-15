@@ -32,6 +32,16 @@ Production pagination correction `9b565477eac7491ad7402235c015811dd2b1d825` was 
 | Focused pause | 3f714c26: real Settings pause save, Chest `Paused` and exact `1320` assertions passed. Selector then exited 65 solely at `capture → reveal(This week)`: footer has an empty identifier, so ancestor scrolling cannot be scoped. Its final full video frame shows Paused / In Settings. |
 | Other | Art validation passed; no art assets or XP/schema/rules/receipts changed. |
 
+## Latest integrated qualification — capacity stop
+
+Root normally integrated current master at exact clean `4bb58268e0d856ffc7e6c27bbf0b8bd328f2d827`, preserving owned history/standing/query source and release notes, then regenerated the project through the supported script with namespace retained.
+
+- **Signed arm64 native build for testing passed**, exit 0, `TEST BUILD SUCCEEDED` (`verification/integrated-4bb58268-native-signed.{json,log}`). Generic compilation slot was released after that observed result. This includes the confirmed footer-ID correction; no runtime inference follows from compilation.
+- **Affected host gate passed: 99 tests / 16 suites**, exit 0 (`verification/integrated-4bb58268-affected-host.{json,log}`). Covers standing, weekly XP, ledger, decay, payload and house-number gates on the warm external native SwiftPM backend, jobs 2. It freshly linked the local QA server; binary SHA/source provenance is `current-server-binary.json`. No complete host suite was rerun.
+- **Runtime stopped before boot or UI execution.** The unchanged 30 GiB guard observed 29.8 GiB and entered `capacity_stop`; measured free space after host completion was 29.1 GiB. The existing phone remained Shutdown. Neither corrected UI selector was attempted on 4bb, and no new simulator was allocated. No runtime guard or budget was weakened.
+- Eleven exact owned internal xcresult staging duplicates (329,033,155 bytes) were removed only after every external file was rehashed and matched; all immutable external raw bundles remain retained (`owned-staging-cleanup.json`). Capacity continued falling despite this verified cleanup, so no runtime retry was made. The guard process ended; no new QA server was started for this integrated attempt.
+- `final-integrated-gate-state.json` records the passing compile/host gates, actual capacity stop and unrun UI. Root owns draft PR/push, capacity recovery/fresh admission, the one bounded two-selector run and caption review. This docs-only checkpoint changes no qualified Swift/project bytes.
+
 ## Confirmed harness correction and remaining gates
 
 - The outer graph identifier propagated to every child in the actual UI hierarchy. At 9649 it moved to the existing heading, preserving individual week/date/total identifiers and all geometry.
@@ -59,4 +69,4 @@ The QA seed's initial optional workout headers lacked an exercise trace and corr
 - Allocated phone `5B73210B-302B-461D-BF20-9272971D4B76` occupied about 3.2 GiB internally. The 30 GiB capacity guard stayed active without tripping. `phone-handoff.json` records verified Shutdown exit 0 and transfer to root for approved rosette QA; no deletion or foreign-device action.
 - Only the disposable loopback fixture's pause was restored through its supported API and GET-confirmed off. Exact owned QA server PID 35061 ended exit 0; the capacity guard ended with state `released`. Saved phone connection is only the disposable loopback profile, with no real account credentials. Root accepted the lease and owns later runtime.
 - Eleven raw xcresult bundles total 329,033,155 bytes. Every file was rehashed externally and matched its held internal staging duplicate (`final-preservation-manifest.json`). Raw bundles were never queried; exports used bounded verified mutable inspection copies. Captures total 7,628,774 bytes, within the explicit 20 MB copy budget.
-- Owned internal staging duplicates and external failed/raw output remain under root acceptance hold, review 29 October 2026. Small reports retain at least 90 days; failed evidence remains held. Private local setup codes may appear in automatic UI diagnostics. No age-based deletion or foreign cleanup occurred.
+- Owned internal staging duplicates were subsequently removed with exact SHA proof in the latest integrated gate; external failed/raw output remains under root acceptance hold, review 29 October 2026. Small reports retain at least 90 days; failed evidence remains held. Private local setup codes may appear in automatic UI diagnostics. No age-based deletion or foreign cleanup occurred.
