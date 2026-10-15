@@ -139,7 +139,8 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         await api.holdNext()
         addTeardownBlock { await api.releaseAll() }
         let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.settings,
-            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: restarted, managesLifecycle: true))
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: restarted, managesLifecycle: true)
+            .environment(\.scenePhase, .active))
         defer { host.close() }
         try await api.waitForCalls(2)
         let text = try await host.renderedText(test: self, name: "personal-best-hosted-Log-cold-reentry",
@@ -157,7 +158,8 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         let model = fixture.history(api: ControlledWorkoutRead(.init(workouts: [Self.summary(best: true)])))
         let log = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.settings,
-            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model, managesLifecycle: true))
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model, managesLifecycle: true)
+            .environment(\.scenePhase, .active))
         defer { log.close() }
         let rowText = try await log.renderedText(test: self, name: "personal-best-hosted-actual-Log-row",
             until: { $0.contains("bench day") && $0.contains("120") })

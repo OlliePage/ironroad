@@ -87,6 +87,7 @@ struct PhonePersonalBestSheen: ViewModifier {
     var taskIdentity: Identity { .init(account: accountScope, workout: workoutID, hasNewBest: hasNewBest) }
     @State private var position: CGFloat = -1
     @State private var active = false
+    @State private var presentationToken: UUID?
 
     func body(content: Content) -> some View {
         content.overlay {
@@ -103,13 +104,22 @@ struct PhonePersonalBestSheen: ViewModifier {
                 .allowsHitTesting(false)
             }
         }
-        .task(id: "\(accountScope)/\(workoutID)") {
+        .task(id: taskIdentity) {
+            let token = UUID()
+            presentationToken = token
             active = false
             position = -1
-            guard PhoneNewBestPresentation.approvedArtworkAvailable, hasNewBest,
+            defer {
+                if presentationToken == token {
+                    active = false
+                    presentationToken = nil
+                }
+            }
+            guard !Task.isCancelled, PhoneNewBestPresentation.approvedArtworkAvailable, hasNewBest,
                   store.claim(workoutID: workoutID, accountScope: accountScope) else { return }
             active = true
             withAnimation(.easeInOut(duration: 1.1)) { position = 1.2 }
+            try? await Task.sleep(for: .seconds(1.1))
         }
     }
 }
