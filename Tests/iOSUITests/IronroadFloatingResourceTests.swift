@@ -116,7 +116,6 @@ final class IronroadFloatingResourceTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText("EXAMPLE")
         XCTAssertEqual(field.value as? String, "EXAMPLE")
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
         XCTAssertEqual(app.buttons["phone.navigation.skills"].frame, top)
         XCTAssertEqual(app.buttons["phone.navigation.settings"].frame, bottom)
         XCTAssertEqual(element("phone.shell.overlay").frame, panel)
@@ -140,8 +139,12 @@ final class IronroadFloatingResourceTests: XCTestCase {
         let bottomRail = app.buttons["phone.navigation.settings"].frame
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let beforeTyping = field.value as? String
         field.typeText("/test")
-        XCTAssertTrue((field.value as? String)?.hasSuffix("/test") == true)
+        let afterTyping = field.value as? String
+        XCTAssertNotEqual(afterTyping, beforeTyping)
+        XCTAssertTrue(afterTyping?.contains("/test") == true,
+                      "Typing must change the URL at the tapped insertion point: \(afterTyping ?? "nil")")
         let visible = NSPredicate { _, _ in
             field.frame.height > 0 && field.frame.maxY <= self.app.keyboards.firstMatch.frame.minY
         }
@@ -166,6 +169,11 @@ final class IronroadFloatingResourceTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText("82.4")
         XCTAssertEqual(field.value as? String, "82.4")
+        let done = app.buttons["phone.body-mass.keyboard-done"]
+        print("Body weight input=\(field.frame), Done toolbar=\(done.frame)")
+        if done.exists {
+            XCTAssertFalse(field.frame.intersects(done.frame), "The keyboard toolbar must not cover the typed weight")
+        }
         let visible = NSPredicate { _, _ in
             field.frame.height > 0 && field.frame.maxY <= self.app.keyboards.firstMatch.frame.minY
         }
@@ -208,6 +216,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
                 ? app.collectionViews.containing(.staticText, identifier: heading).firstMatch
                 : app.scrollViews.containing(.staticText, identifier: heading).firstMatch
             XCTAssertTrue(scroller.exists)
+            reveal(text, on: scroller)
             let viewport = scroller.frame.intersection(panel.frame)
             XCTAssertLessThanOrEqual(text.frame.maxY, viewport.maxY - 20)
             XCTAssertTrue(viewport.contains(text.frame), "The final heading must be drawn whole")
@@ -254,6 +263,21 @@ final class IronroadFloatingResourceTests: XCTestCase {
     }
 
     private func capture(_ name: String) {
+        if name.contains("keyboard") {
+            let keyboard = app.keyboards.firstMatch
+            let window = app.windows.firstMatch.frame
+            let visible = NSPredicate { _, _ in
+                keyboard.exists && keyboard.frame.height > 150
+                    && window.insetBy(dx: -1, dy: -1).contains(keyboard.frame)
+                    && keyboard.keys.count > 10
+            }
+            expectation(for: visible, evaluatedWith: nil)
+            waitForExpectations(timeout: 5)
+            print("Visible keyboard proof \(name): keyboard=\(keyboard.frame), window=\(window), keys=\(keyboard.keys.count)")
+            XCTAssertGreaterThan(keyboard.frame.height, 150, "A focused field alone does not prove a visible software keyboard")
+            XCTAssertTrue(window.intersects(keyboard.frame), "The software keyboard must occupy the tested window")
+            XCTAssertGreaterThan(keyboard.keys.count, 10)
+        }
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
