@@ -284,6 +284,7 @@ func answerActivityQuestion(
             ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: newActivityID, in: db, for: user)
             : 0
         let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
+        try copyBonusWeekendStamp(from: "activity-record:" + record.recordID, to: newActivityID, in: db, for: user)
         try claimAward(workoutID: newActivityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
         try writeWorkoutHistory(
             WorkoutDetailPayload(id: newActivityID, title: ActivityDisplayCopy.title(for: record.activity),

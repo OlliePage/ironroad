@@ -77,6 +77,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
                 userInfo, categoryIdentifier: categoryIdentifier
             )
             return handled ? .newData : .noData
+        case .bonusWeekend:
+            return .noData
         case .planNudge:
             return .noData
         case .outcome:
@@ -101,6 +103,7 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             guard !DeveloperLaunchMode.isIsolated else { completionHandler([]); return }
         #endif
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
+            || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
             completionHandler([.banner, .list])
             return
@@ -153,6 +156,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             return
         case .diaryPush(let payload):
             PhoneDiaryPushRouter.shared.pendingPush = payload
+        case .bonusWeekend:
+            PhoneBonusWeekendRouter.shared.pending = true
         case .planNudge(let payload):
             PhoneForecastNudgeRouter.shared.pending = payload
         case .equipmentFound(let categoryIdentifier):
