@@ -1,0 +1,17 @@
+{
+  "integratedHead": "262a475b0d003f9c208e1082291f5ff31c7c70c8",
+  "host": {
+    "exitCode": 0,
+    "log": "verification/integrated-262-host.log",
+    "sha256": "9bf0abef4bed92e26f2d62e9b453efcf194baa0a28088bd0a70d3b4d5de45057"
+  },
+  "native": {
+    "exitCode": 0,
+    "log": "verification/integrated-262-native.log",
+    "sha256": "1179699a1a1e22bab95e98fe6104fb5dd2492f03446bfefce643f806f096f24b"
+  },
+  "independentReview": "No remaining scoped source findings at262a475b",
+  "captureScope": "Injected production components, not live account/full shell or physical devices",
+  "pending": "Owner deadline copy; full release acceptance",
+  "noLegacyRepair": true
+}

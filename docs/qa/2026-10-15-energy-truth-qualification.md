@@ -63,3 +63,9 @@ Builds, caches, logs, original PNGs and result bundles are on the verified SSD. 
 Keep external raw successes, failures, negative-control snapshot, logs and build output under root's acceptance/archive hold. Source snapshot review owner is root, review date 29 October 2026; that date is not deletion authority. Reports should remain at least 90 days. Root owns teardown, graph, PR publication, final integration and merge. No deployment or TestFlight occurred.
 
 Outstanding: root's #329 integration/affected checks and narrow final review; only the proposed missing-reading sentence awaits owner approval and later implementation/render verification.
+
+## Final integrated source
+
+Root normally integrated Visitors and personal-best main at `262a475b`, preserving all release notes, the shared pending-copy fix, Bonus context and gated personal-best rows. Fresh-context narrow review approved this exact source, verified all five capture hashes and their real dirty-source provenance, and confirmed the pending note negative control. The affected host checks and combined Phone/Watch generic native build passed on this integrated code. These checks supplement the 4,120-test qualified baseline; earlier native component captures retain their original executable/source labels.
+
+The completed source may merge separately. Owner approval of the proposed deadline sentence is still pending, and that sentence remains unimplemented. Full-shell/live account, physical delivery, deployment and TestFlight acceptance remain parent follow-ups. The legacy-row repair assumption was not established; v80 remains unused and old awards/receipts are preserved.
