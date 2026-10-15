@@ -377,11 +377,21 @@ final class IronroadUISmokeTests: XCTestCase {
         replacementField.typeText(try code(writeKey: "fixture-write-key") + "\n")
         let confirm = button("phone.settings.setup-code.confirm-replacement")
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        reveal("phone.settings.setup-code.cancel-replacement")
+        // The capture runbook excludes even fictional setup codes. Scroll the
+        // input offscreen and show both choices before preserving the frame.
+        for _ in 0..<3 where replacementField.exists
+            && replacementField.frame.maxY > element("phone.settings.connection.screen").frame.minY {
+            scrollSettingsStep(up: true)
+        }
+        XCTAssertFalse(replacementField.isHittable)
+        XCTAssertTrue(confirm.isHittable)
+        XCTAssertTrue(button("phone.settings.setup-code.cancel-replacement").isHittable)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "Replacement waits for confirmation"
         shot.lifetime = .keepAlways
         add(shot)
-        reveal("phone.settings.setup-code.cancel-replacement").tap()
+        button("phone.settings.setup-code.cancel-replacement").tap()
         XCTAssertFalse(confirm.exists)
         XCTAssertTrue(element("phone.settings.connection.screen").exists)
 
