@@ -40,6 +40,7 @@ final class PhoneSkillHistoryRenderTests: XCTestCase {
                 add(attachment)
                 let request = VNRecognizeTextRequest()
                 request.recognitionLevel = .accurate
+                request.recognitionLanguages = ["en-US"]
                 request.usesLanguageCorrection = false
                 try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
                 let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ").lowercased()
@@ -47,7 +48,12 @@ final class PhoneSkillHistoryRenderTests: XCTestCase {
                 let expected = state == "paused" ? "paused" : state == "decaying" ? "decaying" : "safe"
                 XCTAssertTrue(text.contains(expected), text)
                 XCTAssertTrue(text.contains(recovering ? "active" : "none"), text)
-                XCTAssertTrue(text.contains(state == "new" ? "0 xp" : "1,320 xp"), text)
+                // Vision observed the pixel comma as a stop and Latin XP as
+                // its Cyrillic lookalike. Keep every digit exact; only those
+                // observed glyph readings vary. XPFormat/house scan pins display.
+                let number = state == "new" ? #"(?<![0-9])0\s*(?:xp|хр)(?![a-z])"#
+                    : #"(?<![0-9])1[,.]320\s*(?:xp|хр)(?![a-z])"#
+                XCTAssertNotNil(text.range(of: number, options: .regularExpression), text)
             }
         }
     }

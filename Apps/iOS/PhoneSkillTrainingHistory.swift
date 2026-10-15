@@ -56,10 +56,12 @@ struct PhoneSkillTrainingHistory: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(selected.map { "Week of \(dateLabel($0.weekStart))" } ?? "")
                         .font(IronroadStyle.font(.label, size: 12)).foregroundStyle(IronroadStyle.muted)
+                        .accessibilityIdentifier("phone.skill.training-week-label")
                     Spacer()
                     if let selected {
                         IronroadStyle.numberText("\(XPFormat.whole(selected.xp)) XP", size: 18)
                             .foregroundStyle(IronroadStyle.figure)
+                            .accessibilityIdentifier("phone.skill.training-week-total")
                     }
                 }
                 chart(weeklyXP)
