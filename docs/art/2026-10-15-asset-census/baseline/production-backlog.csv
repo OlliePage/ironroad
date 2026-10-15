@@ -1,0 +1,12 @@
+batch_id,priority,title,selected_scope,dependencies,deliverable,acceptance_gate
+B0,1,Reconcile and reuse,0 new images,Fresh source and approval records,Fix Barbell mapping; preserve approvals; verify exercise branch,Source mapping and consumer evidence
+B1,1,Routine reward icons,5 selected icons; at least 15 initial candidates,B0 and plan review,2 potions; 3 fragments,Human selection; smallest-size readability; native consumer review
+B2,1,Approved Armoury exports,48 existing masters; zero planned new looks,B0; mappings and mechanics separately approved,Export variants and proposed IDs,Hashes preserved; derivative QA; consumer and memory evidence
+B3,2,Food and fight potions,6 selected icons plus 1 coin identity decision,B1 selected style,3 food; 3 fight potions; coin reuse/create decision,Human selection and native icon review
+B4,2,Retained baseline kit,Up to 27 missing identities,B2 coexist/replace disposition,12 weapons; 9 armour; 6 cosmetics,Stable saved IDs and actual-size family review
+B5,3,Pets clues and exercises,15 proposed pet identities in 3+12 stages; reuse 13 exercise pictures,Pet-family selection; exercise approval provenance,Clue common treatment optional; diaries conditional,Collection/log review and known/unknown exercise IDs
+B6,2,Roadwarden completion,7 bundled images plus 5 candidate layers reused,Existing encounter review and motion decisions,Missing layers; hinge/inside lid; farewell rig if needed,Complete native encounter; Reduce Motion; state/reward and device checks
+B7,2,Accepted character continuation,1 accepted body; no new body commission,PR52/50 reconciliation and native acceptance,Nine growth targets; material/locomotion correction; required clips,Frozen body; conformance; physical-device camera and motion evidence
+B8,3,Lowlands fights,2 blockouts; 4 pose drawings; 2 arena treatments,Selected framing; B7 for final player presentation,Moor Bandit and Anvil,Pose-state integration and complete native encounters
+B9,3,Wearable family pilot,5 Ironbound pieces plus Barbell pilot,B7 frozen body; pilot family selection,Reproducible garment/weapon sources,Mixed-growth and multi-view fit; independent integration
+B10,4,Lowlands then world expansion,12 moor IDs first; 102 total scenery IDs; remaining16 creatures/32 drawings later,Drawn-versus-mesh route; B8/B9 for complete slice,Reusable prop families; states; pedlar; later7biomes,Accepted Lowlands route before wider generation
