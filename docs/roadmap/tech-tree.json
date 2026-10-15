@@ -10437,15 +10437,17 @@
       "id": "ch-reward-art-provenance",
       "area": "character",
       "title": "Preserve reward art candidates and current provenance",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Reconcile historical reward candidate sources with selected master hashes and current adoption, without reimporting stale decisions or app source.",
-      "session": "codex/reward-art-provenance-20261015 — Preserve original reward candidates and prompts with current selection/runtime lineage; no runtime changes",
       "depends": [
         "ch-art-contract"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/art/2026-10-15-reward-candidate-preservation/README.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/reward-art-provenance-20261015"
     },
     {
       "id": "tf-health-allow",
