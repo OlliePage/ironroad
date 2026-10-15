@@ -9737,7 +9737,8 @@
         "nt-phone-level-up-surfaces",
         "nt-reward-reveal",
         "nt-celebration-foundations",
-        "nt-level-up-banner-decoration"
+        "nt-level-up-banner-decoration",
+        "nt-celebration-presenters"
       ],
       "evidence": [
         "docs/art/decision-log.md",
@@ -9923,7 +9924,8 @@
       "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
       "depends": [
         "ch-pixel-traveller-proof",
-        "ch-traveller-source-preflight"
+        "ch-traveller-source-preflight",
+        "ch-traveller-neutral-material"
       ],
       "evidence": [
         "design/reviews/2026-10-04-traveller-reference-study/README.md",
@@ -10152,6 +10154,21 @@
         "https://github.com/OlliePage/ironroad/commit/ef9bb9a684098131beeadbd4f390fb7568810af6",
         "teardown 2026-10-15: kept resources — Owner root/pr-final-three-20261015 retains node Scratch/nt-level-up-banner-decoration and Worktrees/nt-level-up-banner-decoration: unique native raw bundle, failed compile evidence and fresh-host receipts retained for review2026-10-29; five selected captures/hash provenance committed. Small reports retained at least90days. All own native/runtime/compiler processes stopped; shared synthetic simulator scheduled for supported cleanup. Inventory regenerable outputs separately rather than bulk teardown unique evidence."
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "nt-celebration-presenters",
+      "area": "outcomes",
+      "title": "Approved toast casket and Watch celebration presenters",
+      "status": "active",
+      "size": "M",
+      "summary": "Implement approved01/03/08 presenters using canonical actual rewards and existing assets",
+      "session": "codex/celebration-presenters-20261015 — Implement approved01/03/08 presenters using canonical actual rewards and existing assets",
+      "depends": [
+        "nt-celebration-foundations",
+        "nt-level-up-banner-decoration"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {
@@ -10636,6 +10653,20 @@
         "https://github.com/OlliePage/ironroad/commit/65674ef1619253432a9690c899414ab2682e8623",
         "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-traveller-neutral-material",
+      "area": "character",
+      "title": "Traveller v5 neutral material comparison candidate",
+      "status": "active",
+      "size": "M",
+      "summary": "Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
+      "session": "codex/traveller-neutral-material-20261015 — Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
+      "depends": [
+        "ch-traveller-source-preflight"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {
