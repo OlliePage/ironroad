@@ -552,3 +552,6 @@ workout or an assertion about every interval session. The 14.5/80-year
 estimates depended on a different average points rate; the declared steady
 profile above yields 15.14/83.32. This qualifies the implemented v4 progression
 without changing any approved constants or relabelling E0's v2 experiment.
+
+
+**15 October 2026 amendment — bonus weekends:** the earlier monthly/Friday-announced proposal is superseded. Six surprise weekends each year are shared globally, at least 28 days apart across years, Saturday 00:00–Monday 00:00 UTC. All training XP receives 1.5×; lamps are excluded. There is one optional start notification under Bonus events and no advance announcement. Production activation remains separately gated.

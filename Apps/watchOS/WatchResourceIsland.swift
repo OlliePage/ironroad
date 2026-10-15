@@ -20,7 +20,7 @@ struct WatchResourceIsland: View {
     var facts: [WatchResourceFact] {
         let state = character.value
         let energy = settings.recoveryEnergySnapshot
-        let hp = state?.currentHitPoints.map(String.init) ?? "—"
+        let hp = state?.currentHitPoints.map(CountFormat.whole) ?? "—"
         return [
             .init(id: "hp", title: "Hitpoints", icon: "WatchHitPoints", value: hp,
                   detail: state.map { "\(hp) / \($0.maximumHitPoints)" } ?? "Unavailable"),
@@ -38,7 +38,20 @@ struct WatchResourceIsland: View {
     }
 
     var body: some View {
-        if expanded {
+        if settings.configuration == nil {
+            NavigationLink {
+                WatchConnectionScreen(settings: settings)
+            } label: {
+                Text(ConnectionCopy.promptTitle)
+                    .font(IronroadStyle.gameFont(size: 13))
+                    .foregroundStyle(WatchMasterStyle.cream)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Capsule().fill(WatchMasterStyle.panel))
+                    .overlay { Capsule().stroke(WatchMasterStyle.bronze, lineWidth: 1) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("watch.resources.connect")
+        } else if expanded {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
                 ForEach(facts) { fact in
                     if linksEnabled || fact.id == "energy" || fact.id == "moves" {

@@ -212,6 +212,7 @@ public struct ServerComposition {
         // Hevy client); nil, or the flag off, serves `/forecast` as 503.
         xpForecast: XPForecastService? = nil,
         xpForecastEnabled: Bool = false,
+        mixingEnabled: Bool = false,
         // `pr-xp-forecast-nudges`: where planner nudges are recorded; nil
         // (the default, and the flag off) runs no nudge service.
         xpForecastNudges: (any XPForecastNudgeStore)? = nil,
@@ -406,6 +407,7 @@ public struct ServerComposition {
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
             workoutEnergyXP: stores.workoutEnergyXP,
+            bonusWeekends: stores.bonusWeekends,
             energySnapshots: stores.energySnapshots,
             workoutOutcomes: stores.workoutOutcomes,
             decayDigest: stores.decayDigest,
@@ -414,6 +416,8 @@ public struct ServerComposition {
             devicePushRegistrations: stores.devicePushRegistrations,
             fights: stores.fights,
             bag: stores.bag,
+            mixing: stores.mixing,
+            mixingEnabled: mixingEnabled,
             lamps: stores.lamps,
             journey: stores.journey,
             reconciliation: stores.reconciliation,
@@ -470,6 +474,11 @@ public struct ServerComposition {
                 logger: logger
             )
             services.append(skillDecayService)
+        }
+
+        if let bonusWeekends = stores.bonusWeekends {
+            services.append(BonusWeekendService(store: bonusWeekends,
+                user: try currentUser.user(origin: .backgroundService), now: now, logger: logger))
         }
 
         // Planner nudges need the forecast itself to be on.

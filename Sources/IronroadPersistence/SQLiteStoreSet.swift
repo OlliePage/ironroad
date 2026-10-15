@@ -23,6 +23,7 @@ public struct SQLiteStoreSet: Sendable {
     public let equipment: SQLiteEquipmentStore
     public let workoutEnergyDebits: SQLiteRecoveryEnergyWorkoutDebitStore
     public let workoutEnergyCostRevisions: SQLiteRecoveryEnergyCostRevisionStore
+    public let bonusWeekends: SQLiteBonusWeekendStore
     public let energySnapshots: SQLiteRecoveryEnergySnapshotStore
     public let workoutEnergyXP: SQLiteRecoveryEnergyXPStore
     public let kinetics: SQLiteKineticsStore
@@ -30,6 +31,7 @@ public struct SQLiteStoreSet: Sendable {
     public let notificationPreferences: SQLiteNotificationPreferenceStore
     public let devicePushRegistrations: SQLiteDevicePushRegistrationStore
     public let notificationOutbox: SQLiteProgressionNotificationOutbox
+    public let mixing: SQLiteItemMixStore
     public let fights: SQLiteFightStore
     public let skillDecay: SQLiteSkillDecayStore
     public let decayDigest: SQLiteDecayDigestStore
@@ -144,6 +146,7 @@ public struct SQLiteStoreSet: Sendable {
         self.bodyMass = SQLiteBodyMassStore(database: database, provider: bodyMassProvider,
             deliveryCreationEnabled: deliveryCreationEnabled)
         self.decayPause = SQLiteDecayPauseStore(database: database)
+        self.mixing = SQLiteItemMixStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
             bodyMassResolver: datedBodyMassResolver)
         self.ingestLedger = SQLiteIngestLedger(
@@ -179,6 +182,7 @@ public struct SQLiteStoreSet: Sendable {
         self.equipment = SQLiteEquipmentStore(database: database)
         self.workoutEnergyDebits = SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
         self.workoutEnergyCostRevisions = SQLiteRecoveryEnergyCostRevisionStore(database: database)
+        self.bonusWeekends = SQLiteBonusWeekendStore(database: database, pushEnabled: deliveryCreationEnabled)
         self.energySnapshots = SQLiteRecoveryEnergySnapshotStore(database: database)
         // Both terminal paths share one content provider and delivery gate;
         // selecting immediate scoring must not change presentation or push policy.
@@ -337,6 +341,7 @@ public struct SQLiteStoreSet: Sendable {
             workoutEnergyXP: workoutEnergyXP,
             workoutEnergyXPTimeouts: workoutEnergyXP,
             energyCheckSweep: workoutEnergyXP,
+            bonusWeekends: bonusWeekends,
             energySnapshots: energySnapshots,
             workoutEnergyCostRevisions: workoutEnergyCostRevisions,
             workoutOutcomes: workoutOutcomes,
@@ -373,7 +378,8 @@ public struct SQLiteStoreSet: Sendable {
             decayPause: decayPause,
             diaries: diaries,
             content: content,
-            lamps: lamps
+            lamps: lamps,
+            mixing: mixing
         )
     }
 }

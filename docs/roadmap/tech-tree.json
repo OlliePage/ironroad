@@ -485,18 +485,22 @@
       "id": "pr-bonus-events",
       "area": "progression",
       "title": "Bonus XP events",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
-      "summary": "Bonus weekends at 1.5× (never above 2×), roughly monthly, announced Friday. Every session multiplier (Fresh legs, comeback, muscle memory, weekend, gear) multiplies, uncapped. Decisions 1 and 2.",
+      "summary": "Six shared surprise bonus weekends per year, at least four weeks apart, with one start notification and 1.5 times workout/cardio training XP; lamps excluded, no advance announcement, replay stamped.",
       "depends": [
         "pr-skills"
       ],
       "evidence": [
         "HANDOVER.md#still-open",
+        "design/reviews/2026-10-03-app-audit/after/bonus-weekend/capture-manifest.json",
+        "docs/operations/2026-10-15-bonus-weekends-implementation.md",
+        "https://github.com/OlliePage/ironroad/commit/16bfb5d546b7645cb8a3c395adca2f1e978ae7eb",
         "https://github.com/OlliePage/ironroad/pull/330 (brief only; no code yet)",
-        "ironroad-app-spec.md#bonus-xp-events"
+        "ironroad-app-spec.md#bonus-xp-events",
+        "teardown 2026-10-15: kept resources — Controller retains accepted bonus worktree and external Scratch for combined integration/release, with original failed-link diagnostics held at least14 days after resolution. Owner current backlog controller; next action archive unique receipts and verify active users before scoped build/worktree cleanup. Production activation remains off."
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15"
     },
     {
       "id": "pr-derived-awards",
@@ -803,7 +807,7 @@
       "id": "sh-energy-truth",
       "area": "energy",
       "title": "Energy that tells one story on every screen",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
@@ -812,7 +816,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "session": "claude/sh-energy-truth — Finish approved Energy wording and detail consistency after shell geometry; preserve live policy and scoring semantics"
     },
     {
       "id": "en-multiplier-on",
@@ -5388,7 +5393,8 @@
       "summary": "AD-027: rounded v4 muscle sculpt accepted by Ollie and saved as the source-shape baseline, retaining prominent independent calves/quads/hamstrings/glutes. Still implement versioned production channels/appearance identity, mixed-growth and pose coverage, matching garment deformation and shared live/still consumers. AD-025 gameplay/clothing readability and AD-026 rounded fullness stay binding. Aggregate lower-body mass is legacy compatibility, not acceptance.",
       "depends": [
         "ch-visual-standard",
-        "ch-sculpted-loader"
+        "ch-sculpted-loader",
+        "ch-rounded-v4-source-preservation"
       ],
       "evidence": [
         "docs/character/2026-09-08-independent-muscle-growth.md",
@@ -5428,7 +5434,7 @@
         "design/authoring/2026-09-09-rounded-muscles-v4/approval.md",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
+      "updated": "2026-10-15",
       "branch": "codex/avatar-body-source",
       "pauseReason": "Ollie accepted source sculpt 8b7c7c08, preserved in draft PR #52. Production channels/identity/import/runtime, mixed poses, garments and real map/fight evidence remain. Resume from that accepted source, not a new sculpt."
     },
@@ -6115,19 +6121,22 @@
       "id": "pr-personal-record-bonus",
       "area": "progression",
       "title": "Personal-record XP bonus",
-      "status": "designed",
+      "status": "paused",
       "size": "L",
       "summary": "E7: supported Hevy API has no documented PR marker; baseline complete history independently, detect versioned records and calibrate an exercise XP bump.",
       "depends": [
         "pr-xp-pacing-calibration",
-        "it-progression-contracts"
+        "it-progression-contracts",
+        "pr-personal-best-evidence"
       ],
       "evidence": [
         "docs/product/2026-09-10-personal-record-xp-bonus.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
         "https://github.com/OlliePage/ironroad/pull/328 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "branch": "claude/pr-new-best-rosette",
+      "pauseReason": "Rosette artwork approval, full Log/sheens runtime proof, presentation activation and release acceptance remain parent follow-ups; completed account-scoped strict lifetime estimated-1RM evidence, immutable-original guards and dormant UI are a separate child. No extra XP is included."
     },
     {
       "id": "pr-kinetics-conversion-contract",
@@ -6693,18 +6702,21 @@
       "id": "it-random-events-ui",
       "area": "items",
       "title": "The visitor cutscene and notice board",
-      "status": "designed",
+      "status": "paused",
       "size": "M",
       "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board. The Quests panel is its home: the clue scroll lives in the bag (it-quests-ui), and between visits the panel shows the bare board. Ollie 24 Sep: design accepted; the five placeholder visitors are renamed with new art in keeping with the app's texture, protagonist and scenes (the Floating Llama stays); an expiring visitor bids farewell till next time (it-visitor-rework).",
       "depends": [
         "it-random-events-server",
-        "it-random-events-guard"
+        "it-random-events-guard",
+        "it-visitors-board-progress"
       ],
       "evidence": [
         "docs/product/2026-09-14-random-events.md",
         "https://github.com/OlliePage/ironroad/pull/329 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "branch": "claude/it-visitor-notice-board",
+      "pauseReason": "Missing approved paintings and names, Watch glance, activation and physical release acceptance remain parent follow-ups; completed permanent phone board, authoritative countable progress, bounded farewells and presentation guards are a separate child."
     },
     {
       "id": "it-roadwarden-native",
@@ -7484,17 +7496,20 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "designed",
+      "status": "paused",
       "size": "M",
       "summary": "Ollie's idea, confirmed 24 Sep to come BEFORE the equipment ladder: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake); recipes are data rows, so new ones need no code; any mix that affects XP uses only ingredients that drop from workouts. The Armoury draft assumes four shake recipes.",
       "depends": [
-        "it-catalogue"
+        "it-catalogue",
+        "it-mixing-mechanics"
       ],
       "evidence": [
         "docs/product/2026-09-23-item-concepts-and-drop-table.md",
         "https://github.com/OlliePage/ironroad/pull/325 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "branch": "claude/it-mixing",
+      "pauseReason": "Real ingredient workout drops, activation and release/device proof remain parent follow-ups; completed data-driven recipes, atomic route and native interaction are separate child."
     },
     {
       "id": "it-visitor-rework",
@@ -7542,7 +7557,8 @@
       "size": "M",
       "summary": "Preservation A and Bonus XP C selected under AD-037; approved masters preserved. Nine fragment candidates saved under AD-038, unselected. Paused at user-requested checkpoint with handover; no native integration.",
       "depends": [
-        "ch-asset-inventory-plan"
+        "ch-asset-inventory-plan",
+        "ch-reward-art-provenance"
       ],
       "evidence": [
         "design/concepts/inspiration/2026-09-23-missing-assets/style-retirement-receipt.json",
@@ -7554,7 +7570,7 @@
         "design/items/approved/reward-potions-v1/approval.json",
         "docs/art/2026-09-24-reward-assets-handover.md"
       ],
-      "updated": "2026-09-24",
+      "updated": "2026-10-15",
       "releaseExemption": "Concept comparison only. Branch status records reviewable sources and verification, not owner art selection, production exports, gameplay or device acceptance.",
       "branch": "codex/asset-inspiration",
       "pauseReason": "Ollie requested a token-saving wrap-up and handover; review saved fragments and obtain selections before more production."
@@ -7803,7 +7819,7 @@
       "id": "qa-audit-closeout",
       "area": "quality",
       "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
       "depends": [
@@ -7814,13 +7830,16 @@
         "it-catalogue-drops-and-art",
         "it-wear-armour",
         "sh-house-face",
-        "sh-first-run-truth-core"
+        "sh-first-run-truth-core",
+        "qa-audit-register-part-a",
+        "qa-accessibility-exception-removal"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/qa-audit-closeout — Part A: nine supported closures and eleven guard tests passed; matching-capture gaps stay open; see docs/product/2026-10-15-app-audit-reconciliation.md; final recapture pending"
+      "branch": "claude/qa-audit-closeout",
+      "pauseReason": "Remaining findings, sibling reconciliation and final same-commit recapture remain in parent; nine supported closures are separate child."
     },
     {
       "id": "qa-activity-receipt-demo-placement",
@@ -9590,17 +9609,19 @@
       "id": "sh-first-run-truth",
       "area": "shell",
       "title": "A first run without a dead end, and screens that tell the truth",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
-      "session": "claude/sh-first-run-truth — Tasks 1-8 built and pushed; welcome to be redone as visual frames, accessibility code to be removed before merge",
       "depends": [
         "sh-iphone",
         "sh-connection",
-        "sh-welcome-frames"
+        "sh-welcome-frames",
+        "sh-first-run-policy"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-15",
+      "branch": "claude/sh-first-run-truth",
+      "pauseReason": "Reusable policies merged in PR 400; launch presentation, approved welcome artwork, fresh-install and physical Health notifications Keychain acceptance remain deferred or unqualified."
     },
     {
       "id": "sh-in-frame-standards-collections",
@@ -9698,13 +9719,14 @@
       "depends": [
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
-        "nt-reward-reveal"
+        "nt-reward-reveal",
+        "nt-celebration-foundations"
       ],
       "evidence": [
         "docs/art/decision-log.md",
         "docs/superpowers/specs/2026-10-03-celebrations-design.md"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-15"
     },
     {
       "id": "nt-reward-haptics",
@@ -9728,16 +9750,18 @@
       "id": "nt-push-registration-recovery",
       "area": "outcomes",
       "title": "iPhone re-registers for notifications the server dropped",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
-      "session": "claude/push-registration-recovery — Repair explicit Retry probing when a server registration disappears during the same launch; preserve automatic probe limits and connection scoping",
       "depends": [
         "nt-apns",
-        "nt-outbox"
+        "nt-outbox",
+        "nt-registration-retry-ui"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "claude/push-registration-recovery",
+      "pauseReason": "Diagnosis, server status/disable reasons and physical APNs/TestFlight remain parent follow-ups; completed bounded explicit Retry and Settings UI are separate child."
     },
     {
       "id": "pr-xp-forecast",
@@ -9917,17 +9941,19 @@
       "id": "ch-exercise-picture-coverage",
       "area": "character",
       "title": "Every exercise has a picture, starting with Bench Press (Dumbbell)",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
       "depends": [
-        "sh-audit-punchcards"
+        "sh-audit-punchcards",
+        "ch-exercise-art-coverage-tooling"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/ch-exercise-picture-coverage — Tooling slice 86bb5533 verified: read-only gap CLI, 4052 Swift tests passed; docs/reviews/2026-10-15-exercise-art-coverage-tooling.md; artwork, production list and captures still pending"
+      "branch": "claude/ch-exercise-picture-coverage",
+      "pauseReason": "Missing artwork, authorised production census and app acceptance remain in parent; completed operator tooling is separate child."
     },
     {
       "id": "sh-settled-xp-card",
@@ -10004,7 +10030,7 @@
       "id": "nt-watch-stat-complications",
       "area": "outcomes",
       "title": "Watch complications for whichever stat the player wants",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
       "depends": [
@@ -10012,10 +10038,12 @@
       ],
       "evidence": [
         "design/reviews/2026-10-15-watch-stat-complications/README.md",
+        "docs/qa/2026-10-15-watch-draft-integration.json",
         "https://github.com/OlliePage/ironroad/pull/326 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "branch": "claude/nt-watch-stat-complications"
+      "branch": "claude/nt-watch-stat-complications",
+      "pauseReason": "Source and current-main generic build/focused tests pass; owner explicitly deferred physical picker, simultaneous-stat, route, account parity and tinted/Always On qualification while other PRs proceed. Keep PR326 draft."
     },
     {
       "id": "nt-inbox-skill-tiles",
@@ -10049,6 +10077,39 @@
         "teardown 2026-10-10: freed 5.2 GB; worktree removed"
       ],
       "updated": "2026-10-10"
+    },
+    {
+      "id": "nt-registration-retry-ui",
+      "area": "outcomes",
+      "title": "Reachable bounded notification registration Retry",
+      "status": "merged",
+      "size": "S",
+      "summary": "Reachable bounded notification registration Retry",
+      "depends": [
+        "nt-apns"
+      ],
+      "evidence": [
+        "docs/operations/2026-10-15-push-registration-retry-ui.md",
+        "https://github.com/OlliePage/ironroad/commit/6aa933e708e5be4bbfaf6a5a427f10ce519e40d1",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "nt-celebration-foundations",
+      "area": "outcomes",
+      "title": "Shared Sound and celebration event foundations",
+      "status": "active",
+      "size": "M",
+      "summary": "Preserve Sound choice and companion propagation, classify accepted reward events and conservatively model a seven-day return without activating art or the game gate.",
+      "session": "codex/celebration-foundations-20261015 — Build approved Sound preference, dormant return/event models and accepted terminal pet evidence; preserve all artwork and game gates",
+      "depends": [
+        "nt-diary-celebration",
+        "nt-phone-level-up-surfaces",
+        "nt-reward-reveal"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
     },
     {
       "id": "pl-testflight-workout-push",
@@ -10232,16 +10293,20 @@
       "id": "sh-shell-floating-bar",
       "area": "shell",
       "title": "A floating resource bar on every screen, and a shell that never clips or squashes",
-      "status": "designed",
+      "status": "merged",
       "size": "L",
       "summary": "Audit card PC5: the four-number bar floats on every tab, fixed while content scrolls beneath, draggable between the two tab rows; headings no longer clipped by the panel; keyboard no longer squashes the panel; no dashes before connecting.",
       "depends": [
         "sh-audit-punchcards"
       ],
       "evidence": [
-        "https://github.com/OlliePage/ironroad/pull/331 (brief only; no code yet)"
+        "design/reviews/2026-10-03-app-audit/after/PC5/provenance.json",
+        "docs/qa/2026-10-15-floating-shell-qualification.md",
+        "https://github.com/OlliePage/ironroad/commit/c8fca052b3b06eec4dc27372afe8437514f81699",
+        "https://github.com/OlliePage/ironroad/pull/331 (brief only; no code yet)",
+        "teardown 2026-10-15: kept resources — Controller retains accepted shell worktree and unique original native results/captures under external node Scratch; archive and verify active users before scoped cleanup. Expected negative-control failures are resolved with byte-restoration proof and retained for14 days; existing frame warning and F49 remain tracked, with no physical/TestFlight claim."
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15"
     },
     {
       "id": "sh-detail-screens",
@@ -10263,17 +10328,19 @@
       "id": "sh-connection-setup",
       "area": "shell",
       "title": "Connecting without a developer screen, including setup codes by link or QR",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Audit card PC9 after the #283 split: no Prod/Dev switch or raw address for players, no three key fields, iOS password sheet never covers the field, inbox doesn't open itself with 20 cards, and a setup code can arrive by link or QR (Ollie, 4 Oct).",
       "depends": [
-        "sh-first-run-truth-core"
+        "sh-first-run-truth-core",
+        "sh-connection-paste-status"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/334 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/sh-connection-setup — Implement paste-first setup status and confirmation before replacing a working connection; defer links and QR per owner"
+      "branch": "claude/sh-connection-setup",
+      "pauseReason": "Owner-selected paste/status/replacement source is completed child; links/QR deferred and physical release/final audit remain parent follow-ups."
     },
     {
       "id": "sh-skill-page-history",
@@ -10384,6 +10451,56 @@
         "teardown 2026-10-12: freed 3.3 GB; worktree removed"
       ],
       "updated": "2026-10-12"
+    },
+    {
+      "id": "ch-exercise-art-coverage-tooling",
+      "area": "character",
+      "title": "Read-only exercise artwork coverage tooling",
+      "status": "merged",
+      "size": "S",
+      "summary": "Read-only exercise artwork coverage tooling",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [
+        "docs/reviews/2026-10-15-exercise-art-coverage-tooling.md",
+        "https://github.com/OlliePage/ironroad/commit/bef5b5725ebf2cc8af80c89fcf1a1737c75e3d43",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-reward-art-provenance",
+      "area": "character",
+      "title": "Preserve reward art candidates and current provenance",
+      "status": "merged",
+      "size": "S",
+      "summary": "Reconcile historical reward candidate sources with selected master hashes and current adoption, without reimporting stale decisions or app source.",
+      "depends": [
+        "ch-art-contract"
+      ],
+      "evidence": [
+        "docs/art/2026-10-15-reward-candidate-preservation/README.md",
+        "https://github.com/OlliePage/ironroad/pull/398",
+        "https://github.com/OlliePage/ironroad/pull/399",
+        "teardown 2026-10-15: kept resources — Controller retains clean reward-art-provenance-20261015 worktree (1.22 GiB) for merged source/provenance verification and scoped cleanup; owner current backlog controller, next action verify processes and remove accepted checkout after PR integration completes"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-rounded-v4-source-preservation",
+      "area": "character",
+      "title": "Accepted rounded-v4 source preservation",
+      "status": "active",
+      "size": "M",
+      "summary": "Preserve the accepted rounded-v4 shape, approval hashes and historical author dependency closure without claiming production channels, garment, pose or runtime acceptance.",
+      "session": "codex/rounded-v4-preservation-20261015 — Preserve already accepted rounded-v4 source and exact author lineage from PR52 without replacing current runtime or visual authority",
+      "depends": [
+        "ch-visual-standard",
+        "ch-sculpted-loader"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-health-allow",
@@ -10509,6 +10626,41 @@
       "updated": "2026-10-12"
     },
     {
+      "id": "sh-connection-paste-status",
+      "area": "shell",
+      "title": "Safe setup-code replacement and connection status",
+      "status": "merged",
+      "size": "S",
+      "summary": "Safe setup-code replacement and connection status",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-connection-setup-paste-status.md",
+        "https://github.com/OlliePage/ironroad/commit/cd9b30e5212ca71a29ed39ea95dc8f3f79c2bd16",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "sh-first-run-policy",
+      "area": "shell",
+      "title": "First-run launch and Health choice policies",
+      "status": "merged",
+      "size": "S",
+      "summary": "Preserve and test connection-first launch decisions, read-only Health choices and one-union permission request without activating rejected welcome UI.",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-first-run-policy-source.json",
+        "docs/qa/2026-10-15-first-run-policy.md",
+        "https://github.com/OlliePage/ironroad/commit/bd72912e72d21d4d501a0852122f56988207ba0b",
+        "teardown 2026-10-15: kept resources — Root controller retains accepted first-run-policy-20261015 worktree and sh-first-run-policy Scratch with source hashes and raw native evidence; reconcile active users, archive unique results and teardown owned rebuildable output after the merge batch. Resolved diagnostic retention is 14 days."
+      ],
+      "updated": "2026-10-15"
+    },
+    {
       "id": "tf-diary-plain-wording",
       "area": "items",
       "title": "Plain-English strength diary tasks",
@@ -10618,6 +10770,23 @@
         "teardown 2026-10-12: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-12"
+    },
+    {
+      "id": "pr-personal-best-evidence",
+      "area": "progression",
+      "title": "Lifetime personal-best evidence with gated rosette presentation",
+      "status": "branch",
+      "size": "S",
+      "summary": "Lifetime personal-best evidence with gated rosette presentation",
+      "depends": [
+        "pr-presession-best",
+        "sh-lift-history"
+      ],
+      "evidence": [
+        "docs/operations/2026-10-15-personal-best-implementation.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/pr-new-best-rosette"
     },
     {
       "id": "tf-energy-receipt-multiplier",
@@ -10786,6 +10955,42 @@
       "updated": "2026-10-14"
     },
     {
+      "id": "qa-audit-register-part-a",
+      "area": "quality",
+      "title": "Nine evidenced audit-register closures",
+      "status": "merged",
+      "size": "S",
+      "summary": "Nine evidenced audit-register closures",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [
+        "docs/product/2026-10-15-app-audit-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/commit/8003389641fb7c4bb9b24395a44aca5044f22889",
+        "https://github.com/OlliePage/ironroad/commit/bef5b5725ebf2cc8af80c89fcf1a1737c75e3d43",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "qa-accessibility-exception-removal",
+      "area": "quality",
+      "title": "Reconcile setup source guards",
+      "status": "merged",
+      "size": "S",
+      "summary": "Remove obsolete iOS scan rows, redundant fixed-font widget cap and raw disclosure chevron; three legacy fixed-size guards await semantic-font migration",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-source-guard-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/commit/d12a218a72f87ad919f73081893f4181032eb8e2",
+        "https://github.com/OlliePage/ironroad/commit/fc7edd2a8614899d6a36fc557a1f5263b7fcb360",
+        "teardown 2026-10-15: kept resources — Active backlog controller worktree and accepted host evidence retained during sibling PR integration; root owns cleanup after the coherent batch"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
       "id": "tf-coin-pouch-size",
       "area": "items",
       "title": "Kinetics pouch back to full size beside its count",
@@ -10802,6 +11007,42 @@
       ],
       "updated": "2026-10-14",
       "branch": "claude/tf-coin-pouch-size"
+    },
+    {
+      "id": "it-mixing-mechanics",
+      "area": "items",
+      "title": "Atomic inventory mixing behind activation gates",
+      "status": "merged",
+      "size": "M",
+      "summary": "Atomic inventory mixing behind activation gates",
+      "depends": [
+        "it-catalogue"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-it-mixing.md",
+        "https://github.com/OlliePage/ironroad/commit/fe6e107e861b8b3121d74f5f81970e0dfeba2f32",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "it-visitors-board-progress",
+      "area": "items",
+      "title": "Permanent phone Visitors board and authoritative progress",
+      "status": "merged",
+      "size": "S",
+      "summary": "Permanent phone Visitors board and authoritative progress",
+      "depends": [
+        "it-random-events-server",
+        "it-random-events-guard"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-visitors-board.md",
+        "docs/qa/2026-10-15-visitors-integration.json",
+        "https://github.com/OlliePage/ironroad/commit/36cb25e490b3b7975d2991fa20b0039de9cd0cde",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-15"
     }
   ],
   "branches": [

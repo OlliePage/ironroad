@@ -302,7 +302,7 @@ enum WatchBagArt {
             // (`Apps/Shared/SkillAssets.xcassets/Items`) rather than
             // commissioning new Watch-only art.
             return Entry(assetName: "RoadwardenLamp\(grade.rawValue.capitalized)Icon", label: item.name)
-        case .fragment, .potion:
+        case .fragment, .potion, .ingredient:
             // The owner-chosen fragment and potion pictures
             // (`reward-fragments-v1`, `reward-potions-v1`) live in the shared
             // catalogue under the catalogue's own asset name.

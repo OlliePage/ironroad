@@ -515,3 +515,6 @@ Filed on 6 September 2026 as the nodes below, in the same change that added the 
 | `pl-data-deletion` | PL | M | `pl-privacy` | A user-facing export and deletion path for the ledger, the privacy audit's blocker. Needed before any cohort. |
 
 Outside the tree by design, listed so the panel's questions have a home: a TestFlight cohort, a second logger adapter, the font replacement, monetisation. Each is a product decision that would change the goal the schematic defines.
+
+
+**15 October 2026 amendment — bonus weekends:** the earlier monthly/Friday-announced proposal is superseded. Six surprise weekends each year are shared globally, at least 28 days apart across years, Saturday 00:00–Monday 00:00 UTC. All training XP receives 1.5×; lamps are excluded. There is one optional start notification under Bonus events and no advance announcement. Production activation remains separately gated.

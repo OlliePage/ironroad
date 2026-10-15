@@ -18,6 +18,7 @@ public struct ServerStores: Sendable {
     /// `GET /energy/workout-cost-revisions`. Optional: a router built
     /// without it serves the route as 503.
     public let workoutEnergyCostRevisions: (any WorkoutEnergyCostRevisionStore)?
+    public let bonusWeekends: (any BonusWeekendStore)?
     public let energySnapshots: (any RecoveryEnergySnapshotStore)?
     public let workoutEnergyXP: any WorkoutEnergyXPStore
     public let energyCheckSweep: (any RecoveryEnergyCheckSweepStore)?
@@ -37,6 +38,7 @@ public struct ServerStores: Sendable {
     // Fights and the bag are optional for the same reason the notification
     // stores are: a router built without them serves those routes as 503.
     public let fights: (any FightStore)?
+    public let mixing: (any ItemMixStore)?
     public let bag: (any BagStore)?
 
     // Atrophy touches no route at all — `GET /skills` reads `skillXP` alone,
@@ -142,6 +144,7 @@ public struct ServerStores: Sendable {
         workoutEnergyXP: any WorkoutEnergyXPStore,
         workoutEnergyXPTimeouts: any WorkoutEnergyXPTimeoutStore,
         energyCheckSweep: (any RecoveryEnergyCheckSweepStore)? = nil,
+        bonusWeekends: (any BonusWeekendStore)? = nil,
         energySnapshots: (any RecoveryEnergySnapshotStore)? = nil,
         workoutEnergyCostRevisions: (any WorkoutEnergyCostRevisionStore)? = nil,
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
@@ -178,7 +181,8 @@ public struct ServerStores: Sendable {
         decayPause: (any DecayPauseStore)? = nil,
         diaries: (any DiaryStore)? = nil,
         content: (any ContentStore)? = nil,
-        lamps: (any LampStore)? = nil
+        lamps: (any LampStore)? = nil,
+        mixing: (any ItemMixStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
@@ -214,6 +218,7 @@ public struct ServerStores: Sendable {
         self.equipment = equipment
         self.workoutEnergyDebits = workoutEnergyDebits
         self.workoutEnergyCostRevisions = workoutEnergyCostRevisions
+        self.bonusWeekends = bonusWeekends
         self.energySnapshots = energySnapshots
         self.workoutEnergyXP = workoutEnergyXP
         self.workoutEnergyXPTimeouts = workoutEnergyXPTimeouts
@@ -224,6 +229,7 @@ public struct ServerStores: Sendable {
         self.devicePushRegistrations = devicePushRegistrations
         self.notificationOutbox = notificationOutbox
         self.fights = fights
+        self.mixing = mixing
         self.bag = bag
         self.skillDecay = skillDecay
         self.decayDigest = decayDigest

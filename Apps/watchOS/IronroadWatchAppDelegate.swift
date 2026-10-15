@@ -9,7 +9,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
 {
     func applicationDidFinishLaunching() {
         #if DEBUG
-        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        guard !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
         #endif
         UNUserNotificationCenter.current().delegate = self
         WatchNotificationCoordinator.shared.prepareForLaunch()
@@ -21,7 +21,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
 
     func applicationDidBecomeActive() {
         #if DEBUG
-        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        guard !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
         #endif
         Task { @MainActor in
             await WatchNotificationCoordinator.shared
@@ -31,7 +31,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {
         #if DEBUG
-        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        guard !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
         #endif
         Task { @MainActor in
             await WatchNotificationCoordinator.shared
@@ -41,7 +41,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
 
     func didFailToRegisterForRemoteNotificationsWithError(_ error: any Error) {
         #if DEBUG
-        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        guard !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
         #endif
         WatchNotificationCoordinator.shared
             .didFailToRegisterForRemoteNotifications()
@@ -61,7 +61,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         _ userInfo: [AnyHashable: Any]
     ) async -> WKBackgroundFetchResult {
         #if DEBUG
-        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return .noData }
+        guard !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return .noData }
         #endif
         switch RemoteNotificationRouting.route(userInfo: userInfo) {
         case .ignoredUpdate:
@@ -71,7 +71,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
                 userInfo, categoryIdentifier: categoryIdentifier
             )
             return handled ? .newData : .noData
-        case .planNudge:
+        case .bonusWeekend, .planNudge:
             return .noData
         case .outcome:
             let isForeground = WKApplication.shared().applicationState == .active
@@ -88,9 +88,10 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         ) -> Void
     ) {
         #if DEBUG
-        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler([]); return }
+        guard !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler([]); return }
         #endif
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
+            || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
             completionHandler([.banner, .list])
             return
@@ -118,13 +119,14 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         #if DEBUG
-        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler(); return }
+        guard !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler(); return }
         #endif
         guard response.actionIdentifier != UNNotificationDismissActionIdentifier else {
             completionHandler()
             return
         }
-        if response.notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
+        if response.notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
+            || response.notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue {
             completionHandler()
             return
         }

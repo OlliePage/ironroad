@@ -98,3 +98,23 @@ public struct ServerWorldCredentials: Equatable, Sendable, Codable {
             && appWriteKey.isEmpty && notificationWriteKey.isEmpty
     }
 }
+
+/// The player's choices above the closed Developer settings section. A
+/// keyless build leads with its setup code, which already names the world.
+public struct ConnectionPageLayout: Equatable, Sendable {
+    public let worldChoices: [ServerWorld]
+
+    public init(bundledWorlds: [ServerWorld]) {
+        worldChoices = ServerWorld.all.filter { world in bundledWorlds.contains { $0.id == world.id } }
+    }
+
+    public var showsWorldPicker: Bool { worldChoices.count > 1 }
+
+    public static func statusLine(connectedURLString: String?) -> String {
+        guard let connectedURLString else { return ConnectionCopy.notConnectedYet }
+        let world = ServerWorld.world(matching: connectedURLString)
+        if world == .production { return ConnectionCopy.connectedProduction }
+        if world == .dev { return ConnectionCopy.connectedTest }
+        return ConnectionCopy.connectedOther
+    }
+}

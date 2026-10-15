@@ -370,6 +370,11 @@ struct SkillsAPIClient: Sendable {
         try await sendAPI(readRequest(path: ["bag"]), as: BagPayload.self)
     }
 
+    func mixItems(_ request: ItemMixRequest) async throws -> ItemMixResponse {
+        try await sendAPI(try writeRequest(path: ["bag", "mix"], method: "POST", body: request),
+                          as: ItemMixResponse.self, identifiesMixRefusal: true)
+    }
+
     func wear(itemID: String?, slot: WornSlot) async throws -> BagPayload {
         try await sendAPI(
             try writeRequest(path: ["bag", "worn", slot.rawValue], method: "PUT",
@@ -618,7 +623,7 @@ struct SkillsAPIClient: Sendable {
     /// they answer 410 and 422, which `send` does not name.
     private func sendAPI<Value: Decodable & Sendable>(
         _ request: URLRequest, as type: Value.Type, identifiesLampRefusal: Bool = false,
-        identifiesWearRefusal: Bool = false
+        identifiesWearRefusal: Bool = false, identifiesMixRefusal: Bool = false
     ) async throws -> Value {
         let data: Data
         let response: URLResponse
@@ -637,6 +642,10 @@ struct SkillsAPIClient: Sendable {
             case (400, "not_a_lamp"), (400, "lamp_request_invalid"): throw LampSpendRefusal.invalidRequest
             default: break
             }
+        }
+        if identifiesMixRefusal, [400, 409].contains(http.statusCode),
+           let refusal = try? JSONDecoder().decode(WearErrorEnvelope.self, from: data) {
+            throw ItemMixRefusal(code: refusal.error.code, message: refusal.error.message ?? "The items could not be mixed.")
         }
         if identifiesWearRefusal, [400, 404, 409].contains(http.statusCode),
            let refusal = try? JSONDecoder().decode(WearErrorEnvelope.self, from: data) {
@@ -871,3 +880,5 @@ struct SkillsAPIClient: Sendable {
         }
     }
 }
+
+struct ItemMixRefusal: Error, Sendable { let code: String; let message: String }

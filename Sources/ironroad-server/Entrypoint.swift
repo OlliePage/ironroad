@@ -76,6 +76,16 @@ struct Entrypoint {
                 exit(74)
             }
         }
+        if command == .listExercisesWithoutArt {
+            do {
+                let rows = try ExerciseArtworkCoverageReport.read(databasePath: operatorDatabasePath())
+                print(ExerciseArtworkCoverageReport.text(rows))
+                return
+            } catch {
+                FileHandle.standardError.write(Data("list-exercises-without-art failed: \(error)\n".utf8))
+                exit(74)
+            }
+        }
         if case let .grantItem(userID, itemID, quantity, operationID) = command {
             do {
                 let store = SQLiteOperatorItemGrantStore(database: try IronroadDatabase(path: operatorDatabasePath()))
@@ -126,6 +136,7 @@ struct Entrypoint {
             exit(74) // EX_IOERR
         }
         do {
+            try await SQLiteBonusWeekendStore(database: database).configure(enabled: configuration.bonusWeekendsEnabled, at: Date())
             let schedule = try await SQLiteRecoveryEnergyRules.record(
                 version: configuration.energyRulesVersion, at: Date(), in: database)
             logger.info("Energy rules", metadata: [
@@ -457,8 +468,9 @@ struct Entrypoint {
                     templates: storeSet.stores.exerciseTemplates,
                     fetchLibrary: { try await hevy.routineLibrary(fetchedAt: $0) },
                     connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
-                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user)),
+                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user), bonusWeekends: storeSet.bonusWeekends),
                 xpForecastEnabled: configuration.xpForecastEnabled,
+                mixingEnabled: configuration.mixingEnabled,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
                     ? SQLiteXPForecastNudgeStore(database: database, pushEnabled: configuration.pushEnabled) : nil,
                 logger: logger

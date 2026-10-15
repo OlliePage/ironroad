@@ -33,6 +33,7 @@ struct PhoneRootScreen: View {
     private let activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)?
     @StateObject private var diaryCelebration: PhoneDiaryCelebrationQueue
     @ObservedObject private var diaryPushRouter = PhoneDiaryPushRouter.shared
+    @ObservedObject private var bonusWeekendRouter = PhoneBonusWeekendRouter.shared
     @ObservedObject private var forecastNudgeRouter = PhoneForecastNudgeRouter.shared
     /// Set by `handlePushTap`'s `.openDiary` outcome (the tapped tier is
     /// already acknowledged): switches the Notice Board tab to Achievements
@@ -52,6 +53,8 @@ struct PhoneRootScreen: View {
     @State private var widgetDefersRandomEvent = false
     @State private var widgetPresentationRevision = 0
     @State private var announcesRandomEvent = false
+    @State private var randomEventReservation: (token: UUID, eventID: Int64, configurationVersion: Int)?
+    @State private var encounterDismissalRevision = 0
     @State private var eventReturnDestination: ShellDestination?
     @State private var keyboardVisible = false
     // The workout release exposes the closed world. Development previews are
@@ -75,7 +78,14 @@ struct PhoneRootScreen: View {
     @State private var fitnessGuideSource: String?
     @State private var fitnessAnchors: [String: CGRect] = [:]
     @State private var wikiTopic: PhoneWikiTopic?
-    private var showsResourceIsland: Bool { !fight.isInFight && shell.openDestination != .skills }
+    @AppStorage("ironroad.shell.resource.horizontal") private var resourceHorizontal = 0.5
+    @AppStorage("ironroad.shell.resource.vertical") private var resourceVertical = 1.0
+    @State private var resourceDrag: CGSize = .zero
+    @State private var fitnessGuideSize = CGSize(width: 264, height: 280)
+    private var chrome: ShellChrome {
+        ShellChrome(destination: shell.openDestination, inFight: fight.isInFight,
+                    isConnected: settings.configuration != nil)
+    }
     private var fitnessGuide: FitnessLevelGuide {
         FitnessLevelGuide(
             levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }),
@@ -106,6 +116,13 @@ struct PhoneRootScreen: View {
     @State private var avatarEquipmentBake: LoadedBake?
     private var workoutHistory: PhoneAdventureLogViewModel { workoutCoordinator.history }
     private var bodyMass: PhoneBodyMassStore { workoutCoordinator.bodyMass }
+    private var runsMixingReview: Bool {
+        #if DEBUG
+        ItemMixingReview.requested && !runsLiveRefreshes
+        #else
+        false
+        #endif
+    }
     private var newestWorkoutEndDate: Date? { workoutHistory.workouts.map(\.endedAt).max() }
 
     init(
@@ -173,11 +190,15 @@ struct PhoneRootScreen: View {
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
             sharedEquipment = PhoneEquipmentViewModel.preview(
                 equipped: CommandLine.arguments.contains("--ironroad-review-equipped"))
+            if ItemMixingReview.requested {
+                _bagStore = StateObject(wrappedValue: ItemMixingReview.store(settings: settings))
+            } else {
             _bagStore = StateObject(wrappedValue: PhoneBagStore.preview(
                 items: CommandLine.arguments.contains("--ironroad-lamp-ritual-review")
                     ? [ItemStack(itemID: LampGrade.lesser.itemID, quantity: 3),
                        ItemStack(itemID: LampGrade.greater.itemID, quantity: 5)]
                     : (CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : [])))
+            }
         } else {
             sharedEquipment = PhoneEquipmentViewModel(settings: settings)
             _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
@@ -322,8 +343,7 @@ struct PhoneRootScreen: View {
                     PhoneShellOverlay(
                         destination: shell.openDestination,
                         tabFrames: tabFrames,
-                        wellFrame: CGRect(x: well.minX, y: well.minY, width: well.width,
-                            height: max(0, well.height - (showsResourceIsland ? 52 : 0))),
+                        wellFrame: well,
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             shellOverlayVisible = false
@@ -340,6 +360,15 @@ struct PhoneRootScreen: View {
                         }
                     }
 
+                    Color.clear
+                        .frame(width: well.width, height: well.height)
+                        .position(x: well.midX, y: well.midY)
+                        .allowsHitTesting(false)
+                        .accessibilityIdentifier("phone.shell.resource-boundary")
+                    if chrome.capsule != .hidden {
+                        floatingResources(in: well)
+                    }
+
                     VStack(spacing: 0) {
                         if !fight.isInFight {
                             PhoneFrameNavigationBar(
@@ -354,15 +383,6 @@ struct PhoneRootScreen: View {
                             )
                         }
                         Spacer(minLength: 0)
-                        if showsResourceIsland {
-                            PhoneResourceIsland(settings: settings, skills: viewModel,
-                                character: workoutCoordinator.character,
-                                showsFitness: shell.openDestination != .wornEquipment,
-                                showFitnessGuide: { fitnessGuideSource = "island" },
-                                openHome: { openDestination(.home) },
-                                openInventory: { openDestination(.inventory) })
-                                .padding(.horizontal, 26).frame(height: 52)
-                        }
                         PhoneFrameNavigationBar(
                             items: ShellDestination.bottomRow(inFight: fight.isInFight),
                             selected: shell.selectedButton,
@@ -381,17 +401,27 @@ struct PhoneRootScreen: View {
                             .position(x: well.midX, y: well.midY)
                             .accessibilityIdentifier("phone.fitness.dismiss")
                         let anchor = fitnessAnchors[source] ?? CGRect(x: 0, y: well.minY + 60, width: 0, height: 0)
-                        PhoneFitnessGuide(guide: fitnessGuide) {
-                            fitnessGuideSource = nil
-                            wikiTopic = .fitness
-                            openDestination(.wiki)
+                        let guideFrame = FloatingResourcePosition.guideFrame(
+                            anchor: anchor, size: fitnessGuideSize, in: well)
+                        ScrollView {
+                            PhoneFitnessGuide(guide: fitnessGuide) {
+                                fitnessGuideSource = nil
+                                wikiTopic = .fitness
+                                openDestination(.wiki)
+                            }
+                            .background {
+                                GeometryReader { guideProxy in
+                                    Color.clear.preference(key: PhoneFitnessGuideSize.self, value: guideProxy.size)
+                                }
+                            }
                         }
-                        .fixedSize(horizontal: false, vertical: true)
-                        .position(x: proxy.size.width / 2,
-                            y: source == "island" ? well.maxY - 52 - 145 : min(well.maxY - 145, anchor.maxY + 140))
+                        .scrollIndicators(.hidden)
+                        .frame(width: guideFrame.width, height: guideFrame.height)
+                        .position(x: guideFrame.midX, y: guideFrame.midY)
                     }
                 }
                 .onPreferenceChange(PhoneFitnessAnchors.self) { fitnessAnchors = $0 }
+                .onPreferenceChange(PhoneFitnessGuideSize.self) { if $0.height > 0 { fitnessGuideSize = $0 } }
                 .overlay(alignment: .topTrailing) {
                     PhoneNotificationOverlay(inbox: outcomeInbox,
                         showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
@@ -409,6 +439,7 @@ struct PhoneRootScreen: View {
             .padding(.horizontal, 7)
             .padding(.bottom, 3)
         }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         // Foreground notifications float over the app's top navigation, using
         // the root safe area without taking space from any destination.
         .overlay(alignment: .top) {
@@ -447,6 +478,7 @@ struct PhoneRootScreen: View {
                 outcomeInbox.isShowingInbox = false
                 presentsRandomEvent = false
                 announcesRandomEvent = false
+                randomEventReservation = nil
                 widgetDefersRandomEvent = true
                 widgetPresentationRevision &+= 1
             }
@@ -504,10 +536,12 @@ struct PhoneRootScreen: View {
                 _ = await (equipment, bag)
             }
         }
-        .fullScreenCover(isPresented: $presentsRandomEvent) {
+        .fullScreenCover(isPresented: $presentsRandomEvent,
+            onDismiss: { encounterDismissalRevision &+= 1 }) {
             if let notice = randomEventNotice {
                 PhoneRandomEventEncounter(notice: notice,
                     stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
+                    artwork: RandomEventArtwork(visitorID: notice.visitorID),
                     advance: advanceRandomEvent, skip: skipRandomEvent)
             }
         }
@@ -520,7 +554,7 @@ struct PhoneRootScreen: View {
         .fullScreenCover(isPresented: Binding(
             get: { diaryCelebration.isPresenting },
             set: { presented in if !presented { diaryCelebration.closeAll() } }
-        )) {
+        ), onDismiss: { encounterDismissalRevision &+= 1 }) {
             PhoneDiaryCelebrationView(queue: diaryCelebration, diaries: diaries)
         }
         .task(id: diaryCelebrationPresentationKey) {
@@ -567,6 +601,11 @@ struct PhoneRootScreen: View {
         .task {
             if let nudge = XPForecastDemo.tappedNudge() { forecastNudgeRouter.pending = nudge }
         }
+        .task(id: bonusWeekendRouter.pending) {
+            guard bonusWeekendRouter.pending else { return }
+            openDestination(.home)
+            bonusWeekendRouter.pending = false
+        }
         .task(id: forecastNudgeRouter.pending) {
             guard let nudge = forecastNudgeRouter.pending else { return }
             if XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled {
@@ -577,7 +616,7 @@ struct PhoneRootScreen: View {
         }
         .overlay(alignment: .top) {
             if announcesRandomEvent {
-                PhoneRandomEventArrivalBanner()
+                PhoneRandomEventArrivalBanner(visitorName: randomEventNotice?.title ?? RandomEventPresentationCopy.visitor)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -587,20 +626,44 @@ struct PhoneRootScreen: View {
             keyboardVisible = false
         }
         .task(id: randomEventPresentationKey) {
-            guard canPresentRandomEvent, randomEvents.presentationStage == "arrival" else { return }
-            announcesRandomEvent = true
-            defer { announcesRandomEvent = false }
+            guard canPresentRandomEvent, let eventID = randomEvents.currentEvent?.id,
+                  randomEvents.presentationStage == "arrival" || randomEvents.isDepartureFarewell else { return }
+            let token = UUID()
+            let configurationVersion = settings.configurationVersion
+            randomEventReservation = (token, eventID, configurationVersion)
+            announcesRandomEvent = !randomEvents.isDepartureFarewell
+            defer {
+                // A cancelled task must not clear a replacement's reservation.
+                if randomEventReservation?.token == token {
+                    randomEventReservation = nil
+                    announcesRandomEvent = false
+                }
+            }
             do { try await Task.sleep(for: .milliseconds(700)) } catch { return }
-            guard canPresentRandomEvent, !Task.isCancelled else { return }
-            let eventID = randomEvents.currentEvent?.id
+            guard canPresentRandomEvent, !Task.isCancelled,
+                  settings.configurationVersion == configurationVersion,
+                  randomEvents.currentEvent?.id == eventID else { return }
             guard await randomEvents.setReturnDestination(shell.openDestination?.rawValue, eventID: eventID),
-                  canPresentRandomEvent, !Task.isCancelled else { return }
+                  canPresentRandomEvent, !Task.isCancelled,
+                  settings.configurationVersion == configurationVersion,
+                  randomEvents.currentEvent?.id == eventID else { return }
             eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
             presentsRandomEvent = true
         }
         .onChange(of: randomEvents.currentEvent?.id, initial: true) { _, id in
             challengesPresentation.updateVisitor(id)
             if id == nil { presentsRandomEvent = false }
+            if randomEventReservation?.eventID != id {
+                randomEventReservation = nil
+                announcesRandomEvent = false
+            }
+        }
+        .onChange(of: settings.configurationVersion) { _, version in
+            presentsRandomEvent = false
+            if randomEventReservation?.configurationVersion != version {
+                randomEventReservation = nil
+                announcesRandomEvent = false
+            }
         }
         .onChange(of: randomEvents.completionRevision) { _, _ in
             guard runsLiveRefreshes else { return }
@@ -614,6 +677,35 @@ struct PhoneRootScreen: View {
             guard runsLiveRefreshes else { return }
             Task { await randomEvents.refresh() }
         }
+    }
+
+    private func floatingResources(in well: CGRect) -> some View {
+        let size = CGSize(width: min(370, max(0, well.width - 44)), height: 44)
+        let saved = FloatingResourcePosition(horizontal: resourceHorizontal, vertical: resourceVertical)
+        let origin = saved.frame(in: well, size: size)
+        let moved = FloatingResourcePosition(
+            center: CGPoint(x: origin.midX + resourceDrag.width, y: origin.midY + resourceDrag.height),
+            in: well, size: size).frame(in: well, size: size)
+        return PhoneResourceIsland(settings: settings, skills: viewModel,
+            character: workoutCoordinator.character, chrome: chrome,
+            showFitnessGuide: { fitnessGuideSource = "island" },
+            openHome: { openDestination(.home) },
+            openInventory: { openDestination(.inventory) },
+            openConnection: { openConnection() })
+            .frame(width: moved.width, height: moved.height)
+            .contentShape(Capsule())
+            .fitnessAnchor("island")
+            .position(x: moved.midX, y: moved.midY)
+            .simultaneousGesture(DragGesture(minimumDistance: 12)
+                .onChanged { resourceDrag = $0.translation }
+                .onEnded { value in
+                    let dropped = FloatingResourcePosition(
+                        center: CGPoint(x: origin.midX + value.translation.width,
+                                        y: origin.midY + value.translation.height), in: well, size: size)
+                    resourceHorizontal = dropped.horizontal
+                    resourceVertical = dropped.vertical
+                    resourceDrag = .zero
+                })
     }
 
     // Keep layout and lifecycle as separate expressions so the complete shell
@@ -640,6 +732,14 @@ struct PhoneRootScreen: View {
         .onChange(of: shell.openDestination) { _, destination in
             if destination != nil { shellOverlayVisible = true }
         }
+        .task(id: "mix-review-\(scenePhase)") {
+            guard runsMixingReview, scenePhase == .active else { return }
+            #if DEBUG
+            ItemMixingReview.trace("Active-scene fixture refresh")
+            #endif
+            bagStore.setActive(true)
+            await bagStore.refresh()
+        }
         .task(id: settings.configurationVersion) {
             guard runsLiveRefreshes else { return }
             // These services cannot delay or own workout progress refresh.
@@ -664,7 +764,7 @@ struct PhoneRootScreen: View {
             }
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
-            bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            bagStore.setActive((runsLiveRefreshes || runsMixingReview) && scenePhase == .active)
             petStore.setActive(runsLiveRefreshes && scenePhase == .active)
             itemLogStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -674,7 +774,7 @@ struct PhoneRootScreen: View {
         .onChange(of: scenePhase) { _, phase in
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
-            bagStore.setActive(runsLiveRefreshes && phase == .active)
+            bagStore.setActive((runsLiveRefreshes || runsMixingReview) && phase == .active)
             petStore.setActive(runsLiveRefreshes && phase == .active)
             itemLogStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
@@ -781,12 +881,8 @@ struct PhoneRootScreen: View {
 
     private var randomEventNotice: RandomEventNotice? {
         guard let event = randomEvents.currentEvent else { return nil }
-        return RandomEventNotice(challenge: event.conditionText, lampGrade: event.lampGrade,
-            bestMetres: randomEvents.bestMetres, targetMetres: event.params.target,
-            checking: randomEvents.checking,
-            verified: event.completedAt != nil && event.rewardWorkoutID != nil && !event.reward.isEmpty,
-            cosmeticAwarded: event.reward.contains { $0.itemID == "roadwarden_boots" },
-            cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt)
+        return RandomEventNotice(event: event, bestMetres: randomEvents.bestMetres,
+            checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell)
     }
 
     private var canPresentRandomEvent: Bool {
@@ -795,7 +891,8 @@ struct PhoneRootScreen: View {
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
-                || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation,
+                || outcomeInbox.banner != nil || diaryCelebration.isPresenting
+                || UIApplication.shared.eventHasSystemPresentation,
             destination: shell.openDestination)
     }
 
@@ -830,11 +927,12 @@ struct PhoneRootScreen: View {
     }
 
     private var randomEventPresentationKey: String {
-        "\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent)"
+        "\(settings.configurationVersion):\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent):\(encounterDismissalRevision)"
     }
 
     private var canPresentDiaryCelebration: Bool {
-        guard runsLiveRefreshes, !diaryCelebration.isPresenting, !presentsRandomEvent else { return false }
+        guard runsLiveRefreshes, !diaryCelebration.isPresenting, !presentsRandomEvent,
+              randomEventReservation == nil else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
@@ -866,7 +964,7 @@ struct PhoneRootScreen: View {
     private func advanceRandomEvent() {
         guard let notice = randomEventNotice else { return }
         let stage = RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board
-        let next = stage.next(verified: notice.verified, hasCosmetic: notice.cosmeticAwarded)
+        let next: RandomEventPresentationStage = notice.isDeparture ? .finished : stage.next(verified: notice.verified, hasCosmetic: notice.cosmeticAwarded)
         let eventID = randomEvents.currentEvent?.id
         let returnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
         Task {
@@ -958,7 +1056,7 @@ struct PhoneRootScreen: View {
         case .viewDiary:
             // Achievement diaries live on the Challenges tab (nt-diary-notices).
             destination = .quests
-        case .viewPlan:
+        case .viewBonusWeekend, .viewPlan:
             // Planner nudges never enter the inbox; Home holds the forecast.
             destination = .home
         }
@@ -1088,8 +1186,14 @@ struct PhoneRootScreen: View {
                 openDiaryID: $pendingDiaryPushRoute) {
                 if let notice = randomEventNotice {
                     PhoneRandomEventBoard(notice: notice,
-                        stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
-                            guard notice.verified, let eventID = randomEvents.currentEvent?.id else { return }
+                        stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
+                        artwork: RandomEventArtwork(visitorID: notice.visitorID)) {
+                            guard let eventID = randomEvents.currentEvent?.id else { return }
+                            if notice.isDeparture {
+                                Task { await randomEvents.setPresentationStage("finished", eventID: eventID) }
+                                return
+                            }
+                            guard notice.verified else { return }
                             let destination = shell.openDestination
                             Task {
                                 guard await randomEvents.setReturnDestination(destination?.rawValue,
@@ -1098,6 +1202,8 @@ struct PhoneRootScreen: View {
                                 presentsRandomEvent = true
                             }
                         }
+                } else {
+                    PhoneRandomEventBoard(notice: nil, continueAction: {})
                 }
             }
         case .inventory:
@@ -1118,11 +1224,16 @@ struct PhoneRootScreen: View {
                     // another held piece) off server-side, so the equipment
                     // read follows, whatever the wear's outcome.
                     onWear: { itemID, slot in await changeKit(itemID, in: slot) },
-                    wearIsUpdating: bagStore.isUpdating)
+                    wearIsUpdating: bagStore.isUpdating,
+                    mixingAvailable: bagStore.mixingAvailable,
+                    mixNeedsRecovery: bagStore.needsMixRecovery,
+                    mixErrorMessage: bagStore.mixErrorMessage,
+                    onMix: { first, second in await bagStore.mix(first, with: second) },
+                    onRetryMix: { await bagStore.retryMix() })
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
-            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld)
+            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld, showsMixing: bagStore.mixingAvailable)
         case .wornEquipment:
             PhoneEquipmentScreen(
                 viewModel: equipmentModel, bagWorn: bagStore.worn, bagIsUpdating: bagStore.isUpdating,
@@ -1667,21 +1778,53 @@ private struct PhoneResourceIsland: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var skills: SkillGridViewModel
     let character: WatchCharacterPayload?
-    var showsFitness = true
+    let chrome: ShellChrome
     let showFitnessGuide: () -> Void
     let openHome: () -> Void
     let openInventory: () -> Void
+    let openConnection: () -> Void
+    var body: some View {
+        PhoneResourceCapsule(chrome: chrome, hitPoints: character?.currentHitPoints,
+            powerLevel: skills.fitnessLevel,
+            energyBalance: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised"
+                ? nil : settings.recoveryEnergySnapshot.balance,
+            kinetics: skills.kinetics?.balance,
+            energyColour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance,
+                                                              otherwise: IronroadStyle.figure),
+            showFitnessGuide: showFitnessGuide,
+            openHome: openHome, openInventory: openInventory, openConnection: openConnection)
+    }
+}
+
+/// The shell's production capsule, independent of asynchronous resource reads.
+struct PhoneResourceCapsule: View {
+    let chrome: ShellChrome
+    let hitPoints: Int?
+    let powerLevel: Int
+    let energyBalance: Int?
+    let kinetics: Int64?
+    let energyColour: Color
+    let showFitnessGuide: () -> Void
+    let openHome: () -> Void
+    let openInventory: () -> Void
+    let openConnection: () -> Void
+
     var body: some View {
         HStack(spacing: 0) {
-            fact("Hitpoints", icon: "WatchHitPoints", value: character?.currentHitPoints.map(CountFormat.whole) ?? "—", action: openHome)
-            if showsFitness {
-                fact("Power level", icon: "EquipmentWeapon", value: CountFormat.whole(skills.fitnessLevel), action: showFitnessGuide)
-                    .fitnessAnchor("island")
+            if chrome.capsule == .notConnected {
+                Button(action: openConnection) {
+                    Text(ConnectionCopy.promptTitle)
+                        .font(IronroadStyle.gameFont(size: 17))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain).foregroundStyle(IronroadStyle.figure)
+                .accessibilityIdentifier("phone.resources.connect")
+            } else {
+                ForEach(ShellChrome.Fact.allCases, id: \.self) { resource in
+                    resourceFact(resource)
+                }
             }
-            fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : RecoveryEnergyBalanceDisplay.text(settings.recoveryEnergySnapshot.balance),
-                 colour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance, otherwise: IronroadStyle.figure),
-                 action: openHome)
-            fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { CountFormat.whole($0.balance) } ?? "—", action: openInventory)
         }
         .padding(.horizontal, 8)
         .background {
@@ -1692,7 +1835,20 @@ private struct PhoneResourceIsland: View {
         .containerIdentifier("phone.resources.island")
     }
 
+    private func resourceFact(_ resource: ShellChrome.Fact) -> some View {
+        let value = ShellChrome.reading(resource, hitPoints: hitPoints, powerLevel: powerLevel,
+            energyBalance: energyBalance, kinetics: kinetics)
+        return switch resource {
+        case .hitpoints: fact("Hitpoints", icon: "WatchHitPoints", value: value, action: openHome)
+        case .powerLevel: fact("Power level", icon: "EquipmentWeapon", value: value, action: showFitnessGuide)
+        case .energy: fact("Energy", icon: "RecoveryEnergyBoot", value: value,
+            colour: energyColour, action: openHome)
+        case .kinetics: fact("Kinetics", icon: "KineticCoin", value: value, numberSize: 17, action: openInventory)
+        }
+    }
+
     private func fact(_ title: String, icon: String, value: String, colour: Color = IronroadStyle.figure,
+                      numberSize: CGFloat = 18,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
@@ -1700,7 +1856,7 @@ private struct PhoneResourceIsland: View {
                     .blendMode(icon == "WatchHitPoints" ? .screen : .normal)
                 // Grouping commas drawn as the house pixel comma, so "2,547"
                 // never reads as "2.547" (owner review, 4 Oct 2026).
-                IronroadStyle.numberText(value, size: 18)
+                IronroadStyle.numberText(value, size: numberSize)
                     .lineLimit(1).minimumScaleFactor(0.65)
             }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }

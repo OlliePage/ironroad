@@ -320,7 +320,7 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(element("phone.wiki.article.fitness").waitForExistence(timeout: 5))
         app.buttons["phone.navigation.skills"].tap()
         XCTAssertTrue(app.buttons["phone.skills.chest"].waitForExistence(timeout: 5))
-        XCTAssertFalse(element("phone.resources.island").exists)
+        XCTAssertTrue(element("phone.resources.island").exists)
         XCTAssertFalse(element("phone.fitness.guide").exists)
         XCTAssertTrue(app.buttons["phone.skills.prayer"].isHittable)
         let total = element("phone.skills.total-level")
@@ -353,7 +353,7 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertEqual(Set(coinSlots.allElementsBoundByIndex.map(\.identifier)).count, 1)
         capture("11-inventory")
         open("worn-equipment", screen: "phone.equipment.screen")
-        XCTAssertFalse(app.buttons["phone.resources.EquipmentWeapon"].exists)
+        XCTAssertTrue(app.buttons["phone.resources.connect"].exists)
         XCTAssertFalse(element("phone.fitness.guide").exists)
         for slot in ["head", "cape", "neck", "ammunition", "weapon", "body", "shield", "legs", "hands", "feet", "ring"] {
             XCTAssertTrue(element("phone.equipment.slot.\(slot)").exists)
@@ -432,7 +432,7 @@ final class IronroadNativeReviewTests: XCTestCase {
         open("skills", screen: "phone.skills.screen")
         XCTAssertTrue(app.buttons["phone.skills.prayer"].isHittable)
         XCTAssertTrue(element("phone.skills.total-level").isHittable)
-        XCTAssertFalse(element("phone.resources.island").exists)
+        XCTAssertTrue(element("phone.resources.island").exists)
         capture("compact-01-skills")
         app.buttons["phone.skills.fitness"].tap()
         let guide = element("phone.fitness.guide")
@@ -443,7 +443,7 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(element("phone.wiki.article.fitness").waitForExistence(timeout: 5))
         capture("compact-03-wiki")
         open("worn-equipment", screen: "phone.equipment.screen")
-        XCTAssertFalse(app.buttons["phone.resources.EquipmentWeapon"].exists)
+        XCTAssertTrue(app.buttons["phone.resources.connect"].exists)
         capture("compact-04-equipment")
     }
 }

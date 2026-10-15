@@ -244,6 +244,8 @@ public struct WorkoutEntry: Sendable, Equatable {
     /// SQL does" — and, per `Journey.movePoints`'s own contract, a pending
     /// workout never reaches Move Points at all: no award is emitted for it.
     public let energyMultiplier: Double?
+    /// Immutable surprise-weekend factor. Legacy entries default to neutral.
+    public let trainingMultiplier: Double
     /// The dated mass used for both effective bodyweight load and S.
     public let bodyMassKilograms: Double?
     /// A deleted workout emits nothing and updates nothing — not even
@@ -269,13 +271,15 @@ public struct WorkoutEntry: Sendable, Equatable {
         deleted: Bool,
         frozen: FrozenWorkoutRecord? = nil,
         modifiersByExerciseID: [String: [Skill: Double]] = [:],
-        sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:]
+        sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:],
+        trainingMultiplier: Double = 1
     ) {
         self.id = id
         self.occurredAt = occurredAt
         self.scoringVersion = scoringVersion
         self.exercises = exercises
         self.energyMultiplier = energyMultiplier
+        self.trainingMultiplier = trainingMultiplier
         self.bodyMassKilograms = bodyMassKilograms
         self.deleted = deleted
         self.frozen = frozen
@@ -347,6 +351,8 @@ public struct DerivedAwardEntry: Sendable, Equatable {
     /// workout's own `energyMultiplier` does: credited as zero, and no Move
     /// Points, until the Hevy workout's Energy outcome turns terminal.
     public let energyMultiplier: Double?
+    /// Immutable surprise-weekend factor. Legacy entries default to neutral.
+    public let trainingMultiplier: Double
 
     public init(
         id: String,
@@ -354,7 +360,8 @@ public struct DerivedAwardEntry: Sendable, Equatable {
         scoringVersion: Int,
         xpBySkill: [Skill: Double],
         source: String,
-        energyMultiplier: Double? = 1
+        energyMultiplier: Double? = 1,
+        trainingMultiplier: Double = 1
     ) {
         self.id = id
         self.occurredAt = occurredAt
@@ -362,6 +369,7 @@ public struct DerivedAwardEntry: Sendable, Equatable {
         self.xpBySkill = xpBySkill
         self.source = source
         self.energyMultiplier = energyMultiplier
+        self.trainingMultiplier = trainingMultiplier
     }
 }
 
@@ -566,6 +574,8 @@ private struct Fold {
         if let energy = workout.energyMultiplier {
             guard energy.isFinite, energy >= 0 else { throw Projection.Error.invalidEntry }
         }
+        guard [1.0, BonusWeekend.multiplier].contains(workout.trainingMultiplier) else { throw Projection.Error.invalidEntry }
+        let factor = workout.trainingMultiplier
         let energy = workout.energyMultiplier ?? 0
         let touched = Set(workout.exercises.flatMap { $0.attribution.map(\.skill) })
             .union(workout.frozen?.xpBySkill.keys.map { $0 } ?? [])
@@ -610,8 +620,8 @@ private struct Fold {
             }
             rollingBests.merge(result.progressionBeforeEnergy.rollingBestsByExerciseID) { _, new in new }
             for skill in result.progressionBeforeEnergy.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
-                credit(skill: skill, progressionBeforeEnergy: result.progressionBeforeEnergy.xpBySkill[skill],
-                       rawBonus: result.rawMuscleMemoryBonus[skill] ?? 0, energy: energy,
+                credit(skill: skill, progressionBeforeEnergy: result.progressionBeforeEnergy.xpBySkill[skill].map { $0 * factor },
+                       rawBonus: (result.rawMuscleMemoryBonus[skill] ?? 0) * factor, energy: energy,
                        workoutID: workout.id, occurredAt: workout.occurredAt, scoringVersion: version.id)
             }
             let positions = Dictionary(uniqueKeysWithValues: workout.exercises.enumerated().map { ($1.id, $0) })
@@ -625,7 +635,7 @@ private struct Fold {
                 for skill in row.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
                     setXPRows.append(ProjectedSetXP(
                         workoutID: workout.id, exerciseIndex: source?.exerciseIndex ?? positions[row.exerciseID]!,
-                        setIndex: source?.setIndex ?? row.setIndex, skill: skill, xp: row.xpBySkill[skill]!,
+                        setIndex: source?.setIndex ?? row.setIndex, skill: skill, xp: row.xpBySkill[skill]! * factor,
                         coordinateSpace: source == nil ? .adapted : .source
                     ))
                 }
@@ -651,14 +661,16 @@ private struct Fold {
         if let multiplier = award.energyMultiplier {
             guard multiplier.isFinite, multiplier >= 0 else { throw Projection.Error.invalidEntry }
         }
+        guard [1.0, BonusWeekend.multiplier].contains(award.trainingMultiplier) else { throw Projection.Error.invalidEntry }
+        let factor = award.trainingMultiplier
         let energy = award.energyMultiplier ?? 0
         for skill in award.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             advanceDecay(skill, upTo: award.occurredAt)
         }
         let graded = try WorkoutScoring.grade(baseXPBySkill: award.xpBySkill, version: version, totalsBefore: currentTotals())
         for skill in graded.progressionBeforeEnergy.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
-            credit(skill: skill, progressionBeforeEnergy: graded.progressionBeforeEnergy[skill],
-                   rawBonus: graded.rawMuscleMemoryBonus[skill] ?? 0, energy: energy,
+            credit(skill: skill, progressionBeforeEnergy: graded.progressionBeforeEnergy[skill].map { $0 * factor },
+                   rawBonus: (graded.rawMuscleMemoryBonus[skill] ?? 0) * factor, energy: energy,
                    workoutID: award.id, occurredAt: award.occurredAt, scoringVersion: version.id)
         }
         let base = award.xpBySkill.values.reduce(0, +)

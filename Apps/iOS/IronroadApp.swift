@@ -23,6 +23,9 @@ struct IronroadApp: App {
     init() {
         #if DEBUG
             let isUISmokeTest = DeveloperLaunchMode.isIsolated
+            let demoBundledWorlds: [ServerWorld] = ProcessInfo.processInfo.arguments
+                .contains("--ironroad-demo-bundled-worlds") ? ServerWorld.all
+                : (ProcessInfo.processInfo.arguments.contains("--ironroad-demo-bundled-worlds=dev") ? [.dev] : [])
             let settings = ProcessInfo.processInfo.arguments.contains("--ironroad-mindful-detail-proof")
                 ? PhoneMindfulDetailProofScreen.makeSettings()
                 : (PhonePauseCurtainShellProof.isRequested
@@ -31,11 +34,24 @@ struct IronroadApp: App {
                     // (-12), for review and `IronroadEnergyDebtCaptureTests`.
                     : (isUISmokeTest
                         ? ConnectionSettings.preview(snapshot: ProcessInfo.processInfo.arguments
-                            .contains("--ironroad-energy-debt-review") ? RecoveryEnergyPreviewFixtures.debt : .initial())
+                            .contains("--ironroad-energy-debt-review") ? RecoveryEnergyPreviewFixtures.debt : .initial(),
+                            bundledCredentials: { world in
+                                guard demoBundledWorlds.contains(world) else { return nil }
+                                return .init(urlString: world.defaultURLString,
+                                    readKey: "fixture-bundled-read-\(world.id)", appWriteKey: "",
+                                    notificationWriteKey: "fixture-bundled-notification-\(world.id)")
+                            })
                         : ConnectionSettings()))
         #else
             let isUISmokeTest = false
             let settings = ConnectionSettings()
+        #endif
+        #if DEBUG
+        if isUISmokeTest, ItemMixingReview.requested {
+            settings.serverURLString = "https://mixing-review.invalid"
+            settings.readKey = "isolated-mixing-review-read"
+            settings.appWriteKey = "isolated-mixing-review-write"
+        }
         #endif
         runsLiveRefreshes = !isUISmokeTest
         #if DEBUG
@@ -121,6 +137,24 @@ struct IronroadApp: App {
         if !isUISmokeTest {
             notifications.configure(settings: settings)
         }
+        #if DEBUG
+        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-demo-connection-backlog") {
+            notifications.inbox.configure(clientProvider: { [weak settings] in
+                guard let configuration = settings?.configuration else { return nil }
+                return WorkoutOutcomeClient(baseURL: configuration.url, readKey: configuration.key,
+                    transport: .init(send: { request in
+                        guard let url = request.url, request.httpMethod == "GET",
+                              url.path == "/outcomes" else {
+                            throw WorkoutOutcomeClientError.notFound
+                        }
+                        return (try ConnectionBacklogPreview.response(),
+                            HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+                    }))
+            }, identityProvider: { [weak settings] in
+                settings.map { .current($0) } ?? .isolated
+            })
+        }
+        #endif
         _notifications = StateObject(wrappedValue: notifications)
 
         // The Watch can wake Iron Road in the background to rub a lamp, with no
@@ -148,7 +182,11 @@ struct IronroadApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-                if PhonePauseCurtainProof.isRequested {
+                if PhoneBonusWeekendProof.isRequested {
+                    PhoneBonusWeekendProof()
+                } else if PhoneNotificationRetryProof.isRequested {
+                    PhoneNotificationRetryProof()
+                } else if PhonePauseCurtainProof.isRequested {
                     PhonePauseCurtainProof()
                 } else if RoadwardenProofConfiguration.isRequested {
                     RoadwardenProof { rootScreen }
@@ -245,10 +283,14 @@ struct IronroadApp: App {
                     PhoneLogLiftsReviewScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-visitor-qualification") {
                     PhoneVisitorQualificationScreen(settings: settings, cardio: cardioStore) { events in
+                        let book = DiarySamples.review(now: Date())
+                        let overlap = ProcessInfo.processInfo.environment["IRONROAD_VISITOR_QUALIFICATION"] == "diary-overlap"
+                        let clearedNotices = overlap ? Array(book.notices.dropFirst()) : book.notices
                         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
                             notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: true, initialDestination: .quests,
                             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
-                            diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date())),
+                            diaries: PhoneDiaryStore(settings: settings,
+                                initialBook: book.removingNotices(Set(clearedNotices.map(\.taskID)))),
                             randomEvents: events)
                     }
                     .environmentObject(settings)
@@ -287,12 +329,17 @@ struct IronroadApp: App {
             pauseStore: pauseReviewStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
-            // Ironroad is designed at one text size range (owner decision,
-            // 4 October 2026), so the whole app, and every sheet presented
-            // from inside it, is capped here. The VoiceOver note below is
-            // presented from outside this cap and carries its own.
-            .dynamicTypeSize(...DynamicTypeSize.large)
-            .modifier(ScreenReaderPointerSheet())
+            #if DEBUG
+            .task(id: settings.configurationVersion) {
+                guard !runsLiveRefreshes,
+                      ProcessInfo.processInfo.arguments.contains("--ironroad-demo-connection-backlog"),
+                      settings.configuration != nil else { return }
+                // Only this isolated review fixture refreshes the real inbox;
+                // the normal smoke profile continues to disable live services.
+                notifications.inbox.connectionDidChange(.current(settings))
+                await notifications.inbox.refresh(evaluateLaunchRule: true)
+            }
+            #endif
     }
 
     private var pauseReviewStore: (() -> PhoneDecayPauseStore)? {
@@ -306,66 +353,39 @@ struct IronroadApp: App {
 
 }
 
-/// Shows `ScreenReaderPointer` once, to a player who launches with VoiceOver running.
-/// A DEBUG build launched with `--force-voiceover-pointer` shows it regardless, so the
-/// sheet can be reviewed on a simulator; that path reads no accessibility setting and
-/// does not mark the note as shown.
-private struct ScreenReaderPointerSheet: ViewModifier {
-    @State private var isPresented = false
-    @State private var forced = false
-    private let pointer = ScreenReaderPointer()
-
-    func body(content: Content) -> some View {
-        content
-            .task {
-                #if DEBUG
-                if ProcessInfo.processInfo.arguments.contains("--force-voiceover-pointer") {
-                    forced = true
-                    isPresented = true
-                    return
-                }
-                #endif
-                let running = UIAccessibility.isVoiceOverRunning
-                if pointer.shouldShow(screenReaderActive: running) { isPresented = true }
-            }
-            .sheet(isPresented: $isPresented, onDismiss: { if !forced { pointer.markShown() } }) {
-                ScreenReaderPointerNote { isPresented = false }
-                    .presentationDetents([.height(340)])
-                    .presentationBackground(IronroadStyle.background)
-                    .preferredColorScheme(.dark)
-                    // The sheet's fixed 340 pt height holds the OK button only
-                    // at the app's capped text size.
-                    .dynamicTypeSize(...DynamicTypeSize.large)
-            }
-    }
-}
-
-/// The note itself, on the same parchment as the level-up notice.
-private struct ScreenReaderPointerNote: View {
-    let dismiss: () -> Void
-
-    var body: some View {
-        VStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(ScreenReaderPointer.title)
-                    .font(IronroadStyle.gameFont(size: 24))
-                    .foregroundStyle(LevelUpNotice.blue)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(ScreenReaderPointer.message)
-                    .font(IronroadStyle.gameFont(size: 18))
-                    .foregroundStyle(LevelUpNotice.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 22)
-            .padding(.vertical, 22)
-            .background { LevelUpParchment() }
-            EventAction(title: "OK", identifier: "phone.screen-reader-pointer.ok", action: dismiss)
+#if DEBUG
+/// Twenty fictional historical outcomes, served only by the explicitly isolated
+/// connection review mode. No transport in this mode reaches a network or sends
+/// a receipt, notification registration or preference mutation.
+private enum ConnectionBacklogPreview {
+    static func response() throws -> Data {
+        let outcomes = try (1...20).map { index in
+            try WorkoutOutcomePayload(
+                id: "evt_" + String(format: "%032llx", Int64(index)), source: .hevy,
+                sourceWorkoutID: "fixture-workout-\(index)", workoutID: "fixture-workout-\(index)",
+                workoutTitle: "Training \(index)",
+                occurredAt: Date(timeIntervalSince1970: 100 + Double(index)),
+                finalizedAt: Date(timeIntervalSince1970: 200 + Double(index)),
+                energyXP: .init(status: .applied, tier: .freshLegs,
+                    multiplierNumerator: 11, multiplierDenominator: 10),
+                totalXP: 374.10689745911264, totalLevelBefore: 15, totalLevelAfter: 18,
+                skillAwards: [.init(skill: .chest, xpAwarded: 374.10689745911264,
+                    totalXPBefore: 0, totalXPAfter: 374.10689745911264,
+                    levelBefore: 1, levelAfter: 4)], reward: nil,
+                presentation: .init(contentVersion: 1, category: .levelUp,
+                    categoryIdentifier: .levelUp, title: "3 levels gained!",
+                    body: "Chest 1 → 4 · +374 XP.", iconToken: .skill(.chest),
+                    actionIdentifier: .viewLevels, actionTitle: "View levels", route: .workoutOutcome),
+                seenAt: nil
+            ).validated()
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 28)
-        .padding(.bottom, 12)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .accessibilityIdentifier("phone.screen-reader-pointer")
+        struct Page: Encodable {
+            let schemaVersion = 1
+            let outcomes: [WorkoutOutcomePayload]
+            let unseenCount: Int
+            let hasMore = false
+        }
+        return try APIJSONCoding.encode(Page(outcomes: outcomes, unseenCount: outcomes.count))
     }
 }
+#endif
