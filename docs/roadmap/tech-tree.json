@@ -6126,7 +6126,8 @@
       "summary": "E7: supported Hevy API has no documented PR marker; baseline complete history independently, detect versioned records and calibrate an exercise XP bump.",
       "depends": [
         "pr-xp-pacing-calibration",
-        "it-progression-contracts"
+        "it-progression-contracts",
+        "pr-personal-best-evidence"
       ],
       "evidence": [
         "docs/product/2026-09-10-personal-record-xp-bonus.md",
@@ -10769,6 +10770,21 @@
         "teardown 2026-10-12: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-12"
+    },
+    {
+      "id": "pr-personal-best-evidence",
+      "area": "progression",
+      "title": "Lifetime personal-best evidence with gated rosette presentation",
+      "status": "active",
+      "size": "S",
+      "summary": "Lifetime personal-best evidence with gated rosette presentation",
+      "session": "claude/pr-new-best-rosette — Completed independently reviewed slice; parent remains unfinished",
+      "depends": [
+        "pr-presession-best",
+        "sh-lift-history"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-energy-receipt-multiplier",
