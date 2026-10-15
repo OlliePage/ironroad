@@ -133,6 +133,7 @@ public protocol CollectionLogStore: Sendable {
 /// Per-lift records over the scored trace and the counting-only Hevy
 /// history (plan 2026-09-27). Nothing here is ever written.
 public protocol LiftRecordsStore: Sendable {
+    func newBests(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutNewBestPayload]]
     func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload
     /// Nil when the workout is unknown or deleted. `historyEnabled` must be
     /// the same flag `skillLifts` is called with, or a workout's own count
@@ -142,6 +143,10 @@ public protocol LiftRecordsStore: Sendable {
     /// Nil when the skill has no lift keyed `key`. `historyEnabled` must
     /// match `skillLifts`'s, so the history holds exactly the counted sessions.
     func liftSessions(_ skill: Skill, key: String, historyEnabled: Bool, for user: UserID) async throws -> LiftSessionsPayload?
+}
+
+public extension LiftRecordsStore {
+    func newBests(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutNewBestPayload]] { [:] }
 }
 
 /// Body mass as of a date. Today the configured constant answers every
