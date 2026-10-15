@@ -10272,7 +10272,8 @@
       "size": "M",
       "summary": "Audit card PC9 after the #283 split: no Prod/Dev switch or raw address for players, no three key fields, iOS password sheet never covers the field, inbox doesn't open itself with 20 cards, and a setup code can arrive by link or QR (Ollie, 4 Oct).",
       "depends": [
-        "sh-first-run-truth-core"
+        "sh-first-run-truth-core",
+        "sh-connection-paste-status"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/334 (brief only; no code yet)"
@@ -10530,6 +10531,20 @@
         "teardown 2026-10-12: freed 6.9 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-12"
+    },
+    {
+      "id": "sh-connection-paste-status",
+      "area": "shell",
+      "title": "Safe setup-code replacement and connection status",
+      "status": "active",
+      "size": "S",
+      "summary": "Safe setup-code replacement and connection status",
+      "session": "claude/sh-connection-setup — Completed independently reviewed slice; parent remains unfinished",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-diary-plain-wording",
