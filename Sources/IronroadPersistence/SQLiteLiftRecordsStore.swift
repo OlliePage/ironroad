@@ -59,8 +59,33 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
 
             let templates = try Self.readTemplates(from: db)
             let observations = try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user)
-            return LiftRecords.workoutCounts(workoutID: workoutID, templates: templates, observations: observations)
+            return LiftRecords.workoutCounts(workoutID: workoutID, templates: templates, observations: observations,
+                history: try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
+                epleyRepetitionDivisor: epleyRepetitionDivisor)
         }
+    }
+
+    public func newBests(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutNewBestPayload]] {
+        guard !workoutIDs.isEmpty, historyEnabled else { return [:] }
+        return try await database.writer.read { db in
+            let history = try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
+            guard history.state == .complete else { return [:] }
+            let all = LiftRecords.newBests(templates: try Self.readTemplates(from: db),
+                observations: try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user),
+                history: history, epleyRepetitionDivisor: epleyRepetitionDivisor)
+            let requested = Set(workoutIDs)
+            return all.filter { requested.contains($0.key) }
+        }
+    }
+
+    private static func readPersonalBestHistoryStatus(historyEnabled: Bool, from db: Database, for user: UserID) throws -> LiftHistoryStatusPayload {
+        let status = try readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
+        guard status.state == .complete else { return status }
+        let row = try Row.fetchOne(db, sql: "SELECT scan_completed_at, failure_code FROM lift_history_import WHERE user_id = ?", arguments: [user.rawValue])
+        let completed: Double? = row?["scan_completed_at"]
+        let failure: String? = row?["failure_code"]
+        let state: LiftHistoryState = failure != nil ? .failed : (completed == nil ? .counting : .complete)
+        return .init(state: state, workoutsCounted: status.workoutsCounted, countedFrom: status.countedFrom)
     }
 
     private static func readTemplates(from db: Database) throws -> [LiftTemplate] {
