@@ -5,7 +5,15 @@ final class IronroadFloatingResourceTests: XCTestCase {
     private var app: XCUIApplication!
 
     override func setUpWithError() throws { continueAfterFailure = false }
-    override func tearDownWithError() throws { app?.terminate() }
+    override func tearDownWithError() throws {
+        if testRun?.hasSucceeded == false, let app {
+            let screenshot = XCTAttachment(screenshot: app.screenshot())
+            screenshot.name = "Floating shell failure"; screenshot.lifetime = .keepAlways; add(screenshot)
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "Floating shell failure hierarchy"; tree.lifetime = .keepAlways; add(tree)
+        }
+        app?.terminate()
+    }
 
     private func launch(connected: Bool = true, resetPosition: Bool = true) {
         app = XCUIApplication()
@@ -13,11 +21,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
         if connected { app.launchArguments.append("--ironroad-demo-activity-receipts") }
         app.launch()
         XCTAssertTrue(element("phone.resources.island").waitForExistence(timeout: 15))
-        if resetPosition {
-            element("phone.resources.island").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(forDuration: 0.1, thenDragTo: element("phone.shell.resource-boundary")
-                    .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)))
-        }
+        if resetPosition { movePillToBottom() }
     }
 
     func testEveryTabKeepsFourFactsAndPanelHeight() {
@@ -40,11 +44,18 @@ final class IronroadFloatingResourceTests: XCTestCase {
         for corner in [CGVector(dx: 0.01, dy: 0.01), CGVector(dx: 0.99, dy: 0.01),
                        CGVector(dx: 0.01, dy: 0.99), CGVector(dx: 0.99, dy: 0.99)] {
             let island = element("phone.resources.island")
+            let before = island.frame
             let start = island.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             let end = app.windows.firstMatch.coordinate(withNormalizedOffset: corner)
             start.press(forDuration: 0.1, thenDragTo: end)
             XCTAssertTrue(well.insetBy(dx: -1, dy: -1).contains(island.frame), "Pill left the stone frame: \(island.frame), \(well)")
             let dropped = island.frame
+            XCTAssertGreaterThan(abs(dropped.midX - before.midX) + abs(dropped.midY - before.midY), 20,
+                                 "The gesture must move the pill, not merely leave it inside the well")
+            if corner.dx < 0.5 { XCTAssertEqual(dropped.minX, well.minX, accuracy: 2) }
+            else { XCTAssertEqual(dropped.maxX, well.maxX, accuracy: 2) }
+            if corner.dy < 0.5 { XCTAssertEqual(dropped.minY, well.minY, accuracy: 2) }
+            else { XCTAssertEqual(dropped.maxY, well.maxY, accuracy: 2) }
             app.buttons["phone.navigation.home"].tap()
             XCTAssertEqual(island.frame.minX, dropped.minX, accuracy: 1)
             XCTAssertEqual(island.frame.minY, dropped.minY, accuracy: 1)
@@ -86,7 +97,11 @@ final class IronroadFloatingResourceTests: XCTestCase {
         XCTAssertFalse(prompt.label.contains("—"))
         prompt.tap()
         XCTAssertTrue(element("phone.settings.connection.screen").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.textFields["phone.settings.setup-code"].isHittable)
+        let field = app.textFields["phone.settings.setup-code"]
+        assertVisibleFrame(field, in: element("phone.settings.connection.screen").frame)
+        field.tap()
+        field.typeText("EXAMPLE")
+        XCTAssertEqual(field.value as? String, "EXAMPLE")
     }
 
     func testKeyboardLeavesRailsAndPanelFixedAndFocusedFieldVisible() {
@@ -99,11 +114,14 @@ final class IronroadFloatingResourceTests: XCTestCase {
         let field = app.textFields["phone.settings.setup-code"]
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        field.typeText("EXAMPLE")
+        XCTAssertEqual(field.value as? String, "EXAMPLE")
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
         XCTAssertEqual(app.buttons["phone.navigation.skills"].frame, top)
         XCTAssertEqual(app.buttons["phone.navigation.settings"].frame, bottom)
         XCTAssertEqual(element("phone.shell.overlay").frame, panel)
         XCTAssertLessThanOrEqual(field.frame.maxY, app.keyboards.firstMatch.frame.minY)
-        XCTAssertTrue(field.isHittable)
+        assertVisibleFrame(field, in: element("phone.settings.connection.screen").frame)
         capture("PC5-settings-keyboard")
     }
 
@@ -122,14 +140,40 @@ final class IronroadFloatingResourceTests: XCTestCase {
         let bottomRail = app.buttons["phone.navigation.settings"].frame
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        field.typeText("/test")
+        XCTAssertTrue((field.value as? String)?.hasSuffix("/test") == true)
         let visible = NSPredicate { _, _ in
-            field.frame.maxY <= self.app.keyboards.firstMatch.frame.minY && field.isHittable
+            field.frame.height > 0 && field.frame.maxY <= self.app.keyboards.firstMatch.frame.minY
         }
         expectation(for: visible, evaluatedWith: nil)
         waitForExpectations(timeout: 5)
         XCTAssertEqual(app.buttons["phone.navigation.skills"].frame, topRail)
         XCTAssertEqual(app.buttons["phone.navigation.settings"].frame, bottomRail)
         capture("PC5-settings-lower-field-keyboard")
+    }
+
+    func testBodyWeightKeepsItsFocusedFieldVisibleWithoutChangingRails() {
+        launch(connected: false)
+        app.buttons["phone.navigation.settings"].tap()
+        app.buttons["phone.settings.body-mass"].tap()
+        let page = element("phone.body-mass.screen")
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        let field = app.textFields["phone.body-mass.kilograms"]
+        reveal(field, on: page)
+        let topRail = app.buttons["phone.navigation.skills"].frame
+        let bottomRail = app.buttons["phone.navigation.settings"].frame
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        field.typeText("82.4")
+        XCTAssertEqual(field.value as? String, "82.4")
+        let visible = NSPredicate { _, _ in
+            field.frame.height > 0 && field.frame.maxY <= self.app.keyboards.firstMatch.frame.minY
+        }
+        expectation(for: visible, evaluatedWith: nil)
+        waitForExpectations(timeout: 5)
+        XCTAssertEqual(app.buttons["phone.navigation.skills"].frame, topRail)
+        XCTAssertEqual(app.buttons["phone.navigation.settings"].frame, bottomRail)
+        capture("PC5-body-weight-keyboard")
     }
 
     func testRepeatedSettingsSwipesScrollWithoutClosingPanel() {
@@ -151,7 +195,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
     func testFinalHomeAndLogHeadingsCanScrollClearOfTheFadedEdge() {
         launch()
         movePillToTop()
-        for (tab, heading) in [("adventure-log", "Morning walk"), ("home", "LATEST WORKOUT")] {
+        for (tab, heading) in [("adventure-log", "Walking"), ("home", "LATEST WORKOUT")] {
             app.buttons["phone.navigation.\(tab)"].tap()
             let panel = element("phone.shell.overlay")
             for _ in 0..<6 {
@@ -159,25 +203,50 @@ final class IronroadFloatingResourceTests: XCTestCase {
                     thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)))
             }
             let text = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", heading)).firstMatch
-            XCTAssertTrue(text.exists && text.isHittable, "\(heading) must remain reachable at the end of \(tab)")
-            XCTAssertLessThanOrEqual(text.frame.maxY, element("phone.shell.viewport-fade").frame.minY)
-            XCTAssertTrue(panel.frame.contains(text.frame), "The final heading must be drawn whole")
+            XCTAssertTrue(text.exists && text.frame.height > 0, "\(heading) must remain reachable at the end of \(tab)")
+            let scroller = tab == "adventure-log"
+                ? app.collectionViews.containing(.staticText, identifier: heading).firstMatch
+                : app.scrollViews.containing(.staticText, identifier: heading).firstMatch
+            XCTAssertTrue(scroller.exists)
+            let viewport = scroller.frame.intersection(panel.frame)
+            XCTAssertLessThanOrEqual(text.frame.maxY, viewport.maxY - 20)
+            XCTAssertTrue(viewport.contains(text.frame), "The final heading must be drawn whole")
             capture("PC5-\(tab)-final-heading")
         }
     }
 
     private func movePillToTop() {
+        movePillToBottom()
+        let island = element("phone.resources.island")
+        let before = island.frame
+        island.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1,
+            thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.01)))
+        XCTAssertLessThan(island.frame.midY, before.midY - 100, "The pill must move from its bottom position")
+        XCTAssertEqual(island.frame.minY, element("phone.shell.resource-boundary").frame.minY, accuracy: 2)
+    }
+
+    private func movePillToBottom() {
         let island = element("phone.resources.island")
         island.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1,
-            thenDragTo: element("phone.shell.resource-boundary").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+            thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
+        XCTAssertEqual(island.frame.maxY, element("phone.shell.resource-boundary").frame.maxY, accuracy: 2)
     }
 
     private func reveal(_ target: XCUIElement, on page: XCUIElement) {
-        for _ in 0..<8 where !target.isHittable {
-            page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.8)).press(forDuration: 0.1,
-                thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.45)))
+        let viewport = page.frame.insetBy(dx: 0, dy: 20)
+        for _ in 0..<8 {
+            if target.exists, !target.frame.isEmpty, viewport.contains(target.frame) { break }
+            let up = !target.exists || target.frame.midY > viewport.midY
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: up ? 0.8 : 0.45)).press(forDuration: 0.1,
+                thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: up ? 0.45 : 0.8)))
         }
-        XCTAssertTrue(target.isHittable)
+        assertVisibleFrame(target, in: viewport)
+    }
+
+    private func assertVisibleFrame(_ target: XCUIElement, in viewport: CGRect) {
+        XCTAssertTrue(target.exists)
+        XCTAssertFalse(target.frame.isEmpty)
+        XCTAssertTrue(viewport.contains(target.frame), "\(target.identifier) at \(target.frame) must fit inside \(viewport)")
     }
 
     private func element(_ id: String) -> XCUIElement {

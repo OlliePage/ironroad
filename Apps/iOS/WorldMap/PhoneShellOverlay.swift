@@ -215,11 +215,6 @@ struct PhoneShellOverlay<Content: View>: View {
                             if displayed == .bag { Rectangle() }
                             else { PhonePanelViewportFade() }
                         }
-                        .overlay(alignment: .bottom) {
-                            Color.clear.frame(height: ShellChrome.fadeHeight)
-                                .allowsHitTesting(false)
-                                .accessibilityIdentifier("phone.shell.viewport-fade")
-                        }
                 }
                 .padding(12)
                 .frame(width: max(0, panelFrame.width), height: max(0, panelFrame.height))
