@@ -10926,7 +10926,7 @@
       "id": "it-mixing-mechanics",
       "area": "items",
       "title": "Atomic inventory mixing behind activation gates",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Atomic inventory mixing behind activation gates",
       "depends": [
@@ -10934,10 +10934,10 @@
       ],
       "evidence": [
         "docs/qa/2026-10-15-it-mixing.md",
+        "https://github.com/OlliePage/ironroad/commit/fe6e107e861b8b3121d74f5f81970e0dfeba2f32",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/it-mixing"
+      "updated": "2026-10-15"
     }
   ],
   "branches": [
