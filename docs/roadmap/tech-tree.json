@@ -9920,7 +9920,8 @@
       "size": "M",
       "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
       "depends": [
-        "ch-pixel-traveller-proof"
+        "ch-pixel-traveller-proof",
+        "ch-traveller-source-preflight"
       ],
       "evidence": [
         "design/reviews/2026-10-04-traveller-reference-study/README.md",
@@ -9934,7 +9935,7 @@
         "docs/character/2026-10-04-traveller-model-polish-handover.md",
         "docs/retros/2026-10-04-traveller-blender-reference-refinement.md"
       ],
-      "updated": "2026-10-04",
+      "updated": "2026-10-15",
       "branch": "codex/ch-traveller-model-polish"
     },
     {
@@ -10584,6 +10585,20 @@
       "session": "codex/clean-front-rack-correction-20261015 — Attempt the documented Clean front-rack anatomy correction as a non-destructive unapproved candidate; preserve original bytes and await independent and owner review",
       "depends": [
         "ch-held-lift-source-preservation"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-traveller-source-preflight",
+      "area": "character",
+      "title": "Traveller historical source input preflight",
+      "status": "active",
+      "size": "S",
+      "summary": "Verify all69 pinned historical inputs by declared role from explicit source/reference/durable paths. Check-only utility, no asset adoption or reproducible environment/runtime claim; legacy build stays gated on separate environment qualification.",
+      "session": "codex/traveller-source-preflight-20261015 — Add a small main-based read-only verifier for the exact historical traveller source and retained model input closure; no model copy, redraw or Blender launch",
+      "depends": [
+        "ch-visual-standard"
       ],
       "evidence": [],
       "updated": "2026-10-15"
