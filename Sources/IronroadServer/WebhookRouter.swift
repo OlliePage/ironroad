@@ -429,7 +429,10 @@ public enum WebhookRouter {
                 ) else {
                     return Response(status: .notFound)
                 }
-                if let liftRecords {
+                if request.uri.queryParameters["history"] == "original" || workout.frozenOriginal == true {
+                    // Current record evidence cannot describe a frozen earlier set trace.
+                    workout.newBests = nil
+                } else if let liftRecords {
                     let bests = try await liftRecords.newBests(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)
                     workout.newBests = bests[workoutID]
                 }

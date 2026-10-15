@@ -10,7 +10,7 @@ The branch implementation uses the existing lift fold, with no schema or scoring
 
 ## Summary
 
-When a workout contains a personal best, the player should see it. A sheen runs across that workout's row in the Adventure Log, then leaves a small rosette pinned to the row, and the rosette is given only for personal bests, so scrolling the Log shows at a glance which sessions set one. Inside the workout, the lift that set the best carries the same rosette with the new figure and the old one. Today nothing in the game says a best happened: the lift's record moves silently on the lift's own page. The rosette needs a "new best" fact that the server does not produce yet, and it is the visible half of the node whose other half (a possible XP bump for a best) is still undecided.
+When a workout contains a personal best, the player should see it. A sheen runs across that workout's row in the Adventure Log, then leaves a small rosette pinned to the row, and the rosette is given only for personal bests, so scrolling the Log shows at a glance which sessions set one. Inside the workout, the lift that set the best carries the same rosette with the new figure and the old one. Today nothing in the game says a best happened: the lift's record moves silently on the lift's own page. The server now produces the read-time "new best" fact on this branch. The approved scope awards no extra XP.
 
 ## What the player sees today
 
@@ -64,7 +64,7 @@ No. A search of `Sources` and `Apps` for new best, personal best and record flag
 
 ## Out of scope
 
-- The XP bump for a personal best itself (the rest of the node: metric contract, 0/5/10 per cent calibration, loot interaction, record store, scoring-trace stamping). The rosette must not wait on it and must not imply it.
+- Any XP bump, scoring-trace change or loot interaction: the owner approved no extra XP.
 - A push notification, inbox card or level-up style notice for a best.
 - A trophy room or all-time shelf (rejected 4 October 2026).
 - Comparison with other players.
@@ -75,7 +75,7 @@ No. A search of `Sources` and `Apps` for new best, personal best and record flag
 
 - Depends on `pr-presession-best` (merged, PR #291): its rule means a session that sets a best is scored against the old best, so the rosette and the XP agree about which session "set" it.
 - Depends on the lift-history importer (`LiftHistoryState`, node `sh-lift-history`, live): the rosette must wait for `complete`.
-- Is part of `pr-personal-record-bonus` and must be built consistently with its product doc and plan E7; it does not block that node's XP work and is not blocked by it.
+- Is part of `pr-personal-record-bonus`; the owner decisions above supersede the older product doc and plan E7 where those propose extra XP or additional record metrics.
 - Blocks nothing known.
 
 ## References
@@ -92,28 +92,28 @@ No. A search of `Sources` and `Apps` for new best, personal best and record flag
 
 - A workout whose bench press e1RM exceeds every earlier session (and the lift's history is complete) shows a sheen then a rosette on its Log row and the rosette plus "new best, was X" on that exercise in the detail.
 - A tied session, a lower session, a first-ever observation of a lift, and a session after a long rest (when the decaying scoring best has fallen) never show a rosette. A repeat of an old performance after a break must not count.
-- Assisted and timed exercises do not get a weight best (product doc, "Metric definitions"); decide which metric each type uses and test one weighted, one bodyweight and one assisted example.
+- Only `weight_reps` e1RM counts. Bodyweight, assisted and timed exercises remain unsupported for this metric; their logged weight cannot be treated as moved load.
 - While the history importer is not `complete`, no rosette is shown anywhere.
 - Server tests on the fold: strictly increasing maximum, ties, duplicates and a deleted or edited workout rebuilding the flags. A decode test with the new optional fields absent. A guard test that the flag is computed from observations and never from `rolling_best`.
 - Scoring is unchanged: scored XP for a fixture workout is byte-identical before and after.
 - After captures, in `design/reviews/2026-10-03-app-audit/after/new-best/`: the Log with a sheen mid-sweep (a frame capture), the Log settled with two rosettes among plain rows, and the workout detail with the lift's rosette. Review side by side with the concept frames, not the text of this brief.
 - Release-log line (`Apps/Shared/releases.json`): "Workouts that set a personal best now wear a rosette in your Adventure Log." (77 characters)
 
-## Open questions for Ollie
+## Settled owner choices
 
-- Which measure counts as a "best"? The lift page's best is the estimated one-rep max (weight and reps combined), so a heavier set at fewer reps, or the same weight for more reps, can both raise it. The concept's example ("82.5 kg × 6, was 79.3") shows a set beside an estimate. Should the line read as the estimated max ("new best 99 kg, was 79.3") or show the set?
-- Should only the lift page's best count, or also rep records at a fixed weight (as Hevy awards)? The product doc says exact Hevy parity is not promised.
-- Should the XP bump (still undecided) ship with this, or the rosette alone first?
+- e1RM is the only record metric; show the previous and new estimates, retaining best-set weight/repetitions as source evidence.
+- Rep records at fixed weight and exact Hevy parity are outside this slice.
+- No extra XP. Rosette approval and final visual qualification remain pending; the metric approval does not approve artwork.
 
 ## Checklist
 
-- [ ] Re-read the product doc and plan E7; confirm the read-time fold route or choose the separate record store, and write the choice into the PR description.
-- [ ] Server: compute the per-lift new-best fact from observations (never from `rolling_best`), gated on `LiftHistoryState.complete`; add optional `newBest` to the counts lines and `hasNewBest` to the workout summary.
-- [ ] Server tests: strict increase, ties, first observation, long rest, assisted/timed, incomplete history, edit/delete; scoring byte-identical.
+- [x] Re-read the product doc and plan E7; confirm the read-time fold route or choose the separate record store, and write the choice into the PR description.
+- [x] Server: compute the per-lift new-best fact from observations (never from `rolling_best`), gated on `LiftHistoryState.complete`; add optional `newBest` to the counts lines and `hasNewBest` to the workout summary.
+- [x] Server tests: strict increase, ties, first observation, long rest, assisted/timed, incomplete history, edit/delete; scoring byte-identical.
 - [ ] Rosette art through the quality gate, sent to Ollie as an image for approval.
 - [ ] App: `PhoneNewBestRosette` and the one-off sheen on `PhoneWorkoutRow` and `PhoneExerciseRow`; remember played workouts.
 - [ ] Guard tests green; `./scripts/test.sh` passes.
 - [ ] Take the three after captures and save them under `design/reviews/2026-10-03-app-audit/after/new-best/`.
 - [ ] Add the release-log line to `Apps/Shared/releases.json`.
-- [ ] Ship in its own TestFlight build (`make update`).
-- [ ] Update the canvas artboard "After a workout: the new-best rosette" and, when the rosette is in, record the evidence on node `pr-personal-record-bonus` (the node stays open for the XP bump).
+- [ ] Future release requires separate owner instruction; this task authorises no TestFlight or production activity.
+- [ ] Update the canvas artboard "After a workout: the new-best rosette" and, when the rosette is in, record the evidence on node `pr-personal-record-bonus` (no extra XP is part of this node).

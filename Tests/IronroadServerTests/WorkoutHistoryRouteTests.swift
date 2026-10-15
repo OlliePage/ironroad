@@ -77,9 +77,10 @@ struct WorkoutHistoryRouteTests {
 
     @Test func personalBestListUsesOneFoldAndDetailCarriesEvidenceWithoutChangingXP() async throws {
         let records = RecordingPersonalBests()
-        let detail = Self.fixture()
+        let weekend = BonusWeekend(startsAt: Self.date)
+        let detail = Self.fixture(bonusWeekend: weekend)
         let summaries = ["w1", "w2"].map { WorkoutSummaryPayload(id: $0, title: "Workout", startedAt: nil,
-            endedAt: Self.date, exerciseCount: 1, attributions: detail.attributions, detailsAvailable: true) }
+            endedAt: Self.date, exerciseCount: 1, attributions: detail.attributions, detailsAvailable: true, bonusWeekend: weekend) }
         let history = StubHistory(summaries: summaries, details: ["w1": detail])
         try await makeApplication(history: history, liftRecords: records, liftHistoryEnabled: true).test(.router) { client in
             let unauthorized = try await client.execute(uri: "/workouts", method: .get)
@@ -88,16 +89,45 @@ struct WorkoutHistoryRouteTests {
             let list = try await client.execute(uri: "/workouts", method: .get, headers: [.authorization: Self.readKey])
             let rows = try JSONDecoder().decode(WorkoutListPayload.self, from: Data(buffer: list.body)).workouts
             #expect(rows.map(\.hasNewBest) == [true, false])
+            #expect(rows.allSatisfy { $0.bonusWeekend == weekend })
             #expect(rows.map(\.totalXP) == summaries.map(\.totalXP))
             #expect(await records.calls.count == 1)
             let response = try await client.execute(uri: "/workouts/w1", method: .get, headers: [.authorization: Self.readKey])
             let payload = try JSONDecoder().decode(WorkoutDetailPayload.self, from: Data(buffer: response.body))
             #expect(payload.newBests?.first?.previousEstimatedOneRepMaxKilograms == 110)
+            #expect(payload.bonusWeekend == weekend)
             #expect(payload.totalXP == detail.totalXP && payload.exercises == detail.exercises)
         }
         let calls = await records.calls
         #expect(calls.map { $0.0 } == [["w1", "w2"], ["w1"]])
         #expect(calls.allSatisfy { $0.1 && $0.2 == .owner })
+    }
+
+    private struct FrozenHistory: WorkoutHistoryStore {
+        let detail: WorkoutDetailPayload
+        func recentWorkouts(limit: Int, for user: UserID) -> [WorkoutSummaryPayload] { [] }
+        func workout(id: String, for user: UserID) -> WorkoutDetailPayload? { detail }
+        func workout(id: String, frozenOriginal: Bool, for user: UserID) -> WorkoutDetailPayload? { detail }
+    }
+
+    @Test func personalBestEvidenceIsOmittedFromFrozenOriginalDetail() async throws {
+        let records = RecordingPersonalBests()
+        let weekend = BonusWeekend(startsAt: Self.date)
+        var original = Self.fixture(bonusWeekend: weekend, frozenOriginal: true)
+        original.newBests = [await records.best]
+        let history = FrozenHistory(detail: original)
+        try await makeApplication(history: history, liftRecords: records, liftHistoryEnabled: true).test(.router) { client in
+            for uri in ["/workouts/w1?history=original", "/workouts/w1"] {
+                let response = try await client.execute(uri: uri, method: .get,
+                    headers: [.authorization: Self.readKey])
+                #expect(response.status == .ok)
+                let payload = try JSONDecoder().decode(WorkoutDetailPayload.self, from: Data(buffer: response.body))
+                #expect(payload.newBests == nil)
+                #expect(payload.bonusWeekend == weekend)
+                #expect(payload.totalXP == history.detail.totalXP && payload.exercises == history.detail.exercises)
+            }
+        }
+        #expect(await records.calls.isEmpty)
     }
 
     @Test func unsupportedFrozenHistoryDoesNotReturnLiveDetail() async throws {
@@ -142,7 +172,7 @@ struct WorkoutHistoryRouteTests {
         }
     }
 
-    private static func fixture() -> WorkoutDetailPayload {
+    private static func fixture(bonusWeekend: BonusWeekend? = nil, frozenOriginal: Bool? = nil) -> WorkoutDetailPayload {
         WorkoutDetailPayload(
             id: "w1",
             title: "Push Day",
@@ -167,7 +197,7 @@ struct WorkoutHistoryRouteTests {
                 )]
             )],
             detailsAvailable: true,
-            detailMessage: nil
+            detailMessage: nil, bonusWeekend: bonusWeekend, frozenOriginal: frozenOriginal
         )
     }
 

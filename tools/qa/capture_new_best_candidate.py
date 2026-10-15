@@ -63,7 +63,7 @@ def main():
             "--ironroad-ui-smoke", "--ironroad-new-best-candidate-proof", "--new-best-candidate-path", injected)
         time.sleep(3)
         # CoreSimulator's screenshot helper cannot write to the external SSD.
-        with tempfile.TemporaryDirectory(prefix="ironroad-new-best-capture-") as stage:
+        with tempfile.TemporaryDirectory(prefix="ironroad-new-best-capture-", dir="/tmp") as stage:
             staged = Path(stage) / "candidate-24-32pt.png"
             run("xcrun", "simctl", "io", args.simulator, "screenshot", "--type=png", staged)
             destination = output / staged.name
