@@ -11,13 +11,13 @@ public enum ContentFile {
     public static let defaultPath = "content/ironroad-content.sqlite"
 
     /// The file's own `PRAGMA user_version`: 1 had the diary and attribution
-    /// tables, 2 adds the item tables. Separate from
+    /// tables, 2 adds items and 3 adds mixing recipes. Separate from
     /// `ContentDocument.currentSchemaVersion`, which is the shape a publish
     /// carries and stays 1 until items are published.
-    public static let fileVersion = 2
+    public static let fileVersion = 3
 
     /// Creates a fresh file at `url` holding the empty tables and
-    /// `PRAGMA user_version = 2`. Deletes and replaces anything already at
+    /// `PRAGMA user_version = 3`. Deletes and replaces anything already at
     /// `url`, so a stale or partially-written file never lingers half
     /// upgraded — `write` is the one place that fills the tables in.
     public static func create(at url: URL) throws {
@@ -122,6 +122,7 @@ public enum ContentFile {
                 )
                 """)
             try createItemTables(db)
+            try createRecipeTables(db)
             try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
         }
     }
@@ -168,8 +169,25 @@ public enum ContentFile {
             """)
     }
 
-    /// Brings a version 1 file up to version 2 by adding the item tables,
-    /// leaving every existing row alone. A file already at version 2 is
+    private static func createRecipeTables(_ db: Database) throws {
+        try db.execute(sql: """
+            CREATE TABLE item_recipe (
+                id TEXT PRIMARY KEY,
+                output_id TEXT NOT NULL REFERENCES item(id),
+                output_quantity INTEGER NOT NULL,
+                message TEXT NOT NULL
+            );
+            CREATE TABLE item_recipe_input (
+                recipe_id TEXT NOT NULL REFERENCES item_recipe(id),
+                item_id TEXT NOT NULL REFERENCES item(id),
+                quantity INTEGER NOT NULL,
+                PRIMARY KEY (recipe_id, item_id)
+            );
+            """)
+    }
+
+    /// Brings a version 1 or 2 file up to version 3 by adding the missing
+    /// item or recipe tables, leaving every existing row alone. Version 3 is
     /// untouched; any other version is refused rather than guessed at.
     public static func upgrade(at url: URL) throws {
         let queue = try DatabaseQueue(path: url.path)
@@ -179,6 +197,10 @@ public enum ContentFile {
             case fileVersion: return
             case 1:
                 try createItemTables(db)
+                try createRecipeTables(db)
+                try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
+            case 2:
+                try createRecipeTables(db)
                 try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
             default:
                 throw ContentFileError.unsupportedVersion(version)
@@ -192,6 +214,8 @@ public enum ContentFile {
     public static func write(_ document: ContentDocument, to url: URL) throws {
         let queue = try DatabaseQueue(path: url.path)
         try queue.write { db in
+            try db.execute(sql: "DELETE FROM item_recipe_input")
+            try db.execute(sql: "DELETE FROM item_recipe")
             try db.execute(sql: "DELETE FROM gear_drop")
             try db.execute(sql: "DELETE FROM item_move")
             try db.execute(sql: "DELETE FROM item")
@@ -287,6 +311,14 @@ public enum ContentFile {
                         """,
                     arguments: [row.itemID, row.position, row.name, row.power, row.damageType,
                                 row.staminaCost, row.staggerPercent])
+            }
+            for row in document.recipes {
+                try db.execute(sql: "INSERT INTO item_recipe (id, output_id, output_quantity, message) VALUES (?, ?, ?, ?)",
+                    arguments: [row.id, row.outputID.rawValue, row.outputQuantity, row.message])
+                for input in row.inputs {
+                    try db.execute(sql: "INSERT INTO item_recipe_input (recipe_id, item_id, quantity) VALUES (?, ?, ?)",
+                        arguments: [row.id, input.itemID.rawValue, input.quantity])
+                }
             }
             for row in document.gearDrops {
                 try db.execute(
@@ -526,11 +558,23 @@ public enum ContentFile {
                     return GearDropRow(itemID: itemID, oneIn: oneIn ?? 0)
                 }
 
+            let recipes = try Row.fetchAll(db, sql: "SELECT * FROM item_recipe ORDER BY id").map { row -> ItemRecipe in
+                let id = requiredText(row, "id")
+                let (quantity, issue) = mandatoryInt(row, "output_quantity", table: "item_recipe", id: id)
+                record(issue)
+                let inputs = try Row.fetchAll(db, sql: "SELECT * FROM item_recipe_input WHERE recipe_id = ? ORDER BY item_id", arguments: [id]).map { input -> ItemStack in
+                    let (count, issue) = mandatoryInt(input, "quantity", table: "item_recipe_input", id: id)
+                    record(issue)
+                    return ItemStack(itemID: ItemID(rawValue: requiredText(input, "item_id")), quantity: count)
+                }
+                return ItemRecipe(id: id, inputs: inputs, outputID: ItemID(rawValue: requiredText(row, "output_id")),
+                    outputQuantity: quantity, message: requiredText(row, "message"))
+            }
             let document = ContentDocument(
                 schemaVersion: schemaVersion, diaries: diaries, movements: movements, tasks: tasks, rewards: rewards,
                 attribution: attribution, attributionSkills: attributionSkills, citations: citations,
                 attributionCitations: attributionCitations, items: items, itemMoves: itemMoves,
-                gearDrops: gearDrops)
+                gearDrops: gearDrops, recipes: recipes)
             return ContentReadResult(document: document, problems: problems)
         }
     }

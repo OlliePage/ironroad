@@ -7,6 +7,24 @@ import Testing
 @MainActor
 @Suite("Phone notification coordinator")
 struct PhoneNotificationCoordinatorTests {
+    @Test("Settings offers manual registration repair only for settled or retryable allowed alerts")
+    func settingsRegistrationRetryAvailability() {
+        let registrations: [(PhoneNotificationRegistrationState, Bool)] = [
+            (.idle, false), (.awaitingAppleToken, false), (.syncing, false),
+            (.registered, true), (.disabled, false), (.unavailableBuild, false),
+            (.retryRequired, true)
+        ]
+        let permissions: [(PhoneNotificationAuthorizationState, Bool)] = [
+            (.notDetermined, false), (.denied, false), (.authorized, true),
+            (.provisional, true), (.ephemeral, true)
+        ]
+        for (registration, eligible) in registrations {
+            for (authorization, allowed) in permissions {
+                #expect(registration.offersRetry(authorization: authorization) == (eligible && allowed))
+            }
+        }
+    }
+
     @Test("The signed phone host bundle exposes its configured APNs environment")
     func signedHostBundleExposesPushEnvironment() {
         #if DEBUG
@@ -446,6 +464,86 @@ struct PhoneNotificationCoordinatorTests {
 
         #expect(await api.timeZoneCalls().count == 1)
         #expect(await api.registrationCalls().isEmpty)
+    }
+
+
+    private func registeredRetryFixture() async throws -> (PhoneNotificationCoordinator, PhoneOutcomeAPIFake, NotificationInstallation) {
+        let installation = NotificationInstallation(platform: .ios, storage: CoordinatorMemoryInstallationStorage(), makeUUID: fixedPhoneInstallationUUID)
+        _ = try await installation.setNotificationsDesired(true)
+        let token = Data([0x11, 0x22])
+        _ = try await installation.recordAPNSToken(token)
+        _ = try await installation.markRegistered(token: token, revision: 4)
+        _ = try await installation.recordReportedTimeZone(TimeZone.current.identifier)
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let coordinator = PhoneNotificationCoordinator(center: PhoneNotificationCenterFake(state: .authorized),
+            application: PhoneRemoteApplicationFake(), installation: installation,
+            environmentProvider: { .production }, appVersion: "1.0")
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+        return (coordinator, api, installation)
+    }
+
+    @Test("Explicit Retry checks a settled registration again without duplicating a healthy device", arguments: [false, true])
+    func explicitRetryAfterHealthyLaunch(serverDropped: Bool) async throws {
+        let (coordinator, api, installation) = try await registeredRetryFixture()
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(coordinator.registrationState == .registered)
+        #expect(coordinator.registrationState.offersRetry(authorization: coordinator.authorizationState))
+        #expect(await api.timeZoneCalls().count == 1)
+        if serverDropped { await api.setTimeZoneNotFound(1) }
+        await coordinator.retryRegistration()
+        #expect(await api.registrationCalls().count == (serverDropped ? 1 : 0))
+        #expect(await api.timeZoneCalls().count == (serverDropped ? 3 : 2))
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationCalls().count == (serverDropped ? 1 : 0))
+        #expect(await api.timeZoneCalls().count == (serverDropped ? 3 : 2))
+        #expect(try await installation.snapshot().pendingAction == .none)
+    }
+
+    @Test("Each explicit Retry can recover once and repeated 404 replies cannot loop")
+    func explicitRetryRepeatedNotFoundIsBounded() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await coordinator.refreshAuthorizationAndRegistration()
+        await api.setTimeZoneNotFound(100)
+        await coordinator.retryRegistration()
+        #expect(await api.registrationCalls().count == 1)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationCalls().count == 1)
+        await coordinator.retryRegistration()
+        #expect(await api.registrationCalls().count == 2)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationCalls().count == 2)
+    }
+
+    @Test("Retry while an older probe is held still checks again after that probe finishes")
+    func explicitRetryDuringHeldProbeIsNotLost() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.holdNextTimeZone()
+        let refresh = Task { await coordinator.refreshAuthorizationAndRegistration() }
+        await api.waitUntilTimeZoneHeld()
+        await coordinator.retryRegistration()
+        await api.releaseTimeZone()
+        await refresh.value
+        #expect(await api.timeZoneCalls().count == 2)
+        #expect(await api.registrationCalls().isEmpty)
+    }
+
+    @Test("A held probe rejection from the old account cannot disable the current registration")
+    func explicitRetryDropsOldAccountProbe() async throws {
+        let (coordinator, oldAPI, installation) = try await registeredRetryFixture()
+        coordinator.configure(clientProvider: { oldAPI }, retryImmediately: false, identityProvider: { .init(readScope: "old-account", configurationVersion: 1) })
+        await oldAPI.setTimeZoneNotFound(1)
+        await oldAPI.holdNextTimeZone()
+        let refresh = Task { await coordinator.refreshAuthorizationAndRegistration() }
+        await oldAPI.waitUntilTimeZoneHeld()
+        let newAPI = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        coordinator.configure(clientProvider: { newAPI }, retryImmediately: false, identityProvider: { .init(readScope: "new-account", configurationVersion: 2) })
+        await coordinator.retryRegistration()
+        await oldAPI.releaseTimeZone()
+        await refresh.value
+        #expect(await oldAPI.registrationCalls().isEmpty)
+        #expect(await newAPI.registrationCalls().isEmpty)
+        #expect(await newAPI.timeZoneCalls().count == 1)
+        #expect(try await installation.snapshot().registeredRevision == 4)
     }
 
     @Test("A 404 from the probe means the server lost the registration: the phone registers its current token again")
