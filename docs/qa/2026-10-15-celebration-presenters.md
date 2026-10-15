@@ -44,12 +44,15 @@ Watch checks remain deferred.
 | First complete Phone run | 28 tests: 26 passed, two failed. The bag write-key-only publication race needed a raw-key recheck; Home OCR read the face's initial I as J. The actual root mounted and expired the toast without changing equipped state. |
 | Native captures | Four production Phone component PNGs and two actual Home attachments preserved. Narrow casket review exposed a truncated name; the first Home image caught the entrance transition. Both source corrections await new captures. |
 | Art and source hygiene | Art validator passed; touched source has identifiers only and no prohibited accessibility variants. |
+| Host scan RED → GREEN | Full host RED found stale typography/accessibility entries and an unbounded Watch subject. Removed only those four obsolete rows and bounded the subject to two lines; 14 focused scan tests then passed. |
+| Full host suite | 4,173 tests across nine targets passed, exit 0, after the scan corrections. Exact RED and GREEN logs/receipts are preserved externally. |
 
 Latest raw-key guards, parameterized equip raw-write-key regression, three-line
-names, opacity-only entrance and settled-capture timing are **not yet rebuilt or
-executed**. Final Phone GREEN, dedicated Watch target/runtime, full outcome and
-notification-host viewport/scroll checks at 162/198 widths, fresh visual review,
-and the final full host suite remain required. No final passing claim is made.
+names, opacity-only entrance, settled-capture timing and bounded Watch subject
+are **not yet rebuilt or executed natively**. Final Phone GREEN, dedicated Watch
+target/runtime, full outcome and notification-host viewport/scroll checks at
+162/198 widths and fresh visual review remain required. Host GREEN does not
+clear these native gates.
 
 ## Concrete draft-review images
 
@@ -90,4 +93,14 @@ The sole owned simulator was iPhone 17 Pro/iOS 26.5
 active-user checks, it was deleted through `simctl`; its canonical directory is
 absent. APFS free space after deletion was 29.24 GiB, so no material recovery is
 claimed. No Watch was created. Foreign simulators and physical devices were
-untouched. Native/test work is held until fresh measured capacity permits it.
+untouched. Native work is held until fresh measured capacity permits it.
+
+Host runs used the warmed external `host-build`, Swift cache, module cache and
+node `tmp`, jobs 2, with a 20 GiB host floor; no simulator/native command ran.
+`full-host-final.json` retains RED; `host-scans-green.json` and
+`full-host-green.json` retain GREEN. All 17 frozen Swift hashes stayed unchanged
+during each GREEN run. The full rerun took 76.65 seconds; minimum internal free
+was 22.57 GiB, and owned external peak was 43.64 GiB. Root observed 5 GiB swap
+allocated / 4.26 GiB used on the shared machine; growth is unattributed. No OS
+relocation or foreign process action was taken. Native remains below its
+30 GiB capacity floor. `host-green-input-freeze.json` preserves exact run input.

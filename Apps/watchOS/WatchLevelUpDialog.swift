@@ -32,6 +32,7 @@ struct WatchCelebrationPlate: View {
             WatchLevelUpIllustration(subject: subject)
             Text(subject.displayName.uppercased())
                 .font(IronroadStyle.gameFont(size: 19))
+                .lineLimit(2)
                 .foregroundStyle(Color(red: 0.22, green: 0.16, blue: 0.08))
             Text(title)
                 .font(IronroadStyle.gameFont(size: 16))
