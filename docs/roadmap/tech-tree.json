@@ -5393,7 +5393,8 @@
       "summary": "AD-027: rounded v4 muscle sculpt accepted by Ollie and saved as the source-shape baseline, retaining prominent independent calves/quads/hamstrings/glutes. Still implement versioned production channels/appearance identity, mixed-growth and pose coverage, matching garment deformation and shared live/still consumers. AD-025 gameplay/clothing readability and AD-026 rounded fullness stay binding. Aggregate lower-body mass is legacy compatibility, not acceptance.",
       "depends": [
         "ch-visual-standard",
-        "ch-sculpted-loader"
+        "ch-sculpted-loader",
+        "ch-rounded-v4-source-preservation"
       ],
       "evidence": [
         "docs/character/2026-09-08-independent-muscle-growth.md",
@@ -5433,7 +5434,7 @@
         "design/authoring/2026-09-09-rounded-muscles-v4/approval.md",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
+      "updated": "2026-10-15",
       "branch": "codex/avatar-body-source",
       "pauseReason": "Ollie accepted source sculpt 8b7c7c08, preserved in draft PR #52. Production channels/identity/import/runtime, mixed poses, garments and real map/fight evidence remain. Resume from that accepted source, not a new sculpt."
     },
@@ -6120,12 +6121,13 @@
       "id": "pr-personal-record-bonus",
       "area": "progression",
       "title": "Personal-record XP bonus",
-      "status": "active",
+      "status": "paused",
       "size": "L",
       "summary": "E7: supported Hevy API has no documented PR marker; baseline complete history independently, detect versioned records and calibrate an exercise XP bump.",
       "depends": [
         "pr-xp-pacing-calibration",
-        "it-progression-contracts"
+        "it-progression-contracts",
+        "pr-personal-best-evidence"
       ],
       "evidence": [
         "docs/product/2026-09-10-personal-record-xp-bonus.md",
@@ -6133,7 +6135,8 @@
         "https://github.com/OlliePage/ironroad/pull/328 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/pr-new-best-rosette — Build approved e1RM-only personal-best evidence and rosette presentation, showing old and new estimates with no extra XP; preserve art approval gate"
+      "branch": "claude/pr-new-best-rosette",
+      "pauseReason": "Rosette artwork approval, full Log/sheens runtime proof, presentation activation and release acceptance remain parent follow-ups; completed account-scoped strict lifetime estimated-1RM evidence, immutable-original guards and dormant UI are a separate child. No extra XP is included."
     },
     {
       "id": "pr-kinetics-conversion-contract",
@@ -6699,19 +6702,21 @@
       "id": "it-random-events-ui",
       "area": "items",
       "title": "The visitor cutscene and notice board",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board. The Quests panel is its home: the clue scroll lives in the bag (it-quests-ui), and between visits the panel shows the bare board. Ollie 24 Sep: design accepted; the five placeholder visitors are renamed with new art in keeping with the app's texture, protagonist and scenes (the Floating Llama stays); an expiring visitor bids farewell till next time (it-visitor-rework).",
       "depends": [
         "it-random-events-server",
-        "it-random-events-guard"
+        "it-random-events-guard",
+        "it-visitors-board-progress"
       ],
       "evidence": [
         "docs/product/2026-09-14-random-events.md",
         "https://github.com/OlliePage/ironroad/pull/329 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/it-visitor-notice-board — Build the approved generic phone Visitors board, countable progress and account-scoped farewells; retain art, Watch and activation gates"
+      "branch": "claude/it-visitor-notice-board",
+      "pauseReason": "Missing approved paintings and names, Watch glance, activation and physical release acceptance remain parent follow-ups; completed permanent phone board, authoritative countable progress, bounded farewells and presentation guards are a separate child."
     },
     {
       "id": "it-roadwarden-native",
@@ -9714,13 +9719,14 @@
       "depends": [
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
-        "nt-reward-reveal"
+        "nt-reward-reveal",
+        "nt-celebration-foundations"
       ],
       "evidence": [
         "docs/art/decision-log.md",
         "docs/superpowers/specs/2026-10-03-celebrations-design.md"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-15"
     },
     {
       "id": "nt-reward-haptics",
@@ -10090,6 +10096,22 @@
       "updated": "2026-10-15"
     },
     {
+      "id": "nt-celebration-foundations",
+      "area": "outcomes",
+      "title": "Shared Sound and celebration event foundations",
+      "status": "active",
+      "size": "M",
+      "summary": "Preserve Sound choice and companion propagation, classify accepted reward events and conservatively model a seven-day return without activating art or the game gate.",
+      "session": "codex/celebration-foundations-20261015 — Build approved Sound preference, dormant return/event models and accepted terminal pet evidence; preserve all artwork and game gates",
+      "depends": [
+        "nt-diary-celebration",
+        "nt-phone-level-up-surfaces",
+        "nt-reward-reveal"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
       "id": "pl-testflight-workout-push",
       "area": "platform",
       "title": "TestFlight workout pushes stop when the server disables a registration",
@@ -10324,7 +10346,7 @@
       "id": "sh-skill-page-history",
       "area": "shell",
       "title": "A skill page that tells you where you stand: peak, decay, memory and twelve weeks",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
       "depends": [
@@ -10333,7 +10355,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/327 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "session": "claude/sh-skill-page-history — Build approved twelve-week training XP line with weekly totals on tap, peak decay and memory standing; preserve awards and release gates"
     },
     {
       "id": "ui-testflight-small-fixes",
@@ -10464,6 +10487,24 @@
         "teardown 2026-10-15: kept resources — Controller retains clean reward-art-provenance-20261015 worktree (1.22 GiB) for merged source/provenance verification and scoped cleanup; owner current backlog controller, next action verify processes and remove accepted checkout after PR integration completes"
       ],
       "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-rounded-v4-source-preservation",
+      "area": "character",
+      "title": "Accepted rounded-v4 source preservation",
+      "status": "branch",
+      "size": "M",
+      "summary": "Preserve the accepted rounded-v4 shape, approval hashes and historical author dependency closure without claiming production channels, garment, pose or runtime acceptance.",
+      "depends": [
+        "ch-visual-standard",
+        "ch-sculpted-loader"
+      ],
+      "evidence": [
+        "design/authoring/2026-09-09-rounded-muscles-v4-provenance/preservation.json",
+        "docs/operations/2026-10-15-rounded-v4-source-preservation.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/rounded-v4-preservation-20261015"
     },
     {
       "id": "tf-health-allow",
@@ -10735,6 +10776,25 @@
       "updated": "2026-10-12"
     },
     {
+      "id": "pr-personal-best-evidence",
+      "area": "progression",
+      "title": "Lifetime personal-best evidence with gated rosette presentation",
+      "status": "merged",
+      "size": "S",
+      "summary": "Lifetime personal-best evidence with gated rosette presentation",
+      "depends": [
+        "pr-presession-best",
+        "sh-lift-history"
+      ],
+      "evidence": [
+        "docs/operations/2026-10-15-personal-best-implementation.md",
+        "docs/operations/2026-10-15-personal-best-integration.json",
+        "https://github.com/OlliePage/ironroad/commit/f1e80f83d273fae9eadad5e474e3f8638facdf31",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
       "id": "tf-energy-receipt-multiplier",
       "area": "energy",
       "title": "Workout Energy shows only its XP multiplier",
@@ -10967,6 +11027,25 @@
       "evidence": [
         "docs/qa/2026-10-15-it-mixing.md",
         "https://github.com/OlliePage/ironroad/commit/fe6e107e861b8b3121d74f5f81970e0dfeba2f32",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "it-visitors-board-progress",
+      "area": "items",
+      "title": "Permanent phone Visitors board and authoritative progress",
+      "status": "merged",
+      "size": "S",
+      "summary": "Permanent phone Visitors board and authoritative progress",
+      "depends": [
+        "it-random-events-server",
+        "it-random-events-guard"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-visitors-board.md",
+        "docs/qa/2026-10-15-visitors-integration.json",
+        "https://github.com/OlliePage/ironroad/commit/36cb25e490b3b7975d2991fa20b0039de9cd0cde",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-15"

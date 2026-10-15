@@ -23,8 +23,8 @@ private enum ParchmentInk {
 }
 
 
-/// Challenges opens achievements directly. A Visitor tab exists only while the
-/// store has a current encounter, including an unfinished granted reward.
+/// Challenges opens achievements directly. Visitors has a permanent board;
+/// its marker still belongs only to a current encounter.
 struct PhoneNoticeBoardScreen<Board: View>: View {
     @ObservedObject var diaries: PhoneDiaryStore
     @Binding var presentation: ChallengesPresentation
@@ -43,32 +43,19 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if presentation.hasVisitor {
-                StoneTwoWaySwitch(
-                    tabs: [ChallengesPresentation.Section.achievements, .visitor], selection: selection,
-                    font: IronroadStyle.gameFont(size: 11),
-                    label: { $0 == .visitor ? "Visitor" : DiaryCopy.achievementsTab },
-                    identifier: { $0 == .visitor ? "notice-board.tab-switch.visitor" : "notice-board.tab-switch.achievements" },
-                    seedBase: 3_400,
-                    onTap: { if $0 == .achievements { achievementsPath = [] } }
-                )
-                .padding(.horizontal, 16)
-                .padding(.top, 10)
-                .padding(.bottom, 6)
-                .background(IronroadStyle.background)
-                .containerIdentifier("notice-board.tab-switch")
-            } else if !achievementsPath.isEmpty {
-                Button { achievementsPath = [] } label: {
-                    Label(DiaryCopy.achievementsTab, systemImage: "chevron.left")
-                        .font(IronroadStyle.gameFont(size: 13))
-                        .foregroundStyle(IronroadStyle.header)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 16)
-                .accessibilityIdentifier("notice-board.achievements.back")
-            }
+            StoneTwoWaySwitch(
+                tabs: [ChallengesPresentation.Section.achievements, .visitor], selection: selection,
+                font: IronroadStyle.gameFont(size: 11),
+                label: { $0 == .visitor ? RandomEventPresentationCopy.visitorsTab : DiaryCopy.achievementsTab },
+                identifier: { $0 == .visitor ? "notice-board.tab-switch.visitor" : "notice-board.tab-switch.achievements" },
+                seedBase: 3_400,
+                onTap: { if $0 == .achievements { achievementsPath = [] } }
+            )
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 6)
+            .background(IronroadStyle.background)
+            .containerIdentifier("notice-board.tab-switch")
             if presentation.showsVisitor {
                 board()
             } else {

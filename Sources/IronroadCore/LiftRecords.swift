@@ -66,19 +66,31 @@ public enum LiftRecords {
         return aggregation.sessionsPayload(skill: skill, key: key)
     }
 
+    /// A current, complete observation history is required before claiming a best.
+    public static func newBests(
+        templates: [LiftTemplate], observations: [LiftObservation], history: LiftHistoryStatusPayload,
+        epleyRepetitionDivisor: Double = LiftingXP.Constants.default.epleyRepetitionDivisor
+    ) -> [String: [WorkoutNewBestPayload]] {
+        guard history.state == .complete else { return [:] }
+        return LiftAggregation(templates: templates, observations: observations,
+            epleyRepetitionDivisor: epleyRepetitionDivisor).newBests()
+    }
+
     /// Nil when `workoutID` has no observations at all.
     public static func workoutCounts(
         workoutID: String,
         templates: [LiftTemplate],
-        observations: [LiftObservation]
+        observations: [LiftObservation],
+        history: LiftHistoryStatusPayload? = nil,
+        epleyRepetitionDivisor: Double = LiftingXP.Constants.default.epleyRepetitionDivisor
     ) -> WorkoutLiftCountsPayload? {
         guard observations.contains(where: { $0.workoutID == workoutID }) else { return nil }
         let aggregation = LiftAggregation(
             templates: templates,
             observations: observations,
-            epleyRepetitionDivisor: LiftingXP.Constants.default.epleyRepetitionDivisor
+            epleyRepetitionDivisor: epleyRepetitionDivisor
         )
-        return WorkoutLiftCountsPayload(workoutID: workoutID, lines: aggregation.countLines(forWorkout: workoutID))
+        return WorkoutLiftCountsPayload(workoutID: workoutID, lines: aggregation.countLines(forWorkout: workoutID, includeNewBests: history?.state == .complete))
     }
 }
 
@@ -116,6 +128,7 @@ private struct LiftAggregation {
         /// Milestones crossed exactly by this session, in no particular
         /// internal order (both callers only care about the set).
         let milestones: [LiftMilestonePayload]
+        let newBest: WorkoutNewBestPayload?
     }
 
     struct Lift {
@@ -258,6 +271,7 @@ private struct LiftAggregation {
             var workingSetCount = 0
             var workingRepsSum: Double = 0
             var sets: [OrderedSet] = []
+            var best: WorkoutNewBestPayload?
         }
         var perLiftWorkout: [String: [String: WorkoutAccumulator]] = [:]
         var variantWorkingWorkouts: [String: Set<String>] = [:]
@@ -303,6 +317,20 @@ private struct LiftAggregation {
                 // term vanish, which it generally does not.
                 let e1rm = reps == 1 ? weight : weight * (1 + reps / epleyRepetitionDivisor)
                 if e1rm.isFinite {
+                    let rounded = (e1rm * 10).rounded() / 10
+                    if rounded.isFinite, rounded > 0 {
+                        let candidate = WorkoutNewBestPayload(key: lifts[mapped.liftKey]!.key,
+                            name: mapped.name, skill: mapped.skill, templateID: templateID,
+                            exerciseIndex: observation.exerciseIndex, setIndex: observation.setIndex,
+                            weightKilograms: weight, repetitions: reps,
+                            previousEstimatedOneRepMaxKilograms: 0, estimatedOneRepMaxKilograms: rounded)
+                        let existing = perLiftWorkout[mapped.liftKey]?[observation.workoutID]?.best
+                        if existing == nil || candidate.estimatedOneRepMaxKilograms > existing!.estimatedOneRepMaxKilograms
+                            || (candidate.estimatedOneRepMaxKilograms == existing!.estimatedOneRepMaxKilograms
+                                && (candidate.exerciseIndex, candidate.setIndex, candidate.templateID) < (existing!.exerciseIndex, existing!.setIndex, existing!.templateID)) {
+                            perLiftWorkout[mapped.liftKey]?[observation.workoutID]?.best = candidate
+                        }
+                    }
                     let current = lifts[mapped.liftKey]?.bestEstimatedOneRepMaxKilograms
                     if current == nil || e1rm > current! {
                         lifts[mapped.liftKey]?.bestEstimatedOneRepMaxKilograms = e1rm
@@ -329,6 +357,9 @@ private struct LiftAggregation {
             var cumulativeRepetitions = 0.0
             var sessions: [Session] = []
             var workingSetsTotal = 0
+            var previousMaximum: Double?
+            var timestampMaximum: Double?
+            var currentTimestamp: Date?
 
             for entry in ordered {
                 let sessionsBefore = cumulativeSessions
@@ -350,6 +381,20 @@ private struct LiftAggregation {
                     ))
                 }
 
+                if currentTimestamp != entry.accumulator.endedAt {
+                    if let maximum = timestampMaximum { previousMaximum = max(previousMaximum ?? maximum, maximum) }
+                    currentTimestamp = entry.accumulator.endedAt
+                    timestampMaximum = nil
+                }
+                var newBest: WorkoutNewBestPayload?
+                if var candidate = entry.accumulator.best {
+                    let estimate = candidate.estimatedOneRepMaxKilograms
+                    if let previousMaximum, estimate > previousMaximum {
+                        candidate.previousEstimatedOneRepMaxKilograms = previousMaximum
+                        newBest = candidate
+                    }
+                    timestampMaximum = max(timestampMaximum ?? estimate, estimate)
+                }
                 sessions.append(Session(
                     workoutID: entry.workoutID,
                     endedAt: entry.accumulator.endedAt,
@@ -358,7 +403,7 @@ private struct LiftAggregation {
                     sets: entry.accumulator.sets
                         .sorted { ($0.exerciseIndex, $0.setIndex) < ($1.exerciseIndex, $1.setIndex) }
                         .map(\.payload),
-                    milestones: milestones
+                    milestones: milestones, newBest: newBest
                 ))
             }
 
@@ -391,7 +436,7 @@ private struct LiftAggregation {
         )
     }
 
-    func countLines(forWorkout workoutID: String) -> [WorkoutLiftCountLinePayload] {
+    func countLines(forWorkout workoutID: String, includeNewBests: Bool) -> [WorkoutLiftCountLinePayload] {
         var candidates: [(exerciseIndex: Int, line: WorkoutLiftCountLinePayload)] = []
         for (liftKey, lift) in lifts {
             guard let session = lift.sessions.first(where: { $0.workoutID == workoutID }) else { continue }
@@ -401,12 +446,22 @@ private struct LiftAggregation {
                 name: lift.name,
                 sessions: session.cumulativeSessions,
                 repetitions: session.cumulativeRepetitions,
-                milestones: session.milestones
+                milestones: session.milestones, newBest: includeNewBests ? session.newBest : nil
             )))
         }
         return candidates.sorted {
             ($0.exerciseIndex, $0.line.key) < ($1.exerciseIndex, $1.line.key)
         }.map(\.line)
+    }
+
+    func newBests() -> [String: [WorkoutNewBestPayload]] {
+        var result: [String: [WorkoutNewBestPayload]] = [:]
+        for lift in lifts.values {
+            for session in lift.sessions {
+                if let best = session.newBest { result[session.workoutID, default: []].append(best) }
+            }
+        }
+        return result.mapValues { $0.sorted { ($0.exerciseIndex, $0.key) < ($1.exerciseIndex, $1.key) } }
     }
 
     private func payload(for lift: Lift) -> LiftRecordPayload {

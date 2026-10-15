@@ -1,0 +1,37 @@
+{
+  "reviewedIntegratedHead": "0863687bd189399f72c251d50539305a2b437cd1",
+  "nativeBuild": {
+    "head": "0863687bd189399f72c251d50539305a2b437cd1",
+    "exitCode": 0,
+    "log": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/it-random-events-ui/post400-native-build.log",
+    "sha256": "1c5bad2375b3a033488f8acd2a28044417cc3096dc44caa921ead83217da4006",
+    "noRuntime": true
+  },
+  "runtimeHead": "088ad67267426533df791c339961c50cc89cc4b0",
+  "runtimeTag": "20261015T124939Z",
+  "runtimeResult": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "warnings": []
+  },
+  "selectors": [
+    "testDiaryAndVisitorArrivalsShareThePresenterWithoutLosingEither",
+    "testArrivalAcceptanceSelectsVisitorAndManualReturnRetainsIt"
+  ],
+  "sourceHashes": {
+    "Apps/iOS/PhoneRandomEventViews.swift": "b155185913f658230c453c479aa7a5a2bdfbc2bb08984476976f1c38eb962ad5",
+    "Apps/iOS/PhoneRandomEventStore.swift": "98f24a9867bd5b1e428d53b8e19c5c9ecf7e819c757ffbe178599256bbda3691",
+    "Apps/iOS/PhoneRootScreen.swift": "b525706b66628a302b91919d8988474e2545bf689a52c9c23bde0265d23c317c",
+    "Apps/iOS/PhoneDiaryCelebrationView.swift": "4612ffd366f2f1d5416c0713bda48351a1f14718e2460432fae373017313fc63",
+    "Apps/Shared/Orchestration/RandomEventPresentation.swift": "1c141f56542277250081c74b44a0fdbffdd63dae7cdffd6bdd7bb0d5227bcf61",
+    "Sources/IronroadCore/RandomEventPayloads.swift": "079b1ebd99646cac7c07be5e9d9e0d0de6fa9a165a9dd14728d1ca6d1724dc9d",
+    "Sources/IronroadPersistence/SQLiteRandomEventStore.swift": "a5b248e745a2d526bb2492541faf765c5dfe01e5b32073dba77c169497cb8091",
+    "Apps/iOS/PhoneDiaryReviewScreen.swift": "3950820ea84a3ba428c459d6b6c4a1d2472ab3b18a6a283131f2c1f663c0327c",
+    "Tests/iOSUITests/IronroadAchievementsTabTests.swift": "a2d9da0bca7f173784b6c4ccee7a7ce344ca972f07d8c9d43c9b76740b200068"
+  },
+  "rawReceiptSHA256": "fbe2f47d470448763b1c3ae72353cda0791b8203388a9d8e61badec16d98ef76",
+  "runtimeSummarySHA256": "6dae4d23a10e940984a8a59f0147fa859295aca3c170e3da819741422593facb",
+  "archiveHashesSHA256": "85b078f45ba4cab42d8447cede3df7fb28cf507fd74edbdd5ec8376616437a9f",
+  "scope": "Root collection on simulator only; no physical/device/release acceptance."
+}
