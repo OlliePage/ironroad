@@ -10544,7 +10544,8 @@
         "sh-first-run-truth-core"
       ],
       "evidence": [
-        "docs/qa/2026-10-15-connection-setup-paste-status.md"
+        "docs/qa/2026-10-15-connection-setup-paste-status.md",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-15",
       "branch": "claude/sh-connection-setup"
