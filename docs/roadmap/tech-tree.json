@@ -10140,17 +10140,18 @@
       "id": "nt-level-up-banner-decoration",
       "area": "outcomes",
       "title": "Approved phone level-up banner ring and pixel rays",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "AD-043 selects02b: same parchment banner with thin filled gold ring around actual skill icon, short stepped rays and sparks. Native code decoration only, no bitmap replacement or character scenes, no acknowledgement award queue sound or release changes beyond visible note.",
       "depends": [
         "nt-celebration-foundations",
         "nt-phone-level-up-surfaces"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/qa/2026-10-15-level-up-banner-decoration.md"
+      ],
       "updated": "2026-10-15",
-      "branch": "codex/level-up-banner-decoration-20261015",
-      "session": "codex/level-up-banner-decoration-20261015 — Finish approved banner decoration native shell acceptance under authorised storage recovery"
+      "branch": "codex/level-up-banner-decoration-20261015"
     },
     {
       "id": "pl-testflight-workout-push",
