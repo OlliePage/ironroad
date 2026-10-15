@@ -11311,7 +11311,7 @@
       "id": "ch-held-lift-technical-review",
       "area": "character",
       "title": "Review held lift candidates and correct supported poses",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Independently qualify24 preserved candidates and produce geometry-first corrections for actual defects",
       "depends": [
@@ -11319,10 +11319,11 @@
       ],
       "evidence": [
         "design/reviews/2026-10-15-held-lift-technical-review/README.md",
-        "design/reviews/2026-10-15-held-lift-technical-review/originals-review.md"
+        "design/reviews/2026-10-15-held-lift-technical-review/originals-review.md",
+        "https://github.com/OlliePage/ironroad/pull/414",
+        "teardown 2026-10-15: kept resources — Root retains technical-review Scratch and clean merged worktree for pending12 owner artwork selections and failed correction lineage; source preserved in PR414, reports90days, unresolved candidate review29October, no age-based deletion."
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/held-lift-technical-review-20261015"
+      "updated": "2026-10-15"
     }
   ],
   "branches": [
