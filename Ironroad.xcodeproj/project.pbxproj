@@ -574,6 +574,7 @@
 		D87BAAFDF0C2549EE371EE45 /* BodyMassHealthSyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F2400EF9092FFB574E4DB6 /* BodyMassHealthSyncStore.swift */; };
 		D8CC6CDE6BD4727D9E0C0ABA /* CelebrationEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A68E46DE64FD0E74B13EE5 /* CelebrationEvent.swift */; };
 		D8D9F4317B9D6D9563EFE3BB /* PhoneNewBestRosette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09538A8AECEE09AF26025A92 /* PhoneNewBestRosette.swift */; };
+		D8F90B28C8D82F3221350BFA /* IronroadPersonalBestAcceptanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D1E64775B97AB1613D69F2 /* IronroadPersonalBestAcceptanceTests.swift */; };
 		D934F634318363ECF61D8816 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 40BD045ECE28C8834E4E6405 /* README.md */; };
 		DAF18AF81EB5CA4C75BA4413 /* PreviewSkillState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 204A248A825FF680E1016ABB /* PreviewSkillState.swift */; };
 		DC1CC72B2643CB055E45D8BA /* WorldMapNodeMarker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D9EA6B05CC5AF0B9359AA42 /* WorldMapNodeMarker.swift */; };
@@ -1070,6 +1071,7 @@
 		A6D6B480E5DC98637BE591DA /* WatchWorkoutStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutStyle.swift; sourceTree = "<group>"; };
 		A75EE3D3C1BBE76E874DE15B /* BakedAvatarToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BakedAvatarToggle.swift; sourceTree = "<group>"; };
 		A7945DF08424721A6B0D1DF6 /* WatchSkillDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSkillDetailScreen.swift; sourceTree = "<group>"; };
+		A7D1E64775B97AB1613D69F2 /* IronroadPersonalBestAcceptanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadPersonalBestAcceptanceTests.swift; sourceTree = "<group>"; };
 		A7E418DAC950C15BD8A992F9 /* HealthKitBodyMassClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitBodyMassClient.swift; sourceTree = "<group>"; };
 		A877B8EA5863232F851AED30 /* ASSETS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ASSETS.md; sourceTree = "<group>"; };
 		A8A6678966C486540AA2FB70 /* PhoneCurtainFoldMath.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PhoneCurtainFoldMath.h; sourceTree = "<group>"; };
@@ -1737,6 +1739,7 @@
 				D55A5B85A0FF6635D4C80A27 /* IronroadMixingCaptureTests.swift */,
 				30282E1DAB4E607454EFEE85 /* IronroadNativeReviewTests.swift */,
 				B5773AB8C7E0622B71BECE85 /* IronroadNotificationSurfaceAcceptanceTests.swift */,
+				A7D1E64775B97AB1613D69F2 /* IronroadPersonalBestAcceptanceTests.swift */,
 				CB15FB1BEB66B768C3AE0568 /* IronroadPhoneFeedbackTests.swift */,
 				5F0A2C4B6603B61258017D22 /* IronroadRoadwardenAcceptanceTests.swift */,
 				C846EF6E3A3BA44240D833AB /* IronroadUISmokeTests.swift */,
@@ -2430,6 +2433,7 @@
 				001B72D8528C81CC7C2B6CA6 /* IronroadMixingCaptureTests.swift in Sources */,
 				268AEFB14D055A3ED7CD0CBE /* IronroadNativeReviewTests.swift in Sources */,
 				48F4398B012143F95DA88647 /* IronroadNotificationSurfaceAcceptanceTests.swift in Sources */,
+				D8F90B28C8D82F3221350BFA /* IronroadPersonalBestAcceptanceTests.swift in Sources */,
 				B8558C5A460DD7A0F42BA1FA /* IronroadPhoneFeedbackTests.swift in Sources */,
 				6477A1E12D252EC6E23A0AFB /* IronroadRoadwardenAcceptanceTests.swift in Sources */,
 				6EDB387C21DAA7DD49EED59B /* IronroadUISmokeTests.swift in Sources */,

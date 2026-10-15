@@ -343,6 +343,7 @@ struct PhoneAdventureLogScreen: View {
                     }
                     .buttonStyle(.plain)
                     .phoneLinkIndicatorHidden()
+                    .accessibilityIdentifier("phone.workout.row.\(workout.id)")
 
                     if viewModel.drops.unopened(for: workout.id) != nil {
                         PhoneWorkoutDropButton(

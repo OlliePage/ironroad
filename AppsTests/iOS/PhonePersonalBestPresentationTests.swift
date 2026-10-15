@@ -96,6 +96,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         XCTAssertEqual(model.detail?.newBests, [Self.best])
         await old.holdNext()
         let late = Task { await model.refresh() }
+        addTeardownBlock { late.cancel(); await old.releaseAll(); await late.value }
         try await old.waitForCalls(2)
         fixture.settings.readKey = "account-b"
         XCTAssertNil(model.detail, "An account change must synchronously remove the prior account's evidence")
@@ -114,6 +115,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
             request: { _, _, _ in try await api.read() })
         await api.holdNext()
         let cancelled = Task { await model.refresh() }
+        addTeardownBlock { cancelled.cancel(); await api.releaseAll(); await cancelled.value }
         try await api.waitForCalls(1)
         cancelled.cancel()
         await api.release(1)
@@ -135,8 +137,10 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         let restarted = fixture.history(api: api)
         XCTAssertEqual(restarted.workouts.first?.hasNewBest, true, "Normal model construction restores the scoped cache")
         await api.holdNext()
+        addTeardownBlock { await api.releaseAll() }
         let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.settings,
             unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: restarted, managesLifecycle: true))
+        defer { host.close() }
         try await api.waitForCalls(2)
         let text = try await host.renderedText(test: self, name: "personal-best-hosted-Log-cold-reentry",
             until: { $0.contains("bench day") && $0.contains("120") })
@@ -154,6 +158,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         let model = fixture.history(api: ControlledWorkoutRead(.init(workouts: [Self.summary(best: true)])))
         let log = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.settings,
             unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model, managesLifecycle: true))
+        defer { log.close() }
         let rowText = try await log.renderedText(test: self, name: "personal-best-hosted-actual-Log-row",
             until: { $0.contains("bench day") && $0.contains("120") })
         XCTAssertTrue(rowText.contains("bench day") && rowText.contains("120"), rowText)
@@ -176,6 +181,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         let store = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
         let state = RosetteRowState()
         let host = try WorkoutViewHost(RosetteRowFixture(state: state, store: store))
+        defer { host.close() }
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertFalse(try hasClaim(defaults))
         state.workout = Self.summary(best: true)

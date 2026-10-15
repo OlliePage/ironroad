@@ -26,10 +26,12 @@ struct PhoneNewBestRosette: View {
         if let image {
             image.resizable().interpolation(.none).antialiased(false).scaledToFit()
                 .frame(width: size, height: size)
+                .accessibilityIdentifier("phone.personal-best.rosette")
         } else if PhoneNewBestPresentation.approvedArtworkAvailable {
             Image("PersonalBestRosette")
                 .resizable().interpolation(.none).antialiased(false).scaledToFit()
                 .frame(width: size, height: size)
+                .accessibilityIdentifier("phone.personal-best.rosette")
         }
     }
 }
@@ -44,6 +46,7 @@ struct PhoneNewBestEvidenceLine: View {
                 IronroadStyle.numberText("New best · \(estimate(evidence.previousEstimatedOneRepMaxKilograms)) → \(estimate(evidence.estimatedOneRepMaxKilograms)) kg estimated 1RM", size: 11)
                     .foregroundStyle(IronroadStyle.header)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("phone.personal-best.evidence")
             }
         }
     }
