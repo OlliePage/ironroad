@@ -4,7 +4,8 @@
     {
       "date": "2026-10-15",
       "notes": [
-        "Retrying alerts can restore missing notifications on your iPhone and Watch."
+        "Retrying alerts can restore missing notifications on your iPhone and Watch.",
+        "Connection now starts with your setup code and asks before replacing a working connection."
       ]
     },
     {

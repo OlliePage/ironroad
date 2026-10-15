@@ -261,6 +261,7 @@ final class IronroadUISmokeTests: XCTestCase {
         assertVisible("phone.settings.screen")
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
+        button("phone.settings.developer-disclosure").tap()
 
         let picker = app.segmentedControls
             .matching(identifier: "phone.settings.world")
@@ -298,6 +299,136 @@ final class IronroadUISmokeTests: XCTestCase {
         )
     }
 
+    func testConnectionStartsWithStatusAndFoldedDeveloperSettings() {
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+        button("phone.settings.connection").tap()
+        assertVisible("phone.settings.connection.screen")
+
+        let status = app.staticTexts["phone.settings.connection.status"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        XCTAssertEqual(status.label, "Not connected yet.")
+        XCTAssertTrue(app.textFields["phone.settings.setup-code"].firstMatch.isHittable)
+        XCTAssertFalse(app.textFields["phone.settings.server-url"].firstMatch.exists)
+        XCTAssertFalse(app.segmentedControls["phone.settings.world"].firstMatch.exists)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Connection starts with status and setup code"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        button("phone.settings.developer-disclosure").tap()
+        reveal("phone.settings.server-url")
+        XCTAssertTrue(app.textFields["phone.settings.server-url"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.segmentedControls["phone.settings.world"].firstMatch.exists)
+    }
+
+    func testSetupCodeReplacementCanBeCancelledThenConfirmed() throws {
+        func code(writeKey: String) throws -> String {
+            let data = try JSONSerialization.data(withJSONObject: [
+                "v": 1, "u": "https://ironroad-dev.fly.dev", "r": "fixture-read-key",
+                "a": writeKey, "n": "fixture-notification-key"
+            ], options: [.sortedKeys])
+            return "IRONROAD1." + data.base64EncodedString()
+                .replacingOccurrences(of: "+", with: "-")
+                .replacingOccurrences(of: "/", with: "_")
+                .replacingOccurrences(of: "=", with: "")
+        }
+        button("phone.navigation.settings").tap()
+        button("phone.settings.connection").tap()
+        let field = app.textFields["phone.settings.setup-code"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        // Stay on Connection after the first read-only code. The separate
+        // one-paste test covers the full-code Home transition; native tests
+        // also cover downgrading full access to read-only access.
+        field.typeText(try code(writeKey: "") + "\n")
+        assertVisible("phone.settings.connection.screen")
+        let replacementField = app.textFields["phone.settings.setup-code"].firstMatch
+        XCTAssertTrue(replacementField.waitForExistence(timeout: 5))
+        replacementField.tap()
+        replacementField.typeText(try code(writeKey: "fixture-write-key") + "\n")
+        let confirm = button("phone.settings.setup-code.confirm-replacement")
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Replacement waits for confirmation"
+        shot.lifetime = .keepAlways
+        add(shot)
+        reveal("phone.settings.setup-code.cancel-replacement").tap()
+        XCTAssertFalse(confirm.exists)
+        XCTAssertTrue(element("phone.settings.connection.screen").exists)
+
+        reveal("phone.settings.setup-code.apply").tap()
+        reveal("phone.settings.setup-code.confirm-replacement").tap()
+        assertVisible("phone.home.screen")
+        XCTAssertFalse(confirm.exists)
+    }
+
+    func testBundledWorldConnectsWithoutOpeningDeveloperSettings() {
+        app.terminate()
+        app.launchArguments.append("--ironroad-demo-bundled-worlds")
+        app.launch()
+        button("phone.navigation.settings").tap()
+        button("phone.settings.connection").tap()
+        let picker = app.segmentedControls["phone.settings.bundled-world"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        picker.buttons["Test world"].tap()
+        let status = app.staticTexts["phone.settings.connection.status"].firstMatch
+        XCTAssertEqual(status.label, "Not connected yet.", "A picker change must not save credentials.")
+        XCTAssertFalse(app.textFields["phone.settings.server-url"].firstMatch.exists)
+        XCTAssertTrue(button("phone.settings.bundled-connect").waitForExistence(timeout: 5))
+        reveal("phone.settings.bundled-connect").tap()
+        reveal("phone.settings.connection.status", up: false)
+        XCTAssertEqual(status.label, "Connected to the test world.")
+        XCTAssertFalse(app.textFields["phone.settings.server-url"].firstMatch.exists)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Bundled world connected without Developer settings"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        reveal("phone.settings.bundled-world")
+        picker.buttons["Ironroad"].tap()
+        reveal("phone.settings.connection.status", up: false)
+        XCTAssertEqual(status.label, "Connected to the test world.")
+        reveal("phone.settings.bundled-connect").tap()
+        reveal("phone.settings.setup-code.cancel-replacement").tap()
+        reveal("phone.settings.connection.status", up: false)
+        XCTAssertEqual(status.label, "Connected to the test world.")
+        reveal("phone.settings.bundled-connect").tap()
+        reveal("phone.settings.setup-code.confirm-replacement").tap()
+        reveal("phone.settings.connection.status", up: false)
+        XCTAssertEqual(status.label, "Connected to Ironroad.")
+        XCTAssertFalse(app.textFields["phone.settings.server-url"].firstMatch.exists)
+    }
+
+    func testASingleBundledWorldHasAnExplicitConnectRoute() {
+        app.terminate()
+        app.launchArguments.append("--ironroad-demo-bundled-worlds=dev")
+        app.launch()
+        button("phone.navigation.settings").tap()
+        button("phone.settings.connection").tap()
+        XCTAssertFalse(app.segmentedControls["phone.settings.bundled-world"].firstMatch.exists)
+        XCTAssertTrue(button("phone.settings.bundled-connect").waitForExistence(timeout: 5))
+        reveal("phone.settings.bundled-connect").tap()
+        reveal("phone.settings.connection.status", up: false)
+        XCTAssertEqual(app.staticTexts["phone.settings.connection.status"].firstMatch.label,
+                       "Connected to the test world.")
+        XCTAssertFalse(app.textFields["phone.settings.server-url"].firstMatch.exists)
+    }
+
+    func testDeveloperKeyFieldDoesNotOfferAStrongPassword() {
+        button("phone.navigation.settings").tap()
+        button("phone.settings.connection").tap()
+        button("phone.settings.developer-disclosure").tap()
+        reveal("phone.settings.keys-disclosure").tap()
+        reveal("phone.settings.read-key").tap()
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Strong Password"))
+            .firstMatch.waitForExistence(timeout: 2))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Developer key field without password suggestions"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testOneSetupCodeConnectsInOnePaste() {
         // The whole point of the code: paste once and the phone is
         // connected. Four separate pastes and then a Save is what this
@@ -310,7 +441,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // The keys stay folded away; the place to paste is the first thing
         // on the page, not inside the fold.
         XCTAssertFalse(
-            app.secureTextFields["phone.settings.read-key"].firstMatch.exists,
+            app.textFields["phone.settings.read-key"].firstMatch.exists,
             "the three keys should start folded away, not in the owner's face"
         )
         let field = app.textFields["phone.settings.setup-code"].firstMatch
@@ -337,6 +468,7 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
         let serverField = app.textFields["phone.settings.server-url"].firstMatch
+        button("phone.settings.developer-disclosure").tap()
         reveal("phone.settings.server-url")
         XCTAssertTrue(
             waitFor(serverField, toHaveValue: "https://ironroad-dev.fly.dev"),
@@ -391,6 +523,7 @@ final class IronroadUISmokeTests: XCTestCase {
         assertVisible("phone.settings.screen")
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
+        button("phone.settings.developer-disclosure").tap()
 
         let field = app.textFields["phone.settings.server-url"].firstMatch
         reveal("phone.settings.server-url")
@@ -528,10 +661,10 @@ final class IronroadUISmokeTests: XCTestCase {
     /// or behind the keyboard fails for a reason that has nothing to do with
     /// what is being tested.
     @discardableResult
-    private func reveal(_ identifier: String, attempts: Int = 6) -> XCUIElement {
+    private func reveal(_ identifier: String, attempts: Int = 6, up: Bool = true) -> XCUIElement {
         let target = element(identifier)
         for _ in 0..<attempts where !target.exists {
-            scrollSettingsStep(up: true)
+            scrollSettingsStep(up: up)
         }
         return target
     }

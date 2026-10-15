@@ -108,9 +108,12 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         clearAnyOutcomePresentation()
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
+        button("phone.settings.connection").tap()
+        button("phone.settings.developer-disclosure").tap()
+        button("phone.settings.keys-disclosure").tap()
         replaceText(in: app.textFields["phone.settings.server-url"], with: serverURL)
-        replaceText(in: app.secureTextFields["phone.settings.read-key"], with: readKey)
-        replaceText(in: app.secureTextFields["phone.settings.app-write-key"], with: writeKey)
+        replaceText(in: app.textFields["phone.settings.read-key"], with: readKey)
+        replaceText(in: app.textFields["phone.settings.app-write-key"], with: writeKey)
         button("phone.settings.save").tap()
         // Save dismisses the sheet when the profile is complete; close it
         // ourselves only if it is still there.
