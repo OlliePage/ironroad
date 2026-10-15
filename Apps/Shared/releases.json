@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-15",
+      "notes": [
+        "Connection now starts with your setup code and asks before replacing a working connection."
+      ]
+    },
+    {
       "date": "2026-10-14",
       "label": "Server v36",
       "notes": [

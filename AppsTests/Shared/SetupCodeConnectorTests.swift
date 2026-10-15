@@ -58,4 +58,82 @@ struct SetupCodeConnectorTests {
         #expect(message.contains("IRONROAD1"))
         #expect(settings.configuration == nil)
     }
+
+    @Test("Pasting a different code leaves a working connection untouched until confirmation")
+    func replacementWaitsForConfirmation() throws {
+        let (settings, defaults, suite) = try makeSettings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        _ = SetupCodeConnector.connect(try SetupCode.encode(full), settings: settings)
+        let previousVersion = settings.configurationVersion
+        let replacement = ServerWorldCredentials(urlString: ServerWorld.production.defaultURLString,
+            readKey: "a-different-read-key", appWriteKey: "", notificationWriteKey: "")
+
+        let outcome = SetupCodeConnector.connect(try SetupCode.encode(replacement), settings: settings)
+
+        #expect(outcome == .confirmationRequired(summary: ConnectionCopy.connectedProduction, canWrite: false))
+        #expect(settings.serverURLString == full.urlString)
+        #expect(settings.readKey == full.readKey)
+        #expect(settings.writeConfiguration != nil)
+        #expect(settings.configurationVersion == previousVersion)
+    }
+
+    @Test("Confirming a read-only replacement uses the approved configuration version")
+    func confirmedReplacement() throws {
+        let (settings, defaults, suite) = try makeSettings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        _ = SetupCodeConnector.connect(try SetupCode.encode(full), settings: settings)
+        let replacement = ServerWorldCredentials(urlString: full.urlString,
+            readKey: "read-only-replacement", appWriteKey: "", notificationWriteKey: "")
+        let code = try SetupCode.encode(replacement)
+        let version = settings.configurationVersion
+        _ = SetupCodeConnector.connect(code, settings: settings)
+        let outcome = SetupCodeConnector.connect(code, settings: settings, replacingConfigurationVersion: version)
+        #expect(outcome == .connected(summary: ConnectionCopy.connectedTest, canWrite: false))
+        #expect(settings.readKey == replacement.readKey)
+        #expect(settings.writeConfiguration == nil)
+    }
+
+    @Test("A stale confirmation cannot replace a newer working connection")
+    func staleConfirmation() throws {
+        let (settings, defaults, suite) = try makeSettings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        _ = SetupCodeConnector.connect(try SetupCode.encode(full), settings: settings)
+        let version = settings.configurationVersion
+        let replacement = ServerWorldCredentials(urlString: ServerWorld.production.defaultURLString,
+            readKey: "replacement-read", appWriteKey: "", notificationWriteKey: "")
+        let code = try SetupCode.encode(replacement)
+        _ = SetupCodeConnector.connect(code, settings: settings)
+        #expect(settings.save(serverURLString: full.urlString, readKey: "newer-connection",
+                              appWriteKey: full.appWriteKey, notificationWriteKey: full.notificationWriteKey))
+        let currentVersion = settings.configurationVersion
+        let outcome = SetupCodeConnector.connect(code, settings: settings, replacingConfigurationVersion: version)
+        #expect(outcome == .confirmationRequired(summary: ConnectionCopy.connectedProduction, canWrite: false))
+        #expect(settings.readKey == "newer-connection")
+        #expect(settings.configurationVersion == currentVersion)
+    }
+
+    @Test("A malformed replacement never requests confirmation or changes a working connection")
+    func malformedReplacement() throws {
+        let (settings, defaults, suite) = try makeSettings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        _ = SetupCodeConnector.connect(try SetupCode.encode(full), settings: settings)
+        let version = settings.configurationVersion
+        guard case .failed = SetupCodeConnector.connect("broken", settings: settings) else {
+            Issue.record("Expected decoder failure"); return
+        }
+        #expect(settings.readKey == full.readKey)
+        #expect(settings.configurationVersion == version)
+    }
+
+    @Test("Pasting the same saved credentials does not require a replacement confirmation")
+    func unchangedConnection() throws {
+        let (settings, defaults, suite) = try makeSettings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let code = try SetupCode.encode(full)
+        _ = SetupCodeConnector.connect(code, settings: settings)
+        let version = settings.configurationVersion
+        #expect(SetupCodeConnector.connect(code, settings: settings)
+            == .connected(summary: ConnectionCopy.connectedTest, canWrite: true))
+        #expect(settings.configurationVersion == version)
+    }
 }

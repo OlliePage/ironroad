@@ -23,6 +23,9 @@ struct IronroadApp: App {
     init() {
         #if DEBUG
             let isUISmokeTest = DeveloperLaunchMode.isIsolated
+            let demoBundledWorlds: [ServerWorld] = ProcessInfo.processInfo.arguments
+                .contains("--ironroad-demo-bundled-worlds") ? ServerWorld.all
+                : (ProcessInfo.processInfo.arguments.contains("--ironroad-demo-bundled-worlds=dev") ? [.dev] : [])
             let settings = ProcessInfo.processInfo.arguments.contains("--ironroad-mindful-detail-proof")
                 ? PhoneMindfulDetailProofScreen.makeSettings()
                 : (PhonePauseCurtainShellProof.isRequested
@@ -31,7 +34,13 @@ struct IronroadApp: App {
                     // (-12), for review and `IronroadEnergyDebtCaptureTests`.
                     : (isUISmokeTest
                         ? ConnectionSettings.preview(snapshot: ProcessInfo.processInfo.arguments
-                            .contains("--ironroad-energy-debt-review") ? RecoveryEnergyPreviewFixtures.debt : .initial())
+                            .contains("--ironroad-energy-debt-review") ? RecoveryEnergyPreviewFixtures.debt : .initial(),
+                            bundledCredentials: { world in
+                                guard demoBundledWorlds.contains(world) else { return nil }
+                                return .init(urlString: world.defaultURLString,
+                                    readKey: "fixture-bundled-read-\(world.id)", appWriteKey: "",
+                                    notificationWriteKey: "fixture-bundled-notification-\(world.id)")
+                            })
                         : ConnectionSettings()))
         #else
             let isUISmokeTest = false
@@ -287,12 +296,6 @@ struct IronroadApp: App {
             pauseStore: pauseReviewStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
-            // Ironroad is designed at one text size range (owner decision,
-            // 4 October 2026), so the whole app, and every sheet presented
-            // from inside it, is capped here. The VoiceOver note below is
-            // presented from outside this cap and carries its own.
-            .dynamicTypeSize(...DynamicTypeSize.large)
-            .modifier(ScreenReaderPointerSheet())
     }
 
     private var pauseReviewStore: (() -> PhoneDecayPauseStore)? {

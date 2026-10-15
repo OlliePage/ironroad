@@ -1,6 +1,17 @@
 # Connecting without a developer screen, including setup codes by link or QR
 
-**Status:** Not built. Brief written 5 October 2026 so this is picked up in due course. This draft PR is its tracking home: build it on this branch (roadmap node `sh-connection-setup`), tick the checklist, then mark the PR ready.
+**Status:** Owner-selected paste/status slice in verification, 15 October 2026. The PR stays draft and roadmap node `sh-connection-setup` stays active while the remaining acceptance below is outstanding.
+
+## Owner scope, 15 October 2026
+
+- Defer setup links and QR codes, including expiry and server exchange design.
+- Improve the existing paste path, connection status and confirmation before replacing a working connection.
+- Keep Developer settings available, folded by default, including in TestFlight.
+- Existing results wait for the player after a connection change; preserve cold-launch behaviour.
+- Camera handling is the initial route if link work resumes; no in-app scanner in this slice.
+- Simulator checks show engineering progress; physical TestFlight acceptance and final audit captures remain separate.
+
+The original full brief follows. Its historical “not built” and prerequisite statements must be read against this narrower scope and current master; PR #318 has merged.
 
 ## Summary
 
