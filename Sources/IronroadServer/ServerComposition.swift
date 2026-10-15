@@ -212,6 +212,7 @@ public struct ServerComposition {
         // Hevy client); nil, or the flag off, serves `/forecast` as 503.
         xpForecast: XPForecastService? = nil,
         xpForecastEnabled: Bool = false,
+        mixingEnabled: Bool = false,
         // `pr-xp-forecast-nudges`: where planner nudges are recorded; nil
         // (the default, and the flag off) runs no nudge service.
         xpForecastNudges: (any XPForecastNudgeStore)? = nil,
@@ -415,6 +416,8 @@ public struct ServerComposition {
             devicePushRegistrations: stores.devicePushRegistrations,
             fights: stores.fights,
             bag: stores.bag,
+            mixing: stores.mixing,
+            mixingEnabled: mixingEnabled,
             lamps: stores.lamps,
             journey: stores.journey,
             reconciliation: stores.reconciliation,

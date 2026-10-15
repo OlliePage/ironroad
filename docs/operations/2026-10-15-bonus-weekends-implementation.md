@@ -52,4 +52,4 @@ actual Home/receipt components without server/account/notification actions.
 `IRONROAD_BONUS_WEEKENDS` defaults false; `fly.toml` explicitly sets false. No
 production activation, deployment or TestFlight upload occurred. The activation
 PR adds the player-facing release note under the repository's off-flag rule.
-Migration v78 must follow master's newly merged v77 during base integration.
+Base integration preserves Mixing's v77 migration, followed by Bonus weekends' v78.

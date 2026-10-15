@@ -111,6 +111,9 @@ public enum WebhookRouter {
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
         fights: (any FightStore)? = nil,
         bag: (any BagStore)? = nil,
+        mixing: (any ItemMixStore)? = nil,
+        mixingEnabled: Bool = false,
+        mixingWorkoutItemIDs: Set<ItemID> = ItemRecipeBook.workoutIngredientIDs,
         // `POST /bag/lamps/spend`. Optional for the same reason every other
         // write here is: a router built without it serves the route as 503.
         lamps: (any LampStore)? = nil,
@@ -2270,6 +2273,42 @@ public enum WebhookRouter {
                 message: "The bag is temporarily unavailable.")
         }
 
+        let canMix = mixingEnabled && mixing != nil
+            && ItemRecipeBook.builtIn.available(workoutItemIDs: mixingWorkoutItemIDs)
+        router.post("/bag/mix") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "Item write access is required.")
+            }
+            guard appWriteAPIKey != nil, canMix, let mixing else {
+                return apiError(.serviceUnavailable, code: "mixing_unavailable", message: "Mixing is not available yet.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let action = try decodeExactJSON(ItemMixRequest.self, from: data,
+                    keys: ["requestID", "firstItemID", "secondItemID"])
+                guard UUID(uuidString: action.requestID) != nil,
+                    [action.firstItemID, action.secondItemID].allSatisfy({ !$0.rawValue.isEmpty && $0.rawValue.utf8.count <= 128 }) else {
+                    return apiError(.badRequest, code: "invalid_request", message: "The mixing request is invalid.")
+                }
+                switch try await mixing.mix(action, at: now(), for: currentUser.user(origin: .apiRequest)) {
+                case .mixed(let reply):
+                    return try apiJSONResponse(.ok, ItemMixResponse(bag: reply.bag.withMixingAvailable(true),
+                        recipeID: reply.recipeID, output: reply.output, message: reply.message, duplicate: reply.duplicate))
+                case .insufficientIngredients:
+                    return apiError(.conflict, code: "missing_ingredients", message: "You no longer have enough of those ingredients.")
+                case .requestConflict:
+                    return apiError(.conflict, code: "mix_request_conflict", message: "This mixing request has already been used.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the mixing contract.")
+            } catch {
+                logger.error("Could not mix bag items", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
         router.get("/bag") { request, _ -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return apiError(.unauthorized, code: "unauthorized",
@@ -2277,7 +2316,7 @@ public enum WebhookRouter {
             }
             guard let bag else { return bagUnavailable() }
             do {
-                return try apiJSONResponse(.ok, try await bag.bag(for: try currentUser.user(origin: .apiRequest)))
+                return try apiJSONResponse(.ok, try await bag.bag(for: try currentUser.user(origin: .apiRequest)).withMixingAvailable(canMix))
             } catch {
                 logger.error("Could not read the bag", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
@@ -2303,7 +2342,7 @@ public enum WebhookRouter {
                     levelsBySkill: levelsBySkill, at: now(), for: user
                 ) {
                 case .updated(let payload):
-                    return try apiJSONResponse(.ok, payload)
+                    return try apiJSONResponse(.ok, payload.withMixingAvailable(canMix))
                 case .unknownItem:
                     return apiError(.notFound, code: "item_not_found", message: "No such item.")
                 case .notOwned:

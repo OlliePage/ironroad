@@ -2574,6 +2574,19 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v76-energy-rules-v3", foreignKeyChecks: .deferred) { db in
             try migrateEnergyRulesV3(in: db)
         }
+        migrator.registerMigration("v77-item-mixing") { db in
+            try db.execute(sql: """
+                CREATE TABLE item_mix_operation (
+                    user_id TEXT NOT NULL,
+                    request_id TEXT NOT NULL,
+                    first_item_id TEXT NOT NULL,
+                    second_item_id TEXT NOT NULL,
+                    response_json TEXT NOT NULL,
+                    mixed_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, request_id)
+                )
+                """)
+        }
         migrator.registerMigration("v78-bonus-weekends") { db in
             try migrateBonusWeekends(in: db)
         }

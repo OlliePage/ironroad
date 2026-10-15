@@ -132,8 +132,8 @@ These six items have **no level requirement**. Leather Grips are the requested l
 
 | Item | Rarity | Use | First-pass effect |
 |---|---|---|---|
-| [Whey Shake](../images/whey_shake.png) | Common | outside fight | 48-hour pause to lifting-skill decay |
-| [Creatine Shake](../images/creatine_shake.png) | Uncommon | outside fight | 48-hour pause to lifting-skill decay; +10% on next eligible lifting award |
+| [Whey Shake](../images/whey_shake.png) | Common | outside fight | Mixing base; no standalone effect and no decay pause |
+| [Creatine Shake](../images/creatine_shake.png) | Uncommon | outside fight | +10% on next eligible lifting award; no decay effect |
 | [Lump of Whey](../images/whey_lump.png) | Common | mix only | Mixing ingredient; no boost on its own |
 | [Creatine Salts](../images/creatine_salts.png) | Uncommon | mix only | Mixing ingredient; no boost on its own |
 | [Chalk Block](../images/chalk_block.png) | Common | fight | Chalked: heavy weapon damage ×1.25; other weapons +10 hit-chance points; 3–6 turns |
@@ -145,14 +145,14 @@ Each recipe consumes one of each input and makes one output. Ingredients have no
 
 | Inputs | Result | Effect |
 |---|---|---|
-| Whey Shake + Lump of Whey | Thick Whey Shake | 72-hour lifting decay pause instead of 48 hours |
-| Whey Shake + Creatine Salts | Creatine Shake | 48-hour lifting decay pause and +10% on the next eligible lifting award |
-| Creatine Shake + Lump of Whey | Thick Creatine Shake | 72-hour pause and the same +10% next-award boost |
+| Whey Shake + Lump of Whey | Thick Whey Shake | Thick variant; no decay effect |
+| Whey Shake + Creatine Salts | Creatine Shake | +10% on the next eligible lifting award; no decay effect |
+| Creatine Shake + Lump of Whey | Thick Creatine Shake | The same +10% next-award boost; no decay effect |
 | Thick Whey Shake + Creatine Salts | Thick Creatine Shake | Same result whichever ingredient was added first |
 
 The thick variants reuse their base shake image and need distinct content identities. There is no recipe to fortify an already thick shake. Mixing itself pays no XP or loot and must be an atomic, idempotent inventory operation.
 
-Drinking a shake consumes one item. Its pause expires at the later of the existing pause or use time plus 48/72 hours; repeat drinks do not add their durations together. A Creatine Shake leaves one pending +10% multiplier for the next newly ingested positive lifting award. Another Creatine Shake cannot be used while that boost is pending and is not consumed. It multiplies with equipment, affects all eligible lifting XP in that one award, and survives retries without paying twice. Lamps, granted XP, old-source rescoring and failed/zero-XP awards cannot spend it.
+Drinking a shake consumes one item. No shake pauses or changes decay: only the pause button in Settings does that (owner ruling, 5 October 2026). Drinking effects are a separate implementation from bag mixing. A Creatine Shake leaves one pending +10% multiplier for the next newly ingested positive lifting award. Another Creatine Shake cannot be used while that boost is pending and is not consumed. It multiplies with equipment, affects all eligible lifting XP in that one award, and survives retries without paying twice. Lamps, granted XP, old-source rescoring and failed/zero-XP awards cannot spend it.
 
 ### Chalk and Red Mist
 

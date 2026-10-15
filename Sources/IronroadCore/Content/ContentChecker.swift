@@ -61,6 +61,14 @@ public enum ContentChecker {
         problems += itemProblems(document)
         problems += itemMoveProblems(document)
         problems += gearDropProblems(document)
+        // Only form definitions once their enum/reference checks have passed;
+        // malformed editable content reports problems rather than trapping.
+        if !document.recipes.isEmpty, itemProblems(document).isEmpty, itemMoveProblems(document).isEmpty {
+            let definitions = ItemCatalog.definitions(items: document.items, moves: document.itemMoves)
+            problems += ItemRecipeBook(recipes: document.recipes).problems(items: definitions).map {
+                ContentProblem(table: "item_recipe", row: "", message: $0)
+            }
+        }
         problems += emptyDiaryProblems(document)
         problems += attributionProblems(document)
         return problems

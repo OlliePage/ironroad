@@ -8,6 +8,7 @@ import IronroadCore
 /// answer is the whole bag, so it lands exactly as a read does.
 @MainActor
 final class PhoneBagStore: ObservableObject {
+    typealias MixItems = @Sendable (URL, String, String, ItemMixRequest) async throws -> ItemMixResponse
     typealias FetchBag = @Sendable (URL, String) async throws -> BagPayload
     /// Server URL, read key, write key, the item to wear (nil takes the slot's
     /// item off) and the slot.
@@ -32,6 +33,13 @@ final class PhoneBagStore: ObservableObject {
 
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<BagPayload>
+    private let mixItems: MixItems
+    private let mixStorage: ItemMixIntentStorage
+    @Published private var pendingMix: ItemMixRequest?
+    @Published private(set) var mixErrorMessage: String?
+    private var mixStorageFailed = false
+    var needsMixRecovery: Bool { scope == currentScope && pendingMix != nil }
+    var mixingAvailable: Bool { snapshot?.mixingAvailable == true && !mixStorageFailed }
     private let fetchBag: FetchBag
     private let wearItem: WearItem
     private let isPreview: Bool
@@ -46,8 +54,12 @@ final class PhoneBagStore: ObservableObject {
     private var configurationObservation: AnyCancellable?
 
     init(settings: ConnectionSettings, cache: ReadSnapshotCache<BagPayload>? = nil, fetchBag: FetchBag? = nil,
-         wearItem: WearItem? = nil) {
+         wearItem: WearItem? = nil, mixItems: MixItems? = nil, mixStorage: ItemMixIntentStorage = .init()) {
         self.settings = settings
+        self.mixStorage = mixStorage
+        self.mixItems = mixItems ?? { url, readKey, writeKey, request in
+            try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: writeKey).mixItems(request)
+        }
         self.isPreview = false
         self.cache = cache ?? .init(kind: "bag", validate: { _ = try BagInventoryProjection.rows($0) })
         self.fetchBag = fetchBag ?? { url, key in try await SkillsAPIClient(baseURL: url, readKey: key).bag() }
@@ -73,6 +85,8 @@ final class PhoneBagStore: ObservableObject {
     }
 
     private init(previewItems: [ItemStack]) {
+        mixStorage = .init()
+        mixItems = { _, _, _, _ in throw SkillsAPIError.notConfigured }
         settings = .preview()
         isPreview = true
         cache = .init(kind: "bag-preview", validate: { _ = try BagInventoryProjection.rows($0) })
@@ -89,6 +103,11 @@ final class PhoneBagStore: ObservableObject {
     }
 
     func refresh() async {
+        #if DEBUG
+        if ItemMixingReview.requested {
+            ItemMixingReview.trace("Bag refresh active=\(active) cancelled=\(Task.isCancelled) configured=\(settings.configuration != nil)")
+        }
+        #endif
         if isPreview {
             #if DEBUG
             // The lamp ritual review's rubs come off the bag, as the server's would.
@@ -185,6 +204,68 @@ final class PhoneBagStore: ObservableObject {
         return notice
     }
 
+    /// A lost answer keeps its saved request id, including across app launches.
+    /// Another mix cannot replace that unresolved intent.
+    func mix(_ first: ItemID, with second: ItemID) async -> ItemMixResponse? {
+        guard !isPreview, active, !isUpdating, !Task.isCancelled else { return nil }
+        loadScopeIfNeeded()
+        guard mixingAvailable else { mixErrorMessage = "Mixing is not available yet."; return nil }
+        if let pendingMix {
+            guard Set([pendingMix.firstItemID, pendingMix.secondItemID]) == Set([first, second]) else {
+                mixErrorMessage = "Retry the interrupted mix before starting another."; return nil
+            }
+        } else {
+            guard let scope, scope != "unconfigured", settings.writeConfiguration != nil else {
+                mixErrorMessage = SkillsAPIError.writeNotConfigured.errorDescription; return nil
+            }
+            let request = ItemMixRequest(requestID: UUID().uuidString.lowercased(), firstItemID: first, secondItemID: second)
+            do { try mixStorage.save(request, scope: scope); pendingMix = request }
+            catch { mixErrorMessage = "Couldn't save this mix for a safe retry. Try again."; return nil }
+        }
+        return await retryMix()
+    }
+
+    func retryMix() async -> ItemMixResponse? {
+        guard !isPreview, active, !isUpdating, !Task.isCancelled else { return nil }
+        loadScopeIfNeeded()
+        guard !mixStorageFailed, let request = pendingMix, let scope, scope != "unconfigured",
+              let read = settings.configuration, let write = settings.writeConfiguration, read.url == write.url else {
+            mixErrorMessage = SkillsAPIError.writeNotConfigured.errorDescription; return nil
+        }
+        generation &+= 1
+        let owner = generation
+        let version = settings.configurationVersion
+        let started = Date()
+        isLoading = false; isUpdating = true; updatingConfigurationVersion = version; mixErrorMessage = nil
+        defer { if generation == owner { endUpdating() } }
+        do {
+            let reply = try await mixItems(read.url, read.key, write.key, request)
+            guard accepts(owner, scope: scope, configurationVersion: version),
+                  settings.writeConfiguration?.key == write.key else { return nil }
+            _ = try BagInventoryProjection.rows(reply.bag)
+            // A corrupt answer must not retire the only safe retry identity.
+            let expected = ItemRecipeBook.builtIn.recipe(first: request.firstItemID, second: request.secondItemID)
+            guard reply.recipeID == expected?.id,
+                  reply.output == expected.map({ ItemStack(itemID: $0.outputID, quantity: $0.outputQuantity) }) else {
+                throw SkillsAPIError.malformedResponse
+            }
+            try mixStorage.save(nil, scope: scope)
+            pendingMix = nil
+            try accept(reply.bag, scope: scope, startedAt: started)
+            return reply
+        } catch {
+            guard accepts(owner, scope: scope, configurationVersion: version) else { return nil }
+            if let refusal = error as? ItemMixRefusal {
+                do { try mixStorage.save(nil, scope: scope); pendingMix = nil }
+                catch { mixErrorMessage = "Couldn't save the mixing result. Retry the interrupted mix."; return nil }
+                mixErrorMessage = refusal.message
+            } else {
+                mixErrorMessage = "Couldn't confirm the mix. Retry the interrupted mix to check it safely."
+            }
+            return nil
+        }
+    }
+
     /// A read or write's bag, once its owner, scope and configuration have
     /// been accepted: shown, then saved for offline use.
     private func accept(_ payload: BagPayload, scope: String, startedAt: Date) throws {
@@ -225,7 +306,10 @@ final class PhoneBagStore: ObservableObject {
         wearErrorMessage = nil
         isLastKnown = false
         errorMessage = nil
+        pendingMix = nil; mixErrorMessage = nil; mixStorageFailed = false
         guard next != "unconfigured" else { return }
+        do { pendingMix = try mixStorage.load(next) }
+        catch { mixStorageFailed = true; mixErrorMessage = "Saved mixing recovery couldn't be read. Your ingredients have not been used again." }
         do {
             if let saved = try cache.load(scope: next) {
                 storedItems = try BagInventoryProjection.rows(saved.value).map(\.stack)
