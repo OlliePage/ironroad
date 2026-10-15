@@ -10273,7 +10273,7 @@
         "https://github.com/OlliePage/ironroad/pull/334 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/sh-connection-setup — Implement paste-first setup status and confirmation before replacing a working connection; defer links and QR per owner"
+      "session": "claude/sh-connection-setup — Paste/status/replacement slice verified: 80 native and 9 UI tests at 1e52c14b; unused accessibility code removed and final generic build passed at 760ce821; docs/qa/2026-10-15-connection-setup-paste-status.md; links/QR and physical acceptance pending"
     },
     {
       "id": "sh-skill-page-history",
