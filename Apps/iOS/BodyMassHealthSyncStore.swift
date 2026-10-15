@@ -293,7 +293,7 @@ final class BodyMassHealthSyncStore: ObservableObject {
               let write = settings.writeConfiguration,
               read.url == write.url
         else {
-            setError("Health weigh-ins need the app write key in Settings before they can be recorded.")
+            setError(ConnectionCopy.needsFullAccess(to: "record Health weigh-ins"))
             return
         }
 

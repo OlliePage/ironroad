@@ -83,7 +83,7 @@ struct SQLiteHealthActivityStoreTests {
         try await events.setCapability(.init(roadwardenHealth: true), at: start, for: .owner)
         let source = DerivedAwardSources.source(id: "healthkit.workout.endurance")!
         _ = try await SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: rules,
-                                              dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+                                              dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
             .record(DerivedAwardRequest(awardID: "derived-00000000-0000-4000-8000-000000000001", source: source.id,
                                         skill: .endurance, xp: 1_000, occurredAt: start, formulaVersion: 1),
                     source: source, receivedAt: start, for: .owner)

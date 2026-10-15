@@ -8,8 +8,9 @@ command. No app rebuild, and no pull request just to reword a task.
 
 ## Opening the file
 
-Open `content/ironroad-content.sqlite` in DataGrip as you would any other SQLite file. It holds four
-tables (below). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
+Open `content/ironroad-content.sqlite` in DataGrip as you would any other SQLite file. It holds the four
+diary tables (below), four exercise attribution tables ("Exercise attribution tables", further down)
+and three item tables ("Item tables", after those). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
 there's no separate save step, but the file is only as safe as your last commit, so commit it once you're
 happy with a batch of changes (see "Checking and committing").
 
@@ -44,6 +45,91 @@ whole number, not "2.5"`).
   claimed. Usually one lamp per tier, plus a cosmetic on an Elite tier, e.g. `barbell` / `easy` /
   `lamp_lesser` / quantity `1`.
 
+## Exercise attribution tables
+
+Every set a player logs earns lifting XP, and these four tables decide which muscle skills receive it. Ollie
+ruled on 12 October 2026 that the split is authored per exercise from cited research, kept as rows here so
+anyone can inspect it, audit it and change it, instead of following Hevy's own muscle tags.
+
+- **`exercise_attribution`** — one row per Hevy exercise (`template_id` is Hevy's id, for example `79D0BB3A` for
+  Bench Press (Barbell)). It holds the exercise's `title`, a `movement_key` that groups variants of one
+  movement, `basis` (`direct`: a cited study measured this exercise; `analogy`: borrowed from the closest
+  measured movement; `anatomy`: reasoned from the joint actions), `confidence` (`high`, `medium`, `low`), and
+  the `rationale`, `notes` and `verification` text saying why. An exercise with a row here and no rows in the
+  next table scores nothing: stretches, warm-ups, yoga and neck work are set up that way on purpose.
+- **`exercise_attribution_skill`** — which skills the exercise trains. One row per `template_id` and `skill`
+  (one of chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, core), with a
+  `role` of `main` or `supporting`. There are only two levels, and no percentage is stored: a **main** muscle
+  gets 100% of the set's XP and a **supporting** muscle 33%. So Bench Press (Barbell), with chest main and
+  triceps and shoulders supporting, pays 100% to Chest and 33% each to Triceps and Shoulders. An exercise has
+  at most three main muscles, and supporting muscles need at least one main.
+- **`citation`** — one row per source, with a readable `id` such as `snarr-2017` (a letter is added when two
+  sources share author and year), the `authors`, `year`, `title`, `source` (journal, volume, pages) and an
+  `https` `url`, normally the DOI.
+- **`exercise_attribution_citation`** — which sources back which exercise. An exercise whose `basis` is
+  `direct` or `analogy` must list at least one.
+
+An exercise with no row at all (a template Hevy adds later, or a custom exercise) falls back to Hevy's own
+muscle tags. In that fallback each skill is counted once, at its largest share, so Hevy tagging lats, upper
+back and traps does not pay Back three times.
+
+**Changing a split.** Open `content/ironroad-content.sqlite` in DataGrip and edit `exercise_attribution_skill`:
+change a `role`, add a row, or delete one. Put the reason in the exercise's `rationale`, and add the source
+to `citation` and `exercise_attribution_citation` if there is one. Then run
+`python3 tools/content/content.py check`. It refuses an unknown skill or role, a skill listed twice, more than
+three main muscles, supporting muscles with no main, a `direct` or `analogy` row with no citation, a citation
+id that does not exist, a citation without a title or an `https` url, and, on the machine holding the captured
+Hevy library, any lifting exercise in `qa/fixtures/exercise-templates.json` that has no row. When it is clean
+it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`; commit both files together.
+
+**How a change reaches players.** The attribution tables are read from the copy compiled into the server
+binary, not from a published document. `content.py publish` deliberately leaves them out, so a live publish
+does not change scoring. A change takes effect at the next server release; it then applies to workouts
+logged from that point. Workouts already scored keep their old split until you run the
+`ironroad-server reattribute` step in the "Reattribute lifting XP" section of
+`docs/operations/production-runbook.md`.
+
+## Item tables
+
+Three more tables hold the item catalogue: every weapon, piece of armour, food, potion and so on, plus the
+odds of gear dropping from a workout. They sit in the same file and you edit them the same way.
+
+- **`item`** — one row per item. `id` is the lower-case snake_case name the game uses (`stack_pin_dirk`).
+  `position` orders the items and the numbers step by 10, so you can slot a new item between two others by
+  giving it a number in the gap. `name` is what the player sees and `kind` is weapon, armour, food, potion
+  and so on. `slot` is where armour or a weapon is worn, and `requirement_skill` with `requirement_level`
+  is the level needed to wear it (checked against the player's best-ever level, not today's). `defence` is
+  what armour blocks, `heals` is what food restores, and `potion` with `potion_percent` is what a potion
+  does. `sell_price` is what a shop pays for it, and the shop charges a multiple of that. `two_handed` is 1
+  for a weapon that fills both hands. `set_id` groups items that belong to one set.
+- **`ledger_side`** — 1 marks an item that touches the player's experience ledger (lamps, fragments, the
+  ledger potions, the Ironbound Barbell). Such an item can never drop as fight gear, can never be sold, and
+  is never stocked as rotating shop gear. Leave it 0 for ordinary gear.
+- **`sold_in_shop`** — 1 lets the shop stock the item, 0 keeps it out, so a rare weapon can only be found.
+  It applies to weapons, armour, food and potions alike.
+- **`asset_name`** — the name of the picture. It must match an image that already exists in the app; the
+  content check cannot see the app's pictures, but a test run against the asset folders catches a wrong name.
+- **`item_move`** — a weapon's two attacks, one row each. `item_id` names the weapon and `position` 1 is
+  the cheap first attack, 2 the dear second attack. Each has a `name`, a `power` from 1 to 99, a
+  `damage_type`, a `stamina_cost` of 1 or 2 and a `stagger_percent` from 0 to 100.
+- **`gear_drop`** — one row per weapon or armour piece that can drop from a workout. `one_in` is "1 in N
+  per full-size workout of 1,250 base XP": 150 means a full-size workout has a 1 in 150 chance, and smaller
+  workouts scale the chance down in proportion. It must be at least 1, and the item cannot be ledger-side.
+
+**Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. It
+refuses an unknown kind, slot, skill or damage type, a level outside 1 to 99, a negative number where none
+is allowed, a weapon without exactly two moves, armour or a weapon without a slot, a `gear_drop` row for the
+wrong sort of item, and a diary reward that names an item that is not in the table, each with the table,
+row and column named. When it is clean it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`, so
+commit both files together. The summary line counts the items, moves and gear drops, and a second line
+lists the ids of any items added, changed or removed since the last check.
+
+**How a change reaches players.** `content.py publish` leaves the item tables out; it sends the diary
+tables only. A fight is worked out on the phone and checked again by the server, so the two must hold the
+same numbers, and for now that only happens when both are built from the same file. An item change
+therefore needs an app release and a server deploy. Letting items be published live is the next project,
+`it-self-serve-catalogue`.
+
 ## The 22 kinds of check
 
 Every `diary_task` row picks one `check_kind`. That choice decides which of the row's other columns must
@@ -55,10 +141,11 @@ row for every kind, exactly as it sits in the file today.
 | `log_lift` | `barbell.easy.bench-press`: "Log a working set of the barbell bench press." (`movement=bench`) | a working set of the movement is logged |
 | `distinct_lifts` | `barbell.easy.five-lifts`: "Log five different barbell lifts." (`movement=barbell-any`, `count=5`) | `count` different titles of the movement are logged |
 | `reps_in_one_set` | `calisthenics.easy.push-ups-10`: "Do ten push-ups in one set." (`movement=push-up`, `repetitions=10`) | one set reaches `repetitions` |
-| `load_for_reps` | `barbell.medium.bench-75pc-x5`: "Bench press three quarters of your body mass for five repetitions in one set." (`movement=bench`, `repetitions=5`, `body_mass_ratio=0.75`) | one set lifts `body_mass_ratio` × body mass for `repetitions` |
-| `added_load_for_reps` | `calisthenics.hard.weighted-pull-25pc-x5`: "Do five pull-ups or chin-ups with a quarter of your body mass added." (`movement=weighted-pull-or-chin-up`, `repetitions=5`, `body_mass_ratio=0.25`) | one set adds `body_mass_ratio` × body mass for `repetitions` |
-| `estimated_max` | `barbell.hard.bench-125pc`: "Reach an estimated one-rep max of 1.25 × body mass on the bench press." (`movement=bench`, `body_mass_ratio=1.25`) | an estimated one-rep max reaches `body_mass_ratio` × body mass |
-| `estimated_total` | `barbell.hard.total-500pc`: "Reach a barbell total of 5 × body mass: your best estimated squat, bench press and deadlift added together." (`movements=squat\|bench\|deadlift`, `body_mass_ratio=5.0`) | the best estimated maxima of `movements` add up to `body_mass_ratio` × body mass |
+| `load_for_reps` | `barbell.medium.bench-75pc-x5`: "Bench press three quarters of your body weight for five reps in one set." (`movement=bench`, `repetitions=5`, `body_mass_ratio=0.75`) | one set lifts `body_mass_ratio` × body mass for `repetitions` |
+| `added_load_for_reps` | `calisthenics.hard.weighted-pull-25pc-x5`: "Do five pull-ups or chin-ups with a quarter of your body weight added." (`movement=weighted-pull-or-chin-up`, `repetitions=5`, `body_mass_ratio=0.25`) | one set adds `body_mass_ratio` × body mass for `repetitions` |
+| `estimated_max` | `barbell.hard.bench-125pc`: "Bench press 1.25 × your body weight for two reps." (`movement=bench`, `body_mass_ratio=1.25`) | an estimated one-rep max reaches `body_mass_ratio` × body mass |
+| `estimated_max_with_rep_limit` | `barbell.medium.standard-bench-100pc`: `movement=standard-bench-press`, `body_mass_ratio=1`, `repetitions=10` | estimated one-rep max from working sets of 2 through `repetitions` reps; `repetitions` is the upper limit, within the diary judge's existing 12-rep ceiling |
+| `estimated_total` | `barbell.hard.total-500pc`: "Squat, bench press and deadlift a combined 5 × your body weight." (`movements=squat\|bench\|deadlift`, `body_mass_ratio=5.0`) | the best estimated maxima of `movements` add up to `body_mass_ratio` × body mass |
 | `hold` | `calisthenics.easy.hang-30s`: "Hang from a bar for 30 seconds." (`movement=hang`, `seconds=30`) | one hold lasts `seconds` |
 | `volume_in_one_sitting` | `barbell.medium.sitting-5000kg`: "Move 5,000 kg on the bar in one sitting." (`movement=barbell-any`, `kilograms=5000`) | one workout moves `kilograms` |
 | `total_volume` | `barbell.hard.volume-250000kg`: "Move 250,000 kg on the bar in all." (`movement=barbell-any`, `kilograms=250000`) | all workouts move `kilograms` |
@@ -135,7 +222,7 @@ The tool prints the server's answer as a plain sentence either way: something li
 problem list `check` would show if the server itself catches something. If a publish is
 refused outright: a wrong or missing key means the server refused the publishing key; a mention of
 `CONTENT_PUBLISH_API_KEY` not being set means publishing isn't switched on for that server yet (see
-below); a file over 1 MiB (every diary, task and movement together — a long way off today's totals) is
+below); a file over 1 MiB (every diary, task and movement together, without the attribution and item tables, which are never published — a long way off today's totals) is
 refused as too large.
 
 Every successful publish ends with a reminder worth keeping in mind: **the list a phone receives only
@@ -201,3 +288,21 @@ normal pull request:
 
 Everything else — new diaries, new tasks, retimed targets, reworded text, new movements, new rewards — is
 editing rows, then `check`, commit, `publish`.
+
+
+### Strength standards in diaries: rollout order
+
+Deploy a server that understands `estimated_max_with_rep_limit` before publishing
+this content. Publish and verify the five new tasks before releasing the app
+that removes the standalone strength-standards panel. Old content still loads;
+new content is not supported by older servers. Publishing remains an explicit
+operator action, separate from checking this file.
+
+The four new barbell tasks use a 2–10 repetition estimate window; existing
+`estimated_max` tasks retain their 2–12 window. The dedicated `standard-*`
+movements preserve strict strength-standard variants and captured Hevy movement
+identities without changing older diary movement rows. Ten strict pull-ups
+require an unweighted working set. Existing tasks, completions and tier reward
+claims are retained; no old tier is paid again. An achievement shown by the old
+standards screen from more than ten repetitions is not imported as completion
+of a new task: the new task is evaluated from its qualifying evidence.

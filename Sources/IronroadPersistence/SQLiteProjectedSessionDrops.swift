@@ -12,7 +12,7 @@ enum SQLiteProjectedSessionDropError: Error, Equatable {
     case invalidBundle
 }
 
-/// Reconciles only ordinary session-table rewards, using the caller's writer
+/// Reconciles only ordinary session-table and gear rewards, using the caller's writer
 /// transaction and unmodified pre-P/pre-Energy base. Missing base is unknown
 /// legacy input, not zero. Opened bundles and completed clue rewards are world
 /// state; a clue contribution can share a physical row with an ordinary win.
@@ -40,7 +40,7 @@ func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?,
     let unitRolls: [Double]
     if storedRolls.isEmpty {
         var stream = SeededStream(seed: FNV1a64.hash(user.rawValue.utf8), name: "drops:\(workoutID)")
-        unitRolls = (0..<9).map { _ in Double(stream.next() >> 11) / 9_007_199_254_740_992 }
+        unitRolls = (0..<9).map { _ in stream.nextUnit() }
     } else {
         guard storedRolls.count == 9 else { throw SQLiteProjectedSessionDropError.invalidStoredRolls }
         unitRolls = try storedRolls.enumerated().map { index, row in
@@ -50,6 +50,22 @@ func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?,
             }
             return roll
         }
+    }
+    // Only a stored gear roll can win a weapon, re-judged against the odds it
+    // was drawn at, never today's `gear_drop` table. A workout from before
+    // gear rolls were saved has none and so gains none.
+    let gearWins = try Row.fetchAll(db, sql: """
+        SELECT item_id, roll, one_in FROM gear_drop_roll
+        WHERE user_id = ? AND workout_id = ? ORDER BY item_id
+        """, arguments: [user.rawValue, workoutID]).compactMap { row -> SessionDropRoll? in
+        guard let item: String = row["item_id"], !item.isEmpty,
+              let roll: Double = row["roll"], roll.isFinite, (0..<1).contains(roll),
+              let oneIn: Double = row["one_in"], oneIn.isFinite, oneIn >= 1 else {
+            throw SQLiteProjectedSessionDropError.invalidStoredRolls
+        }
+        let chance = GearDropTable.chance(oneIn: oneIn, baseWorkoutXP: baseWorkoutXP)
+        guard roll < chance else { return nil }
+        return SessionDropRoll(itemID: ItemID(rawValue: item), quantity: 1, roll: roll, chance: chance)
     }
 
     var existing: [String: Row] = [:]
@@ -86,6 +102,15 @@ func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?,
     var desired = Dictionary(uniqueKeysWithValues: SessionDropTable.default
         .roll(baseWorkoutXP: baseWorkoutXP, unitRolls: Array(unitRolls.prefix(8)))
         .map { ($0.itemID.rawValue, $0) })
+    // Gear wins belong in `desired`, or the removal pass below would delete an
+    // unopened weapon. Content keeps gear to weapons and armour, which the
+    // session table never drops; a shared item would still keep both wins.
+    for gear in gearWins {
+        let ordinary = desired[gear.itemID.rawValue]
+        desired[gear.itemID.rawValue] = ordinary.map {
+            .init(itemID: $0.itemID, quantity: $0.quantity + 1, roll: $0.roll, chance: $0.chance)
+        } ?? gear
+    }
     var clueOnly: Set<String> = []
     for (item, clueQuantity) in clueQuantities {
         guard let row = existing[item], (row["quantity"] as Int) >= clueQuantity else {

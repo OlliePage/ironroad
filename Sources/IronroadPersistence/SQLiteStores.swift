@@ -12,6 +12,8 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
     case invalidPetRoll(skill: Skill)
     case invalidSessionDropRoll(itemID: ItemID)
     case duplicateSessionDropItemID(itemID: ItemID)
+    case invalidGearDropRoll(itemID: ItemID)
+    case duplicateGearDropItemID(itemID: ItemID)
     case invalidClueScrollRoll
     case invalidAttributionShare(exerciseIndex: Int, skill: Skill)
     case invalidUnitRoll
@@ -32,6 +34,10 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
             "The session drop roll for \(itemID.rawValue) is invalid."
         case .duplicateSessionDropItemID(let itemID):
             "The session drop roll for \(itemID.rawValue) was rolled more than once in the same commit."
+        case .invalidGearDropRoll(let itemID):
+            "The gear drop roll for \(itemID.rawValue) is invalid."
+        case .duplicateGearDropItemID(let itemID):
+            "The gear drop roll for \(itemID.rawValue) was rolled more than once in the same commit."
         case .invalidClueScrollRoll:
             "The clue scroll roll or the chance it claims to have beaten is invalid."
         case .invalidAttributionShare(let exerciseIndex, let skill):
@@ -45,10 +51,12 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
 enum SQLiteInitialScoreFailpoint: Sendable {
     case none
     case afterEventShell
+    case afterEnergyHistory
 }
 
 enum SQLiteInitialScoreInjectedFailure: Error, Sendable, Equatable {
     case afterEventShell
+    case afterEnergyHistory
 }
 
 public struct SQLiteRollingBestStore: RollingBestStore {
@@ -273,6 +281,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         }
     }
 
+    public func recoveryEnergyCostContext(workoutID: String, startedAt: Date?,
+                                          occurredAt: Date) async throws -> RecoveryEnergyCostContext {
+        try await database.writer.read { db in
+            try readRecoveryEnergyCostContext(workoutID: workoutID, startedAt: startedAt, occurredAt: occurredAt,
+                                              for: user, from: db)
+        }
+    }
+
     public func equipmentState() async throws -> EquipmentStatePayload {
         try await database.writer.read { db in
             // `includePending: true` changes nothing here: the only reader of
@@ -309,6 +325,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 kind: kind,
                 occurredAt: occurredAt,
                 muscleMemoryRules: muscleMemoryRules,
+                energyHistoryOccurredAt: now(),
                 to: db,
                 for: user
             )
@@ -363,6 +380,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 kind: kind,
                 occurredAt: occurredAt,
                 muscleMemoryRules: muscleMemoryRules,
+                energyHistoryOccurredAt: now(),
                 to: db,
                 for: user
             )
@@ -631,6 +649,26 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             scoringInput: scoringInput, scoringResult: scoringResult, activities: activities)
     }
 
+    /// The full production commit: also saves every gear roll, won or not,
+    /// beside the nine session rolls, so the replay inside this commit (and
+    /// every later one) turns each win into an unopened loot-box item.
+    public func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
+        activities: [ActivityAwardRequest], gearRolls: [GearDropRoll]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        try await commitScore(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
+            rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
+            scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls,
+            scoringInput: scoringInput, scoringResult: scoringResult, activities: activities, gearRolls: gearRolls)
+    }
+
     public func activityExerciseIndices(workoutID: String) async throws -> Set<Int> {
         try await database.writer.read { db in
             let recordIDs = try String.fetchAll(db, sql: """
@@ -658,7 +696,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         unitRolls: [Double],
         scoringInput: WorkoutScoringInput?,
         scoringResult: WorkoutScoring.Result?,
-        activities: [ActivityAwardRequest] = []
+        activities: [ActivityAwardRequest] = [],
+        gearRolls: [GearDropRoll] = []
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
         for request in activities {
             guard request.record.sourceWorkoutID == workoutID, request.record.occurredAt == occurredAt else {
@@ -692,7 +731,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             }
         }
         try validate(petRolls: petRolls)
-        try validate(sessionDrops: sessionDrops)
+        try validate(gearRolls: gearRolls)
+        // Without a replay (below) gear wins are written beside the session
+        // drops, so the two must not name one item twice.
+        try validate(sessionDrops: scoringResult == nil ? sessionDrops + winningSessionDrops(gearRolls) : sessionDrops)
         try validate(clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance)
         try validate(attribution: attribution)
         try validate(unitRolls: unitRolls)
@@ -700,9 +742,16 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
 
         return try await database.writer.write { db in
             let committedAt = now()
-            let deadlineAt = workoutXPFinalizationPolicy == .immediateNeutral
-                ? committedAt
-                : committedAt.addingTimeInterval(energyXPDeadlinePolicy.gracePeriodSeconds)
+            let deadlineAt = committedAt
+            var previouslyVisibleActivities = try visibleEnergyHistoryActivityIDs(in: db, for: user)
+            // Only receipts already terminal before this transaction can be
+            // stale notices for a legacy activity newly presented with W.
+            var relatedLegacyReceiptIDs = workoutXPFinalizationPolicy == .energyEvidence
+                ? Set(try String.fetchAll(db, sql: """
+                    SELECT event.source_workout_id FROM game_event event JOIN activity a
+                      ON a.user_id = event.user_id AND a.activity_id = event.source_workout_id
+                    WHERE event.user_id = ? AND event.state = 'terminal'
+                    """, arguments: [user.rawValue])) : Set<String>()
             guard committedAt.timeIntervalSince1970.isFinite,
                   deadlineAt.timeIntervalSince1970.isFinite else {
                 throw SQLiteStoreValidationError.invalidEnergyXPCommitDate
@@ -725,6 +774,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 occurredAt: occurredAt,
                 muscleMemoryRules: muscleMemoryRules,
                 rawBonusBySkill: scoringResult?.rawMuscleMemoryBonus,
+                deferEnergyHistoryUntilScoreCommit: true,
                 to: db,
                 for: user
             )
@@ -795,16 +845,21 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
+            var cachedEstimate: CachedEnergyEstimate?
             var committedXPBySkill = xpBySkill
             if let scoringResult {
                 // The replay writer rolls unopened rewards from these exact
                 // draws, including the initial score. Never seed fresh luck
                 // before the real ingest draws have reached the transaction.
                 try writeSessionDropRolls(unitRolls, workoutID: workoutID, to: db, for: user)
+                try writeGearDropRolls(gearRolls, workoutID: workoutID, to: db, for: user)
                 if workoutXPFinalizationPolicy == .immediateNeutral {
                     guard try finalizeNeutralUnavailable(workoutID: workoutID, finalizedAt: committedAt, for: user, in: db) else {
                         throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
                     }
+                } else {
+                    cachedEstimate = try finalizeFromCachedEnergy(workoutID: workoutID, startedAt: recoveryEnergyDebit.startedAt,
+                        finalizedAt: committedAt, for: user, in: db)
                 }
                 // Source + the entire causal suffix commit together. The
                 // writer rereads grants, Energy, dated mass and every prior
@@ -857,8 +912,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 for: user
             )
             if scoringResult == nil {
-                try writeSessionDrops(sessionDrops, workoutID: workoutID, occurredAt: occurredAt, to: db, for: user)
+                try writeSessionDrops(sessionDrops + winningSessionDrops(gearRolls),
+                                      workoutID: workoutID, occurredAt: occurredAt, to: db, for: user)
                 try writeSessionDropRolls(unitRolls, workoutID: workoutID, to: db, for: user)
+                try writeGearDropRolls(gearRolls, workoutID: workoutID, to: db, for: user)
             }
             // `it-quests`: judge every active scroll against this workout's
             // trace first, then issue a new one from this session's own
@@ -922,10 +979,15 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             if initialScoreFailpoint == .afterEventShell {
                 throw SQLiteInitialScoreInjectedFailure.afterEventShell
             }
-            if workoutXPFinalizationPolicy == .immediateNeutral {
+            do {
                 if scoringInput == nil {
-                    guard try finalizeNeutralUnavailable(workoutID: workoutID, finalizedAt: committedAt, for: user, in: db) else {
-                        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
+                    if workoutXPFinalizationPolicy == .immediateNeutral {
+                        guard try finalizeNeutralUnavailable(workoutID: workoutID, finalizedAt: committedAt, for: user, in: db) else {
+                            throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
+                        }
+                    } else {
+                        cachedEstimate = try finalizeFromCachedEnergy(workoutID: workoutID, startedAt: recoveryEnergyDebit.startedAt,
+                            finalizedAt: committedAt, for: user, in: db)
                     }
                 }
                 guard let energy = try readRecoveryEnergyXPOutcome(
@@ -938,6 +1000,59 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     finalizedAt: committedAt, for: user, in: db, beforeTotals: beforeTotals
                 )
             }
+            // This award's complete mutation includes terminal Energy and every
+            // nested settlement. Replay runs own their intermediate deltas; the
+            // stable award key records only the remaining final difference.
+            try reconcileProtectedEnergyHistory(operation: .award(id: workoutID, kind: kind, at: committedAt), in: db, for: user)
+            if workoutXPFinalizationPolicy == .energyEvidence {
+                try db.execute(sql: """
+                    UPDATE recovery_energy_xp_outcome SET scored_status = status, scored_tier = tier,
+                        scored_balance = pre_workout_balance, scored_multiplier_numerator = multiplier_numerator,
+                        scored_multiplier_denominator = multiplier_denominator
+                    WHERE user_id = ? AND workout_id = ? AND scored_status IS NULL
+                    """, arguments: [user.rawValue, workoutID])
+                try captureInitialEnergyHistory(source: .init(kind: "award", id: workoutID, capturedAt: committedAt,
+                    energyWorkoutID: workoutID), in: db, for: user)
+                // The initial cached publication also freezes existing activity
+                // credit newly presented with this workout, never unrelated history.
+                let presentedActivityIDs = try String.fetchAll(db, sql: """
+                    SELECT activity_id FROM activity_record WHERE user_id = ? AND source = 'hevy'
+                      AND source_workout_id = ? AND link_state IN ('founding', 'linked', 'pending', 'separated')
+                    """, arguments: [user.rawValue, workoutID])
+                relatedLegacyReceiptIDs.formIntersection(previouslyVisibleActivities)
+                relatedLegacyReceiptIDs.formIntersection(presentedActivityIDs)
+                previouslyVisibleActivities.subtract(presentedActivityIDs)
+            }
+            try capturePublishedActivityEnergyHistory(excluding: previouslyVisibleActivities,
+                relatedLegacyReceiptIDs: relatedLegacyReceiptIDs, at: committedAt, in: db, for: user)
+            if initialScoreFailpoint == .afterEnergyHistory { throw SQLiteInitialScoreInjectedFailure.afterEnergyHistory }
+            // Shadow failure can never turn a neutral workout into a failed ingest.
+            if workoutXPFinalizationPolicy == .immediateNeutral {
+                do {
+                    let shadow = try shadowEstimate(workoutID: workoutID, startedAt: recoveryEnergyDebit.startedAt,
+                        at: committedAt, for: user, in: db)
+                    visitorLogger.info("Energy shadow estimate", metadata: ["user_id": .string(user.rawValue), "workout_id": .string(workoutID),
+                        "tier": .string(shadow.tier?.rawValue ?? "none"),
+                        "snapshot_age_seconds": .string(shadow.snapshotAge.map { String($0) } ?? "none")])
+                } catch {
+                    visitorLogger.warning("Energy shadow estimate unavailable", metadata: [
+                        "user_id": .string(user.rawValue), "workout_id": .string(workoutID)])
+                }
+            } else {
+                if let estimate = cachedEstimate, let tier = estimate.tier {
+                    visitorLogger.info("Workout scored from cached Energy", metadata: ["user_id": .string(user.rawValue), "workout_id": .string(workoutID),
+                        "tier": .string(tier.rawValue),
+                        "snapshot_age_minutes": .string(estimate.snapshotAge.map { String($0 / 60) } ?? "none"),
+                        "ticks": .string(String(estimate.ticks)), "debits": .string(String(estimate.debits))])
+                } else {
+                    visitorLogger.warning("Workout scored provisionally", metadata: [
+                        "user_id": .string(user.rawValue), "workout_id": .string(workoutID),
+                        "reason": .string(recoveryEnergyDebit.startedAt == nil ? "no start time" : "no snapshot")])
+                }
+            }
+            try writeWorkoutCalculationReceipt(workout: workout, scoringInput: scoringInput,
+                scoringVersion: scoringVersion, estimate: cachedEstimate, beforeTotals: beforeTotals,
+                recordedAt: committedAt, bodyMassResolver: bodyMassResolver, in: db, for: user)
             return (pets: wonPets, clueScrollOutcome: clueScrollOutcome)
         }
     }
@@ -1160,6 +1275,9 @@ func writeAward(
     occurredAt: Date,
     muscleMemoryRules: MuscleMemory.Rules,
     rawBonusBySkill: [Skill: Double]? = nil,
+    energyHistoryOwner: EnergyHistoryMutationOwner = .ordinary,
+    energyHistoryOccurredAt: Date? = nil,
+    deferEnergyHistoryUntilScoreCommit: Bool = false,
     to db: Database,
     for user: UserID
 ) throws {
@@ -1184,6 +1302,10 @@ func writeAward(
         to: db,
         for: user
     )
+    if !deferEnergyHistoryUntilScoreCommit {
+        try reconcileProtectedEnergyHistory(operation: .award(id: workoutID, kind: kind, at: energyHistoryOccurredAt ?? occurredAt),
+            in: db, for: user, owner: energyHistoryOwner)
+    }
 }
 
 /// The muscle-memory bonus each skill in `xpBySkill` earns on this award,
@@ -1362,6 +1484,27 @@ func validate(sessionDrops: [SessionDropRoll]) throws {
     }
 }
 
+/// The same pre-transaction re-check `sessionDrops` gets, for every gear
+/// roll whether it won or not: each is stored, and a replay re-judges it from
+/// `roll` and `one_in` alone, so neither may reach SQL malformed.
+/// `gear_drop_roll`'s primary key is the item, so a duplicate is refused here
+/// rather than rolling back the whole award inside the transaction.
+func validate(gearRolls: [GearDropRoll]) throws {
+    var seenItemIDs: Set<ItemID> = []
+    for gear in gearRolls {
+        guard !gear.itemID.rawValue.isEmpty,
+              gear.roll.isFinite, (0..<1).contains(gear.roll),
+              gear.oneIn.isFinite, gear.oneIn >= 1,
+              gear.chance.isFinite, (0...1).contains(gear.chance)
+        else {
+            throw SQLiteStoreValidationError.invalidGearDropRoll(itemID: gear.itemID)
+        }
+        guard seenItemIDs.insert(gear.itemID).inserted else {
+            throw SQLiteStoreValidationError.duplicateGearDropItemID(itemID: gear.itemID)
+        }
+    }
+}
+
 /// The same pre-transaction re-check `sessionDrops` gets, for `it-quests`'s
 /// own roll (fixer pass M4): `nil` is always fine (no roll drawn, or a
 /// caller that predates `clueScrollChance`, source-compatibly passing
@@ -1458,6 +1601,34 @@ func writeSessionDropRolls(
                 """,
             arguments: [user.rawValue, workoutID, entryIndex, roll]
         )
+    }
+}
+
+/// Writes one `gear_drop_roll` row per gear roll, won or not, with the odds
+/// it was drawn at. Like `writeSessionDropRolls`, shared scoring writes these
+/// before replay, which turns each win into an unopened `session_drop` row.
+func writeGearDropRolls(
+    _ gearRolls: [GearDropRoll],
+    workoutID: String,
+    to db: Database,
+    for user: UserID
+) throws {
+    for gear in gearRolls {
+        try db.execute(
+            sql: """
+                INSERT INTO gear_drop_roll (user_id, workout_id, item_id, roll, one_in)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+            arguments: [user.rawValue, workoutID, gear.itemID.rawValue, gear.roll, gear.oneIn]
+        )
+    }
+}
+
+/// A won gear roll is one unopened item in the loot box, written exactly as a
+/// session-table win is, so opening it into the bag needs nothing new.
+func winningSessionDrops(_ gearRolls: [GearDropRoll]) -> [SessionDropRoll] {
+    gearRolls.filter(\.won).map {
+        SessionDropRoll(itemID: $0.itemID, quantity: 1, roll: $0.roll, chance: $0.chance)
     }
 }
 

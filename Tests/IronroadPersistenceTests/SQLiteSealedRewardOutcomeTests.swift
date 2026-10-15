@@ -76,8 +76,7 @@ struct SQLiteSealedRewardOutcomeTests {
     func energyPathWaitsForFinality() async throws {
         let database = try IronroadDatabase.inMemory()
         try await seedChestWithinOneLevel(database)
-        let evidenceStore = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner)
-        try await score(database, id: "legs", sessionDrops: [Self.lamp], store: evidenceStore)
+        try await score(database, id: "legs", sessionDrops: [Self.lamp], legacyPending: true)
         #expect(try await outcome(database, id: "legs") == nil)
         #expect(try await SQLiteSessionDropStore(database: database).open(workoutID: "legs", at: now, for: .owner)
                 == .pending)
@@ -168,7 +167,7 @@ struct SQLiteSealedRewardOutcomeTests {
 
     private func score(
         _ database: IronroadDatabase, id: String, sessionDrops: [SessionDropRoll],
-        store: SQLiteWorkoutScoreStore? = nil, endedAt: Date? = nil
+        store: SQLiteWorkoutScoreStore? = nil, endedAt: Date? = nil, legacyPending: Bool = false
     ) async throws {
         let endedAt = endedAt ?? end
         let xpBySkill: [Skill: Double] = [.chest: 120]
@@ -183,6 +182,11 @@ struct SQLiteSealedRewardOutcomeTests {
                     isScored: true, message: nil)
             ])], detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: debit
         )
+        if legacyPending {
+            try await insertLegacyPendingEnergyFixture(database: database, workout: workout,
+                xpBySkill: xpBySkill, committedAt: now, sessionDrops: sessionDrops)
+            return
+        }
         let scoreStore = store ?? SQLiteWorkoutScoreStore(database: database,
             workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner)
         _ = try await scoreStore.commit(workoutID: id, xpBySkill: xpBySkill, kind: .earned,

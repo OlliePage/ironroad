@@ -1,0 +1,95 @@
+{
+  "exports" : [
+    {
+      "asset_id" : "bonus_xp_potion",
+      "bytes" : 53402,
+      "file" : "Item_bonus_xp_potion.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "7ac9484c870d38bfe068bdca564f694730301cb2b7b9673c73f0de98dbbff3a4",
+      "visible_bounds" : [
+        56,
+        30,
+        144,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "bonus_xp_potion",
+      "bytes" : 189552,
+      "file" : "Item_bonus_xp_potion@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "216c30f87c65ddd0edcef64c70bcb0d1c586936ea7bf613407730b5ebce50490",
+      "visible_bounds" : [
+        112,
+        61,
+        288,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "bonus_xp_potion",
+      "bytes" : 393659,
+      "file" : "Item_bonus_xp_potion@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "01bfcbfbab177e09f393f496cab882815d1f3dcc4b1022a1c889bef4e9c9d4f5",
+      "visible_bounds" : [
+        169,
+        92,
+        431,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "preservation_potion",
+      "bytes" : 51044,
+      "file" : "Item_preservation_potion.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "0960930494a1b3b39dd18ead7bda7798af358ffd58f2898d700642ec2f982961",
+      "visible_bounds" : [
+        54,
+        30,
+        148,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "preservation_potion",
+      "bytes" : 184722,
+      "file" : "Item_preservation_potion@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "740038f0b42e7cd0f28821deccbd7bcee89a36b330a7f8da333ceb83d3d4ba40",
+      "visible_bounds" : [
+        109,
+        61,
+        295,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "preservation_potion",
+      "bytes" : 384725,
+      "file" : "Item_preservation_potion@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "9893206e01c1e0aace5d96e1426ce1692aaae747967e0d067ef13e386f4b23c1",
+      "visible_bounds" : [
+        163,
+        92,
+        442,
+        584
+      ],
+      "width" : 768
+    }
+  ],
+  "schema_version" : 1
+}

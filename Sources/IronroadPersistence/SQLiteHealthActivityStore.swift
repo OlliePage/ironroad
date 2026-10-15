@@ -98,6 +98,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
                 return .duplicate(try receipt(submissionID: submission.submissionID, activityID: activityID,
                                               linkState: linkState, duplicate: true, in: db, for: user))
             }
+            let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let resolution = try resolveActivity(
                 ActivityAwardRequest(record: record, rulesVersion: submission.formulaVersion),
                 causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt,
@@ -135,6 +136,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
                 // ruled out an existing `record_id`.
                 throw SQLiteHealthActivityStoreError.foundingRaced(record.recordID)
             }
+            try capturePublishedActivityEnergyHistory(excluding: previouslyVisible, at: receivedAt, in: db, for: user)
             if case .pending = resolution.kind {
                 // Awaiting "Same activity?"; this record is paid nothing.
                 guard let row = try Row.fetchOne(db, sql: "SELECT method, explanation FROM activity WHERE user_id = ? AND activity_id = ?",

@@ -16,6 +16,18 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def busy_timeout(seconds):
+    """Stretch a time limit while the Mac is busy (Ollie, 12 Oct 2026).
+
+    The fake toolchain runs in well under a second, so a quiet Mac needs only
+    the base limit; with other projects compiling alongside, a 20 s limit
+    failed TestFlight release gates on 2 and 12 Oct and passed once the load
+    fell. The limit still catches a hang, just later.
+    """
+    load = os.getloadavg()[0] / (os.cpu_count() or 1)
+    return seconds * max(1.0, min(6.0, 1 + 2 * load))
 FAKE_SWIFT = r'''#!/usr/bin/env python3
 import json, os, pathlib, sqlite3, sys
 a = sys.argv[1:]
@@ -122,7 +134,7 @@ sys.stdout.buffer.write(plistlib.dumps(info))
         if work: argv += ['--work-dir', str(self.work)]
         return subprocess.run(argv+list(args), cwd=self.base,
                               env=dict(self.env, FAIL_MODE=mode), text=True,
-                              stdin=subprocess.DEVNULL, capture_output=True, timeout=20)
+                              stdin=subprocess.DEVNULL, capture_output=True, timeout=busy_timeout(20))
 
     def calls(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
@@ -377,7 +389,7 @@ class TerminalInputTests(unittest.TestCase):
         try:
             child = subprocess.run([sys.executable, '-B', '-m', 'unittest', name],
                                    cwd=Path(__file__).parent, stdin=read_end,
-                                   capture_output=True, text=True, timeout=120)
+                                   capture_output=True, text=True, timeout=busy_timeout(120))
         finally:
             os.close(read_end)
         self.assertEqual(child.returncode, 0, child.stderr)

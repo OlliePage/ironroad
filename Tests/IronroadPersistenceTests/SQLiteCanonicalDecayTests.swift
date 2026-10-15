@@ -118,7 +118,7 @@ struct SQLiteCanonicalDecayTests {
         try await database.writer.read { db in
             try Dictionary(uniqueKeysWithValues: ["xp_award", "workout_log", "derived_award", "xp_event", "muscle_memory_event",
                 "workout_base_award", "rolling_best", "game_event", "game_event_presentation", "event_receipt",
-                "session_drop", "session_drop_roll", "bag_item", "clue_scroll", "skill_pet", "equipment_drop"].map {
+                "session_drop", "session_drop_roll", "gear_drop_roll", "bag_item", "clue_scroll", "skill_pet", "equipment_drop"].map {
                 ($0, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid"))
             })
         }

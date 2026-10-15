@@ -614,7 +614,7 @@ struct ScoringReplayAgreementTests {
     func pendingSourceRowsSurviveReplayAndTimeout() async throws {
         let database = try IronroadDatabase.inMemory()
         try await processor(database: database, workout: fixture(id: "pending", type: "weight_reps", weight: 80),
-                            type: "weight_reps", policy: .energyEvidence).process(workoutID: "pending")
+                            type: "weight_reps", legacyPending: true).process(workoutID: "pending")
         let before = try await snapshot(database)
         #expect((before.xp["pending/chest/earned"] ?? 0) > 0)
         #expect(before.totals.first { $0.skill == .chest }?.total == 0)
@@ -776,7 +776,7 @@ struct ScoringReplayAgreementTests {
         for workout in [a, b] {
             try await processor(database: expectedDB, workout: workout, type: "weight_reps").process(workoutID: workout.id!)
         }
-        try await processor(database: pendingDB, workout: a, type: "weight_reps", policy: .energyEvidence).process(workoutID: "a")
+        try await processor(database: pendingDB, workout: a, type: "weight_reps", legacyPending: true).process(workoutID: "a")
         try await processor(database: pendingDB, workout: b, type: "weight_reps").process(workoutID: "b")
         let pending = try await snapshot(pendingDB)
         let expected = try await snapshot(expectedDB)
@@ -940,6 +940,7 @@ struct ScoringReplayAgreementTests {
     private func processor(database: IronroadDatabase, workout: HevyWorkout, type: String,
                            version: ScoringVersion = .current,
                            policy: WorkoutXPFinalizationPolicy = .immediateNeutral,
+                           legacyPending: Bool = false,
                            muscle: HevyMuscleGroup = .chest,
                            dropRoll: Double = 0.999,
                            templateTitle: String = "Recorded exercise",
@@ -952,13 +953,13 @@ struct ScoringReplayAgreementTests {
                 id: "exercise", title: templateTitle, type: type,
                 primaryMuscleGroup: muscle, secondaryMuscleGroups: [], isCustom: false
             )]),
-            scoreStore: SQLiteWorkoutScoreStore(
+            scoreStore: legacyPending ? LegacyPendingEnergyScoreStore(database: database, committedAt: committedAt) as any WorkoutScoreStore : SQLiteWorkoutScoreStore(
                 database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: policy,
                 now: { committedAt }, user: .owner,
                 pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: version,
-            dropRoll: { dropRoll }
+            dropRoll: { dropRoll }, gearRoll: { _ in 0.999 }
         )
     }
 

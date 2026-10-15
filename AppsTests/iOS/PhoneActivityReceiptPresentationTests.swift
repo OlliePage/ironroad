@@ -218,6 +218,24 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
         XCTAssertTrue(text.contains("same") && text.contains("separate"), text)
     }
 
+    /// The `--ironroad-demo-activity-receipts` fixture that
+    /// `IronroadActivityReceiptAcceptanceTests` drives must place by
+    /// `hevyExerciseIndex` the way the server does; without it both of its
+    /// Hevy-held receipts silently vanished from their exercise rows.
+    func testDemoFixtureReceiptsSitUnderTheirExercises() async throws {
+        let fixture = PhoneActivityReceiptDemoFixture()
+        let fullBody = try await fixture.detail(for: PhoneActivityReceiptDemoFixture.fullBodyWorkoutID)
+        XCTAssertEqual(
+            ActivityReceiptLookup.byExerciseIndex(in: fullBody)[PhoneActivityReceiptDemoFixture.rowingExerciseIndex]?.activityID,
+            PhoneActivityReceiptDemoFixture.rowingActivityID
+        )
+        let legDay = try await fixture.detail(for: PhoneActivityReceiptDemoFixture.legDayWorkoutID)
+        XCTAssertEqual(
+            ActivityReceiptLookup.byExerciseIndex(in: legDay)[0]?.activityID,
+            PhoneActivityReceiptDemoFixture.legDayActivityID
+        )
+    }
+
     func testFindsPendingUntilSettled() async throws {
         let unsettled = Self.rowingReceipt(question: nil, settled: false)
         let unsettledHost = try WorkoutViewHost(receiptHost(unsettled))

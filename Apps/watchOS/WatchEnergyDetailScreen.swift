@@ -10,15 +10,16 @@ struct WatchEnergyDetailScreen: View {
             VStack(spacing: 5) {
                 ZStack {
                     Circle().stroke(WatchMasterStyle.raised, lineWidth: 5)
-                    Circle().trim(from: 0, to: available ? Double(snapshot.balance) / 100 : 0)
+                    Circle().trim(from: 0, to: available ? RecoveryEnergyBalanceDisplay.ringFraction(snapshot.balance) : 0)
                         .stroke(WatchMasterStyle.gold, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     WatchMasterIcon(name: "RecoveryEnergyBoot", size: 44)
                 }.frame(width: 79, height: 79)
                 HStack(alignment: .firstTextBaseline, spacing: 1) {
-                    Text(available ? String(snapshot.balance) : "—").font(IronroadStyle.gameFont(size: 34))
+                    Text(available ? RecoveryEnergyBalanceDisplay.text(snapshot.balance) : "—").font(IronroadStyle.gameFont(size: 34))
                     Text("/ 100").foregroundStyle(WatchMasterStyle.muted)
-                }.foregroundStyle(WatchMasterStyle.gold)
+                }.foregroundStyle(RecoveryEnergyBalanceDisplay.colour(available ? snapshot.balance : 0,
+                                                                      otherwise: WatchMasterStyle.gold))
                 Text(available ? snapshot.band.displayName : "Awaiting iPhone sync")
                     .foregroundStyle(WatchMasterStyle.cream)
             }.frame(maxWidth: .infinity).padding(.bottom, 6)
@@ -62,7 +63,7 @@ struct WatchRecoveryScreen: View {
                 Text(latest == nil ? "Rest & recover" : "Rest restored").font(IronroadStyle.gameFont(size: 23))
                     .foregroundStyle(WatchMasterStyle.gold)
                 if let entry = latest {
-                    Text("\(entry.signedAppliedChange) Energy").font(IronroadStyle.gameFont(size: 27))
+                    IronroadStyle.numberText("\(entry.signedAppliedChange) Energy", size: 27)
                         .foregroundStyle(WatchMasterStyle.cream)
                 }
             }.frame(maxWidth: .infinity).padding(.vertical, 5)

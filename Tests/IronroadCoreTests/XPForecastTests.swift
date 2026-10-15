@@ -354,6 +354,53 @@ struct XPForecastTests {
         #expect(!oneSet.isComplete)
         #expect(!XPForecast.Coverage(exerciseCount: 0, estimatedExerciseCount: 0, notEstimated: []).isComplete)
     }
+
+    @Test("A not-estimated payload from before kinds existed still decodes, and a new one carries its kind")
+    func notEstimatedPayloadCompatibility() throws {
+        let old = Data(#"{"exerciseTitle":"Bench","reason":"No positive weight was logged for a weighted exercise.","exerciseIndex":0,"setIndex":2}"#.utf8)
+        let decoded = try JSONDecoder().decode(XPForecastNotEstimatedPayload.self, from: old)
+        #expect(decoded.kind == nil)
+        #expect(decoded.setIndices == nil)
+        #expect(decoded.notEstimatedKind == nil)
+        let coverage = XPForecast.Coverage(
+            exerciseCount: 1, estimatedExerciseCount: 0,
+            notEstimated: [.init(exerciseTitle: "Bench", reason: "No weight yet", sourceExerciseIndex: 0, kind: .noWeight, setIndices: [0, 1])])
+        let roundTrip = try JSONDecoder().decode(
+            XPForecastCoveragePayload.self, from: JSONEncoder().encode(XPForecastCoveragePayload(coverage)))
+        #expect(roundTrip.notEstimated.first?.notEstimatedKind == .noWeight)
+        #expect(roundTrip.notEstimated.first?.setIndices == [0, 1])
+        #expect(XPForecast.NotEstimated.Kind.noWeight.shortLine == "No weight yet")
+    }
+
+    @Test("The notice names each unweighed exercise once, links it to its editor, and keeps other gaps on their own line")
+    func gapNotice() {
+        func set(_ exercise: Int, _ index: Int) -> XPForecastPlannedSetPayload {
+            .init(exerciseIndex: exercise, setIndex: index, weightKilograms: 0, repetitions: 8, kind: "normal", xp: 0, isScored: false, message: nil)
+        }
+        let exercises = [
+            XPForecastExercisePayload(exerciseID: "BENCH", title: "Bench", xp: 0, skills: [], sets: [set(0, 0), set(0, 1)], previous: nil),
+            XPForecastExercisePayload(exerciseID: "OHP", title: "Press", xp: 0, skills: [], sets: [set(1, 0)], previous: nil)
+        ]
+        let coverage = XPForecastCoveragePayload(exerciseCount: 4, estimatedExerciseCount: 0, isComplete: false, notEstimated: [
+            .init(exerciseTitle: "Bench", reason: "No weight yet", exerciseIndex: 0, setIndex: nil, kind: "noWeight", setIndices: [0, 1]),
+            .init(exerciseTitle: "Press", reason: "No weight yet", exerciseIndex: 1, setIndex: nil, kind: "noWeight", setIndices: [0]),
+            .init(exerciseTitle: "Cable Thing", reason: "x", exerciseIndex: 2, setIndex: nil, kind: "customExercise"),
+            .init(exerciseTitle: "Plank", reason: "Timed work is not estimated.", exerciseIndex: 3, setIndex: nil)
+        ])
+        let notice = XPForecastGapNotice(coverage: coverage, exercises: exercises)
+        #expect(notice.heading == "UNWEIGHED")
+        #expect(notice.unweighed.map(\.title) == ["Bench", "Press"])
+        #expect(notice.unweighed.map(\.exerciseID) == ["BENCH", "OHP"])
+        #expect(notice.others.map(\.line) == ["Not yet known to the road", "Timed work is not estimated."])
+
+        // An older server sends one entry per set and no kind: one line, never one per set.
+        let legacy = XPForecastCoveragePayload(exerciseCount: 1, estimatedExerciseCount: 0, isComplete: false, notEstimated: (0..<4).map {
+            .init(exerciseTitle: "Bench", reason: "No positive weight was logged for a weighted exercise.", exerciseIndex: 0, setIndex: $0)
+        })
+        let old = XPForecastGapNotice(coverage: legacy, exercises: [])
+        #expect(old.others.count == 1)
+        #expect(old.heading == "NOT ESTIMATED")
+    }
 }
 
 @Suite("XP forecast calendar")

@@ -240,7 +240,7 @@ struct SQLiteLiftingVisitorTests {
         try await SQLiteRandomEventStore(database: roadFirst, enabled: true)
             .setCapability(.init(roadwardenHealth: true), at: Self.day(0), for: .owner)
         _ = try await SQLiteDerivedAwardStore(database: roadFirst, bodyMassResolver: { _, _, _ in 80 }, randomEventsEnabled: true,
-            randomEventRules: Self.certain, dropRoll: { 0.999 },
+            randomEventRules: Self.certain, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 },
             pilotDropRoll: { 0.999 })
             .record(award(at: Self.day(0)), source: source, receivedAt: Self.day(0), for: .owner)
         try await Self.processor(roadFirst, Self.hevy("w0", sets: 30, endingAt: Self.day(6)), at: Self.day(6))
@@ -253,7 +253,7 @@ struct SQLiteLiftingVisitorTests {
         try await Self.processor(liftFirst, Self.hevy("w0", sets: 30, endingAt: Self.day(0)), at: Self.day(0))
             .process(workoutID: "w0")
         _ = try await SQLiteDerivedAwardStore(database: liftFirst, bodyMassResolver: { _, _, _ in 80 }, randomEventsEnabled: true,
-            randomEventRules: Self.certain, dropRoll: { 0.999 },
+            randomEventRules: Self.certain, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 },
             pilotDropRoll: { 0.999 })
             .record(award(at: Self.day(6)), source: source, receivedAt: Self.day(6), for: .owner)
         #expect(try await visitors(liftFirst) == [.quarryman])
@@ -488,7 +488,7 @@ struct SQLiteLiftingVisitorTests {
         #expect(try await Self.events(database).map { $0.optional("completed_at") as Double? } == [nil, nil])
         #expect(try await Self.bag(database).isEmpty)
         #expect(try await Self.count(database, "random_event_reward") == 0)
-        let entries = recorder.entries
+        let entries = recorder.entries.filter { $0.level == .error }
         #expect(entries.count == 1)
         #expect(entries.first?.level == .error)
         #expect(entries.first?.text.contains("workoutID: w1") == true)
@@ -526,7 +526,8 @@ struct SQLiteLiftingVisitorTests {
         })
         #expect(try await Self.count(database, "random_event_push_delivery") == 1)
         let outbox = SQLiteProgressionNotificationOutbox(database: database)
-        let claims = try await outbox.claimDue(at: Self.day(0), limit: 10, leaseTTL: 30)
+        let allClaims = try await outbox.claimDue(at: Self.day(0), limit: 10, leaseTTL: 30)
+        let claims = allClaims.filter { $0.presentation.category == .visitorArrival }
         let claim = try #require(claims.first)
         #expect(claims.count == 1)
         #expect(claim.eventID == notice["event_id"] as String)
@@ -536,7 +537,8 @@ struct SQLiteLiftingVisitorTests {
         #expect(claim.presentation.body == RandomEventVisitors.visitor(for: .quarryman).arrivalLine)
         #expect(claim.expiresAt.timeIntervalSince(claim.terminalAt) == 86_400)
         #expect(try await outbox.complete(claim, result: .accepted, at: Self.day(0), retryAt: nil) == .applied)
-        #expect(try await outbox.claimDue(at: Self.day(0).addingTimeInterval(60), limit: 10, leaseTTL: 30).isEmpty)
+        #expect(try await outbox.claimDue(at: Self.day(0).addingTimeInterval(60), limit: 10, leaseTTL: 30)
+            .filter { $0.presentation.category == .visitorArrival }.isEmpty)
     }
 
     @Test("No push without push delivery or the Bonus events preference, and a later opt-out cancels it")
@@ -558,7 +560,8 @@ struct SQLiteLiftingVisitorTests {
         try await Self.commit(later, Self.workout("w0", Self.lifts(.chest, count: 30), endingAt: Self.day(0)), pushes: true)
         try await Self.setBonusEvents(false, later)
         let outbox = SQLiteProgressionNotificationOutbox(database: later)
-        #expect(try await outbox.claimDue(at: Self.day(0), limit: 10, leaseTTL: 30).isEmpty)
+        #expect(try await outbox.claimDue(at: Self.day(0), limit: 10, leaseTTL: 30)
+            .filter { $0.presentation.category == .visitorArrival }.isEmpty)
         let state = try await later.writer.read { db in
             try String.fetchOne(db, sql: "SELECT failure_reason FROM random_event_push_delivery")
         }
@@ -592,7 +595,7 @@ struct SQLiteLiftingVisitorTests {
                 liftingVisitorsEnabled: enabled, randomEventRules: certain,
                 pilotDropRoll: { 0.999 }
             ),
-            configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         )
     }
 
@@ -617,7 +620,7 @@ struct SQLiteLiftingVisitorTests {
                 scoreStore: SQLiteWorkoutScoreStore(database: untouched, bodyMassResolver: { _, _, _ in 80 },
                     workoutXPFinalizationPolicy: .immediateNeutral, now: { when }, user: .owner, eventIDGenerator: { eventID },
                     pilotDropRoll: { 0.999 }),
-                configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }
+                configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
             ).process(workoutID: id)
             try await Self.processor(gated, Self.hevy(id, sets: 30, endingAt: when), at: when, enabled: false, eventID: eventID)
                 .process(workoutID: id)

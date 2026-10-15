@@ -111,7 +111,9 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC1/13-home.png"
     },
     {
       "id": "F08",
@@ -364,7 +366,9 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC1/20-inventory.png"
     },
     {
       "id": "F29",
@@ -474,7 +478,9 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC1/10-diary-visit-2of3.png"
     },
     {
       "id": "F38",
@@ -486,7 +492,9 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC1/10-diary-visit-2of3.png"
     },
     {
       "id": "F39",
@@ -558,7 +566,9 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC1/27-log-collections.png"
     },
     {
       "id": "F45",
@@ -630,8 +640,8 @@
       "root": "R1",
       "card": "PC1",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "needsDecision": "Clear the licence with the author, or move the house face to a licence-clean pixel font."
+      "status": "decided",
+      "decision": "Ollie cleared RuneScape UF (runescape_uf.ttf, unmodified) for public distribution on 3-4 October 2026; recorded in Apps/Shared/Fonts/README.md and checked by BundledFontLicenceTests."
     }
   ],
   "proposals": [

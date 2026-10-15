@@ -1,0 +1,47 @@
+{
+  "created": "2026-10-07T16:10:41.175371+00:00",
+  "owner": "sh-kinetic-forge-redesign",
+  "method": "Built-in image_gen; precise-object-edit",
+  "scope": "Use existing textured cavity, bake mirrored serif K die into floor; remove runtime ellipse overlay",
+  "prompt": "design/reviews/2026-10-07-kinetic-forge/anvil-art/prompt.txt",
+  "output": {
+    "path": "Apps/Shared/KineticsAssets.xcassets/KineticsForgeDie.imageset/KineticsForgeDie.png",
+    "sha256": "b5c168f505133408e7a884c6ee6ad9e239965492702849bec12145642811e83d",
+    "bytes": 2068562,
+    "dimensions": [
+      1024,
+      1536
+    ]
+  },
+  "inputs": [
+    {
+      "path": "Apps/Shared/KineticsAssets.xcassets/KineticsForge.imageset/KineticsForge.png",
+      "role": "edit target",
+      "sha256": "597d373c03dea08c5e174456b1dd0017402e5daef1644fdfa35a47dc721fb4d8"
+    },
+    {
+      "path": "Apps/Shared/KineticsAssets.xcassets/KineticCoin.imageset/KineticCoin.png",
+      "role": "glyph reference only",
+      "sha256": "57ad631d559608a8ee8fc4f4b59d24373cd8c1b97278215f839bfef90aab01f3"
+    }
+  ],
+  "generatedInternalOriginal": {
+    "path": "/Users/olliepage/.codex/generated_images/01a116ab-2f10-7392-bd9d-cf61a4c354d1/exec-4c035a1a-616d-4e59-9cf8-bafc3b5a6e18.png",
+    "bytes": 2068562,
+    "retention": "Retained as tool-generated source; verified project and preview copies on SSD."
+  },
+  "review": "Textured recess and mirrored K visually reviewed in native ready, blank, turning, result and compact captures. Blank fits inside the cavity and retains its 96-point diameter throughout lift; molten art is 104 points with contact centred on the original recess. Cavity rim, anvil placement, camera and lighting visually matched to source. ImageGen re-renders pixels; areas outside the requested cavity are not claimed pixel-identical.",
+  "promptSHA256": "440e9725fd4b584363da3969ddcbebc272544ff02c27a7eac71a9c6b330a3375",
+  "validation": {
+    "nativeBuild": "logs/anvil-fit-build.log: BUILD SUCCEEDED",
+    "artValidation": "python3 tools/art/validate_art.py: passed",
+    "visualEvidence": [
+      "stills-receipt.json",
+      "compact-receipt.json",
+      "video-receipt.json",
+      "browser-native-review.png",
+      "browser-continuity.png"
+    ],
+    "priorTests": "Eight focused logic tests and four forge UI tests passed before this presentation-only asset/geometry refinement. Four server-backed acceptance tests remain skipped."
+  }
+}
