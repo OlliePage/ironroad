@@ -11208,17 +11208,18 @@
       "id": "in-activity-instant-settle",
       "area": "ingest",
       "title": "Workout rewards arrive the moment a workout lands",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A single-source activity settles as soon as it is recorded instead of six hours later, so the push, Kinetics forge and drops follow the workout immediately; a later matching record still merges and re-prices XP while the loot stands.",
       "depends": [
         "in-activity-identity"
       ],
       "evidence": [
-        "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift"
+        "PR #405 merged as c58f89f",
+        "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift",
+        "teardown 2026-10-15: kept resources — Built in a cloud session with no SSD; no MacOffload Scratch or worktree was ever created for this node"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/instant-activity-settlement"
+      "updated": "2026-10-15"
     },
     {
       "id": "sh-energy-deadline-copy",
