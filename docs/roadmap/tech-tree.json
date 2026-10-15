@@ -10685,7 +10685,8 @@
       ],
       "evidence": [
         "docs/qa/2026-10-15-energy-truth-integration.json",
-        "docs/qa/2026-10-15-energy-truth-qualification.md"
+        "docs/qa/2026-10-15-energy-truth-qualification.md",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-15",
       "branch": "claude/sh-energy-truth"
