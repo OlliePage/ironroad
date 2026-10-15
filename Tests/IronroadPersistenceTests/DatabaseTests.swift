@@ -374,7 +374,8 @@ struct DatabaseTests {
             }
             for (id, cost, version) in [
                 ("negative-cost", -1, 1),
-                ("large-cost", 101, 1),
+                // v73 widened the column for v2 effort costs (up to 150).
+                ("large-cost", 151, 1),
                 ("bad-version", 20, 0)
             ] {
                 #expect(throws: (any Error).self) {
@@ -1021,7 +1022,9 @@ struct DatabaseTests {
                     FROM pragma_table_info('recovery_energy_xp_outcome')
                     ORDER BY cid
                     """
-            ).suffix(2) == ["event_schema_version", "finalization_policy"])
+            ).suffix(12) == ["event_schema_version", "finalization_policy", "evidence_source", "energy_snapshot_row",
+                "estimate_debit_high_water", "check_closes_at", "check_confirmed_at", "scored_status", "scored_tier",
+                "scored_balance", "scored_multiplier_numerator", "scored_multiplier_denominator"])
 
             #expect(try foreignKeyShape(table: "game_event", in: db) == [
                 "workout_id->workout_log.workout_id|RESTRICT|RESTRICT"

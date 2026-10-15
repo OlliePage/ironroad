@@ -795,6 +795,28 @@ struct SQLiteFightStoreTests {
         #expect(ticket.input.weapon == preview.weapon)
     }
 
+    @Test("A v5 fight snapshots hit points from lifting and the body mass it was opened at; a v4 fight ignores the mass")
+    func rulesV5HitPointsSnapshot() async throws {
+        let store = try Self.makeStore()
+        // Every skill at 50, 120 kg: 20 + floor(4 × 50 × √1.5) = 264.
+        let preview = try #require(try await store.preview(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(50), bodyMassKilograms: 120, rules: .v5, for: .owner
+        ))
+        #expect(preview.character.hitPoints == 264)
+        guard case .opened(let ticket) = try await store.open(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(50), bodyMassKilograms: 120, rules: .v5,
+            seed: 7, at: Self.openedAt, for: .owner
+        ) else { Issue.record("expected a fresh v5 fight"); return }
+        #expect(ticket.input.rulesVersion == 5)
+        #expect(ticket.input.character.hitPoints == 264)
+        #expect(try await store.openEncounter(for: .owner)?.input.character.hitPoints == 264)
+
+        let v4 = try #require(try await store.preview(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(50), bodyMassKilograms: 120, rules: .v4, for: .owner
+        ))
+        #expect(v4.character.hitPoints == 220)
+    }
+
     @Test("A v3 fight snapshots each attack's figure from the worn weapon and replays under v3; a v2 fight snapshots none")
     func rulesV3Snapshot() async throws {
         var levels = Self.uniform(20)

@@ -253,7 +253,7 @@ public enum DisplayCopyPolicy {
         /// task is a permanent feat judged retrospectively from recorded
         /// sets and outings, the same kind of surface as a strength
         /// standard. It names the movement and the threshold it was met at
-        /// ("Squat your body mass for five repetitions in one set") and
+        /// ("Squat your body weight for five reps in one set") and
         /// never a frequency, a schedule or a session; its streak tasks say
         /// "weeks in a row", never a banned schedule word.
         ///

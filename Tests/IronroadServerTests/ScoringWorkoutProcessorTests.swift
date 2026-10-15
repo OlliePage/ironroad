@@ -478,7 +478,7 @@ struct ScoringWorkoutProcessorTests {
                 templates: templates,
                 scoreStore: store,
                 configuration: scoringConfiguration,
-                dropRoll: { 0.999 }
+                dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
             ).process(workoutID: "equipment-workout")
         }
 
@@ -574,7 +574,7 @@ struct ScoringWorkoutProcessorTests {
                 // to the cap and silently defeat the comparison
                 // (S1-projection ruling B, 2026-09-06).
                 scoringVersion: .v1,
-                dropRoll: SequencedRolls(scriptedRolls).next
+                dropRoll: SequencedRolls(scriptedRolls).next, gearRoll: { _ in 0.999 }
             ).process(workoutID: "equipment-drop-workout")
         }
 
@@ -665,7 +665,7 @@ struct ScoringWorkoutProcessorTests {
             fetchWorkout: { _ in workout }, templates: templates, scoreStore: base,
             configuration: scoringConfiguration,
             scoringVersion: .v1,
-            dropRoll: SequencedRolls(losingRolls(clueScrollRoll: 0.999)).next
+            dropRoll: SequencedRolls(losingRolls(clueScrollRoll: 0.999)).next, gearRoll: { _ in 0.999 }
         ).process(workoutID: "clue-equipment-workout")
         let unmodifiedXP = try #require(await base.commits.first?.xpBySkill.values.reduce(0, +))
 
@@ -674,7 +674,7 @@ struct ScoringWorkoutProcessorTests {
             fetchWorkout: { _ in workout }, templates: templates, scoreStore: equippedForXP,
             configuration: scoringConfiguration,
             scoringVersion: .v1,
-            dropRoll: SequencedRolls(losingRolls(clueScrollRoll: 0.999)).next
+            dropRoll: SequencedRolls(losingRolls(clueScrollRoll: 0.999)).next, gearRoll: { _ in 0.999 }
         ).process(workoutID: "clue-equipment-workout")
         let boostedXP = try #require(await equippedForXP.commits.first?.xpBySkill.values.reduce(0, +))
 
@@ -693,7 +693,7 @@ struct ScoringWorkoutProcessorTests {
             fetchWorkout: { _ in workout }, templates: templates, scoreStore: equipped,
             configuration: scoringConfiguration,
             scoringVersion: .v1,
-            dropRoll: SequencedRolls(losingRolls(clueScrollRoll: midRoll)).next
+            dropRoll: SequencedRolls(losingRolls(clueScrollRoll: midRoll)).next, gearRoll: { _ in 0.999 }
         ).process(workoutID: "clue-equipment-workout")
 
         #expect(await equipped.commits.first?.clueScrollRoll == nil)
@@ -707,7 +707,7 @@ struct ScoringWorkoutProcessorTests {
             templates: StubTemplates(values: ["t1": benchTemplate()]),
             scoreStore: store,
             configuration: scoringConfiguration,
-            dropRoll: { 0 }
+            dropRoll: { 0 }, gearRoll: { _ in 0.999 }
         )
 
         try await processor.process(workoutID: "w1")
@@ -732,7 +732,7 @@ struct ScoringWorkoutProcessorTests {
             templates: StubTemplates(values: ["t1": benchTemplate()]),
             scoreStore: store,
             configuration: scoringConfiguration,
-            dropRoll: rolls.next
+            dropRoll: rolls.next, gearRoll: { _ in 0.999 }
         )
 
         try await processor.process(workoutID: "w1")
@@ -752,7 +752,7 @@ struct ScoringWorkoutProcessorTests {
             templates: StubTemplates(values: ["t1": benchTemplate()]),
             scoreStore: store,
             configuration: scoringConfiguration,
-            dropRoll: rolls.next
+            dropRoll: rolls.next, gearRoll: { _ in 0.999 }
         )
 
         try await processor.process(workoutID: "w1")
@@ -785,7 +785,7 @@ struct ScoringWorkoutProcessorTests {
             templates: StubTemplates(values: ["t1": benchTemplate()]),
             scoreStore: store,
             configuration: scoringConfiguration,
-            dropRoll: rolls.next
+            dropRoll: rolls.next, gearRoll: { _ in 0.999 }
         )
 
         try await processor.process(workoutID: "w1")
@@ -815,7 +815,7 @@ struct ScoringWorkoutProcessorTests {
             templates: StubTemplates(values: ["t1": benchTemplate()]),
             scoreStore: store,
             configuration: scoringConfiguration,
-            dropRoll: rolls.next
+            dropRoll: rolls.next, gearRoll: { _ in 0.999 }
         )
 
         try await processor.process(workoutID: "w1")
@@ -835,7 +835,7 @@ struct ScoringWorkoutProcessorTests {
             templates: StubTemplates(values: ["t1": benchTemplate()]),
             scoreStore: store,
             configuration: scoringConfiguration,
-            dropRoll: rolls.next
+            dropRoll: rolls.next, gearRoll: { _ in 0.999 }
         )
 
         try await processor.process(workoutID: "w1")

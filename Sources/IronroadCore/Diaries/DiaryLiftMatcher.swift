@@ -17,6 +17,8 @@ import Foundation
 /// matcher shape they build is unchanged.
 public struct DiaryLiftMatcher: Sendable, Equatable {
     public let id: String
+    /// Captured movement identity for strict standards; ordinary diary matchers stay title-based.
+    public let canonicalMovementKey: String?
     public let anyOf: [String]
     public let allOf: [String]
     public let noneOf: [String]
@@ -28,6 +30,7 @@ public struct DiaryLiftMatcher: Sendable, Equatable {
 
     public init(
         id: String,
+        canonicalMovementKey: String? = nil,
         anyOf: [String] = [],
         allOf: [String] = [],
         noneOf: [String] = [],
@@ -38,6 +41,7 @@ public struct DiaryLiftMatcher: Sendable, Equatable {
         excludedPrimaryMuscleGroups: Set<String> = []
     ) {
         self.id = id
+        self.canonicalMovementKey = canonicalMovementKey
         self.anyOf = anyOf.map { $0.lowercased() }
         self.allOf = allOf.map { $0.lowercased() }
         self.noneOf = noneOf.map { $0.lowercased() }
@@ -48,13 +52,15 @@ public struct DiaryLiftMatcher: Sendable, Equatable {
         self.excludedPrimaryMuscleGroups = excludedPrimaryMuscleGroups
     }
 
-    public func matches(title: String, type: String?, primaryMuscleGroup: String?, isCustom: Bool) -> Bool {
+    public func matches(title: String, type: String?, primaryMuscleGroup: String?, isCustom: Bool, templateID: String? = nil) -> Bool {
         guard !isCustom, let type, types.contains(type) else { return false }
         if let allowed = primaryMuscleGroups {
             guard let primaryMuscleGroup, allowed.contains(primaryMuscleGroup) else { return false }
         }
         if let primaryMuscleGroup, excludedPrimaryMuscleGroups.contains(primaryMuscleGroup) { return false }
-        let lowered = title.lowercased()
+        let captured = canonicalMovementKey == nil ? nil : templateID.flatMap(CanonicalLiftMovements.entry(for:))
+        if let captured, captured.movement.key != canonicalMovementKey { return false }
+        let lowered = (captured?.capturedTitle ?? title).lowercased()
         if exactTitles.contains(lowered) { return true }
         if anyTitle { return !noneOf.contains { lowered.contains($0) } }
         guard !anyOf.isEmpty || !allOf.isEmpty else { return false }
@@ -65,6 +71,6 @@ public struct DiaryLiftMatcher: Sendable, Equatable {
 
     public func matches(_ set: DiarySetEvidence) -> Bool {
         matches(title: set.title, type: set.templateType,
-                primaryMuscleGroup: set.primaryMuscleGroup, isCustom: set.isCustom)
+                primaryMuscleGroup: set.primaryMuscleGroup, isCustom: set.isCustom, templateID: set.templateID)
     }
 }

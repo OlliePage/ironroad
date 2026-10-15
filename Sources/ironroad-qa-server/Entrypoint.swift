@@ -275,6 +275,7 @@ struct Entrypoint {
             user: user,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+            energyChecksEnabled: configuration.energyChecksEnabled,
             now: now,
             exerciseTemplateTimeToLive: 0,
             decayDigestEnabled: configuration.decayDigestEnabled,

@@ -201,8 +201,10 @@ public enum SleepRecoveryReconciler {
         return Int64(bucket)
     }
 
+    public static let measuredNightIDPrefix = "sleep:v1:"
+
     public static func eventID(forNightBucket bucket: Int64) -> String {
-        "sleep:v1:\(bucket)"
+        measuredNightIDPrefix + String(bucket)
     }
 
     /// Derives one selected-source night and Energy contribution per bucket.
@@ -286,14 +288,23 @@ public enum SleepRecoveryReconciler {
     /// An empty `additions` list removes nothing. Callers must pass an explicit
     /// deleted identifier before known data is removed; that preserves history
     /// when HealthKit read access is absent or revoked.
+    ///
+    /// `countsNightsEndingAfter` is the rules-v3 boundary with standard
+    /// nights: a night ending at or before it was already credited as one
+    /// while Sleep recovery was off, so it yields no event to add, change or
+    /// remove. Its samples are still indexed, so freshness and later reads see
+    /// them. Being a pure filter on both sides of the diff, it keeps a repeated
+    /// callback a no-op.
     public static func reconcile(
         existingSamplesByID: [String: SleepRecoverySample],
         additions: [SleepRecoverySample],
         deletedSampleIDs: Set<String>,
         persistedEvents: [RecoveryEnergyEvent] = [],
         authoritativeFullSnapshot: Bool = false,
-        rules: RecoveryEnergyRules = .default
+        rules: RecoveryEnergyRules = .default,
+        countsNightsEndingAfter floor: Date? = nil
     ) -> SleepRecoveryReconciliation {
+        func counts(_ effectiveAt: Date) -> Bool { floor.map { effectiveAt > $0 } ?? true }
         let validAdditions = additions.filter(isValid)
         let acceptsFullSnapshot = authoritativeFullSnapshot
             && !validAdditions.isEmpty
@@ -303,6 +314,7 @@ public enum SleepRecoveryReconciler {
         let oldNights = nights(from: Array(oldIndex.values), rules: rules)
         let oldEvents = Dictionary(uniqueKeysWithValues: oldNights
             .flatMap(\.events)
+            .filter { counts($0.effectiveAt) }
             .map { ($0.id, $0) })
 
         // A full query is authoritative only after at least one structurally
@@ -322,6 +334,7 @@ public enum SleepRecoveryReconciler {
         let newNights = nights(from: Array(sampleIndex.values), rules: rules)
         let newEvents = Dictionary(uniqueKeysWithValues: newNights
             .flatMap(\.events)
+            .filter { counts($0.effectiveAt) }
             .map { ($0.id, $0) })
         let upsertedEvents = newEvents.values.filter { event in
             oldEvents[event.id] != event
@@ -336,7 +349,7 @@ public enum SleepRecoveryReconciler {
         let authoritativeBuckets = Set(validAdditions
             .compactMap { nightBucket(containingSampleEndingAt: $0.end) })
         let persistedBonusIDs = Set(persistedEvents
-            .filter(\.isDeepSleepBonus)
+            .filter { $0.isDeepSleepBonus && counts($0.effectiveAt) }
             .map(\.id))
         if acceptsFullSnapshot, !authoritativeBuckets.isEmpty {
             // A nonempty unanchored query proves that HealthKit returned a full

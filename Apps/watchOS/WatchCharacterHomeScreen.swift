@@ -50,7 +50,7 @@ struct WatchCharacterHomeScreen: View {
                 NavigationLink(value: WatchOutcomeDestination.workout(workout.id)) {
                     WatchMasterPanel {
                         HStack { WatchMasterIcon(name: "NavLog"); Text(workout.title) }
-                        Text("\(XPFormat.whole(workout.totalXP)) workout XP").foregroundStyle(WatchMasterStyle.gold)
+                        Text("\(XPFormat.whole(workout.totalXPIncludingMuscleMemory)) workout XP").foregroundStyle(WatchMasterStyle.gold)
                         Text(workout.endedAt.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(WatchMasterStyle.muted)
                     }
                 }.buttonStyle(.plain).accessibilityIdentifier("watch.home.latest-workout")

@@ -39,12 +39,24 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
         includeDecayEvents: Bool = true,
         user: UserID
     ) async throws -> SkillLedgerPage {
+        try await entries(for: skill, awardLimit: awardLimit, includeDecayEvents: includeDecayEvents, after: nil, user: user)
+    }
+
+    public func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool = true,
+                        after: String?, user: UserID) async throws -> SkillLedgerPage {
         guard awardLimit > 0 else {
             return SkillLedgerPage(entries: [], hasMore: false)
         }
         let boundedLimit = min(awardLimit, constants.maximumAwardLimit)
 
         return try await database.writer.read { db in
+            let hasHistory = try db.tableExists("energy_history_source") && (Bool.fetchOne(db,
+                sql: "SELECT EXISTS(SELECT 1 FROM energy_history_source WHERE user_id = ?)", arguments: [user.rawValue]) ?? false)
+            if hasHistory {
+                return try readEnergyHistoryLedger(skill: skill, limit: boundedLimit, includeDecay: includeDecayEvents,
+                    after: after, in: db, for: user)
+            }
+            guard after == nil else { throw SkillLedgerContinuationError.unsupported }
             var awards = try readAwards(
                 user: user,
                 for: skill,

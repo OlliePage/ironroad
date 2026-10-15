@@ -52,6 +52,14 @@ struct ShopTests {
         }
     }
 
+    @Test("A food item with sold_in_shop off is not a staple")
+    func unsoldFoodIsNotStocked() {
+        let bread = ItemDefinition(id: "test_bread", name: "Bread", kind: .food, heals: 5, sellPrice: 2, assetName: "bread")
+        let hidden = ItemDefinition(
+            id: "test_cake", name: "Cake", kind: .food, heals: 9, sellPrice: 4, assetName: "cake", soldInShop: false)
+        #expect(ShopStock.stapleItems(in: [bread, hidden]).map(\.id) == ["test_bread"])
+    }
+
     // MARK: Rotating gear
 
     @Test("Exactly rotatingGearCount distinct, non-staple, non-ledger-side weapons or armour")
@@ -66,6 +74,18 @@ struct ShopTests {
                 let item = try #require(ItemCatalog.item(entry.itemID))
                 #expect(!item.ledgerSide)
                 #expect(item.kind == .weapon || item.kind == .armour)
+            }
+        }
+    }
+
+    @Test("The shop never stocks a drop-only Armoury weapon, whichever day or player")
+    func armouryWeaponsNeverStocked() {
+        let dropOnly: Set<ItemID> = ["stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear"]
+        for offset in 0..<5 {
+            let seed = ShopStock.userSeed(try! UserID("user-\(offset)"))
+            for day in Int64(0)..<365 {
+                let stocked = Set(ShopStock.stock(userSeed: seed, day: day).map(\.itemID))
+                #expect(stocked.isDisjoint(with: dropOnly), "day \(day), user-\(offset)")
             }
         }
     }

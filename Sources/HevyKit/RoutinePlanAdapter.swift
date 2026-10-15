@@ -129,18 +129,32 @@ public enum RoutinePlanAdapter {
             configuration: BodyweightConfiguration(bodyMassKilograms: context.bodyMassKilograms),
             lifting: context.version.lifting, activityExerciseIndices: activityIndices
         )
+        var unweighted: [String: [XPForecast.UnweightedSet]] = [:]
+        var unweightedOrder: [String] = []
         for skipped in adapted.skipped {
             // Its own activity row already accounts for this exercise.
             if let index = skipped.sourceExerciseIndex, activityIndices.contains(index) { continue }
+            let kind: XPForecast.NotEstimated.Kind? = switch skipped.reason {
+            case IngestCopy.noPositiveWeightLogged.message: .noWeight
+            case IngestCopy.customExerciseNotScored.message: .customExercise
+            default: nil
+            }
             notEstimated.append(.init(exerciseTitle: skipped.exerciseTitle, reason: skipped.reason,
                                       sourceExerciseIndex: skipped.sourceExerciseIndex,
-                                      sourceSetIndex: skipped.sourceSetIndex))
+                                      sourceSetIndex: skipped.sourceSetIndex, kind: kind))
+            if kind == .noWeight, let templateID = skipped.templateID, let index = skipped.sourceExerciseIndex,
+               let setIndex = skipped.sourceSetIndex, let set = exercises[index].sets?[setIndex] {
+                if unweighted[templateID] == nil { unweightedOrder.append(templateID) }
+                unweighted[templateID, default: []].append(.init(
+                    coordinate: .init(exerciseIndex: index, setIndex: setIndex), repetitions: set.reps ?? 0,
+                    kind: set.type?.liftingSetKind ?? .normal))
+            }
         }
         // An exercise with no sets planned has nothing to estimate; ingest
         // skips it silently, the planner says why.
         for (index, exercise) in exercises.enumerated() where (exercise.sets ?? []).isEmpty {
             notEstimated.append(.init(exerciseTitle: exercise.title ?? "Untitled exercise",
-                                      reason: Self.noSetsPlanned, sourceExerciseIndex: index))
+                                      reason: Self.noSetsPlanned, sourceExerciseIndex: index, kind: .noSetsPlanned))
         }
         var usesBodyMass = false
         var bareBodyweight = false
@@ -152,7 +166,8 @@ public enum RoutinePlanAdapter {
                     notEstimated.append(.init(
                         exerciseTitle: exercises[source.sourceExerciseIndex].title ?? "Untitled exercise",
                         reason: IngestCopy.unrecognisedSetTypeMessage(raw: raw),
-                        sourceExerciseIndex: source.sourceExerciseIndex, sourceSetIndex: source.sourceSetIndex))
+                        sourceExerciseIndex: source.sourceExerciseIndex, sourceSetIndex: source.sourceSetIndex,
+                        kind: .unrecognisedSetType))
                 } else {
                     estimatedIndices.insert(source.sourceExerciseIndex)
                 }
@@ -174,6 +189,7 @@ public enum RoutinePlanAdapter {
                 }
             }
         }
+        notEstimated = grouped(notEstimated, plannedSetCounts: exercises.map { ($0.sets ?? []).count })
         notEstimated.sort {
             ($0.sourceExerciseIndex ?? Int.max, $0.sourceSetIndex ?? -1) < ($1.sourceExerciseIndex ?? Int.max, $1.sourceSetIndex ?? -1)
         }
@@ -190,6 +206,16 @@ public enum RoutinePlanAdapter {
         for exercise in adapted.exercises {
             titles[exercise.id] = templates[exercise.id]?.title
                 ?? exercises.first { $0.exerciseTemplateID == exercise.id }?.title ?? exercise.id
+        }
+        let unweightedExercises = unweightedOrder.compactMap { id -> XPForecast.UnweightedExercise? in
+            guard let template = templates[id], let sets = unweighted[id] else { return nil }
+            titles[id] = titles[id] ?? template.title
+            return .init(
+                id: id,
+                attribution: MuscleGroupAttribution.attribution(for: template).shares.map {
+                    LiftingXP.Attribution(skill: $0.skill, share: $0.share)
+                },
+                sets: sets.sorted { ($0.coordinate.exerciseIndex, $0.coordinate.setIndex) < ($1.coordinate.exerciseIndex, $1.coordinate.setIndex) })
         }
         return XPForecast.PlannedSession(
             id: context.sessionID,
@@ -210,12 +236,75 @@ public enum RoutinePlanAdapter {
             sourceCoordinatesByExerciseID: adapted.setSourcesByExerciseID.mapValues { sources in
                 sources.map { WorkoutSetCoordinate(exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex) }
             },
-            bodyMassExerciseIDs: bodyMassExerciseIDs
+            bodyMassExerciseIDs: bodyMassExerciseIDs,
+            unweightedExercises: unweightedExercises
         )
     }
 
+    /// A Health activity already done, planned again with the same
+    /// evidence: priced by `ActivityScoring.score` at the plan day's version,
+    /// exactly as a recorded one would be. A heart-rate score can only reuse
+    /// its own recorded figure (the samples never leave the phone), so it
+    /// carries `.heartRateEffortRepeated`. Evidence the scorer refuses, or a
+    /// version with no activity rules, is "not estimated" with its reason.
+    public static func plannedSession(activity evidence: ActivityEvidence, title: String,
+                                      context: Context) -> XPForecast.PlannedSession {
+        var assumptions: [XPForecast.Assumption] = [context.energyAssumption]
+        var activities: [XPForecast.PlannedActivity] = []
+        var notEstimated: [XPForecast.NotEstimated] = []
+        let score = context.version.activity == nil ? nil : try? ActivityScoring.score(evidence, version: context.version)
+        if let score, score.baseXP > 0, !score.skillShares.isEmpty {
+            activities.append(.init(key: "a0", title: title, baseXPBySkill: score.skillShares))
+            if score.method == .heartRateFallback { assumptions.append(.heartRateEffortRepeated) }
+            if evidence.activity == .yoga || evidence.activity == .pilates { assumptions.append(.flexibilityFirstOfDay) }
+        } else {
+            notEstimated.append(.init(exerciseTitle: title,
+                                      reason: score?.explanation.message ?? ActivityScoreCopy.noEvidenceRecorded.message,
+                                      sourceExerciseIndex: 0))
+        }
+        return XPForecast.PlannedSession(
+            id: context.sessionID, title: title, plannedAt: context.plannedAt, scoringVersion: context.version.id,
+            exercises: [], bodyMassKilograms: context.bodyMassKilograms, activities: activities,
+            energyMultiplier: context.energyMultiplier,
+            coverage: .init(exerciseCount: 1, estimatedExerciseCount: activities.isEmpty ? 0 : 1, notEstimated: notEstimated),
+            assumptions: assumptions)
+    }
+
+    /// One entry per exercise and reason instead of one per set, so a
+    /// four-set lift with no weight is a single line. An entry that covers
+    /// every set of its exercise counts as the whole exercise (no set index).
+    private static func grouped(_ entries: [XPForecast.NotEstimated], plannedSetCounts: [Int]) -> [XPForecast.NotEstimated] {
+        struct Key: Hashable { let exercise: Int; let reason: String }
+        var order: [Key] = []
+        var firstEntry: [Key: XPForecast.NotEstimated] = [:]
+        var setsByKey: [Key: [Int]] = [:]
+        var result: [XPForecast.NotEstimated] = []
+        for entry in entries {
+            guard let exercise = entry.sourceExerciseIndex, let set = entry.sourceSetIndex else {
+                result.append(.init(exerciseTitle: entry.exerciseTitle, reason: entry.kind?.shortLine ?? entry.reason,
+                                    sourceExerciseIndex: entry.sourceExerciseIndex, kind: entry.kind))
+                continue
+            }
+            let key = Key(exercise: exercise, reason: entry.reason)
+            if firstEntry[key] == nil {
+                order.append(key)
+                firstEntry[key] = entry
+            }
+            setsByKey[key, default: []].append(set)
+        }
+        for key in order {
+            guard let first = firstEntry[key] else { continue }
+            let sets = Set(setsByKey[key] ?? []).sorted()
+            let whole = plannedSetCounts.indices.contains(key.exercise) && sets.count >= plannedSetCounts[key.exercise]
+            result.append(.init(exerciseTitle: first.exerciseTitle, reason: first.kind?.shortLine ?? first.reason,
+                                sourceExerciseIndex: key.exercise, sourceSetIndex: whole ? nil : sets.first,
+                                kind: first.kind, setIndices: sets))
+        }
+        return result
+    }
+
     /// The reason an exercise with no planned sets is not estimated.
-    public static let noSetsPlanned = "No sets planned."
+    public static let noSetsPlanned = XPForecast.NotEstimated.Kind.noSetsPlanned.shortLine
 
     private struct Position: Hashable {
         let exercise: Int
