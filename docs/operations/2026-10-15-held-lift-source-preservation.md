@@ -108,3 +108,7 @@ The package and manifest are durable unique source/lineage material. Retain them
 and this receipt; root owns eventual worktree teardown after integration under
 the repository's normal protection checks. No generation receipt or rejected
 attempts outside the named source set were copied.
+
+## Integrated qualification
+
+After merged PR #402 was normally integrated at `8d544bc9708d3a610f376871aac77d6ddf640cc5`, the full branding scanner and art validator passed. Root independently reran all 93 historical Git byte/blob comparisons, lineage and gallery checks, and the raw diff check. The original archive bytes and QA HOLD boundaries remain unchanged. Independent preservation review approved this scope; no visual approval or runtime adoption follows.
