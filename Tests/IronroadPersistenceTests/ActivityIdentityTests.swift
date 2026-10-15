@@ -145,9 +145,10 @@ struct ActivityIdentityTests {
         let record = try HealthActivities.validate(submission, now: t0.addingTimeInterval(3400))
         _ = try await SQLiteHealthActivityStore(database: database, dropRoll: { 0 }, pilotDropRoll: { 0.999 })
             .record(submission, record: record, receivedAt: t0.addingTimeInterval(3400), for: .owner)
-        // Settle it at its deadline so there is loot to protect (Task 5).
-        #expect(try await database.writer.write({ db in
-            try settleDueActivities(now: t0.addingTimeInterval(3320 + 6 * 3600), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+        // It settled as it was recorded (no settlement window since
+        // 15 October 2026), so there is already loot to protect.
+        #expect(try await database.writer.read({ db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement")
         }) == 1)
         func rewards() async throws -> [String] {
             try await database.writer.read { db in

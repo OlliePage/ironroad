@@ -820,7 +820,7 @@
       ],
       "updated": "2026-10-15",
       "branch": "claude/sh-energy-truth",
-      "pauseReason": "Owner approval of deadline receipt wording remains pending and the sentence is unimplemented; full-shell live-account and physical release acceptance remain follow-ups. Completed server policy, saved receipt presentation, short title, resolved boost rows and strict diary exclusions are a separate child. No provable legacy repair predicate exists; awards and immutable receipts stay untouched."
+      "pauseReason": "Concise deadline receipt copy selected by owner and implemented in sh-energy-deadline-copy. Full-shell live-account and physical release acceptance remain follow-ups; original awards and immutable receipts remain untouched."
     },
     {
       "id": "en-multiplier-on",
@@ -6131,7 +6131,8 @@
       "depends": [
         "pr-xp-pacing-calibration",
         "it-progression-contracts",
-        "pr-personal-best-evidence"
+        "pr-personal-best-evidence",
+        "pr-personal-best-presentation"
       ],
       "evidence": [
         "docs/product/2026-09-10-personal-record-xp-bonus.md",
@@ -9735,7 +9736,8 @@
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
         "nt-reward-reveal",
-        "nt-celebration-foundations"
+        "nt-celebration-foundations",
+        "nt-level-up-banner-decoration"
       ],
       "evidence": [
         "docs/art/decision-log.md",
@@ -10132,6 +10134,21 @@
         "https://github.com/OlliePage/ironroad/commit/d57e140be3c699ee75e62cafa13b0f4c2c5b9753",
         "teardown 2026-10-15: kept resources — Root retains exact external source/native results, failed qualification attempts and ownership receipts for parent celebration visual/game follow-up; simulator pairs are removed. Preserve raw failures through resolution plus14days and small receipts90days; root reviews rebuildable cache/worktree cleanup by17October2026 and retained failure evidence by29October2026. No other session resources may be removed."
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "nt-level-up-banner-decoration",
+      "area": "outcomes",
+      "title": "Approved phone level-up banner ring and pixel rays",
+      "status": "active",
+      "size": "S",
+      "summary": "AD-043 selects02b: same parchment banner with thin filled gold ring around actual skill icon, short stepped rays and sparks. Native code decoration only, no bitmap replacement or character scenes, no acknowledgement award queue sound or release changes beyond visible note.",
+      "session": "codex/level-up-banner-decoration-20261015 — Implement already owner-selected02b phone in-app banner decoration while preserving canonical per-skill notices and actions",
+      "depends": [
+        "nt-celebration-foundations",
+        "nt-phone-level-up-surfaces"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {
@@ -10552,43 +10569,51 @@
       "id": "ch-pixel-authoring-request",
       "area": "character",
       "title": "Pixel traveller authoring requests and source identity",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Main-based authoring utility only: explicit verified input body, ten independent levels, equipped kit, two supported poses and four honest unsupported states; preserve all existing geometry and original art/runtime holds.",
-      "session": "codex/pixel-authoring-request-20261015 — Extract the minimum authoring source closure and implement complete ten-muscle request, kit/capability and source-bound cache identity without art/runtime adoption",
       "depends": [
         "ch-visual-standard"
       ],
-      "evidence": [],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/commit/cdfe6e61b4bab369a8f39dc8bb6cab5f08896703",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed",
+        "tools/character/pixel/QA-NOTES.md"
+      ],
       "updated": "2026-10-15"
     },
     {
       "id": "ch-asset-census-refresh",
       "area": "character",
       "title": "Current asset census and factual production-plan refresh",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Reproducible current Git/native/catalogue/approval census and retired historical baseline; source selection, exports, QA HOLD and runtime qualification stay distinct. No new art commission or production database access.",
-      "session": "codex/asset-census-refresh-20261015 — Preserve the dated original census and refresh current source/native/approved-art coverage from immutable bundled inputs without art generation or historical worktree mutation",
       "depends": [
         "ch-visual-standard"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/art/2026-10-15-asset-census/verification.md",
+        "https://github.com/OlliePage/ironroad/commit/14229188b4e5ccc0e3dc80e0a7c9347fe12309e1",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
+      ],
       "updated": "2026-10-15"
     },
     {
       "id": "ch-clean-front-rack-correction",
       "area": "character",
       "title": "Clean supported front-rack correction candidate",
-      "status": "active",
+      "status": "paused",
       "size": "S",
       "summary": "Correct low elbows and unsupported hands in the existing exercise illustration without changing its identity or style; candidate only, no runtime/adoption or anatomy acceptance before review.",
-      "session": "codex/clean-front-rack-correction-20261015 — Attempt the documented Clean front-rack anatomy correction as a non-destructive unapproved candidate; preserve original bytes and await independent and owner review",
       "depends": [
         "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "codex/clean-front-rack-correction-20261015",
+      "pauseReason": "Four directed front-rack artwork edits failed independent high-forward elbow and shoulder-support review. Exact five images and prompts4478428bytes hash-preserved in external Scratch/ch-clean-front-rack-correction/attempts, artifact-receipt.json; no adoption. Next reliable pose reference or joint/support blockout, then technical review before owner verdict. Source worktree is clean; welcome artwork and physical devices stay deferred."
     },
     {
       "id": "ch-traveller-source-preflight",
@@ -10911,6 +10936,20 @@
       "updated": "2026-10-15"
     },
     {
+      "id": "pr-personal-best-presentation",
+      "area": "progression",
+      "title": "Approved personal-best rosette in workout Log",
+      "status": "active",
+      "size": "M",
+      "summary": "Owner approved exact 454cb85f artwork at native 24 and 32 points. Preserve source prompt approval hashes, integrate asset and qualify Log row detail and once-only account-scoped sheen; no awards or deployment changes.",
+      "session": "codex/personal-best-presentation-20261015 — Integrate exact owner-approved blue and gold rosette and qualify account-scoped Log presentation with no extra XP",
+      "depends": [
+        "pr-personal-best-evidence"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
       "id": "tf-energy-receipt-multiplier",
       "area": "energy",
       "title": "Workout Energy shows only its XP multiplier",
@@ -11187,30 +11226,34 @@
       "id": "in-activity-instant-settle",
       "area": "ingest",
       "title": "Workout rewards arrive the moment a workout lands",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A single-source activity settles as soon as it is recorded instead of six hours later, so the push, Kinetics forge and drops follow the workout immediately; a later matching record still merges and re-prices XP while the loot stands.",
       "depends": [
         "in-activity-identity"
       ],
       "evidence": [
-        "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift"
+        "PR #405 merged as c58f89f",
+        "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift",
+        "teardown 2026-10-15: kept resources — Built in a cloud session with no SSD; no MacOffload Scratch or worktree was ever created for this node"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/instant-activity-settlement"
+      "updated": "2026-10-15"
     },
     {
       "id": "sh-energy-deadline-copy",
       "area": "shell",
       "title": "Concise proven Energy-deadline receipt copy",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Use Energy timed out. Full XP. only for the existing server-proven readingDeadlinePassed classification; cached/missing/phone-unavailable/neutral-policy/pending outcomes keep their own existing copy. No data repair or XP changes.",
-      "session": "codex/energy-deadline-copy-20261015 — Implement owner-requested concise receipt wording only for proven deadline settlement; preserve historical XP and all other Energy outcomes",
       "depends": [
         "sh-energy-truth-core"
       ],
-      "evidence": [],
+      "evidence": [
+        "QA-NOTES.md",
+        "https://github.com/OlliePage/ironroad/commit/8dfcfc6a1d9589a889ed762fd88c1b8a2c438823",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
+      ],
       "updated": "2026-10-15"
     }
   ],

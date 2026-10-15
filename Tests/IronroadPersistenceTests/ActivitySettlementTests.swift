@@ -73,25 +73,46 @@ struct ActivitySettlementTests {
         #expect(a != ActivitySettlement.seed(user: .owner, recordIDs: ["hevy-w-4"]))
     }
 
-    @Test func nothingIsRolledBeforeSettlement() throws {
+    /// Owner question 10 (15 October 2026): no settlement window. The loot
+    /// is rolled in the very transaction that records the activity, so the
+    /// push, Kinetics forge and drops follow the workout at once.
+    @Test func aSingleSourceActivitySettlesTheMomentItIsRecorded() throws {
         let database = try IronroadDatabase.inMemory()
         try arrive(hevyRow(), database)
-        #expect(try loot(database).isEmpty)
-        #expect(try settleDue(database, at: t0.addingTimeInterval(5400 + 6 * 3600 - 1)) == 0)
+        let first = try loot(database)
+        #expect(!first.isEmpty)
+        #expect(try database.writer.read { db in try String.fetchOne(db, sql: "SELECT cause FROM activity_settlement") } == "deadline")
+        #expect(try settleDue(database, at: t0.addingTimeInterval(5400 + 60)) == 0)
+        try database.writer.write { db in
+            try performReplay(anchor: nil, reason: .devReplay, now: t0.addingTimeInterval(7200), in: db, for: .owner)
+        }
+        #expect(try loot(database) == first)
     }
 
-    @Test func lootIsIdenticalWhenADoubtfulMatchIsAnsweredSameInEitherOrder() throws {
-        func run(_ order: [ActivityAwardRequest], question: String) throws -> [String] {
-            let database = try IronroadDatabase.inMemory()
-            for request in order { try arrive(request, database) }
-            _ = try database.writer.write { db in
-                try answerActivityQuestion(recordID: question, answer: .same, answeredAt: t0.addingTimeInterval(9000), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
-            }
-            return try loot(database)
+    @Test func aHealthOnlyWorkoutOpensItsOutcomeTheMomentItIsRecorded() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(healthRow(), database)
+        #expect(try database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event WHERE workout_id LIKE 'activity-%'")!
+        } == 1)
+        #expect(try database.writer.read { db in try String.fetchOne(db, sql: "SELECT cause FROM activity_settlement") } == "deadline")
+    }
+
+    /// A doubtful later record waits for its "Same activity?" answer, but
+    /// never holds back the loot the first record already settled; Same
+    /// merges it into that activity and rolls nothing more.
+    @Test func aDoubtfulLaterRecordAnsweredSameMergesWithoutRerollingLoot() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database)
+        let settled = try loot(database)
+        #expect(!settled.isEmpty)
+        try arrive(healthRow(metres: 800), database)
+        #expect(try loot(database) == settled)
+        _ = try database.writer.write { db in
+            try answerActivityQuestion(recordID: "health-a", answer: .same, answeredAt: t0.addingTimeInterval(9000), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }
-        let a = try run([hevyRow(), healthRow(metres: 800)], question: "health-a")
-        let b = try run([healthRow(metres: 800), hevyRow()], question: "hevy-w-4")
-        #expect(!a.isEmpty && a == b)
+        #expect(try loot(database) == settled)
+        #expect(try database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")! } == 1)
     }
 
     @Test func separateAnswerGivesTheSecondActivityItsOwnLoot() throws {
@@ -100,53 +121,39 @@ struct ActivitySettlementTests {
         _ = try database.writer.write { db in
             try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }
-        #expect(try settleDue(database, at: t0.addingTimeInterval(86_400)) == 2)
+        // The Hevy activity settled when it arrived; only the split-off one is left.
+        #expect(try settleDue(database, at: t0.addingTimeInterval(9060)) == 1)
         let keys = try database.writer.read { db in try String.fetchAll(db, sql: "SELECT seed_key FROM activity_settlement ORDER BY seed_key") }
         #expect(keys == ["health-a", "hevy-w-4"])
     }
 
-    @Test func lootIsIdenticalWhicheverRecordArrivesFirst() throws {
-        let hevyFirst = try IronroadDatabase.inMemory(), healthFirst = try IronroadDatabase.inMemory()
-        try arrive(hevyRow(), hevyFirst); try arrive(healthRow(watts: 110), hevyFirst)
-        try arrive(healthRow(watts: 110), healthFirst); try arrive(hevyRow(), healthFirst)
-        let snapshot = try loot(hevyFirst)
-        #expect(!snapshot.isEmpty)
-        #expect(snapshot == (try loot(healthFirst)))
-    }
-
-    @Test func aCompleteActivitySettlesInTheLinkingTransaction() throws {
-        let database = try IronroadDatabase.inMemory()
-        try arrive(hevyRow(), database); try arrive(healthRow(), database)
-        #expect(try database.writer.read { db in try String.fetchOne(db, sql: "SELECT cause FROM activity_settlement") } == "complete")
-    }
-
-    @Test func aSingleSourceActivitySettlesOnceAtTheDeadline() throws {
-        let database = try IronroadDatabase.inMemory()
-        try arrive(hevyRow(), database)
-        let due = t0.addingTimeInterval(5400 + 6 * 3600)
-        #expect(try loot(database).isEmpty)
-        #expect(try settleDue(database, at: due) == 1)
-        let first = try loot(database)
-        #expect(!first.isEmpty)
-        #expect(try settleDue(database, at: due.addingTimeInterval(3600)) == 0)
-        try database.writer.write { db in
-            try performReplay(anchor: nil, reason: .devReplay, now: due.addingTimeInterval(7200), in: db, for: .owner)
+    /// The merge pattern: a matching record from the other app, whichever
+    /// arrives second, joins the first one's activity — one activity, one
+    /// settlement — rather than paying a second time.
+    @Test func aMatchingRecordFromTheOtherAppMergesWhicheverArrivesFirst() throws {
+        for order in [[hevyRow(), healthRow(watts: 110)], [healthRow(watts: 110), hevyRow()]] {
+            let database = try IronroadDatabase.inMemory()
+            for request in order { try arrive(request, database) }
+            #expect(try database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")! } == 1)
+            #expect(try database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_record WHERE link_state IN ('founding', 'linked')")! } == 2)
+            #expect(try database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement")! } == 1)
         }
-        #expect(try loot(database) == first)
-        #expect(try database.writer.read { db in try String.fetchOne(db, sql: "SELECT cause FROM activity_settlement") } == "deadline")
     }
 
-    @Test func pendingQuestionHoldsSettlementUntilAnsweredOrDue() throws {
+    /// Both records only reach settlement together when an Energy hold kept
+    /// the first one waiting; that settlement is `complete`.
+    @Test func aCompleteActivitySettlesAsCompleteOnceItsHoldLifts() throws {
         let database = try IronroadDatabase.inMemory()
-        try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
-        #expect(try loot(database).isEmpty)
-        #expect(try settleDue(database, at: t0.addingTimeInterval(5400 + 6 * 3600)) == 1)
+        try database.writer.write { db in try seedPendingEnergy(workoutID: "w", in: db) }
+        try arrive(hevyRow(), database); try arrive(healthRow(), database)
+        try database.writer.write { db in try finalizeEnergy(workoutID: "w", numerator: 1, denominator: 1, in: db) }
+        #expect(try settleDue(database, at: t0.addingTimeInterval(9000)) == 1)
+        #expect(try database.writer.read { db in try String.fetchOne(db, sql: "SELECT cause FROM activity_settlement") } == "complete")
     }
 
     @Test func lateLinkAfterSettlementLeavesLootStanding() throws {
         let database = try IronroadDatabase.inMemory()
         try arrive(hevyRow(active: 300, metres: nil), database)
-        _ = try settleDue(database, at: t0.addingTimeInterval(5400 + 6 * 3600))
         let settled = try loot(database)
         let baseBefore = try state(database).base
         try arrive(healthRow(), database)                          // arrives a day late
@@ -163,7 +170,11 @@ struct ActivitySettlementTests {
         #expect(try settleDue(database, at: t0.addingTimeInterval(9000)) == 1)
     }
 
-    @Test func roadwardenArrivesAtSettlementWhicheverOrder() async throws {
+    /// The Roadwarden needs a Health record among the settled ones. Since
+    /// settlement no longer waits (15 October 2026), a Hevy-first activity
+    /// settles before its Health twin arrives and so never brings him; a
+    /// Health-recorded workout does, at once.
+    @Test func roadwardenArrivesWhenAHealthWorkoutSettles() async throws {
         let rules = RandomEventRules(arrivalChancePercent: 100, cosmeticChancePercent: 100)
         let workoutUUID = "c9a1b2d3-0000-4000-8000-000000000001"
         func sourceRef(_ order: [ActivityAwardRequest]) async throws -> String? {
@@ -177,15 +188,14 @@ struct ActivitySettlementTests {
             hevyRow(activity: .running, active: 1800, metres: 5000),
             healthRow(activity: .running, active: 1805, metres: 4990, sourceWorkoutID: workoutUUID, duration: 1805)
         )
-        let a = try await sourceRef([run.0, run.1]), b = try await sourceRef([run.1, run.0])
-        #expect(a == "derived-\(workoutUUID)" && a == b)
+        #expect(try await sourceRef([run.1]) == "derived-\(workoutUUID)")
+        #expect(try await sourceRef([run.1, run.0]) == "derived-\(workoutUUID)")
     }
 
     @Test func hevyHeldActivityOpensNoOutcomeOfItsOwnButHealthOnlyDoes() throws {
         let hevyHeld = try IronroadDatabase.inMemory(), healthOnly = try IronroadDatabase.inMemory()
         try arrive(hevyRow(), hevyHeld); try arrive(healthRow(), hevyHeld)
         try arrive(healthRow(), healthOnly)
-        _ = try settleDue(healthOnly, at: t0.addingTimeInterval(86_400))
         func outcomes(_ database: IronroadDatabase) throws -> Int {
             try database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event WHERE workout_id LIKE 'activity-%'")! }
         }
@@ -235,8 +245,11 @@ struct ActivitySettlementTests {
                 VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'ios', 'sandbox', 'uk.co.ollie.ironroad', ?, 1, '1.0', 1, ?)
                 """, arguments: [Data([1]), t0.timeIntervalSince1970])
         }
+        // Held unsettled, as a Hevy commit does until its own transaction
+        // ends, so both records pay and the searched seed below still wins.
         _ = try database.writer.write { db in
             try resolveActivity(hevy, causeKey: "t:hevy39", recordedAt: t0.addingTimeInterval(5400),
+                                settleImmediately: false,
                                 bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }
         _ = try database.writer.write { db in
