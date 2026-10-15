@@ -9714,13 +9714,14 @@
       "depends": [
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
-        "nt-reward-reveal"
+        "nt-reward-reveal",
+        "nt-celebration-foundations"
       ],
       "evidence": [
         "docs/art/decision-log.md",
         "docs/superpowers/specs/2026-10-03-celebrations-design.md"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-10-15"
     },
     {
       "id": "nt-reward-haptics",
@@ -10087,6 +10088,22 @@
         "https://github.com/OlliePage/ironroad/commit/6aa933e708e5be4bbfaf6a5a427f10ce519e40d1",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "nt-celebration-foundations",
+      "area": "outcomes",
+      "title": "Shared Sound and celebration event foundations",
+      "status": "active",
+      "size": "M",
+      "summary": "Preserve Sound choice and companion propagation, classify accepted reward events and conservatively model a seven-day return without activating art or the game gate.",
+      "session": "codex/celebration-foundations-20261015 — Build approved Sound preference, dormant return/event models and accepted terminal pet evidence; preserve all artwork and game gates",
+      "depends": [
+        "nt-diary-celebration",
+        "nt-phone-level-up-surfaces",
+        "nt-reward-reveal"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {
