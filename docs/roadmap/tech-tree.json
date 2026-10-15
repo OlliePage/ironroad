@@ -10775,7 +10775,7 @@
       "id": "pr-personal-best-evidence",
       "area": "progression",
       "title": "Lifetime personal-best evidence with gated rosette presentation",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Lifetime personal-best evidence with gated rosette presentation",
       "depends": [
@@ -10785,10 +10785,10 @@
       "evidence": [
         "docs/operations/2026-10-15-personal-best-implementation.md",
         "docs/operations/2026-10-15-personal-best-integration.json",
+        "https://github.com/OlliePage/ironroad/commit/f1e80f83d273fae9eadad5e474e3f8638facdf31",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/pr-new-best-rosette"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-energy-receipt-multiplier",
