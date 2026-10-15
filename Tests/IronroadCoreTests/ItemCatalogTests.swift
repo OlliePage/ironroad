@@ -82,7 +82,9 @@ struct ItemCatalogTests {
             "ironbound_barbell",
             "preservation_potion", "bonus_xp_potion",
             "lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant",
-            "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette"
+            "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette",
+            "whey_shake", "creatine_shake", "whey_lump", "creatine_salts",
+            "fortified_whey_shake", "fortified_creatine_shake"
         ]))
     }
 
@@ -109,7 +111,7 @@ struct ItemCatalogTests {
                 }
             case .coin: #expect(item.id == ItemCatalog.coins && item.sellPrice == 1)
             case .weapon, .armour, .cosmetic: #expect(item.heals == 0 && item.potion == nil)
-            case .lamp, .fragment:
+            case .lamp, .fragment, .ingredient:
                 #expect(item.ledgerSide && item.heals == 0 && item.potion == nil)
             }
         }

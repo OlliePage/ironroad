@@ -18,10 +18,10 @@ struct IronroadWatchApp: App {
 
     init() {
         #if DEBUG
-        if EquipmentArtProof.isRequested || EquipmentDiscoveryProof.isRequested || WatchMasterProof.screen != nil {
+        if WatchNotificationRetryProof.isRequested || EquipmentArtProof.isRequested || EquipmentDiscoveryProof.isRequested || WatchMasterProof.screen != nil {
             let settings = WatchMasterProof.settings()
             let notifications = WatchNotificationCoordinator.shared
-            if !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested {
+            if !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested {
                 notifications.configure(settings: settings, retryImmediately: false)
             }
             let hub = WatchMasterProof.hub(settings: settings, notifications: notifications)
@@ -50,7 +50,9 @@ struct IronroadWatchApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if EquipmentArtProof.isRequested {
+            if WatchNotificationRetryProof.isRequested {
+                WatchNotificationRetryProof()
+            } else if EquipmentArtProof.isRequested {
                 EquipmentArtProof()
             } else if EquipmentDiscoveryProof.isRequested {
                 NavigationStack { WatchEquipmentDiscoveryScreen(settings: settings) }

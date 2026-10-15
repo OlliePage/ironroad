@@ -22,6 +22,27 @@ private func isolatedSettings(loadsStoredValues: Bool = false) -> ConnectionSett
 
 @Suite("Server worlds")
 struct ServerWorldTests {
+    @Test("A keyless build offers the setup code without an unconfigured world choice")
+    func keylessConnectionLayout() {
+        let layout = ConnectionPageLayout(bundledWorlds: [])
+        #expect(layout.worldChoices.isEmpty)
+        #expect(!layout.showsWorldPicker)
+        #expect(ConnectionPageLayout.statusLine(connectedURLString: nil) == "Not connected yet.")
+    }
+
+    @Test("Only worlds with bundled access are offered in catalogue order")
+    func bundledConnectionLayout() {
+        let layout = ConnectionPageLayout(bundledWorlds: [.dev, .production])
+        #expect(layout.worldChoices.map(\.id) == ["prod", "dev"])
+        #expect(layout.showsWorldPicker)
+        let single = ConnectionPageLayout(bundledWorlds: [.dev])
+        #expect(single.worldChoices.map(\.id) == ["dev"])
+        #expect(!single.showsWorldPicker)
+        #expect(ConnectionPageLayout.statusLine(connectedURLString: ServerWorld.dev.defaultURLString)
+            == "Connected to the test world.")
+        #expect(ConnectionPageLayout.statusLine(connectedURLString: "https://own.example")
+            == "Connected to your server.")
+    }
     @Test("The two worlds are distinct and only the real one ships an address")
     func theCatalogue() {
         #expect(ServerWorld.all.count == 2)

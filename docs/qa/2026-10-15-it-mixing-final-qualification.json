@@ -1,0 +1,80 @@
+{
+  "testedCommit": "4ea629657ccb03479667672faa0d3540a1815058",
+  "metadataOnlyIntegration": "b509e30c60a29646be6c06eafea3124f05caf9a4",
+  "executableTestDataBytesUnchangedAfterMetadataMerge": true,
+  "hostTests": 4073,
+  "hostSuites": 475,
+  "nativeUI": {
+    "result": "Passed",
+    "totalTestCount": 32,
+    "passedTests": 32,
+    "failedTests": 0,
+    "skippedTests": 0
+  },
+  "rawReceipts": {
+    "host": {
+      "head": "4ea629657ccb03479667672faa0d3540a1815058",
+      "argv": [
+        "bash",
+        "scripts/test.sh",
+        "--build-system",
+        "native",
+        "--scratch-path",
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/it-mixing/swift",
+        "--cache-path",
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/it-mixing/package-cache",
+        "--jobs",
+        "2"
+      ],
+      "started": "2026-10-15T11:05:21.360529+00:00",
+      "priorAttempt": "Interrupted without a completion receipt; not counted as passed",
+      "log": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/it-mixing/logs/final-integration-host-resume-20261015T110521Z.log",
+      "exit": 0,
+      "finished": "2026-10-15T11:10:00.388747+00:00"
+    },
+    "native": {
+      "head": "4ea629657ccb03479667672faa0d3540a1815058",
+      "argv": [
+        "xcodebuild",
+        "-project",
+        "Ironroad.xcodeproj",
+        "-scheme",
+        "Ironroad",
+        "-destination",
+        "platform=iOS Simulator,id=3C54457A-7493-47B1-9DBC-B53EAE5E0F7C",
+        "-derivedDataPath",
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/it-mixing/DerivedData",
+        "-clonedSourcePackagesDirPath",
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/it-mixing/native-packages",
+        "-disablePackageRepositoryCache",
+        "-skipPackageUpdates",
+        "-jobs",
+        "2",
+        "-parallel-testing-enabled",
+        "NO",
+        "-collect-test-diagnostics",
+        "never",
+        "-resultBundlePath",
+        "/private/tmp/ironroad-325-final-integration-native-resume-20261015T110521Z.xcresult",
+        "-only-testing:IronroadTests/PhoneBagMixTests",
+        "-only-testing:IronroadTests/PhoneBagStoreTests",
+        "-only-testing:IronroadTests/PhoneBagItemMenuTests",
+        "-only-testing:IronroadUITests/IronroadMixingCaptureTests",
+        "ARCHS=arm64",
+        "CODE_SIGNING_ALLOWED=NO",
+        "COMPILATION_CACHE_ENABLE_CACHING=NO",
+        "test"
+      ],
+      "started": "2026-10-15T11:05:21.371844+00:00",
+      "priorAttempt": "Interrupted without a completion receipt; not counted as passed",
+      "log": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/it-mixing/logs/final-integration-native-resume-20261015T110521Z.log",
+      "exit": 0,
+      "finished": "2026-10-15T11:08:11.368992+00:00"
+    }
+  },
+  "externalNativeArchive": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/it-mixing/internal-output-archive/ironroad-325-final-integration-native-resume-20261015T110521Z.xcresult",
+  "transferReceipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/it-mixing/final-native-transfer-receipt.json",
+  "independentReview": "Parent run review-325-final-fix.md; MIX-01 resolved, no new scoped blocker",
+  "runtimeWarning": "One SwiftUI publishing-during-view-update warning at automation startup, also present at the same phase in earlier acceptance; no source attribution established; no production-warning absence claimed",
+  "activation": "Off; real ingredient workout drops and separate release acceptance remain required"
+}
