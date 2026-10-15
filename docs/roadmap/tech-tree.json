@@ -8856,43 +8856,49 @@
       "id": "ch-lift-art-batch-27",
       "area": "character",
       "title": "Lift art batch 27",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-27 — Generate eight batch 27 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
-        "ch-exercise-pictures-routines"
+        "ch-exercise-pictures-routines",
+        "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-09-27"
+      "updated": "2026-10-15",
+      "branch": "codex/lift-art-batch-27",
+      "pauseReason": "Original candidates remain QA HOLD under AD-036; anatomy grip contact and consolidated owner acceptance are unqualified. Exact source preservation is a separate child and never authorises runtime adoption."
     },
     {
       "id": "ch-lift-art-batch-26",
       "area": "character",
       "title": "Lift art batch 26",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Eight forearm calf and conditioning lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-26 — Generate and review eight batch 26 forearm calf and conditioning candidates with 64px icons; integration pending owner approval",
       "depends": [
-        "ch-exercise-pictures"
+        "ch-exercise-pictures",
+        "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-09-27"
+      "updated": "2026-10-15",
+      "branch": "codex/lift-art-batch-26",
+      "pauseReason": "Original candidates remain QA HOLD under AD-036; anatomy grip contact and consolidated owner acceptance are unqualified. Exact source preservation is a separate child and never authorises runtime adoption."
     },
     {
       "id": "ch-lift-art-batch-28",
       "area": "character",
       "title": "Lift artwork batch 28",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Eight full-body exercise candidates with original and 64px review assets.",
-      "session": "codex/lift-art-batch-28 — QA HOLD after owner anatomy rejection: eight raw candidates preserved; barbell and limb geometry audit required. No integration or approval qualification.",
       "depends": [
-        "ch-exercise-pictures-routines"
+        "ch-exercise-pictures-routines",
+        "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-09-28"
+      "updated": "2026-10-15",
+      "branch": "codex/lift-art-batch-28",
+      "pauseReason": "Original candidates remain QA HOLD under AD-036; anatomy grip contact and consolidated owner acceptance are unqualified. Exact source preservation is a separate child and never authorises runtime adoption."
     },
     {
       "id": "ch-lift-art-approved-integration",
@@ -10516,6 +10522,20 @@
       "updated": "2026-10-15"
     },
     {
+      "id": "ch-held-lift-source-preservation",
+      "area": "character",
+      "title": "Held lift candidates and correction source preservation",
+      "status": "active",
+      "size": "S",
+      "summary": "Preserve exact sources from PR218 PR219 PR220 and separate unapproved correction lineage, with integrity checks and current QA HOLD displays; anatomy and owner acceptance stay open.",
+      "session": "codex/held-lift-sources-20261015 — Preserve held original lift candidates and correction lineage with explicit QA HOLD and no runtime adoption",
+      "depends": [
+        "ch-visual-standard"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
       "id": "tf-health-allow",
       "area": "ingest",
       "title": "Health permission text names mindful minutes",
@@ -10677,7 +10697,7 @@
       "id": "sh-energy-truth-core",
       "area": "shell",
       "title": "Server policy and readable Energy equipment and diary surfaces",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Server policy and readable Energy equipment and diary surfaces",
       "depends": [
@@ -10685,10 +10705,11 @@
       ],
       "evidence": [
         "docs/qa/2026-10-15-energy-truth-integration.json",
-        "docs/qa/2026-10-15-energy-truth-qualification.md"
+        "docs/qa/2026-10-15-energy-truth-qualification.md",
+        "https://github.com/OlliePage/ironroad/commit/7e36c4a19b048fb9c748be0853bb3212943f006c",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/sh-energy-truth"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-diary-plain-wording",
@@ -11021,6 +11042,22 @@
         "teardown 2026-10-15: kept resources — Active backlog controller worktree and accepted host evidence retained during sibling PR integration; root owns cleanup after the coherent batch"
       ],
       "updated": "2026-10-15"
+    },
+    {
+      "id": "qa-immutable-brand-evidence",
+      "area": "quality",
+      "title": "Immutable historical report branding classification",
+      "status": "branch",
+      "size": "S",
+      "summary": "Restore current source qualification after exact-byte source preservation; only one checksum-pinned historical report may retain an old tool path, with tamper and adjacent file rejection tests.",
+      "depends": [
+        "qa-vocabulary-scan"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-immutable-brand-evidence.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/immutable-brand-evidence-20261015"
     },
     {
       "id": "tf-coin-pouch-size",
