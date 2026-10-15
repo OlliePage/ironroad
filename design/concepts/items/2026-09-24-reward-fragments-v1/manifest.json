@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "status": "proposed; not selected; checkpoint at user request",
+  "generator": "built-in image_gen",
+  "assets": [
+    {
+      "id": "iron-frame-a",
+      "name": "Iron Frame A",
+      "item": "fragment_iron_frame",
+      "shape": "Broken corner",
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-ecd19d67-fdff-4406-9376-b8bd4543b9ca.png",
+      "path": "iron-frame-a.png",
+      "prompt_path": "iron-frame-a.prompt.txt",
+      "sha256": "63b4e5f0d2aa9933d3deeb438c48fec923e03e11a57152703aa6cdaa3c42c108",
+      "bytes": 1054459,
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-ecd19d67-fdff-4406-9376-b8bd4543b9ca.png",
+      "status": "proposed",
+      "runtime_ready": false,
+      "prompt_sha256": "b08ed4436dd18a1a9f2d486b555a82ea1a033ec0192365cbbbf02d08eb3465cd",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 1064473,
+      "alpha_bounds_threshold_8": [
+        170,
+        72,
+        1131,
+        1174
+      ]
+    },
+    {
+      "id": "iron-frame-b",
+      "name": "Iron Frame B",
+      "item": "fragment_iron_frame",
+      "shape": "Curved arch",
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-be3e075a-32db-4bba-a899-6f6f38cb6de7.png",
+      "path": "iron-frame-b.png",
+      "prompt_path": "iron-frame-b.prompt.txt",
+      "sha256": "3d156bc9590f4051eb7aa9a401b4d3fbe190c5c0bad1ebd42c3b8642adbbb5b0",
+      "bytes": 968615,
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-be3e075a-32db-4bba-a899-6f6f38cb6de7.png",
+      "status": "proposed",
+      "runtime_ready": false,
+      "prompt_sha256": "e3179481c649522165a5d4197a2ab9b04179818ca4eecde518a20534a8f8a8a9",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 1158879,
+      "alpha_bounds_threshold_8": [
+        140,
+        120,
+        1155,
+        1147
+      ]
+    },
+    {
+      "id": "iron-frame-c",
+      "name": "Iron Frame C",
+      "item": "fragment_iron_frame",
+      "shape": "Stepped corner",
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-98ec30d9-669e-4dc9-a9e5-e996100a1f5a.png",
+      "path": "iron-frame-c.png",
+      "prompt_path": "iron-frame-c.prompt.txt",
+      "sha256": "decc861ee5c1289afc9899973f3615c8573f3186bf8da48de4ea9732dfbf2d00",
+      "bytes": 755902,
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-98ec30d9-669e-4dc9-a9e5-e996100a1f5a.png",
+      "status": "proposed",
+      "runtime_ready": false,
+      "prompt_sha256": "f4eb8d7f04db925b70dcdafa52c99671a59a7b03dddf43580b757f5459479faf",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 1194496,
+      "alpha_bounds_threshold_8": [
+        198,
+        197,
+        1068,
+        1069
+      ]
+    },
+    {
+      "id": "ash-icon-a",
+      "name": "Ash Icon A",
+      "item": "fragment_ash_icons",
+      "shape": "Square tablet",
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-579d8b2b-661f-4a3f-a92f-ce4c3e01073b.png",
+      "path": "ash-icon-a.png",
+      "prompt_path": "ash-icon-a.prompt.txt",
+      "sha256": "a667374e2567e61ce7fb4b0a5c464da2e4ce09b8226fa03fab51149b1dd0236a",
+      "bytes": 1345176,
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-579d8b2b-661f-4a3f-a92f-ce4c3e01073b.png",
+      "status": "proposed",
+      "runtime_ready": false,
+      "prompt_sha256": "c8951f32361661c7210a9c3f99bcddbf8d597eac2c0aaa656c08077b4fcc5ae3",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 860065,
+      "alpha_bounds_threshold_8": [
+        188,
+        155,
+        1121,
+        1120
+      ]
+    },
+    {
+      "id": "ash-icon-b",
+      "name": "Ash Icon B",
+      "item": "fragment_ash_icons",
+      "shape": "Split oval",
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-8215cd18-848d-49d9-b630-0216796ebaa7.png",
+      "path": "ash-icon-b.png",
+      "prompt_path": "ash-icon-b.prompt.txt",
+      "sha256": "53be31363417efdc2fbc9510a26a08d42b978597f5b2d9e34a6102a51c1a02e7",
+      "bytes": 1282787,
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-8215cd18-848d-49d9-b630-0216796ebaa7.png",
+      "status": "proposed",
+      "runtime_ready": false,
+      "prompt_sha256": "5d10d81ede3a54fc71eab42baaf88963cf6333c06578e1695486b0d93d274cf8",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 965589,
+      "alpha_bounds_threshold_8": [
+        248,
+        129,
+        1056,
+        1153
+      ]
+    },
+    {
+      "id": "ash-icon-c",
+      "name": "Ash Icon C",
+      "item": "fragment_ash_icons",
+      "shape": "Triangular shard",
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-5a5f66c4-db3a-4659-a71d-ee04edb7e724.png",
+      "path": "ash-icon-c.png",
+      "prompt_path": "ash-icon-c.prompt.txt",
+      "sha256": "7c9ed7ba5ad90a99829046b36eace1066cd61108e90acaee67ffb8e73083c68f",
+      "bytes": 1017843,
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-5a5f66c4-db3a-4659-a71d-ee04edb7e724.png",
+      "status": "proposed",
+      "runtime_ready": false,
+      "prompt_sha256": "a1fd46d7d6254e89669b2989afbb8882d62140e3925b1e9d1e5d54c66207f882",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 1071415,
+      "alpha_bounds_threshold_8": [
+        194,
+        199,
+        1082,
+        1110
+      ]
+    },
+    {
+      "id": "moor-palette-a",
+      "name": "Moor Palette A",
+      "item": "fragment_moor_palette",
+      "shape": "Pigment tile",
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-f8575cbe-90c1-488e-a4bd-610fa4a2d0fb.png",
+      "path": "moor-palette-a.png",
+      "prompt_path": "moor-palette-a.prompt.txt",
+      "sha256": "3f51a9a0564361455620d6ec13eed7e20286ad54a72400a61969bc2a932a0593",
+      "bytes": 1255024,
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-f8575cbe-90c1-488e-a4bd-610fa4a2d0fb.png",
+      "status": "proposed",
+      "runtime_ready": false,
+      "prompt_sha256": "b6ebe830ba9ce4d2c7e143b5786d1940ed8a16c57c87cea15256adab61e74c02",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 974528,
+      "alpha_bounds_threshold_8": [
+        203,
+        142,
+        1099,
+        1124
+      ]
+    },
+    {
+      "id": "moor-palette-b",
+      "name": "Moor Palette B",
+      "item": "fragment_moor_palette",
+      "shape": "Layered pigment cake",
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-fd310bd5-0f8d-4c35-a6d4-c31b99603329.png",
+      "path": "moor-palette-b.png",
+      "prompt_path": "moor-palette-b.prompt.txt",
+      "sha256": "eafd83bc706f5aa4ad0cfcbc84feeb15833bbda2620795165b53385c689c0cc1",
+      "bytes": 1329202,
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-fd310bd5-0f8d-4c35-a6d4-c31b99603329.png",
+      "status": "proposed",
+      "runtime_ready": false,
+      "prompt_sha256": "bbf02075a5ff645b2202845449a9486b6a8502a44c6bf6910ea0444fa891ef9f",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 942796,
+      "alpha_bounds_threshold_8": [
+        145,
+        212,
+        1122,
+        1083
+      ]
+    },
+    {
+      "id": "moor-palette-c",
+      "name": "Moor Palette C",
+      "item": "fragment_moor_palette",
+      "shape": "Broken palette crescent",
+      "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-1678a513-0d98-4629-b732-fdb8cc20512a.png",
+      "path": "moor-palette-c.png",
+      "prompt_path": "moor-palette-c.prompt.txt",
+      "sha256": "d8eedba1280f1f0e6f56bbb41c30fe4dfc5e7e43eabb66dd32588cc5a15baa14",
+      "bytes": 1438741,
+      "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-1678a513-0d98-4629-b732-fdb8cc20512a.png",
+      "status": "proposed",
+      "runtime_ready": false,
+      "prompt_sha256": "f8b8f0e3db8213cd3368ad3b88f89cf30834054c8a94ce901e81732dccc43263",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "transparent_pixels": 958375,
+      "alpha_bounds_threshold_8": [
+        183,
+        120,
+        1098,
+        1154
+      ]
+    }
+  ],
+  "reference_images": [
+    {
+      "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+      "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/preservation-a.png",
+      "sha256": "4595cb0eb0027515b2eacf810319032f620baedf7578b5af8baf1e17c90ed2a3"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/bonus-xp-c.png",
+      "sha256": "626f89fab306f1446467314a02dfc918ce246a88e8e87fbfaa65567ea8060e38"
+    }
+  ],
+  "decision": "AD-038",
+  "scope": "Nine fragment candidates for three existing item IDs; owner selection and native qualification pending.",
+  "storage": {
+    "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "png_bytes": 10447749,
+    "raw_original_bytes_on_ssd": 10447749,
+    "new_internal_media_bytes": 0,
+    "retention": "Keep repo masters/prompts and raw SSD originals until fragment selection is resolved; owning task may later reconcile verified duplicates."
+  }
+}
