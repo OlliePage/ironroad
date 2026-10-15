@@ -6704,7 +6704,8 @@
       "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board. The Quests panel is its home: the clue scroll lives in the bag (it-quests-ui), and between visits the panel shows the bare board. Ollie 24 Sep: design accepted; the five placeholder visitors are renamed with new art in keeping with the app's texture, protagonist and scenes (the Floating Llama stays); an expiring visitor bids farewell till next time (it-visitor-rework).",
       "depends": [
         "it-random-events-server",
-        "it-random-events-guard"
+        "it-random-events-guard",
+        "it-visitors-board-progress"
       ],
       "evidence": [
         "docs/product/2026-09-14-random-events.md",
@@ -10987,6 +10988,21 @@
         "https://github.com/OlliePage/ironroad/commit/fe6e107e861b8b3121d74f5f81970e0dfeba2f32",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "it-visitors-board-progress",
+      "area": "items",
+      "title": "Permanent phone Visitors board and authoritative progress",
+      "status": "active",
+      "size": "S",
+      "summary": "Permanent phone Visitors board and authoritative progress",
+      "session": "claude/it-visitor-notice-board — Completed independently reviewed slice; parent remains unfinished",
+      "depends": [
+        "it-random-events-server",
+        "it-random-events-guard"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     }
   ],
