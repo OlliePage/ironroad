@@ -230,7 +230,9 @@ final class PhoneVisitorLifecycleTests: XCTestCase {
                 permitsRefresh: { false }), notifications: notifications, lampSpends: PhoneLampSpendBook(settings: settings),
             runsLiveRefreshes: false,
             workoutCoordinator: fixture.coordinator, initialDestination: .quests,
-            cardioStore: cardio, randomEvents: store).environment(\.scenePhase, .active))
+            cardioStore: cardio,
+            diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: instant)),
+            randomEvents: store).environment(\.scenePhase, .active))
         defer { host.close(); store.setActive(false) }
         let before = try await host.renderedText(test: self, name: "visitor-before-expiry", until: { $0.contains("visitor") })
         XCTAssertTrue(before.contains("visitor"), before)
@@ -245,8 +247,8 @@ final class PhoneVisitorLifecycleTests: XCTestCase {
         await fulfillment(of: [expired], timeout: 15)
         XCTAssertEqual(store.currentEvent?.id, event.id)
         XCTAssertTrue(store.isDepartureFarewell)
-        let after = try await host.renderedText(test: self, name: "visitor-after-expiry", until: { $0.contains("visitors") && $0.contains("strength") })
-        XCTAssertTrue(after.contains("strength"), after)
+        let after = try await host.renderedText(test: self, name: "visitor-after-expiry", until: { $0.contains("visitors") && $0.contains("barbell") })
+        XCTAssertTrue(after.contains("barbell"), after)
         XCTAssertTrue(after.contains("visitors"), after)
         XCTAssertFalse(after.contains("road is quiet"), after)
     }

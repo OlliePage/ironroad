@@ -99,13 +99,13 @@ The lifting visitors stay off until this ships and has been seen working. The re
 
 ## Checklist
 
-- [ ] Claim node `it-random-events-ui`; re-read the product doc sections listed above and the Roadwarden plans.
-- [ ] Generalise `PhoneRandomEventStore.currentEvent` and `RandomEventNotice` to any visitor, keeping every existing guard.
-- [ ] Per-template progress line from server data; add an optional wire field only if `GET /events` lacks one.
+- [x] Claim node `it-random-events-ui`; re-read the product doc sections listed above and the Roadwarden plans.
+- [x] Generalise `PhoneRandomEventStore.currentEvent` and `RandomEventNotice` to any visitor, keeping every existing guard.
+- [x] Per-template progress line from server data; optional progress added without changing frozen arrivals (v79 after bonus v78).
 - [ ] Visitor presentation table (name, backdrop, keepsake, family label) with a fallback backdrop; request the five missing paintings through the art quality gate.
-- [ ] Restyle the board to the house fonts and bar, add "Leaves in N days".
-- [ ] Farewell state with a bounded seen set and handling for late completion.
-- [ ] Guard tests and the Roadwarden regression tests green; `./scripts/test.sh` passes.
-- [ ] Take the four after captures and save them under `design/reviews/2026-10-03-app-audit/after/visitors/`.
+- [x] Restyle the board to the house fonts and bar, add "Leaves in N days".
+- [x] Farewell state with a bounded seen set and handling for late completion.
+- [x] Guard tests and the Roadwarden regression tests green; `./scripts/test.sh` passes.
+- [x] Five after captures saved under `design/reviews/2026-10-03-app-audit/after/visitors/`; see manifest and `docs/qa/2026-10-15-visitors-board.md`.
 - [ ] Release-log line when a new visitor goes live; ship in its own TestFlight build (`make update`).
 - [ ] Update the canvas artboard "A visitor's notice board" and release the roadmap node (`claim.py --release`) only when the node's whole summary is true.

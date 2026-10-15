@@ -75,6 +75,8 @@ public enum RandomEventPresentationCopy {
         "A promise kept", "Your reward awaits.", "A rare keepsake", "Cosmetic",
         "The road is yours.", "Until our paths cross again.", "There is nothing to hurry.",
         "Roadwarden's Boots", "Lesser lamp", "Standard lamp", "Greater lamp", "Radiant lamp",
+        "Strength", "Core", "Prayer", "Conditioning", "Flexibility", "Keepsake",
+        "1 / 3 efforts", "40 / 60 seconds", "12 / 20 minutes", "20 / 25 kg · 5 times",
         "Endurance", "No visit time limit", "Less than a day remaining", "Challenge in progress"]
 }
 

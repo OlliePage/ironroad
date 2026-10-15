@@ -53,6 +53,8 @@ struct PhoneRootScreen: View {
     @State private var widgetDefersRandomEvent = false
     @State private var widgetPresentationRevision = 0
     @State private var announcesRandomEvent = false
+    @State private var randomEventReservation: (token: UUID, eventID: Int64, configurationVersion: Int)?
+    @State private var encounterDismissalRevision = 0
     @State private var eventReturnDestination: ShellDestination?
     @State private var keyboardVisible = false
     // The workout release exposes the closed world. Development previews are
@@ -459,6 +461,7 @@ struct PhoneRootScreen: View {
                 outcomeInbox.isShowingInbox = false
                 presentsRandomEvent = false
                 announcesRandomEvent = false
+                randomEventReservation = nil
                 widgetDefersRandomEvent = true
                 widgetPresentationRevision &+= 1
             }
@@ -516,7 +519,8 @@ struct PhoneRootScreen: View {
                 _ = await (equipment, bag)
             }
         }
-        .fullScreenCover(isPresented: $presentsRandomEvent) {
+        .fullScreenCover(isPresented: $presentsRandomEvent,
+            onDismiss: { encounterDismissalRevision &+= 1 }) {
             if let notice = randomEventNotice {
                 PhoneRandomEventEncounter(notice: notice,
                     stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
@@ -533,7 +537,7 @@ struct PhoneRootScreen: View {
         .fullScreenCover(isPresented: Binding(
             get: { diaryCelebration.isPresenting },
             set: { presented in if !presented { diaryCelebration.closeAll() } }
-        )) {
+        ), onDismiss: { encounterDismissalRevision &+= 1 }) {
             PhoneDiaryCelebrationView(queue: diaryCelebration, diaries: diaries)
         }
         .task(id: diaryCelebrationPresentationKey) {
@@ -605,21 +609,44 @@ struct PhoneRootScreen: View {
             keyboardVisible = false
         }
         .task(id: randomEventPresentationKey) {
-            guard canPresentRandomEvent,
+            guard canPresentRandomEvent, let eventID = randomEvents.currentEvent?.id,
                   randomEvents.presentationStage == "arrival" || randomEvents.isDepartureFarewell else { return }
+            let token = UUID()
+            let configurationVersion = settings.configurationVersion
+            randomEventReservation = (token, eventID, configurationVersion)
             announcesRandomEvent = !randomEvents.isDepartureFarewell
-            defer { announcesRandomEvent = false }
+            defer {
+                // A cancelled task must not clear a replacement's reservation.
+                if randomEventReservation?.token == token {
+                    randomEventReservation = nil
+                    announcesRandomEvent = false
+                }
+            }
             do { try await Task.sleep(for: .milliseconds(700)) } catch { return }
-            guard canPresentRandomEvent, !Task.isCancelled else { return }
-            let eventID = randomEvents.currentEvent?.id
+            guard canPresentRandomEvent, !Task.isCancelled,
+                  settings.configurationVersion == configurationVersion,
+                  randomEvents.currentEvent?.id == eventID else { return }
             guard await randomEvents.setReturnDestination(shell.openDestination?.rawValue, eventID: eventID),
-                  canPresentRandomEvent, !Task.isCancelled else { return }
+                  canPresentRandomEvent, !Task.isCancelled,
+                  settings.configurationVersion == configurationVersion,
+                  randomEvents.currentEvent?.id == eventID else { return }
             eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
             presentsRandomEvent = true
         }
         .onChange(of: randomEvents.currentEvent?.id, initial: true) { _, id in
             challengesPresentation.updateVisitor(id)
             if id == nil { presentsRandomEvent = false }
+            if randomEventReservation?.eventID != id {
+                randomEventReservation = nil
+                announcesRandomEvent = false
+            }
+        }
+        .onChange(of: settings.configurationVersion) { _, version in
+            presentsRandomEvent = false
+            if randomEventReservation?.configurationVersion != version {
+                randomEventReservation = nil
+                announcesRandomEvent = false
+            }
         }
         .onChange(of: randomEvents.completionRevision) { _, _ in
             guard runsLiveRefreshes else { return }
@@ -818,7 +845,8 @@ struct PhoneRootScreen: View {
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
-                || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation,
+                || outcomeInbox.banner != nil || diaryCelebration.isPresenting
+                || UIApplication.shared.eventHasSystemPresentation,
             destination: shell.openDestination)
     }
 
@@ -853,11 +881,12 @@ struct PhoneRootScreen: View {
     }
 
     private var randomEventPresentationKey: String {
-        "\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent)"
+        "\(settings.configurationVersion):\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent):\(encounterDismissalRevision)"
     }
 
     private var canPresentDiaryCelebration: Bool {
-        guard runsLiveRefreshes, !diaryCelebration.isPresenting, !presentsRandomEvent else { return false }
+        guard runsLiveRefreshes, !diaryCelebration.isPresenting, !presentsRandomEvent,
+              randomEventReservation == nil else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox

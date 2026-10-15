@@ -1,6 +1,7 @@
 import IronroadCore
 import SwiftUI
 import XCTest
+import Vision
 @testable import Ironroad
 
 /// Native fixtures exercise the actual views. They cannot register capability,
@@ -135,12 +136,21 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     func testActualRewardViewsHaveReadableGradeAndSeparateCosmeticBeat() async throws {
         for stage in [RandomEventPresentationStage.lamp, .cosmetic] {
             let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(verified: true),
-                stage: stage, advance: {}, skip: {}))
+                stage: stage, advance: {}, skip: {}).environment(\.scenePhase, .active))
             let text = try await host.renderedText(test: self, name: "roadwarden-\(stage.rawValue)") {
                 $0.contains("added to your inventory")
             }
+            // The 1x pass can omit a large bitmap heading entirely. Keep the
+            // screen-scale reading as well; both come from the actual render.
+            let (image, _) = try recognizedWindowLines(host.window)
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = false
+            try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
+            let screenText = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string.lowercased() }.joined(separator: " ")
             host.close()
-            XCTAssertTrue(text.contains(stage == .lamp ? "greater lamp" : "boots"), text)
+            let allReadings = text + " " + screenText
+            XCTAssertTrue(allReadings.contains(stage == .lamp ? "greater lamp" : "boots"), allReadings)
             XCTAssertTrue(text.contains("added to your inventory"), text)
         }
     }
@@ -195,7 +205,7 @@ extension PhoneRoadwardenPresentationTests {
         let text = try await host.renderedText(test: self, name: "visitors-quarryman-board") {
             $0.contains("quarryman") && $0.contains("efforts")
         }
-        XCTAssertTrue(text.contains("3 / 5 efforts"), text)
+        XCTAssertTrue(text.replacingOccurrences(of: " ", with: "").contains("3/5efforts"), text)
         XCTAssertTrue(text.contains("leaves in 3 days"), text)
         XCTAssertFalse(text.contains("best outing"), text)
         try host.scrollMainContentToBottom()

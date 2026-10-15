@@ -1,6 +1,6 @@
 import XCTest
 
-/// Idle Challenges opens the achievement list without an empty encounter page.
+/// Idle Challenges opens achievements; its permanent Visitors board stays available.
 @MainActor
 final class IronroadAchievementsTabTests: XCTestCase {
     private var app: XCUIApplication!
@@ -70,9 +70,9 @@ final class IronroadAchievementsTabTests: XCTestCase {
     func testTappingAchievementsReturnsFromADiaryPageToTheList() {
         let row = app.descendants(matching: .any).matching(identifier: "notice-board.diary-row.barbell").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the Barbell diary row should be listed")
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "notice-board.tab-switch").firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "notice-board.tab-switch").firstMatch.exists)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "event.quiet").firstMatch.exists)
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "notice-board.tab-switch.visitor").firstMatch.exists)
+        XCTAssertTrue(app.buttons["notice-board.tab-switch.visitor"].exists)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "phone.navigation.quests.visitor-dot").firstMatch.exists)
         row.tap()
 
@@ -83,7 +83,7 @@ final class IronroadAchievementsTabTests: XCTestCase {
             "the diary page has no back button of its own"
         )
 
-        app.buttons["notice-board.achievements.back"].tap()
+        app.buttons["notice-board.tab-switch.achievements"].tap()
 
         XCTAssertTrue(row.waitForExistence(timeout: 5), "tapping Achievements should return to the diary list")
         XCTAssertFalse(page.exists, "the diary page should be closed")
@@ -106,7 +106,7 @@ final class IronroadVisitorLifecycleUITests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        if testRun?.hasSucceeded == false, let app {
+        if testRun?.hasSucceeded == false, let app, app.state == .runningForeground {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.lifetime = .keepAlways; add(shot)
             let tree = XCTAttachment(string: app.debugDescription)
@@ -130,21 +130,23 @@ final class IronroadVisitorLifecycleUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "event.quiet").firstMatch.exists)
     }
 
-    func testSelectedVisitorExpiresBackToAchievementsWithoutRefresh() {
+    func testSelectedVisitorExpiresToFarewellAndReturnsToPermanentBareBoard() {
         launch("expiry")
         let visitor = app.buttons["notice-board.tab-switch.visitor"]
         XCTAssertTrue(visitor.waitForExistence(timeout: 10))
         visitor.tap()
         let board = app.descendants(matching: .any).matching(identifier: "event.board").firstMatch
         XCTAssertTrue(board.waitForExistence(timeout: 5))
-        XCTAssertTrue(visitor.waitForNonExistence(timeout: 22))
-        XCTAssertFalse(board.exists)
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "notice-board.achievements").firstMatch.exists)
+        let farewell = app.descendants(matching: .any).matching(identifier: "event.farewell").firstMatch
+        XCTAssertTrue(farewell.waitForExistence(timeout: 22))
+        tapVisibleContinue()
+        XCTAssertTrue(farewell.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(visitor.exists)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "phone.navigation.quests.visitor-dot").firstMatch.exists)
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "event.quiet").firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "event.quiet").firstMatch.waitForExistence(timeout: 5))
     }
 
-    func testExpiredGrantedRewardOpensFarewellAndReturnRemovesVisitor() {
+    func testExpiredGrantedRewardOpensFarewellAndReturnLeavesPermanentBoard() {
         launch("farewell")
         let visitor = app.buttons["notice-board.tab-switch.visitor"]
         XCTAssertTrue(visitor.waitForExistence(timeout: 10))
@@ -153,10 +155,81 @@ final class IronroadVisitorLifecycleUITests: XCTestCase {
         app.buttons["event.continue"].tap()
         let farewell = app.descendants(matching: .any).matching(identifier: "event.farewell").firstMatch
         XCTAssertTrue(farewell.waitForExistence(timeout: 5))
-        farewell.buttons["event.continue"].tap()
-        XCTAssertTrue(visitor.waitForNonExistence(timeout: 5))
+        tapVisibleContinue()
         XCTAssertTrue(farewell.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "notice-board.achievements").firstMatch.exists)
+        XCTAssertTrue(visitor.exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "event.quiet").firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "phone.navigation.quests.visitor-dot").firstMatch.exists)
     }
+
+    func testGenericBoardsStampDepartureAndBareStateHaveTheirOwnFacts() {
+        for mode in ["roadwarden-board", "quarryman", "stamp", "departure", "bare"] {
+            launch(mode)
+            if mode == "departure" {
+                XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "event.farewell").firstMatch.waitForExistence(timeout: 10))
+                XCTAssertFalse(app.buttons["event.open-casket"].exists)
+            } else {
+                let visitor = app.buttons["notice-board.tab-switch.visitor"]
+                XCTAssertTrue(visitor.waitForExistence(timeout: 10))
+                visitor.tap()
+                let expected = mode == "bare" ? "event.quiet" : "event.board"
+                XCTAssertTrue(app.descendants(matching: .any).matching(identifier: expected).firstMatch.waitForExistence(timeout: 5))
+                if mode == "stamp" {
+                    XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "event.complete-stamp").firstMatch.exists)
+                    XCTAssertFalse(app.staticTexts["0 / 5 km"].exists,
+                        "A granted Health reward without retained distance must not claim a measured zero")
+                }
+                if mode == "quarryman" {
+                    XCTAssertTrue(app.staticTexts["The Quarryman"].exists)
+                    XCTAssertTrue(app.staticTexts["3 / 5 efforts"].exists)
+                    XCTAssertFalse(app.staticTexts["Best outing"].exists)
+                }
+                if mode == "bare" {
+                    XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "phone.navigation.quests.visitor-dot").firstMatch.exists)
+                }
+            }
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "visitors-\(mode)"; shot.lifetime = .keepAlways; add(shot)
+            app.terminate()
+        }
+    }
+
+
+    func testDiaryAndVisitorArrivalsShareThePresenterWithoutLosingEither() {
+        launch("diary-overlap")
+        let diary = app.descendants(matching: .any).matching(identifier: "phone.diary.celebration").firstMatch
+        let arrival = app.descendants(matching: .any).matching(identifier: "event.arrival").firstMatch
+        let first = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in diary.exists || arrival.exists }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [first], timeout: 12), .completed)
+        var sawDiary = false
+        if diary.exists {
+            sawDiary = true
+            let before = XCTAttachment(string: app.debugDescription)
+            before.name = "overlap-diary-before-close"; before.lifetime = .keepAlways; add(before)
+            app.buttons["phone.diary.celebration.close"].tap()
+            XCTAssertTrue(diary.waitForNonExistence(timeout: 5))
+        }
+        XCTAssertTrue(arrival.waitForExistence(timeout: 10), "A diary dismissal must release the queued visitor")
+        app.buttons["event.continue"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "event.challenge").firstMatch.waitForExistence(timeout: 5))
+        app.buttons["event.continue"].tap()
+        if !sawDiary {
+            XCTAssertTrue(diary.waitForExistence(timeout: 10), "Accepting the visitor must release the queued diary")
+            let before = XCTAttachment(string: app.debugDescription)
+            before.name = "overlap-diary-before-close"; before.lifetime = .keepAlways; add(before)
+            app.buttons["phone.diary.celebration.close"].tap()
+            XCTAssertTrue(diary.waitForNonExistence(timeout: 5))
+        }
+        XCTAssertTrue(app.buttons["notice-board.tab-switch.visitor"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "event.board").firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["notice-board.tab-switch.visitor"].isHittable)
+    }
+
+
+    private func tapVisibleContinue(file: StaticString = #filePath, line: UInt = #line) {
+        let visible = app.buttons.matching(identifier: "event.continue").allElementsBoundByIndex.filter(\.isHittable)
+        XCTAssertEqual(visible.count, 1, "Only the foreground encounter action should receive taps", file: file, line: line)
+        visible.first?.tap()
+    }
+
 }

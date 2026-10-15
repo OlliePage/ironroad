@@ -283,10 +283,14 @@ struct IronroadApp: App {
                     PhoneLogLiftsReviewScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-visitor-qualification") {
                     PhoneVisitorQualificationScreen(settings: settings, cardio: cardioStore) { events in
+                        let book = DiarySamples.review(now: Date())
+                        let overlap = ProcessInfo.processInfo.environment["IRONROAD_VISITOR_QUALIFICATION"] == "diary-overlap"
+                        let clearedNotices = overlap ? Array(book.notices.dropFirst()) : book.notices
                         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
                             notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: true, initialDestination: .quests,
                             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
-                            diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date())),
+                            diaries: PhoneDiaryStore(settings: settings,
+                                initialBook: book.removingNotices(Set(clearedNotices.map(\.taskID)))),
                             randomEvents: events)
                     }
                     .environmentObject(settings)

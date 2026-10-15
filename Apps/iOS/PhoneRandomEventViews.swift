@@ -198,9 +198,11 @@ struct PhoneRandomEventBoard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }.padding(.vertical, 8)
             VStack(alignment: .leading, spacing: 8) {
-                if notice.visitorID == .roadwarden { Text("Best outing").font(IronroadStyle.font(.label)) }
-                Text(notice.challengeProgress.label).font(IronroadStyle.font(.number))
-                    .contentTransition(.numericText())
+                if !notice.verified || notice.visitorID != .roadwarden || notice.bestMetres > 0 {
+                    if notice.visitorID == .roadwarden { Text("Best outing").font(IronroadStyle.font(.label)) }
+                    Text(notice.challengeProgress.label).font(IronroadStyle.font(.number))
+                        .contentTransition(.numericText())
+                }
                 RandomEventHouseProgressBar(fraction: notice.verified ? 1 : notice.challengeProgress.fraction)
             }
             .animation(.easeOut(duration: 0.5), value: notice.challengeProgress.fraction)
