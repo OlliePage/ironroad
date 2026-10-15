@@ -1,6 +1,12 @@
 # Close the 3 October audit: re-capture every screen and prove every finding fixed
 
-**Status:** Not built. Brief written 5 October 2026 so this is picked up in due course. This draft PR is its tracking home: build it on this branch (roadmap node `qa-audit-closeout`), tick the checklist, then mark the PR ready.
+**Status, 15 October 2026:** Part A reconciliation in progress. Ten findings now
+have matching inspected historical captures and guards recorded; the remaining
+compound or incompletely captured findings stay open. See the
+[evidence reconciliation](../../product/2026-10-15-app-audit-reconciliation.md).
+The 5 October table below is the original investigation, not a current completion
+claim. Final recapture, the final guard and device/release qualification remain
+pending. Keep this tracking PR draft.
 
 ## Summary
 

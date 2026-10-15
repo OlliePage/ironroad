@@ -63,7 +63,7 @@
       "card": "PC4",
       "owner": "sh-audit-punchcards",
       "status": "open",
-      "note": "Ollie, 3 Oct 2026: Power level (combat) and Total level (sum) are both intended, but the two devices disagreeing on the headline is a bug to fix."
+      "note": "15 Oct reconciliation: current HomeHeadlineTests covers phone, Watch, widget and complication; historical PC2 phone capture inspected. Keep open until Watch Home after-capture proves the complete finding."
     },
     {
       "id": "F04",
@@ -185,7 +185,8 @@
       "root": "R8",
       "card": "PC8",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "open",
+      "note": "15 Oct reconciliation: current level-up sequence/presentation tests exist; historical PC8 inbox capture has aggregate skill icons, not the individual reveal pages. Keep open pending a matching after-capture and guard for the reported multi-skill card behavior."
     },
     {
       "id": "F14",
@@ -197,7 +198,8 @@
       "root": "R8",
       "card": "PC8",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "open",
+      "note": "15 Oct reconciliation: current PhoneLevelUpSequenceTests covers separate skill/Power pages; PC8 is an inbox-list capture. Keep open pending capture of the full updated presentation rather than treating the list as reveal proof."
     },
     {
       "id": "F15",
@@ -233,7 +235,8 @@
       "root": "R2",
       "card": "PC2",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "open",
+      "note": "15 Oct reconciliation: XPFormatScanTests guards whole XP and PC2/14-home-scrolled shows whole XP, but the same capture still truncates the workout title. Keep open because both reported symptoms are not evidenced fixed."
     },
     {
       "id": "F18",
@@ -245,7 +248,8 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "open",
+      "note": "15 Oct reconciliation: inspected PC4/15-skills still has an unlabelled grid progress bar. The detail-page XP label does not prove this grid finding fixed; keep open."
     },
     {
       "id": "F19",
@@ -269,7 +273,10 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/MaximumLevelDenominatorScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC4/16-skill-chest.jpg",
+      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
       "id": "F21",
@@ -281,7 +288,8 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "open",
+      "note": "15 Oct reconciliation: inspected PC4/16-skill-chest shows 10,611 XP to level 70. Keep open until a meaningful visible progress/next-level text guard is recorded."
     },
     {
       "id": "F22",
@@ -293,7 +301,10 @@
       "root": "R8",
       "card": "PC8",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/PlayerCopyDeveloperWordScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC4/16-skill-chest.jpg",
+      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
       "id": "F23",
@@ -305,7 +316,10 @@
       "root": "R2",
       "card": "PC2",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/XPFormatScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC3/17-skill-xp-ledger.jpg",
+      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
       "id": "F24",
@@ -317,7 +331,10 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/LiftIconScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC3/17-skill-xp-ledger.jpg",
+      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
       "id": "F25",
@@ -329,7 +346,10 @@
       "root": "R3",
       "card": "PC3",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/LedgerRowLineLimitScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC3/17-skill-xp-ledger.jpg",
+      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
       "id": "F26",
@@ -354,7 +374,10 @@
       "root": "R3",
       "card": "PC3",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/InventoryBadgeLayoutTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC3/20-inventory.jpg",
+      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
       "id": "F28",
@@ -405,7 +428,8 @@
       "root": "R10",
       "card": "PC10",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "open",
+      "note": "15 Oct reconciliation: fragment art is in current master, but no matching casket after-capture has been recorded for this finding; keep open."
     },
     {
       "id": "F32",
@@ -417,7 +441,9 @@
       "root": "R8",
       "card": "PC8",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "decided",
+      "decision": "Ollie, 4 October 2026: pass on fragments for now. not a priority piece of work",
+      "note": "Decision concerns this finding about fragment purpose/names; later picture selections do not supply a naming decision or close runtime proof."
     },
     {
       "id": "F33",
@@ -506,7 +532,10 @@
       "root": "R3",
       "card": "PC3",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC3/25-log.jpg",
+      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
       "id": "F40",
@@ -518,7 +547,10 @@
       "root": "R2",
       "card": "PC2",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/XPFormatScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC3/25-log.jpg",
+      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
       "id": "F41",
@@ -530,7 +562,10 @@
       "root": "R3",
       "card": "PC3",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/RoutineTitleCaseScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC3/25-log.jpg",
+      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
       "id": "F42",
@@ -554,7 +589,10 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/ListLinkIndicatorScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC4/27-log-collections.jpg",
+      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
       "id": "F44",
