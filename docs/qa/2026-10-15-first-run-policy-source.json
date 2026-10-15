@@ -1,0 +1,45 @@
+{
+  "original_policy_branch": "origin/claude/sh-first-run-truth",
+  "original_head": "23acfa898fa416d02e6a058cd0d6903f90eb5106",
+  "focused_policies": {
+    "red": "Missing FirstRun policy types, exit1",
+    "green": "12 tests in2 suites pass"
+  },
+  "native_permission_union": {
+    "red": "Missing authorizer, exit65",
+    "green": "Phone/Watch and native tests compile, exit0",
+    "execution": "PENDING isolated four-test simulator run"
+  },
+  "welcome_ui": "Unchanged and deferred; no rejected screen imported or activated",
+  "scope": "Reusable policies and shared permission type set only; current workout authorization request type membership preserved",
+  "files": [
+    {
+      "path": "Apps/Shared/Orchestration/FirstRunFlow.swift",
+      "sha256": "6695cac435c61607ad1dff01d34dec6791a54a5ff3dd6dac08b747e090d3a525"
+    },
+    {
+      "path": "Apps/Shared/Orchestration/FirstRunHealthChoice.swift",
+      "sha256": "53cb32cb385dfd4d514ba1f6e7c531d0d941b762e13afc789b06f5964dbb0efa"
+    },
+    {
+      "path": "Apps/iOS/HealthKitFirstRunAuthorizer.swift",
+      "sha256": "abe00b53f967ed5625a226cbf87849689fd3912ea84e04752c2e16d7cfc549b1"
+    },
+    {
+      "path": "Apps/iOS/HealthKitWorkoutClient.swift",
+      "sha256": "13aa0160dbfde133452f6cadaac7fb3046b432b097199038024de26a39c78126"
+    },
+    {
+      "path": "Tests/IronroadAppOrchestrationTests/FirstRunFlowTests.swift",
+      "sha256": "e15d29812d7bbcf68fe3c749a37b01361af5594da08f99b6b150e6edbcf77e88"
+    },
+    {
+      "path": "Tests/IronroadAppOrchestrationTests/FirstRunHealthChoiceTests.swift",
+      "sha256": "cd372d02545848d977cc8e72396d4555efafbe0118b09c66863b837c169f4f70"
+    },
+    {
+      "path": "AppsTests/iOS/FirstRunHealthAuthorizationTests.swift",
+      "sha256": "735c2e403c7f047c6d71f5c84947f8f285e0f45ce02ee3d7455a0f177bc8bdb2"
+    }
+  ]
+}
