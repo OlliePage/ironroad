@@ -10140,7 +10140,7 @@
       "id": "nt-level-up-banner-decoration",
       "area": "outcomes",
       "title": "Approved phone level-up banner ring and pixel rays",
-      "status": "paused",
+      "status": "active",
       "size": "S",
       "summary": "AD-043 selects02b: same parchment banner with thin filled gold ring around actual skill icon, short stepped rays and sparks. Native code decoration only, no bitmap replacement or character scenes, no acknowledgement award queue sound or release changes beyond visible note.",
       "depends": [
@@ -10150,7 +10150,7 @@
       "evidence": [],
       "updated": "2026-10-15",
       "branch": "codex/level-up-banner-decoration-20261015",
-      "pauseReason": "Pre-native source ca17046a implements already approved AD-04302b phone-only banner decoration. Syntax art brand regeneration and source review pass, but native BFT timing sequence action tests and actual peak/rest captures are UNRUN. Runtime stopped before boot at29.1GiB internal free below unchanged30GiB guard. Resume after measured capacity recovery; no physical or welcome work."
+      "session": "codex/level-up-banner-decoration-20261015 — Finish approved banner decoration native shell acceptance under authorised storage recovery"
     },
     {
       "id": "pl-testflight-workout-push",
@@ -10387,18 +10387,19 @@
       "id": "sh-skill-page-history",
       "area": "shell",
       "title": "A skill page that tells you where you stand: peak, decay, memory and twelve weeks",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
       "depends": [
         "sh-audit-punchcards"
       ],
       "evidence": [
+        "docs/qa/2026-10-15-skill-history-source-checkpoint.md",
+        "https://github.com/OlliePage/ironroad/pull/327",
         "https://github.com/OlliePage/ironroad/pull/327 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "branch": "claude/sh-skill-page-history",
-      "session": "claude/sh-skill-page-history — Finish two corrected full-shell skill-history checks after safely recovering space; owner captions approved, reuse exact scoped qualified code and retain30GiB guard"
+      "branch": "claude/sh-skill-page-history"
     },
     {
       "id": "ui-testflight-small-fixes",

@@ -1,0 +1,158 @@
+{
+  "owner": "PR327",
+  "createdAt": "2026-10-15T15:05:29.739817+00:00",
+  "scope": "Actual signed Simulator app shell and production server implementation against disposable loopback SQLite fixtures; not live/physical",
+  "byteBudget": 20000000,
+  "captionApproval": "Owner approved At peak / N levels below on15October2026; recorded71e77f86 and QA doc",
+  "qualification": "Corrected weekly and focusedpause selectors each passed once on1a46 using source-identical signed4bb binary; resource difference limited to current Serverv37 release label; no whole-bundle identity claim",
+  "limits": [
+    "Actual signed Simulator shell and local production server with disposable injected SQLite fixture; not live account or physical proof",
+    "New passed frames show the full chart/footer with standing/hero scrolled aboveviewport; retained earlier approved standing-state frames complement them",
+    "No Watch, physical device, welcome, deployment or TestFlight proof"
+  ],
+  "captures": [
+    {
+      "path": "trained.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/history-qa-ui-child-identifiers-attachments/52A6D3FA-E4E3-4B9C-B1C4-E9579D827514.png",
+      "sourceHead": "9649ea9e64ad38824396705387f9346795ef7958",
+      "sha256": "4844689986a7339316da50f4f3e6f1adb2765634c3ce1b356478c5aa400ea258",
+      "bytes": 1305806,
+      "copyVerified": true,
+      "transform": "none; exact exported XCTest PNG",
+      "role": "Earlier actual standing-state / interaction proof; retained unchanged with original provenance"
+    },
+    {
+      "path": "decaying.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/history-qa-ui-child-identifiers-attachments/D93A9D22-A21C-4D0F-A183-FB1647BC9000.png",
+      "sourceHead": "9649ea9e64ad38824396705387f9346795ef7958",
+      "sha256": "e73dcca9e643cbbc97096436439643a13a2753e7e82aa372d8589b710ca079fa",
+      "bytes": 1313334,
+      "copyVerified": true,
+      "transform": "none; exact exported XCTest PNG",
+      "role": "Earlier actual standing-state / interaction proof; retained unchanged with original provenance"
+    },
+    {
+      "path": "new.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/history-qa-ui-child-identifiers-attachments/13429AA3-8EFB-4925-AEE1-FFF5EFF430C9.png",
+      "sourceHead": "9649ea9e64ad38824396705387f9346795ef7958",
+      "sha256": "2602ee2d3f11b2a185bc31514361929efbcc185a7073efa599b04be91c53d5a5",
+      "bytes": 1266942,
+      "copyVerified": true,
+      "transform": "none; exact exported XCTest PNG",
+      "role": "Earlier actual standing-state / interaction proof; retained unchanged with original provenance"
+    },
+    {
+      "path": "week-first-110.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/history-qa-ui-child-identifiers-attachments/DF25FF34-BDA3-4AC5-887E-BDA81BD8BF08.png",
+      "sourceHead": "9649ea9e64ad38824396705387f9346795ef7958",
+      "sha256": "6586acba33da069823ed14a0a38c2a6a74992cb6684adaae189dabd02616eee1",
+      "bytes": 1305334,
+      "copyVerified": true,
+      "transform": "none; exact exported XCTest PNG",
+      "role": "Earlier actual standing-state / interaction proof; retained unchanged with original provenance"
+    },
+    {
+      "path": "week-zero.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/history-qa-ui-child-identifiers-attachments/11B0C00E-6C5F-4625-B7C2-F02C669B9D99.png",
+      "sourceHead": "9649ea9e64ad38824396705387f9346795ef7958",
+      "sha256": "017f54f054c844d755443ab8f0362ae5cd487ce7da31921543a4df7ffc42ecf9",
+      "bytes": 1305203,
+      "copyVerified": true,
+      "transform": "none; exact exported XCTest PNG",
+      "role": "Earlier actual standing-state / interaction proof; retained unchanged with original provenance"
+    },
+    {
+      "path": "paused-video-frame.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/history-qa-pause-focused-attachments/4D3C6C16-63E3-4B57-864A-32380F9629C8-final.png",
+      "sourceHead": "3f714c26fc60b0b2646cd45733628a8bef20a308",
+      "sha256": "c239b200bf3a1b9252e103cca3ee93990b6900f0c2ceb5b7a743db6643f0960a",
+      "bytes": 1132155,
+      "copyVerified": true,
+      "transform": "ffmpeg -sseof -1 -frames:v1; full final-second video frame, no crop/recolour/annotation",
+      "video": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/history-qa-pause-focused-attachments/4D3C6C16-63E3-4B57-864A-32380F9629C8.mp4",
+      "videoSHA256": "50cbe932cc587dfc5d5b3851e979b2976459129014e509ff106a5995e02cc2ae",
+      "failure": "footer reveal uses empty identifier after Paused and1320 assertions passed",
+      "role": "Earlier actual standing-state / interaction proof; retained unchanged with original provenance"
+    },
+    {
+      "path": "trained-chart.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/final-1a46c27d-weekly-attachments/4A9CC701-45B8-493F-A6D0-86727E98A097.png",
+      "sourceHead": "1a46c27dbd4b0d92b3a1ad602b7d5c054ef24122",
+      "compiledHead": "4bb58268e0d856ffc7e6c27bbf0b8bd328f2d827",
+      "sha256": "332a384f8be66bfe9677512d8c99a975c0a63db59d261b047c0dddc20cf47ad3",
+      "bytes": 1200087,
+      "copyVerified": true,
+      "transform": "none; exact passed XCTest PNG export",
+      "role": "Complementary full-chart proof; standing/hero scroll aboveviewport",
+      "testReceipt": "final-1a46c27d-weekly.json",
+      "testExit": 0
+    },
+    {
+      "path": "decaying-chart.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/final-1a46c27d-weekly-attachments/1386B705-2065-4894-9F98-E0FB5F060B46.png",
+      "sourceHead": "1a46c27dbd4b0d92b3a1ad602b7d5c054ef24122",
+      "compiledHead": "4bb58268e0d856ffc7e6c27bbf0b8bd328f2d827",
+      "sha256": "575c69944ac9c8b168e6d3c446198bc5099c30a0bdb6e083c0ea36882375d2b9",
+      "bytes": 1169747,
+      "copyVerified": true,
+      "transform": "none; exact passed XCTest PNG export",
+      "role": "Complementary full-chart proof; standing/hero scroll aboveviewport",
+      "testReceipt": "final-1a46c27d-weekly.json",
+      "testExit": 0
+    },
+    {
+      "path": "new-chart.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/final-1a46c27d-weekly-attachments/FDC1B68B-9B31-4F8A-80CD-10DDF0B52659.png",
+      "sourceHead": "1a46c27dbd4b0d92b3a1ad602b7d5c054ef24122",
+      "compiledHead": "4bb58268e0d856ffc7e6c27bbf0b8bd328f2d827",
+      "sha256": "62d8a48f0449813e3115355fe170fb1898e4de1bbdffe2b5681b8d9b9e5d0a50",
+      "bytes": 1159843,
+      "copyVerified": true,
+      "transform": "none; exact passed XCTest PNG export",
+      "role": "Complementary full-chart proof; standing/hero scroll aboveviewport",
+      "testReceipt": "final-1a46c27d-weekly.json",
+      "testExit": 0
+    },
+    {
+      "path": "paused-chart.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/final-1a46c27d-pause-attachments/2A259DE4-CEE0-4B2A-8FC6-DA9977BBFDC3.png",
+      "sourceHead": "1a46c27dbd4b0d92b3a1ad602b7d5c054ef24122",
+      "compiledHead": "4bb58268e0d856ffc7e6c27bbf0b8bd328f2d827",
+      "sha256": "acaf1e9134370d0b2b5677ce77b7cad7e5ecc7c2a8f5f97fb23f3a127afc76c7",
+      "bytes": 1195618,
+      "copyVerified": true,
+      "transform": "none; exact passed XCTest PNG export",
+      "role": "Complementary full-chart proof; standing/hero scroll aboveviewport",
+      "testReceipt": "final-1a46c27d-pause.json",
+      "testExit": 0
+    },
+    {
+      "path": "week-first-110-verified.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/final-1a46c27d-weekly-attachments/B53A547D-583A-450C-88B3-C974A9D33928.png",
+      "sourceHead": "1a46c27dbd4b0d92b3a1ad602b7d5c054ef24122",
+      "compiledHead": "4bb58268e0d856ffc7e6c27bbf0b8bd328f2d827",
+      "sha256": "e21bc9da1f0f4d08635a157abb67066d0fd754e35207b3e7b978a6c470bae9f1",
+      "bytes": 1199454,
+      "copyVerified": true,
+      "transform": "none; exact passed XCTest PNG export",
+      "role": "Complementary full-chart proof; standing/hero scroll aboveviewport",
+      "testReceipt": "final-1a46c27d-weekly.json",
+      "testExit": 0
+    },
+    {
+      "path": "week-zero-verified.png",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history/native-results/final-1a46c27d-weekly-attachments/800B1A2C-B2FC-4CAA-BC2A-CD44EC74F408.png",
+      "sourceHead": "1a46c27dbd4b0d92b3a1ad602b7d5c054ef24122",
+      "compiledHead": "4bb58268e0d856ffc7e6c27bbf0b8bd328f2d827",
+      "sha256": "93b575960b98ce86ce6e90a7809856265e1f72d822146acb02d73e2dc5bc2650",
+      "bytes": 1199932,
+      "copyVerified": true,
+      "transform": "none; exact passed XCTest PNG export",
+      "role": "Complementary full-chart proof; standing/hero scroll aboveviewport",
+      "testReceipt": "final-1a46c27d-weekly.json",
+      "testExit": 0
+    }
+  ],
+  "updatedAt": "2026-10-15T16:14:41.780529+00:00",
+  "totalBytes": 14753455
+}

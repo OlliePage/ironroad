@@ -32,7 +32,7 @@ public struct SQLiteDecayDigestStore: DecayDigestStore {
             let skills = try DecayDigest.forecast(current: snapshots.current, future: snapshots.future)
             let forecast = try SkillDecayForecastPayload(generatedAt: now, forecastAt: forecastAt,
                 validUntil: now.addingTimeInterval(SkillDecayForecastPayload.freshnessSeconds), skills: skills).validated()
-            return DecaySkillSnapshot(totals: Skill.allCases.compactMap { snapshots.current[$0] }, forecast: forecast)
+            return DecaySkillSnapshot(totals: Skill.allCases.compactMap { snapshots.current[$0] }, forecast: forecast, decayStartsAt: snapshots.decayStartsAt)
         }
     }
 
@@ -102,9 +102,9 @@ func readDecayDigestForecast(at now: Date, forecastAt: Date, in db: Database, fo
 /// current/future totals from the caller's transaction without materialization.
 private func readDecaySnapshots(at now: Date, forecastAt: Date, in db: Database, for user: UserID,
                                bodyMassResolver: ProjectionBodyMassResolver) throws
-    -> (current: [Skill: SkillTotals], future: [Skill: SkillTotals]) {
-    let totals = try readDecayedTotals(at: [now, forecastAt], in: db, for: user, bodyMassResolver: bodyMassResolver)
-    return (current: totals[0], future: totals[1])
+    -> (current: [Skill: SkillTotals], future: [Skill: SkillTotals], decayStartsAt: [Skill: Date]) {
+    let snapshots = try readDecayedStanding(at: [now, forecastAt], in: db, for: user, bodyMassResolver: bodyMassResolver)
+    return (current: snapshots[0].totals, future: snapshots[1].totals, decayStartsAt: snapshots[0].decayStartsAt)
 }
 
 /// Totals with decay evaluated up to each of `dates` from the source
@@ -113,6 +113,12 @@ private func readDecaySnapshots(at now: Date, forecastAt: Date, in db: Database,
 /// from the same read so it charges the level the phone was shown.
 func readDecayedTotals(at dates: [Date], in db: Database, for user: UserID,
                        bodyMassResolver: ProjectionBodyMassResolver) throws -> [[Skill: SkillTotals]] {
+    try readDecayedStanding(at: dates, in: db, for: user, bodyMassResolver: bodyMassResolver).map(\.totals)
+}
+
+private func readDecayedStanding(at dates: [Date], in db: Database, for user: UserID,
+                                bodyMassResolver: ProjectionBodyMassResolver) throws
+    -> [(totals: [Skill: SkillTotals], decayStartsAt: [Skill: Date])] {
     let rawPauses = try rawPauseIntervals(in: db, for: user)
     // Open intervals continue into the forecast only while annual allowance remains.
     let pauses = dates.map { SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: $0) }
@@ -123,18 +129,31 @@ func readDecayedTotals(at dates: [Date], in db: Database, for user: UserID,
     if recorded {
         let (entries, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
         return try zip(dates, pauses).map { date, pauses in
-            try Projection.replay(stream: entries, versions: ScoringVersion.registry,
-                                  evaluateDecayThrough: date, decayPauses: pauses).totals
+            let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry,
+                                  evaluateDecayThrough: date, decayPauses: pauses)
+            return (state.totals, state.decayStartsAt)
         }
     }
     let baseline = try readLegacyDigestTotals(in: db, for: user)
+    let lastFed = try Row.fetchAll(db, sql: """
+        SELECT skill, MAX(occurred_at) AS last_fed FROM xp_event
+        WHERE user_id = ? AND kind = 'earned' GROUP BY skill
+        """, arguments: [user.rawValue]).reduce(into: [Skill: Date]()) { result, row in
+            guard let skill = Skill(rawValue: row["skill"]) else { return }
+            result[skill] = Date(timeIntervalSince1970: row["last_fed"])
+        }
     return try zip(dates, pauses).map { date, pauses in
-        try Dictionary(uniqueKeysWithValues: baseline.map { row in
+        let totals = try Dictionary(uniqueKeysWithValues: baseline.map { row in
             let planned = try legacyDecayPlan(row.skill, at: date, in: db, for: user,
                 rules: SkillDecay.Rules.default.group(for: row.skill), pausedIntervals: pauses)
             return (row.skill, SkillTotals(skill: row.skill, earned: row.earned, granted: row.granted,
                 decayed: row.decayed + planned.reduce(0) { $0 + $1.xpRemoved }, muscleMemory: row.muscleMemory))
         })
+        let starts = lastFed.reduce(into: [Skill: Date]()) { result, row in
+            result[row.key] = SkillDecay.graceEndInstant(lastFedAt: row.value,
+                graceDays: SkillDecay.Rules.default.group(for: row.key).graceDays, pausedIntervals: pauses)
+        }
+        return (totals, starts)
     }
 }
 

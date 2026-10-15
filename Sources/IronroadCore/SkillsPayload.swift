@@ -21,6 +21,12 @@ public struct SkillPayload: Codable, Sendable, Equatable {
     /// always >= `level`. The skill grid's downward marker (a later,
     /// Xcode-gated task) draws between the two.
     public let peakLevel: Int
+    public let peakLevelIsKnown: Bool
+    public let decayedIsKnown: Bool
+    /// The canonical end of training grace, including effective Settings pauses.
+    /// A known nil means the skill has never been fed; an absent key is unknown.
+    public let decayStartsAt: Date?
+    public let decayClockIsKnown: Bool
 
     public init(
         skill: String,
@@ -31,8 +37,10 @@ public struct SkillPayload: Codable, Sendable, Equatable {
         totalXP: Double,
         xpToNextLevel: Int?,
         progress: Double,
-        decayed: Double = 0,
-        peakLevel: Int? = nil
+        decayed: Double? = nil,
+        peakLevel: Int? = nil,
+        decayStartsAt: Date? = nil,
+        decayClockIsKnown: Bool = false
     ) {
         self.skill = skill
         self.displayName = displayName
@@ -42,20 +50,22 @@ public struct SkillPayload: Codable, Sendable, Equatable {
         self.totalXP = totalXP
         self.xpToNextLevel = xpToNextLevel
         self.progress = progress
-        self.decayed = decayed
+        self.decayed = decayed ?? 0
         self.peakLevel = peakLevel ?? level
+        self.decayedIsKnown = decayed != nil
+        self.peakLevelIsKnown = peakLevel != nil
+        self.decayStartsAt = decayStartsAt
+        self.decayClockIsKnown = decayClockIsKnown || decayStartsAt != nil
     }
 
     public var resolvedSkill: Skill? { Skill(rawValue: skill) }
 
-    // `decayed` and `peakLevel` arrived after this payload shipped, so a
-    // decoder — an older cached fixture, a JSON blob hand-written before
-    // this workstream — must tolerate their absence rather than reject the
-    // whole payload over two fields no earlier server or fixture could have
-    // written.
+    // Preserve missing metadata through cache encode/decode. Numeric defaults
+    // keep older callers compatible, while the detail page uses presence to
+    // avoid treating unknown history as a known peak or zero decay.
     private enum CodingKeys: String, CodingKey {
         case skill, displayName, level, earnedXP, grantedXP, totalXP
-        case xpToNextLevel, progress, decayed, peakLevel
+        case xpToNextLevel, progress, decayed, peakLevel, decayStartsAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -70,6 +80,25 @@ public struct SkillPayload: Codable, Sendable, Equatable {
         progress = try container.decode(Double.self, forKey: .progress)
         decayed = try container.decodeIfPresent(Double.self, forKey: .decayed) ?? 0
         peakLevel = try container.decodeIfPresent(Int.self, forKey: .peakLevel) ?? level
+        decayedIsKnown = try container.decodeIfPresent(Double.self, forKey: .decayed) != nil
+        peakLevelIsKnown = try container.decodeIfPresent(Int.self, forKey: .peakLevel) != nil
+        decayStartsAt = try container.decodeIfPresent(Date.self, forKey: .decayStartsAt)
+        decayClockIsKnown = container.contains(.decayStartsAt)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(skill, forKey: .skill)
+        try container.encode(displayName, forKey: .displayName)
+        try container.encode(level, forKey: .level)
+        try container.encode(earnedXP, forKey: .earnedXP)
+        try container.encode(grantedXP, forKey: .grantedXP)
+        try container.encode(totalXP, forKey: .totalXP)
+        try container.encodeIfPresent(xpToNextLevel, forKey: .xpToNextLevel)
+        try container.encode(progress, forKey: .progress)
+        if decayedIsKnown { try container.encode(decayed, forKey: .decayed) }
+        if peakLevelIsKnown { try container.encode(peakLevel, forKey: .peakLevel) }
+        if decayClockIsKnown { try container.encode(decayStartsAt, forKey: .decayStartsAt) }
     }
 }
 

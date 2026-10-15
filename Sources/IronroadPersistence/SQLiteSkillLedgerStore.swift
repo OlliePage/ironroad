@@ -22,15 +22,18 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
     private let database: IronroadDatabase
     private let constants: SkillLedgerConstants
     private let historyConstants: WorkoutHistoryConstants
+    private let now: @Sendable () -> Date
 
     public init(
         database: IronroadDatabase,
         constants: SkillLedgerConstants = .default,
-        historyConstants: WorkoutHistoryConstants = .default
+        historyConstants: WorkoutHistoryConstants = .default,
+        now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.database = database
         self.constants = constants
         self.historyConstants = historyConstants
+        self.now = now
     }
 
     public func entries(
@@ -44,17 +47,21 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
 
     public func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool = true,
                         after: String?, user: UserID) async throws -> SkillLedgerPage {
-        guard awardLimit > 0 else {
-            return SkillLedgerPage(entries: [], hasMore: false)
-        }
         let boundedLimit = min(awardLimit, constants.maximumAwardLimit)
+        let snapshotDate = now()
 
         return try await database.writer.read { db in
+            let weeklyXP = try readWeeklyEarnedXP(for: skill, at: snapshotDate, from: db, user: user)
+            guard boundedLimit > 0 else {
+                return SkillLedgerPage(entries: [], hasMore: false, weeklyXP: weeklyXP)
+            }
             let hasHistory = try db.tableExists("energy_history_source") && (Bool.fetchOne(db,
                 sql: "SELECT EXISTS(SELECT 1 FROM energy_history_source WHERE user_id = ?)", arguments: [user.rawValue]) ?? false)
             if hasHistory {
-                return try readEnergyHistoryLedger(skill: skill, limit: boundedLimit, includeDecay: includeDecayEvents,
+                let page = try readEnergyHistoryLedger(skill: skill, limit: boundedLimit, includeDecay: includeDecayEvents,
                     after: after, in: db, for: user)
+                return SkillLedgerPage(entries: page.entries, hasMore: page.hasMore,
+                    nextCursor: page.nextCursor, weeklyXP: weeklyXP)
             }
             guard after == nil else { throw SkillLedgerContinuationError.unsupported }
             var awards = try readAwards(
@@ -243,9 +250,46 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                 merged.removeAll { $0.kind == SkillLedgerEntryKind.decay && $0.occurredAt < awardsCutoff }
             }
 
-            return SkillLedgerPage(entries: merged, hasMore: awardsHasMore || decayHasMore)
+            return SkillLedgerPage(entries: merged, hasMore: awardsHasMore || decayHasMore, weeklyXP: weeklyXP)
         }
     }
+}
+
+/// This graph reports canonical current earned XP, not the ledger's frozen
+/// original awards or their separately dated correction rows. Bonus weekends
+/// are already in the stored training award and Energy uses the same projection
+/// as headline earned totals. The separate muscle_memory_event bonus, grants
+/// and decay never enter this query. No receipt or progression row is changed.
+private func readWeeklyEarnedXP(for skill: Skill, at date: Date, from db: Database,
+                               user: UserID) throws -> [WeeklyXPPayload] {
+    let calendar = SkillWeeklyXP.calendar
+    let starts = SkillWeeklyXP.weekStarts(containing: date)
+    guard let first = starts.first, let last = starts.last,
+          let end = calendar.date(byAdding: .weekOfYear, value: 1, to: last) else {
+        throw Projection.Error.invalidEntry
+    }
+    var totals = Dictionary(uniqueKeysWithValues: starts.map { ($0, 0.0) })
+    let rows = try Row.fetchAll(db, sql: """
+        SELECT event.id, event.occurred_at,
+               event.xp * (\(recoveryEnergyXPProgressionProjectionSQL)) AS xp
+        FROM xp_event event
+        LEFT JOIN recovery_energy_xp_outcome outcome
+          ON \(activityAwareEnergyOutcomeJoinSQL())
+        WHERE event.user_id = ? AND event.skill = ? AND event.kind = 'earned'
+          AND event.occurred_at >= ? AND event.occurred_at < ?
+        ORDER BY event.occurred_at, event.id
+        """, arguments: [user.rawValue, skill.rawValue, first.timeIntervalSince1970, end.timeIntervalSince1970])
+    for row in rows {
+        let xp: Double = row["xp"], time: Double = row["occurred_at"]
+        guard xp.isFinite, xp >= 0, time.isFinite,
+              let week = calendar.dateInterval(of: .weekOfYear,
+                  for: Date(timeIntervalSince1970: time))?.start,
+              let previous = totals[week], (previous + xp).isFinite else {
+            throw SQLiteSkillLedgerError.invalidStoredAward(id: row["id"])
+        }
+        totals[week] = previous + xp
+    }
+    return starts.map { WeeklyXPPayload(weekStart: $0, xp: totals[$0]!) }
 }
 
 private struct StoredSkillAward {

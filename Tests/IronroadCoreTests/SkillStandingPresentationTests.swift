@@ -1,0 +1,48 @@
+import Foundation
+import Testing
+@testable import IronroadCore
+
+@Suite("Skill standing presentation")
+struct SkillStandingPresentationTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test("Current grace is safe until its exact canonical deadline")
+    func graceBoundary() {
+        let date = now.addingTimeInterval(86_401)
+        let safe = make(date: date)
+        #expect(safe.decay.value == "Safe")
+        #expect(safe.decay.caption == "2 days until decay")
+        let decaying = make(date: now)
+        #expect(decaying.decay.value == "Decaying")
+        #expect(decaying.decay.caption == "1,234 XP lost")
+    }
+
+    @Test("Only Settings pause takes precedence; missing metadata remains unknown")
+    func pauseAndUnknown() {
+        #expect(make(date: now, paused: true).decay.value == "Paused")
+        let unknown = SkillStandingPresentation(level: 12, peakLevel: nil, decayedXP: nil,
+            decayStartsAt: nil, decayClockIsKnown: false, isPaused: false, now: now)
+        #expect(unknown.peak.value == "—")
+        #expect(unknown.memory.value == "—")
+        #expect(unknown.decay.value == "—")
+        #expect(make(date: nil).decay.caption == "No training yet")
+    }
+
+    @Test("Memory uses permanent level and known peak, not cumulative decay or a fight level")
+    func memoryAndPeak() {
+        let below = make(date: now)
+        #expect(below.peak.value == "15")
+        #expect(below.peak.caption == "3 levels below")
+        #expect(below.memory.value == "Active")
+        #expect(below.memory.caption == "Double XP to peak")
+        let recovered = SkillStandingPresentation(level: 15, peakLevel: 15, decayedXP: 1234,
+            decayStartsAt: nil, decayClockIsKnown: true, isPaused: false, now: now)
+        #expect(recovered.memory.value == "None")
+        #expect(recovered.peak.caption == "At peak")
+    }
+
+    private func make(date: Date?, paused: Bool = false) -> SkillStandingPresentation {
+        .init(level: 12, peakLevel: 15, decayedXP: 1234, decayStartsAt: date,
+              decayClockIsKnown: true, isPaused: paused, now: now)
+    }
+}
