@@ -10,9 +10,11 @@ production body, renderer, garment fit or game-camera presentation.
 [preservation.json](preservation.json) maps every copied file to its exact
 original path, Git blob, SHA-256 and byte count. `source-tree/` contains the
 v4 author, its v3/v2/study dependencies, renderer helpers, original registry
-modules/snapshot, predecessor GLBs and historical visual inputs. These are
+modules/snapshot, predecessor GLBs and their exact v2/v3 study records, and
+historical visual inputs. Both study records are active inherited author
+`input_hashes` inputs, not optional metadata. These are
 provenance, not installed executable tools or current visual authority.
-The 55 copied files total 37,573,967 bytes, within the 40 MiB copy budget.
+The 57 copied files total 37,603,432 bytes, within the 40 MiB copy budget.
 
 The source-tree layout retains original relative module paths. The v4 package
 itself is stored once, at its original repository location. Historical

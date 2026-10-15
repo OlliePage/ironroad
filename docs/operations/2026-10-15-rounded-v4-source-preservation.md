@@ -16,9 +16,10 @@ the original approval is `a213556c56c9b5fbb6239d387833d16cdef2e534`.
   `design/authoring/2026-09-09-rounded-muscles-v4/`, unchanged: accepted source,
   reviewed comparisons, approval, geometry/test receipts and rejected-early
   lineage. The package totals 26,918,747 bytes.
-- Twenty-two exact historical dependencies under
+- Twenty-four exact historical dependencies under
   `design/authoring/2026-09-09-rounded-muscles-v4-provenance/source-tree/`:
-  author/renderer module closure, registry snapshot, predecessor v2/v3 GLBs,
+  author/renderer module closure, registry snapshot, predecessor v2/v3 GLBs
+  and exact `study.json` input records (11,997 and 17,468 bytes),
   original character/map visual inputs and historical contract/visual records.
   These archival paths are not current tools, registries or visual authority.
 - A visibly archival v3-gallery navigation notice resolves the unchanged
@@ -57,13 +58,14 @@ evidence. This change does not complete the old runtime PR or production
 ## Verification
 
 The stdlib-only `verify.py` beside the manifest checks all preserved sizes and
-SHA-256 values, the seven original approval pins, exact 33-file package scope,
+SHA-256 values, all 15 inherited v4 author inputs, the seven original approval
+pins, exact 33-file package scope,
 26-joint/nine-target source structure and local package/archive document links.
-An independent Git comparison checks copied bytes against all 55 original
+An independent Git comparison checks copied bytes against all 57 original
 blobs at the source head. Art validation and diff hygiene are also required
 before the implementation checkpoint. Fresh verification passed:
 
-- All 55 copied files equal their exact historical Git blobs; 37,573,967 bytes.
+- All 57 copied files equal their exact historical Git blobs; 37,603,432 bytes.
 - All seven original approval pins, the 26-joint/nine-target source structure,
   exact 33-file package scope and 31 package/archive local links match.
 - `python3 tools/art/validate_art.py`: `art pipeline: all rows pass`.
@@ -80,6 +82,14 @@ before the implementation checkpoint. Fresh verification passed:
 These checks establish source integrity, not a visual or runtime pass. No
 dependency environment or full application/native test suite was needed.
 
+Independent review identified that both predecessor study records are actively
+read by the inherited author `input_hashes`, not optional receipt metadata.
+The narrow follow-up adds exactly those two historical blobs (29,465 bytes)
+to the archive and path manifest, retaining the prior 55 copied files unchanged.
+All 15 declared inherited author inputs are now preserved and hash-checked.
+This closes source-input preservation; Blender/environment and runtime
+reproduction remain unqualified.
+
 ## Storage and retention
 
 The destination is the assigned external worktree
@@ -87,10 +97,10 @@ The destination is the assigned external worktree
 Before writes, the mounted writable SSD UUID was
 `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`, with approximately 862 GiB external
 and 45 GiB internal free. The authorised source-copy budget was 40 MiB;
-the 55 copied files measure 37,573,967 bytes. No environment, dependency cache,
+the 57 copied files measure 37,603,432 bytes. No environment, dependency cache,
 render output, temporary source copy or internal bulk output was created.
-After the copy, allocated package/archive directories measured 26,356 KiB and
-10,488 KiB; both disks still had approximately 934 GiB external and 45 GiB
+After the follow-up, allocated package/archive directories measured 26,356 KiB and
+10,524 KiB; both disks still had approximately 934 GiB external and 46 GiB
 internal free. Other sessions changed disk usage concurrently; those volume
 deltas are not attributed to this 36 MiB preservation.
 The manifest records owner, creation time, purpose, acceptance and retention.

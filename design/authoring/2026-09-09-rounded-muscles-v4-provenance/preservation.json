@@ -10,9 +10,9 @@
   "purpose": "Preserve accepted rounded-v4 lower-muscle source, exact evidence/rejected lineage and historical author dependencies without runtime adoption.",
   "acceptance": "Lower-muscle source shape only; production channels, identity, poses, garments, materials and live camera remain unqualified.",
   "copy_budget_bytes": 41943040,
-  "copied_source_bytes": 37573967,
+  "copied_source_bytes": 37603432,
   "package_files": 33,
-  "archival_dependency_files": 22,
+  "archival_dependency_files": 24,
   "storage": {
     "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-rounded-v4-source-preservation",
     "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
@@ -468,6 +468,32 @@
       "sha256": "245fdc91a297748f0ca4eeef2d870c49d09e9c6e1388f4b27767f6878f98e64b",
       "git_blob": "6de8d2a579697ef736a33982c754321e8e590f15",
       "role": "archival-dependency"
+    },
+    {
+      "original_path": "design/authoring/2026-09-08-lower-muscles-v2/study.json",
+      "preserved_path": "design/authoring/2026-09-09-rounded-muscles-v4-provenance/source-tree/design/authoring/2026-09-08-lower-muscles-v2/study.json",
+      "bytes": 11997,
+      "sha256": "bbbf7fa78481939e2e6e7e8a88ed661fca65f75f1f589d42019ba4347c196d20",
+      "git_blob": "d832fdc439d1723b1299790de6ac23e078633084",
+      "role": "archival-dependency"
+    },
+    {
+      "original_path": "design/authoring/2026-09-09-lower-muscles-v3/study.json",
+      "preserved_path": "design/authoring/2026-09-09-rounded-muscles-v4-provenance/source-tree/design/authoring/2026-09-09-lower-muscles-v3/study.json",
+      "bytes": 17468,
+      "sha256": "ee8d3fad2b8ac74348918e401f36d504ed19c09850c71eccfb9b059ea4e455de",
+      "git_blob": "94edd6ce5e0993de6ec4a6d51accc97c1c769d7b",
+      "role": "archival-dependency"
     }
-  ]
+  ],
+  "source_input_closure_followup": {
+    "at": "2026-10-15T13:07:07.553731+00:00",
+    "purpose": "Include exact v2/v3 study records actively read by inherited author input_hashes; retain original 55 copied blobs unchanged.",
+    "additional_source_bytes": 29465,
+    "added_original_paths": [
+      "design/authoring/2026-09-08-lower-muscles-v2/study.json",
+      "design/authoring/2026-09-09-lower-muscles-v3/study.json"
+    ],
+    "limits": "Source-input preservation only; no Blender/environment/runtime reproduction qualification."
+  }
 }

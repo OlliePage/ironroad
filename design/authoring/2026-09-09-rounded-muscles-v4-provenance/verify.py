@@ -15,7 +15,7 @@ def main() -> None:
     root = directory.parents[2]
     manifest = json.loads((directory / "preservation.json").read_text())
     assert manifest["source_head"] == "ccfd98755eea4a211495464e15c1f857dc77f983"
-    assert len(manifest["files"]) == 55
+    assert len(manifest["files"]) == 57
     total = 0
     mapped = {}
     for entry in manifest["files"]:
@@ -28,7 +28,30 @@ def main() -> None:
         mapped[entry["original_path"]] = path
         total += len(content)
     assert total == manifest["copied_source_bytes"] <= manifest["copy_budget_bytes"]
+    # Exact inherited v4 INPUTS: these records are actively read by input_hashes.
+    author_inputs = {
+        "tools/character/blender/lower_muscle_sculpt_v4.py",
+        "tools/character/blender/lower_muscle_sculpt_v3.py",
+        "tools/character/blender/lower_muscle_sculpt.py",
+        "tools/character/blender/lower_muscle_study.py",
+        "tools/character/blender/body.py",
+        "tools/character/blender/_rig.py",
+        "tools/character/ironroad_character/contract.py",
+        "tools/character/ironroad_character/gltf.py",
+        "tools/character/ironroad_character/mathutil.py",
+        "tools/character/ironroad_character/appearance.py",
+        "design/style/character.png",
+        "design/authoring/2026-09-08-lower-muscles-v2/muscles.source.glb",
+        "design/authoring/2026-09-08-lower-muscles-v2/study.json",
+        "design/authoring/2026-09-09-lower-muscles-v3/muscles.source.glb",
+        "design/authoring/2026-09-09-lower-muscles-v3/study.json",
+    }
+    assert author_inputs <= mapped.keys(), author_inputs - mapped.keys()
     package = root / "design/authoring/2026-09-09-rounded-muscles-v4"
+    recorded_inputs = json.loads((package / "study.json").read_text())["authoring"]["inputs"]
+    assert recorded_inputs.keys() == author_inputs
+    for original, expected in recorded_inputs.items():
+        assert hashlib.sha256(mapped[original].read_bytes()).hexdigest() == expected, original
     package_entries = [e for e in manifest["files"] if e["role"] == "unchanged-v4-package"]
     assert len(package_entries) == manifest["package_files"] == 33
     assert {p.resolve() for p in package.rglob("*") if p.is_file()} == {
@@ -66,7 +89,7 @@ def main() -> None:
             resolved = (path.parent / unquote(parsed.path)).resolve()
             assert resolved.is_relative_to(root) and resolved.exists(), (path, target)
             links += 1
-    print(f"Preservation: 55 files / {total:,} bytes; 7 approval pins; 26 joints / 9 targets; {links} local links pass.")
+    print(f"Preservation: 57 files / {total:,} bytes; 15 author inputs; 7 approval pins; 26 joints / 9 targets; {links} local links pass.")
 
 
 if __name__ == "__main__":
