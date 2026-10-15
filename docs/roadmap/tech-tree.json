@@ -10277,7 +10277,7 @@
         "sh-audit-punchcards"
       ],
       "evidence": [
-        "design/reviews/2026-10-03-app-audit/after/PC5/capture-manifest.json",
+        "design/reviews/2026-10-03-app-audit/after/PC5/provenance.json",
         "docs/qa/2026-10-15-floating-shell-qualification.md",
         "https://github.com/OlliePage/ironroad/pull/331 (brief only; no code yet)"
       ],
