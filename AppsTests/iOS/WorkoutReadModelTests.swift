@@ -443,6 +443,13 @@ actor ControlledWorkoutRead<Value: Sendable> {
     func fail(_ error: SkillsAPIError) { response = .failure(error) }
     func holdNext() { holdsNext = true }
     func release(_ call: Int) { held.removeValue(forKey: call)?.resume() }
+    /// Teardown must also disarm a not-yet-started held read.
+    func releaseAll() {
+        holdsNext = false
+        let continuations = Array(held.values)
+        held.removeAll()
+        for continuation in continuations { continuation.resume() }
+    }
     func read() async throws -> Value {
         calls += 1
         let call = calls

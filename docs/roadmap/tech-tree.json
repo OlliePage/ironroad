@@ -10946,16 +10946,19 @@
       "id": "pr-personal-best-presentation",
       "area": "progression",
       "title": "Approved personal-best rosette in workout Log",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Owner approved exact 454cb85f artwork at native 24 and 32 points. Preserve source prompt approval hashes, integrate asset and qualify Log row detail and once-only account-scoped sheen; no awards or deployment changes.",
       "depends": [
         "pr-personal-best-evidence"
       ],
-      "evidence": [],
-      "updated": "2026-10-15",
-      "branch": "codex/personal-best-presentation-20261015",
-      "session": "codex/personal-best-presentation-20261015 — Finish approved rosette runtime acceptance and account-safe presentation under authorised storage recovery"
+      "evidence": [
+        "docs/operations/2026-10-15-personal-best-log-acceptance.md",
+        "docs/operations/2026-10-15-personal-best-presentation.md",
+        "https://github.com/OlliePage/ironroad/commit/ca7cf44e483c7bb7b2d6f296d319957fc785da6c",
+        "teardown 2026-10-15: kept resources — Owner root/pr-final-three-20261015 retains node Scratch/pr-personal-best-presentation and Worktrees/pr-personal-best-presentation: unique failed and passing native/HTTPS raw bundles and private canonical evidence retained for review 2026-10-29; signed qualified binary and Swift host output needed for final PR410 source-closure verification. Five selected captures and hashes committed; small reports retained at least90days. No bulk teardown of unique evidence; after PR410, inventory owned regenerable outputs separately."
+      ],
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-energy-receipt-multiplier",

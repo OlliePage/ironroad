@@ -54,8 +54,13 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         self.openDropRequest = openDropRequest
         self.permitsRefresh = permitsRefresh
         configurationDidChange()
-        configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] version in
-            self?.configurationDidChange(version: version)
+        configurationObservation = Publishers.CombineLatest3(
+            settings.$serverURLString, settings.$readKey, settings.$configurationVersion
+        ).dropFirst().sink { [weak self] urlString, key, version in
+            let scope = RecoveryEnergyScopeIdentity.make(
+                baseURL: ConnectionSettings.validatedHTTPSURL(from: urlString), readKey: key
+            )
+            self?.configurationDidChange(identity: .init(scope: scope, configurationVersion: version))
         }
     }
 
@@ -189,7 +194,10 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     func resumeRefresh() { isRefreshSuspended = false }
 
     func configurationDidChange(version: Int? = nil) {
-        let identity = ReadRequestIdentity.current(settings, version: version)
+        configurationDidChange(identity: .current(settings, version: version))
+    }
+
+    private func configurationDidChange(identity: ReadRequestIdentity) {
         guard identity != activeIdentity else { return }
         let changedScope = identity.scope != activeIdentity?.scope
         activeIdentity = identity

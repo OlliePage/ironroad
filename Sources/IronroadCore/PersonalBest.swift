@@ -31,6 +31,21 @@ public struct WorkoutNewBestPayload: Codable, Sendable, Equatable {
         self.ruleVersion = 1
         self.provenance = "computedFromCompleteHistory"
     }
+    /// Fail closed for future, partial or malformed evidence without rewriting it.
+    /// This validates presentation facts; it never awards or recomputes XP/history.
+    public var isPresentationEligible: Bool {
+        guard ruleVersion == 1, provenance == "computedFromCompleteHistory", skill.isLifting,
+              [key, name, templateID].allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
+              exerciseIndex >= 0, setIndex >= 0,
+              weightKilograms.isFinite, weightKilograms > 0,
+              repetitions.isFinite, repetitions > 0,
+              previousEstimatedOneRepMaxKilograms.isFinite, previousEstimatedOneRepMaxKilograms > 0,
+              estimatedOneRepMaxKilograms.isFinite, estimatedOneRepMaxKilograms > 0 else { return false }
+        let previous = previousEstimatedOneRepMaxKilograms * 10
+        let current = estimatedOneRepMaxKilograms * 10
+        return previous.isFinite && current.isFinite && current.rounded() > previous.rounded()
+    }
+
 }
 
 /// Bounded presentation memory. Account scope is an opaque local identity, never a workout ID alone.
