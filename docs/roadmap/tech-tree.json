@@ -10574,7 +10574,8 @@
       ],
       "evidence": [
         "docs/art/2026-10-15-asset-census/verification.md",
-        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-15",
       "branch": "codex/asset-census-refresh-20261015"
