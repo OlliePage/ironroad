@@ -11311,15 +11311,17 @@
       "id": "ch-held-lift-technical-review",
       "area": "character",
       "title": "Review held lift candidates and correct supported poses",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Independently qualify24 preserved candidates and produce geometry-first corrections for actual defects",
-      "session": "codex/held-lift-technical-review-20261015 — Independently qualify24 preserved candidates and produce geometry-first corrections for actual defects",
       "depends": [
         "ch-held-lift-source-preservation"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "design/reviews/2026-10-15-held-lift-technical-review/README.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/held-lift-technical-review-20261015"
     }
   ],
   "branches": [
