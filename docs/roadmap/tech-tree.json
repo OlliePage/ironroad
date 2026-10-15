@@ -9604,10 +9604,9 @@
       "id": "sh-first-run-truth",
       "area": "shell",
       "title": "A first run without a dead end, and screens that tell the truth",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
-      "session": "claude/sh-first-run-truth — Tasks 1-8 built and pushed; welcome to be redone as visual frames, accessibility code to be removed before merge",
       "depends": [
         "sh-iphone",
         "sh-connection",
@@ -9615,7 +9614,9 @@
         "sh-first-run-policy"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "claude/sh-first-run-truth",
+      "pauseReason": "Reusable policies merged in PR 400; launch presentation, approved welcome artwork, fresh-install and physical Health notifications Keychain acceptance remain deferred or unqualified."
     },
     {
       "id": "sh-in-frame-standards-collections",
@@ -10608,14 +10609,18 @@
       "id": "sh-first-run-policy",
       "area": "shell",
       "title": "First-run launch and Health choice policies",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Preserve and test connection-first launch decisions, read-only Health choices and one-union permission request without activating rejected welcome UI.",
-      "session": "codex/first-run-policy-20261015 — Source checkpoint: twelve policy tests and integrated native compile pass; four isolated authorization guards and independent final review queued while welcome UI stays deferred",
       "depends": [
         "sh-first-run-truth-core"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/qa/2026-10-15-first-run-policy-source.json",
+        "docs/qa/2026-10-15-first-run-policy.md",
+        "https://github.com/OlliePage/ironroad/commit/bd72912e72d21d4d501a0852122f56988207ba0b",
+        "teardown 2026-10-15: kept resources — Root controller retains accepted first-run-policy-20261015 worktree and sh-first-run-policy Scratch with source hashes and raw native evidence; reconcile active users, archive unique results and teardown owned rebuildable output after the merge batch. Resolved diagnostic retention is 14 days."
+      ],
       "updated": "2026-10-15"
     },
     {
