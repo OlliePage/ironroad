@@ -10437,7 +10437,7 @@
       "id": "ch-reward-art-provenance",
       "area": "character",
       "title": "Preserve reward art candidates and current provenance",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "Reconcile historical reward candidate sources with selected master hashes and current adoption, without reimporting stale decisions or app source.",
       "depends": [
@@ -10447,7 +10447,8 @@
         "docs/art/2026-10-15-reward-candidate-preservation/README.md"
       ],
       "updated": "2026-10-15",
-      "branch": "codex/reward-art-provenance-20261015"
+      "branch": "codex/reward-pdf-attribute-20261015",
+      "session": "codex/reward-pdf-attribute-20261015 — Finish source-preservation metadata: classify original PDF as binary without changing bytes"
     },
     {
       "id": "tf-health-allow",
