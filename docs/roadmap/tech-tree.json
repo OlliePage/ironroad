@@ -10566,15 +10566,17 @@
       "id": "ch-asset-census-refresh",
       "area": "character",
       "title": "Current asset census and factual production-plan refresh",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Reproducible current Git/native/catalogue/approval census and retired historical baseline; source selection, exports, QA HOLD and runtime qualification stay distinct. No new art commission or production database access.",
-      "session": "codex/asset-census-refresh-20261015 — Preserve the dated original census and refresh current source/native/approved-art coverage from immutable bundled inputs without art generation or historical worktree mutation",
       "depends": [
         "ch-visual-standard"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/art/2026-10-15-asset-census/verification.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/asset-census-refresh-20261015"
     },
     {
       "id": "ch-clean-front-rack-correction",
