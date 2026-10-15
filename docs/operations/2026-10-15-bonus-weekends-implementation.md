@@ -31,7 +31,7 @@ is recorded once, including opt-out/push-off decisions, preventing backlogs.
 | Native isolated runtime | Four captures saved, hash-verified and viewed; live/mid-shine/off/receipt |
 | Base integration | Normal merge `26c28623`, incoming master `614a3db7`; v77 then v78 preserved |
 | Focused integration | 106 tests in 11 suites passed |
-| Independent review | Controlling task owns this remaining gate |
+| Independent review | Final independent source/evidence review approved `f06974c5`; no blockers |
 
 The first native attempt exposed a cross-file `fileprivate` style helper; the
 receipt now uses shared `stoneSurface`, and the repaired/final builds passed.
@@ -44,7 +44,7 @@ Logs, hashes and the storage receipt are under
 `focused-extra.log`, `full-host-final.log`, `native-build-final.log`,
 `art-validation.log`, `proof-manifest.json`, `implementation-receipt.md`.
 Observed node Scratch: 6.8 GiB; free space after verification: 65 GiB internal,
-937 GiB SSD. Keep the build pending independent review. Root explicitly transferred simulator
+937 GiB SSD. Retain the build and original diagnostics under the recorded scoped retention proof. Root explicitly transferred simulator
 `3C54457A-7493-47B1-9DBC-B53EAE5E0F7C`; only that simulator was booted for
 the isolated fixture, then terminated and verified Shutdown before release.
 
@@ -73,3 +73,5 @@ already-booted UDID. CoreSimulator could not write directly to the external SSD,
 so this run used scoped `/tmp` PNG staging, verified each external copy's SHA-256,
 then removed its staged original and directory. Device data remains owned by the
 controller; no previous Mixing receipt was removed. No physical device was used.
+
+Final independent review approved source checkpoint `f06974c5` after reading the integrated raw logs and verifying every evidence/capture hash. Root also viewed all four captures. Production activation and physical notification delivery remain separate release gates.
