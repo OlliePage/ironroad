@@ -25,11 +25,13 @@ is recorded once, including opt-out/push-off decisions, preventing backlogs.
 | Gate | Evidence |
 |---|---|
 | Focused Core/persistence/server | 14 tests in 4 suites passed |
-| Full host `scripts/test.sh` | 4,066 tests in 475 suites passed, 33.105 s |
+| Full host after master integration | 4,087 tests in 478 suites passed, 32.460 s |
 | Art validator | All rows pass |
 | Generic iOS Simulator build | Phone and embedded Watch succeeded |
-| Native runtime and captures | Queued with the controlling task; not claimed here |
-| Independent review/base integration | Controlling task owns these gates |
+| Native isolated runtime | Four captures saved, hash-verified and viewed; live/mid-shine/off/receipt |
+| Base integration | Normal merge `26c28623`, incoming master `614a3db7`; v77 then v78 preserved |
+| Focused integration | 106 tests in 11 suites passed |
+| Independent review | Controlling task owns this remaining gate |
 
 The first native attempt exposed a cross-file `fileprivate` style helper; the
 receipt now uses shared `stoneSurface`, and the repaired/final builds passed.
@@ -42,8 +44,9 @@ Logs, hashes and the storage receipt are under
 `focused-extra.log`, `full-host-final.log`, `native-build-final.log`,
 `art-validation.log`, `proof-manifest.json`, `implementation-receipt.md`.
 Observed node Scratch: 6.8 GiB; free space after verification: 65 GiB internal,
-937 GiB SSD. Keep the build for queued runtime/review. No simulator was booted by
-this implementation lane.
+937 GiB SSD. Keep the build pending independent review. Root explicitly transferred simulator
+`3C54457A-7493-47B1-9DBC-B53EAE5E0F7C`; only that simulator was booted for
+the isolated fixture, then terminated and verified Shutdown before release.
 
 The isolated DEBUG capture fixture uses `--ironroad-bonus-weekend-proof`, with
 `--bonus-weekend-off` or `--bonus-weekend-receipt` for the other views. It renders
@@ -53,3 +56,20 @@ actual Home/receipt components without server/account/notification actions.
 production activation, deployment or TestFlight upload occurred. The activation
 PR adds the player-facing release note under the repository's off-flag rule.
 Base integration preserves Mixing's v77 migration, followed by Bonus weekends' v78.
+
+
+After master integration, SwiftPM reused one unchanged HevyKit test object with
+the old ContentDocument initializer, while Core had rebuilt Mixing's new recipes
+argument. Touching only that unchanged consumer forced recompilation; no source
+content or global cache was changed. The repaired focused gate and full suite
+passed. Native integration build also passed.
+
+Runtime captures are committed under
+`design/reviews/2026-10-03-app-audit/after/bonus-weekend/`. Original captures,
+`runtime-capture-repair.log` and `runtime-release-receipt.json` remain in node
+Scratch. The capture helper is `tools/qa/capture_bonus_weekend.py`; it never boots,
+creates, deletes or shuts down a simulator and requires an explicitly supplied,
+already-booted UDID. CoreSimulator could not write directly to the external SSD,
+so this run used scoped `/tmp` PNG staging, verified each external copy's SHA-256,
+then removed its staged original and directory. Device data remains owned by the
+controller; no previous Mixing receipt was removed. No physical device was used.
