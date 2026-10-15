@@ -31,6 +31,8 @@ struct PhoneActivityReceiptView: View {
                 .tracking(0.5)
                 .foregroundStyle(IronroadStyle.header)
 
+            if receipt.bonusWeekend != nil { PhoneBonusWeekendReceiptLine() }
+
             creditedSection
 
             Text(receipt.sourcesLine)

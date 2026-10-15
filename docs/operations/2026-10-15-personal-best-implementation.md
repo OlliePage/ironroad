@@ -31,3 +31,9 @@ Runtime transfer/capture, owner art approval, art sizing/asset qualification, pr
 
 All build outputs/logs: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-record-bonus/`.
 Verified volume UUID: `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`. Latest measured free space: internal 58 GiB, external 879 GiB. Node outputs measured 3.2 GiB Swift build, 39 GiB DerivedData, 755 MiB SourcePackages; all three are Time Machine excluded. Shared SwiftPM cache is external. Necessary OS-managed Xcode control data remains internal under standing storage permission; no simulator data was created by this lane at this checkpoint. Candidate/screenshot staging during the queued render will have a separate capture receipt. Preserve small receipts at least 90 days; hold unresolved proof and existing controller-owned resources until root's release/teardown decision.
+
+## Normal master integration checkpoint
+
+Incoming master: `2543eb0ff5d232142f60b7aa7f4962f18ae08eb0`, merged normally into `75f0dee99bbb1db86c783e842cd0fb628d52aed6`; root restored/rebuilt/staged the generated graph. Both Bonus weekend and candidate DEBUG routes, the Root bonus notification task, weekend receipt context, summary/detail facts, and the new-best Log insertions survive the automatic source merges.
+
+A new `summaryRoundTripRetainsWeekendAndPersonalBestTogether` regression was added before the source fix. RED (`integration-weekend-red.log`): the omitted `bonusWeekend` coding key prevents Decodable synthesis. GREEN after adding that key (`integration-weekend-green.log`): one round-trip test passes, retaining weekend, personal-best flag and unchanged XP. No broad host/native rerun on this intermediary base; root will integrate 331 before final integration qualification. Production rosette stays OFF; no candidate asset was installed.

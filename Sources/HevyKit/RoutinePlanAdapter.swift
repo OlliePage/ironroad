@@ -36,6 +36,7 @@ public enum RoutinePlanAdapter {
         public let plannedAt: Date
         public let version: ScoringVersion
         public let bodyMassKilograms: Double
+        public let bonusWeekend: BonusWeekend?
         public let energyMultiplier: Double
         /// `.energyAtTodaysTier` or `.energyUnknown`: how the multiplier was chosen.
         public let energyAssumption: XPForecast.Assumption
@@ -43,11 +44,12 @@ public enum RoutinePlanAdapter {
 
         public init(sessionID: String, plannedAt: Date, version: ScoringVersion, bodyMassKilograms: Double,
                     energyMultiplier: Double, energyAssumption: XPForecast.Assumption,
-                    equipmentBoosts: [EquipmentXPBoost] = []) {
+                    equipmentBoosts: [EquipmentXPBoost] = [], bonusWeekend: BonusWeekend? = nil) {
             self.sessionID = sessionID
             self.plannedAt = plannedAt
             self.version = version
             self.bodyMassKilograms = bodyMassKilograms
+            self.bonusWeekend = bonusWeekend
             self.energyMultiplier = energyMultiplier
             self.energyAssumption = energyAssumption
             self.equipmentBoosts = equipmentBoosts
@@ -237,7 +239,7 @@ public enum RoutinePlanAdapter {
                 sources.map { WorkoutSetCoordinate(exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex) }
             },
             bodyMassExerciseIDs: bodyMassExerciseIDs,
-            unweightedExercises: unweightedExercises
+            unweightedExercises: unweightedExercises, bonusWeekend: context.bonusWeekend
         )
     }
 
@@ -267,7 +269,7 @@ public enum RoutinePlanAdapter {
             exercises: [], bodyMassKilograms: context.bodyMassKilograms, activities: activities,
             energyMultiplier: context.energyMultiplier,
             coverage: .init(exerciseCount: 1, estimatedExerciseCount: activities.isEmpty ? 0 : 1, notEstimated: notEstimated),
-            assumptions: assumptions)
+            assumptions: assumptions, bonusWeekend: context.bonusWeekend)
     }
 
     /// One entry per exercise and reason instead of one per set, so a

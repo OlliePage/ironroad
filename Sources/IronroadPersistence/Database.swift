@@ -2587,6 +2587,9 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+        migrator.registerMigration("v78-bonus-weekends") { db in
+            try migrateBonusWeekends(in: db)
+        }
         return migrator
     }
 }

@@ -29,6 +29,10 @@ struct WatchActivityReceiptView: View {
                 .tracking(0.4)
                 .foregroundStyle(IronroadStyle.header)
 
+            if receipt.bonusWeekend != nil {
+                Text("BONUS WEEKEND · 1.5× XP").font(IronroadStyle.gameFont(size: 10))
+                    .foregroundStyle(IronroadStyle.header)
+            }
             ForEach(receipt.credited) { attribution in
                 HStack(spacing: 5) {
                     if let skill = Skill(rawValue: attribution.skill) {

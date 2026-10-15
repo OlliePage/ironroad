@@ -15,6 +15,7 @@ final class SkillGridViewModel: ObservableObject {
     @Published private(set) var totalLevel: Int
     @Published private(set) var fitnessLevel: Int
     /// What every Home surface leads with; see `HomeHeadline`.
+    var bonusWeekend: BonusWeekend? { acceptedRead?.payload.bonusWeekend }
     var headline: HomeHeadline { HomeHeadline(power: fitnessLevel, total: totalLevel) }
     @Published private(set) var errorMessage: String?
     @Published private(set) var isLoading = false
@@ -86,6 +87,12 @@ final class SkillGridViewModel: ObservableObject {
     }
 
     #if DEBUG
+    static func bonusWeekendReview(_ weekend: BonusWeekend?) -> SkillGridViewModel {
+        let model = preview(kineticsBalance: 8)
+        model.acceptedRead = .init(payload: .init(skills: [], totalLevel: model.totalLevel, bonusWeekend: weekend),
+            identity: .init(scope: "bonus-weekend-proof", configurationVersion: 0), updatedAt: Date())
+        return model
+    }
     /// The lamp ritual review: the render's illustrative levels marked as freshly
     /// read, so the ritual's "levels are live" gate opens without a server.
     static func lampRitualReview() -> SkillGridViewModel {

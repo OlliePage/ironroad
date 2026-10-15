@@ -69,6 +69,18 @@ import Testing
         let repeated = restored.claim(workoutID: "w", hasNewBest: true, accountScope: "A")
         #expect(!repeated)
     }
+    @Test func summaryRoundTripRetainsWeekendAndPersonalBestTogether() throws {
+        let weekend = BonusWeekend(startsAt: Date(timeIntervalSince1970: 100))
+        var summary = WorkoutSummaryPayload(id: "both", title: "Workout", startedAt: nil,
+            endedAt: Date(timeIntervalSince1970: 150), exerciseCount: 1,
+            attributions: [.init(skill: .chest, xp: 10)], detailsAvailable: true, bonusWeekend: weekend)
+        summary.hasNewBest = true
+        let data = try JSONEncoder().encode(summary)
+        let decoded = try JSONDecoder().decode(WorkoutSummaryPayload.self, from: data)
+        #expect(decoded.bonusWeekend == weekend)
+        #expect(decoded.hasNewBest)
+        #expect(decoded.totalXP == 10)
+    }
     @Test func sheenIsAccountScopedOnceOnlyAndBounded() {
         var state = PersonalBestSheenHistory(maximumAccounts: 2, maximumWorkoutsPerAccount: 2)
         let claim1 = !state.claim(workoutID: "w", hasNewBest: false, accountScope: "A")
