@@ -9924,7 +9924,8 @@
       "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
       "depends": [
         "ch-pixel-traveller-proof",
-        "ch-traveller-source-preflight"
+        "ch-traveller-source-preflight",
+        "ch-traveller-neutral-material"
       ],
       "evidence": [
         "design/reviews/2026-10-04-traveller-reference-study/README.md",
@@ -11284,6 +11285,20 @@
         "https://github.com/OlliePage/ironroad/commit/8dfcfc6a1d9589a889ed762fd88c1b8a2c438823",
         "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-traveller-neutral-material",
+      "area": "character",
+      "title": "Traveller v5 neutral material comparison candidate",
+      "status": "active",
+      "size": "M",
+      "summary": "Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
+      "session": "codex/traveller-neutral-material-20261015 — Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
+      "depends": [
+        "ch-traveller-source-preflight"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     }
   ],
