@@ -202,6 +202,8 @@ struct IronroadApp: App {
                         )
                     }
                     .environmentObject(settings)
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-new-best-candidate-proof") {
+                    PhoneNewBestCandidateProofScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-avatar-proof") {
                     AvatarRuntimeProofScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-forge") {

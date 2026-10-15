@@ -1,6 +1,12 @@
 # New-best rosette: a sheen across the workout row and a rosette kept only for personal bests
 
-**Status:** Not built. Brief written 5 October 2026 so this is picked up in due course. This draft PR is its tracking home: build it on this branch (roadmap node `pr-personal-record-bonus`), tick the checklist, then mark the PR ready.
+**Status:** Branch logic implemented and verified; production presentation OFF pending rosette approval and visual qualification. This draft PR tracks roadmap node `pr-personal-record-bonus`.
+
+## Owner decisions applied on 15 October 2026
+
+The metric is e1RM only and there is **no extra XP**. The first observation is a baseline; ties and an old effort repeated after rest earn no rosette. A current complete importer scan is required before claiming a best. Edits/deletions rebuild the read-time evidence, independent of `rolling_best`. Existing lift grouping and the lift page's 0.1 kg display precision apply. Same-timestamp sessions cannot establish an earlier baseline for one another.
+
+The branch implementation uses the existing lift fold, with no schema or scoring writes. It exposes old/new estimates and best-set evidence in workout counts/detail and a legacy-default-false summary flag. Presentation and its account-scoped bounded sheen state are wired behind an explicit OFF gate. There is no approved rosette asset yet. The external blue/gold candidate is **not approved**; its DEBUG-only actual-size review cannot enable production or substitute for owner approval. See `docs/operations/2026-10-15-personal-best-implementation.md` for verification and remaining gates.
 
 ## Summary
 

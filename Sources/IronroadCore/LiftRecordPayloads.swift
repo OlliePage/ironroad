@@ -201,13 +201,15 @@ public struct WorkoutLiftCountLinePayload: Codable, Sendable, Equatable, Identif
     public let sessions: Int
     public let repetitions: Int
     public let milestones: [LiftMilestonePayload]
+    public let newBest: WorkoutNewBestPayload?
 
-    public init(key: String, name: String, sessions: Int, repetitions: Int, milestones: [LiftMilestonePayload]) {
+    public init(key: String, name: String, sessions: Int, repetitions: Int, milestones: [LiftMilestonePayload], newBest: WorkoutNewBestPayload? = nil) {
         self.key = key
         self.name = name
         self.sessions = sessions
         self.repetitions = repetitions
         self.milestones = milestones
+        self.newBest = newBest
     }
 }
 

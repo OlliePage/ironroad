@@ -40,7 +40,7 @@ struct WorkoutHistoryRouteTests {
     }
 
     private func makeApplication(
-        history: (any WorkoutHistoryStore)?, appWriteKey: String? = nil
+        history: (any WorkoutHistoryStore)?, appWriteKey: String? = nil, liftRecords: (any LiftRecordsStore)? = nil, liftHistoryEnabled: Bool = false
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -55,8 +55,49 @@ struct WorkoutHistoryRouteTests {
             xpStore: InMemorySkillXPStore(),
             readAPIKey: Self.readKey,
             appWriteAPIKey: appWriteKey,
-            workoutHistory: history
+            workoutHistory: history, liftRecords: liftRecords, liftHistoryEnabled: liftHistoryEnabled
         ))
+    }
+
+    private actor RecordingPersonalBests: LiftRecordsStore {
+        var calls: [([String], Bool, UserID)] = []
+        let best = WorkoutNewBestPayload(key: "bench", name: "Bench Press", skill: .chest, templateID: "bench",
+            exerciseIndex: 0, setIndex: 0, weightKilograms: 100, repetitions: 5,
+            previousEstimatedOneRepMaxKilograms: 110, estimatedOneRepMaxKilograms: 116.7)
+        func newBests(workoutIDs: [String], historyEnabled: Bool, for user: UserID) -> [String: [WorkoutNewBestPayload]] {
+            calls.append((workoutIDs, historyEnabled, user))
+            return ["w1": [best]]
+        }
+        func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) -> SkillLiftsPayload {
+            .init(skill: skill, lifts: [], tried: 0, total: 0, history: .init(state: .complete, workoutsCounted: 0, countedFrom: nil))
+        }
+        func workoutCounts(workoutID: String, historyEnabled: Bool, for user: UserID) -> WorkoutLiftCountsPayload? { nil }
+        func liftSessions(_ skill: Skill, key: String, historyEnabled: Bool, for user: UserID) -> LiftSessionsPayload? { nil }
+    }
+
+    @Test func personalBestListUsesOneFoldAndDetailCarriesEvidenceWithoutChangingXP() async throws {
+        let records = RecordingPersonalBests()
+        let detail = Self.fixture()
+        let summaries = ["w1", "w2"].map { WorkoutSummaryPayload(id: $0, title: "Workout", startedAt: nil,
+            endedAt: Self.date, exerciseCount: 1, attributions: detail.attributions, detailsAvailable: true) }
+        let history = StubHistory(summaries: summaries, details: ["w1": detail])
+        try await makeApplication(history: history, liftRecords: records, liftHistoryEnabled: true).test(.router) { client in
+            let unauthorized = try await client.execute(uri: "/workouts", method: .get)
+            #expect(unauthorized.status == .unauthorized)
+            #expect(await records.calls.isEmpty)
+            let list = try await client.execute(uri: "/workouts", method: .get, headers: [.authorization: Self.readKey])
+            let rows = try JSONDecoder().decode(WorkoutListPayload.self, from: Data(buffer: list.body)).workouts
+            #expect(rows.map(\.hasNewBest) == [true, false])
+            #expect(rows.map(\.totalXP) == summaries.map(\.totalXP))
+            #expect(await records.calls.count == 1)
+            let response = try await client.execute(uri: "/workouts/w1", method: .get, headers: [.authorization: Self.readKey])
+            let payload = try JSONDecoder().decode(WorkoutDetailPayload.self, from: Data(buffer: response.body))
+            #expect(payload.newBests?.first?.previousEstimatedOneRepMaxKilograms == 110)
+            #expect(payload.totalXP == detail.totalXP && payload.exercises == detail.exercises)
+        }
+        let calls = await records.calls
+        #expect(calls.map { $0.0 } == [["w1", "w2"], ["w1"]])
+        #expect(calls.allSatisfy { $0.1 && $0.2 == .owner })
     }
 
     @Test func unsupportedFrozenHistoryDoesNotReturnLiveDetail() async throws {

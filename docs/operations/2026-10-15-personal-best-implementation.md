@@ -1,0 +1,33 @@
+# Personal-best evidence — 15 October 2026
+
+Branch: `claude/pr-new-best-rosette`; prepared base `0e4cf52d`.
+Owner: `resume_bonus`; roadmap and remote integration belong to root.
+
+## Implemented
+
+`LiftRecords` extends its existing canonical lift aggregation with the maximum valid weighted working-set e1RM per session. Evidence compares against the maximum from strictly earlier timestamps, at the existing lift page's 0.1 kg display precision. A first observation is a baseline; ties, warmups, unsupported bodyweight/assisted/timed metrics, and old efforts repeated after rest do not claim a best. The evidence names the lift, source exercise/set/template, logged weight/repetitions, previous/new estimates and rule/provenance.
+
+The SQLite projection uses the existing scored/imported union, user predicates and deleted/scored suppression. It requires history enabled, importer completed, the current scan completed and no importer failure. Edits, deletions and late baseline observations rebuild the answer. There is no schema migration, scorer call, `rolling_best` read, XP bonus or database write. The list endpoint folds once for its requested rows; detail carries source evidence and counts carries per-lift optional evidence. Old payloads default to no best.
+
+Log row/detail insertions and bounded, persisted account-scoped once-only sheen memory are wired. `PhoneNewBestPresentation.approvedArtworkAvailable` remains **false**. No release note is added for this inactive presentation. No approved rosette exists in the asset catalogue or approved manifest. An unrelated Armoury medal is not a substitute.
+
+## Verification
+
+- Initial RED: missing `LiftRecords.newBests` and sheen API, in `core-red.log`.
+- Focused lift/history/core/persistence/server checks: 57 passed before the additional rolling-state/failure case; final exact-source result is in `focused-checkpoint.log`.
+- Full host: **4,083 tests, 477 suites, passed in 52.289 seconds** (`full-host-final.log`). Includes first baseline/ties/rest, source ordering/de-dup, 0.1 kg precision, Epley calculation, invalid/unsupported metrics, incomplete/current rescan/failure gating, account isolation, edit/delete correction, immutable database snapshots, rolling-effort independence, wire defaults, bounded sheen persistence and one list fold.
+- Generic iOS Simulator phone and embedded Watch Debug build: **BUILD SUCCEEDED** (`native-final.log`). `-jobs 2`, `COMPILATION_CACHE_ENABLE_CACHING=NO`, external derived/package/module/tmp paths and `-driver-batch-count 2`. Xcode's generated `-j18` still exists; batch partitions are explicitly two, not a claim that every driver thread is two.
+- Art validator passed; no new asset was installed. Diff whitespace check passed.
+
+Resolved qualification failures: the account test fixture initially reused globally unique XP award IDs; fixture IDs now differ by account. The route fixture initially left importer disabled; it now explicitly tests enabled forwarding. The full scan rejected grouped estimate text in a plain house-font `Text`; the line now uses `IronroadStyle.numberText`. These failures remain in external logs and are superseded by the passing results above.
+
+## Candidate review and remaining gates
+
+The unapproved blue/gold candidate and its original bytes/prompt/hash stay outside the app under the node Scratch `art-candidate/`. The DEBUG-only `--ironroad-new-best-candidate-proof` route accepts an externally injected image path and renders the actual component at 24/32 pt plus its actual old/new estimate line. Production presentation stays OFF. `tools/qa/capture_new_best_candidate.py` requires an already-booted controller-owned simulator, preserves prior output, verifies image/screenshot hashes and removes only its own temporary container injection/staging. It never boots, shuts down or deletes a device.
+
+Runtime transfer/capture, owner art approval, art sizing/asset qualification, production activation, independent review and normal current-master integration remain separate gates. No simulator has been used by this lane for 328 at this checkpoint; no physical device, account, production, TestFlight or paid Actions operation occurred. Root owns remote push/PR/release/merge. On integrating 330, add its `bonusWeekend` to the summary's explicit CodingKeys and preserve all Energy/weekend Log receipt lines.
+
+## Storage and evidence
+
+All build outputs/logs: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-record-bonus/`.
+Verified volume UUID: `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`. Latest measured free space: internal 58 GiB, external 879 GiB. Node outputs measured 3.2 GiB Swift build, 39 GiB DerivedData, 755 MiB SourcePackages; all three are Time Machine excluded. Shared SwiftPM cache is external. Necessary OS-managed Xcode control data remains internal under standing storage permission; no simulator data was created by this lane at this checkpoint. Candidate/screenshot staging during the queued render will have a separate capture receipt. Preserve small receipts at least 90 days; hold unresolved proof and existing controller-owned resources until root's release/teardown decision.

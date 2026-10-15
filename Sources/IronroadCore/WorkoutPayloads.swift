@@ -157,6 +157,11 @@ public struct WorkoutExercisePayload: Codable, Sendable, Equatable, Identifiable
 
 /// The reverse-chronological row shown in the Adventure Log.
 public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable {
+    private var newBest: Bool?
+    public var hasNewBest: Bool {
+        get { newBest ?? false }
+        set { newBest = newValue ? true : nil }
+    }
     public let id: String
     public let title: String
     public let startedAt: Date?
@@ -174,6 +179,11 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     public let bonusAttributions: [WorkoutXPAttributionPayload]?
     public let historyAdjustments: [WorkoutHistoryAdjustmentPayload]?
 
+    private enum CodingKeys: String, CodingKey {
+        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusAttributions, historyAdjustments
+        case newBest = "hasNewBest"
+    }
+
     public init(
         id: String,
         title: String,
@@ -187,6 +197,7 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         bonusAttributions: [WorkoutXPAttributionPayload]? = nil,
         historyAdjustments: [WorkoutHistoryAdjustmentPayload]? = nil
     ) {
+        self.newBest = nil
         self.id = id
         self.title = title
         self.startedAt = startedAt
@@ -214,6 +225,7 @@ public struct WorkoutListPayload: Codable, Sendable, Equatable {
 /// `detailsAvailable == false`, empty exercises, and an explanatory message;
 /// historical set XP is never fabricated or recalculated.
 public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
+    public var newBests: [WorkoutNewBestPayload]?
     public let id: String
     public let title: String
     public let startedAt: Date?

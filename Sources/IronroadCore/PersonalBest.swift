@@ -1,0 +1,62 @@
+import Foundation
+
+/// Read-time evidence from a complete history, separate from XP and rolling effort records.
+public struct WorkoutNewBestPayload: Codable, Sendable, Equatable {
+    public let key: String
+    public let name: String
+    public let skill: Skill
+    public let templateID: String
+    public let exerciseIndex: Int
+    public let setIndex: Int
+    public let weightKilograms: Double
+    public let repetitions: Double
+    public var previousEstimatedOneRepMaxKilograms: Double
+    public let estimatedOneRepMaxKilograms: Double
+    public let ruleVersion: Int
+    public let provenance: String
+
+    public init(key: String, name: String, skill: Skill, templateID: String, exerciseIndex: Int,
+                setIndex: Int, weightKilograms: Double, repetitions: Double,
+                previousEstimatedOneRepMaxKilograms: Double, estimatedOneRepMaxKilograms: Double) {
+        self.key = key
+        self.name = name
+        self.skill = skill
+        self.templateID = templateID
+        self.exerciseIndex = exerciseIndex
+        self.setIndex = setIndex
+        self.weightKilograms = weightKilograms
+        self.repetitions = repetitions
+        self.previousEstimatedOneRepMaxKilograms = previousEstimatedOneRepMaxKilograms
+        self.estimatedOneRepMaxKilograms = estimatedOneRepMaxKilograms
+        self.ruleVersion = 1
+        self.provenance = "computedFromCompleteHistory"
+    }
+}
+
+/// Bounded presentation memory. Account scope is an opaque local identity, never a workout ID alone.
+public struct PersonalBestSheenHistory: Codable, Sendable, Equatable {
+    private var accounts: [String] = []
+    private var workouts: [String: [String]] = [:]
+    private let maximumAccounts: Int
+    private let maximumWorkoutsPerAccount: Int
+    public var accountCount: Int { accounts.count }
+    public var retainedWorkoutCount: Int { workouts.values.reduce(0) { $0 + $1.count } }
+
+    public init(maximumAccounts: Int = 4, maximumWorkoutsPerAccount: Int = 256) {
+        self.maximumAccounts = max(1, maximumAccounts)
+        self.maximumWorkoutsPerAccount = max(1, maximumWorkoutsPerAccount)
+    }
+
+    public mutating func claim(workoutID: String, hasNewBest: Bool, accountScope: String) -> Bool {
+        guard hasNewBest, !workoutID.isEmpty, !accountScope.isEmpty else { return false }
+        accounts.removeAll { $0 == accountScope }
+        accounts.append(accountScope)
+        while accounts.count > maximumAccounts { workouts.removeValue(forKey: accounts.removeFirst()) }
+        var seen = workouts[accountScope] ?? []
+        guard !seen.contains(workoutID) else { return false }
+        seen.append(workoutID)
+        if seen.count > maximumWorkoutsPerAccount { seen.removeFirst(seen.count - maximumWorkoutsPerAccount) }
+        workouts[accountScope] = seen
+        return true
+    }
+}

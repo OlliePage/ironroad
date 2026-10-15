@@ -337,7 +337,9 @@ struct PhoneAdventureLogScreen: View {
                             PhoneShellNavigationDepth.firstPush
                         )
                     } label: {
-                        PhoneWorkoutRow(workout: workout)
+                        PhoneWorkoutRow(workout: workout, accountScope: settings.configuration.map {
+                            RecoveryEnergyScopeIdentity.make(baseURL: $0.url, readKey: $0.key)
+                        } ?? "")
                     }
                     .buttonStyle(.plain)
                     .phoneLinkIndicatorHidden()
@@ -455,6 +457,7 @@ private struct PhoneAdventureLogHero: View {
 
 private struct PhoneWorkoutRow: View {
     let workout: WorkoutSummaryPayload
+    var accountScope: String = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -481,6 +484,7 @@ private struct PhoneWorkoutRow: View {
                         .multilineTextAlignment(.leading)
                 }
 
+                if PhoneNewBestPresentation.approvedArtworkAvailable, workout.hasNewBest { PhoneNewBestRosette() }
                 Spacer(minLength: 6)
                 PhoneXPBadge(
                     xp: workout.totalXPIncludingMuscleMemory,
@@ -521,6 +525,7 @@ private struct PhoneWorkoutRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+        .modifier(PhonePersonalBestSheen(workoutID: workout.id, hasNewBest: workout.hasNewBest, accountScope: accountScope))
     }
 
     private var metadata: String {
@@ -722,7 +727,8 @@ struct PhoneWorkoutDetailScreen: View {
                         } label: {
                             PhoneExerciseRow(
                                 exercise: exercise,
-                                activityReceipt: activitiesByExercise[exercise.index]
+                                activityReceipt: activitiesByExercise[exercise.index],
+                                newBest: detail.newBests?.first { $0.exerciseIndex == exercise.index }
                             )
                         }
                         .buttonStyle(.plain)
@@ -1047,6 +1053,7 @@ private struct PhoneExerciseRow: View {
     /// decision 6) — folded into this row's own XP so it never contradicts
     /// the receipt beneath it (review fix, finding 1, PR #187).
     var activityReceipt: ActivityReceiptPayload?
+    var newBest: WorkoutNewBestPayload?
 
     private var displayXP: Double {
         exercise.totalXP + ActivityReceiptLookup.creditedTotalXP(activityReceipt)
@@ -1069,6 +1076,8 @@ private struct PhoneExerciseRow: View {
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
+
+                if PhoneNewBestPresentation.approvedArtworkAvailable, let newBest { PhoneNewBestEvidenceLine(evidence: newBest) }
 
                 let setCount = exercise.sets.count
                 let scoredCount = exercise.sets.filter(\.isScored).count
