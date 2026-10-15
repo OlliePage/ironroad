@@ -8864,7 +8864,8 @@
       "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
       "depends": [
         "ch-exercise-pictures-routines",
-        "ch-held-lift-source-preservation"
+        "ch-held-lift-source-preservation",
+        "ch-clean-front-rack-correction"
       ],
       "evidence": [],
       "updated": "2026-10-15",
@@ -10568,6 +10569,20 @@
       "session": "codex/asset-census-refresh-20261015 — Preserve the dated original census and refresh current source/native/approved-art coverage from immutable bundled inputs without art generation or historical worktree mutation",
       "depends": [
         "ch-visual-standard"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-clean-front-rack-correction",
+      "area": "character",
+      "title": "Clean supported front-rack correction candidate",
+      "status": "active",
+      "size": "S",
+      "summary": "Correct low elbows and unsupported hands in the existing exercise illustration without changing its identity or style; candidate only, no runtime/adoption or anatomy acceptance before review.",
+      "session": "codex/clean-front-rack-correction-20261015 — Attempt the documented Clean front-rack anatomy correction as a non-destructive unapproved candidate; preserve original bytes and await independent and owner review",
+      "depends": [
+        "ch-held-lift-source-preservation"
       ],
       "evidence": [],
       "updated": "2026-10-15"
