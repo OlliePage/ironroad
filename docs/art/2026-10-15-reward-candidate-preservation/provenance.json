@@ -1,0 +1,253 @@
+{
+  "sourceCommit": "e32669fe3fdfccd8006a68d4bb88c3c51f6064f9",
+  "sourcePR": 153,
+  "purpose": "Historical candidate/provenance preservation; selected runtime art already integrated separately",
+  "files": [
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/README.md",
+      "bytes": 2169,
+      "sha256": "a72d87bca478bbc08a578e56d97215476f32e478fc5837d6ddde6aca9db64901"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/ash-icon-a.png",
+      "bytes": 1345176,
+      "sha256": "a667374e2567e61ce7fb4b0a5c464da2e4ce09b8226fa03fab51149b1dd0236a"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/ash-icon-a.prompt.txt",
+      "bytes": 2383,
+      "sha256": "c8951f32361661c7210a9c3f99bcddbf8d597eac2c0aaa656c08077b4fcc5ae3"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/ash-icon-b.png",
+      "bytes": 1282787,
+      "sha256": "53be31363417efdc2fbc9510a26a08d42b978597f5b2d9e34a6102a51c1a02e7"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/ash-icon-b.prompt.txt",
+      "bytes": 2416,
+      "sha256": "5d10d81ede3a54fc71eab42baaf88963cf6333c06578e1695486b0d93d274cf8"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/ash-icon-c.png",
+      "bytes": 1017843,
+      "sha256": "7c9ed7ba5ad90a99829046b36eace1066cd61108e90acaee67ffb8e73083c68f"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/ash-icon-c.prompt.txt",
+      "bytes": 2426,
+      "sha256": "a1fd46d7d6254e89669b2989afbb8882d62140e3925b1e9d1e5d54c66207f882"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/index.html",
+      "bytes": 13273,
+      "sha256": "a456cd738991e1a09432327c54bf91cd4824f92ce1171a5be3b18c9575b73790"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/iron-frame-a.png",
+      "bytes": 1054459,
+      "sha256": "63b4e5f0d2aa9933d3deeb438c48fec923e03e11a57152703aa6cdaa3c42c108"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/iron-frame-a.prompt.txt",
+      "bytes": 2361,
+      "sha256": "b08ed4436dd18a1a9f2d486b555a82ea1a033ec0192365cbbbf02d08eb3465cd"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/iron-frame-b.png",
+      "bytes": 968615,
+      "sha256": "3d156bc9590f4051eb7aa9a401b4d3fbe190c5c0bad1ebd42c3b8642adbbb5b0"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/iron-frame-b.prompt.txt",
+      "bytes": 2377,
+      "sha256": "e3179481c649522165a5d4197a2ab9b04179818ca4eecde518a20534a8f8a8a9"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/iron-frame-c.png",
+      "bytes": 755902,
+      "sha256": "decc861ee5c1289afc9899973f3615c8573f3186bf8da48de4ea9732dfbf2d00"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/iron-frame-c.prompt.txt",
+      "bytes": 2410,
+      "sha256": "f4eb8d7f04db925b70dcdafa52c99671a59a7b03dddf43580b757f5459479faf"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/manifest.json",
+      "bytes": 10858,
+      "sha256": "1742e63d1997d13b7fb371bf3f2c4a1e7abf57cdbaa524ff318f72eea665ea9b"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/moor-palette-a.png",
+      "bytes": 1255024,
+      "sha256": "3f51a9a0564361455620d6ec13eed7e20286ad54a72400a61969bc2a932a0593"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/moor-palette-a.prompt.txt",
+      "bytes": 2453,
+      "sha256": "b6ebe830ba9ce4d2c7e143b5786d1940ed8a16c57c87cea15256adab61e74c02"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/moor-palette-b.png",
+      "bytes": 1329202,
+      "sha256": "eafd83bc706f5aa4ad0cfcbc84feeb15833bbda2620795165b53385c689c0cc1"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/moor-palette-b.prompt.txt",
+      "bytes": 2478,
+      "sha256": "bbf02075a5ff645b2202845449a9486b6a8502a44c6bf6910ea0444fa891ef9f"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/moor-palette-c.png",
+      "bytes": 1438741,
+      "sha256": "d8eedba1280f1f0e6f56bbb41c30fe4dfc5e7e43eabb66dd32588cc5a15baa14"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/moor-palette-c.prompt.txt",
+      "bytes": 2444,
+      "sha256": "f8b8f0e3db8213cd3368ad3b88f89cf30834054c8a94ce901e81732dccc43263"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/review-notes.md",
+      "bytes": 1116,
+      "sha256": "c84f8ae1c8ea80ceee7ff6be0c2b0f33e4247c294b8d1749ace03885e2eca2a0"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-fragments-v1/validation-receipt.json",
+      "bytes": 691,
+      "sha256": "aaf75e123d21d4c3124d0c5b126d85aa0f5172cd1f42dad931e891ed27ce63ce"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/README.md",
+      "bytes": 3644,
+      "sha256": "e7645b8c9ef1fbbb0880d0aa4941ea3366baeb1fd85e5fba4fe7d38ff9882545"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/bonus-xp-a.png",
+      "bytes": 766138,
+      "sha256": "fe7c5237973423d719cefb08f785abc4b2fab598e812cc0c7c44f9b135d94c8c"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/bonus-xp-a.prompt.txt",
+      "bytes": 2277,
+      "sha256": "6793800de184f6de9270b2290f6915fc21e1e4fb27a7d9c8a26d2a9ef7997443"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/bonus-xp-b.png",
+      "bytes": 817835,
+      "sha256": "cf8dc9cf2deefc8749ae47af383b362d62cf034e6acb8afb2f129b59cabb9517"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/bonus-xp-b.prompt.txt",
+      "bytes": 2257,
+      "sha256": "2da82651bdcc16529675308f25245487ecc6fa753a62ae47618c606637bc4fec"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/bonus-xp-c.png",
+      "bytes": 1176714,
+      "sha256": "626f89fab306f1446467314a02dfc918ce246a88e8e87fbfaa65567ea8060e38"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/bonus-xp-c.prompt.txt",
+      "bytes": 2290,
+      "sha256": "d7fb15bc0f2cad6c70bfb5247fa0722c7a8d8754dff34168c1179d79c59c86f2"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/index.html",
+      "bytes": 10654,
+      "sha256": "52842b1301e8300e1011ea5b4178c3877aecdc734e10e102f9603694f0140e92"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/manifest.json",
+      "bytes": 8241,
+      "sha256": "a1c1d1c20e99c708db22f9f3b5de8eba50b7c54f0a8cb48b475e53502f87bcde"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/potion-comparison.pdf",
+      "bytes": 13289547,
+      "sha256": "529de13adc3d149363c806e2be5d62edde19b0c39185d653a9b43962b02d5056"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/preservation-a.png",
+      "bytes": 1228105,
+      "sha256": "4595cb0eb0027515b2eacf810319032f620baedf7578b5af8baf1e17c90ed2a3"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/preservation-a.prompt.txt",
+      "bytes": 2283,
+      "sha256": "2f9d6f1df01d346c1866b3f8f8c180a6ed1986fdff7bf52f36678f6ddd5f5496"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/preservation-b.png",
+      "bytes": 1126064,
+      "sha256": "6844041e8ef14011d077fc3382b6b9b9c5ebee3f9777dfccdc4ea778fe63985c"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/preservation-b.prompt.txt",
+      "bytes": 2290,
+      "sha256": "3161b3d4f22c843c98f03c12b71488657bbf00cb5f0f2815af3e7d55cd08da8c"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/preservation-c.png",
+      "bytes": 1088140,
+      "sha256": "cf352a2158bdccfbac1861fb0db0573b925915f14a6f6faca8cc2d4f052bf84a"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/preservation-c.prompt.txt",
+      "bytes": 2317,
+      "sha256": "8782695ec1bea364ecdc1e31c28dd75f7d40a36b8650254d02b45ccc35dd3fcf"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/review-notes.md",
+      "bytes": 3272,
+      "sha256": "5a998c34c13308844a4ffad91ca34d2e10db6b14a7f94c58ab9f3964d3959940"
+    },
+    {
+      "path": "design/concepts/items/2026-09-24-reward-potions-v2/validation-receipt.json",
+      "bytes": 1879,
+      "sha256": "9aacfc6cb48406a173b05f510e82cbcca16de6d32b63e41faabf4e73e883b2a5"
+    }
+  ],
+  "selectedMasterMatches": [
+    {
+      "candidate": "design/concepts/items/2026-09-24-reward-fragments-v1/iron-frame-c.png",
+      "approvedMaster": "design/items/approved/reward-fragments-v1/images/fragment_iron_frame.png",
+      "sha256": "decc861ee5c1289afc9899973f3615c8573f3186bf8da48de4ea9732dfbf2d00"
+    },
+    {
+      "candidate": "design/concepts/items/2026-09-24-reward-fragments-v1/ash-icon-a.png",
+      "approvedMaster": "design/items/approved/reward-fragments-v1/images/fragment_ash_icons.png",
+      "sha256": "a667374e2567e61ce7fb4b0a5c464da2e4ce09b8226fa03fab51149b1dd0236a"
+    },
+    {
+      "candidate": "design/concepts/items/2026-09-24-reward-fragments-v1/moor-palette-a.png",
+      "approvedMaster": "design/items/approved/reward-fragments-v1/images/fragment_moor_palette.png",
+      "sha256": "3f51a9a0564361455620d6ec13eed7e20286ad54a72400a61969bc2a932a0593"
+    },
+    {
+      "candidate": "design/concepts/items/2026-09-24-reward-potions-v2/preservation-a.png",
+      "approvedMaster": "design/items/approved/reward-potions-v1/images/preservation_potion.png",
+      "sha256": "4595cb0eb0027515b2eacf810319032f620baedf7578b5af8baf1e17c90ed2a3"
+    },
+    {
+      "candidate": "design/concepts/items/2026-09-24-reward-potions-v2/bonus-xp-c.png",
+      "approvedMaster": "design/items/approved/reward-potions-v1/images/bonus_xp_potion.png",
+      "sha256": "626f89fab306f1446467314a02dfc918ce246a88e8e87fbfaa65567ea8060e38"
+    }
+  ],
+  "documentationOverlays": [
+    "README.md and index.html in both galleries add current status; README.historical.md retains original text. Images, prompts, manifests and original receipts remain byte-identical."
+  ],
+  "currentAdoptions": {
+    "fragments": {
+      "decision": "AD-040",
+      "commit": "66dfa9b0"
+    },
+    "potions": {
+      "decision": "AD-041",
+      "commit": "769d1fd5"
+    }
+  },
+  "scope": "Historical source preservation only. No app/runtime/reference-manifest change or additional visual approval."
+}

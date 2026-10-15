@@ -12,13 +12,22 @@ public enum ConnectionCopy {
     public static let connectedProduction = "Connected to Ironroad."
     public static let connectedTest = "Connected to the test world."
     public static let connectedOther = "Connected to your server."
+    public static let notConnectedYet = "Not connected yet."
+    public static let connectProduction = "Connect to Ironroad"
+    public static let connectTest = "Connect to the test world"
+    public static let bundledConnectionUnreadable = "This build's connection could not be read."
+    public static let replaceTitle = "Replace your current connection?"
+    public static let replaceAction = "Replace connection"
+    public static let replaceHint = "Your current connection stays in place until you confirm."
     public static let readOnlyCode = "This code can show your progress but cannot change anything, so lamps, drops and Health XP stay locked. Ask for a full setup code to unlock them."
 
     public static let promptTitle = "NOT CONNECTED"
     public static let promptAction = "CONNECT"
 
     public static let staticCopy = [setupCodeHeader, setupCodeHint, setupCodeField, setupCodeConnect,
-                                    connectedProduction, connectedTest, connectedOther, readOnlyCode,
+                                    connectedProduction, connectedTest, connectedOther, notConnectedYet,
+                                    connectProduction, connectTest, bundledConnectionUnreadable,
+                                    replaceTitle, replaceAction, replaceHint, readOnlyCode,
                                     promptTitle, promptAction]
 
     public static func needsFullAccess(to action: String) -> String {

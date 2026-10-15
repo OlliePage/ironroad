@@ -76,6 +76,16 @@ struct Entrypoint {
                 exit(74)
             }
         }
+        if command == .listExercisesWithoutArt {
+            do {
+                let rows = try ExerciseArtworkCoverageReport.read(databasePath: operatorDatabasePath())
+                print(ExerciseArtworkCoverageReport.text(rows))
+                return
+            } catch {
+                FileHandle.standardError.write(Data("list-exercises-without-art failed: \(error)\n".utf8))
+                exit(74)
+            }
+        }
         if case let .grantItem(userID, itemID, quantity, operationID) = command {
             do {
                 let store = SQLiteOperatorItemGrantStore(database: try IronroadDatabase(path: operatorDatabasePath()))
@@ -459,6 +469,7 @@ struct Entrypoint {
                     connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
                     configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user)),
                 xpForecastEnabled: configuration.xpForecastEnabled,
+                mixingEnabled: configuration.mixingEnabled,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
                     ? SQLiteXPForecastNudgeStore(database: database, pushEnabled: configuration.pushEnabled) : nil,
                 logger: logger

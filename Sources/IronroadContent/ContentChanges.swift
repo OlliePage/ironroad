@@ -22,6 +22,7 @@ public enum ContentChanges {
         guard old != new else { return ["No changes since the last check."] }
         return [taskLine(old: old, new: new)] + movementLines(old: old, new: new, library: library)
             + itemLines(old: old, new: new)
+            + (old.recipes == new.recipes ? [] : ["Mixing recipes changed. Rebuild and deploy the server and apps; live diary publishing does not carry recipes."])
     }
 
     /// Printed only when an item, one of its moves or its gear-drop odds

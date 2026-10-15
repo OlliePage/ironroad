@@ -39,6 +39,11 @@ enum WatchNotificationRegistrationState: Sendable, Equatable {
     case unavailableBuild
     case retryRequired
 
+    func offersRetry(authorization: WatchNotificationAuthorizationState) -> Bool {
+        guard authorization.permitsDelivery else { return false }
+        return self == .registered || self == .retryRequired || self == .missingConfiguration
+    }
+
     var displayName: String {
         switch self {
         case .idle: "Not started"
@@ -437,6 +442,9 @@ final class WatchNotificationCoordinator: ObservableObject {
     private var pendingDeliveries: [PendingDelivery] = []
     private var isSynchronizing = false
     private var synchronizationRequested = false
+    /// Consumed before awaiting the probe so a later explicit Retry remains
+    /// pending even when an older request is still in flight.
+    private var registrationRetryRequested = false
     /// Once per launch the report goes out even when the zone is unchanged:
     /// it is the only round trip that tells this device whether the server
     /// still holds an enabled registration for it (the server disables one
@@ -589,6 +597,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             await refreshAuthorizationAndRegistration()
             return
         }
+        registrationRetryRequested = true
         application.registerForRemoteNotifications()
         await synchronizeInstallation()
     }
@@ -858,25 +867,31 @@ final class WatchNotificationCoordinator: ObservableObject {
     /// enabled (see the phone's doc comment for why).
     private func reportTimeZoneIfNeeded() async {
         guard let client = clientProvider() else { return }
+        let expectedGeneration = generation
         let identifier = TimeZone.current.identifier
         do {
             let snapshot = try await installation.snapshot()
-            guard snapshot.registeredRevision != nil,
+            guard expectedGeneration == generation,
+                  snapshot.registeredRevision != nil,
                   snapshot.notificationsDesired,
                   snapshot.pendingAction == .none else { return }
+            let explicitRetry = registrationRetryRequested
             guard snapshot.lastReportedTimeZoneIdentifier != identifier
-                    || !hasProbedServerThisLaunch else { return }
-            guard try await client.updateTimeZone(
+                    || !hasProbedServerThisLaunch || explicitRetry else { return }
+            registrationRetryRequested = false
+            let enabled = try await client.updateTimeZone(
                 installationID: snapshot.installationID,
                 platform: .watchos,
                 timeZone: identifier
-            ) else {
+            )
+            guard expectedGeneration == generation else { return }
+            guard enabled else {
                 // 404: the server has no enabled registration for this
                 // installation. Forget the registration locally so the next
-                // pass registers the current token again; at most once a
-                // launch, so a server that keeps answering 404 cannot loop.
+                // pass registers the current token again. An explicit Retry
+                // gets one recovery too; repeated 404 replies cannot loop.
                 hasProbedServerThisLaunch = true
-                if !hasRecoveredRegistrationThisLaunch,
+                if explicitRetry || !hasRecoveredRegistrationThisLaunch,
                    let token = snapshot.currentToken,
                    let revision = snapshot.registeredRevision {
                     hasRecoveredRegistrationThisLaunch = true

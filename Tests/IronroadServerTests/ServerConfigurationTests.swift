@@ -28,6 +28,14 @@ private func environment(
 
 @Suite("Server configuration")
 struct ServerConfigurationTests {
+    @Test func mixingDefaultsOffAndParsesOnlyAnExplicitBoolean() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).mixingEnabled == false)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_ITEM_MIXING": "true"])).mixingEnabled)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_ITEM_MIXING": "yes"]))
+        }
+    }
+
     @Test func energyCheckCadence() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).energyCheckIntervalSeconds == 300)
         for seconds in [0, 1, 47, 300] {
