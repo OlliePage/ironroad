@@ -10387,7 +10387,7 @@
       "id": "sh-skill-page-history",
       "area": "shell",
       "title": "A skill page that tells you where you stand: peak, decay, memory and twelve weeks",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
       "depends": [
@@ -10397,7 +10397,8 @@
         "https://github.com/OlliePage/ironroad/pull/327 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/sh-skill-page-history — Build approved twelve-week training XP line with weekly totals on tap, peak decay and memory standing; preserve awards and release gates"
+      "branch": "claude/sh-skill-page-history",
+      "pauseReason": "Integrated4bb58268 signed native BFT passed and99affectedhosttests16suites passed; compiled source/project unchanged at checkpoint. Corrected weekly and focusedpause UI selectors remain UNRUN after confirmed footer-ID helper fix because30GiB capacity guard stopped before boot at29.8GiB (29.1GiB handoff). Prior actual trained/decaying/new/weekly taps and pause assertions/captures preserved, not complete-selector passes. Owner approval of At peak and N levels below captions remains pending actual capture question. Resume after measured capacity admission and owner answer; no physical/deploy."
     },
     {
       "id": "ui-testflight-small-fixes",
