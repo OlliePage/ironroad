@@ -6,6 +6,7 @@ import XCTest
 @MainActor
 final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
     private var app: XCUIApplication!
+    private var location = "home"
 
     func testWeeklyTapAndFourStandingStatesThroughTheRealSkillPage() throws {
         let env = ProcessInfo.processInfo.environment
@@ -82,22 +83,26 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
     }
 
     private func openSkill(_ name: String) {
-        let tile = app.buttons["phone.skills.\(name)"]
-        let back = app.buttons["phone.panel.back"]
-        if element("phone.skill.training-history").isHittable && back.isHittable { back.tap() }
-        if !tile.isHittable {
+        if location == "detail" {
+            tapVisible(app.buttons["phone.panel.back"])
+            location = "skills"
+        }
+        if location != "skills" {
             let tab = app.buttons["phone.navigation.skills"]
             XCTAssertTrue(tab.waitForExistence(timeout: 10))
-            tab.tap()
+            tapVisible(tab)
         }
+        let tile = app.buttons["phone.skills.\(name)"]
         XCTAssertTrue(tile.waitForExistence(timeout: 10))
         reveal(tile)
         tapVisible(tile)
         XCTAssertTrue(element("phone.skill.\(name).detail").waitForExistence(timeout: 10))
+        location = "detail"
     }
 
     private func setPause(_ enabled: Bool) {
-        app.buttons["phone.navigation.settings"].tap()
+        tapVisible(app.buttons["phone.navigation.settings"])
+        location = "settings"
         let toggle = app.switches["phone.settings.decay.toggle"]
         reveal(toggle)
         XCTAssertTrue(toggle.isEnabled)
