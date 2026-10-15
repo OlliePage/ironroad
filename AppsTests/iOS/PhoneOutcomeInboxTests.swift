@@ -381,7 +381,7 @@ struct PhoneOutcomeInboxTests {
         }
     }
 
-    @Test("A read-scope reset re-arms launch evaluation on ordinary refresh")
+    @Test("A connection change leaves an existing result waiting rather than opening it")
     func scopeResetRearmsLaunchWithoutRootFlag() async throws {
         let outcome = try phoneOutcomeFixture()
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
@@ -392,7 +392,28 @@ struct PhoneOutcomeInboxTests {
         identity = .init(readScope: "after", configurationVersion: 1)
         inbox.connectionDidChange(identity)
         await inbox.refresh()
-        #expect(inbox.presentedDetail == .canonical(outcome))
+        #expect(inbox.presentedDetail == nil)
+        #expect(inbox.launchRule == .waiting(count: 1))
+        #expect(!inbox.isShowingInbox)
+    }
+
+    @Test("Connecting with twenty unseen results shows a waiting count without opening the inbox")
+    func connectionBacklogWaitsForThePlayer() async throws {
+        let entries = try (1...20).map { try phoneOutcomeFixture(id: phoneEventID($0)) }
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        var identity = PhoneOutcomeConnectionIdentity(readScope: "before", configurationVersion: 0)
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity })
+        await inbox.refresh(evaluateLaunchRule: true)
+        await api.setUnseen(try phoneOutcomeList(entries, unseenCount: 20))
+        identity = .init(readScope: "after", configurationVersion: 1)
+        inbox.connectionDidChange(identity)
+        await inbox.refresh(evaluateLaunchRule: true)
+
+        #expect(inbox.launchRule == .waiting(count: 20))
+        #expect(!inbox.isShowingInbox)
+        #expect(inbox.presentedDetail == nil)
+        #expect(inbox.banner == nil)
+        #expect(await api.markedEventIDs().isEmpty)
     }
 
     @Test("Push and poll share a canonical identity in either completion order")

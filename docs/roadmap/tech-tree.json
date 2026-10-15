@@ -10268,17 +10268,19 @@
       "id": "sh-connection-setup",
       "area": "shell",
       "title": "Connecting without a developer screen, including setup codes by link or QR",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Audit card PC9 after the #283 split: no Prod/Dev switch or raw address for players, no three key fields, iOS password sheet never covers the field, inbox doesn't open itself with 20 cards, and a setup code can arrive by link or QR (Ollie, 4 Oct).",
       "depends": [
-        "sh-first-run-truth-core"
+        "sh-first-run-truth-core",
+        "sh-connection-paste-status"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/334 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/sh-connection-setup — Paste/status/replacement slice verified: 80 native and 9 UI tests at 1e52c14b; unused accessibility code removed and final generic build passed at 760ce821; docs/qa/2026-10-15-connection-setup-paste-status.md; links/QR and physical acceptance pending"
+      "branch": "claude/sh-connection-setup",
+      "pauseReason": "Owner-selected paste/status/replacement source is completed child; links/QR deferred and physical release/final audit remain parent follow-ups."
     },
     {
       "id": "sh-skill-page-history",
@@ -10529,6 +10531,22 @@
         "teardown 2026-10-12: freed 6.9 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-12"
+    },
+    {
+      "id": "sh-connection-paste-status",
+      "area": "shell",
+      "title": "Safe setup-code replacement and connection status",
+      "status": "branch",
+      "size": "S",
+      "summary": "Safe setup-code replacement and connection status",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-connection-setup-paste-status.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/sh-connection-setup"
     },
     {
       "id": "tf-diary-plain-wording",
