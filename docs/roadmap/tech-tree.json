@@ -6141,7 +6141,7 @@
       ],
       "updated": "2026-10-15",
       "branch": "claude/pr-new-best-rosette",
-      "pauseReason": "Rosette artwork approval, full Log/sheens runtime proof, presentation activation and release acceptance remain parent follow-ups; completed account-scoped strict lifetime estimated-1RM evidence, immutable-original guards and dormant UI are a separate child. No extra XP is included."
+      "pauseReason": "Lifetime estimated1RM evidence merged328; owner now approved exact rosette in AD-044, so appearance approval is no longer pending. Separate pr-personal-best-presentation child integrates asset with flagOFF and pending native RED/account/sheen fixes plus full Log/cold-entry qualification, held on29GiB internal capacity. No extraXP, physical release or deployment."
     },
     {
       "id": "pr-kinetics-conversion-contract",
@@ -10943,15 +10943,16 @@
       "id": "pr-personal-best-presentation",
       "area": "progression",
       "title": "Approved personal-best rosette in workout Log",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Owner approved exact 454cb85f artwork at native 24 and 32 points. Preserve source prompt approval hashes, integrate asset and qualify Log row detail and once-only account-scoped sheen; no awards or deployment changes.",
-      "session": "codex/personal-best-presentation-20261015 — Integrate exact owner-approved blue and gold rosette and qualify account-scoped Log presentation with no extra XP",
       "depends": [
         "pr-personal-best-evidence"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "codex/personal-best-presentation-20261015",
+      "pauseReason": "Owner-approved exact rosette454cb85f integrated with source/prompt/provenance and native catalogue;40hosttests pass. Native8tests are uncompiled/unrun, flag staysOFF. Known existing detail-account clearing and cachedfalse-to-true sheen task identity await native RED then fixes; actual Log/sheens/account/cold-entry proof pending. Internal29GiB below unchanged30GiB runtime guard; no physical or deployment."
     },
     {
       "id": "tf-energy-receipt-multiplier",
