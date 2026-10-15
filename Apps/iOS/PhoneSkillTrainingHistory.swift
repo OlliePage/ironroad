@@ -70,6 +70,7 @@ struct PhoneSkillTrainingHistory: View {
                     Text(dateLabel(weeklyXP[0].weekStart))
                     Spacer()
                     Text("This week")
+                        .accessibilityIdentifier("phone.skill.training-week-current")
                 }
                 .font(IronroadStyle.font(.label, size: 12)).foregroundStyle(IronroadStyle.muted)
             } else {

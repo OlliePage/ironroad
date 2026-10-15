@@ -71,12 +71,6 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
         waitForDigits("0", in: element("phone.skill.training-week-total"))
         capture("new")
 
-        setPause(true)
-        defer { setPause(false) }
-        openSkill("chest")
-        XCTAssertTrue(app.staticTexts["Paused"].waitForExistence(timeout: 15))
-        reveal(element("phone.skill.training-week-total"))
-        capture("paused")
     }
 
     /// Supplements the already captured weekly/trained/decaying/new proof
@@ -218,7 +212,7 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
 
     private func capture(_ name: String) {
         // Include the entire graph above the actual floating capsule.
-        reveal(app.staticTexts["This week"])
+        reveal(element("phone.skill.training-week-current"))
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "skill-history-qa-shell-\(name)"
         shot.lifetime = .keepAlways

@@ -69,3 +69,8 @@
 - Standing focused71defs/11suites and post-caption6defs/2suites passed; weekly focused17defs/3suites and final regression45defs/7suites passed. Full/native and authored native component/read tests remain pending after root integration.
 - Task2's clean source checkpoint is being committed after these focused gates. Task3 source is implemented; its native proof is Task4, not implied by its checkbox.
 - Exact failed/mixed RED and successful receipts are listed in docs/qa/2026-10-15-skill-history-source-checkpoint.md.
+
+
+### Final qualification handoff — 15 October
+
+See `docs/qa/2026-10-15-skill-history-source-checkpoint.md` for exact baseline, RED/GREEN, partial UI assertions, six captures and source provenance. Runtime is stopped and the Shutdown phone lease transferred to root. The confirmed footer-identifier correction is source-complete and syntax-parsed; both corrected UI selectors and owner caption approval remain explicit root-owned gates. No further worker runtime retry or graph/push/merge action.
