@@ -4,7 +4,7 @@ import UIKit
 
 /// Enable only after an approved PersonalBestRosette asset is added and visually qualified.
 enum PhoneNewBestPresentation {
-    static let approvedArtworkAvailable = false
+    static let approvedArtworkAvailable = true
 
     static func evidence(in detail: WorkoutDetailPayload, for exercise: WorkoutExercisePayload) -> WorkoutNewBestPayload? {
         guard detail.detailsAvailable, detail.frozenOriginal != true, detail.sourceRemoved != true else { return nil }
@@ -128,7 +128,7 @@ struct PhoneNewBestCandidateProofScreen: View {
         previousEstimatedOneRepMaxKilograms: 110, estimatedOneRepMaxKilograms: 116.7)
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text("UNAPPROVED ROSETTE CANDIDATE")
+            Text("EXTERNAL ROSETTE PREVIEW")
                 .font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.header)
             if let candidate {
                 HStack(spacing: 48) {
@@ -143,7 +143,7 @@ struct PhoneNewBestCandidateProofScreen: View {
                 }
                 PhoneNewBestEvidenceLine(evidence: evidence, candidateImage: Image(uiImage: candidate))
                     .padding(12).background(IronroadStyle.phoneRail)
-                Text("Unchanged candidate pixels. Production presentation remains off.")
+                Text("External preview only. The Log uses the approved bundled artwork.")
                     .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.muted)
             } else {
                 Text("External candidate image was not injected.")

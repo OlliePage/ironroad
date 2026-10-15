@@ -185,18 +185,33 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertFalse(try hasClaim(defaults))
         state.workout = Self.summary(best: true)
-        try await Task.sleep(for: .milliseconds(350))
-        _ = try host.renderedText(test: self, name: "personal-best-sheen-active-after-evidence-arrives")
+        try await Task.sleep(for: .milliseconds(550))
+        let activeFrame = try captureRowFrame(host, name: "personal-best-sheen-active-after-evidence-arrives")
         XCTAssertTrue(try hasClaim(defaults), "The actual modifier must react when an existing cached row gains evidence")
         try await Task.sleep(for: .milliseconds(1100))
-        _ = try host.renderedText(test: self, name: "personal-best-sheen-finished")
+        let finishedFrame = try captureRowFrame(host, name: "personal-best-sheen-finished")
+        XCTAssertNotEqual(activeFrame, finishedFrame, "A new best must visibly sweep across the actual row")
         host.close()
         let restartedStore = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
         let remount = try WorkoutViewHost(RosetteRowFixture(state: state, store: restartedStore))
         defer { remount.close() }
-        try await Task.sleep(for: .milliseconds(350))
-        _ = try remount.renderedText(test: self, name: "personal-best-no-repeat-on-remount")
+        try await Task.sleep(for: .milliseconds(550))
+        let reentryFrame = try captureRowFrame(remount, name: "personal-best-no-repeat-on-remount")
+        XCTAssertEqual(finishedFrame, reentryFrame, "Cold persistent-store reconstruction must not replay the sheen")
         XCTAssertTrue(try hasClaim(defaults))
+    }
+
+    private func captureRowFrame(_ host: WorkoutViewHost, name: String) throws -> Data {
+        let window = host.window
+        window.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = window.traitCollection.displayScale
+        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
+        return try XCTUnwrap(image.pngData())
     }
 
     @MainActor private final class RosetteRowState: ObservableObject {
