@@ -485,7 +485,7 @@
       "id": "pr-bonus-events",
       "area": "progression",
       "title": "Bonus XP events",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Six shared surprise bonus weekends per year, at least four weeks apart, with one start notification and 1.5 times workout/cardio training XP; lamps excluded, no advance announcement, replay stamped.",
       "depends": [
@@ -493,11 +493,14 @@
       ],
       "evidence": [
         "HANDOVER.md#still-open",
+        "design/reviews/2026-10-03-app-audit/after/bonus-weekend/capture-manifest.json",
+        "docs/operations/2026-10-15-bonus-weekends-implementation.md",
+        "https://github.com/OlliePage/ironroad/commit/16bfb5d546b7645cb8a3c395adca2f1e978ae7eb",
         "https://github.com/OlliePage/ironroad/pull/330 (brief only; no code yet)",
-        "ironroad-app-spec.md#bonus-xp-events"
+        "ironroad-app-spec.md#bonus-xp-events",
+        "teardown 2026-10-15: kept resources — Controller retains accepted bonus worktree and external Scratch for combined integration/release, with original failed-link diagnostics held at least14 days after resolution. Owner current backlog controller; next action archive unique receipts and verify active users before scoped build/worktree cleanup. Production activation remains off."
       ],
-      "updated": "2026-10-15",
-      "session": "claude/pr-random-bonus-weekends — Implement approved global surprise weekends, stamped scoring and receipt evidence; production activation remains off"
+      "updated": "2026-10-15"
     },
     {
       "id": "pr-derived-awards",

@@ -84,6 +84,7 @@ func writeFoundingActivity(_ request: ActivityAwardRequest, cause: ActivityRevis
         ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: activityID, in: db, for: user)
         : 0
     let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
+    try stampBonusWeekend(workoutID: activityID, occurredAt: record.occurredAt, receivedAt: recordedAt, in: db, for: user)
     try claimAward(workoutID: activityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
     try writeWorkoutHistory(
         WorkoutDetailPayload(id: activityID, title: request.title,
@@ -123,6 +124,7 @@ func insertActivitySkills(_ shares: [Skill: Double], activityID: String, in db: 
 func insertActivityRecord(_ record: ActivityRecord, activityID: String, rulesVersion: Int,
                           linkState: ActivityLinkState, heartRateBaseXP: Double? = nil,
                           recordedAt: Date, in db: Database, for user: UserID) throws {
+    try stampBonusWeekend(workoutID: "activity-record:" + record.recordID, occurredAt: record.occurredAt, receivedAt: recordedAt, in: db, for: user)
     try db.execute(sql: """
         INSERT INTO activity_record (user_id, record_id, activity_id, source, source_workout_id, activity_type,
             window_start, window_end, window_is_exact, occurred_at, active_seconds, elapsed_seconds,
@@ -182,6 +184,7 @@ func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAw
         }
         return DerivedAwardEntry(id: id, occurredAt: Date(timeIntervalSince1970: row["occurred_at"]),
                                  scoringVersion: row["scoring_version"], xpBySkill: xp, source: "activity",
-                                 energyMultiplier: energyMultiplier)
+                                 energyMultiplier: energyMultiplier,
+                                 trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user))
     }
 }

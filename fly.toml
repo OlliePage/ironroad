@@ -11,6 +11,7 @@ kill_timeout = 300
   dockerfile = "Dockerfile"
 
 [env]
+  IRONROAD_BONUS_WEEKENDS = "false"
   PORT = "8080"
   FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"
   # Cached Energy activation: docs/superpowers/plans/2026-10-05-en-multiplier-on.md,

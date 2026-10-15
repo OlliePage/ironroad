@@ -1,0 +1,85 @@
+import IronroadCore
+import SwiftUI
+
+/// Live server evidence only. The clock merely retires an expired banner;
+/// it never predicts or starts an event.
+struct PhoneBonusWeekendBanner: View {
+    let weekend: BonusWeekend
+    @Environment(\.scenePhase) private var scenePhase
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+            if weekend.contains(timeline.date) {
+                ZStack {
+                    GeometryReader { proxy in
+                        Image("WorldClosedGate")
+                            .resizable().scaledToFill()
+                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
+                            .clipped()
+                        Color.black.opacity(0.66)
+                        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: scenePhase != .active)) { frame in
+                            LinearGradient(colors: [.clear, Color.white.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing)
+                                .frame(width: proxy.size.width * 0.35)
+                                .rotationEffect(.degrees(18))
+                                .offset(x: shineOffset(width: proxy.size.width, at: frame.date))
+                        }
+                    }
+                    HStack(spacing: 14) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("IT’S HERE").font(IronroadStyle.font(.label, size: 11))
+                                .foregroundStyle(IronroadStyle.muted)
+                            Text("BONUS WEEKEND").font(IronroadStyle.gameFont(size: 24))
+                                .foregroundStyle(IronroadStyle.header)
+                            Text("Every workout earns half again")
+                                .font(IronroadStyle.font(.body, size: 13)).foregroundStyle(IronroadStyle.figure)
+                            Text("Ends Monday at 00:00 UTC")
+                                .font(IronroadStyle.font(.label, size: 10)).foregroundStyle(IronroadStyle.muted)
+                        }
+                        Spacer(minLength: 0)
+                        VStack(spacing: 2) {
+                            Text("1.5×").font(IronroadStyle.gameFont(size: 25))
+                            Text("XP").font(IronroadStyle.font(.label, size: 12))
+                        }
+                        .foregroundStyle(IronroadStyle.header)
+                        .frame(width: 66, height: 94)
+                        .background(Color(red: 0.12, green: 0.24, blue: 0.33))
+                        .clipShape(BonusWeekendPennant())
+                        .overlay(BonusWeekendPennant().stroke(IronroadStyle.phoneBronze, lineWidth: 1.5))
+                    }
+                    .padding(16)
+                }
+                .frame(height: 158)
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 3))
+                .overlay(RoundedRectangle(cornerRadius: 2).inset(by: 5).strokeBorder(IronroadStyle.phoneBronze.opacity(0.5), lineWidth: 1))
+                .accessibilityIdentifier("phone.home.bonus-weekend")
+            }
+        }
+    }
+    private func shineOffset(width: CGFloat, at date: Date) -> CGFloat {
+        let phase = date.timeIntervalSince(weekend.startsAt).truncatingRemainder(dividingBy: 12) / 12
+        return width * (phase * 1.6 - 0.3)
+    }
+}
+private struct BonusWeekendPennant: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { p in
+            p.move(to: .zero); p.addLine(to: CGPoint(x: rect.maxX, y: 0))
+            p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY - 12))
+            p.addLine(to: CGPoint(x: 0, y: rect.maxY)); p.closeSubpath()
+        }
+    }
+}
+struct PhoneBonusWeekendReceiptLine: View {
+    var body: some View {
+        HStack {
+            Text("BONUS WEEKEND").font(IronroadStyle.font(.label, size: 11))
+            Spacer()
+            Text("1.5× XP").font(IronroadStyle.gameFont(size: 17))
+        }
+        .foregroundStyle(IronroadStyle.header)
+        .padding(10)
+        .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze, cornerRadius: 4, seed: 3_398)
+        .accessibilityIdentifier("phone.workout.bonus-weekend")
+    }
+}

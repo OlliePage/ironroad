@@ -31,11 +31,11 @@ extension SkillPayload {
 }
 
 extension SkillsPayload {
-    public init(totals: [SkillTotals], kinetics: KineticsWallet? = nil, decayForecast: SkillDecayForecastPayload? = nil) {
+    public init(totals: [SkillTotals], kinetics: KineticsWallet? = nil, decayForecast: SkillDecayForecastPayload? = nil, bonusWeekend: BonusWeekend? = nil) {
         let levels = Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
         self.init(
             skills: totals.map(SkillPayload.init(totals:)),
-            totalLevel: HeadlineNumbers.totalLevel(levelsBySkill: levels), kinetics: kinetics, decayForecast: decayForecast
+            totalLevel: HeadlineNumbers.totalLevel(levelsBySkill: levels), kinetics: kinetics, decayForecast: decayForecast, bonusWeekend: bonusWeekend
         )
     }
 }

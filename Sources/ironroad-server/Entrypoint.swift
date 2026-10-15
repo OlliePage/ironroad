@@ -136,6 +136,7 @@ struct Entrypoint {
             exit(74) // EX_IOERR
         }
         do {
+            try await SQLiteBonusWeekendStore(database: database).configure(enabled: configuration.bonusWeekendsEnabled, at: Date())
             let schedule = try await SQLiteRecoveryEnergyRules.record(
                 version: configuration.energyRulesVersion, at: Date(), in: database)
             logger.info("Energy rules", metadata: [
@@ -467,7 +468,7 @@ struct Entrypoint {
                     templates: storeSet.stores.exerciseTemplates,
                     fetchLibrary: { try await hevy.routineLibrary(fetchedAt: $0) },
                     connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
-                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user)),
+                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user), bonusWeekends: storeSet.bonusWeekends),
                 xpForecastEnabled: configuration.xpForecastEnabled,
                 mixingEnabled: configuration.mixingEnabled,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
