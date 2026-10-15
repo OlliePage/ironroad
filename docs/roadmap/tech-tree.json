@@ -8861,7 +8861,7 @@
       "id": "ch-lift-art-batch-27",
       "area": "character",
       "title": "Lift art batch 27",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
       "depends": [
@@ -8872,8 +8872,8 @@
       ],
       "evidence": [],
       "updated": "2026-10-15",
-      "branch": "codex/lift-art-batch-27",
-      "pauseReason": "Original candidates remain QA HOLD under AD-036; anatomy grip contact and consolidated owner acceptance are unqualified. Exact source preservation is a separate child and never authorises runtime adoption."
+      "branch": "codex/lift-pull-corrections-20261015",
+      "session": "codex/lift-pull-corrections-20261015 — Clean Pull and Deadlift High Pull phase corrections from explicit load/joint geometry; owner adoption pending"
     },
     {
       "id": "ch-lift-art-batch-26",
@@ -8896,7 +8896,7 @@
       "id": "ch-lift-art-batch-28",
       "area": "character",
       "title": "Lift artwork batch 28",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Eight full-body exercise candidates with original and 64px review assets.",
       "depends": [
@@ -8906,8 +8906,8 @@
       ],
       "evidence": [],
       "updated": "2026-10-15",
-      "branch": "codex/lift-art-batch-28",
-      "pauseReason": "Original candidates remain QA HOLD under AD-036; anatomy grip contact and consolidated owner acceptance are unqualified. Exact source preservation is a separate child and never authorises runtime adoption."
+      "branch": "codex/lift-lever-corrections-20261015",
+      "session": "codex/lift-lever-corrections-20261015 — Front lever arm-root/mask corrections from explicit two-shoulder geometry; owner adoption pending"
     },
     {
       "id": "ch-lift-art-approved-integration",
