@@ -9731,7 +9731,7 @@
       "status": "active",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
-      "session": "claude/push-registration-recovery — Repair explicit Retry probing when a server registration disappears during the same launch; preserve automatic probe limits and connection scoping",
+      "session": "claude/push-registration-recovery — Explicit Retry coordinator slice verified at 9d22ab09: 23 Phone and 40 Watch tests passed with bounded recovery and obsolete-response guards; docs/operations/2026-10-15-push-registration-retry.md; healthy-state Retry UI, full diagnostics and live APNs pending",
       "depends": [
         "nt-apns",
         "nt-outbox"
@@ -9927,7 +9927,7 @@
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/ch-exercise-picture-coverage — Centralise pictured template inventory and add read-only missing-exercise-art command with tests; no production call or new art"
+      "session": "claude/ch-exercise-picture-coverage — Tooling slice 86bb5533 verified: read-only gap CLI, 4052 Swift tests passed; docs/reviews/2026-10-15-exercise-art-coverage-tooling.md; artwork, production list and captures still pending"
     },
     {
       "id": "sh-settled-xp-card",
@@ -10273,7 +10273,7 @@
         "https://github.com/OlliePage/ironroad/pull/334 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/sh-connection-setup — Implement paste-first setup status and confirmation before replacing a working connection; defer links and QR per owner"
+      "session": "claude/sh-connection-setup — Paste/status/replacement slice verified: 80 native and 9 UI tests at 1e52c14b; unused accessibility code removed and final generic build passed at 760ce821; docs/qa/2026-10-15-connection-setup-paste-status.md; links/QR and physical acceptance pending"
     },
     {
       "id": "sh-skill-page-history",
