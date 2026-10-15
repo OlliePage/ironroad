@@ -10553,18 +10553,18 @@
       "id": "ch-pixel-authoring-request",
       "area": "character",
       "title": "Pixel traveller authoring requests and source identity",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Main-based authoring utility only: explicit verified input body, ten independent levels, equipped kit, two supported poses and four honest unsupported states; preserve all existing geometry and original art/runtime holds.",
       "depends": [
         "ch-visual-standard"
       ],
       "evidence": [
-        "tools/character/pixel/QA-NOTES.md",
-        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
+        "https://github.com/OlliePage/ironroad/commit/cdfe6e61b4bab369a8f39dc8bb6cab5f08896703",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed",
+        "tools/character/pixel/QA-NOTES.md"
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/pixel-authoring-request-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "ch-asset-census-refresh",
