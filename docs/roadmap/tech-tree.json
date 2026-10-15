@@ -10063,7 +10063,7 @@
       "id": "nt-registration-retry-ui",
       "area": "outcomes",
       "title": "Reachable bounded notification registration Retry",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Reachable bounded notification registration Retry",
       "depends": [
@@ -10071,10 +10071,10 @@
       ],
       "evidence": [
         "docs/operations/2026-10-15-push-registration-retry-ui.md",
+        "https://github.com/OlliePage/ironroad/commit/6aa933e708e5be4bbfaf6a5a427f10ce519e40d1",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/push-registration-recovery"
+      "updated": "2026-10-15"
     },
     {
       "id": "pl-testflight-workout-push",
