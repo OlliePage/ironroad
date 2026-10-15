@@ -1,6 +1,6 @@
 # Bonus weekends that arrive at random, a few times a year
 
-**Status:** Not built. Brief written 5 October 2026 so this is picked up in due course. This draft PR is its tracking home: build it on this branch (roadmap node `pr-bonus-events`), tick the checklist, then mark the PR ready.
+**Status, 15 October 2026:** Implementation authorised and roadmap node `pr-bonus-events` claimed on this branch. The owner has settled the rules below. No implementation or acceptance pass is claimed yet; this PR remains draft until the source and relevant checks are complete.
 
 ## Summary
 
@@ -91,13 +91,17 @@ The register records the idea as proposal P5, "Bonus weekends fall at random acr
 - After captures, in `design/reviews/2026-10-03-app-audit/after/bonus-weekend/`: Home with the banner (and a mid-shine frame), Home without it, the receipt with the 1.5× line. Review side by side with the concept frame, not the text of this brief.
 - Release-log line (`Apps/Shared/releases.json`): "Surprise bonus weekends now boost every workout by half, with a banner on Home." (80 characters)
 
-## Open questions for Ollie
+## Owner decisions, 15 October 2026
 
-- Should there be a minimum gap between two bonus weekends? Pure randomness can put two in consecutive weeks or leave a long dry spell; a gap of a few weeks keeps each one a surprise but makes the pattern slightly less random. If yes, how long (for example four weeks)?
-- How many a year? The concept says "a handful"; the original spec said roughly monthly. Four to six a year is the brief's working reading; please confirm or give a number.
-- Is the weekend the same for every player (a global surprise everyone shares) or drawn per player?
-- Should the player get a single notification when a weekend starts ("it's here"), using the existing Bonus events switch, or should the banner be the only signal?
-- Should the weekend multiplier also apply to cardio and recorded activities (the concept says "every workout"), and to lamp XP when a lamp is spent during a weekend (the open item in `HANDOVER.md` about bonus weekend and lamps)?
+The owner approved the following rules in this chat; these questions are settled.
+
+- Six weekends each year, shared by all players, at least four weeks apart.
+- One start notification under the existing Bonus events preference; no advance announcement.
+- Include all workout and cardio training XP. Exclude lamp XP.
+- The weekend factor remains 1.5 times and composes multiplicatively with existing multipliers.
+- Production activation remains off until separately authorised under the release workflow. Implementation and replay proof can progress now.
+
+Earlier wording in this brief that refers to these as open questions is historical. The implementation note must make the shared time boundary and cross-year minimum-gap rule explicit, while keeping future dates out of player-facing reads.
 
 ## Checklist
 
