@@ -10946,16 +10946,18 @@
       "id": "pr-personal-best-presentation",
       "area": "progression",
       "title": "Approved personal-best rosette in workout Log",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Owner approved exact 454cb85f artwork at native 24 and 32 points. Preserve source prompt approval hashes, integrate asset and qualify Log row detail and once-only account-scoped sheen; no awards or deployment changes.",
       "depends": [
         "pr-personal-best-evidence"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-10-15-personal-best-log-acceptance.md",
+        "docs/operations/2026-10-15-personal-best-presentation.md"
+      ],
       "updated": "2026-10-15",
-      "branch": "codex/personal-best-presentation-20261015",
-      "session": "codex/personal-best-presentation-20261015 — Finish approved rosette runtime acceptance and account-safe presentation under authorised storage recovery"
+      "branch": "codex/personal-best-presentation-20261015"
     },
     {
       "id": "tf-energy-receipt-multiplier",
