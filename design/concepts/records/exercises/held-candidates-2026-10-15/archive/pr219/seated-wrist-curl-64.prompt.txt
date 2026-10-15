@@ -1,0 +1,4 @@
+Prompt: Deterministic 64x64 RGBA reduction with tools/art/clean_exercise_picture.py. No new generation.
+Source: seated-wrist-curl.png
+Source SHA-256: 1eaf75dddfe86e1ba930520f2caa88cd7e30aa540ffc80f21021f151b9722382
+QA HOLD; visual review unfinished; no owner approval.

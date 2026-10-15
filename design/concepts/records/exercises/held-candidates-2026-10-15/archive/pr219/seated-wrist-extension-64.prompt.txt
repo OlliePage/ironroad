@@ -1,0 +1,4 @@
+Prompt: Deterministic 64x64 RGBA reduction with tools/art/clean_exercise_picture.py. No new generation.
+Source: seated-wrist-extension.png
+Source SHA-256: bf12e9d486d1a136a252c091913c7137258e8f63feb60d3b7bea9f24968e2308
+QA HOLD; visual review unfinished; no owner approval.

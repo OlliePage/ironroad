@@ -1,0 +1,4 @@
+Prompt: Deterministic 64x64 RGBA reduction with tools/art/clean_exercise_picture.py. No new generation.
+Source: calf-extension.png
+Source SHA-256: 461f853d14bd875a1e02308b20749aeecefb3b6f69378c903f4f9ae2a3024170
+QA HOLD; visual review unfinished; no owner approval.
