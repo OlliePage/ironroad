@@ -203,6 +203,75 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         XCTAssertTrue(try hasClaim(defaults))
     }
 
+    func testMountedDetailRetiresVisibleSummaryEnergyAndResultAcrossLiveAccounts() async throws {
+        for replacement in ["account-b", ""] {
+            let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
+            let outcome = try phoneOutcomeFixture()
+            let workoutID = try XCTUnwrap(outcome.workoutID)
+            let debit = RecoveryEnergyWorkoutDebit(workoutID: workoutID,
+                occurredAt: Self.summary(best: false).endedAt, title: "Amber workout", cost: 22, formulaVersion: 1)
+            let energy = RecoveryEnergyXPOutcomePayload(status: .applied, preWorkoutBalance: 0,
+                tier: .exhausted, multiplier: .init(numerator: 1, denominator: 4), formulaVersion: 1,
+                baseXP: 3948, awardedXP: 987, finalizationPolicy: .energyEvidence, evidenceSource: "cachedSnapshot")
+            let summary = WorkoutSummaryPayload(id: workoutID, title: "Amber workout", startedAt: nil,
+                endedAt: debit.occurredAt, exerciseCount: 0, attributions: [.init(skill: .chest, xp: 987)],
+                detailsAvailable: true, recoveryEnergyDebit: debit, recoveryEnergyXP: energy)
+            let original = WorkoutDetailPayload(id: workoutID, title: summary.title, startedAt: nil,
+                endedAt: summary.endedAt, attributions: summary.attributions, exercises: [],
+                detailsAvailable: true, detailMessage: nil)
+            // Same ID, deliberately no Energy fields: it must never borrow A's summary.
+            let other = ControlledWorkoutRead(WorkoutDetailPayload(id: workoutID, title: "Blue workout",
+                startedAt: nil, endedAt: summary.endedAt, attributions: [.init(skill: .back, xp: 333)],
+                exercises: [], detailsAvailable: true, detailMessage: nil))
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+            let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { .current(fixture.settings) })
+            await inbox.refresh()
+            let state = DetailScopeState()
+            let host = try WorkoutViewHost(DetailScopeFixture(summary: summary, settings: fixture.settings,
+                state: state, inbox: inbox, request: { _, key, _ in
+                    if key == "account-a" { return original }
+                    return try await other.read()
+                }))
+            defer { host.close() }
+            let before = try await host.renderedText(test: self, name: "mounted-original-account-detail",
+                until: { $0.contains("amber workout") && $0.contains("energy cost") })
+            XCTAssertTrue(before.contains("amber workout") && before.contains("987") && before.contains("energy cost"), before)
+            XCTAssertNotNil(before.range(of: "[vy]iew result", options: .regularExpression), before)
+            // Observed parent reconstruction must not relabel the immutable A summary as B.
+            fixture.settings.readKey = replacement
+            inbox.connectionDidChange(.current(fixture.settings))
+            if !replacement.isEmpty { await inbox.refresh() }
+            let retired = try await host.renderedText(test: self, name: "mounted-retired-account-detail",
+                until: { !$0.contains("amber workout") && !$0.contains("987") })
+            XCTAssertFalse(retired.contains("amber workout") || retired.contains("987") || retired.contains("energy cost"), retired)
+            XCTAssertNil(retired.range(of: "[vy]iew result", options: .regularExpression), retired)
+            // Exercise the normal finalisation refresh trigger on the still-mounted destination.
+            state.revision += 1
+            try await Task.sleep(for: .milliseconds(200))
+            let after = try host.renderedText(test: self, name: "retired-detail-after-refresh-trigger")
+            XCTAssertFalse(after.contains("blue workout") || after.contains("amber workout") || after.contains("energy cost"), after)
+            let reads = await other.calls
+            XCTAssertEqual(reads, 0, "A retired destination must not start requests for a replacement account")
+        }
+    }
+
+    @MainActor private final class DetailScopeState: ObservableObject {
+        @Published var revision = 0
+    }
+    private struct DetailScopeFixture: View {
+        let summary: WorkoutSummaryPayload
+        @ObservedObject var settings: ConnectionSettings
+        @ObservedObject var state: DetailScopeState
+        let inbox: PhoneOutcomeInbox
+        let request: @Sendable (URL, String, String) async throws -> WorkoutDetailPayload
+        var body: some View {
+            NavigationStack {
+                PhoneWorkoutDetailScreen(summary: summary, settings: settings,
+                    xpFinalizationRevision: state.revision, outcomeInbox: inbox, detailRequest: request)
+            }
+        }
+    }
+
     private func captureRowFrame(_ host: WorkoutViewHost, name: String) throws -> Data {
         let window = host.window
         window.layoutIfNeeded()
