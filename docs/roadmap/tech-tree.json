@@ -812,7 +812,8 @@
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
         "sh-first-run-truth-core",
-        "sh-energy-truth-core"
+        "sh-energy-truth-core",
+        "sh-energy-deadline-copy"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
@@ -11181,6 +11182,20 @@
       ],
       "updated": "2026-10-15",
       "branch": "claude/instant-activity-settlement"
+    },
+    {
+      "id": "sh-energy-deadline-copy",
+      "area": "shell",
+      "title": "Concise proven Energy-deadline receipt copy",
+      "status": "active",
+      "size": "S",
+      "summary": "Use Energy timed out. Full XP. only for the existing server-proven readingDeadlinePassed classification; cached/missing/phone-unavailable/neutral-policy/pending outcomes keep their own existing copy. No data repair or XP changes.",
+      "session": "codex/energy-deadline-copy-20261015 — Implement owner-requested concise receipt wording only for proven deadline settlement; preserve historical XP and all other Energy outcomes",
+      "depends": [
+        "sh-energy-truth-core"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
     }
   ],
   "branches": [
