@@ -10492,16 +10492,19 @@
       "id": "ch-rounded-v4-source-preservation",
       "area": "character",
       "title": "Accepted rounded-v4 source preservation",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Preserve the accepted rounded-v4 shape, approval hashes and historical author dependency closure without claiming production channels, garment, pose or runtime acceptance.",
-      "session": "codex/rounded-v4-preservation-20261015 — Preserve already accepted rounded-v4 source and exact author lineage from PR52 without replacing current runtime or visual authority",
       "depends": [
         "ch-visual-standard",
         "ch-sculpted-loader"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "design/authoring/2026-09-09-rounded-muscles-v4-provenance/preservation.json",
+        "docs/operations/2026-10-15-rounded-v4-source-preservation.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/rounded-v4-preservation-20261015"
     },
     {
       "id": "tf-health-allow",
