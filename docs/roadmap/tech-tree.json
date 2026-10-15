@@ -8861,10 +8861,11 @@
       "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
       "session": "codex/lift-art-batch-27 — Generate eight batch 27 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
-        "ch-exercise-pictures-routines"
+        "ch-exercise-pictures-routines",
+        "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-09-27"
+      "updated": "2026-10-15"
     },
     {
       "id": "ch-lift-art-batch-26",
@@ -11075,6 +11076,20 @@
         "https://github.com/OlliePage/ironroad/commit/36cb25e490b3b7975d2991fa20b0039de9cd0cde",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-held-lift-source-preservation",
+      "area": "character",
+      "title": "Held lift candidates and correction source preservation",
+      "status": "active",
+      "size": "S",
+      "summary": "Preserve exact sources from PR218 PR219 PR220 and separate unapproved correction lineage, with integrity checks and current QA HOLD displays; anatomy and owner acceptance stay open.",
+      "session": "codex/held-lift-sources-20261015 — Preserve held original lift candidates and correction lineage with explicit QA HOLD and no runtime adoption",
+      "depends": [
+        "ch-visual-standard"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     }
   ],
