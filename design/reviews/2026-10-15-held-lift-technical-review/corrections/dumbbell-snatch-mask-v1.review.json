@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "status": "TECHNICAL PASS AFTER INDEPENDENT ROOT REVIEW; OWNER SELECTION PENDING",
+  "tool": "built-in image_gen.imagegen",
+  "model_version": "not exposed",
+  "created_utc": "2026-10-15T21:17:03.497303+00:00",
+  "image": "dumbbell-snatch-mask-v1.candidate.png",
+  "sha256": "12f23c0b1d1672f62af6397194e4185fe67d1e5bceea3c66b0ede1fda6084499",
+  "bytes": 1204673,
+  "prompt": "dumbbell-snatch-mask-v1.prompt.txt",
+  "prompt_sha256": "541e886659b1bb410c0f4fd8f21f71f1bee838eee121dab1334d54d7636aa8b6",
+  "original": {
+    "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/dumbbell-snatch.png",
+    "sha256": "7c0229f18ea78ed7b69bd884a372c1e368b62ef47682fef93de25a82856af665"
+  },
+  "comparison": {
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "candidate_dimensions": [
+      1254,
+      1254
+    ],
+    "rgb_changed_pixels": 1158231,
+    "changed_bbox": [
+      0,
+      0,
+      1254,
+      1254
+    ],
+    "method": "read-only PIL RGB comparison; no pixel edits",
+    "limit": "Not pixel-identical outside mask; assess visible pose/outline preservation separately.",
+    "pixels_channel_delta_gt_5": 119566,
+    "pixels_channel_delta_gt_16": 24952,
+    "pixels_channel_delta_gt_40": 10440,
+    "pixels_channel_delta_gt_80": 3942,
+    "foreground_threshold40_disagreement": 8448,
+    "source_corner_rgb": [
+      1,
+      0,
+      0
+    ],
+    "candidate_corner_rgb": [
+      1,
+      1,
+      0
+    ]
+  },
+  "self_review": {
+    "anatomy": "One vertical loaded arm with coherent wrist-elbow-shoulder chain, one extended balance arm, two squat legs.",
+    "mask": "Red now restricted to local loaded-side shoulder cap plus original quadriceps/local glute areas; trailing armpit/side-chest stripe removed.",
+    "composition": "One full dumbbell, head gap, source pose/identity/palette visually retained.",
+    "result": "Technically viable for independent root review; owner acceptance/adoption absent."
+  },
+  "internal_original": "/Users/olliepage/.codex/generated_images/01a14153-9cd5-74c0-bb45-81b0c5d9aed7/exec-6fcaed29-62da-473b-b97e-dc632b788af8.png",
+  "preservation": "Verified external candidate and internal original retained.",
+  "root_review": "Root independently viewed corrected sprite and passed depicted pose/support/mask for owner selection; no adoption until owner reply."
+}
