@@ -563,6 +563,9 @@ struct PhoneWorkoutDetailScreen: View {
     private let foldsExpandedInitially: Bool
     /// This page's own depth in the shell stack; everything it opens goes one deeper.
     private let depth: Int
+    // SwiftUI can reconstruct this value with the old summary after settings change.
+    // State retains the scope that originally mounted this destination.
+    @State private var originScope: String
     @StateObject private var viewModel: PhoneWorkoutDetailViewModel
 
     init(
@@ -576,6 +579,7 @@ struct PhoneWorkoutDetailScreen: View {
         foldsExpandedInitially: Bool = false,
         depth: Int = PhoneShellNavigationDepth.firstPush
     ) {
+        _originScope = State(initialValue: ReadRequestIdentity.current(settings).scope)
         self.depth = depth
         self.summary = summary
         self.settings = settings
@@ -597,43 +601,62 @@ struct PhoneWorkoutDetailScreen: View {
         ZStack {
             PhoneDestinationBackground()
 
-            ScrollView {
-                LazyVStack(spacing: 10) {
-                    PhoneLogHeroCard(
-                        eyebrow: "WORKOUT",
-                        title: viewModel.detail?.title ?? summary.title,
-                        metadata: workoutMetadata,
-                        xp: displayTotalXP,
-                        icon: .journal,
-                        seed: 3_400
-                    )
-                    if let outcomeInbox {
-                        PhoneWorkoutResultButton(workoutID: summary.id,
-                            settings: settings, inbox: outcomeInbox)
+            if isOriginCurrent {
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        PhoneLogHeroCard(
+                            eyebrow: "WORKOUT",
+                            title: viewModel.detail?.title ?? summary.title,
+                            metadata: workoutMetadata,
+                            xp: displayTotalXP,
+                            icon: .journal,
+                            seed: 3_400
+                        )
+                        if let outcomeInbox {
+                            PhoneWorkoutResultButton(workoutID: summary.id,
+                                settings: settings, inbox: outcomeInbox, originScope: originScope)
+                        }
+                        detailContent
+                        if let adjustments = viewModel.detail?.historyAdjustments, !adjustments.isEmpty {
+                            PhoneWorkoutAdjustmentFolds(adjustments: adjustments, expanded: foldsExpandedInitially)
+                        }
                     }
-                    detailContent
-                    if let adjustments = viewModel.detail?.historyAdjustments, !adjustments.isEmpty {
-                        PhoneWorkoutAdjustmentFolds(adjustments: adjustments, expanded: foldsExpandedInitially)
-                    }
+                    .frame(maxWidth: 700)
+                    .padding(.horizontal, CGFloat(TileLabelMetrics.screenContentPadding))
+                    .padding(.top, 8)
+                    .padding(.bottom, 28)
                 }
-                .frame(maxWidth: 700)
+                .scrollIndicators(.hidden)
+                .refreshable { await refreshIfCurrent() }
+            } else {
+                PhoneLogMessagePanel(
+                    title: "WORKOUT UNAVAILABLE",
+                    message: "Open this workout again from your current Log.",
+                    icon: .pixels(PhoneLogPixelArt.lock),
+                    seed: 3_404
+                )
                 .padding(.horizontal, CGFloat(TileLabelMetrics.screenContentPadding))
-                .padding(.top, 8)
-                .padding(.bottom, 28)
             }
-            .scrollIndicators(.hidden)
-            .refreshable { await viewModel.refresh() }
         }
         .navigationTitle("Workout")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(IronroadStyle.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .task(id: settings.configurationVersion) {
-            await viewModel.refresh()
+            await refreshIfCurrent()
         }
         .onChange(of: xpFinalizationRevision) { _, _ in
-            Task { await viewModel.refresh() }
+            Task { await refreshIfCurrent() }
         }
+    }
+
+    private var isOriginCurrent: Bool {
+        settings.configuration != nil && ReadRequestIdentity.current(settings).scope == originScope
+    }
+
+    private func refreshIfCurrent() async {
+        guard isOriginCurrent else { return }
+        await viewModel.refresh()
     }
 
     @ViewBuilder
@@ -681,7 +704,7 @@ struct PhoneWorkoutDetailScreen: View {
             if let activity = detail.activity {
                 PhoneLogSectionTitle(title: "ACTIVITY", detail: activity.evidenceLabel.uppercased())
                 PhoneActivityReceiptView(receipt: activity) { answer in
-                    guard let recordID = activity.question?.recordID else { return }
+                    guard isOriginCurrent, let recordID = activity.question?.recordID else { return }
                     await viewModel.answerActivityQuestion(recordID: recordID, answer: answer)
                 }
             }
@@ -740,7 +763,7 @@ struct PhoneWorkoutDetailScreen: View {
 
                         if let receipt = activitiesByExercise[exercise.index] {
                             PhoneActivityReceiptView(receipt: receipt) { answer in
-                                guard let recordID = receipt.question?.recordID else { return }
+                                guard isOriginCurrent, let recordID = receipt.question?.recordID else { return }
                                 await viewModel.answerActivityQuestion(recordID: recordID, answer: answer)
                             }
                         }
@@ -770,7 +793,7 @@ struct PhoneWorkoutDetailScreen: View {
                 seed: 3_404,
                 actionTitle: "TRY AGAIN"
             ) {
-                Task { await viewModel.refresh() }
+                Task { await refreshIfCurrent() }
             }
         }
     }
@@ -824,12 +847,14 @@ private struct PhoneWorkoutResultButton: View {
     let workoutID: String
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var inbox: PhoneOutcomeInbox
+    let originScope: String
 
     var body: some View {
-        if let outcome = inbox.canonicalWorkout(for: workoutID,
-            connection: .current(settings)) {
+        if PhoneOutcomeConnectionIdentity.current(settings).readScope == originScope,
+           let outcome = inbox.canonicalWorkout(for: workoutID, connection: .current(settings)) {
             let identity = inbox.presentationIdentity
             Button {
+                guard PhoneOutcomeConnectionIdentity.current(settings).readScope == originScope else { return }
                 inbox.open(outcome, identity: identity)
             } label: {
                 HStack {

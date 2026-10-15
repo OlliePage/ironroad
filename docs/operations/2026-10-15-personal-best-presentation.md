@@ -75,3 +75,23 @@ The minimal sheen correction uses the existing typed account/workout/hasNewBest 
 Signed BFT on 0bec0d53 passed (38.261 seconds). The actual cached-row sheen test passed all persisted-claim and midpoint/settled/remount PNG comparisons in 3.108 seconds (`green-sheen001`); this supplies transient hosted-row proof, not full-shell proof. Explicit active scenePhase fixed the managed hosted mount precondition, after which the unchanged cold-cache test reached a real failure: another live read key retained account A's cached row/best flag (one assertion; no unexpected error). That result is preserved separately from the previous lifecycle timeout.
 
 The list now uses the same combined incoming URL/readKey/version scope observer as detail. It reuses its existing configurationDidChange retirement and scoped cache loader, keeps manual/version callers compatible, and starts no fetch from the observer. This synchronously clears or restores only the new scope's cache. Existing read-model regressions and all eight presentation tests are the next native qualification; no assertion was weakened.
+
+
+## Mounted detail account retirement (independent review follow-up)
+
+On `eda39f60`, all eight rosette presentation tests, 16 original read-model tests
+and the original same-answer/refresh regression passed (25 total, no failures or
+skips). Independent review then identified the mounted immutable summary as a
+separate scope boundary. A new actual-view test (`dbd5c264`) reproduced six
+assertion failures: A's title/date/987 XP and result action remained after a live
+B switch, a finalisation-triggered B same-ID read borrowed A's Energy cost and
+multiplier, and disconnect retained the summary. Original-account optional
+Energy fallback and canonical result were visibly present before the transition.
+Raw RED: `verification/red-visible001.log` and its result bundle in owned Scratch.
+
+The follow-up captures the originating read scope in SwiftUI State, which survives
+parent reconstruction, and retires the full content/result UI on scope mismatch
+or disconnect. Refresh, retry, finalisation and activity-answer entry points
+check that origin; the result action rechecks it at tap time before the inbox's
+existing generation guard. Ordinary same-scope fallback remains unchanged.
+Native GREEN and final full-shell qualification remain pending at this checkpoint.
