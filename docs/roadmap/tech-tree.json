@@ -9927,7 +9927,7 @@
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/ch-exercise-picture-coverage — Centralise pictured template inventory and add read-only missing-exercise-art command with tests; no production call or new art"
+      "session": "claude/ch-exercise-picture-coverage — Tooling slice 86bb5533 verified: read-only gap CLI, 4052 Swift tests passed; docs/reviews/2026-10-15-exercise-art-coverage-tooling.md; artwork, production list and captures still pending"
     },
     {
       "id": "sh-settled-xp-card",
