@@ -130,6 +130,24 @@ struct IronroadApp: App {
         if !isUISmokeTest {
             notifications.configure(settings: settings)
         }
+        #if DEBUG
+        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-demo-connection-backlog") {
+            notifications.inbox.configure(clientProvider: { [weak settings] in
+                guard let configuration = settings?.configuration else { return nil }
+                return WorkoutOutcomeClient(baseURL: configuration.url, readKey: configuration.key,
+                    transport: .init(send: { request in
+                        guard let url = request.url, request.httpMethod == "GET",
+                              url.path == "/outcomes" else {
+                            throw WorkoutOutcomeClientError.notFound
+                        }
+                        return (try ConnectionBacklogPreview.response(),
+                            HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+                    }))
+            }, identityProvider: { [weak settings] in
+                settings.map { .current($0) } ?? .isolated
+            })
+        }
+        #endif
         _notifications = StateObject(wrappedValue: notifications)
 
         // The Watch can wake Iron Road in the background to rub a lamp, with no
@@ -296,6 +314,17 @@ struct IronroadApp: App {
             pauseStore: pauseReviewStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
+            #if DEBUG
+            .task(id: settings.configurationVersion) {
+                guard !runsLiveRefreshes,
+                      ProcessInfo.processInfo.arguments.contains("--ironroad-demo-connection-backlog"),
+                      settings.configuration != nil else { return }
+                // Only this isolated review fixture refreshes the real inbox;
+                // the normal smoke profile continues to disable live services.
+                notifications.inbox.connectionDidChange(.current(settings))
+                await notifications.inbox.refresh(evaluateLaunchRule: true)
+            }
+            #endif
     }
 
     private var pauseReviewStore: (() -> PhoneDecayPauseStore)? {
@@ -308,3 +337,40 @@ struct IronroadApp: App {
     }
 
 }
+
+#if DEBUG
+/// Twenty fictional historical outcomes, served only by the explicitly isolated
+/// connection review mode. No transport in this mode reaches a network or sends
+/// a receipt, notification registration or preference mutation.
+private enum ConnectionBacklogPreview {
+    static func response() throws -> Data {
+        let outcomes = try (1...20).map { index in
+            try WorkoutOutcomePayload(
+                id: "evt_" + String(format: "%032llx", Int64(index)), source: .hevy,
+                sourceWorkoutID: "fixture-workout-\(index)", workoutID: "fixture-workout-\(index)",
+                workoutTitle: "Training \(index)",
+                occurredAt: Date(timeIntervalSince1970: 100 + Double(index)),
+                finalizedAt: Date(timeIntervalSince1970: 200 + Double(index)),
+                energyXP: .init(status: .applied, tier: .freshLegs,
+                    multiplierNumerator: 11, multiplierDenominator: 10),
+                totalXP: 374.10689745911264, totalLevelBefore: 15, totalLevelAfter: 18,
+                skillAwards: [.init(skill: .chest, xpAwarded: 374.10689745911264,
+                    totalXPBefore: 0, totalXPAfter: 374.10689745911264,
+                    levelBefore: 1, levelAfter: 4)], reward: nil,
+                presentation: .init(contentVersion: 1, category: .levelUp,
+                    categoryIdentifier: .levelUp, title: "3 levels gained!",
+                    body: "Chest 1 → 4 · +374 XP.", iconToken: .skill(.chest),
+                    actionIdentifier: .viewLevels, actionTitle: "View levels", route: .workoutOutcome),
+                seenAt: nil
+            ).validated()
+        }
+        struct Page: Encodable {
+            let schemaVersion = 1
+            let outcomes: [WorkoutOutcomePayload]
+            let unseenCount: Int
+            let hasMore = false
+        }
+        return try APIJSONCoding.encode(Page(outcomes: outcomes, unseenCount: outcomes.count))
+    }
+}
+#endif
