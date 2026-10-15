@@ -622,7 +622,7 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("phone.settings.notifications.system")
                     }
 
-                    if notifications.registrationState == .retryRequired {
+                    if notifications.registrationState.offersRetry(authorization: notifications.authorizationState) {
                         Button("Retry device registration") {
                             Task { await notifications.retryRegistration() }
                         }

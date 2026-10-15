@@ -8,7 +8,9 @@ import Testing
 @Suite("Item catalogue matches its frozen copy")
 struct ItemCatalogFixtureTests {
     static let addedSinceFreeze: Set<String> = [
-        "stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear"
+        "stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear",
+        "whey_shake", "creatine_shake", "whey_lump", "creatine_salts",
+        "fortified_whey_shake", "fortified_creatine_shake"
     ]
 
     @Test func catalogueMatchesFrozenCopy() throws {

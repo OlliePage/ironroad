@@ -1,0 +1,42 @@
+{
+  "run_date": "2026-10-15",
+  "owner": "PR325 mixing builder",
+  "kind": "Runtime proof from isolated DEBUG-only inventory fixture, not a design approval target or live ingredient activation",
+  "device_id": "3C54457A-7493-47B1-9DBC-B53EAE5E0F7C",
+  "device": "iPhone18Pro / iOS27.0",
+  "tests": "30 native unit regressions and one full mixing UI test passed; subsequent Examine-only follow-up queued for UI rerun",
+  "images": [
+    {
+      "file": "04-mixing-wiki.png",
+      "sha256": "fdb17fee68c198080ca58ef4705d24c6c5150ebb4348b898b7d3dd3a35267f7e",
+      "bytes": 2134925,
+      "attachment_file": "BD2836FA-1BD0-4596-8359-852FE70A54E4.png",
+      "timestamp": 1792058927.064,
+      "test": "IronroadMixingCaptureTests/testApprovedMixingInteractionAndWiki()"
+    },
+    {
+      "file": "03-mixing-result.png",
+      "sha256": "f26364067785743e0456fdef851639598f3f4d3dd7db86d997f53d55a6ef580b",
+      "bytes": 1976010,
+      "attachment_file": "5FC7A3B4-17CE-482A-AA02-1D957D8E5EC2.png",
+      "timestamp": 1792058922.25,
+      "test": "IronroadMixingCaptureTests/testApprovedMixingInteractionAndWiki()"
+    },
+    {
+      "file": "02-mixing-selection.png",
+      "sha256": "846aa80ae5d5b74602adbd010b74b72894a887fc9f6e897d89375784bae44d6f",
+      "bytes": 1990798,
+      "attachment_file": "E22E2E6A-89CD-4419-92F8-08F152F61660.png",
+      "timestamp": 1792058918.584,
+      "test": "IronroadMixingCaptureTests/testApprovedMixingInteractionAndWiki()"
+    },
+    {
+      "file": "01-mixing-use-menu.png",
+      "sha256": "576643a48ed264ae538dbf0c0d95a7c9c4b579cd45f5c6d40d32381344f80471",
+      "bytes": 1719635,
+      "attachment_file": "2CE7478B-7FE6-47C9-BB17-400F085EC629.png",
+      "timestamp": 1792058916.873,
+      "test": "IronroadMixingCaptureTests/testApprovedMixingInteractionAndWiki()"
+    }
+  ]
+}

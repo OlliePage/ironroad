@@ -113,6 +113,13 @@ struct PhoneRootScreen: View {
     @State private var avatarEquipmentBake: LoadedBake?
     private var workoutHistory: PhoneAdventureLogViewModel { workoutCoordinator.history }
     private var bodyMass: PhoneBodyMassStore { workoutCoordinator.bodyMass }
+    private var runsMixingReview: Bool {
+        #if DEBUG
+        ItemMixingReview.requested && !runsLiveRefreshes
+        #else
+        false
+        #endif
+    }
     private var newestWorkoutEndDate: Date? { workoutHistory.workouts.map(\.endedAt).max() }
 
     init(
@@ -180,11 +187,15 @@ struct PhoneRootScreen: View {
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
             sharedEquipment = PhoneEquipmentViewModel.preview(
                 equipped: CommandLine.arguments.contains("--ironroad-review-equipped"))
+            if ItemMixingReview.requested {
+                _bagStore = StateObject(wrappedValue: ItemMixingReview.store(settings: settings))
+            } else {
             _bagStore = StateObject(wrappedValue: PhoneBagStore.preview(
                 items: CommandLine.arguments.contains("--ironroad-lamp-ritual-review")
                     ? [ItemStack(itemID: LampGrade.lesser.itemID, quantity: 3),
                        ItemStack(itemID: LampGrade.greater.itemID, quantity: 5)]
                     : (CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : [])))
+            }
         } else {
             sharedEquipment = PhoneEquipmentViewModel(settings: settings)
             _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
@@ -686,6 +697,14 @@ struct PhoneRootScreen: View {
         .onChange(of: shell.openDestination) { _, destination in
             if destination != nil { shellOverlayVisible = true }
         }
+        .task(id: "mix-review-\(scenePhase)") {
+            guard runsMixingReview, scenePhase == .active else { return }
+            #if DEBUG
+            ItemMixingReview.trace("Active-scene fixture refresh")
+            #endif
+            bagStore.setActive(true)
+            await bagStore.refresh()
+        }
         .task(id: settings.configurationVersion) {
             guard runsLiveRefreshes else { return }
             // These services cannot delay or own workout progress refresh.
@@ -710,7 +729,7 @@ struct PhoneRootScreen: View {
             }
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
-            bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            bagStore.setActive((runsLiveRefreshes || runsMixingReview) && scenePhase == .active)
             petStore.setActive(runsLiveRefreshes && scenePhase == .active)
             itemLogStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -720,7 +739,7 @@ struct PhoneRootScreen: View {
         .onChange(of: scenePhase) { _, phase in
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
-            bagStore.setActive(runsLiveRefreshes && phase == .active)
+            bagStore.setActive((runsLiveRefreshes || runsMixingReview) && phase == .active)
             petStore.setActive(runsLiveRefreshes && phase == .active)
             itemLogStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
@@ -1164,11 +1183,16 @@ struct PhoneRootScreen: View {
                     // another held piece) off server-side, so the equipment
                     // read follows, whatever the wear's outcome.
                     onWear: { itemID, slot in await changeKit(itemID, in: slot) },
-                    wearIsUpdating: bagStore.isUpdating)
+                    wearIsUpdating: bagStore.isUpdating,
+                    mixingAvailable: bagStore.mixingAvailable,
+                    mixNeedsRecovery: bagStore.needsMixRecovery,
+                    mixErrorMessage: bagStore.mixErrorMessage,
+                    onMix: { first, second in await bagStore.mix(first, with: second) },
+                    onRetryMix: { await bagStore.retryMix() })
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
-            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld)
+            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld, showsMixing: bagStore.mixingAvailable)
         case .wornEquipment:
             PhoneEquipmentScreen(
                 viewModel: equipmentModel, bagWorn: bagStore.worn, bagIsUpdating: bagStore.isUpdating,

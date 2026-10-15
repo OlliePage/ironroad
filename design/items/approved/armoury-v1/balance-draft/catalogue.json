@@ -2406,7 +2406,7 @@
     "health_prayer_xp": "Apply frozen worn Prayer effects to new positive eligible Prayer awards through the Health-derived pipeline.",
     "health_endurance_xp": "Apply frozen worn Endurance effects to new positive eligible Endurance awards. Conditioning is outside this draft effect scope.",
     "health_swim_filter": "Apply the goggles effect only to the Endurance portion of newly ingested eligible swim awards, with an authoritative activity filter.",
-    "worn_combat_bonuses": "Add a shared worn-effect projector for Chi, Stamina, escape points and max-hit rating. Capture the outfit at fight creation; never equip mid-fight for a free resource refill. Escape points change only an unlocked Run chance and never bypass runLocked; apply before the 10–95% clamp. Max-hit rating adds to the derived combat rating, never to skill levels.",
+    "worn_combat_bonuses": "Add a shared worn-effect projector for Chi, Stamina, escape points and max-hit rating. Capture the outfit at fight creation; never equip mid-fight for a free resource refill. Escape points change only an unlocked Run chance and never bypass runLocked; apply before the 10\u201395% clamp. Max-hit rating adds to the derived combat rating, never to skill levels.",
     "set_bonuses": "Require all five named items worn in distinct matching slots and eligible by peak level. Apply exactly one full-set effect; no partial-set effect.",
     "prayer_armour_contract": "Explicitly allow Prayer-gated robes/books and zero-defence Rope Sandals. Exempt only Abbey and Still-Hour from the existing two-skill set requirement; retain the rule for physical outfits.",
     "two_handed_enforcement": "Enforce weapon/offhand exclusion in server equip and fight assembly, including Book of the Dead. The current iPhone placeholder alone is insufficient.",
@@ -2427,40 +2427,14 @@
     "whey_shake": {
       "use": "outside_fight",
       "consume_quantity": 1,
-      "decay_pause_skills": [
-        "chest",
-        "back",
-        "shoulders",
-        "biceps",
-        "triceps",
-        "forearms",
-        "quads",
-        "hamstrings",
-        "glutes",
-        "calves",
-        "core"
-      ],
-      "decay_pause_hours": 48
+      "pauses_decay": false
     },
     "creatine_shake": {
       "use": "outside_fight",
       "consume_quantity": 1,
-      "decay_pause_skills": [
-        "chest",
-        "back",
-        "shoulders",
-        "biceps",
-        "triceps",
-        "forearms",
-        "quads",
-        "hamstrings",
-        "glutes",
-        "calves",
-        "core"
-      ],
-      "decay_pause_hours": 48,
       "next_lifting_award_multiplier_numerator": 110,
-      "next_lifting_award_multiplier_denominator": 100
+      "next_lifting_award_multiplier_denominator": 100,
+      "pauses_decay": false
     },
     "chalked": {
       "use": "fight",
@@ -2491,9 +2465,7 @@
       "parent_item_id": "whey_shake",
       "asset_id": "whey_shake",
       "name": "Thick Whey Shake",
-      "consumable_overrides": {
-        "decay_pause_hours": 72
-      },
+      "consumable_overrides": {},
       "status": "draft",
       "runtime_ready": false
     },
@@ -2502,9 +2474,7 @@
       "parent_item_id": "creatine_shake",
       "asset_id": "creatine_shake",
       "name": "Thick Creatine Shake",
-      "consumable_overrides": {
-        "decay_pause_hours": 72
-      },
+      "consumable_overrides": {},
       "status": "draft",
       "runtime_ready": false
     }
@@ -2572,7 +2542,7 @@
     }
   ],
   "consumption_policy": {
-    "preservation_refresh": "max(existing_expiry, used_at + item_duration)",
+    "preservation_refresh": "Only the Settings pause button pauses decay; no item alters or pauses atrophy.",
     "creatine_queue": "One pending boost per player; refuse another use while pending without consuming the item.",
     "valid_award": "New positive eligible lifting award, not lamp/granted XP, a retry or an old source rescore.",
     "mixing": "No XP, Kinetics or fresh loot roll; no repeat fortification recipe.",
