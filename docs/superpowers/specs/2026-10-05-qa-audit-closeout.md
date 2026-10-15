@@ -1,12 +1,18 @@
 # Close the 3 October audit: re-capture every screen and prove every finding fixed
 
-**Status, 15 October 2026:** Part A reconciliation in progress. Nine findings now
-have matching inspected historical captures and guards recorded; the remaining
-compound or incompletely captured findings stay open. See the
+**Status, 15 October 2026:** PR #335 delivers the completed nine-finding Part A
+register reconciliation, proposed child node `qa-audit-register-part-a`.
+Acceptance for this slice is exactly the nine supported closures, F32's recorded
+deferral, explicit notes for incomplete findings, corrected PC0 boxes and the
+11 passing register tests described in the
 [evidence reconciliation](../../product/2026-10-15-app-audit-reconciliation.md).
-The 5 October table below is the original investigation, not a current completion
-claim. Final recapture, the final guard and device/release qualification remain
-pending. Keep this tracking PR draft.
+Root owns the roadmap reconciliation and final readiness/merge checkpoint.
+
+Parent `qa-audit-closeout` retains the original full brief below as its follow-up
+contract. The remaining Part A gaps and all Part B work (sibling reconciliation,
+final same-commit captures, canvas pairing, final guard and device/release
+qualification) remain unfinished. The 5 October table is historical investigation,
+not current proof. Merging this completed slice does not complete the audit.
 
 ## Summary
 
@@ -108,7 +114,7 @@ Work in this part:
 - Shipped-build notes: TestFlight 3568 (#285), 3569 (#292, #295, #297), 3571 (#299, #302), 3573 (#312, #310, #307, #309); #308 on master only.
 - Repository rules: `CLAUDE.md`, `HANDOVER.md`, `docs/operations/qa-rig.md`.
 
-## Acceptance and proof
+## Parent follow-up acceptance and proof
 
 - The register has no `open` or `unproven` finding. Every finding is `closed` (with an existing guard test and an existing after-capture), `not-a-fault` or `decided`, each with its reason or ruling recorded.
 - `AppAuditRegisterTests` fails when a finding is open or unproven: prove it by temporarily setting one finding to `open` and watching the test fail, then restoring it.
@@ -123,6 +129,15 @@ Work in this part:
 - F18: is the "N XP to level M" label on the skill page enough, or should the Skills grid tile also show some visible sign of progress? The after-capture of the grid still shows a nearly empty bar under level 88.
 
 ## Checklist
+
+Completed PR #335 slice (separate from the original parent checklist below):
+
+- [x] Record nine supported closures: F20, F22, F23, F24, F27, F39, F40, F41 and F43.
+- [x] Record F32's owner deferral; preserve F29 and leave incomplete compound findings open with their evidence limits.
+- [x] Correct the three stale PC0 boxes; validate the final register with all 11 existing register tests.
+- [ ] Root: reconcile completed child/unfinished parent roadmap state and complete final review/push/merge checkpoint.
+
+Original parent follow-up checklist:
 
 - [ ] Claim the node (`python3 tools/roadmap/claim.py qa-audit-closeout "..."`); check which sibling cards have merged and read the register on current master.
 - [ ] Part A: record `closed`, `guard` and `after` for the shipped findings with evidence on disk; set F32 `decided`; leave F18 and F31 open with a `note`; add the missing guards for F18 and F21 as visible-text tests; tick the stale plan boxes; run `./scripts/test.sh`.

@@ -1,6 +1,10 @@
 # Audit register reconciliation, 15 October 2026
 
-Part A of `qa-audit-closeout`; final recapture and audit completion remain pending.
+Completed nine-finding Part A slice in PR #335, proposed child
+`qa-audit-register-part-a`. The original
+[`qa-audit-closeout` brief](../superpowers/specs/2026-10-05-qa-audit-closeout.md)
+retains the remaining Part A gaps, final recapture and full audit acceptance as
+parent follow-up work. Root owns roadmap reconciliation and final readiness/merge.
 Inspected current implementation/guards at master `5d8611b7`, and the existing
 PC2/PC3/PC4/PC8 JPEGs. These historical captures are not a new TestFlight or
 physical-device qualification.
