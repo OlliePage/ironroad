@@ -37,6 +37,27 @@ struct DiaryJudgeLiftTests {
         BodyMassReading(kilograms: 80, measuredAt: nil, source: .configured)
     }
 
+    @Test("Strict standard explains same-movement dumbbell sets, never unrelated, custom or warm-up sets")
+    func strictStandardExcludedEquipment() throws {
+        let bench = try #require(DiaryCatalogue.builtIn.movements["standard-bench-press"])
+        func example(_ id: String, template: String = "3601968B", custom: Bool = false,
+                     kind: String = "normal") -> DiarySetEvidence {
+            DiarySetEvidence(workoutID: id, startedAt: at(1), occurredAt: at(1), exerciseIndex: 0,
+                setIndex: 0, templateID: template, title: "Bench Press (Dumbbell)", templateType: "weight_reps",
+                primaryMuscleGroup: "chest", isCustom: custom, setType: kind,
+                weightKilograms: 30, repetitions: 8, durationSeconds: nil, distanceMetres: nil)
+        }
+        let result = standing(.estimatedMax(bench, bodyMassRatio: 1.5), [
+            example("dumbbell"), example("machine", template: "7EB3F7C3"),
+            example("incline", template: "07B38369"), example("custom", custom: true),
+            example("warm", kind: "warmup")])
+        #expect(result.completion == nil)
+        #expect(result.progress?.fraction == 0)
+        #expect(result.progress?.text.contains("2 sets on other equipment don't count: this standard needs a barbell.") == true)
+        let empty = standing(.estimatedMax(bench, bodyMassRatio: 1.5), [example("unrelated", template: "07B38369")])
+        #expect(empty.progress?.text.contains("don't count") == false)
+    }
+
     private func standing(
         _ requirement: DiaryRequirement,
         _ sets: [DiarySetEvidence],

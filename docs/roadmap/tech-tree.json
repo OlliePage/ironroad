@@ -4124,10 +4124,11 @@
         "tf-health-allow",
         "tf-workout-detail-trim",
         "tf-lamp-ritual-pacing",
-        "tf-progression-adjustments"
+        "tf-progression-adjustments",
+        "in-activity-instant-settle"
       ],
       "evidence": [],
-      "updated": "2026-10-10"
+      "updated": "2026-10-15"
     },
     {
       "id": "go-update-progress",
@@ -11044,6 +11045,23 @@
       "updated": "2026-10-15"
     },
     {
+      "id": "qa-immutable-brand-evidence",
+      "area": "quality",
+      "title": "Immutable historical report branding classification",
+      "status": "merged",
+      "size": "S",
+      "summary": "Restore current source qualification after exact-byte source preservation; only one checksum-pinned historical report may retain an old tool path, with tamper and adjacent file rejection tests.",
+      "depends": [
+        "qa-vocabulary-scan"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-immutable-brand-evidence.md",
+        "https://github.com/OlliePage/ironroad/commit/b377bb33a491ea4e5cf1565fb300f1776bf2790b",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
       "id": "tf-coin-pouch-size",
       "area": "items",
       "title": "Kinetics pouch back to full size beside its count",
@@ -11095,6 +11113,20 @@
         "https://github.com/OlliePage/ironroad/commit/36cb25e490b3b7975d2991fa20b0039de9cd0cde",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "in-activity-instant-settle",
+      "area": "ingest",
+      "title": "Workout rewards arrive the moment a workout lands",
+      "status": "active",
+      "size": "S",
+      "summary": "A single-source activity settles as soon as it is recorded instead of six hours later, so the push, Kinetics forge and drops follow the workout immediately; a later matching record still merges and re-prices XP while the loot stands.",
+      "session": "claude/instant-activity-settlement — Settle activities immediately instead of after a six-hour window",
+      "depends": [
+        "in-activity-identity"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     }
   ],

@@ -8,6 +8,30 @@ import Testing
 
 @Suite("Workout XP policy persistence")
 struct SQLiteWorkoutXPPolicyTests {
+    @Test("Only persisted deadline settlements report a missing-reading deadline")
+    func deadlineReasonRequiresActualDeadlineFacts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            for id in ["deadline", "cached", "phone", "immediate"] {
+                try seedEnergy(id: id, in: db)
+            }
+            try db.execute(sql: """
+                UPDATE recovery_energy_xp_outcome SET status='neutralUnavailable',
+                    evidence_status='recoveryUnavailable', finalized_at=1000
+                """)
+            try db.execute(sql: "UPDATE recovery_energy_xp_outcome SET evidence_source='none' WHERE workout_id='cached'")
+            try db.execute(sql: "UPDATE recovery_energy_xp_outcome SET store_instance_id='phone', computed_at=1000, energy_rules_version=1, ledger_revision=1, workout_cursor=1 WHERE workout_id='phone'")
+            try db.execute(sql: "UPDATE recovery_energy_xp_outcome SET finalization_policy='immediateNeutral' WHERE workout_id='immediate'")
+        }
+        try await database.writer.read { db in
+            for id in ["deadline", "cached", "phone", "immediate"] {
+                let outcome = try #require(try readRecoveryEnergyXPOutcome(workoutID: id, for: .owner, from: db))
+                #expect(outcome.neutralReason == (id == "deadline" ? "readingDeadlinePassed" : nil))
+                #expect(outcome.awardedXP == 120)
+            }
+        }
+    }
+
     @Test("Unknown persisted policy rejects challenges, claims, timeouts and outcome reads")
     func unknownPolicyRejected() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -41,7 +65,7 @@ struct SQLiteWorkoutXPPolicyTests {
         #expect(status == "pending")
     }
 
-    @Test("The policy migration preserves populated v22 Energy rows and XP across reopen")
+    @Test("Ambiguous pre-policy Energy outcomes keep their policy, facts and XP across all migrations")
     func policyMigrationPreservesExistingRows() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ironroad-policy-\(UUID().uuidString)")
@@ -87,6 +111,11 @@ struct SQLiteWorkoutXPPolicyTests {
                 == ["energyEvidence", "energyEvidence", "energyEvidence"])
             #expect(try Double.fetchOne(db, sql: "SELECT SUM(xp) FROM xp_event") == 360)
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event") == 0)
+            // Genuine Energy timeouts predate v33 too. Missing readings cannot
+            // prove immediate-neutral policy, and migrating must not invent a
+            // historical calculation receipt to justify a relabelling.
+            #expect(try String.fetchOne(db, sql: "SELECT finalization_policy FROM recovery_energy_xp_outcome WHERE workout_id='neutral'") == "energyEvidence")
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_calculation_receipt") == 0)
         }
     }
 

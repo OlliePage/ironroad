@@ -1,11 +1,13 @@
 """Exercise the brand gate against real temporary Git working trees."""
 
 import importlib.util
+import hashlib
 from pathlib import Path
 import subprocess
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "check_brand.py"
@@ -83,6 +85,29 @@ class BrandGateTests(unittest.TestCase):
         self.write("docs/operations/2026-09-13-legacy-deployment-retirement.md", row)
         self.write("other.md", row)
         self.assertEqual(2, len(brand.scan(self.root)[0]))
+
+    def test_immutable_evidence_requires_exact_path_and_bytes(self):
+        name = 'design/authoring/example/validation/historical.xml'
+        data = b'<report path="' + brand.FORBIDDEN_NAMES[0] + b'/tool"/>'
+        evidence = self.write(name, data)
+        pins = {name: hashlib.sha256(data).hexdigest()}
+        with patch.object(brand, 'IMMUTABLE_EVIDENCE', pins):
+            self.assertEqual([], brand.scan(self.root)[0])
+            self.write('design/authoring/example/validation/current.xml', data)
+            self.assertEqual(1, len(brand.scan(self.root)[0]))
+            evidence.write_bytes(data + b'changed')
+            hits, _ = brand.scan(self.root)
+            self.assertTrue(any('immutable evidence checksum mismatch' in hit for hit in hits))
+            evidence.unlink()
+            evidence.symlink_to('current.xml')
+            self.assertTrue(any('immutable evidence must be a regular file' in hit for hit in brand.scan(self.root)[0]))
+
+    def test_actual_historical_evidence_pins_match_preserved_sources(self):
+        self.assertTrue(brand.IMMUTABLE_EVIDENCE)
+        for name, expected in brand.IMMUTABLE_EVIDENCE.items():
+            source = SCRIPT.parents[1] / name
+            self.assertFalse(source.is_symlink())
+            self.assertEqual(expected, hashlib.sha256(source.read_bytes()).hexdigest())
 
     def test_all_spellings_fail_without_exposing_surrounding_content(self):
         secret = b"private-value-must-not-be-printed"

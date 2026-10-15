@@ -3,13 +3,15 @@
 
 Git history, ignored local state and image lettering are outside this scan.
 Tracked and new non-ignored files are checked from disk, including binary
-metadata. The five literal definitions below make the rejection policy readable.
+metadata. Checksum-pinned historical evidence retains its original bytes.
+The five literal definitions below make the rejection policy readable.
 Artwork still needs visual review when it changes.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 from pathlib import Path
 import re
 import subprocess
@@ -26,6 +28,13 @@ FORBIDDEN_NAMES = (
 )
 PATTERN = re.compile(b"|".join(re.escape(name) for name in FORBIDDEN_NAMES), re.I)
 POLICY_PATH = "scripts/check_brand.py"
+# This historical test result records an old compiler path. Its exact bytes are
+# preserved by the rounded-v4 source manifest; it is not maintained product copy.
+# Never exempt a directory or permit changed bytes at this path.
+IMMUTABLE_EVIDENCE = {
+    "design/authoring/2026-09-09-rounded-muscles-v4/validation/legacy-body-gates.xml":
+        "68e39e75cce9cb416623b25731ecc03a9e284ebb23d8d1b2f732f076c3834de5",
+}
 
 
 def list_files(root: Path) -> bytes:
@@ -62,6 +71,12 @@ def scan(root: Path) -> tuple[list[str], int]:
         checked += 1
         if PATTERN.search(raw_path):
             hits.append(f"{name}: retired brand in filename")
+        if name in IMMUTABLE_EVIDENCE:
+            if path.is_symlink() or not path.is_file():
+                hits.append(f"{name}: immutable evidence must be a regular file")
+            elif hashlib.sha256(path.read_bytes()).hexdigest() != IMMUTABLE_EVIDENCE[name]:
+                hits.append(f"{name}: immutable evidence checksum mismatch")
+            continue
         if path.is_symlink():
             target = str(path.readlink()).encode("utf-8", errors="surrogateescape")
             if PATTERN.search(target):
@@ -97,7 +112,7 @@ def main() -> int:
         for hit in hits:
             print(f"  {hit}", file=sys.stderr)
         return 1
-    print(f"brand-check: {checked} maintained files checked; only exact policy definitions are exempt")
+    print(f"brand-check: {checked} files checked; exact policy definitions and checksum-pinned historical evidence classified")
     return 0
 
 

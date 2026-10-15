@@ -71,7 +71,8 @@ struct PhoneHomeScreen: View {
                     if let forecast {
                         XPForecastHomeBlock(store: forecast)
                     }
-                    PhoneEnergyCard(store: energyStore, latestPolicy: latestEnergyPolicy, canWrite: settings.writeConfiguration != nil)
+                    PhoneEnergyCard(store: energyStore, latestPolicy: latestEnergyPolicy, canWrite: settings.writeConfiguration != nil,
+                                    publishedPolicy: syncStatus.snapshot?.liveWorkoutXPPolicy)
                     progressPanel
                     latestWorkoutPanel
 
@@ -608,7 +609,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                     Spacer(minLength: 0)
                     if let outcome = workout.recoveryEnergyXP, outcome.showsHomeEnergyContext {
                         HStack(spacing: 6) {
-                            SectionLabel("XP", size: 12)
+                            SectionLabel("WORKOUT XP", size: 12)
                             Text(outcome.multiplierLabel)
                                 .font(IronroadStyle.gameFont(size: 15))
                                 .foregroundStyle(outcome.multiplierColour)
@@ -618,10 +619,21 @@ private struct PhoneHomeLatestWorkoutCard: View {
                 }
             }
 
-            if workout.recoveryEnergyXP?.status == .pending {
-                Text("Base XP is recorded and will appear after pre-workout Energy is verified.")
-                    .ironroadText(.body)
+            if workout.recoveryEnergyXP?.status != .pending, let note = workout.recoveryEnergyXP?.receiptCopy.explanation {
+                Text(note)
+                    .font(IronroadStyle.gameFont(size: 11))
                     .foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("phone.home.energy-note")
+            }
+
+            if workout.recoveryEnergyXP?.status == .pending {
+                if let note = workout.recoveryEnergyXP?.receiptCopy.explanation {
+                    Text(note)
+                        .font(IronroadStyle.gameFont(size: 11))
+                        .foregroundStyle(IronroadStyle.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else if visibleAttributions.isEmpty {
                 Text("This saved workout does not include a skill breakdown.")
                     .ironroadText(.body)
