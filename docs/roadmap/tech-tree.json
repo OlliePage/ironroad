@@ -7820,7 +7820,7 @@
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/qa-audit-closeout — Reconcile Part A finding register with shipped source, real guard paths and historical captures; final recapture remains dependent"
+      "session": "claude/qa-audit-closeout — Part A: nine supported closures and eleven guard tests passed; matching-capture gaps stay open; see docs/product/2026-10-15-app-audit-reconciliation.md; final recapture pending"
     },
     {
       "id": "qa-activity-receipt-demo-placement",
