@@ -346,10 +346,8 @@
       "root": "R3",
       "card": "PC3",
       "owner": "sh-audit-punchcards",
-      "status": "closed",
-      "guard": "Tests/IronroadCoreTests/LedgerRowLineLimitScanTests.swift",
-      "after": "design/reviews/2026-10-03-app-audit/after/PC3/17-skill-xp-ledger.jpg",
-      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
+      "status": "open",
+      "note": "15 Oct reconciliation: the line-limit guard exists, but inspected PC3/17-skill-xp-ledger still shows only two complete cards and part of a third. Keep the row-density finding open until a matching compact-layout capture and guard establish it is fixed."
     },
     {
       "id": "F26",

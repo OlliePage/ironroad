@@ -5,14 +5,14 @@ Inspected current implementation/guards at master `5d8611b7`, and the existing
 PC2/PC3/PC4/PC8 JPEGs. These historical captures are not a new TestFlight or
 physical-device qualification.
 
-Ten findings have both a relevant guard and a matching inspected capture:
-F20, F22, F23, F24, F25, F27, F39, F40, F41 and F43. Their register entries now
+Nine findings have both a relevant guard and a matching inspected capture:
+F20, F22, F23, F24, F27, F39, F40, F41 and F43. Their register entries now
 record both repository-relative paths. The existing register test enforces
 those paths; its rules are unchanged. F39's name-fit test uses the fixed tile
 font and available width, with no larger-text dependency.
 
 The original brief proposed closing fourteen findings from a table of file
-names. Inspection found four limits that prevent doing that:
+names. Inspection found five limits that prevent doing that:
 
 | Finding | Why it remains open |
 |---|---|
@@ -20,6 +20,7 @@ names. Inspection found four limits that prevent doing that:
 | F13 | The inbox-list capture does not show the individual multi-skill reveal pages. Record a guard and capture for the reported card behavior. |
 | F14 | Sequence tests cover separate skill/Power pages, but the listed after-image shows the inbox list rather than that sequence. |
 | F17 | Whole XP is shown, but the same Home capture still truncates the workout title. The compound finding is not fully resolved. |
+| F25 | The skill-history capture still shows two complete cards and a partial third. A line-limit guard alone does not prove the row-density complaint fixed. |
 
 F18 stays open: the grid capture still has an unlabelled progress bar. F21's
 visible next-level label is present, but a specific visible-text guard is

@@ -1,6 +1,6 @@
 # Close the 3 October audit: re-capture every screen and prove every finding fixed
 
-**Status, 15 October 2026:** Part A reconciliation in progress. Ten findings now
+**Status, 15 October 2026:** Part A reconciliation in progress. Nine findings now
 have matching inspected historical captures and guards recorded; the remaining
 compound or incompletely captured findings stay open. See the
 [evidence reconciliation](../../product/2026-10-15-app-audit-reconciliation.md).
