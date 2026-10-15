@@ -93,8 +93,17 @@ Private device receipts/captures, signing/source hashes and logs:
 
 ## Remaining acceptance
 
-Inspect the rendered family sheets (including debt and unknown readings) and
-face editor, then place several different Stats choices on a physical Watch.
+The full-colour family sheet was visually inspected: resource values, debt,
+four-digit total and unavailable marker are readable. The tinted and Always On
+sheets show the icon artwork but lose most numeric, inline and progress
+content against black; the two files have identical hashes. This is an
+ImageRenderer observation, not a proven physical WidgetKit defect. Apple
+[documents host tinting of primary and accent groups](https://developer.apple.com/documentation/widgetkit/optimizing-your-widget-for-accented-rendering-mode-and-liquid-glass);
+the real face must still prove readability in those modes. Existing pixel
+difference tests do not by themselves prove readable values.
+
+Inspect the face editor, then place several different Stats choices on a
+physical Watch and review full-colour, tinted and Always On readability.
 Watch scheduling is system-owned; a complication is a last-known reading, not
 a live HP display. The physical update installation above is proved; no TestFlight upload or
 deployment is claimed. The parent controller owns roadmap release/publication.
