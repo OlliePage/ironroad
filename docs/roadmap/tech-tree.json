@@ -10401,7 +10401,8 @@
         "sh-audit-punchcards"
       ],
       "evidence": [
-        "docs/reviews/2026-10-15-exercise-art-coverage-tooling.md"
+        "docs/reviews/2026-10-15-exercise-art-coverage-tooling.md",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-15",
       "branch": "claude/ch-exercise-picture-coverage"
