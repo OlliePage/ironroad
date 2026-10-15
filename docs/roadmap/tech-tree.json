@@ -11048,7 +11048,7 @@
       "id": "qa-immutable-brand-evidence",
       "area": "quality",
       "title": "Immutable historical report branding classification",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Restore current source qualification after exact-byte source preservation; only one checksum-pinned historical report may retain an old tool path, with tamper and adjacent file rejection tests.",
       "depends": [
@@ -11056,10 +11056,10 @@
       ],
       "evidence": [
         "docs/qa/2026-10-15-immutable-brand-evidence.md",
+        "https://github.com/OlliePage/ironroad/commit/b377bb33a491ea4e5cf1565fb300f1776bf2790b",
         "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/immutable-brand-evidence-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-coin-pouch-size",
