@@ -158,3 +158,9 @@ Resolved targeted Watch result: `native-results/ironroad-celebration-watch-20261
 (31 files, 20,297 bytes, all verified). The two requested methods passed on watchOS
 26.5 using the already-tested binaries; no Phone tests or generic builds were
 repeated and no physical devices were used.
+
+## Controller integration and review
+
+Fresh-context independent source review approved `826c3b96`. All 21 tested-source hashes still match after the two final Watch methods passed. Normal main integration `beed3d4a` adds only the accepted sculpt archive, documentation and roadmap changes; executable, test and project source is unchanged. No repeat full/native suite is needed for these metadata-only changes.
+
+The completed child is `nt-celebration-foundations`. Parent `nt-celebrations` retains approved scene integration, character-dependent artwork, unruled image verdicts, full visual/physical delivery and game activation. App-wide Sound preference propagation is implemented; existing Watch system haptics are retained and no custom Watch audio player or physical end-to-end delivery is claimed.
