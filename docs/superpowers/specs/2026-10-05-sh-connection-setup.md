@@ -1,6 +1,8 @@
 # Connecting without a developer screen, including setup codes by link or QR
 
-**Status:** Owner-selected paste/status slice in verification, 15 October 2026. The PR stays draft and roadmap node `sh-connection-setup` stays active while the remaining acceptance below is outstanding.
+**Status:** Owner-selected paste/status slice implemented and branch-verified, 15 October 2026. The PR stays draft and roadmap node `sh-connection-setup` stays active while the remaining acceptance below is outstanding.
+
+Verification: [80 native tests and 9 focused UI tests passed](../../qa/2026-10-15-connection-setup-paste-status.md); normal bundled Connect is covered too.
 
 ## Owner scope, 15 October 2026
 
