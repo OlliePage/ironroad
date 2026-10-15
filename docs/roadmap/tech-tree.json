@@ -811,7 +811,8 @@
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
-        "sh-first-run-truth-core"
+        "sh-first-run-truth-core",
+        "sh-energy-truth-core"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
@@ -10665,6 +10666,20 @@
         "https://github.com/OlliePage/ironroad/commit/bd72912e72d21d4d501a0852122f56988207ba0b",
         "teardown 2026-10-15: kept resources — Root controller retains accepted first-run-policy-20261015 worktree and sh-first-run-policy Scratch with source hashes and raw native evidence; reconcile active users, archive unique results and teardown owned rebuildable output after the merge batch. Resolved diagnostic retention is 14 days."
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "sh-energy-truth-core",
+      "area": "shell",
+      "title": "Server policy and readable Energy equipment and diary surfaces",
+      "status": "active",
+      "size": "M",
+      "summary": "Server policy and readable Energy equipment and diary surfaces",
+      "session": "claude/sh-energy-truth — Completed independently reviewed slice; parent remains unfinished",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {
