@@ -10619,15 +10619,17 @@
       "id": "ch-traveller-source-preflight",
       "area": "character",
       "title": "Traveller historical source input preflight",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Verify all69 pinned historical inputs by declared role from explicit source/reference/durable paths. Check-only utility, no asset adoption or reproducible environment/runtime claim; legacy build stays gated on separate environment qualification.",
-      "session": "codex/traveller-source-preflight-20261015 — Add a small main-based read-only verifier for the exact historical traveller source and retained model input closure; no model copy, redraw or Blender launch",
       "depends": [
         "ch-visual-standard"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/operations/2026-10-15-traveller-source-preflight.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/traveller-source-preflight-20261015"
     },
     {
       "id": "tf-health-allow",
