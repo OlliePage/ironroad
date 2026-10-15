@@ -97,20 +97,27 @@ struct PhoneVisitorQualificationScreen<Content: View>: View {
             guard settings.configuration == nil else { failure = "Use the UI smoke launch"; return }
             let instant = Date()
             let mode = ProcessInfo.processInfo.environment["IRONROAD_VISITOR_QUALIFICATION"] ?? "arrival"
-            let completed = mode == "farewell"
-            let expiry = instant.addingTimeInterval(completed ? -120 : mode == "expiry" ? 15 : 120)
-            let event = RandomEventPayload(id: 42, visitorID: .roadwarden, templateID: .distanceOuting,
-                params: .init(skill: .endurance, target: 5_000), conditionText: "Cover 5 km in one outing",
+            let completed = mode == "farewell" || mode == "stamp"
+            let departed = mode == "departure"
+            let lifting = mode == "quarryman"
+            let expiry = instant.addingTimeInterval(completed || departed ? -120 : mode == "expiry" ? 15 : 259_200)
+            let event = RandomEventPayload(id: 42, visitorID: lifting ? .quarryman : .roadwarden,
+                templateID: lifting ? .effortsOnSkill : .distanceOuting,
+                params: .init(skill: lifting ? .chest : .endurance, target: lifting ? 5 : 5_000),
+                conditionText: lifting ? "Make five efforts in one sitting" : "Cover 5 km in one outing",
                 pitch: .atLevel, targetLevel: 20, lampGrade: .lesser, cosmeticAlreadyOwned: false,
                 arrivedAt: instant.addingTimeInterval(-3_600), departsAt: expiry,
                 completedAt: completed ? expiry.addingTimeInterval(-60) : nil,
                 reward: completed ? [.init(itemID: "lamp_lesser", quantity: 1)] : [],
-                rewardWorkoutID: completed ? "qualification-proof" : nil)
+                rewardWorkoutID: completed ? "qualification-proof" : nil, progress: lifting ? 3 : nil)
             var document = PhoneRandomEventDocument()
             document.cachedAt = instant
-            document.cachedPayload = .init(enabled: !completed, active: completed ? nil : event,
-                completed: completed ? [event] : [], serverNow: instant)
-            document.presentations["42"] = .init(stage: completed ? "farewell" : mode == "expiry" ? "board" : "arrival")
+            document.cachedPayload = .init(enabled: !completed,
+                active: completed || departed || mode == "bare" ? nil : event,
+                completed: completed ? [event] : [], departed: departed ? [event] : [],
+                serverNow: instant, liftingEnabled: lifting)
+            document.presentations["42"] = .init(stage: mode == "stamp" ? "stamp" : completed ? "farewell" :
+                ["expiry", "quarryman", "roadwarden-board"].contains(mode) ? "board" : "arrival")
             let root = FileManager.default.temporaryDirectory.appendingPathComponent("visitor-qualification-\(UUID().uuidString)")
             let persistence = PhoneRandomEventPersistence(rootOverride: root)
             do {

@@ -2590,6 +2590,9 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v78-bonus-weekends") { db in
             try migrateBonusWeekends(in: db)
         }
+        migrator.registerMigration("v79-random-event-progress") { db in
+            try migrateRandomEventProgress(in: db)
+        }
         return migrator
     }
 }

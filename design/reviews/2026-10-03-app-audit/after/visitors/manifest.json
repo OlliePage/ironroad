@@ -1,0 +1,73 @@
+{
+  "qualification": "Seeded native runtime, production shell/store and cached fixture receipts; no production activation or TestFlight claim.",
+  "resultRun": "20261015T123839Z",
+  "result": "32 passed, 0 failed, 0 skipped (raw xcresult count); two six-visitor parameterised functions additionally execute all 12 inputs.",
+  "baseHead": "48177494a82253b3af828e1df15f06fce5e69c7c",
+  "testedDiffSHA256": "35eec9c837481c85ee1fe514af2e9e9d6bf87bb2b6c9faddc4b53894d16727fb",
+  "appExecutableSHA256": "0f431ccb0bd11df46be7ec0e7311a4b5ff929cd08cb0bcd79f0974d35f403ea2",
+  "device": "iPhone 18 Pro, iOS 27.0 (24A434), 402 x 874 pt",
+  "testIdentifier": "IronroadVisitorLifecycleUITests/testGenericBoardsStampDepartureAndBareStateHaveTheirOwnFacts()",
+  "artBoundary": "Roadwarden and empty-road art is existing approved artwork. Quarryman uses the neutral fallback with no NPC painting and a placeholder keepsake icon; five missing visitor paintings remain unapproved/unshipped.",
+  "captures": [
+    {
+      "file": "bare.png",
+      "sha256": "9eea66e2964798e514aaf93ab1770be70c3e3ea9c0428411aeb8d807ea0687d9",
+      "sizeBytes": 2206091,
+      "pixels": [
+        1206,
+        2622
+      ],
+      "capturedAtUnix": 1792068052.465,
+      "rawAttachment": "3376A678-3AB6-450D-98EC-F823D8CEE06E.png",
+      "state": "bare"
+    },
+    {
+      "file": "departure.png",
+      "sha256": "b1e9c660b618c698b8ac2cce6cbca49e849edce65a4b0dd14058f70dabb15262",
+      "sizeBytes": 2203530,
+      "pixels": [
+        1206,
+        2622
+      ],
+      "capturedAtUnix": 1792068044.981,
+      "rawAttachment": "1A8022E0-4DF6-4584-BB60-E896E71E48CA.png",
+      "state": "departure"
+    },
+    {
+      "file": "stamp.png",
+      "sha256": "09e06eb444efcd9c4b86bd3f7907f08040dcd6b187165c145c54cc02542c25ac",
+      "sizeBytes": 2053131,
+      "pixels": [
+        1206,
+        2622
+      ],
+      "capturedAtUnix": 1792068039.211,
+      "rawAttachment": "96375AC4-CB8A-4DB8-8C03-83EAB36A3C72.png",
+      "state": "stamp"
+    },
+    {
+      "file": "quarryman.png",
+      "sha256": "670340685d9023d72e475b403cc5dd537d48c11d50dc7d03eb1cc4de940b5609",
+      "sizeBytes": 2007893,
+      "pixels": [
+        1206,
+        2622
+      ],
+      "capturedAtUnix": 1792068031.961,
+      "rawAttachment": "FD6B9C1E-7E7D-435A-9D2C-2B550BD0D6EA.png",
+      "state": "quarryman"
+    },
+    {
+      "file": "roadwarden-board.png",
+      "sha256": "647036655510ee65c1c4e1c4b15429ab73819a2e39b6d65266d333e399d58c07",
+      "sizeBytes": 2404439,
+      "pixels": [
+        1206,
+        2622
+      ],
+      "capturedAtUnix": 1792068024.705,
+      "rawAttachment": "C1EB50B4-809A-4682-B429-D0B5D49E86E9.png",
+      "state": "roadwarden-board"
+    }
+  ]
+}

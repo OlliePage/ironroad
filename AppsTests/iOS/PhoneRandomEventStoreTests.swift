@@ -207,7 +207,7 @@ extension PhoneRandomEventStoreTests {
 // rather than recreating the ChallengesPresentation transitions in a test.
 @MainActor
 final class PhoneVisitorLifecycleTests: XCTestCase {
-    func testExpiryPublishesWithoutRefreshAndRemovesVisitorFromHostedShell() async throws {
+    func testExpiryPublishesFarewellWithoutRefreshAndKeepsPermanentTab() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
         let settings = fixture.reads.settings
@@ -216,7 +216,7 @@ final class PhoneVisitorLifecycleTests: XCTestCase {
         let event = visitorFixture(departsAt: instant.addingTimeInterval(10))
         let store = PhoneRandomEventStore(settings: settings, cardioAwards: cardio,
             persistence: .init(rootOverride: fixture.reads.directory.appendingPathComponent("visitor")),
-            fetchEvents: { _, _ in .init(enabled: true, active: event, completed: [], serverNow: instant) })
+            fetchEvents: { _, _ in .init(enabled: true, active: event, completed: [], serverNow: instant, liftingEnabled: true) })
         await store.refresh()
         let boardSaved = await store.setPresentationStage("board")
         XCTAssertTrue(boardSaved)
@@ -230,7 +230,9 @@ final class PhoneVisitorLifecycleTests: XCTestCase {
                 permitsRefresh: { false }), notifications: notifications, lampSpends: PhoneLampSpendBook(settings: settings),
             runsLiveRefreshes: false,
             workoutCoordinator: fixture.coordinator, initialDestination: .quests,
-            cardioStore: cardio, randomEvents: store).environment(\.scenePhase, .active))
+            cardioStore: cardio,
+            diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: instant)),
+            randomEvents: store).environment(\.scenePhase, .active))
         defer { host.close(); store.setActive(false) }
         let before = try await host.renderedText(test: self, name: "visitor-before-expiry", until: { $0.contains("visitor") })
         XCTAssertTrue(before.contains("visitor"), before)
@@ -239,14 +241,15 @@ final class PhoneVisitorLifecycleTests: XCTestCase {
         store.setActive(true)
         let expired = expectation(description: "Store publishes its timed expiry")
         let observation = store.$presentationStage.dropFirst().sink { stage in
-            if stage == "arrival" { expired.fulfill() }
+            if stage == "farewell" { expired.fulfill() }
         }
         defer { observation.cancel() }
         await fulfillment(of: [expired], timeout: 15)
-        XCTAssertNil(store.currentEvent)
-        let after = try await host.renderedText(test: self, name: "visitor-after-expiry", until: { !$0.contains("visitor") && $0.contains("strength") })
-        XCTAssertTrue(after.contains("strength"), after)
-        XCTAssertFalse(after.contains("visitor"), after)
+        XCTAssertEqual(store.currentEvent?.id, event.id)
+        XCTAssertTrue(store.isDepartureFarewell)
+        let after = try await host.renderedText(test: self, name: "visitor-after-expiry", until: { $0.contains("visitors") && $0.contains("barbell") })
+        XCTAssertTrue(after.contains("barbell"), after)
+        XCTAssertTrue(after.contains("visitors"), after)
         XCTAssertFalse(after.contains("road is quiet"), after)
     }
 
@@ -363,5 +366,107 @@ extension PhoneVisitorLifecycleTests {
         let achievementsIDs = await receipts.values()
         XCTAssertEqual(achievementsIDs, [], "Only the celebration acknowledges a notice")
         XCTAssertEqual(diaries.book?.notices.map(\.taskID), ["completed-task"])
+    }
+}
+
+
+extension PhoneRandomEventStoreTests {
+    @Test(arguments: RandomEventVisitorID.allCases)
+    func everyVisitorCanReachItsBoardButCannotRevealAnUnearnedReward(_ visitorID: RandomEventVisitorID) async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://visitors.example.test"
+        settings.readKey = "account-a"
+        let instant = Date()
+        let visitor = RandomEventVisitors.visitor(for: visitorID)
+        let event = RandomEventPayload(id: 91, visitorID: visitorID, templateID: visitor.templates[0],
+            params: .init(skill: visitor.skills[0], target: 5), conditionText: "An agreed challenge",
+            pitch: .atLevel, targetLevel: 20, lampGrade: .greater, cosmeticAlreadyOwned: false,
+            arrivedAt: instant.addingTimeInterval(-100), departsAt: instant.addingTimeInterval(100),
+            completedAt: nil, reward: [], rewardWorkoutID: nil)
+        let store = PhoneRandomEventStore(settings: settings,
+            cardioAwards: CardioAwardStore(settings: settings, healthKit: NoEventHealth()),
+            persistence: .init(rootOverride: root),
+            fetchEvents: { _, _ in .init(enabled: true, active: event, completed: [], serverNow: instant, liftingEnabled: true) })
+        await store.refresh()
+        #expect(store.currentEvent?.visitorID == visitorID)
+        #expect(await store.setPresentationStage("board"))
+        #expect(!((await store.setPresentationStage("lamp"))), "An unverified visitor cannot grant a reward")
+        store.setActive(false)
+    }
+}
+
+
+extension PhoneRandomEventStoreTests {
+    @Test func departureAcknowledgementSurvivesRestartAndDoesNotHideLateGrant() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://visitors.example.test"
+        settings.readKey = "account-a"
+        let instant = Date()
+        let departed = visitorFixture(departsAt: instant.addingTimeInterval(-100))
+        let persistence = PhoneRandomEventPersistence(rootOverride: root)
+        let cardio = CardioAwardStore(settings: settings, healthKit: NoEventHealth())
+        let first = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+            fetchEvents: { _, _ in .init(enabled: true, active: nil, completed: [], departed: [departed], serverNow: instant) })
+        await first.refresh()
+        #expect(first.currentEvent?.id == 42)
+        #expect(first.presentationStage == "farewell")
+        #expect(!((await first.setPresentationStage("lamp"))))
+        let cancelledAcknowledgement = Task { await first.setPresentationStage("finished", eventID: 42) }
+        cancelledAcknowledgement.cancel()
+        #expect(!(await cancelledAcknowledgement.value))
+        #expect(first.currentEvent?.id == 42)
+        #expect(await first.setPresentationStage("finished", eventID: 42))
+        #expect(first.currentEvent == nil)
+        let restart = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+            fetchEvents: { _, _ in .init(enabled: true, active: nil, completed: [], departed: [departed], serverNow: instant) })
+        await restart.refresh()
+        #expect(restart.currentEvent == nil)
+        settings.readKey = "account-b"
+        #expect(restart.currentEvent == nil)
+        await restart.refresh()
+        #expect(restart.currentEvent?.id == 42, "Farewell acknowledgement belongs to one account")
+        settings.readKey = "account-a"
+        let completed = visitorFixture(departsAt: instant.addingTimeInterval(-100), completed: true)
+        let late = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+            fetchEvents: { _, _ in .init(enabled: false, active: nil, completed: [completed], serverNow: instant) })
+        await late.refresh()
+        #expect(late.currentEvent?.id == 42)
+        #expect(late.presentationStage == "stamp", "Acknowledging departure must not consume an authoritative late grant")
+        first.setActive(false); restart.setActive(false); late.setActive(false)
+    }
+}
+
+
+extension PhoneRandomEventStoreTests {
+    @Test(arguments: RandomEventVisitorID.allCases)
+    func everyGrantedVisitorRewardSurvivesFlagOffUntilPresentationFinishes(_ visitorID: RandomEventVisitorID) async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://visitors.example.test"
+        settings.readKey = "account-a"
+        let instant = Date()
+        let visitor = RandomEventVisitors.visitor(for: visitorID)
+        let event = RandomEventPayload(id: 92, visitorID: visitorID, templateID: visitor.templates[0],
+            params: .init(skill: visitor.skills[0], target: 5), conditionText: "An agreed challenge",
+            pitch: .atLevel, targetLevel: 20, lampGrade: .greater, cosmeticAlreadyOwned: false,
+            arrivedAt: instant.addingTimeInterval(-200), departsAt: instant.addingTimeInterval(-100),
+            completedAt: instant.addingTimeInterval(-50), reward: [.init(itemID: "lamp_greater", quantity: 1)],
+            rewardWorkoutID: "authoritative-grant")
+        let store = PhoneRandomEventStore(settings: settings,
+            cardioAwards: CardioAwardStore(settings: settings, healthKit: NoEventHealth()),
+            persistence: .init(rootOverride: root),
+            fetchEvents: { _, _ in .init(enabled: false, active: nil, completed: [event], serverNow: instant) },
+            submitCompletion: { _, _, _, _ in Issue.record("Browsing cannot grant an item"); throw SkillsAPIError.invalidRequest })
+        await store.refresh()
+        #expect(store.currentEvent?.visitorID == visitorID)
+        #expect(store.presentationStage == "stamp")
+        #expect(await store.setPresentationStage("finished", eventID: 92))
+        #expect(store.currentEvent == nil)
+        store.setActive(false)
     }
 }

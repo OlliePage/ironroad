@@ -5,6 +5,11 @@ import UIKit
 /// The components accept display facts; none can create evidence or grant an item.
 struct RandomEventNotice {
     var title: String = RandomEventPresentationCopy.visitor
+    var visitorID: RandomEventVisitorID = .roadwarden
+    var templateID: RandomEventTemplateID = .distanceOuting
+    var targetRepetitions = 0
+    var serverProgress: Int?
+    var isDeparture = false
     var challenge: String
     var lampGrade: RandomEventLampGrade
     var bestMetres: Int
@@ -15,6 +20,21 @@ struct RandomEventNotice {
     var cosmeticAlreadyOwned: Bool
     var departsAt: Date?
 
+    var visitor: RandomEventVisitor { RandomEventVisitors.visitor(for: visitorID) }
+    var cosmeticItemID: ItemID { visitor.cosmeticItemID }
+    var cosmeticName: String { ItemCatalog.item(cosmeticItemID)?.name ?? "Keepsake" }
+    var familyLabel: String {
+        switch visitorID {
+        case .quarryman: "Strength"
+        case .ironbelly: "Core"
+        default: visitor.skills.first?.displayName ?? ""
+        }
+    }
+    var challengeProgress: RandomEventChallengeProgress {
+        .init(templateID: templateID,
+            progress: visitorID == .roadwarden ? bestMetres : serverProgress,
+            target: targetMetres, repetitions: targetRepetitions)
+    }
     var lampName: String {
         switch lampGrade {
         case .lesser: "Lesser lamp"
@@ -29,11 +49,38 @@ struct RandomEventNotice {
     func remaining(at now: Date) -> String {
         guard let departsAt else { return "No visit time limit" }
         let days = max(0, Int(ceil(departsAt.timeIntervalSince(now) / 86_400)))
-        return days < 1 ? "Less than a day remaining" : "\(days) \(days == 1 ? "day" : "days") remaining"
+        return days < 1 ? RandomEventPresentationCopy.leavesToday : RandomEventPresentationCopy.leaves(days: days)
+    }
+}
+
+extension RandomEventNotice {
+    init(event: RandomEventPayload, bestMetres: Int, checking: Bool, isDeparture: Bool) {
+        let visitor = RandomEventVisitors.visitor(for: event.visitorID)
+        self.init(title: visitor.name, visitorID: event.visitorID, templateID: event.templateID,
+            targetRepetitions: event.params.reps, serverProgress: event.progress, isDeparture: isDeparture,
+            challenge: event.conditionText, lampGrade: event.lampGrade,
+            bestMetres: bestMetres, targetMetres: event.params.target, checking: checking,
+            verified: event.completedAt != nil && !(event.rewardWorkoutID?.isEmpty ?? true) && !event.reward.isEmpty,
+            cosmeticAwarded: event.reward.contains { $0.itemID == visitor.cosmeticItemID.rawValue },
+            cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt)
     }
 }
 
 struct RandomEventArtwork {
+    var visitorID: RandomEventVisitorID = .roadwarden
+    // Art-pipeline slots, deliberately empty until an approved painting ships.
+    // Missing art uses the board's neutral surface; never another visitor's NPC.
+    var backdropSlot: String {
+        switch visitorID {
+        case .roadwarden: "RoadwardenRoad"
+        case .floatingLlama: "VisitorFloatingLlamaBackdrop"
+        case .stoker: "VisitorStokerBackdrop"
+        case .quarryman: "VisitorQuarrymanBackdrop"
+        case .ironbelly: "VisitorIronbellyBackdrop"
+        case .willow: "VisitorWillowBackdrop"
+        }
+    }
+    var hasScene: Bool { visitorID == .roadwarden || UIImage(named: backdropSlot) != nil }
     var road = "RoadwardenRoad"
     var foreground = "RoadwardenRoadForeground"
     var character = "RoadwardenCharacter"
@@ -52,10 +99,11 @@ struct RandomEventArtwork {
 
 /// Shared by the live interruption and the isolated visual walkthrough.
 struct PhoneRandomEventArrivalBanner: View {
+    var visitorName = RandomEventPresentationCopy.visitor
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(RandomEventPresentationCopy.arrival).font(.headline)
-            Text(RandomEventPresentationCopy.visitor).font(.subheadline)
+            Text(RandomEventPresentationCopy.arrival).font(IronroadStyle.font(.body))
+            Text(visitorName).font(IronroadStyle.font(.label))
         }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(IronroadStyle.darkLabel).background(IronroadStyle.cream)
             .overlay(Rectangle().stroke(IronroadStyle.phoneBronze, lineWidth: 2))
@@ -77,18 +125,25 @@ struct PhoneRandomEventBoard: View {
             VStack(spacing: 0) {
                 if let notice {
                     RandomEventRoadScene(artwork: artwork, portrait: true)
-                        .frame(height: stage == .stamp ? 120 : 230)
-                    noticePaper(notice)
+                        .frame(height: artwork.hasScene ? (stage == .stamp ? 120 : 230) : 24)
+                    if notice.isDeparture {
+                        EventParchment(artwork: artwork) {
+                            Text(notice.title).font(IronroadStyle.font(.title))
+                            Text(notice.visitor.farewellLine).font(IronroadStyle.font(.body))
+                        }
+                    } else {
+                        noticePaper(notice)
+                    }
                 } else {
                     EventParchment(artwork: artwork) {
-                        Text(RandomEventPresentationCopy.quiet).font(.system(.title2, design: .serif).bold())
-                        Text(RandomEventPresentationCopy.quietDetail).font(.body)
+                        Text(RandomEventPresentationCopy.quiet).font(IronroadStyle.font(.title))
+                        Text(RandomEventPresentationCopy.quietDetail).font(IronroadStyle.font(.body))
                     }
                     .padding(16)
                     Image(artwork.road).resizable().scaledToFill()
                         .frame(height: 230).clipped()
                     Text("There is nothing to hurry.")
-                        .font(.body.italic()).foregroundStyle(IronroadStyle.cream)
+                        .font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.cream)
                         .padding(20)
                 }
             }
@@ -98,8 +153,8 @@ struct PhoneRandomEventBoard: View {
         }
         .background(IronroadStyle.background)
         .safeAreaInset(edge: .bottom) {
-            if notice?.verified == true {
-                EventAction(title: "Continue", identifier: "event.continue", action: continueAction)
+            if notice?.verified == true || notice?.isDeparture == true {
+                EventAction(title: notice?.isDeparture == true ? "Return" : "Continue", identifier: "event.continue", action: continueAction)
                     .padding(.horizontal, 16).padding(.bottom, 8)
                     .background(IronroadStyle.background)
             }
@@ -122,7 +177,7 @@ struct PhoneRandomEventBoard: View {
                 // be visible before Continue on a short phone.
                 HStack {
                     Spacer(minLength: 0)
-                    Text("COMPLETE").font(.system(size: 30, weight: .black, design: .serif))
+                    Text("COMPLETE").font(IronroadStyle.gameFont(size: 30))
                         .accessibilityIdentifier("event.complete-stamp")
                         .tracking(2).foregroundStyle(Color(red: 0.12, green: 0.28, blue: 0.18))
                         .padding(.horizontal, 12).padding(.vertical, 8)
@@ -134,33 +189,37 @@ struct PhoneRandomEventBoard: View {
                     Spacer(minLength: 0)
                 }.padding(.vertical, 16).allowsHitTesting(false)
             }
-            Text(notice.title).font(.system(.title2, design: .serif).bold())
-            Text("Endurance").font(.subheadline)
+            Text(notice.title).font(IronroadStyle.font(.title))
+            Text(notice.visitor.arrivalLine).font(IronroadStyle.font(.body))
+            Text(notice.familyLabel).font(IronroadStyle.font(.label))
             HStack(alignment: .top, spacing: 10) {
-                Image(systemName: notice.verified ? "checkmark.square" : "square")
-                    .font(.title3)
-                Text(notice.challenge).font(.system(.title3, design: .serif).bold())
+                RandomEventChallengeTick(isComplete: notice.verified).frame(width: 18, height: 18)
+                Text(notice.challenge).font(IronroadStyle.font(.body))
                     .fixedSize(horizontal: false, vertical: true)
             }.padding(.vertical, 8)
             VStack(alignment: .leading, spacing: 8) {
-                if !notice.verified || notice.bestMetres > 0 {
-                    Text("Best outing").font(.subheadline)
-                    Text("\(notice.progress.bestKilometres) / \(notice.progress.targetKilometres) km")
-                        .font(.headline.monospacedDigit())
+                if !notice.verified || notice.visitorID != .roadwarden || notice.bestMetres > 0 {
+                    if notice.visitorID == .roadwarden { Text("Best outing").font(IronroadStyle.font(.label)) }
+                    Text(notice.challengeProgress.label).font(IronroadStyle.font(.number))
                         .contentTransition(.numericText())
                 }
-                ProgressView(value: notice.verified ? 1 : notice.progress.fraction)
-                    .tint(Color(red: 0.20, green: 0.34, blue: 0.24))
+                RandomEventHouseProgressBar(fraction: notice.verified ? 1 : notice.challengeProgress.fraction)
             }
-            .animation(.easeOut(duration: 0.5), value: notice.bestMetres)
+            .animation(.easeOut(duration: 0.5), value: notice.challengeProgress.fraction)
             Text(notice.verified ? RandomEventPresentationCopy.verified :
                  notice.checking ? RandomEventPresentationCopy.checking : notice.remaining(at: referenceDate ?? Date()))
-                .font(.subheadline.weight(notice.verified ? .bold : .regular))
+                .font(IronroadStyle.font(.label))
                 .accessibilityIdentifier("event.proof-status")
             Divider().overlay(IronroadStyle.phoneBronze)
             rewardRow(image: artwork.lamp(for: notice.lampGrade) + "Icon", title: notice.lampName, subtitle: "Guaranteed reward")
-            rewardRow(image: artwork.cosmetic + "Icon", title: "Roadwarden's Boots",
-                      subtitle: notice.cosmeticAlreadyOwned ? "Keepsake collected" : "Possible keepsake")
+            HStack(spacing: 12) {
+                ItemArtwork(itemID: notice.cosmeticItemID).frame(width: 48, height: 48)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(notice.cosmeticName).font(IronroadStyle.font(.body))
+                    Text(notice.cosmeticAlreadyOwned ? "Keepsake collected" : "Possible keepsake")
+                        .font(IronroadStyle.font(.label))
+                }
+            }
 
         }
     }
@@ -169,8 +228,8 @@ struct PhoneRandomEventBoard: View {
         HStack(spacing: 12) {
             Image(image).resizable().scaledToFit().frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline)
-                Text(subtitle).font(.subheadline)
+                Text(title).font(IronroadStyle.font(.body))
+                Text(subtitle).font(IronroadStyle.font(.label))
             }
         }
     }
@@ -192,7 +251,7 @@ struct PhoneRandomEventEncounter: View {
     private var title: String {
         switch stage {
         case .lamp: notice.lampName
-        case .cosmetic: "Roadwarden's Boots"
+        case .cosmetic: notice.cosmeticName
         case .casket, .opening: "A promise kept"
         default: notice.title
         }
@@ -201,7 +260,7 @@ struct PhoneRandomEventEncounter: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("IRONROAD").font(.system(.headline, design: .serif))
+                Text("IRONROAD").font(IronroadStyle.font(.label))
                 Spacer()
                 Button("Skip", action: skip).frame(minWidth: 44, minHeight: 44)
                     .accessibilityIdentifier("event.skip")
@@ -214,37 +273,39 @@ struct PhoneRandomEventEncounter: View {
                 ScrollView {
                     VStack(spacing: 18) {
                         if isScene {
-                            RandomEventRoadScene(artwork: artwork, portrait: false,
-                                                farewell: stage == .farewell, arrived: moved)
-                                .containerRelativeFrame(.vertical) { height, _ in
-                                    min(350, max(180, height * 0.57))
-                                }
+                            if artwork.hasScene {
+                                RandomEventRoadScene(artwork: artwork, portrait: false,
+                                                    farewell: stage == .farewell, arrived: moved)
+                                    .containerRelativeFrame(.vertical) { height, _ in
+                                        min(350, max(180, height * 0.57))
+                                    }
+                            }
                             EventParchment(artwork: artwork) {
                                 heading
-                                Text(sceneCopy).font(.body).fixedSize(horizontal: false, vertical: true)
+                                Text(sceneCopy).font(IronroadStyle.font(.body)).fixedSize(horizontal: false, vertical: true)
                                 if stage == .challenge {
-                                    Text("Endurance").font(.subheadline)
-                                    Text(notice.lampName).font(.headline)
-                                    Text(notice.cosmeticAlreadyOwned ? "Keepsake collected" : "Roadwarden's Boots — possible")
-                                        .font(.subheadline)
-                                    Text(notice.remaining(at: referenceDate ?? Date())).font(.subheadline)
+                                    Text(notice.familyLabel).font(IronroadStyle.font(.label))
+                                    Text(notice.lampName).font(IronroadStyle.font(.body))
+                                    Text(notice.cosmeticAlreadyOwned ? "Keepsake collected" : notice.cosmeticName + " — possible")
+                                        .font(IronroadStyle.font(.label))
+                                    Text(notice.remaining(at: referenceDate ?? Date())).font(IronroadStyle.font(.label))
                                 }
-                                if stage == .farewell { Text("Until our paths cross again.").font(.subheadline) }
+                                if stage == .farewell && !notice.isDeparture { Text("Until our paths cross again.").font(IronroadStyle.font(.label)) }
                             }
                         } else {
-                            Text(notice.title).font(.system(.subheadline, design: .serif))
+                            Text(notice.title).font(IronroadStyle.font(.label))
                                 .foregroundStyle(IronroadStyle.muted)
                             if stage == .cosmetic {
-                                Text("A rare keepsake").font(.body.italic()).foregroundStyle(IronroadStyle.levelUp)
+                                Text("A rare keepsake").font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.levelUp)
                             }
                             heading.foregroundStyle(IronroadStyle.cream)
                             rewardStage.frame(height: 300)
                             if stage == .lamp || stage == .cosmetic {
-                                if stage == .cosmetic { Text("Cosmetic").font(.subheadline) }
-                                Text(RandomEventPresentationCopy.bag).font(.body)
+                                if stage == .cosmetic { Text("Cosmetic").font(IronroadStyle.font(.label)) }
+                                Text(RandomEventPresentationCopy.bag).font(IronroadStyle.font(.body))
                                     .accessibilityIdentifier("event.reward-in-bag")
                             } else {
-                                Text("Your reward awaits.").font(.body.italic())
+                                Text("Your reward awaits.").font(IronroadStyle.font(.body))
                             }
                         }
                     }.padding(.horizontal, 20).padding(.bottom, 20)
@@ -290,14 +351,14 @@ struct PhoneRandomEventEncounter: View {
     }
 
     private var heading: some View {
-        Text(title).font(.system(.title2, design: .serif).bold())
+        Text(title).font(IronroadStyle.font(.title))
             .fixedSize(horizontal: false, vertical: true)
     }
     private var sceneCopy: String {
         switch stage {
         case .challenge: notice.challenge
-        case .farewell: "The road is yours."
-        default: RandomEventPresentationCopy.greeting
+        case .farewell: notice.isDeparture ? notice.visitor.farewellLine : "The road is yours."
+        default: notice.visitorID == .roadwarden ? RandomEventPresentationCopy.greeting : notice.visitor.arrivalLine
         }
     }
     @ViewBuilder private var rewardStage: some View {
@@ -307,10 +368,13 @@ struct PhoneRandomEventEncounter: View {
                     colors: [IronroadStyle.levelUp.opacity(0.28), .clear],
                     center: .center, startRadius: 4, endRadius: 145))
                     .frame(width: 280, height: 220)
-                Image(stage == .lamp ? artwork.lamp(for: notice.lampGrade) : artwork.cosmetic)
-                    .resizable().scaledToFit().padding(12)
-                    .offset(y: moved ? 0 : 20)
-                    .opacity(moved ? 1 : 0)
+                Group {
+                    if stage == .lamp {
+                        Image(artwork.lamp(for: notice.lampGrade)).resizable().scaledToFit()
+                    } else {
+                        ItemArtwork(itemID: notice.cosmeticItemID)
+                    }
+                }.padding(12).offset(y: moved ? 0 : 20).opacity(moved ? 1 : 0)
             }
         } else {
             RoadwardenCasketRig(isOpen: stage == .opening && moved)
@@ -325,28 +389,34 @@ struct RandomEventRoadScene: View {
     var arrived = true
     private var entering: Bool { !portrait && !arrived }
     var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .top) {
-                // Four render planes share one composition: distant plate,
-                // near road, traveller, then motes. Entrance-only offsets keep
-                // the horizon steady once the visitor has arrived.
-                Image(artwork.road).resizable().scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .scaleEffect(1.02).offset(x: entering ? -2 : 0)
-                Image(artwork.foreground).resizable().scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .scaleEffect(1.04).offset(x: entering ? 3 : 0, y: entering ? 1 : 0)
-                LinearGradient(colors: [.black.opacity(0.08), .clear, .black.opacity(0.20)],
-                               startPoint: .top, endPoint: .bottom)
-                RoadwardenCharacterRig(farewell: farewell, animated: arrived && !portrait)
-                    .aspectRatio(2.0 / 3.0, contentMode: .fit)
-                    .frame(height: portrait ? geometry.size.height * 1.85 : geometry.size.height * 0.98)
-                    .offset(x: arrived ? 0 : 12, y: portrait ? 0 : 4)
-                    .opacity(arrived ? 1 : 0)
-                // Board portraits stay still; inactive scenes are paused by
-                // the particle component.
-                RoadwardenMotes(still: portrait)
-            }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top).clipped()
+        if artwork.visitorID == .roadwarden {
+            GeometryReader { geometry in
+                ZStack(alignment: .top) {
+                    // Four render planes share one composition: distant plate,
+                    // near road, traveller, then motes. Entrance-only offsets keep
+                    // the horizon steady once the visitor has arrived.
+                    Image(artwork.road).resizable().scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .scaleEffect(1.02).offset(x: entering ? -2 : 0)
+                    Image(artwork.foreground).resizable().scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .scaleEffect(1.04).offset(x: entering ? 3 : 0, y: entering ? 1 : 0)
+                    LinearGradient(colors: [.black.opacity(0.08), .clear, .black.opacity(0.20)],
+                                   startPoint: .top, endPoint: .bottom)
+                    RoadwardenCharacterRig(farewell: farewell, animated: arrived && !portrait)
+                        .aspectRatio(2.0 / 3.0, contentMode: .fit)
+                        .frame(height: portrait ? geometry.size.height * 1.85 : geometry.size.height * 0.98)
+                        .offset(x: arrived ? 0 : 12, y: portrait ? 0 : 4)
+                        .opacity(arrived ? 1 : 0)
+                    // Board portraits stay still; inactive scenes are paused by
+                    // the particle component.
+                    RoadwardenMotes(still: portrait)
+                }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top).clipped()
+            }
+        } else if UIImage(named: artwork.backdropSlot) != nil {
+            Image(artwork.backdropSlot).resizable().scaledToFill().clipped()
+        } else {
+            IronroadStyle.background
         }
     }
 }
@@ -366,7 +436,7 @@ private struct EventParchment<Content: View>: View {
                 ZStack {
                     IronroadStyle.cream
                     Image(artwork.parchment).resizable().scaledToFill().opacity(0.62)
-                    // The centre stays light enough for every dynamic text size.
+                    // Keep the ink clear against the parchment grain.
                     Color(red: 0.94, green: 0.87, blue: 0.70).opacity(0.38)
                 }.clipped()
             }
@@ -382,6 +452,35 @@ private struct EventParchment<Content: View>: View {
     }
 }
 
+private struct RandomEventChallengeTick: View {
+    var isComplete: Bool
+    var body: some View {
+        ZStack {
+            Rectangle().stroke(IronroadStyle.phoneBronze, lineWidth: 1.5)
+            if isComplete {
+                Path { path in
+                    path.move(to: CGPoint(x: 3, y: 9))
+                    path.addLine(to: CGPoint(x: 7, y: 13))
+                    path.addLine(to: CGPoint(x: 15, y: 4))
+                }.stroke(Color(red: 0.20, green: 0.34, blue: 0.24), style: StrokeStyle(lineWidth: 2.5, lineCap: .square))
+            }
+        }
+    }
+}
+
+private struct RandomEventHouseProgressBar: View {
+    var fraction: Double
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 1.5).fill(IronroadStyle.diaryBarEmpty)
+                RoundedRectangle(cornerRadius: 1.5).fill(Color(red: 0.20, green: 0.34, blue: 0.24))
+                    .frame(width: max(0, geometry.size.width) * min(1, max(0, fraction)))
+            }.overlay(RoundedRectangle(cornerRadius: 1.5).stroke(IronroadStyle.diaryBarEmptyBorder, lineWidth: 0.75))
+        }.frame(height: 9)
+    }
+}
+
 /// The reveal's full-width bronze action; shared with the diary reward
 /// chest screen, which reuses this reveal's layout.
 struct EventAction: View {
@@ -390,7 +489,7 @@ struct EventAction: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(.headline).frame(maxWidth: .infinity, minHeight: 48)
+            Text(title).font(IronroadStyle.font(.body)).frame(maxWidth: .infinity, minHeight: 48)
                 .padding(.vertical, 4).foregroundStyle(IronroadStyle.cream)
                 .background(Color(red: 0.32, green: 0.25, blue: 0.14))
                 .overlay(RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze, lineWidth: 2))

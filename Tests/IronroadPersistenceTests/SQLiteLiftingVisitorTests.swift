@@ -197,6 +197,33 @@ struct SQLiteLiftingVisitorTests {
         }
     }
 
+    @Test("The event read exposes authoritative best progress, without adding attempts together")
+    func boardProgressUsesBestWithinWindowAttempt() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await Self.commit(database, Self.workout("w0", Self.lifts(.chest, count: 30), endingAt: Self.day(0)))
+        let arrived = try #require(try await Self.events(database).first)
+        let frozenBytes: String = arrived["payload_json"]
+        let visit = try Self.frozen(arrived)
+        #expect(visit.templateID == .effortsOnSkill)
+        try await Self.commit(database, Self.workout("partial", Self.lifts(.chest, count: 2), endingAt: Self.day(1)))
+        func visibleProgress() async throws -> Int? {
+            let shown = try await SQLiteRandomEventStore(database: database, liftingVisitorsEnabled: true)
+                .events(at: Self.day(2), for: .owner)
+            let object = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(shown.active)) as? [String: Any])
+            return object["progress"] as? Int
+        }
+        #expect(try await visibleProgress() == 2)
+        try await Self.commit(database, Self.workout("shorter", Self.lifts(.chest, count: 1), endingAt: Self.day(2)))
+        #expect(try await visibleProgress() == 2)
+        try await Self.commit(database, Self.workout("before-arrival", Self.lifts(.chest, count: 3), endingAt: Self.day(-1)))
+        #expect(try await visibleProgress() == 2)
+        #expect(try await Self.count(database, "random_event_reward") == 0)
+        let after = try #require(try await Self.events(database).first)
+        #expect(after["payload_json"] as String == frozenBytes)
+        #expect(try await SQLiteRandomEventStore(database: database, liftingVisitorsEnabled: true)
+            .events(at: Self.day(2), for: UserID("other")).active == nil)
+    }
+
     // MARK: - Arrival
 
     @Test("A scored workout summons a lifting visitor: one live at a time, five days between arrivals")
@@ -507,6 +534,7 @@ struct SQLiteLiftingVisitorTests {
         #expect(shown.active?.cosmeticAlreadyOwned == false)
         // The Roadwarden's Health gate is a separate switch and stays shut.
         #expect(shown.enabled == false)
+        #expect(shown.liftingEnabled)
         let hidden = try await SQLiteRandomEventStore(database: database, enabled: true)
             .events(at: Self.day(1), for: .owner)
         #expect(hidden.active == nil)
