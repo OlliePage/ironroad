@@ -2,7 +2,10 @@
 
 PR #311 continuation, node `nt-push-registration-recovery` **active**.
 The [original plan](../superpowers/plans/2026-10-04-push-registration-recovery.md)
-remains open beyond this bounded coordinator slice.
+remains open beyond this bounded coordinator slice. The later
+[Settings integration verification](2026-10-15-push-registration-retry-ui-verification.json)
+completes the reachable manual action described below; it supersedes the earlier
+UI hold, while preserving the separate diagnostics and physical/APNs limits.
 
 ## Behaviour
 
@@ -48,10 +51,14 @@ qualification is claimed by a successful compile or a coordinator test.
 
 ## Remaining work
 
-- Both existing Settings screens hide Retry while local state is registered.
-  This slice repairs the existing error-state action; showing it for a locally
-  healthy/server-dropped row is a UI integration gate, held while #334 owns the
-  shared Settings work. No Settings files changed here.
+- **Settings integration completed later on 15 October:** Phone and Watch now
+  offer Retry while locally registered and Apple delivery is permitted. They
+  keep waiting/syncing/disabled/unavailable and denied/undecided states out of
+  manual repair. The latest #334 setup source was merged normally first.
+  Phone passed 24 native coordinator tests and three actual Settings UI tests;
+  Watch passed 41 native tests and its actual Settings render shows Retry.
+  The Watch simulator tap was not observed. The linked later receipt has exact
+  source hashes, RED/GREEN results and committed captures.
 - The original disable trigger is still unconfirmed. Disabled-reason storage,
   token-free registration status GET, environment/revision diagnosis and their
   migration rehearsal remain in the original plan.
