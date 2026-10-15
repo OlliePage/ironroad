@@ -79,7 +79,17 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         tapVisible(field)
         field.typeText(code + "\n")
-        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 15))
+        // Keep existing simulator data. A different saved connection uses
+        // Settings' normal version-bound replacement confirmation.
+        let replacement = app.buttons["phone.settings.setup-code.confirm-replacement"]
+        if replacement.waitForExistence(timeout: 3) {
+            reveal(replacement)
+            tapVisible(replacement)
+        }
+        let home = element("phone.home.screen")
+        let connected = home.waitForExistence(timeout: 15)
+        let message = element("phone.settings.setup-code.message")
+        XCTAssertTrue(connected, message.exists ? message.label : "Setup did not return to Home")
     }
 
     private func openSkill(_ name: String) {
