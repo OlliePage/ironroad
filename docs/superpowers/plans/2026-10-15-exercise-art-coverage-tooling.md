@@ -16,7 +16,7 @@
 
 1. Add parser regression; observe rejection of the new exact command. Add Core inventory and fixture/mapping parity tests, store tests using real SQLite (overlap, two accounts, excluded/pictured/null/renamed IDs, order, read-only file evidence), and app parity check. Implement minimum code and run affected suites.
 2. Wire command before full configuration/listener startup, using the read-only store. Document local/production operator invocation as a future authorised step, not an executed action. Add fixture guard and update this plan with results.
-3. Run affected Swift tests, art/roadmap/source hygiene checks, inspect diff and request independent root review. Root serializes partial evidence while the node remains active. Push normally, keep #324 draft with missing art/production/device gates explicit.
+3. Run affected Swift tests, art/roadmap/source hygiene checks, inspect diff and request independent root review. Root serializes the completed tooling child and unfinished parent follow-up, then performs the readiness/push/merge checkpoint. Art, production reads and app/device proof remain parent work.
 
 ## Progress
 
@@ -24,4 +24,5 @@
 - Parser RED: exact command rejected as `.invalidArguments`; coverage RED: seven new tests failed against empty implementations (14 issues). GREEN: 17 targeted tests passed.
 - Four local executable checks passed without service secrets: correct deduplicated report, missing-file exit 74/no creation, invalid-argument exit 64/no creation, incompatible-schema exit 74/unchanged bytes. No production invocation.
 - Full Swift pass 1 exposed the old lift-history source guard's sole new reader. Ruling: permit the exact read-only operator report file while retaining scoring/drop/projection isolation; this is the consumer the approved coverage spec requires. Cost if wrong: a future caller could misuse a counting-only API, so read-only/no-migrate byte evidence and unchanged gameplay isolation tests remain required.
-- Final full Swift gate: 4,052 tests in 472 suites passed, exit 0. Art, roadmap freshness, diff checks and wrapper help passed. Native app parity test was not run in Xcode; source mapping parity passed under SwiftPM. Root review and active-node evidence publication pending; no PR push yet.
+- Final full Swift gate: 4,052 tests in 472 suites passed, exit 0. Art, roadmap freshness, diff checks and wrapper help passed. Native app parity test was not run in Xcode; source mapping parity passed under SwiftPM.
+- Implementation was pushed at `29304f63`, including the normal roadmap-only master merge. This docs-only scope correction reuses the unchanged source evidence. Proposed completed child `ch-exercise-art-coverage-tooling` belongs to parent `ch-exercise-picture-coverage`; root owns its roadmap reconciliation, independent final review and merge checkpoint. No production read, new artwork or native/release acceptance is claimed.

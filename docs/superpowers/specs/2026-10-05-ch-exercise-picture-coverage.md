@@ -1,6 +1,16 @@
 # Every exercise has a picture, starting with Bench Press (Dumbbell)
 
-**Status:** Not built. Brief written 5 October 2026 so this is picked up in due course. This draft PR is its tracking home: build it on this branch (roadmap node `ch-exercise-picture-coverage`), tick the checklist, then mark the PR ready.
+**Status, 15 October 2026:** PR #324 delivers the completed read-only coverage
+tooling slice, proposed child node `ch-exercise-art-coverage-tooling`. Its
+acceptance is the shared pictured-ID/exclusion inventory, fixture regression
+guard, read-only history report, command/parser, operator wrapper and runbook,
+with the verification in the [tooling receipt](../../reviews/2026-10-15-exercise-art-coverage-tooling.md).
+Root owns the roadmap reconciliation and final readiness/merge checkpoint.
+
+The original full brief below remains the follow-up contract for parent node
+`ch-exercise-picture-coverage`: missing artwork (starting with dumbbell bench),
+an authorised production census, owner review, integration and native/release
+proof remain unfinished. Merging the tooling slice does not complete that goal.
 
 ## Summary
 
@@ -62,7 +72,7 @@ The server already has operator commands in the same shape: `ServerCommandLine` 
 - #285 fallback commit: `3fbdf4b50`. Server command shape: `Sources/IronroadServer/ServerCommandLine.swift`, `Sources/ironroad-server/Entrypoint.swift`, `docs/operations/production-runbook.md`.
 - Reference branch #286 did not touch exercise pictures.
 
-## Acceptance and proof
+## Parent follow-up acceptance and proof
 
 - A set of Bench Press (Dumbbell) shows its own picture on the skill page, Log and Watch, not the generic icon.
 - `ironroad-server list-exercises-without-art` prints each unmapped template ID, title and times logged, from the real history tables, and excludes the deliberate exclusions. Run against production by someone with the read key; save the output as an evidence file under `design/reviews/2026-10-05-exercise-picture-coverage/`.
@@ -79,9 +89,9 @@ The server already has operator commands in the same shape: `ServerCommandLine` 
 ## Checklist
 
 - [ ] Claim is in place (node `ch-exercise-picture-coverage`).
-- [ ] Move the pictured template IDs into Core with the exclusions list; test it against the app table.
-- [ ] Add `list-exercises-without-art` to `ServerCommandLine` and the entrypoint; document it in the production runbook; add tests.
-- [ ] Add the fixture guard with a shrinking allowlist.
+- [x] Share the pictured template ID inventory through Core with the exclusions list; test it against the unchanged app table.
+- [x] Add `list-exercises-without-art` to `ServerCommandLine` and the entrypoint; document it in the production runbook; add tests.
+- [x] Add the fixture guard with a shrinking allowlist.
 - [ ] Draw Bench Press (Dumbbell); quality gate; send to Ollie as images; wire it in with the prompt and master kept.
 - [ ] Have the command run against production; save the output; draw the next batches in order of use.
 - [ ] Captures; add an art decision-log row; add the release-log line to `Apps/Shared/releases.json`.

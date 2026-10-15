@@ -1,6 +1,9 @@
 # Exercise artwork coverage: operator tooling checkpoint
 
-15 October 2026 · PR #324 · `ch-exercise-picture-coverage` remains **active**.
+15 October 2026 · PR #324 · completed read-only tooling slice.
+Proposed child: `ch-exercise-art-coverage-tooling`; parent follow-up:
+[`ch-exercise-picture-coverage`](../superpowers/specs/2026-10-05-ch-exercise-picture-coverage.md).
+Root owns the roadmap reconciliation and final readiness/merge checkpoint.
 
 This slice adds a read-only gap report and coverage regression guards. It does
 not add artwork or change the existing app mapping/fallbacks. The Core set
@@ -40,7 +43,8 @@ Bench Press (Dumbbell) art, owner review, any authorised production gap-list
 read, later reviewed batches, native captures and TestFlight remain open.
 Held batches 26–28 and rejected exclusions remain held. No new visual endpoint
 or image selection is implied. This operator-only slice needs no player
-release-log note. Keep the PR draft and the roadmap node active.
+release-log note. These are parent follow-ups, outside the completed tooling
+slice; they do not imply that this PR supplies artwork or final app proof.
 
 ## Reproduction and storage
 
