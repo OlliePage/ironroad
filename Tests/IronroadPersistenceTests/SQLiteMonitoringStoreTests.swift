@@ -15,6 +15,107 @@ struct SQLiteMonitoringStoreTests {
     // this suite drives through the real outbox before it ever expected one.
     private static let now = Date(timeIntervalSince1970: 2_000_000_000 + 12 * 3_600)
 
+    private func writeEnergyScore(id: String, at scoredAt: Date, source: String?, originalStatus: String?,
+                                  currentStatus: String = "neutralUnavailable", user: UserID = .owner,
+                                  to db: Database) throws {
+        // Old workout imported today: freshness follows scoring time, not the workout's date.
+        try writePendingEnergyOutcome(workoutID: id, deadlineAt: scoredAt,
+            occurredAt: Self.now.addingTimeInterval(-20 * 86_400), user: user, to: db)
+        try db.execute(sql: """
+            UPDATE recovery_energy_xp_outcome SET status = ?, finalized_at = ?,
+                evidence_source = ?, scored_status = ?, tier = ?, multiplier_numerator = 1,
+                multiplier_denominator = 1, pre_workout_balance = ?, energy_rules_version = ?,
+                store_instance_id = ?, ledger_revision = ?, workout_cursor = ?, computed_at = ?,
+                evidence_status = ? WHERE user_id = ? AND workout_id = ?
+            """, arguments: [currentStatus, scoredAt.timeIntervalSince1970, source, originalStatus,
+                currentStatus == "applied" ? "normal" : nil,
+                currentStatus == "applied" ? 50 : nil, currentStatus == "applied" ? 1 : nil,
+                currentStatus == "applied" ? "monitor-test" : nil, currentStatus == "applied" ? 1 : nil,
+                currentStatus == "applied" ? 0 : nil, currentStatus == "applied" ? scoredAt.timeIntervalSince1970 : nil,
+                currentStatus == "applied" ? "complete" : "recoveryUnavailable", user.rawValue, id])
+    }
+
+    private func writeSnapshot(asOf: Date, receivedAt: Date = Self.now, user: UserID = .owner,
+                               to db: Database) throws {
+        try db.execute(sql: """
+            INSERT INTO recovery_energy_snapshot (user_id, snapshot_id, schema_version, store_instance_id,
+                ledger_revision, energy_rules_version, balance, as_of, workout_cursor,
+                passive_anchor, received_at, body_sha256)
+            VALUES (?, ?, 1, 'monitor-test', 1, 1, 50, ?, 0, ?, ?, ?)
+            """, arguments: [user.rawValue, UUID().uuidString.lowercased(), asOf.timeIntervalSince1970,
+                asOf.timeIntervalSince1970, receivedAt.timeIntervalSince1970, String(repeating: "a", count: 64)])
+    }
+
+    private func energySignal(_ id: String, database: IronroadDatabase, user: UserID = .owner) async throws -> MonitoringSignalPayload {
+        let measurements = try await SQLiteMonitoringStore(database: database).measure(at: Self.now, for: user)
+        let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+        return try #require(report.signals.first { $0.id.rawValue == id })
+    }
+
+    @Test("A newly received old reading keeps its evidence age at exact Energy boundaries")
+    func snapshotEvidenceAgeBoundaries() async throws {
+        for (age, expected): (Double, MonitoringSignalStatus) in [
+            (72 * 3_600 - 1, .ok), (72 * 3_600, .warn),
+            (7 * 86_400 - 1, .warn), (7 * 86_400, .critical)
+        ] {
+            let database = try IronroadDatabase.inMemory()
+            try await database.writer.write { db in
+                try writeEnergyScore(id: "recent", at: Self.now, source: "cachedSnapshot", originalStatus: "applied", to: db)
+                try writeSnapshot(asOf: Self.now.addingTimeInterval(-age), to: db)
+            }
+            let signal = try await energySignal("energySnapshotStale", database: database)
+            #expect(signal.status == expected)
+            #expect(signal.value == age / 3_600)
+        }
+    }
+
+    @Test("Missing readings are critical only for this account's scores in the last 72 hours")
+    func snapshotMissingAndRecentScoreWindowAreScoped() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let other = try UserID("monitor-other")
+        try await database.writer.write { db in
+            try writeEnergyScore(id: "other", at: Self.now, source: "none", originalStatus: "neutralUnavailable", user: other, to: db)
+            try writeSnapshot(asOf: Self.now, user: other, to: db)
+            try writeEnergyScore(id: "owner-old", at: Self.now.addingTimeInterval(-72 * 3_600 - 1), source: "none", originalStatus: "neutralUnavailable", to: db)
+        }
+        #expect(try await energySignal("energySnapshotStale", database: database).status == .ok)
+        try await database.writer.write { db in
+            try writeEnergyScore(id: "owner-boundary", at: Self.now.addingTimeInterval(-72 * 3_600), source: nil, originalStatus: nil, to: db)
+        }
+        let missing = try await energySignal("energySnapshotStale", database: database)
+        #expect(missing.status == .critical)
+        #expect(missing.value == nil)
+        #expect(missing.note?.lowercased().contains("missing") == true)
+        // A foreign fresh snapshot must not mask the owner's stale evidence.
+        try await database.writer.write { db in
+            try writeSnapshot(asOf: Self.now.addingTimeInterval(-7 * 86_400), to: db)
+        }
+        #expect(try await energySignal("energySnapshotStale", database: database).status == .critical)
+    }
+
+    @Test("Provisional monitoring counts original cached-era scores after correction, within the scoped seven-day window")
+    func originalProvisionalCountAndBoundaries() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let other = try UserID("monitor-other")
+        try await database.writer.write { db in
+            try writeEnergyScore(id: "historical-neutral", at: Self.now, source: nil, originalStatus: nil, to: db)
+            try writeEnergyScore(id: "cached", at: Self.now, source: "cachedSnapshot", originalStatus: "applied", to: db)
+            try writeEnergyScore(id: "old", at: Self.now.addingTimeInterval(-7 * 86_400 - 1), source: "none", originalStatus: "neutralUnavailable", to: db)
+            try writeEnergyScore(id: "future", at: Self.now.addingTimeInterval(1), source: "none", originalStatus: "neutralUnavailable", to: db)
+            try writeEnergyScore(id: "foreign", at: Self.now, source: "none", originalStatus: "neutralUnavailable", user: other, to: db)
+        }
+        #expect(try await energySignal("energyProvisionalScores", database: database).value == 0)
+        for count in 1...5 {
+            try await database.writer.write { db in
+                try writeEnergyScore(id: "provisional-\(count)", at: Self.now.addingTimeInterval(-7 * 86_400),
+                    source: "none", originalStatus: "neutralUnavailable", currentStatus: "applied", to: db)
+            }
+            let signal = try await energySignal("energyProvisionalScores", database: database)
+            #expect(signal.value == Double(count))
+            #expect(signal.status == (count == 5 ? .critical : .warn))
+        }
+    }
+
     private func writeIngest(
         workoutID: String, state: String, since: Date, user: UserID, to db: Database
     ) throws {

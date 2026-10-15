@@ -946,21 +946,8 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         committedAt: Date? = nil
     ) async throws {
         let detail = workout(id: workoutID, xpBySkill: xpBySkill)
-        try await SQLiteWorkoutScoreStore(
-            database: database,
-            now: { committedAt ?? self.committedAt },
-            user: .owner,
-            eventIDGenerator: { eventID },
-            pilotDropRoll: { 0.999 }
-        ).commit(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: .earned,
-            occurredAt: end,
-            rollingBests: [:],
-            workout: detail,
-            recoveryEnergyDebit: try #require(detail.recoveryEnergyDebit)
-        )
+        try await insertLegacyPendingEnergyFixture(database: database, workout: detail,
+            xpBySkill: xpBySkill, committedAt: committedAt ?? self.committedAt, eventID: eventID)
     }
 
     private func workout(

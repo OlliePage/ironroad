@@ -9,7 +9,7 @@ import IronroadServer
 /// rather than `activity_award_skill` because it must show what the skills
 /// actually received after the level multiplier P, not the pre-multiplier
 /// base share (`receiptSurfacesAgree`).
-func readActivityReceipt(activityID: String, in db: Database, for user: UserID) throws -> ActivityReceiptPayload? {
+func readActivityReceipt(activityID: String, in db: Database, for user: UserID, historical: Bool = false) throws -> ActivityReceiptPayload? {
     guard let activityRow = try Row.fetchOne(db, sql: """
         SELECT activity_type, method, explanation, speed_factor, scored_record_id
         FROM activity WHERE user_id = ? AND activity_id = ?
@@ -129,13 +129,15 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID) 
         }
     }
 
+    let original = historical ? try readHistoricalEnergySources(in: db, for: user).first { $0.kind == "award" && $0.id == activityID }?.display.activity : nil
+    let shownMethod = original.flatMap { ActivityScoreMethod(rawValue: $0.method) } ?? method
     return ActivityReceiptPayload(
-        activityID: activityID, activity: activityType, title: ActivityDisplayCopy.title(for: activityType),
-        method: method, explanation: explanationCopy.message,
-        evidenceLabel: ActivityReceipts.evidenceLabel(for: method), speedFactor: speedFactor,
-        credited: credited, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(for: sources),
+        activityID: activityID, activity: activityType, title: original?.title ?? ActivityDisplayCopy.title(for: activityType),
+        method: shownMethod, explanation: original?.explanation ?? explanationCopy.message,
+        evidenceLabel: ActivityReceipts.evidenceLabel(for: shownMethod), speedFactor: speedFactor,
+        credited: original?.credited ?? credited, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(for: sources),
         revisions: revisions, question: question, settled: settled, finds: finds,
-        hevyExerciseIndex: hevyExerciseIndex
+        hevyExerciseIndex: original?.hevyExerciseIndex ?? hevyExerciseIndex
     )
 }
 

@@ -38,7 +38,7 @@ extension DiaryRequirement {
         switch self {
         case .logLift(let matcher), .repetitionsInSet(let matcher, _), .holdSeconds(let matcher, _),
              .loadForRepetitions(let matcher, _, _), .addedLoadForRepetitions(let matcher, _, _),
-             .estimatedMax(let matcher, _), .distinctLifts(let matcher, _):
+             .estimatedMaxWithRepLimit(let matcher, _, _), .estimatedMax(let matcher, _), .distinctLifts(let matcher, _):
             [matcher]
         case .estimatedTotal(let matchers, _):
             matchers
@@ -88,7 +88,7 @@ public enum DiaryAdvancement {
             for template in library {
                 guard matchers.contains(where: {
                     $0.matches(title: template.title, type: template.type,
-                               primaryMuscleGroup: template.primaryMuscleGroup, isCustom: template.isCustom)
+                               primaryMuscleGroup: template.primaryMuscleGroup, isCustom: template.isCustom, templateID: template.id)
                 }) else { continue }
                 // Excludes the WHOLE lift a counted template belongs to
                 // (its `LiftMovement` key), not just that one template id —

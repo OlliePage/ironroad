@@ -28,7 +28,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertEqual(marked, [outcome.id])
     }
 
-    func testCanonicalGainedLevelTrayNamesFinalLevelsWithoutCountingThem() async throws {
+    func testCanonicalGainedLevelTrayShowsRecordedTransitions() async throws {
         let outcome = try phoneLevelUpFixture(multiple: true)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
@@ -42,10 +42,184 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("levels gained") || text.contains("stored workout result"),
                        "The stored level-count aggregate is not shown in the tray: \(text)")
         XCTAssertTrue(text.contains("congratulations!"), text)
-        XCTAssertTrue(text.contains("chest 4") && text.contains("triceps 2") && !text.contains("new levels"), text)
+        XCTAssertTrue(text.contains("chest") && text.contains("triceps"), text)
+        XCTAssertNotNil(text.range(of: #"1\s*[^0-9\s]+\s*4"#, options: .regularExpression), text)
+        XCTAssertNotNil(text.range(of: #"1\s*[^0-9\s]+\s*2"#, options: .regularExpression), text)
         XCTAssertTrue(text.contains("notifications"), text)
         let marked = await api.markedEventIDs()
         XCTAssertTrue(marked.isEmpty, "A list row must not acknowledge a receipt.")
+    }
+
+    func testEightSkillInboxFitsOverTheRealHomeShell() async throws {
+        let outcome = try phoneInboxTileFixture([
+            .chest: (41, 42), .back: (47, 51), .shoulders: (35, 36), .biceps: (26, 27),
+            .triceps: (33, 34), .forearms: (27, 28), .quads: (33, 34), .hamstrings: (30, 31)])
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let archive = PhoneNotificationArchive()
+        try archive.save(.init(entries: [.outcome(outcome)]), scope: PhoneOutcomeConnectionIdentity.isolated.readScope)
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, notificationArchive: archive)
+        let reads = WorkoutReadFixture()
+        defer { reads.removeCache() }
+        let settings = reads.settings
+        let notifications = PhoneNotificationCoordinator(center: PhoneNotificationCenterFake(state: .denied),
+            application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(platform: .ios, storage: CoordinatorMemoryInstallationStorage()),
+            environmentProvider: { nil }, appVersion: "inbox-tiles-test", inbox: inbox)
+        let host = try WorkoutViewHost(PhoneRootScreen(viewModel: .preview(), settings: settings,
+            energyStore: RecoveryEnergyStore(settings: settings,
+                persistence: RecoveryEnergyPersistence(rootOverride: reads.directory.appendingPathComponent("energy")),
+                permitsRefresh: { false }),
+            notifications: notifications, lampSpends: PhoneLampSpendBook(settings: settings),
+            runsLiveRefreshes: false, initialDestination: .home)
+            .preferredColorScheme(.dark))
+        defer { host.close() }
+        // Finish the shell's reveal before opening the independently animated inbox.
+        try await Task.sleep(for: .milliseconds(600))
+        inbox.openInbox()
+        try await Task.sleep(for: .milliseconds(350))
+        let text = try await host.renderedText(test: self, name: "inbox-eight-skills-real-home", until: {
+            $0.contains("chest") && $0.contains("back")
+        })
+        let scroll = try XCTUnwrap(inboxScroll(in: host.window))
+        if host.window.bounds.height >= 874 {
+            for skill in ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "quads", "hamstrings"] {
+                XCTAssertTrue(text.contains(skill), text)
+            }
+            XCTAssertNotNil(text.range(of: #"47\s*[^0-9\s]+\s*51"#, options: .regularExpression), text)
+            XCTAssertLessThanOrEqual(scroll.contentSize.height, scroll.bounds.height + 1,
+                "All eight skill tiles and Power should fit without scrolling on the reference phone")
+            XCTAssertLessThan(scroll.bounds.height + 95, host.window.bounds.height / 2,
+                "The eight-skill panel should occupy less than half the screen")
+        } else {
+            scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+            let bottom = try await host.renderedText(test: self, name: "inbox-eight-skills-small-home-bottom",
+                until: { $0.contains("power level") })
+            XCTAssertTrue(bottom.contains("hamstrings") && bottom.contains("power level"), bottom)
+        }
+        let marked = await api.markedEventIDs()
+        XCTAssertTrue(marked.isEmpty)
+    }
+
+    func testAllSkillsRemainReachableInShortPanelAndMixedHistory() async throws {
+        let outcome = try phoneInboxTileFixture(Dictionary(uniqueKeysWithValues:
+            Skill.allCases.map { ($0, (9, 12)) }))
+        let neutral = try phoneLevelUpFixture(noLevel: true, id: phoneEventID(902))
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome, neutral], unseenCount: 2))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.refresh()
+        let host = try WorkoutViewHost(PhoneNotificationOverlay(inbox: inbox, showsBell: true,
+            topInset: 0, availableHeight: 350).frame(width: 320)
+            .onAppear { inbox.openInbox() })
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(350))
+        _ = try await host.renderedText(test: self, name: "inbox-all-skills-narrow-top", until: { $0.contains("chest") })
+        let scroll = try XCTUnwrap(inboxScroll(in: host.window))
+        XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height)
+        var names = Set<String>()
+        for offset in stride(from: CGFloat(0), through: scroll.contentSize.height, by: scroll.bounds.height / 2) {
+            scroll.setContentOffset(CGPoint(x: 0, y: min(offset, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+            try await Task.sleep(for: .milliseconds(100))
+            let text = try host.renderedText(test: self, name: "inbox-all-skills-narrow-\(Int(offset))")
+            for skill in Skill.allCases where text.contains(skill.displayName.lowercased()) { names.insert(skill.rawValue) }
+        }
+        XCTAssertEqual(names, Set(Skill.allCases.map(\.rawValue)))
+        inbox.markAllNotificationsRead()
+        XCTAssertEqual(inbox.unreadNotificationCount, 0)
+        inbox.clearNotifications()
+        let empty = try await host.renderedText(test: self, name: "inbox-empty-undo", until: { $0.contains("undo") && $0.contains("all clear") })
+        XCTAssertTrue(empty.contains("all clear") && empty.contains("undo"), empty)
+        inbox.undoClearNotifications()
+        XCTAssertEqual(inbox.notifications.count, 2)
+        inbox.openNotification(.outcome(outcome))
+        XCTAssertEqual(inbox.presentedDetail?.id, outcome.id)
+    }
+
+    func testSingleLegacySkillAndPowerOnlyUseCompactTransitions() async throws {
+        let outcome = try phoneInboxTileFixture([.conditioning: (9, 12)], legacy: true)
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.refresh()
+        let host = try WorkoutViewHost(PhoneNotificationOverlay(inbox: inbox, showsBell: true,
+            topInset: 0, availableHeight: 700).frame(width: 320)
+            .onAppear { inbox.openInbox() })
+        try await Task.sleep(for: .milliseconds(350))
+        let text = try await host.renderedText(test: self, name: "inbox-legacy-single-skill", until: { $0.contains("conditioning") })
+        XCTAssertTrue(text.contains("conditioning"), text)
+        XCTAssertNotNil(text.range(of: #"9\s*[^0-9\s]+\s*12"#, options: .regularExpression), text)
+        XCTAssertFalse(text.contains("power level"), text)
+        let scroll = try XCTUnwrap(inboxScroll(in: host.window))
+        XCTAssertLessThan(scroll.bounds.height, 130, "A single skill must not reserve empty grid rows")
+        host.close()
+
+        // No valid current receipt can raise Power without raising a skill;
+        // exercise the reusable renderer directly to keep that case well formed.
+        let power = try WorkoutViewHost(PhoneNotificationLevelTiles(gains: [.init(subject: .fitness, before: 28, after: 29)])
+            .padding(16).frame(width: 320).background(IronroadStyle.background))
+        defer { power.close() }
+        let powerText = try await power.renderedText(test: self, name: "inbox-power-only", until: { $0.contains("power level") })
+        XCTAssertNotNil(powerText.range(of: #"28\s*[^0-9\s]+\s*29"#, options: .regularExpression), powerText)
+        XCTAssertFalse(powerText.contains("chest"), powerText)
+    }
+
+    func testLongRetainedHistoryScrollsToTheOldestReceipt() async throws {
+        let entries = try (0..<300).map { index in
+            ProgressionInboxItem.outcome(try phoneInboxTileFixture(
+                index == 299 ? [.prayer: (9, 99)] : [.chest: (41, 42)], id: phoneEventID(1000 + index)))
+        }
+        let archive = PhoneNotificationArchive()
+        try archive.save(.init(entries: entries), scope: PhoneOutcomeConnectionIdentity.isolated.readScope)
+        let inbox = PhoneOutcomeInbox(notificationArchive: archive)
+        let host = try WorkoutViewHost(PhoneNotificationOverlay(inbox: inbox, showsBell: true,
+            topInset: 0, availableHeight: 350).onAppear { inbox.openInbox() })
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(350))
+        _ = try await host.renderedText(test: self, name: "inbox-300-history-top", until: { $0.contains("chest") })
+        let scroll = try XCTUnwrap(inboxScroll(in: host.window))
+        XCTAssertGreaterThan(scroll.contentSize.height, 10 * scroll.bounds.height)
+        // A lazy stack refines its total height as newly visible rows lay out.
+        var bottom = ""
+        for _ in 0..<4 {
+            scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+            bottom = try await host.renderedText(test: self, name: "inbox-300-history-bottom", timeout: .seconds(1),
+                until: { $0.contains("prayer") })
+            if bottom.contains("prayer"), scroll.contentOffset.y + scroll.bounds.height >= scroll.contentSize.height - 1 { break }
+        }
+        XCTAssertTrue(bottom.contains("prayer") && bottom.contains("power level"), bottom)
+        XCTAssertGreaterThanOrEqual(scroll.contentOffset.y + scroll.bounds.height, scroll.contentSize.height - 1,
+            "The oldest receipt's footer must also remain reachable")
+        inbox.clearNotifications()
+        let empty = try await host.renderedText(test: self, name: "inbox-300-clear", until: {
+            $0.contains("all clear") && $0.contains("undo")
+        })
+        XCTAssertTrue(empty.contains("all clear") && inbox.canUndoClear, empty)
+        inbox.undoClearNotifications()
+        _ = try await host.renderedText(test: self, name: "inbox-300-undo", until: { $0.contains("chest") })
+        XCTAssertEqual(inbox.notifications.count, 300)
+        let restored = try XCTUnwrap(inboxScroll(in: host.window))
+        XCTAssertGreaterThan(restored.contentSize.height, 10 * restored.bounds.height)
+    }
+
+    func testLevelUpWithoutStructuredGainsKeepsStoredCopy() async throws {
+        // Current wire validation rejects this combination. Keep the defensive
+        // rendering path covered with an in-memory historical item.
+        let outcome = try phoneInboxTileFixture([:], validates: false)
+        let archive = PhoneNotificationArchive()
+        try archive.save(.init(entries: [.outcome(outcome)]), scope: PhoneOutcomeConnectionIdentity.isolated.readScope)
+        let inbox = PhoneOutcomeInbox(notificationArchive: archive)
+        let host = try WorkoutViewHost(PhoneNotificationOverlay(inbox: inbox, showsBell: true,
+            topInset: 0, availableHeight: 350).onAppear { inbox.openInbox() })
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(350))
+        let text = try await host.renderedText(test: self, name: "inbox-level-up-without-gains",
+            until: { $0.contains("stored workout result") })
+        XCTAssertTrue(text.contains("level up!") && text.contains("stored workout result"), text)
+        XCTAssertFalse(text.contains("congratulations") || text.contains("power level"), text)
+    }
+
+    private func inboxScroll(in view: UIView) -> UIScrollView? {
+        if let scroll = view as? UIScrollView, scroll.isScrollEnabled, scroll.bounds.height > 0,
+           scroll.contentSize.height > 0 { return scroll }
+        return view.subviews.reversed().lazy.compactMap { self.inboxScroll(in: $0) }.first
     }
 
     func testNoLevelAndCorrectionBannersKeepNeutralSurfaces() async throws {
@@ -185,7 +359,9 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(250))
         let text = try host.renderedText(test: self, name: "phone-tray-row-fitness")
         XCTAssertTrue(text.contains("congratulations!"), text)
-        XCTAssertTrue(text.contains("chest 60") && text.contains("power level 7") && !text.contains("new levels"), text)
+        XCTAssertTrue(text.contains("chest") && text.contains("power level"), text)
+        XCTAssertNotNil(text.range(of: #"1\s*[^0-9\s]+\s*60"#, options: .regularExpression), text)
+        XCTAssertNotNil(text.range(of: #"1\s*[^0-9\s]+\s*7"#, options: .regularExpression), text)
         XCTAssertFalse(text.contains("levels gained") || text.contains("level up!"), text)
         let marked = await api.markedEventIDs()
         XCTAssertTrue(marked.isEmpty, "A list row must not acknowledge a receipt.")

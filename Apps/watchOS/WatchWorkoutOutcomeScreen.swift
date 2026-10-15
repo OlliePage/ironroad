@@ -35,8 +35,7 @@ struct WatchOutcomeSkillAwardRow: View {
     }
 
     private var awardedXP: some View {
-        Text("+\(xpText)")
-            .font(IronroadStyle.gameFont(size: 14))
+        IronroadStyle.numberText("+\(xpText)", size: 14)
             .foregroundStyle(IronroadStyle.figure)
             .fixedSize()
     }
@@ -254,8 +253,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-            Text("+\(XPFormat.whole(outcome.totalXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")")
-                .font(IronroadStyle.gameFont(size: 21))
+            IronroadStyle.numberText("+\(XPFormat.whole(outcome.totalXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")", size: 21)
                 .foregroundStyle(IronroadStyle.levelUp)
             Text("Total level \(outcome.totalLevelAfter)")
                 .font(.system(size: 11, weight: .semibold))

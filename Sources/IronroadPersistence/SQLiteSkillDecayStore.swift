@@ -56,6 +56,7 @@ public struct SQLiteSkillDecayStore: SkillDecayStore {
                 appendedRowCount += appended
                 totalXPRemoved += removed
             }
+            try reconcileProtectedEnergyHistory(operation: .decay(id: UUID().uuidString.lowercased(), at: now), in: db, for: user)
             return SkillDecayBatch(
                 appendedRowCount: appendedRowCount,
                 totalXPRemoved: totalXPRemoved

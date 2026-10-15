@@ -73,17 +73,27 @@ public struct RecoveryEnergyWorkoutDebitPagePayload: Codable, Sendable, Equatabl
     public let debits: [RecoveryEnergyWorkoutDebitPayload]
     public let nextCursor: Int64
     public let hasMore: Bool
+    /// Every Energy rules switch the server has made. Absent from servers
+    /// that predate rules v2, which means v1 throughout. `schemaVersion`
+    /// stays 1: it versions this page's shape, and older phones still read it.
+    public let energyRulesEpochs: [RecoveryEnergyRulesEpoch]?
 
     public init(
         schemaVersion: Int = RecoveryEnergyRules.default.schemaVersion,
         debits: [RecoveryEnergyWorkoutDebitPayload],
         nextCursor: Int64,
-        hasMore: Bool
+        hasMore: Bool,
+        energyRulesEpochs: [RecoveryEnergyRulesEpoch]? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.debits = debits
         self.nextCursor = nextCursor
         self.hasMore = hasMore
+        self.energyRulesEpochs = energyRulesEpochs
+    }
+
+    public var energyRulesSchedule: RecoveryEnergyRulesSchedule? {
+        energyRulesEpochs.map { RecoveryEnergyRulesSchedule(epochs: $0) }
     }
 
     @discardableResult
@@ -96,6 +106,7 @@ public struct RecoveryEnergyWorkoutDebitPagePayload: Codable, Sendable, Equatabl
         guard nextCursor >= 0 else {
             throw RecoveryEnergyValidationError.invalidCursor(nextCursor)
         }
+        try energyRulesSchedule?.validated()
 
         var previous: Int64?
         for debit in debits {
@@ -125,6 +136,85 @@ public struct RecoveryEnergyWorkoutDebitPagePayload: Codable, Sendable, Equatabl
               (!debits.isEmpty || nextCursor == requestedCursor),
               (!hasMore || !debits.isEmpty)
         else {
+            throw RecoveryEnergyValidationError.cursorDoesNotMatchPage
+        }
+        return self
+    }
+}
+
+/// One row from the server's append-only feed of workout cost revisions
+/// (rules v2 withdrawn, 14 Oct 2026). Debits stay immutable so older phones'
+/// strict decoders never see a changed cost; a phone that knows this feed
+/// replaces the matching workout's cost and replays.
+public struct RecoveryEnergyWorkoutCostRevisionPayload: Codable, Sendable, Equatable, Identifiable {
+    public let sequence: Int64
+    public let workoutID: String
+    public let cost: Int
+    public let formulaVersion: Int
+
+    public var id: Int64 { sequence }
+
+    public init(sequence: Int64, workoutID: String, cost: Int, formulaVersion: Int) {
+        self.sequence = sequence
+        self.workoutID = workoutID
+        self.cost = cost
+        self.formulaVersion = formulaVersion
+    }
+
+    @discardableResult
+    public func validated() throws -> Self {
+        guard sequence > 0 else {
+            throw RecoveryEnergyValidationError.invalidSequence(sequence)
+        }
+        guard !workoutID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              workoutID.utf8.count <= 256 else {
+            throw RecoveryEnergyValidationError.invalidWorkoutID
+        }
+        guard formulaVersion > 0,
+              RecoveryEnergyRules.supported(workoutFormulaVersion: formulaVersion) != nil else {
+            throw RecoveryEnergyValidationError.invalidFormulaVersion(formulaVersion)
+        }
+        let maximumCost = formulaVersion <= RecoveryEnergyRules.v1.workoutFormulaVersion
+            ? RecoveryEnergyRules.v1.maximumBalance
+            : RecoveryEnergyRules.supportedMaximumWorkoutCost
+        guard (0...maximumCost).contains(cost) else {
+            throw RecoveryEnergyValidationError.invalidWorkoutCost(cost)
+        }
+        return self
+    }
+}
+
+/// A cursor-complete page of cost revisions, ordered by revision sequence.
+public struct RecoveryEnergyWorkoutCostRevisionPagePayload: Codable, Sendable, Equatable {
+    public let revisions: [RecoveryEnergyWorkoutCostRevisionPayload]
+    public let nextCursor: Int64
+    public let hasMore: Bool
+
+    public init(revisions: [RecoveryEnergyWorkoutCostRevisionPayload], nextCursor: Int64, hasMore: Bool) {
+        self.revisions = revisions
+        self.nextCursor = nextCursor
+        self.hasMore = hasMore
+    }
+
+    /// The same cursor contract as the debit feed: a stale or malformed page
+    /// must never move a client's durable cursor backwards or skip rows.
+    @discardableResult
+    public func validated(after requestedCursor: Int64) throws -> Self {
+        guard requestedCursor >= 0 else {
+            throw RecoveryEnergyValidationError.invalidCursor(requestedCursor)
+        }
+        guard nextCursor >= 0 else {
+            throw RecoveryEnergyValidationError.invalidCursor(nextCursor)
+        }
+        var previous = requestedCursor
+        for revision in revisions {
+            try revision.validated()
+            guard revision.sequence > previous else {
+                throw RecoveryEnergyValidationError.nonAscendingSequence
+            }
+            previous = revision.sequence
+        }
+        guard nextCursor == previous, !hasMore || !revisions.isEmpty else {
             throw RecoveryEnergyValidationError.cursorDoesNotMatchPage
         }
         return self

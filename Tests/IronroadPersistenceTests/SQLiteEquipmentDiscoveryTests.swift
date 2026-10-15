@@ -21,7 +21,7 @@ struct SQLiteEquipmentDiscoveryTests {
     @Test("Health saves all six priced decisions and a terminal find; a retry does not redraw")
     func immediateAndDuplicate() async throws {
         let db = try IronroadDatabase.inMemory()
-        let store = SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, pilotDropRoll: { 0 })
+        let store = SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0 })
         _ = try await store.record(request(firstID), source: source, receivedAt: date, for: .owner)
         let rows = try await db.writer.read { db in
             try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT item_id, base_workout_xp, roll, chance, won, finalized_at FROM equipment_pilot_roll WHERE user_id = ? AND workout_id = ? ORDER BY rowid",
@@ -39,7 +39,7 @@ struct SQLiteEquipmentDiscoveryTests {
         #expect(try await SQLiteEquipmentDiscoveryStore(database: db).list(workoutID: nil, unseenOnly: false, limit: 100, for: other).items.isEmpty)
 
         // This closure traps if the duplicate path tries to draw again.
-        let retry = SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, pilotDropRoll: { preconditionFailure("duplicate pilot draw") })
+        let retry = SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { preconditionFailure("duplicate pilot draw") })
         let result = try await retry.record(request(firstID), source: source, receivedAt: date, for: .owner)
         guard case .duplicate = result else { Issue.record("Expected duplicate"); return }
         #expect(try await SQLiteEquipmentDiscoveryStore(database: db).list(workoutID: firstID, unseenOnly: false, limit: 100, for: .owner).items.count == 6)
@@ -48,7 +48,7 @@ struct SQLiteEquipmentDiscoveryTests {
     @Test("Losses and zero XP remain audited without a bag grant")
     func losses() async throws {
         let db = try IronroadDatabase.inMemory()
-        _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
             .record(request(firstID, xp: 0), source: source, receivedAt: date, for: .owner)
         let audit = try await db.writer.read { db in
             try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT chance, won, finalized_at FROM equipment_pilot_roll WHERE user_id = ? AND workout_id = ?",
@@ -63,7 +63,7 @@ struct SQLiteEquipmentDiscoveryTests {
     func invalidRoll() async throws {
         let db = try IronroadDatabase.inMemory()
         await #expect(throws: SQLiteEquipmentDiscoveryError.invalidRoll) {
-            _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, pilotDropRoll: { 1 })
+            _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 1 })
                 .record(request(firstID), source: source, receivedAt: date, for: .owner)
         }
         let counts = try await db.writer.read { database in
@@ -81,7 +81,7 @@ struct SQLiteEquipmentDiscoveryTests {
             environment: .sandbox, token: PushToken(hexadecimal: "01020304"),
             expectedRevision: nil, appVersion: "0.1.0", at: date, for: .owner)
         let failing = SQLiteDerivedAwardStore(database: db, deliveryCreationEnabled: true,
-            dropRoll: { 0.999 }, pilotDropRoll: { 0 },
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0 },
             eventIDGenerator: makeWorkoutOutcomeEventID,
             terminalOutcomeFailpoint: .afterEventHeader)
         await #expect(throws: SQLiteTerminalOutcomeInjectedFailure.afterEventHeader) {
@@ -96,7 +96,7 @@ struct SQLiteEquipmentDiscoveryTests {
         #expect(awardCount == 0)
 
         let retry = SQLiteDerivedAwardStore(database: db, deliveryCreationEnabled: true,
-            dropRoll: { 0.999 }, pilotDropRoll: { 0 })
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0 })
         _ = try await retry.record(request(firstID), source: source,
                                    receivedAt: date, for: .owner)
         let committed = try await pilotRows(db)
@@ -106,7 +106,7 @@ struct SQLiteEquipmentDiscoveryTests {
         #expect(committed["equipment_discovery_notice"]?.count == 6)
         #expect(committed["equipment_discovery_push_delivery"]?.count == 6)
         let duplicate = SQLiteDerivedAwardStore(database: db, deliveryCreationEnabled: true,
-            dropRoll: { 0.999 }, pilotDropRoll: { preconditionFailure("duplicate pilot draw") })
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { preconditionFailure("duplicate pilot draw") })
         guard case .duplicate = try await duplicate.record(request(firstID), source: source,
             receivedAt: date.addingTimeInterval(10), for: .owner) else {
             Issue.record("Expected duplicate after retry"); return
@@ -145,7 +145,7 @@ struct SQLiteEquipmentDiscoveryTests {
     @Test("Equip and keep are durable, exact retries return current state, changed bodies conflict")
     func actions() async throws {
         let db = try IronroadDatabase.inMemory()
-        _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, pilotDropRoll: { 0 })
+        _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0 })
             .record(request(firstID), source: source, receivedAt: date, for: .owner)
         let store = SQLiteEquipmentDiscoveryStore(database: db)
         let list = try await store.list(workoutID: firstID, unseenOnly: true, limit: 100, for: .owner)
@@ -194,7 +194,7 @@ struct SQLiteEquipmentDiscoveryTests {
     @Test("Repeated finds add quantity; history survives losing every owned copy")
     func repeatAndNoLongerOwned() async throws {
         let db = try IronroadDatabase.inMemory()
-        let awards = SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, pilotDropRoll: { 0 })
+        let awards = SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0 })
         _ = try await awards.record(request(firstID), source: source, receivedAt: date, for: .owner)
         let secondID = "derived-123e4567-e89b-42d3-a456-426614174002"
         let later = date.addingTimeInterval(60)
@@ -222,11 +222,8 @@ struct SQLiteEquipmentDiscoveryTests {
     func pendingHevy() async throws {
         let db = try IronroadDatabase.inMemory()
         let workout = hevyWorkout()
-        let store = SQLiteWorkoutScoreStore(database: db, now: { date.addingTimeInterval(100) },
-                                            user: .owner, pilotDropRoll: { 0 })
-        try await store.commit(workoutID: workout.id, xpBySkill: [.chest: 100], kind: .earned,
-            occurredAt: date, rollingBests: [:], workout: workout,
-            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit), equipmentDrops: [])
+        try await insertLegacyPendingEnergyFixture(database: db, workout: workout,
+            xpBySkill: [.chest: 100], committedAt: date.addingTimeInterval(100), pilotRoll: 0)
         let discoveryStore = SQLiteEquipmentDiscoveryStore(database: db)
         #expect(try await discoveryStore.list(workoutID: workout.id, unseenOnly: false, limit: 100, for: .owner).items.isEmpty)
         let pending = try await db.writer.read { database in
@@ -268,7 +265,7 @@ struct SQLiteEquipmentDiscoveryTests {
     @Test("Generic and legacy weapons clear each other in one transaction")
     func weaponAuthorities() async throws {
         let db = try IronroadDatabase.inMemory()
-        _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0 }, pilotDropRoll: { 0 })
+        _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0 })
             .record(request(firstID), source: source, receivedAt: date, for: .owner)
         let legacy = SQLiteEquipmentStore(database: db)
         let bag = SQLiteFightStore(database: db, equipment: legacy)
@@ -373,7 +370,7 @@ struct SQLiteEquipmentDiscoveryTests {
                 workoutXPFinalizationPolicy: .immediateNeutral,
                 now: { date }, user: .owner, pilotDropRoll: pilotRoll),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            scoringVersion: .v1, dropRoll: { 0.999 })
+            scoringVersion: .v1, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 })
     }
 
     private func pilotRows(_ database: IronroadDatabase) async throws -> [String: [SQLiteTestRowSnapshot]] {

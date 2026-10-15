@@ -148,8 +148,12 @@ struct ReplayClockTests {
             let processor = ScoringWorkoutProcessor(
                 fetchWorkout: stash.fetchWorkout,
                 templates: storeSet.exerciseTemplates,
-                scoreStore: storeSet.workoutScores,
-                configuration: BodyweightConfiguration(bodyMassKilograms: 80)
+                // Only initial persistence is historical; finalization retains
+                // SQLiteStoreSet's actual clock-wired production store.
+                scoreStore: LegacyPendingEnergyScoreStore(database: database, now: clock.now),
+                configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+                // This protocol fixture never issues a clue scroll.
+                dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
             )
 
             let workoutA = try FixtureReplay.rewrite(
@@ -165,6 +169,16 @@ struct ReplayClockTests {
                     .first { $0.workoutID == workoutAID }
             )
             #expect(challengeA.deadlineAt == t0.addingTimeInterval(Self.grace))
+            let persistedWorkoutAID = workoutAID
+            let rawEarnedA = try await database.writer.read { db in
+                try Double.fetchOne(db, sql: "SELECT SUM(xp) FROM xp_event WHERE workout_id = ? AND kind = 'earned'",
+                    arguments: [persistedWorkoutAID])!
+            }
+            #expect(rawEarnedA > 0)
+            #expect(try await storeSet.skillXP.totals(for: .owner).allSatisfy { $0.earned == 0 },
+                "historical pending awards must contribute no progression before finalization")
+            #expect(try await storeSet.workoutOutcomes.unseen(limit: 50, for: .owner).outcomes.isEmpty,
+                "the historical seed must not publish a terminal receipt")
 
             try clock.advance(by: 172_800)
             #expect(clock.current() == t0.addingTimeInterval(172_800))
@@ -200,8 +214,9 @@ struct ReplayClockTests {
         let processor2 = ScoringWorkoutProcessor(
             fetchWorkout: stash.fetchWorkout,
             templates: storeSet2.exerciseTemplates,
-            scoreStore: storeSet2.workoutScores,
-            configuration: BodyweightConfiguration(bodyMassKilograms: 80)
+            scoreStore: LegacyPendingEnergyScoreStore(database: database2, now: clock2.now),
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         )
 
         // Replay B, through the second set. Its deadline is measured from the
@@ -212,7 +227,15 @@ struct ReplayClockTests {
         )
         let workoutBID = try #require(workoutB.id)
         try stash.store(workoutB)
+        let templateID = try #require(Self.benchTemplate.id)
+        let previousBest = try #require(try await storeSet2.workoutScores
+            .bests(forExerciseIDs: [templateID])[templateID])
         try await processor2.process(workoutID: workoutBID)
+        let repeatedBest = try #require(try await storeSet2.workoutScores
+            .bests(forExerciseIDs: [templateID])[templateID])
+        #expect(repeatedBest.peak == previousBest.peak)
+        #expect(repeatedBest.referenceValue == previousBest.referenceValue)
+        #expect(repeatedBest.lastObservation == t1)
 
         let challengeB = try #require(
             try await storeSet2.workoutEnergyXP
@@ -226,11 +249,8 @@ struct ReplayClockTests {
         // read only inside `apply` (`transactionNow = now()` in
         // `SQLiteRecoveryEnergyXPStore.swift`), never by the sweep above —
         // `finalizeExpired(at:limit:)` takes its instant as an explicit
-        // parameter and never touches the store's own clock. An earlier test
-        // does submit a claim through a `SQLiteStoreSet`-built store —
-        // `FixtureRoundTripTests.resolveEnergyXPChallenge` — but that claim
-        // lands well inside its own deadline, the same as every claim this
-        // repository's other stores tests submit. Another earlier test,
+        // parameter and never touches the store's own clock. Existing legacy
+        // claims land inside their deadlines. Another earlier test,
         // `SQLiteRecoveryEnergyXPStoreTests.completeClaimAtDeadlineIsNeutral`,
         // does submit a claim exactly at its deadline — but against a
         // `SQLiteRecoveryEnergyXPStore` it constructs directly

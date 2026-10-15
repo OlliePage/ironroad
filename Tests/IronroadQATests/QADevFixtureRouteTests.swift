@@ -49,7 +49,7 @@ struct QADevFixtureRouteTests {
           "index": 0,
           "title": "Bench Press (Barbell)",
           "notes": null,
-          "exercise_template_id": "05293BCA",
+          "exercise_template_id": "79D0BB3A",
           "superset_id": 7,
           "sets": [
             { "index": 0, "type": "warmup", "weight_kg": 60, "reps": 10,
@@ -65,7 +65,7 @@ struct QADevFixtureRouteTests {
     """
 
     private static let template = HevyExerciseTemplate(
-        id: "05293BCA",
+        id: "79D0BB3A",
         title: "Bench Press (Barbell)",
         type: "weight_reps",
         primaryMuscleGroup: .chest,

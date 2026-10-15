@@ -60,6 +60,10 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             .timeIntervalSince1970
         let deadLetterCutoff = now.addingTimeInterval(-Double(thresholds.deadLetterWindowDays) * 86_400)
             .timeIntervalSince1970
+        let recentScoreCutoff = now.addingTimeInterval(-thresholds.energyRecentScoreWindowHours * 3_600)
+            .timeIntervalSince1970
+        let provisionalScoreCutoff = now.addingTimeInterval(-Double(thresholds.energyProvisionalScoreWindowDays) * 86_400)
+            .timeIntervalSince1970
 
         // One read transaction for every query the resolved user's tables
         // need (Decision 3). `deadLetterPushes` alone is deployment-wide —
@@ -71,6 +75,9 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             failedIngests: Int,
             staleInFlight: Int,
             overdueEnergy: Int,
+            energyRecentScoredWorkouts: Int,
+            energySnapshotAsOf: Double?,
+            energyProvisionalScores: Int,
             reconciliationLastPassAt: Double?,
             unscoredWorkouts: Int,
             deadLetterPushes: Int
@@ -118,6 +125,21 @@ public struct SQLiteMonitoringStore: MonitoringStore {
                 sql: "SELECT last_pass_at FROM reconciliation_cursor WHERE user_id = ?",
                 arguments: [user.rawValue]
             )
+            let energyRecentScoredWorkouts = try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM recovery_energy_xp_outcome
+                WHERE user_id = ? AND status <> 'pending' AND finalized_at >= ? AND finalized_at <= ?
+                """, arguments: [user.rawValue, recentScoreCutoff, now.timeIntervalSince1970]) ?? 0
+            let energySnapshotAsOf = try Double.fetchOne(db,
+                sql: "SELECT MAX(as_of) FROM recovery_energy_snapshot WHERE user_id = ?",
+                arguments: [user.rawValue])
+            // A phone/server correction changes status, tier and computed_at,
+            // but keeps these original-score markers and finalized_at intact.
+            // Historical neutral outcomes carry no cached-era original marker.
+            let energyProvisionalScores = try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM recovery_energy_xp_outcome
+                WHERE user_id = ? AND evidence_source = 'none' AND scored_status = 'neutralUnavailable'
+                    AND finalized_at >= ? AND finalized_at <= ?
+                """, arguments: [user.rawValue, provisionalScoreCutoff, now.timeIntervalSince1970]) ?? 0
             // Revisions still unscored right now (fixer pass H2), not merely
             // observed unscored inside some age window: `observed_at` is
             // written once and never refreshed, so a window against it would
@@ -152,6 +174,7 @@ public struct SQLiteMonitoringStore: MonitoringStore {
 
             return (
                 lastIngestClaimAt, failedIngests, staleInFlight, overdueEnergy,
+                energyRecentScoredWorkouts, energySnapshotAsOf, energyProvisionalScores,
                 reconciliationLastPassAt, unscoredWorkouts, deadLetterPushes
             )
         }
@@ -187,6 +210,9 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             failedIngests: rows.failedIngests,
             staleInFlight: rows.staleInFlight,
             overdueEnergy: rows.overdueEnergy,
+            energyRecentScoredWorkouts: rows.energyRecentScoredWorkouts,
+            energySnapshotAsOf: rows.energySnapshotAsOf.map(Date.init(timeIntervalSince1970:)),
+            energyProvisionalScores: rows.energyProvisionalScores,
             reconciliationLastPassAt: rows.reconciliationLastPassAt.map(Date.init(timeIntervalSince1970:)),
             reconciliationIntervalSeconds: (reconciliationIntervalSeconds ?? 0) > 0
                 ? reconciliationIntervalSeconds : nil,

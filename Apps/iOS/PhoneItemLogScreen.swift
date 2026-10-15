@@ -21,7 +21,7 @@ struct PhoneItemLogScreen: View {
                             groupSection(group)
                         }
                         if let message = store.errorMessage {
-                            Text(message).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
+                            Text(message).ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.cream)
                         }
                     }
                     .padding(.bottom, 12)
@@ -58,7 +58,7 @@ struct PhoneItemLogScreen: View {
                     .lineLimit(2)
                 Spacer()
                 Text("\(group.obtainedCount)/\(group.totalCount)")
-                    .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
+                    .ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.muted)
             }
             .padding(.horizontal, 4)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
@@ -82,17 +82,17 @@ struct PhoneItemLogScreen: View {
                 // yet: a definite answer, not a connectivity failure, so
                 // this shows quietly with no "Try again" loop back into the
                 // same 404.
-                Text("Your item log isn't available on this server yet.")
+                Text("Your item log isn't available yet.")
             } else if store.isLoading {
                 ProgressView().tint(IronroadStyle.cream)
                 Text("Reading your item log…")
             } else {
                 Text(store.errorMessage ?? "Your item log couldn't be loaded. Check the connection and try again.")
                 Button("Try again") { Task { await store.refresh() } }
-                    .font(.headline).frame(minHeight: 44)
+                    .ironroadText(.link, size: 18).frame(minHeight: 44)
             }
         }
-        .font(.system(size: 13)).foregroundStyle(IronroadStyle.cream)
+        .ironroadText(.body, size: 16).foregroundStyle(IronroadStyle.cream)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier("phone.item-log.empty")
@@ -106,13 +106,21 @@ struct PhoneItemLogScreen: View {
 /// a locked slot.
 struct PhoneItemLogArt: View {
     let entry: ItemLogEntryPayload
+    var fit: ItemArtwork.Fit = .contained
+
+    /// The item whose picture a slot draws, or nil for a pet slot. The view and
+    /// its test share this, so the Log can never go back to guessing an asset
+    /// name that `ItemArtwork` does not know (the Barbell and the lamps).
+    static func artworkItemID(forSlotID id: String) -> ItemID? {
+        ItemLogCatalogue.slot(withID: id)?.itemID
+    }
 
     var body: some View {
         Group {
             if let petSkill = ItemLogCatalogue.slot(withID: entry.id)?.petSkill {
                 SkillIcon(skill: petSkill)
-            } else {
-                Image(entry.assetName).resizable().scaledToFit().padding(6)
+            } else if let itemID = Self.artworkItemID(forSlotID: entry.id) {
+                ItemArtwork(itemID: itemID, fit: fit)
             }
         }
         .colorMultiply(entry.obtained ? .white : .black)
@@ -125,7 +133,7 @@ struct PhoneItemLogCard: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            PhoneItemLogArt(entry: entry)
+            PhoneItemLogArt(entry: entry, fit: .slot)
                 .frame(height: 52)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
@@ -136,7 +144,7 @@ struct PhoneItemLogCard: View {
                 .lineLimit(1).minimumScaleFactor(0.7)
             if entry.obtained {
                 Text("×\(entry.timesFound)")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(IronroadStyle.font(.number, size: 12))
                     .foregroundStyle(IronroadStyle.darkLabel)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(IronroadStyle.levelUp, in: Capsule())
@@ -161,9 +169,9 @@ private struct PhoneItemLogDetail: View {
             PhoneItemLogArt(entry: entry).frame(width: 110, height: 110)
             Text(entry.name).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.figure)
             Text("Found \(entry.timesFound) time\(entry.timesFound == 1 ? "" : "s")")
-                .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
+                .ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.muted)
             Button("Close") { dismiss() }
-                .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                .ironroadText(.link, size: 18).frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(IronroadStyle.darkLabel)
                 .background(IronroadStyle.levelUp, in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityIdentifier("phone.item-log.detail.close")
@@ -174,3 +182,26 @@ private struct PhoneItemLogDetail: View {
         .preferredColorScheme(.dark)
     }
 }
+
+#if DEBUG
+/// Developer-only proof of Log > Collections on a simulator, with a fixed
+/// find-count table and no server. Launched with `--ironroad-demo-item-log`;
+/// release builds contain none of it.
+struct PhoneItemLogDemoScreen: View {
+    @StateObject private var store: PhoneItemLogStore
+
+    init() {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://item-log-demo.invalid"
+        settings.readKey = "demo-read"
+        let payload = ItemLogBook.payload(counts: [
+            "ironbound_barbell": 1, "lamp_lesser": 4, "wood_axe": 1, "moor_cudgel": 2, "fragment_iron_frame": 3
+        ])
+        _store = StateObject(wrappedValue: PhoneItemLogStore(settings: settings, fetchItemLog: { _, _ in payload }))
+    }
+
+    var body: some View {
+        PhoneItemLogScreen(store: store).preferredColorScheme(.dark)
+    }
+}
+#endif

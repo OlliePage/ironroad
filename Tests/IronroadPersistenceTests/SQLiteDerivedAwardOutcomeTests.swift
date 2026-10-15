@@ -34,7 +34,7 @@ struct SQLiteDerivedAwardOutcomeTests {
         let counter = HealthSessionTestSupport.Counter()
         return SQLiteDerivedAwardStore(
             database: database, deliveryCreationEnabled: delivery,
-            dropRoll: dropRoll ?? { Double.random(in: 0..<1) },
+            dropRoll: dropRoll ?? { Double.random(in: 0..<1) }, gearRoll: { _ in 0.999 },
             pilotDropRoll: { 0.999 },
             eventIDGenerator: { HealthSessionTestSupport.eventID(1) },
             deliveryIDGenerator: { "delivery_\(counter.take())" },

@@ -28,7 +28,7 @@ struct PhoneBagItemDetail: View {
         if embedded { content }
         else {
             NavigationStack {
-                content.navigationTitle("Bag")
+                content.navigationTitle("Inventory")
                     .toolbar { Button("Done") { dismiss() }.frame(minWidth: 44, minHeight: 44) }
             }
         }

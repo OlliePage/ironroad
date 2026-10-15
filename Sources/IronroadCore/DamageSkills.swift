@@ -33,7 +33,14 @@ public enum DamageSkills {
         "hart_spear": [.forearms, .triceps],
         "ember_brand": [.forearms, .triceps],
         "ash_king_brand": [.forearms, .triceps],
-        "pitch_torch": [.forearms, .triceps]
+        "pitch_torch": [.forearms, .triceps],
+        // The Armoury weapons follow the same two analogies: a fight cannot
+        // open without a row, so each new weapon needs one. Pierce (dirk,
+        // spear) reads as the blade, crush (flail, hammer) as the maul.
+        "stack_pin_dirk": [.forearms, .triceps],
+        "fellrunners_spear": [.forearms, .triceps],
+        "plate_flail": [.back, .shoulders],
+        "braemar_hammer": [.back, .shoulders]
     ]
 
     /// One list per attack card, in card order. Nil for a weapon with no row.

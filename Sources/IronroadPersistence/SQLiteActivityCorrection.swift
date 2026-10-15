@@ -213,6 +213,7 @@ private func performCorrectionMutation(
         // write transaction, which GRDB's serial writer rules out.
         throw SQLiteActivityCorrectionError.rowAlreadyCorrected
     }
+    let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
     try performReplay(anchor: min(endedAt, anchor), reason: .activityRevision, now: now, in: db, for: user,
                       bodyMassResolver: bodyMassResolver)
     // Owner decision 2 (Loot 2): the 19 September correction settles waived
@@ -226,6 +227,7 @@ private func performCorrectionMutation(
     ) == .waived else {
         throw SQLiteActivityCorrectionError.settlementNotWaived
     }
+    try capturePublishedActivityEnergyHistory(excluding: previouslyVisible, at: now, in: db, for: user)
     return request.activityID
 }
 

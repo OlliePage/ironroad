@@ -17,6 +17,8 @@ public indirect enum DiaryRequirement: Sendable, Equatable {
     case addedLoadForRepetitions(DiaryLiftMatcher, bodyMassRatio: Double, repetitions: Double)
     /// An Epley estimate from a set of two to twelve repetitions.
     case estimatedMax(DiaryLiftMatcher, bodyMassRatio: Double)
+    /// An estimate using the normal minimum and an explicit upper repetition limit.
+    case estimatedMaxWithRepLimit(DiaryLiftMatcher, bodyMassRatio: Double, maximumRepetitions: Double)
     /// The best estimate of each movement, each against its own day's mass, added.
     case estimatedTotal([DiaryLiftMatcher], bodyMassRatio: Double)
     /// One timed set of at least this many seconds.
