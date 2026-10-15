@@ -6121,7 +6121,7 @@
       "id": "pr-personal-record-bonus",
       "area": "progression",
       "title": "Personal-record XP bonus",
-      "status": "active",
+      "status": "paused",
       "size": "L",
       "summary": "E7: supported Hevy API has no documented PR marker; baseline complete history independently, detect versioned records and calibrate an exercise XP bump.",
       "depends": [
@@ -6134,7 +6134,8 @@
         "https://github.com/OlliePage/ironroad/pull/328 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/pr-new-best-rosette — Build approved e1RM-only personal-best evidence and rosette presentation, showing old and new estimates with no extra XP; preserve art approval gate"
+      "branch": "claude/pr-new-best-rosette",
+      "pauseReason": "Rosette artwork approval, full Log/sheens runtime proof, presentation activation and release acceptance remain parent follow-ups; completed account-scoped strict lifetime estimated-1RM evidence, immutable-original guards and dormant UI are a separate child. No extra XP is included."
     },
     {
       "id": "pr-kinetics-conversion-contract",
