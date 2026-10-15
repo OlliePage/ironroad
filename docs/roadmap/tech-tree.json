@@ -10587,15 +10587,16 @@
       "id": "ch-clean-front-rack-correction",
       "area": "character",
       "title": "Clean supported front-rack correction candidate",
-      "status": "active",
+      "status": "paused",
       "size": "S",
       "summary": "Correct low elbows and unsupported hands in the existing exercise illustration without changing its identity or style; candidate only, no runtime/adoption or anatomy acceptance before review.",
-      "session": "codex/clean-front-rack-correction-20261015 — Attempt the documented Clean front-rack anatomy correction as a non-destructive unapproved candidate; preserve original bytes and await independent and owner review",
       "depends": [
         "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "codex/clean-front-rack-correction-20261015",
+      "pauseReason": "Four directed front-rack artwork edits failed independent high-forward elbow and shoulder-support review. Exact five images and prompts4478428bytes hash-preserved in external Scratch/ch-clean-front-rack-correction/attempts, artifact-receipt.json; no adoption. Next reliable pose reference or joint/support blockout, then technical review before owner verdict. Source worktree is clean; welcome artwork and physical devices stay deferred."
     },
     {
       "id": "ch-traveller-source-preflight",
