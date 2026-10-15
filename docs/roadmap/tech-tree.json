@@ -10010,7 +10010,7 @@
       "id": "nt-watch-stat-complications",
       "area": "outcomes",
       "title": "Watch complications for whichever stat the player wants",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
       "depends": [
@@ -10021,7 +10021,8 @@
         "https://github.com/OlliePage/ironroad/pull/326 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "branch": "claude/nt-watch-stat-complications"
+      "branch": "claude/nt-watch-stat-complications",
+      "session": "claude/nt-watch-stat-complications — Qualify the completed configurable stat complications on the connected physical iPhone and Watch"
     },
     {
       "id": "nt-inbox-skill-tiles",
