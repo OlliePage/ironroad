@@ -298,7 +298,7 @@ struct PhoneLevelUpBannerAnimationState {
 
 private struct PhoneAnimatedLevelUpBanner: View {
     let page: PhoneLevelUpSequence.Page
-    let notice: LevelUpNotificationContent
+    let notice: LevelUpNotificationPreview
     @State private var animation = PhoneLevelUpBannerAnimationState()
 
     var body: some View {
@@ -327,7 +327,7 @@ private struct PhoneAnimatedLevelUpBanner: View {
 /// Reuse the exact static notification parchment/icon/copy; only this phone
 /// banner call site receives the noninteractive ring, top rays and end sparks.
 struct PhoneLevelUpBannerArt: View {
-    let notice: LevelUpNotificationContent
+    let notice: LevelUpNotificationPreview
     let frame: PhoneLevelUpBannerFrame
 
     var body: some View {
