@@ -15,6 +15,8 @@ public protocol WorkoutScoreStore: Sendable {
                         scoringInput: WorkoutScoringInput, expectedSourceRevision: Int, causeKey: String, at: Date) async throws -> ProjectionRunReceipt?
     func markDeleted(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt?
     func scoringContext(workoutID: String, at date: Date, exerciseIDs: [String]) async throws -> WorkoutScoringContext
+    /// The Energy rules and effort reference that price a new workout's debit.
+    func recoveryEnergyCostContext(workoutID: String, startedAt: Date?, occurredAt: Date) async throws -> RecoveryEnergyCostContext
     func bests(
         forExerciseIDs ids: [String]
     ) async throws -> [String: LiftingXP.RollingBest]
@@ -208,6 +210,21 @@ public protocol WorkoutScoreStore: Sendable {
         activities: [ActivityAwardRequest]
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
 
+    /// Saves every gear roll the workout drew (`gearRolls`, one per
+    /// `gear_drop` item, won or not) so a won weapon becomes an unopened
+    /// loot-box item and a replay can re-judge it. A store without loot
+    /// (the fallback below, every test double) discards them, as it
+    /// discards `sessionDrops`.
+    func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
+        activities: [ActivityAwardRequest], gearRolls: [GearDropRoll]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
+
     /// The source exercise indices this workout already founded an activity
     /// for. Read by a Hevy edit's reingest (`revision != nil`), which never
     /// founds a new activity of its own (D4: edits stay detection-only) but
@@ -258,6 +275,10 @@ public extension WorkoutScoreStore {
     func scoringContext(workoutID: String, at date: Date, exerciseIDs: [String]) async throws -> WorkoutScoringContext {
         WorkoutScoringContext(totals: [:], bests: try await bests(forExerciseIDs: exerciseIDs))
     }
+    /// Stores without a rules history price every workout under v1.
+    func recoveryEnergyCostContext(workoutID: String, startedAt: Date?, occurredAt: Date) async throws -> RecoveryEnergyCostContext {
+        .v1
+    }
 
     func commit(
         workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
@@ -290,6 +311,23 @@ public extension WorkoutScoreStore {
                                 clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
                                 scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls,
                                 scoringInput: scoringInput, scoringResult: scoringResult)
+    }
+
+    func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
+        activities: [ActivityAwardRequest], gearRolls _: [GearDropRoll]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        try await commit(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
+                         rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
+                         equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
+                         clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
+                         scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls,
+                         scoringInput: scoringInput, scoringResult: scoringResult, activities: activities)
     }
 
     func activityExerciseIndices(workoutID: String) async throws -> Set<Int> { [] }
@@ -549,6 +587,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let scoringVersion: ScoringVersion
     private let bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)?
     private let dropRoll: @Sendable () -> Double
+    private let gearRoll: @Sendable (ItemID) -> Double
     /// `it-quests`'s odds (fixer pass M2+M3): the one source of truth is
     /// `ServerSettings.clueScrollRules`, threaded here so this processor's
     /// own chance and `SQLiteClueScrollStore`'s cap/generation can never
@@ -577,6 +616,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
+        gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
         logger: Logger = Logger(label: "ironroad.scoring"),
         diaryMaterialise: (@Sendable (Date) async throws -> Void)? = nil
@@ -588,6 +628,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.scoringVersion = scoringVersion
         self.bodyMassKilogramsAt = bodyMassKilogramsAt
         self.dropRoll = dropRoll
+        self.gearRoll = gearRoll
         self.clueScrollRules = clueScrollRules
         self.logger = logger
         self.diaryMaterialise = diaryMaterialise
@@ -605,6 +646,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
+        gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
         logger: Logger = Logger(label: "ironroad.scoring"),
         user: UserID
@@ -620,6 +662,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             configuration: configuration,
             scoringVersion: scoringVersion,
             dropRoll: dropRoll,
+            gearRoll: gearRoll,
             clueScrollRules: clueScrollRules,
             logger: logger
         )
@@ -832,11 +875,20 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         let rawTitle = workout.title?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let workoutTitle = rawTitle?.isEmpty == false ? rawTitle! : "Workout"
+        // Priced once, at the first score: an edit or reingest never writes a
+        // new debit row, so the stored cost (and its E/Eref) is never recomputed.
+        let costContext = revision == nil
+            ? try await scoreStore.recoveryEnergyCostContext(workoutID: workoutID, startedAt: workout.startDate,
+                                                             occurredAt: occurredAt)
+            : .v1
         let recoveryEnergyDebit = RecoveryEnergyCalculator.workoutDebit(
             workoutID: workoutID,
             title: workoutTitle,
             startedAt: workout.startDate,
-            endedAt: occurredAt
+            endedAt: occurredAt,
+            effortXP: baseResult.xpBySkill.values.reduce(0, +),
+            referenceEfforts: costContext.referenceEfforts,
+            rules: costContext.rules
         )
 
         let workoutHistory = try makeWorkoutHistory(
@@ -867,7 +919,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             baseXPBySkill: baseResult.xpBySkill,
             occurredAt: occurredAt,
             clueScrollRules: clueScrollRules,
-            dropRoll: dropRoll
+            dropRoll: dropRoll,
+            gearRoll: gearRoll
         )
         let equipmentDrops = draws.equipmentDrops
         let petRolls = draws.petRolls
@@ -906,7 +959,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             unitRolls: unitRolls,
             scoringInput: scoringInput,
             scoringResult: scoring,
-            activities: activityRows.map { ActivityAwardRequest(record: $0.record, rulesVersion: stampedScoringVersion.id) }
+            activities: activityRows.map { ActivityAwardRequest(record: $0.record, rulesVersion: stampedScoringVersion.id) },
+            gearRolls: draws.gearRolls
         )
 
         // Fixer pass L2: a winning roll that could not actually be issued
@@ -933,6 +987,15 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                 "itemID": .string(drop.itemID.rawValue),
                 "chance": .stringConvertible(drop.chance),
                 "roll": .stringConvertible(drop.roll)
+            ])
+        }
+
+        for gear in draws.gearRolls where gear.won {
+            logger.info("Gear drop won", metadata: [
+                "workoutID": .string(workoutID),
+                "itemID": .string(gear.itemID.rawValue),
+                "chance": .stringConvertible(gear.chance),
+                "roll": .stringConvertible(gear.roll)
             ])
         }
 

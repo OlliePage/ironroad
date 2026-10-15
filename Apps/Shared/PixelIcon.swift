@@ -190,6 +190,50 @@ extension Skill {
     }
 }
 
+/// A content icon in the app's own pixel art (app audit F44), where a
+/// screen used to name an outline SF Symbol. Chevrons stay system glyphs
+/// (`PhoneLinkChevron`); everything that shows *what* a row is comes from
+/// here, `SkillIcon` or the asset catalogues. Guarded by
+/// `PlayerTypographyScanTests`.
+struct IconAsset: View {
+    enum Name: CaseIterable {
+        /// The Collections row for items and pet drops: the pack.
+        case itemCollection
+        /// The Collections row for pets.
+        case pets
+        /// A workout or lift with no picture of its own: the dumbbell.
+        case lift
+        /// XP that belongs to no skill: the fist.
+        case fist
+        /// The Log's book, as on the Log tab.
+        case logBook
+        /// Hitpoints' heart, as in the resource pill.
+        case heart
+    }
+
+    let name: Name
+
+    init(_ name: Name) {
+        self.name = name
+    }
+
+    var body: some View {
+        switch name {
+        case .itemCollection: PixelIcon(rows: InterfacePixelArt.pack)
+        case .pets: PixelIcon(rows: InterfacePixelArt.pet)
+        case .lift: PixelIcon(rows: InterfacePixelArt.lift)
+        case .fist: PixelIcon(rows: InterfacePixelArt.fist)
+        case .logBook: catalogue("NavLog")
+        // The heart is drawn on black; screen blending drops the black.
+        case .heart: catalogue("WatchHitPoints").blendMode(.screen)
+        }
+    }
+
+    private func catalogue(_ asset: String) -> some View {
+        Image(asset).resizable().interpolation(.none).scaledToFit()
+    }
+}
+
 enum InterfacePixelArt {
     /// Neutral 20 x 24 adventurer shared by the phone equipment stage and the
     /// Watch dashboard. Future equipment and pet artwork can be composited as

@@ -103,8 +103,14 @@ func settleActivity(
 
     let seed = ActivitySettlement.seed(user: user, recordIDs: payingRecordIDs)
     let roller = SeededActivityLootRoll(seed: seed)
+    // Its own stream per item, so no other draw depends on the gear table.
+    let gearRoll: (ItemID) -> Double = { itemID in
+        var stream = SeededStream(seed: seed, name: "gear:\(itemID.rawValue)")
+        return stream.nextUnit()
+    }
     let draws = SessionRewardDraws.draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt,
-                                        clueScrollRules: rules.clueScrollRules, dropRoll: roller.next)
+                                        clueScrollRules: rules.clueScrollRules, dropRoll: roller.next,
+                                        gearRoll: gearRoll)
     let beforeTotals = try readTotals(in: db, for: user)
     // A Hevy-held activity opens no outcome of its own (owner decision 6):
     // it is shown inside its workout's entry (stage 5).
@@ -260,13 +266,18 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
         for id in ids {
             do {
                 let cause = try await database.writer.write { db in
-                    try settleActivity(
+                    let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
+                    let cause = try settleActivity(
                         id, now: now,
                         rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
                         finalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
                         bodyMassResolver: bodyMassResolver, in: db, for: user
                     )
+                    if cause != nil {
+                        try capturePublishedActivityEnergyHistory(excluding: previouslyVisible, at: now, in: db, for: user)
+                    }
+                    return cause
                 }
                 if cause != nil { settled += 1 }
             } catch is CancellationError {
@@ -297,5 +308,5 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
 private final class SeededActivityLootRoll: @unchecked Sendable {
     private var stream: SeededStream
     init(seed: UInt64) { stream = SeededStream(seed: seed, name: "activity-loot") }
-    func next() -> Double { Double(stream.next() >> 11) / 9_007_199_254_740_992 }
+    func next() -> Double { stream.nextUnit() }
 }

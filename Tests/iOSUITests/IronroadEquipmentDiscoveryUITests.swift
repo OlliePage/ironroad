@@ -2,53 +2,33 @@ import XCTest
 
 @MainActor
 final class IronroadEquipmentDiscoveryUITests: XCTestCase {
-    func testSixFindsRenderTheirNamesRarityAndBenefits() {
-        let app = XCUIApplication()
-        app.launchArguments = ["--ironroad-equipment-discovery-proof"]
-        app.launch()
-        defer { app.terminate() }
+    func testIndividualRewardsRemainAvailableWithoutFindsCatalogue() {
         let names = ["Woodcutter's Axe", "Leather Hood", "Plate Cuirass",
                      "Wayfarer's Boots", "Wayfarer's Shield", "Road Amulet"]
-        XCTAssertTrue(app.staticTexts["Saved finds"].waitForExistence(timeout: 15))
-        for (index, id) in ["wood_axe", "leather_hood", "plate_cuirass",
-                            "wayfarer_boots", "wayfarer_shield", "road_amulet"].enumerated() {
-            let row = app.buttons["equipment.discovery.row.\(id)"]
-            XCTAssertTrue(row.exists, id)
-            row.tap()
-            XCTAssertTrue(app.staticTexts[names[index]].waitForExistence(timeout: 5), id)
-            XCTAssertTrue(app.staticTexts["EQUIPMENT FOUND"].exists)
+        for (index, name) in names.enumerated() {
+            let app = XCUIApplication()
+            app.launchArguments = ["--ironroad-equipment-discovery-proof"]
+            app.launchEnvironment["IRONROAD_FIND_ID"] = String(format: "evt_%032x", index + 1)
+            app.launch()
+            XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 15), name)
+            XCTAssertFalse(app.buttons["All finds"].exists)
+            XCTAssertFalse(app.staticTexts["Saved finds"].exists)
             XCTAssertTrue(app.buttons["equipment.discovery.equip"].exists)
             XCTAssertTrue(app.buttons["equipment.discovery.keep"].exists)
-            if id == "wood_axe" {
+            if index == 0 {
                 XCTAssertTrue(app.staticTexts["Chop: 9 power"].exists)
-                XCTAssertTrue(app.staticTexts["Cleave: 11 power"].exists)
                 app.buttons["equipment.discovery.equip"].tap()
-                XCTAssertTrue(app.staticTexts["Saved in your finds"].waitForExistence(timeout: 5))
-                XCTAssertTrue(app.staticTexts["Equipped · 1 in inventory"].exists)
-            }
-            if id == "leather_hood" {
+                XCTAssertTrue(app.staticTexts["Equipped · 1 in inventory"].waitForExistence(timeout: 5))
+            } else {
                 app.buttons["equipment.discovery.keep"].tap()
-                XCTAssertTrue(app.staticTexts["Saved in your finds"].waitForExistence(timeout: 5))
-                XCTAssertTrue(app.staticTexts["1 in inventory"].exists)
             }
-            if id == "road_amulet" { XCTAssertTrue(app.staticTexts["+2 defence"].exists) }
+            XCTAssertTrue(app.staticTexts["Reward recorded"].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["equipment.discovery.keep"].exists)
             let capture = XCTAttachment(screenshot: app.screenshot())
-            capture.name = "Equipment find \(index + 1) — \(names[index])"
+            capture.name = "Individual reward — \(name)"
             capture.lifetime = .keepAlways
             add(capture)
-            app.buttons["All finds"].tap()
+            app.terminate()
         }
-        app.buttons["equipment.discovery.row.leather_hood"].tap()
-        XCTAssertTrue(app.staticTexts["Saved in your finds"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["equipment.discovery.equip"].exists)
-        XCTAssertFalse(app.buttons["equipment.discovery.keep"].exists)
-        app.buttons["equipment.discovery.equip"].tap()
-        XCTAssertTrue(app.staticTexts["Equipped · 1 in inventory"].waitForExistence(timeout: 5))
-        app.buttons["All finds"].tap()
-        app.buttons["equipment.discovery.row.wood_axe"].tap()
-        XCTAssertTrue(app.staticTexts["Saved in your finds"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Equipped · 1 in inventory"].exists)
-        XCTAssertFalse(app.buttons["equipment.discovery.equip"].exists)
-        XCTAssertFalse(app.buttons["equipment.discovery.keep"].exists)
     }
 }

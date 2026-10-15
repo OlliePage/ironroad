@@ -41,12 +41,84 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("2 · Plan: a day with nothing on it")
         tap("phone.forecast.plan.add")
         XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        capture("2a · Your routines: folders folded")
+        openFolder("f2", showing: "r-hills")
         tap("phone.forecast.picker.routine.r-hills")
+        openFolder("f1", showing: "r-legs-a")
         sleep(1) // let the running tally finish counting
         capture("2a · Pick from your routines")
         tap("phone.forecast.picker.detail.r-legs-a")
         XCTAssertTrue(element("phone.forecast.routine").waitForExistence(timeout: 10))
         capture("2d · A routine (from the picker's ›)")
+    }
+
+    func testRoutineFoldersFoldAndSearchRevealsMatches() {
+        launch("new")
+        tap("phone.home.forecast.toggle")
+        tap("phone.home.forecast.set-up")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.add")
+        XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        // A folder remembered as open from an earlier run is folded first.
+        if element("phone.forecast.picker.routine.r-hills").exists { tap("phone.forecast.picker.folder.f2") }
+        XCTAssertFalse(element("phone.forecast.picker.routine.r-hills").exists)
+        capture("2a · Folders folded, counts visible")
+        tap("phone.forecast.picker.folder.f2")
+        XCTAssertTrue(element("phone.forecast.picker.routine.r-hills").waitForExistence(timeout: 5))
+        sleep(1)
+        capture("2a · One folder opened")
+        tap("phone.forecast.picker.folder.f2")
+        XCTAssertFalse(element("phone.forecast.picker.routine.r-hills").waitForExistence(timeout: 1))
+        // The sheet's own identifier overrides the field's, so find it by its placeholder.
+        let search = app.textFields["Search routines and past sessions"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "Missing the search field")
+        search.tap()
+        search.typeText("Hill")
+        XCTAssertTrue(element("phone.forecast.picker.routine.r-hills").waitForExistence(timeout: 5))
+        sleep(1)
+        capture("2a · Search shows a match inside a folded folder")
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
+        XCTAssertFalse(element("phone.forecast.picker.routine.r-hills").waitForExistence(timeout: 1))
+    }
+
+    /// Planning a past session again: the recorded swim is under Past
+    /// sessions, "swim" finds it, and Add puts it on the day with the line
+    /// that says which session it repeats.
+    func testPlanningAPastSessionAgain() {
+        let swim = "phone.forecast.picker.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b"
+        launch("repeat")
+        tap("phone.home.forecast.toggle")
+        tap("phone.home.forecast.set-up")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.add")
+        XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.picker.folder.past").waitForExistence(timeout: 10))
+        if !element(swim).exists { tap("phone.forecast.picker.folder.past") }
+        XCTAssertTrue(element(swim).waitForExistence(timeout: 5))
+        XCTAssertTrue(element("phone.forecast.picker.past-detail.workout:h7-r-push-a").exists)
+        sleep(1)
+        capture("2e · Past sessions under your routines")
+        tap("phone.forecast.picker.folder.past")
+        XCTAssertFalse(element(swim).waitForExistence(timeout: 1))
+        let search = app.textFields["Search routines and past sessions"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "Missing the search field")
+        search.tap()
+        search.typeText("swim")
+        XCTAssertTrue(element(swim).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("phone.forecast.picker.past.workout:h7-r-push-a").exists)
+        tap(swim)
+        sleep(1)
+        capture("2e · Search finds the swim, ticked")
+        // The sheet's own identifier overrides the button's, so find Add by its title.
+        let add = app.buttons["Add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Missing Add")
+        add.tap()
+        XCTAssertTrue(element("phone.forecast.plan.repeats").waitForExistence(timeout: 10))
+        capture("2e · The swim planned on the day")
+        tap("phone.panel.back")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.home.forecast.session.plan-swim").waitForExistence(timeout: 10))
+        capture("2e · Home with the swim planned")
     }
 
     func testAPlannedWeek() {
@@ -94,6 +166,25 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("4c · Home, Thursday missed")
     }
 
+    func testTwoWorkoutDayHasOneBreakdownButton() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        tap("phone.forecast.day.8")
+        XCTAssertTrue(element("phone.home.forecast.breakdown").waitForExistence(timeout: 10))
+        capture("4c · Home, one workout on a day: one breakdown button")
+        tap("phone.forecast.day.10")
+        XCTAssertTrue(element("phone.home.forecast.breakdown").waitForExistence(timeout: 10))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "phone.home.forecast.breakdown").count, 1)
+        capture("4d · Home, two workouts on a day: one breakdown button")
+        tap("phone.home.forecast.breakdown")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.panel.back")
+        sleep(1)
+        tap("phone.home.forecast.session.plan-04")
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+    }
+
     /// Board 8: where a tapped planner nudge lands. The debug launch switch
     /// stands in for the tap, which a UI test cannot reach on the system
     /// banner.
@@ -109,6 +200,47 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         launchTapped("start", nudge: "weekAhead:2026-10-12")
         XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
         capture("8 · Week ahead nudge: Home on that week")
+    }
+
+    /// A planned day whose lifts have no weight in the routine: one notice
+    /// instead of a line per set, and the editor opens with empty weights.
+    func testUnweighedLifts() {
+        launchTapped("mid", nudge: "trainingDay:2026-10-09:plan-18")
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.session.gaps").waitForExistence(timeout: 10))
+        capture("9 · Unweighed lifts: one notice under the XP")
+        tap("phone.forecast.session.gaps.79D0BB3A")
+        XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
+        capture("9 · Unweighed lift: the empty weight editor")
+    }
+
+    /// The routine behind the unweighed day: its all-unweighted lifts read "Not estimated".
+    func testUnweighedRoutineScreen() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        tap("phone.home.forecast.edit")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.add")
+        XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        openFolder("none", showing: "r-upper-bare")
+        tap("phone.forecast.picker.detail.r-upper-bare")
+        XCTAssertTrue(element("phone.forecast.routine").waitForExistence(timeout: 10))
+        capture("9 · Unweighed routine: Not estimated")
+    }
+
+    /// Entering a weight on an empty editor raises the lift's XP at once. The server-free demo keeps
+    /// nothing, so leaving the notice after a save is covered by the core tests, not here.
+    func testWeighingALiftRaisesItsXP() {
+        launchTapped("mid", nudge: "trainingDay:2026-10-09:plan-18")
+        XCTAssertTrue(element("phone.forecast.session.gaps").waitForExistence(timeout: 10))
+        tap("phone.forecast.session.gaps.F1D60854")
+        XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
+        capture("9 · Seated Cable Row before any weight")
+        for index in 0..<3 {
+            tap("phone.forecast.sets.kg.\(index)")
+            for _ in 0..<8 { tap("phone.forecast.sets.more") }
+        }
+        capture("9 · Seated Cable Row, 20 kg on every set: XP up")
     }
 
     private func launchTapped(_ scenario: String, nudge: String) {
@@ -131,6 +263,14 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(target.waitForExistence(timeout: 10), "Missing \(identifier)")
         if !target.isHittable { app.swipeUp() }
         target.tap()
+    }
+
+    /// Opens a routine folder in the picker unless it is already open.
+    private func openFolder(_ key: String, showing routineID: String) {
+        if !element("phone.forecast.picker.routine.\(routineID)").exists {
+            tap("phone.forecast.picker.folder.\(key)")
+        }
+        XCTAssertTrue(element("phone.forecast.picker.routine.\(routineID)").waitForExistence(timeout: 5))
     }
 
     private func tapFirst(prefix: String) {

@@ -258,6 +258,85 @@ public struct RecoveryEnergyRefreshOrchestration: Sendable {
         ).isEmpty
     }
 
+    /// Schedule-aware completeness: every passive tick due before the workout
+    /// start, under whichever rules were in force, is already in the ledger.
+    public static func hasCompletePassiveEvidence(
+        activationAt: Date,
+        schedule: RecoveryEnergyRulesSchedule,
+        events: [RecoveryEnergyEvent],
+        workoutStartedAt: Date,
+        materializedThrough: Date
+    ) -> Bool {
+        let activation = activationAt.timeIntervalSince1970
+        let started = workoutStartedAt.timeIntervalSince1970
+        let through = materializedThrough.timeIntervalSince1970
+        guard activation.isFinite, started.isFinite, through.isFinite,
+              started >= activation, started <= through else {
+            return false
+        }
+        return schedule.passiveEvents(
+            anchor: activationAt,
+            after: passiveWatermark(events: events, activationAt: activationAt),
+            through: workoutStartedAt
+        ).isEmpty
+    }
+
+    /// The newest materialised passive tick, or the activation itself. Passive
+    /// facts are never pruned, so the ledger is its own watermark.
+    public static func passiveWatermark(events: [RecoveryEnergyEvent], activationAt: Date) -> Date {
+        events.lazy.filter { $0.kind == .passiveRest }.map(\.effectiveAt).max().map { max($0, activationAt) }
+            ?? activationAt
+    }
+
+    /// Where the next standard night search starts: the newest one already
+    /// credited, the instant Sleep recovery was last switched off, or the
+    /// ledger's activation, whichever is latest. Standard nights are ordinary
+    /// ledger events, so like passive ticks the ledger is its own watermark.
+    public static func assumedNightWatermark(
+        events: [RecoveryEnergyEvent], activationAt: Date, standardNightsFrom: Date?
+    ) -> Date {
+        let newest = events.lazy.filter(\.isAssumedNight).map(\.effectiveAt).max()
+        return [activationAt, standardNightsFrom, newest].compactMap { $0 }.max() ?? activationAt
+    }
+
+    /// A standard night at local 07:00 stands for the sleep that ended that
+    /// morning, and real sleep often ends after 07:00. Any sleep ending within
+    /// this window after a standard night is that same night.
+    public static let sameNightWindow: TimeInterval = 12 * 60 * 60
+
+    /// Measured sleep counts only for nights ending after this: the newest
+    /// standard night plus `sameNightWindow`, or no limit when none was ever
+    /// credited. Standard nights stay in the ledger, so the ledger is the
+    /// durable record and nothing else needs persisting when sleep is turned on.
+    public static func measuredSleepFloor(events: [RecoveryEnergyEvent]) -> Date? {
+        events.lazy.filter(\.isAssumedNight).map(\.effectiveAt).max()?.addingTimeInterval(sameNightWindow)
+    }
+
+    /// Where standard nights start when Sleep recovery is turned off: the
+    /// switch-off instant, or later when a measured night already covers that
+    /// morning (sleep ending 06:30, switched off at 06:40, before 07:00).
+    public static func standardNightsStart(disabledAt: Date, events: [RecoveryEnergyEvent]) -> Date {
+        let newestMeasured = events.lazy
+            .filter { $0.id.hasPrefix(SleepRecoveryReconciler.measuredNightIDPrefix) && !$0.isDeepSleepBonus }
+            .map(\.effectiveAt).max()
+        return max(disabledAt, newestMeasured?.addingTimeInterval(sameNightWindow) ?? disabledAt)
+    }
+
+    /// Every standard night due by `instant` is already in the ledger. Always
+    /// true while Sleep recovery is on, when none are owed.
+    public static func hasCompleteAssumedNights(
+        schedule: RecoveryEnergyRulesSchedule, events: [RecoveryEnergyEvent], activationAt: Date,
+        standardNightsFrom: Date?, sleepRecoveryEnabled: Bool, timeZone: TimeZone, through instant: Date
+    ) -> Bool {
+        schedule.assumedNightEvents(
+            timeZone: timeZone,
+            after: assumedNightWatermark(events: events, activationAt: activationAt,
+                                         standardNightsFrom: standardNightsFrom),
+            through: instant, sleepRecoveryEnabled: sleepRecoveryEnabled,
+            existingIDs: Set(events.map(\.id))
+        ).isEmpty
+    }
+
     private static func canonicalSleepEvidence(
         samples: [SleepRecoverySample],
         activationAt: Date

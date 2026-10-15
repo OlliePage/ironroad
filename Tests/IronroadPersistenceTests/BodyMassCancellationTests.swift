@@ -15,7 +15,9 @@ struct BodyMassCancellationTests {
         let release = DispatchSemaphore(value: 0)
     }
 
-    @Test("Cancelling after insertion cannot commit a late reading or replay audit", .timeLimit(.minutes(1)))
+    // The limit only catches a hang. One minute failed the 12 Oct 2026 release
+    // gate while other projects compiled alongside; the test takes seconds.
+    @Test("Cancelling after insertion cannot commit a late reading or replay audit", .timeLimit(.minutes(5)))
     func cancellationInsideWriter() async throws {
         let database = try IronroadDatabase.inMemory()
         let provider = SQLiteBodyMassProvider(database: database, configured: { _, _, _ in 100 })

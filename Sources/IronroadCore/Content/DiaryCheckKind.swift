@@ -8,15 +8,14 @@ public enum DiaryTaskColumn: String, CaseIterable, Sendable {
          metres, seconds, minutes, windowHours = "window_hours", weeks
 }
 
-/// One to one with a case of `DiaryRequirement`; the judge's behaviour is
-/// unchanged. `columns` is the spec's table
+/// One to one with a case of `DiaryRequirement`. `columns` starts from the spec's table
 /// (`docs/superpowers/specs/2026-09-23-content-pipeline-and-live-diaries-design.md`,
-/// *The 22 kinds of check*), in the order that table names them — the
+/// *The 22 kinds of check*), with the bounded-estimate extension below — the
 /// columns a row of this kind must fill, and the only ones it may fill.
 public enum DiaryCheckKind: String, CaseIterable, Sendable {
     case logLift = "log_lift", distinctLifts = "distinct_lifts", repsInOneSet = "reps_in_one_set",
          loadForReps = "load_for_reps", addedLoadForReps = "added_load_for_reps", estimatedMax = "estimated_max",
-         estimatedTotal = "estimated_total", hold = "hold", volumeInOneSitting = "volume_in_one_sitting",
+         estimatedMaxWithRepLimit = "estimated_max_with_rep_limit", estimatedTotal = "estimated_total", hold = "hold", volumeInOneSitting = "volume_in_one_sitting",
          totalVolume = "total_volume", totalReps = "total_reps", logActivity = "log_activity",
          logEachActivity = "log_each_activity", activityDistance = "activity_distance",
          activityPace = "activity_pace", activityDuration = "activity_duration", activityClimb = "activity_climb",
@@ -31,6 +30,7 @@ public enum DiaryCheckKind: String, CaseIterable, Sendable {
         case .loadForReps: [.movement, .bodyMassRatio, .repetitions]
         case .addedLoadForReps: [.movement, .bodyMassRatio, .repetitions]
         case .estimatedMax: [.movement, .bodyMassRatio]
+        case .estimatedMaxWithRepLimit: [.movement, .bodyMassRatio, .repetitions]
         case .estimatedTotal: [.movements, .bodyMassRatio]
         case .hold: [.movement, .seconds]
         case .volumeInOneSitting: [.movement, .kilograms]
@@ -75,6 +75,8 @@ extension DiaryCheckKind {
         case .addedLoadForReps:
             return .addedLoadForRepetitions(matcher(row.movement), bodyMassRatio: row.bodyMassRatio!, repetitions: Double(row.repetitions!))
         case .estimatedMax: return .estimatedMax(matcher(row.movement), bodyMassRatio: row.bodyMassRatio!)
+        case .estimatedMaxWithRepLimit:
+            return .estimatedMaxWithRepLimit(matcher(row.movement), bodyMassRatio: row.bodyMassRatio!, maximumRepetitions: Double(row.repetitions!))
         case .estimatedTotal: return .estimatedTotal(matcherList(row.movements), bodyMassRatio: row.bodyMassRatio!)
         case .hold: return .holdSeconds(matcher(row.movement), seconds: row.seconds!)
         case .volumeInOneSitting: return .volumeInSitting(matcher(row.movement), kilograms: row.kilograms!)

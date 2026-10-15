@@ -116,6 +116,27 @@ struct ContentRouteTests {
         #expect(await store.published.first?.tasks.first?.id == "gen.easy.a")
     }
 
+    @Test("The body the real publish encoding produces for a document with attribution and items is accepted")
+    func publishEncodingIsAccepted() async throws {
+        var document = try APIJSONCoding.decode(ContentDocument.self, from: Data(Self.documentJSON().utf8))
+        document.items = [ItemRow(id: "ale", position: 10, name: "Ale", kind: "food", sellPrice: 7, assetName: "ale")]
+        document.attribution = [ExerciseAttributionRow(
+            templateID: "T1", title: "Bench", movementKey: "bench-press", basis: "direct", confidence: "high")]
+        let body = try document.publishJSON()
+
+        let store = ContentStoreStub()
+        try await application(content: store).test(.router) { client in
+            try await client.execute(
+                uri: "/content", method: .post,
+                headers: [.authorization: Self.publishKey, .contentType: "application/json"],
+                body: ByteBuffer(data: body)
+            ) { response in
+                #expect(response.status == .ok)
+            }
+        }
+        #expect(await store.published.first?.tasks.first?.id == "gen.easy.a")
+    }
+
     @Test("The read and app-write keys are the wrong scope for /content, as is no key at all")
     func wrongScopesAnswer401() async throws {
         let store = ContentStoreStub()

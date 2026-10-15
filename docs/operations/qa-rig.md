@@ -753,6 +753,61 @@ a simulated approximation of one. The constraint is wall-clock time itself:
 several tiers with short fixtures still takes roughly as long in real
 minutes as the fixtures' own total duration.
 
+## Cached Energy receipt within 30 seconds
+
+The cached policy uses a real phone upload. Use a disposable QA data directory,
+new loopback certificate and dedicated simulator; save its complete setup code
+through ordinary Settings with normal ad-hoc signing. Keep sleep recovery off
+and the simulator's Health store empty. Run the QA server with
+`WORKOUT_XP_FINALIZATION_POLICY=energyEvidence`, background discovery and push
+delivery off. Do not change production `fly.toml` for this rehearsal.
+
+Wait for `recovery_energy_snapshot` to contain the phone's actual upload for
+`owner`; retain its `id`, `as_of`, balance and cursor. A cached estimate requires
+`as_of < started_at`. The normal `ironroad-qa send` rewrites a captured fixture
+to end at current QA time, preserving its duration. Therefore advance only the
+QA clock by that duration plus a small rounding margin before sending. This
+makes the replay start after the uploaded snapshot without changing the
+snapshot, scoring inputs or phone's wall clock. This proof exercises the
+cached estimate; the future-dated replay cannot qualify a phone confirmation.
+
+Use `IronroadWorkoutOutcomeAcceptanceTests.testCachedEnergyReceiptAppearsAfterNormalQASend`
+with `IRONROAD_OUTCOME_ACCEPTANCE_CACHED_TITLE` set to the uniquely titled
+captured replay and the existing local connection variables. The test reads
+its stable workout ID from history, requires the same detail's
+`cachedSnapshot` / `applied` / `freshLegs` evidence, then opens its visible Log
+row. It requires a hittable “FRESH LEGS · 1.10× XP” and the estimate explanation,
+attaches the screenshot and records `CACHED_ENERGY_VISIBLE` with the exact
+workout ID and fractional wall timestamp. The external driver records wall
+time immediately before invoking `ironroad-qa send`; subtract that from the
+visible receipt timestamp. QA-clock timestamps are eligibility evidence,
+never the latency timer. Require less than 30 real seconds, matching owner
+and workout IDs, and zero pending rows. Preserve the complete command logs,
+UI result bundle and snapshot/outcome linkage in the task receipt.
+
+Measured 5 October 2026 on source `a6c9863f` plus the Task 9 changes: **20.674244
+wall seconds**, one passing signed iPhone UI test, zero pending rows. Normal
+send began at `2026-10-05T19:35:17.308756Z`; the visible receipt attachment says
+`2026-10-05T19:35:37.983Z`. Owner `owner`, workout
+`6089d01f-522c-43a8-b22e-585034c3ffb1`, cached snapshot row `1`, balance `100`,
+`as_of=1791228915.746 < started_at=1791228922`, tier `freshLegs`, multiplier
+`11/10`. The actual captured fixture duration was 4,483 seconds; the supported
+QA clock advance was 4,488 seconds. The app showed “Started at about 100/100
+Energy · 36,778 → 40,455 XP. Checked next time you open Ironroad.”
+
+All outputs and reusable run drivers are under
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/en-multiplier-on/task9/`:
+
+- `python3 /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/en-multiplier-on/task9/qa-run.py setup` generated fresh disposable credentials and a uniquely titled copy of `qa/fixtures/full-body-a.json`.
+- `python3 /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/en-multiplier-on/task9/run-xcode.py build` built normally signed simulator targets with explicit external paths, four jobs and compilation caching off.
+- `python3 /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/en-multiplier-on/task9/qa-run.py run` started isolated HTTPS port 18449, observed the app upload, invoked `spm/arm64-apple-macosx/debug/ironroad-qa clock advance 4488s` and `ironroad-qa send task9-cached`, and ran the focused UI acceptance test.
+- `qa-receipt.json`, `logs/qa-{clock,send}-command.json`, `logs/qa-server.log`, `qa.xcresult` and `screens/manifest.json` preserve the measured linkage, commands and actual screen. `run-xcode.py` and `logs/qa-command.json` record the complete Xcode command; the credentials are disposable and private.
+
+The task-owned simulator was removed after preserving those outputs; shared
+QA/devices were untouched. QA replays do not count towards the later five real
+production workouts / four recent snapshots shadow gate. Cached/provisional
+and neutral shadow logs carry `user_id` and `workout_id` for that attribution.
+
 ## Sleep, by hand
 
 There is no scripted route for sleep restoration. HealthKit exists in the

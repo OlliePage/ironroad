@@ -4,10 +4,12 @@ import Foundation
 /// Maps Hevy's twenty muscle groups onto the app's skills, and turns an
 /// exercise template into the per-skill shares a set's XP is split by.
 ///
-/// This is a twenty-to-fifteen group mapping, not the per-exercise table the
-/// spec rules out. Attribution still comes entirely from Hevy's standard
-/// exercise templates; this only reconciles two different vocabularies for the
-/// same anatomy.
+/// Since the owner's ruling of 12 Oct 2026 the split comes first from an
+/// authored, cited per-exercise table (`exercise_attribution` and its sibling
+/// tables in `content/ironroad-content.sqlite`, compiled into
+/// `BuiltInContent.swift`). Only a template the table has no row for falls
+/// back to Hevy's own muscle tags, which this type reconciles with the app's
+/// skills.
 public enum MuscleGroupAttribution {
 
     /// Tunable shares. Every constant in the XP path is a guess worth tuning,
@@ -15,9 +17,9 @@ public enum MuscleGroupAttribution {
     public struct Constants: Sendable, Equatable {
         /// Share of a set's XP awarded to the primary muscle group's skill.
         public var primaryShare: Double
-        /// Share awarded to *each* secondary muscle group's skill. An exercise
-        /// with two secondaries therefore pays 1.0 + 0.33 + 0.33 of the set's
-        /// XP in total, not 1.33 — compounds are meant to pay more.
+        /// Share awarded to *each* supporting muscle's skill. A bench press
+        /// (one main, two supporting) therefore pays 1.0 + 0.33 + 0.33 of the
+        /// set's XP in total — compounds are meant to pay more.
         public var secondaryShare: Double
 
         public init(primaryShare: Double = 1.0, secondaryShare: Double = 0.33) {
@@ -30,7 +32,8 @@ public enum MuscleGroupAttribution {
 
     /// The skill a Hevy muscle group feeds, or nil where it feeds none.
     ///
-    /// Four of Hevy's groups collapse into `back`. Five map to no skill at all
+    /// Four of Hevy's groups collapse into `back` (counted once per exercise
+    /// by `attribution`). Five map to no skill at all
     /// — `abductors`, `adductors`, `neck`, `full_body` and `other` — and score
     /// nothing rather than being folded somewhere on a hunch.
     ///
@@ -93,9 +96,14 @@ public enum MuscleGroupAttribution {
 
     /// Split an exercise template into per-skill shares.
     ///
-    /// Where the primary and a secondary collapse onto the same skill — a
-    /// lats-primary, upper-back-secondary row, say — the shares sum rather
-    /// than the later one overwriting the earlier.
+    /// The authored table wins: main muscles earn `primaryShare`, supporting
+    /// ones `secondaryShare`, and a template with a row but no skills scores
+    /// nothing (stretches, warm-ups) with nothing reported unmapped.
+    ///
+    /// With no row, Hevy's tags decide. Hevy folds lats, upper back, traps and
+    /// lower back into the one `back` skill, so each skill is counted once, at
+    /// the larger of its candidate shares; summing would pay Back up to four
+    /// shares for a row that only tags different parts of the same muscle.
     ///
     /// An unmapped primary does not void the whole exercise: its mapped
     /// secondaries still score. Discarding real work because Hevy tagged the
@@ -105,14 +113,22 @@ public enum MuscleGroupAttribution {
     /// and diffable.
     public static func attribution(
         for template: HevyExerciseTemplate,
-        constants: Constants = .default
+        constants: Constants = .default,
+        table: ExerciseAttributionTable = .builtIn
     ) -> Attribution {
-        var totals: [Skill: Double] = [:]
+        if let id = template.id, let roles = table.roles(for: id) {
+            let shares = Skill.allCases.compactMap { skill in
+                roles[skill].map { Share(skill: skill, share: $0 == .main ? constants.primaryShare : constants.secondaryShare) }
+            }
+            return Attribution(shares: shares, unmapped: [])
+        }
+
+        var best: [Skill: Double] = [:]
         var unmapped: [HevyMuscleGroup] = []
 
         if let primary = template.primaryMuscleGroup {
             if let skill = skill(for: primary) {
-                totals[skill, default: 0] += constants.primaryShare
+                best[skill] = max(best[skill] ?? 0, constants.primaryShare)
             } else {
                 unmapped.append(primary)
             }
@@ -120,7 +136,7 @@ public enum MuscleGroupAttribution {
 
         for secondary in template.secondaryMuscleGroups ?? [] {
             if let skill = skill(for: secondary) {
-                totals[skill, default: 0] += constants.secondaryShare
+                best[skill] = max(best[skill] ?? 0, constants.secondaryShare)
             } else {
                 unmapped.append(secondary)
             }
@@ -128,7 +144,7 @@ public enum MuscleGroupAttribution {
 
         let shares = Skill.allCases
             .compactMap { skill in
-                totals[skill].map { Share(skill: skill, share: $0) }
+                best[skill].map { Share(skill: skill, share: $0) }
             }
 
         return Attribution(shares: shares, unmapped: unmapped)

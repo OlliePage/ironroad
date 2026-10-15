@@ -29,6 +29,72 @@ struct MonitoringEvaluatorTests {
 
     // MARK: - Every signal at ok
 
+    @Test("Energy monitoring is present even before any workout or reading")
+    func energySignalsPresent() throws {
+        let report = MonitoringEvaluator.evaluate(measurements: Self.allOK, thresholds: .default, now: Self.now)
+        let snapshot = try #require(report.signals.first { $0.id.rawValue == "energySnapshotStale" })
+        let provisional = try #require(report.signals.first { $0.id.rawValue == "energyProvisionalScores" })
+        #expect(snapshot.status == .ok)
+        #expect(snapshot.value == nil)
+        #expect(provisional.status == .ok)
+        #expect(provisional.value == 0)
+    }
+
+    @Test("Energy snapshot ages and originally provisional counts determine the worst report status")
+    func energyThresholdsAndWorstSignal() throws {
+        for (hours, expected): (Double, MonitoringSignalStatus) in [
+            (71.999, .ok), (72, .warn), (167.999, .warn), (168, .critical)
+        ] {
+            var measurements = Self.allOK
+            measurements.energyRecentScoredWorkouts = 1
+            measurements.energySnapshotAsOf = Self.now.addingTimeInterval(-hours * 3_600)
+            let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+            let snapshot = try signal(report, .energySnapshotStale)
+            #expect(snapshot.status == expected)
+            #expect(snapshot.warnAt == 72)
+            #expect(snapshot.criticalAt == 168)
+            #expect(snapshot.unit == .hours)
+            #expect(report.status == expected)
+        }
+        for (count, expected): (Int, MonitoringSignalStatus) in [(0, .ok), (1, .warn), (4, .warn), (5, .critical)] {
+            var measurements = Self.allOK
+            measurements.energyProvisionalScores = count
+            let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+            #expect(try signal(report, .energyProvisionalScores).status == expected)
+            #expect(report.status == expected)
+        }
+    }
+
+    @Test("No recent scores suppress stale snapshot alerts; a recent score with no snapshot is critical")
+    func energyMissingSnapshot() throws {
+        var measurements = Self.allOK
+        measurements.energySnapshotAsOf = Self.now.addingTimeInterval(-20 * 86_400)
+        let quiet = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+        #expect(try signal(quiet, .energySnapshotStale).status == .ok)
+        #expect(try signal(quiet, .energySnapshotStale).value == nil)
+        measurements.energyRecentScoredWorkouts = 1
+        measurements.energySnapshotAsOf = nil
+        let missing = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+        #expect(missing.status == .critical)
+        #expect(try signal(missing, .energySnapshotStale).note?.lowercased().contains("missing") == true)
+    }
+
+    @Test("Invalid Energy monitoring bounds and windows are refused")
+    func energyThresholdsValidate() {
+        #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.energySnapshotStale)) {
+            try MonitoringThresholds(energySnapshotStaleWarnHours: 168, energySnapshotStaleCriticalHours: 168).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.energyProvisionalScores)) {
+            try MonitoringThresholds(energyProvisionalScoresWarnCount: 5, energyProvisionalScoresCriticalCount: 5).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.nonPositiveWindow("energyRecentScoreWindowHours")) {
+            try MonitoringThresholds(energyRecentScoreWindowHours: 0).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.nonPositiveWindow("energyProvisionalScoreWindowDays")) {
+            try MonitoringThresholds(energyProvisionalScoreWindowDays: 0).validate()
+        }
+    }
+
     @Test("Every signal is ok, and so is the report, when every measurement is innocuous")
     func allOKReportsOK() throws {
         let report = MonitoringEvaluator.evaluate(

@@ -436,4 +436,25 @@ struct WorkoutImportServiceTests {
             }
         }
     }
+    @Test(arguments: [IronroadCore.WorkoutXPFinalizationPolicy.immediateNeutral, .energyEvidence], [true, false])
+    func syncCarriesLivePolicy(policy: IronroadCore.WorkoutXPFinalizationPolicy, configured: Bool) async throws {
+        let harness = try ImportHarness()
+        let router = WebhookRouter.build(ingest: harness.ingest,
+            webhookPath: "/webhooks/hevy", xpStore: InMemorySkillXPStore(),
+            readAPIKey: importReadKey,
+            workoutImport: configured ? harness.store : nil,
+            workoutImportConfigured: configured,
+            workoutXPFinalizationPolicy: policy)
+        try await Application(router: router).test(.router) { client in
+            try await client.execute(uri: "/sync", method: .get,
+                headers: [.authorization: importReadKey]) { response in
+                #expect(response.status == .ok)
+                let payload = try JSONDecoder().decode(WorkoutSyncPayload.self,
+                    from: Data(response.body.readableBytesView))
+                #expect(payload.configured == configured)
+                #expect(payload.liveWorkoutXPFinalizationPolicy == policy)
+            }
+        }
+    }
+
 }

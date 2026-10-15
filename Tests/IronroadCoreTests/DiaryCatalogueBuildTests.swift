@@ -39,7 +39,7 @@ struct DiaryCatalogueBuildTests {
                      metres: metres, seconds: seconds, minutes: minutes, windowHours: windowHours, weeks: weeks)
     }
 
-    @Test("Each of the 22 check kinds builds the requirement its row and numbers describe, and passes the checker clean")
+    @Test("Each check kind builds the requirement its row and numbers describe, and passes the checker clean")
     func requirementMapping() {
         let cases: [(DiaryCheckKind, DiaryTaskRow, DiaryRequirement)] = [
             (.logLift, Self.row(checkKind: "log_lift", movement: "m1"), .logLift(Self.m1)),
@@ -53,6 +53,8 @@ struct DiaryCatalogueBuildTests {
              .addedLoadForRepetitions(Self.m1, bodyMassRatio: 0.25, repetitions: 5)),
             (.estimatedMax, Self.row(checkKind: "estimated_max", movement: "m1", bodyMassRatio: 1.25),
              .estimatedMax(Self.m1, bodyMassRatio: 1.25)),
+            (.estimatedMaxWithRepLimit, Self.row(checkKind: "estimated_max_with_rep_limit", movement: "m1", repetitions: 10, bodyMassRatio: 1),
+             .estimatedMaxWithRepLimit(Self.m1, bodyMassRatio: 1, maximumRepetitions: 10)),
             (.estimatedTotal, Self.row(checkKind: "estimated_total", movements: "m1|m2|m3", bodyMassRatio: 5),
              .estimatedTotal([Self.m1, Self.m2, Self.m3], bodyMassRatio: 5)),
             (.hold, Self.row(checkKind: "hold", movement: "m1", seconds: 30), .holdSeconds(Self.m1, seconds: 30)),
