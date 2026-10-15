@@ -1,0 +1,149 @@
+{
+  "sourceCommit": "8c8e0a85f0c68e5a6d4ed5d9882f159b68f2049a",
+  "totalBytes": 104187,
+  "files": [
+    {
+      "path": "tools/character/pixel/levels.py",
+      "bytes": 472,
+      "gitBlob": "38df3b145d17753bce32f94582b66bd50438f568",
+      "sha256": "f968312b14ced638c57e307b0dd5df61acaddf913784441c995e795ad594687f"
+    },
+    {
+      "path": "tools/character/pixel/mpfb_body.py",
+      "bytes": 33526,
+      "gitBlob": "c73757eda3c4980971d6afcb2ba607d0c7f5dd6d",
+      "sha256": "7ea6cf681e5cc2d7070d1e9eb9b1e0245f9a708d78bed1f6a216da204ae051bc"
+    },
+    {
+      "path": "tools/character/pixel/anatomy.py",
+      "bytes": 14678,
+      "gitBlob": "a6cfea6295f7d62dfe88afce58ea1ff36fb8bfdb",
+      "sha256": "8a98888056ad860d44204a1f43abacc6d0eed8e9cf43891f66795d0e434b8d5b"
+    },
+    {
+      "path": "tools/character/pixel/raster.py",
+      "bytes": 3607,
+      "gitBlob": "90dacb5bea8fcb91da1bb55c0c6921e4bc02b767",
+      "sha256": "af6baf20f7113b663f83b061c606c3e3371ecdd096faca00bcd339c2963714e4"
+    },
+    {
+      "path": "tools/character/pixel/relief.py",
+      "bytes": 6569,
+      "gitBlob": "687d66bfb6bf9de9953e210d6bf1d52fd63dcf69",
+      "sha256": "2163231d639a284df5b16853f14f7d998a182f83b26aa71dffc05bf3dcfbbb27"
+    },
+    {
+      "path": "tools/character/pixel/subdiv.py",
+      "bytes": 3563,
+      "gitBlob": "435b2afd0f5b9d63f116d71306d477546f0640bc",
+      "sha256": "f5aa9d1dca23f55bbe01561c28ca6219d5f788aa82523f6274e85a49e0f66b8a"
+    },
+    {
+      "path": "tools/character/pixel/mpfb_render.py",
+      "bytes": 40895,
+      "gitBlob": "a5cdaf3958f3fbe116858fa514537e4d6bab2e5c",
+      "sha256": "3157946e681239fdcc32ba024be7182d63e5371b9f6df94333438cba50625ca6"
+    },
+    {
+      "path": "tools/character/pixel/fit99.json",
+      "bytes": 269,
+      "gitBlob": "2ee54c95fc35055beb73c129f51a0816e83c97c7",
+      "sha256": "c701f0ee3773c2b82a7aecc0cd984281a208e64674045f63fb6d74062c36a446"
+    },
+    {
+      "path": "tools/character/pixel/tests/test_levels.py",
+      "bytes": 608,
+      "gitBlob": "82165c6600ab1a4090b6e7c7e720ea606a5e96fe",
+      "sha256": "490486699000f9c348b0614f54be8d40226e4237a92553e58fdbba746fedb05d"
+    }
+  ],
+  "repository": "https://github.com/OlliePage/ironroad",
+  "sourcePR": 288,
+  "sourceBranch": "claude/ch-pixel-traveller-proof",
+  "scope": "authoring utility only; no art or runtime adoption",
+  "selectedBody": {
+    "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-pixel-traveller-proof/v2/traveller_mpfb.npz",
+    "sha256": "0edf6c046f559d73ab74539bd24771e1c1c7b292f896b6554cd0352b7b2df491",
+    "bytes": 1398239,
+    "arrayCount": 47,
+    "uncompressedArrayBytes": 26067100,
+    "packaged": false,
+    "readInPlace": true,
+    "matchingHistoricalGitSource": {
+      "commit": "ffad7a3739e00bc26df1da646849833d5be79f6c",
+      "path": "design/authoring/2026-10-04-traveller-studio/source_body.npz",
+      "blob": "286e4d6b3a9db83ed89a95d35614069d435d2471"
+    }
+  },
+  "changes": {
+    "allImplementationModules": "package-local boundary plus import-time source fingerprint; no numerical constant change",
+    "mpfb_body.py": "explicit context/validated arrays and fit; no environment/path/global-fit/process lru fallback; old standalone CLI removed",
+    "anatomy.py": "request-context derived maps replace process lru maps",
+    "mpfb_render.py": "context-local subdivision; conditional existing barbell only; old Pillow CLI removed",
+    "tests/test_levels.py": "same four assertions adapted to unittest and package import",
+    "fit99.json": "unchanged original bytes",
+    "newFiles": [
+      "render_request.py",
+      "README.md",
+      "provenance.json",
+      "QA-NOTES.md",
+      "tests/test_render_request.py",
+      "tests/retained-baseline.json"
+    ]
+  },
+  "licenceBoundary": {
+    "generatedBodyHistoricalClaim": {
+      "claim": "MPFB-created characters and bundled assets CC0",
+      "source": "design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md at sourceCommit, lines486-488",
+      "newDetermination": false
+    },
+    "installedAddon": {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/blender-ironroad-mpfb/extensions/user_default/mpfb/blender_manifest.toml",
+      "version": "2.0.17",
+      "manifestLicence": "SPDX:GPL-3.0-or-later",
+      "vendored": false
+    },
+    "repositorySource": "Retained private-repository Git provenance; no new licence inferred."
+  },
+  "retainedSources": {
+    "pixelWorktree": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-pixel-traveller-proof",
+    "realisticBranch": "codex/ch-traveller-model-polish",
+    "artAndPrompts": "Original branches and outputs retained; nothing copied, generated, approved or adopted."
+  },
+  "excluded": [
+    "mpfb_build.py",
+    "mpfb_blender_light.py",
+    "quantise.py",
+    "old proof/sheet/demo/comparison drivers",
+    "concepts/prompts/reviews/studio/model assets",
+    "Apps/",
+    "Sources/",
+    "runtime AppearanceKey and goldens",
+    "art approval manifests"
+  ],
+  "decisionMapping": {
+    "historicalSourceLabel": "AD-040",
+    "currentTravellerDecision": "AD-042",
+    "currentAD040": "reward fragment art",
+    "currentAD041": "potion art",
+    "newApproval": false
+  },
+  "qualifiedEnvironment": {
+    "python": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13",
+    "numpy": "2.3.4",
+    "tests": "stdlib unittest",
+    "noBlenderProcess": true,
+    "newEnvironment": false
+  },
+  "reviewFollowup": {
+    "scope": "Pre-materialisation NPY declared-header/shape/dtype/payload bounds; no geometry or body change",
+    "supportedNPYVersions": [
+      "1.0",
+      "2.0"
+    ],
+    "maxHeaderBytes": 4096,
+    "unsupportedVersionsRejected": true,
+    "testMethod": "tiny synthetic fixtures plus patched np.load sentinel; no huge allocation",
+    "newTestDefinitions": 6
+  }
+}
