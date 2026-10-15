@@ -812,7 +812,8 @@
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
         "sh-first-run-truth-core",
-        "sh-energy-truth-core"
+        "sh-energy-truth-core",
+        "sh-energy-deadline-copy"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
@@ -8864,7 +8865,8 @@
       "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
       "depends": [
         "ch-exercise-pictures-routines",
-        "ch-held-lift-source-preservation"
+        "ch-held-lift-source-preservation",
+        "ch-clean-front-rack-correction"
       ],
       "evidence": [],
       "updated": "2026-10-15",
@@ -9914,11 +9916,12 @@
       "id": "ch-traveller-model-polish",
       "area": "character",
       "title": "Traveller: editable Blender model and paired 3D/pixel polish",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
       "depends": [
-        "ch-pixel-traveller-proof"
+        "ch-pixel-traveller-proof",
+        "ch-traveller-source-preflight"
       ],
       "evidence": [
         "design/reviews/2026-10-04-traveller-reference-study/README.md",
@@ -9932,8 +9935,9 @@
         "docs/character/2026-10-04-traveller-model-polish-handover.md",
         "docs/retros/2026-10-04-traveller-blender-reference-refinement.md"
       ],
-      "updated": "2026-10-04",
-      "branch": "codex/ch-traveller-model-polish"
+      "updated": "2026-10-15",
+      "branch": "codex/ch-traveller-model-polish",
+      "pauseReason": "Retained model and original source remain preserved. Read-only input integrity is a separate child; exact likeness and endpoint approval, rig/export/dynamic runtime, environment qualification and device acceptance remain open."
     },
     {
       "id": "ch-traveller-reference-pack",
@@ -10573,6 +10577,34 @@
       "updated": "2026-10-15"
     },
     {
+      "id": "ch-clean-front-rack-correction",
+      "area": "character",
+      "title": "Clean supported front-rack correction candidate",
+      "status": "active",
+      "size": "S",
+      "summary": "Correct low elbows and unsupported hands in the existing exercise illustration without changing its identity or style; candidate only, no runtime/adoption or anatomy acceptance before review.",
+      "session": "codex/clean-front-rack-correction-20261015 — Attempt the documented Clean front-rack anatomy correction as a non-destructive unapproved candidate; preserve original bytes and await independent and owner review",
+      "depends": [
+        "ch-held-lift-source-preservation"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-traveller-source-preflight",
+      "area": "character",
+      "title": "Traveller historical source input preflight",
+      "status": "active",
+      "size": "S",
+      "summary": "Verify all69 pinned historical inputs by declared role from explicit source/reference/durable paths. Check-only utility, no asset adoption or reproducible environment/runtime claim; legacy build stays gated on separate environment qualification.",
+      "session": "codex/traveller-source-preflight-20261015 — Add a small main-based read-only verifier for the exact historical traveller source and retained model input closure; no model copy, redraw or Blender launch",
+      "depends": [
+        "ch-visual-standard"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
       "id": "tf-health-allow",
       "area": "ingest",
       "title": "Health permission text names mindful minutes",
@@ -11155,12 +11187,28 @@
       "id": "in-activity-instant-settle",
       "area": "ingest",
       "title": "Workout rewards arrive the moment a workout lands",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A single-source activity settles as soon as it is recorded instead of six hours later, so the push, Kinetics forge and drops follow the workout immediately; a later matching record still merges and re-prices XP while the loot stands.",
-      "session": "claude/instant-activity-settlement — Settle activities immediately instead of after a six-hour window",
       "depends": [
         "in-activity-identity"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/instant-activity-settlement"
+    },
+    {
+      "id": "sh-energy-deadline-copy",
+      "area": "shell",
+      "title": "Concise proven Energy-deadline receipt copy",
+      "status": "active",
+      "size": "S",
+      "summary": "Use Energy timed out. Full XP. only for the existing server-proven readingDeadlinePassed classification; cached/missing/phone-unavailable/neutral-policy/pending outcomes keep their own existing copy. No data repair or XP changes.",
+      "session": "codex/energy-deadline-copy-20261015 — Implement owner-requested concise receipt wording only for proven deadline settlement; preserve historical XP and all other Energy outcomes",
+      "depends": [
+        "sh-energy-truth-core"
       ],
       "evidence": [],
       "updated": "2026-10-15"
