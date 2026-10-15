@@ -9715,7 +9715,7 @@
       "id": "nt-celebrations",
       "area": "outcomes",
       "title": "One celebration for every reward, and a welcome back",
-      "status": "designed",
+      "status": "paused",
       "size": "L",
       "summary": "Every reward shares one celebration in three sizes: small for XP arriving, common drops and equipping; medium for level-ups, caskets, diary tiers and fight wins; large for level 99, pets, Radiant lamps and the return after a layoff. Each size has its own haptic pattern. The welcome back plays when the first workout arrives after seven or more idle days: the fire is rekindled, the pack shouldered, the pet rises first.",
       "depends": [
@@ -9728,7 +9728,9 @@
         "docs/art/decision-log.md",
         "docs/superpowers/specs/2026-10-03-celebrations-design.md"
       ],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "codex/celebration-foundations-20261015",
+      "pauseReason": "Completed Sound and dormant event/return/pet foundations are a separate child; approved character scenes, remaining image verdicts, native visual acceptance, physical delivery and game activation remain open. Welcome artwork stays deferred."
     },
     {
       "id": "nt-reward-haptics",
@@ -10101,17 +10103,20 @@
       "id": "nt-celebration-foundations",
       "area": "outcomes",
       "title": "Shared Sound and celebration event foundations",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Preserve Sound choice and companion propagation, classify accepted reward events and conservatively model a seven-day return without activating art or the game gate.",
-      "session": "codex/celebration-foundations-20261015 — Build approved Sound preference, dormant return/event models and accepted terminal pet evidence; preserve all artwork and game gates",
       "depends": [
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
         "nt-reward-reveal"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/operations/2026-10-15-celebration-foundations-source.json",
+        "docs/operations/2026-10-15-celebration-foundations.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/celebration-foundations-20261015"
     },
     {
       "id": "pl-testflight-workout-push",
