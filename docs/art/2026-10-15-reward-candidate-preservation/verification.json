@@ -4,5 +4,12 @@
   "imagePromptPairsVerified": 15,
   "selectedMasterMatches": 5,
   "localGalleryLinksChecked": 169,
-  "missingLinks": []
+  "missingLinks": [],
+  "pdfMetadataFollowup": {
+    "attribute": "*.pdf binary",
+    "pdfSHA256": "529de13adc3d149363c806e2be5d62edde19b0c39185d653a9b43962b02d5056",
+    "gitCheckAttr": "diff unset, merge unset, text unset",
+    "stagedWhitespaceCheck": "passed",
+    "originalPDFBytesChanged": false
+  }
 }
