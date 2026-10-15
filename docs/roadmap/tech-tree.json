@@ -4124,10 +4124,11 @@
         "tf-health-allow",
         "tf-workout-detail-trim",
         "tf-lamp-ritual-pacing",
-        "tf-progression-adjustments"
+        "tf-progression-adjustments",
+        "in-activity-instant-settle"
       ],
       "evidence": [],
-      "updated": "2026-10-10"
+      "updated": "2026-10-15"
     },
     {
       "id": "go-update-progress",
@@ -11111,6 +11112,20 @@
         "https://github.com/OlliePage/ironroad/commit/36cb25e490b3b7975d2991fa20b0039de9cd0cde",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "in-activity-instant-settle",
+      "area": "ingest",
+      "title": "Workout rewards arrive the moment a workout lands",
+      "status": "active",
+      "size": "S",
+      "summary": "A single-source activity settles as soon as it is recorded instead of six hours later, so the push, Kinetics forge and drops follow the workout immediately; a later matching record still merges and re-prices XP while the loot stands.",
+      "session": "claude/instant-activity-settlement — Settle activities immediately instead of after a six-hour window",
+      "depends": [
+        "in-activity-identity"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     }
   ],
