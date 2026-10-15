@@ -120,6 +120,15 @@ boundaries are recorded in `docs/operations/2026-10-15-celebration-foundations.m
 **Phase 2 presentation, still open.** The toast; the upgraded banner;
 the casket inside the frame; the large stage with the equipped pet; the wordless welcome-back
 sequence and its trigger (built now, shown when the real game opens, per choice 4); the pet's large moment; and level-99 detection from `levelAfter == 99`. Character scenes wait for
-AD-042-compliant real-level/equipped-kit art; individual 01/03/08 art verdicts remain pending.
+AD-042-compliant real-level/equipped-kit art. On 15 October Ollie approved the 01 small-toast direction with current assets/real earned values, the 03 stone-and-bronze casket layout with the already-approved casket and actual awarded items, and the 08 Watch plate direction. These are native presentation directions, not acceptance of generated lettering or invented example rewards.
 The wordless return remains behind the locked real-game gate. No artwork or game activation is
 approved by merging dormant foundations.
+
+
+## Approved presenter slice, 15 October 2026
+
+The 01/03/08 directions above are approved. This slice implements small notices for server-confirmed Barbell/bag equipment changes and exact Lesser/Standard lamp XP after its confirmed ritual reveal; no total-delta XP inference or speculative preview earns a notice. Failed, stale and unchanged responses, reads, duplicate lamp receipts and background/account transitions do not announce a new reward. Broader workout-XP/common-drop toast routing remains open.
+
+The casket uses the existing accepted masters and opening rig, only the returned item stacks, adaptive rows inside a native metal/stone frame, and the existing TAKE ALL/retry/replay boundaries. The Watch medium plate uses current subject art, canonical gain/notification values and supplied frozen notification copy. It retains the existing native dismissal and haptic owners; it adds no custom Watch audio.
+
+The upgraded 02b phone banner (#410) and large rosette (#411) are existing merged work. Character-dependent stage/pet scenes and the wordless welcome/return remain deferred. Physical Watch presentation, sound/radio delivery and release/deployment are separate qualification gates.

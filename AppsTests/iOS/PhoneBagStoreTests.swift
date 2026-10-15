@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import IronroadCore
 import Testing
@@ -87,7 +88,8 @@ struct PhoneBagStoreTests {
         fetchBag: @escaping PhoneBagStore.FetchBag = { _, _ in
             BagPayload(stacks: [PhoneBagStoreTests.boots], worn: [], coins: 0)
         },
-        wearItem: @escaping PhoneBagStore.WearItem
+        wearItem: @escaping PhoneBagStore.WearItem,
+        feedback: CelebrationFeedbackPlaying = CelebrationFeedbackRecorder()
     ) -> (PhoneBagStore, ConnectionSettings, ReadSnapshotCache<BagPayload>, URL) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let settings = ConnectionSettings.preview()
@@ -97,7 +99,7 @@ struct PhoneBagStoreTests {
         let cache = ReadSnapshotCache<BagPayload>(kind: "bag-wear-test", rootURL: root) {
             _ = try BagInventoryProjection.rows($0)
         }
-        let store = PhoneBagStore(settings: settings, cache: cache, fetchBag: fetchBag, wearItem: wearItem)
+        let store = PhoneBagStore(settings: settings, cache: cache, fetchBag: fetchBag, wearItem: wearItem, feedback: feedback)
         return (store, settings, cache, root)
     }
 
@@ -116,17 +118,24 @@ struct PhoneBagStoreTests {
     }
 
     @Test func wearingAndTakingOffLandTheServersBagAndSaveIt() async throws {
+        let feedback = CelebrationFeedbackRecorder()
         let (store, settings, cache, root) = wearingStore(wearItem: { _, readKey, writeKey, itemID, slot in
             guard readKey == "account-a", writeKey == "write-a" else { throw SkillsAPIError.unauthorised }
             return Self.bag(wearing: itemID, in: slot)
-        })
+        }, feedback: feedback)
         defer { try? FileManager.default.removeItem(at: root) }
         await store.refresh()
         #expect(store.items == [Self.boots] && store.worn.isEmpty)
+        #expect(store.lastSmallCelebration == nil)
 
         let wore = await store.wear("wayfarer_boots", in: .feet)
         #expect(wore && store.wearErrorMessage == nil && !store.isUpdating)
         #expect(store.worn == [.feet: "wayfarer_boots"])
+        let toast = try #require(store.lastSmallCelebration)
+        #expect(toast.text == "Equipped: Wayfarer's Boots")
+        _ = await store.wear("wayfarer_boots", in: .feet)
+        #expect(store.lastSmallCelebration == toast)
+        #expect(feedback.sizes == [.small])
         // The one copy is on the traveller now, not in the bag grid.
         #expect(store.items.isEmpty)
         let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
@@ -134,6 +143,7 @@ struct PhoneBagStoreTests {
 
         let removed = await store.wear(nil, in: .feet)
         #expect(removed && store.worn.isEmpty && store.items == [Self.boots])
+        #expect(store.lastSmallCelebration == toast)
         #expect(try cache.load(scope: scope)?.value.worn.isEmpty == true)
     }
 
@@ -149,6 +159,7 @@ struct PhoneBagStoreTests {
         #expect(!wore && !store.isUpdating)
         #expect(store.wearErrorMessage == "Needs Endurance 25.")
         #expect(store.snapshot == before && store.items == [Self.boots] && store.worn.isEmpty)
+        #expect(store.lastSmallCelebration == nil)
     }
 
     @Test func anOldRefusalIsClearedWhenTheNextWearStarts() async throws {
@@ -198,6 +209,36 @@ struct PhoneBagStoreTests {
         #expect(fetches.count == 2)
         await gate.open()
         #expect(await wear.value == false)
+        #expect(store.lastSmallCelebration == nil)
+    }
+
+    @Test func aSuccessfulReplyWithoutTheRequestedWornItemDoesNotCelebrate() async throws {
+        let (store, _, _, root) = wearingStore(wearItem: { _, _, _, _, _ in .empty })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        _ = await store.wear("wayfarer_boots", in: .feet)
+        #expect(store.lastSmallCelebration == nil)
+    }
+
+    @Test func aWriteKeyReplacementDuringAcceptedBagPublicationDoesNotCelebrate() async throws {
+        let calls = Calls()
+        let feedback = CelebrationFeedbackRecorder()
+        let (store, settings, _, root) = wearingStore(wearItem: { _, _, _, itemID, slot in
+            calls.count += 1
+            return Self.bag(wearing: itemID, in: slot)
+        }, feedback: feedback)
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let observation = store.objectWillChange.sink {
+            if calls.count == 1 {
+                calls.count += 1
+                settings.appWriteKey = "replacement-write-key"
+            }
+        }
+        defer { observation.cancel() }
+        _ = await store.wear("wayfarer_boots", in: .feet)
+        #expect(settings.appWriteKey == "replacement-write-key")
+        #expect(store.lastSmallCelebration == nil && feedback.sizes.isEmpty)
     }
 
     @Test func anyOtherFailureGetsOnePlainSentence() async throws {
