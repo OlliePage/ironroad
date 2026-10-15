@@ -1,9 +1,15 @@
 import Testing
+import IronroadCore
 import UIKit
 @testable import Ironroad
 
 @Suite("Exercise pictures")
 struct ExercisePictureTests {
+    @Test("Server artwork coverage agrees with the app's lookup")
+    func serverCoverageMatchesApp() {
+        #expect(Set(ExercisePicture.assetNames.keys) == ExerciseArtworkCoverage.knownTemplateIDs)
+    }
+
     @Test("Every mapped exercise picture is bundled in the iPhone app")
     func everyPictureIsBundled() {
         for (templateID, asset) in ExercisePicture.assetNames {
