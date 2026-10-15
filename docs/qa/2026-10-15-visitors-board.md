@@ -88,3 +88,9 @@ configuration changes explicitly release stale reservations; an old task cannot
 clear a replacement. Both actual cover dismissals trigger a new eligibility check,
 so a UIKit dismissal in flight cannot leave the next encounter waiting forever.
 Original fight/outcome/keyboard/system presentation priorities are preserved.
+
+## Current-main final integration
+
+Root normally integrated current main at `0863687b`, retaining both Visitors and floating-shell release notes. Fresh-context review approved that source and independently verified all prior raw result and capture hashes. Post-integration Phone/Watch test compilation passed. The two affected actual UI flows—diary/Visitor overlap and arrival acceptance with manual return—passed again, zero failures or skips, in `20261015T124939Z`; runtime warnings were empty. All nine recorded source hashes match the final source; later changes are roadmap/QA metadata only. `2026-10-15-visitors-integration.json` binds these gates. Root shut down the simulator and transferred it explicitly to the Energy owner. The five earlier captures remain labelled with their original source/executable; they are not relabelled as final-head captures.
+
+The completed scope is child `it-visitors-board-progress`. The original parent retains approved scene paintings/names, Watch glance, production activation and physical/TestFlight acceptance. No existing art approval or issuance switch is expanded.
