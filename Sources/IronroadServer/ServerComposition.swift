@@ -406,6 +406,7 @@ public struct ServerComposition {
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
             workoutEnergyXP: stores.workoutEnergyXP,
+            bonusWeekends: stores.bonusWeekends,
             energySnapshots: stores.energySnapshots,
             workoutOutcomes: stores.workoutOutcomes,
             decayDigest: stores.decayDigest,
@@ -470,6 +471,11 @@ public struct ServerComposition {
                 logger: logger
             )
             services.append(skillDecayService)
+        }
+
+        if let bonusWeekends = stores.bonusWeekends {
+            services.append(BonusWeekendService(store: bonusWeekends,
+                user: try currentUser.user(origin: .backgroundService), now: now, logger: logger))
         }
 
         // Planner nudges need the forecast itself to be on.

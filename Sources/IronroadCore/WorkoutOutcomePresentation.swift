@@ -14,6 +14,7 @@ public enum WorkoutOutcomePresentationCategory: String, Codable, Sendable, Equat
     case diaryTier
     /// `pr-xp-forecast-nudges`: a planner nudge from the XP forecast.
     case planNudge
+    case bonusWeekend
 }
 
 public enum WorkoutOutcomeCategoryIdentifier: String, Codable, Sendable, Equatable {
@@ -26,6 +27,7 @@ public enum WorkoutOutcomeCategoryIdentifier: String, Codable, Sendable, Equatab
     case visitorArrival = "IRONROAD_VISITOR_ARRIVAL_V1"
     case diaryTier = "IRONROAD_DIARY_TIER_V1"
     case planNudge = "IRONROAD_PLAN_NUDGE_V1"
+    case bonusWeekend = "IRONROAD_BONUS_WEEKEND_V1"
 }
 
 public enum WorkoutOutcomeActionIdentifier: String, Codable, Sendable, Equatable {
@@ -37,6 +39,7 @@ public enum WorkoutOutcomeActionIdentifier: String, Codable, Sendable, Equatable
     case viewVisitor = "VIEW_VISITOR"
     case viewDiary = "VIEW_DIARY"
     case viewPlan = "VIEW_PLAN"
+    case viewBonusWeekend = "VIEW_BONUS_WEEKEND"
 }
 
 public enum WorkoutOutcomePresentationRouteToken: String, Codable, Sendable, Equatable {
@@ -47,6 +50,7 @@ public enum WorkoutOutcomePresentationRouteToken: String, Codable, Sendable, Equ
     /// `pr-xp-forecast-nudges`: tapping opens the forecast screen the
     /// nudge names, never the outcome inbox.
     case planNudge = "plan_nudge"
+    case bonusWeekend = "bonus_weekend"
 }
 
 public enum WorkoutOutcomeIconToken: Sendable, Equatable, Hashable, Codable {
@@ -177,6 +181,10 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
         case .diaryTier:
             guard route == .diaryTier,
                   categoryIdentifier == .diaryTier, actionIdentifier == .viewDiary else {
+                throw WorkoutOutcomeContentError.inconsistentPresentation
+            }
+        case .bonusWeekend:
+            guard route == .bonusWeekend, categoryIdentifier == .bonusWeekend, actionIdentifier == .viewBonusWeekend else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         case .planNudge:

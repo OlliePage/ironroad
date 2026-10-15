@@ -193,7 +193,7 @@ struct PhoneOutcomeBanner: View {
         case .levelUp: IronroadStyle.phoneSelectedTile
         case .rewardReady, .equipmentFound: Color(red: 0.20, green: 0.14, blue: 0.06)
         case .decayWarning: Color(red: 0.19, green: 0.08, blue: 0.06)
-        case .workoutSummary, .correction, .visitorArrival, .diaryTier, .planNudge, nil: IronroadStyle.phoneRail
+        case .workoutSummary, .correction, .visitorArrival, .diaryTier, .planNudge, .bonusWeekend, nil: IronroadStyle.phoneRail
         }
     }
 

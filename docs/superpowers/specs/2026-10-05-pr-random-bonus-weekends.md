@@ -115,3 +115,20 @@ Earlier wording in this brief that refers to these as open questions is historic
 - [ ] Add the release-log line to `Apps/Shared/releases.json`.
 - [ ] Ship in its own TestFlight build (`make update`); do not switch the weekend on in production without Ollie's word.
 - [ ] Update the canvas artboard "Any week: a bonus weekend, out of the blue" and release roadmap node `pr-bonus-events` (`claim.py --release`).
+
+
+## Implementation boundary — 15 October 2026
+
+The implementation uses shared UTC Saturday 00:00–Monday 00:00 windows. A server-only SQLite state row persists cryptographic system entropy, and six constrained draws per calendar year are persisted with at least 28 days between starts, including the previous year's last start. Neither entropy nor future dates are exposed to players. The optional `/skills.bonusWeekend` field contains only the currently live window.
+
+An additive, insert-once `bonus_weekend_source` row stores the original factor (1 or 1.5) and window per workout, derived award and activity. Existing sources migrate as neutral; sources before activation stay neutral. Pending activity records retain their own original stamp for a later Separate answer. Rebuilds read these records, never today's flag or clock. This avoids restamping historical scoring versions. The factor applies after P and muscle-memory grading and before Energy; generated pre-Energy set/award rows include it. Lamp grants are excluded. The original frozen-history path, activity receipts and workout outcome carry the same window.
+
+Only a currently live window enters the XP forecast. Rescheduling or repeating beyond its end loses the factor; later bonus dates are never consulted. Pending-Energy forecast reconstruction retains the source's recorded factor.
+
+Home uses the shipped `WorldClosedGate` artwork, the house fonts and bronze frame, a native blue pennant and a slow shine. A live banner expires at its server-provided end. `--ironroad-bonus-weekend-proof` is an isolated DEBUG fixture for the actual Home/receipt components; `--bonus-weekend-off` and `--bonus-weekend-receipt` select the other acceptance views.
+
+A once-per-account/window notice uses the existing Bonus events preference and durable lease/retry/expiry outbox. No advance announcement is generated. Push-disabled and opted-out decisions are still recorded once, preventing later backlogs.
+
+`IRONROAD_BONUS_WEEKENDS` defaults false and `fly.toml` explicitly sets false. No deployment, TestFlight upload or activation is part of this implementation. This supersedes the older checklist's TestFlight step. Per the repository's release-log rule, the activation PR adds the player-facing release note when the flag turns on.
+
+Focused verification: twelve tests across Core, persistence and server passed on the implementation branch. Full host and native/runtime qualification remain separate gates, recorded by the controlling task before merge.

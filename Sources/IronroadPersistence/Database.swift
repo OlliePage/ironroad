@@ -2574,6 +2574,9 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v76-energy-rules-v3", foreignKeyChecks: .deferred) { db in
             try migrateEnergyRulesV3(in: db)
         }
+        migrator.registerMigration("v78-bonus-weekends") { db in
+            try migrateBonusWeekends(in: db)
+        }
         return migrator
     }
 }

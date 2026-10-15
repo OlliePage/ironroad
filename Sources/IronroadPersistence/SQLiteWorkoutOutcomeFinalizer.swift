@@ -757,7 +757,8 @@ func readStoredWorkoutOutcome(
         ),
         seenAt: seenAt.map(Date.init(timeIntervalSince1970:)),
         progression: progression,
-        kinetics: try readKineticsReceipt(workoutID: row["source_workout_id"], in: db, for: user)
+        kinetics: try readKineticsReceipt(workoutID: row["source_workout_id"], in: db, for: user),
+        bonusWeekend: try readBonusWeekend(workoutID: row["source_workout_id"], in: db, for: user)
     )
     do {
         return try outcome.validated()

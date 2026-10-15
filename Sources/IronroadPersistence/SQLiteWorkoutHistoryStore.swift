@@ -202,7 +202,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                         endedAt: original.endedAt, exerciseCount: original.exercises.count,
                         attributions: mergeAttributions(original.attributions, (original.activities ?? []).flatMap(\.credited)),
                         detailsAvailable: original.detailsAvailable, recoveryEnergyDebit: original.recoveryEnergyDebit,
-                        recoveryEnergyXP: original.recoveryEnergyXP, bonusAttributions: original.bonusAttributions,
+                        recoveryEnergyXP: original.recoveryEnergyXP, bonusWeekend: original.bonusWeekend, bonusAttributions: original.bonusAttributions,
                         historyAdjustments: original.historyAdjustments)
                 }
                 let occurredAt: Double = row["occurred_at"]
@@ -229,6 +229,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     detailsAvailable: detailsAvailable == 1,
                     recoveryEnergyDebit: recoveryEnergyDebit,
                     recoveryEnergyXP: energyXP[workoutID],
+                    bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user),
                     bonusAttributions: try readHistoricalBonus(id: workoutID, in: db, for: user)
                 )
             }
@@ -310,7 +311,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     detailsAvailable: false,
                     detailMessage: IngestCopy.earlierResultDetailUnavailable.message,
                     recoveryEnergyDebit: recoveryEnergyDebit,
-                    recoveryEnergyXP: energyXP
+                    recoveryEnergyXP: energyXP,
+                    bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user)
                 )
             }
 
@@ -354,6 +356,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 detailMessage: nil,
                 recoveryEnergyDebit: recoveryEnergyDebit,
                 recoveryEnergyXP: energyXP,
+                bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user),
                 activity: activity,
                 activities: activities,
                 bonusAttributions: try readHistoricalBonus(id: workoutID, in: db, for: user)

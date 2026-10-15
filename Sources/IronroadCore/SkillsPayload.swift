@@ -78,14 +78,16 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
     public let skills: [SkillPayload]
     public let totalLevel: Int
     public let kinetics: KineticsWallet?
+    public let bonusWeekend: BonusWeekend?
     public let decayForecast: SkillDecayForecastPayload?
 
     public init(skills: [SkillPayload], totalLevel: Int, kinetics: KineticsWallet? = nil,
-                decayForecast: SkillDecayForecastPayload? = nil) {
+                decayForecast: SkillDecayForecastPayload? = nil, bonusWeekend: BonusWeekend? = nil) {
         self.skills = skills
         self.totalLevel = totalLevel
         self.kinetics = kinetics
         self.decayForecast = decayForecast
+        self.bonusWeekend = bonusWeekend
     }
 
     /// A forecast and its baseline are one read snapshot. Never combine a
@@ -103,7 +105,7 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case skills, totalLevel, kinetics, decayForecast }
+    private enum CodingKeys: String, CodingKey { case skills, totalLevel, kinetics, decayForecast, bonusWeekend }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -111,6 +113,7 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         totalLevel = try container.decode(Int.self, forKey: .totalLevel)
         kinetics = try container.decodeIfPresent(KineticsWallet.self, forKey: .kinetics)
         decayForecast = try container.decodeIfPresent(SkillDecayForecastPayload.self, forKey: .decayForecast)
+        bonusWeekend = try container.decodeIfPresent(BonusWeekend.self, forKey: .bonusWeekend)
         try validateDecayForecast()
     }
 
@@ -121,5 +124,6 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         try container.encode(totalLevel, forKey: .totalLevel)
         try container.encodeIfPresent(kinetics, forKey: .kinetics)
         try container.encodeIfPresent(decayForecast, forKey: .decayForecast)
+        try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
     }
 }

@@ -28,6 +28,7 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
     private let visitorArrivals: SQLiteNotificationOutbox
     private let equipmentFinds: SQLiteNotificationOutbox
     private let diaryTiers: SQLiteNotificationOutbox
+    private let bonusWeekends: SQLiteNotificationOutbox
     private let planNudges: SQLiteNotificationOutbox
 
     public init(database: IronroadDatabase) {
@@ -38,6 +39,7 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
         corrections = SQLiteCorrectionNotificationOutbox(database: database)
         levelUps = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .levelUp)
         diaryTiers = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .diaryTier)
+        bonusWeekends = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .bonusWeekend)
         planNudges = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .planNudge)
     }
 
@@ -57,10 +59,15 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
         guard claimed.count < limit else { return claimed }
         claimed += try await diaryTiers.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
         guard claimed.count < limit else { return claimed }
+        claimed += try await bonusWeekends.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
+        guard claimed.count < limit else { return claimed }
         return try await claimed + planNudges.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
     }
 
     public func complete(_ claim: ClaimedPushDelivery, result: PushDeliveryResult, at: Date, retryAt: Date?) async throws -> PushDeliveryCompletionResult {
+        if claim.presentation.category == .bonusWeekend {
+            return try await bonusWeekends.complete(claim, result: result, at: at, retryAt: retryAt)
+        }
         if claim.levelUpNotification != nil {
             return try await levelUps.complete(claim, result: result, at: at, retryAt: retryAt)
         }

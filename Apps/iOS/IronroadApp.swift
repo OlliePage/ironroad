@@ -175,7 +175,9 @@ struct IronroadApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-                if PhoneNotificationRetryProof.isRequested {
+                if PhoneBonusWeekendProof.isRequested {
+                    PhoneBonusWeekendProof()
+                } else if PhoneNotificationRetryProof.isRequested {
                     PhoneNotificationRetryProof()
                 } else if PhonePauseCurtainProof.isRequested {
                     PhonePauseCurtainProof()
