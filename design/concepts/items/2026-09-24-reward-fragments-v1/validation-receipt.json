@@ -1,0 +1,18 @@
+{
+  "date": "2026-09-24",
+  "result": "pass",
+  "fragment_source_prompt_hash_and_alpha_checks": 9,
+  "approved_potion_copy_and_hash_checks": 2,
+  "unchanged_reference_hash_checks": 3,
+  "local_links_checked": 214,
+  "fragment_independent_review": "deferred at user-requested checkpoint",
+  "runtime_ready": false,
+  "pdf": "not created; deferred",
+  "storage": {
+    "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "png_bytes": 10447749,
+    "raw_original_bytes_on_ssd": 10447749,
+    "new_internal_media_bytes": 0,
+    "retention": "Keep repo masters/prompts and raw SSD originals until fragment selection is resolved; owning task may later reconcile verified duplicates."
+  }
+}
