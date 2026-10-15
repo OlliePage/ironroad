@@ -7803,7 +7803,7 @@
       "id": "qa-audit-closeout",
       "area": "quality",
       "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
       "depends": [
@@ -7819,7 +7819,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "session": "claude/qa-audit-closeout — Part A: nine supported closures and eleven guard tests passed; matching-capture gaps stay open; see docs/product/2026-10-15-app-audit-reconciliation.md; final recapture pending"
     },
     {
       "id": "qa-activity-receipt-demo-placement",
@@ -9730,13 +9731,13 @@
       "status": "active",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
-      "session": "claude/push-registration-recovery — Draft fix plan from TestFlight feedback: iPhone stops getting workout notifications",
+      "session": "claude/push-registration-recovery — Repair explicit Retry probing when a server registration disappears during the same launch; preserve automatic probe limits and connection scoping",
       "depends": [
         "nt-apns",
         "nt-outbox"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-15"
     },
     {
       "id": "pr-xp-forecast",
@@ -9916,7 +9917,7 @@
       "id": "ch-exercise-picture-coverage",
       "area": "character",
       "title": "Every exercise has a picture, starting with Bench Press (Dumbbell)",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
       "depends": [
@@ -9925,7 +9926,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "session": "claude/ch-exercise-picture-coverage — Tooling slice 86bb5533 verified: read-only gap CLI, 4052 Swift tests passed; docs/reviews/2026-10-15-exercise-art-coverage-tooling.md; artwork, production list and captures still pending"
     },
     {
       "id": "sh-settled-xp-card",
@@ -10002,16 +10004,18 @@
       "id": "nt-watch-stat-complications",
       "area": "outcomes",
       "title": "Watch complications for whichever stat the player wants",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
       "depends": [
         "sh-headline-everywhere"
       ],
       "evidence": [
+        "design/reviews/2026-10-15-watch-stat-complications/README.md",
         "https://github.com/OlliePage/ironroad/pull/326 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "branch": "claude/nt-watch-stat-complications"
     },
     {
       "id": "nt-inbox-skill-tiles",
@@ -10269,7 +10273,7 @@
         "https://github.com/OlliePage/ironroad/pull/334 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/sh-connection-setup — Implement paste-first setup status and confirmation before replacing a working connection; defer links and QR per owner"
+      "session": "claude/sh-connection-setup — Paste/status/replacement slice verified: 80 native and 9 UI tests at 1e52c14b; unused accessibility code removed and final generic build passed at 760ce821; docs/qa/2026-10-15-connection-setup-paste-status.md; links/QR and physical acceptance pending"
     },
     {
       "id": "sh-skill-page-history",
