@@ -39,6 +39,11 @@ enum WatchNotificationRegistrationState: Sendable, Equatable {
     case unavailableBuild
     case retryRequired
 
+    func offersRetry(authorization: WatchNotificationAuthorizationState) -> Bool {
+        guard authorization.permitsDelivery else { return false }
+        return self == .registered || self == .retryRequired || self == .missingConfiguration
+    }
+
     var displayName: String {
         switch self {
         case .idle: "Not started"

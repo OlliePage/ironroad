@@ -7,6 +7,24 @@ import Testing
 @MainActor
 @Suite("Watch notification coordinator", .serialized)
 struct WatchNotificationCoordinatorTests {
+    @Test("Settings offers manual registration repair only for settled or retryable allowed alerts")
+    func settingsRegistrationRetryAvailability() {
+        let registrations: [(WatchNotificationRegistrationState, Bool)] = [
+            (.idle, false), (.awaitingAppleToken, false), (.syncing, false),
+            (.registered, true), (.disabled, false), (.unavailableBuild, false),
+            (.retryRequired, true), (.missingConfiguration, true)
+        ]
+        let permissions: [(WatchNotificationAuthorizationState, Bool)] = [
+            (.notDetermined, false), (.denied, false), (.authorized, true),
+            (.provisional, true), (.ephemeral, true)
+        ]
+        for (registration, eligible) in registrations {
+            for (authorization, allowed) in permissions {
+                #expect(registration.offersRetry(authorization: authorization) == (eligible && allowed))
+            }
+        }
+    }
+
     @Test("The signed Watch host bundle exposes its configured APNs environment")
     func signedHostBundleExposesPushEnvironment() {
         #if DEBUG
@@ -203,6 +221,8 @@ struct WatchNotificationCoordinatorTests {
     func explicitRetryAfterHealthyLaunch(serverDropped: Bool) async throws {
         let (coordinator, api, installation) = try await registeredRetryFixture()
         await coordinator.refreshAuthorizationAndRegistration()
+        #expect(coordinator.registrationState == .registered)
+        #expect(coordinator.registrationState.offersRetry(authorization: coordinator.authorizationState))
         #expect(await api.timeZoneCalls().count == 1)
         if serverDropped { await api.setTimeZoneNotFound(1) }
         await coordinator.retryRegistration()

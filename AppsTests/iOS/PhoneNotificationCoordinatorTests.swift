@@ -7,6 +7,24 @@ import Testing
 @MainActor
 @Suite("Phone notification coordinator")
 struct PhoneNotificationCoordinatorTests {
+    @Test("Settings offers manual registration repair only for settled or retryable allowed alerts")
+    func settingsRegistrationRetryAvailability() {
+        let registrations: [(PhoneNotificationRegistrationState, Bool)] = [
+            (.idle, false), (.awaitingAppleToken, false), (.syncing, false),
+            (.registered, true), (.disabled, false), (.unavailableBuild, false),
+            (.retryRequired, true)
+        ]
+        let permissions: [(PhoneNotificationAuthorizationState, Bool)] = [
+            (.notDetermined, false), (.denied, false), (.authorized, true),
+            (.provisional, true), (.ephemeral, true)
+        ]
+        for (registration, eligible) in registrations {
+            for (authorization, allowed) in permissions {
+                #expect(registration.offersRetry(authorization: authorization) == (eligible && allowed))
+            }
+        }
+    }
+
     @Test("The signed phone host bundle exposes its configured APNs environment")
     func signedHostBundleExposesPushEnvironment() {
         #if DEBUG
@@ -468,6 +486,8 @@ struct PhoneNotificationCoordinatorTests {
     func explicitRetryAfterHealthyLaunch(serverDropped: Bool) async throws {
         let (coordinator, api, installation) = try await registeredRetryFixture()
         await coordinator.refreshAuthorizationAndRegistration()
+        #expect(coordinator.registrationState == .registered)
+        #expect(coordinator.registrationState.offersRetry(authorization: coordinator.authorizationState))
         #expect(await api.timeZoneCalls().count == 1)
         if serverDropped { await api.setTimeZoneNotFound(1) }
         await coordinator.retryRegistration()

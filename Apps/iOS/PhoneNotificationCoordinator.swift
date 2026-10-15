@@ -45,6 +45,11 @@ enum PhoneNotificationRegistrationState: Sendable, Equatable {
     case unavailableBuild
     case retryRequired
 
+    func offersRetry(authorization: PhoneNotificationAuthorizationState) -> Bool {
+        guard authorization.permitsDelivery else { return false }
+        return self == .registered || self == .retryRequired
+    }
+
     var displayName: String {
         switch self {
         case .idle: "Not started"
