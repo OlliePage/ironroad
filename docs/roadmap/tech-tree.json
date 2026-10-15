@@ -10775,16 +10775,18 @@
       "id": "pr-personal-best-evidence",
       "area": "progression",
       "title": "Lifetime personal-best evidence with gated rosette presentation",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Lifetime personal-best evidence with gated rosette presentation",
-      "session": "claude/pr-new-best-rosette — Completed independently reviewed slice; parent remains unfinished",
       "depends": [
         "pr-presession-best",
         "sh-lift-history"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/operations/2026-10-15-personal-best-implementation.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/pr-new-best-rosette"
     },
     {
       "id": "tf-energy-receipt-multiplier",
