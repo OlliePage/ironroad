@@ -164,6 +164,7 @@ public struct XPForecastService: Sendable {
     private let store: any XPForecastStore
     private let templates: any ExerciseTemplateProviding
     private let fetchLibrary: FetchLibrary
+    private let bonusWeekends: (any BonusWeekendStore)?
     private let connection: String
     private let configuredBodyMassKilograms: Double
     private let versions: [Int: ScoringVersion]
@@ -177,7 +178,9 @@ public struct XPForecastService: Sendable {
                 connection: String, configuredBodyMassKilograms: Double,
                 versions: [Int: ScoringVersion] = ScoringVersion.registry, scoringVersion: ScoringVersion = .current,
                 now: @escaping @Sendable () -> Date = Date.init,
-                makeID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }) {
+                makeID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
+                bonusWeekends: (any BonusWeekendStore)? = nil) {
+        self.bonusWeekends = bonusWeekends
         self.store = store
         self.templates = templates
         self.fetchLibrary = fetchLibrary
@@ -616,6 +619,7 @@ public struct XPForecastService: Sendable {
         let titles: [String: String]
         let kineticsForged: [String: Int64]
         let bodyMass: Double
+        let bonusWeekend: BonusWeekend?
         let energyMultiplier: Double
         let energyAssumption: XPForecast.Assumption
         let boosts: [EquipmentXPBoost]
@@ -626,7 +630,7 @@ public struct XPForecastService: Sendable {
 
         func adapterContext(sessionID: String, plannedAt: Date) -> RoutinePlanAdapter.Context {
             .init(sessionID: sessionID, plannedAt: plannedAt, version: version, bodyMassKilograms: bodyMass,
-                  energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts)
+                  energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts, bonusWeekend: bonusWeekend)
         }
     }
 
@@ -662,6 +666,7 @@ public struct XPForecastService: Sendable {
             state: folded.state, standings: folded.standings, credits: folded.credits, titles: inputs.titlesByEntryID,
             kineticsForged: inputs.kineticsForgedByEntryID,
             bodyMass: inputs.bodyMassKilograms ?? configuredBodyMassKilograms,
+            bonusWeekend: try await bonusWeekends?.live(at: asOf),
             energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
             boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts },
             version: scoringVersion, assumptions: assumptions, previous: previous)

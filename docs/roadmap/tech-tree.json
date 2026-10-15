@@ -485,7 +485,7 @@
       "id": "pr-bonus-events",
       "area": "progression",
       "title": "Bonus XP events",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Six shared surprise bonus weekends per year, at least four weeks apart, with one start notification and 1.5 times workout/cardio training XP; lamps excluded, no advance announcement, replay stamped.",
       "depends": [
@@ -493,11 +493,14 @@
       ],
       "evidence": [
         "HANDOVER.md#still-open",
+        "design/reviews/2026-10-03-app-audit/after/bonus-weekend/capture-manifest.json",
+        "docs/operations/2026-10-15-bonus-weekends-implementation.md",
+        "https://github.com/OlliePage/ironroad/commit/16bfb5d546b7645cb8a3c395adca2f1e978ae7eb",
         "https://github.com/OlliePage/ironroad/pull/330 (brief only; no code yet)",
-        "ironroad-app-spec.md#bonus-xp-events"
+        "ironroad-app-spec.md#bonus-xp-events",
+        "teardown 2026-10-15: kept resources — Controller retains accepted bonus worktree and external Scratch for combined integration/release, with original failed-link diagnostics held at least14 days after resolution. Owner current backlog controller; next action archive unique receipts and verify active users before scoped build/worktree cleanup. Production activation remains off."
       ],
-      "updated": "2026-10-15",
-      "session": "claude/pr-random-bonus-weekends — Implement approved global surprise weekends, stamped scoring and receipt evidence; production activation remains off"
+      "updated": "2026-10-15"
     },
     {
       "id": "pr-derived-awards",
@@ -804,7 +807,7 @@
       "id": "sh-energy-truth",
       "area": "energy",
       "title": "Energy that tells one story on every screen",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
@@ -813,7 +816,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "session": "claude/sh-energy-truth — Finish approved Energy wording and detail consistency after shell geometry; preserve live policy and scoring semantics"
     },
     {
       "id": "en-multiplier-on",
@@ -6116,7 +6120,7 @@
       "id": "pr-personal-record-bonus",
       "area": "progression",
       "title": "Personal-record XP bonus",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "E7: supported Hevy API has no documented PR marker; baseline complete history independently, detect versioned records and calibrate an exercise XP bump.",
       "depends": [
@@ -6128,7 +6132,8 @@
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
         "https://github.com/OlliePage/ironroad/pull/328 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "session": "claude/pr-new-best-rosette — Build approved e1RM-only personal-best evidence and rosette presentation, showing old and new estimates with no extra XP; preserve art approval gate"
     },
     {
       "id": "pr-kinetics-conversion-contract",
@@ -9606,10 +9611,11 @@
       "depends": [
         "sh-iphone",
         "sh-connection",
-        "sh-welcome-frames"
+        "sh-welcome-frames",
+        "sh-first-run-policy"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-15"
     },
     {
       "id": "sh-in-frame-standards-collections",
@@ -10017,7 +10023,7 @@
       "id": "nt-watch-stat-complications",
       "area": "outcomes",
       "title": "Watch complications for whichever stat the player wants",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
       "depends": [
@@ -10025,11 +10031,12 @@
       ],
       "evidence": [
         "design/reviews/2026-10-15-watch-stat-complications/README.md",
+        "docs/qa/2026-10-15-watch-draft-integration.json",
         "https://github.com/OlliePage/ironroad/pull/326 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
       "branch": "claude/nt-watch-stat-complications",
-      "session": "claude/nt-watch-stat-complications — Qualify the completed configurable stat complications on the connected physical iPhone and Watch"
+      "pauseReason": "Source and current-main generic build/focused tests pass; owner explicitly deferred physical picker, simultaneous-stat, route, account parity and tinted/Always On qualification while other PRs proceed. Keep PR326 draft."
     },
     {
       "id": "nt-inbox-skill-tiles",
@@ -10440,17 +10447,19 @@
       "id": "ch-reward-art-provenance",
       "area": "character",
       "title": "Preserve reward art candidates and current provenance",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Reconcile historical reward candidate sources with selected master hashes and current adoption, without reimporting stale decisions or app source.",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
-        "docs/art/2026-10-15-reward-candidate-preservation/README.md"
+        "docs/art/2026-10-15-reward-candidate-preservation/README.md",
+        "https://github.com/OlliePage/ironroad/pull/398",
+        "https://github.com/OlliePage/ironroad/pull/399",
+        "teardown 2026-10-15: kept resources — Controller retains clean reward-art-provenance-20261015 worktree (1.22 GiB) for merged source/provenance verification and scoped cleanup; owner current backlog controller, next action verify processes and remove accepted checkout after PR integration completes"
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/reward-pdf-attribute-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-health-allow",
@@ -10590,6 +10599,20 @@
         "https://github.com/OlliePage/ironroad/commit/cd9b30e5212ca71a29ed39ea95dc8f3f79c2bd16",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "sh-first-run-policy",
+      "area": "shell",
+      "title": "First-run launch and Health choice policies",
+      "status": "active",
+      "size": "S",
+      "summary": "Preserve and test connection-first launch decisions, read-only Health choices and one-union permission request without activating rejected welcome UI.",
+      "session": "codex/first-run-policy-20261015 — Extract approved launch and permission policies independently of deferred welcome artwork",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {

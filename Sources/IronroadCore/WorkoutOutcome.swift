@@ -209,6 +209,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         case occurredAt
         case finalizedAt
         case energyXP
+        case bonusWeekend
         case totalXP
         case totalLevelBefore
         case totalLevelAfter
@@ -229,6 +230,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
     public let occurredAt: Date
     public let finalizedAt: Date
     public let energyXP: WorkoutOutcomeEnergyXP
+    public let bonusWeekend: BonusWeekend?
     public let totalXP: Double
     public let totalLevelBefore: Int
     public let totalLevelAfter: Int
@@ -258,7 +260,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         presentation: WorkoutOutcomePresentationPayload,
         seenAt: Date?,
         progression: WorkoutOutcomeProgressionSnapshot? = nil,
-        kinetics: KineticsForgeReceipt? = nil
+        kinetics: KineticsForgeReceipt? = nil,
+        bonusWeekend: BonusWeekend? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -269,6 +272,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         self.occurredAt = occurredAt
         self.finalizedAt = finalizedAt
         self.energyXP = energyXP
+        self.bonusWeekend = bonusWeekend
         self.totalXP = totalXP
         self.totalLevelBefore = totalLevelBefore
         self.totalLevelAfter = totalLevelAfter
@@ -297,6 +301,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         occurredAt = try container.decode(Date.self, forKey: .occurredAt)
         finalizedAt = try container.decode(Date.self, forKey: .finalizedAt)
         energyXP = try container.decode(WorkoutOutcomeEnergyXP.self, forKey: .energyXP)
+        bonusWeekend = try container.decodeIfPresent(BonusWeekend.self, forKey: .bonusWeekend)
         totalXP = try container.decode(Double.self, forKey: .totalXP)
         totalLevelBefore = try container.decode(Int.self, forKey: .totalLevelBefore)
         totalLevelAfter = try container.decode(Int.self, forKey: .totalLevelAfter)
@@ -321,6 +326,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         try container.encode(occurredAt, forKey: .occurredAt)
         try container.encode(finalizedAt, forKey: .finalizedAt)
         try container.encode(energyXP, forKey: .energyXP)
+        try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
         try container.encode(totalXP, forKey: .totalXP)
         try container.encode(totalLevelBefore, forKey: .totalLevelBefore)
         try container.encode(totalLevelAfter, forKey: .totalLevelAfter)

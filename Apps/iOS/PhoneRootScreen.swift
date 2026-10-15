@@ -33,6 +33,7 @@ struct PhoneRootScreen: View {
     private let activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)?
     @StateObject private var diaryCelebration: PhoneDiaryCelebrationQueue
     @ObservedObject private var diaryPushRouter = PhoneDiaryPushRouter.shared
+    @ObservedObject private var bonusWeekendRouter = PhoneBonusWeekendRouter.shared
     @ObservedObject private var forecastNudgeRouter = PhoneForecastNudgeRouter.shared
     /// Set by `handlePushTap`'s `.openDiary` outcome (the tapped tier is
     /// already acknowledged): switches the Notice Board tab to Achievements
@@ -579,6 +580,11 @@ struct PhoneRootScreen: View {
         .task {
             if let nudge = XPForecastDemo.tappedNudge() { forecastNudgeRouter.pending = nudge }
         }
+        .task(id: bonusWeekendRouter.pending) {
+            guard bonusWeekendRouter.pending else { return }
+            openDestination(.home)
+            bonusWeekendRouter.pending = false
+        }
         .task(id: forecastNudgeRouter.pending) {
             guard let nudge = forecastNudgeRouter.pending else { return }
             if XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled {
@@ -975,7 +981,7 @@ struct PhoneRootScreen: View {
         case .viewDiary:
             // Achievement diaries live on the Challenges tab (nt-diary-notices).
             destination = .quests
-        case .viewPlan:
+        case .viewBonusWeekend, .viewPlan:
             // Planner nudges never enter the inbox; Home holds the forecast.
             destination = .home
         }
