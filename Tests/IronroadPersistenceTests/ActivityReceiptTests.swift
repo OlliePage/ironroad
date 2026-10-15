@@ -272,9 +272,9 @@ struct ActivityReceiptTests {
         // Health-only (cycling): no Hevy record ever touches it.
         try arrive(healthRow("health-only", activity: .cycling, sourceWorkoutID: "health-only"), database)
 
-        // The single-source Hevy-founded activity needs its deadline to
-        // pass before it settles and earns an xp_award row at all
-        // (`resolveActivity`'s isComplete requires both sources).
+        // Every activity settles as it is recorded (no settlement window
+        // since 15 October 2026); this sweep is a no-op kept so the test
+        // also covers a later pass finding nothing to change.
         _ = try await database.writer.write { db in
             try settleDueActivities(now: t0.addingTimeInterval(90_000),
                                     rules: .init(clueScrollRules: .default, randomEventsEnabled: false, randomEventRules: .default),
@@ -312,20 +312,11 @@ struct ActivityReceiptTests {
         // appearing — trivially true here since "w" was never seeded.
     }
 
-    @Test func findsAppearOnlyOnceSettled() throws {
-        // Two records complete an activity immediately on link, so a
-        // single-source one is what shows the pre-settlement state.
+    /// No settlement window (15 October 2026): a single-source activity's
+    /// receipt is settled, with its finds, as soon as it is recorded.
+    @Test func findsAppearTheMomentAnActivityIsRecorded() throws {
         let single = try IronroadDatabase.inMemory()
         try arrive(hevyRow(), single)
-        let receiptBefore = try #require(try receipt("activity-hevy-w-4", single))
-        #expect(receiptBefore.settled == false)
-        #expect(receiptBefore.finds.isEmpty)
-        _ = try single.writer.write { db in
-            try settleDueActivities(now: t0.addingTimeInterval(90_000),
-                                    rules: .init(clueScrollRules: .default, randomEventsEnabled: false, randomEventRules: .default),
-                                    finalizer: SQLiteWorkoutOutcomeFinalizer(content: EnglishWorkoutOutcomeContentV1(), deliveryCreationEnabled: false),
-                                    bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
-        }
         let receiptAfter = try #require(try receipt("activity-hevy-w-4", single))
         #expect(receiptAfter.settled == true)
         let storedDrops = try single.writer.read { db in

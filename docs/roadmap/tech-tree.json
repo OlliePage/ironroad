@@ -6131,7 +6131,8 @@
       "depends": [
         "pr-xp-pacing-calibration",
         "it-progression-contracts",
-        "pr-personal-best-evidence"
+        "pr-personal-best-evidence",
+        "pr-personal-best-presentation"
       ],
       "evidence": [
         "docs/product/2026-09-10-personal-record-xp-bonus.md",
@@ -9916,11 +9917,12 @@
       "id": "ch-traveller-model-polish",
       "area": "character",
       "title": "Traveller: editable Blender model and paired 3D/pixel polish",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
       "depends": [
-        "ch-pixel-traveller-proof"
+        "ch-pixel-traveller-proof",
+        "ch-traveller-source-preflight"
       ],
       "evidence": [
         "design/reviews/2026-10-04-traveller-reference-study/README.md",
@@ -9934,8 +9936,9 @@
         "docs/character/2026-10-04-traveller-model-polish-handover.md",
         "docs/retros/2026-10-04-traveller-blender-reference-refinement.md"
       ],
-      "updated": "2026-10-04",
-      "branch": "codex/ch-traveller-model-polish"
+      "updated": "2026-10-15",
+      "branch": "codex/ch-traveller-model-polish",
+      "pauseReason": "Retained model and original source remain preserved. Read-only input integrity is a separate child; exact likeness and endpoint approval, rig/export/dynamic runtime, environment qualification and device acceptance remain open."
     },
     {
       "id": "ch-traveller-reference-pack",
@@ -10564,14 +10567,18 @@
       "id": "ch-asset-census-refresh",
       "area": "character",
       "title": "Current asset census and factual production-plan refresh",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Reproducible current Git/native/catalogue/approval census and retired historical baseline; source selection, exports, QA HOLD and runtime qualification stay distinct. No new art commission or production database access.",
-      "session": "codex/asset-census-refresh-20261015 — Preserve the dated original census and refresh current source/native/approved-art coverage from immutable bundled inputs without art generation or historical worktree mutation",
       "depends": [
         "ch-visual-standard"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/art/2026-10-15-asset-census/verification.md",
+        "https://github.com/OlliePage/ironroad/commit/14229188b4e5ccc0e3dc80e0a7c9347fe12309e1",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
+      ],
       "updated": "2026-10-15"
     },
     {
@@ -10584,6 +10591,20 @@
       "session": "codex/clean-front-rack-correction-20261015 — Attempt the documented Clean front-rack anatomy correction as a non-destructive unapproved candidate; preserve original bytes and await independent and owner review",
       "depends": [
         "ch-held-lift-source-preservation"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-traveller-source-preflight",
+      "area": "character",
+      "title": "Traveller historical source input preflight",
+      "status": "active",
+      "size": "S",
+      "summary": "Verify all69 pinned historical inputs by declared role from explicit source/reference/durable paths. Check-only utility, no asset adoption or reproducible environment/runtime claim; legacy build stays gated on separate environment qualification.",
+      "session": "codex/traveller-source-preflight-20261015 — Add a small main-based read-only verifier for the exact historical traveller source and retained model input closure; no model copy, redraw or Blender launch",
+      "depends": [
+        "ch-visual-standard"
       ],
       "evidence": [],
       "updated": "2026-10-15"
@@ -10765,20 +10786,6 @@
       "updated": "2026-10-15"
     },
     {
-      "id": "sh-energy-deadline-copy",
-      "area": "shell",
-      "title": "Concise proven Energy-deadline receipt copy",
-      "status": "active",
-      "size": "S",
-      "summary": "Use Energy timed out. Full XP. only for the existing server-proven readingDeadlinePassed classification; cached/missing/phone-unavailable/neutral-policy/pending outcomes keep their own existing copy. No data repair or XP changes.",
-      "session": "codex/energy-deadline-copy-20261015 — Implement owner-requested concise receipt wording only for proven deadline settlement; preserve historical XP and all other Energy outcomes",
-      "depends": [
-        "sh-energy-truth-core"
-      ],
-      "evidence": [],
-      "updated": "2026-10-15"
-    },
-    {
       "id": "tf-diary-plain-wording",
       "area": "items",
       "title": "Plain-English strength diary tasks",
@@ -10906,6 +10913,20 @@
         "https://github.com/OlliePage/ironroad/commit/f1e80f83d273fae9eadad5e474e3f8638facdf31",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "pr-personal-best-presentation",
+      "area": "progression",
+      "title": "Approved personal-best rosette in workout Log",
+      "status": "active",
+      "size": "M",
+      "summary": "Owner approved exact 454cb85f artwork at native 24 and 32 points. Preserve source prompt approval hashes, integrate asset and qualify Log row detail and once-only account-scoped sheen; no awards or deployment changes.",
+      "session": "codex/personal-best-presentation-20261015 — Integrate exact owner-approved blue and gold rosette and qualify account-scoped Log presentation with no extra XP",
+      "depends": [
+        "pr-personal-best-evidence"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {
@@ -11185,12 +11206,28 @@
       "id": "in-activity-instant-settle",
       "area": "ingest",
       "title": "Workout rewards arrive the moment a workout lands",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A single-source activity settles as soon as it is recorded instead of six hours later, so the push, Kinetics forge and drops follow the workout immediately; a later matching record still merges and re-prices XP while the loot stands.",
-      "session": "claude/instant-activity-settlement — Settle activities immediately instead of after a six-hour window",
       "depends": [
         "in-activity-identity"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/instant-activity-settlement"
+    },
+    {
+      "id": "sh-energy-deadline-copy",
+      "area": "shell",
+      "title": "Concise proven Energy-deadline receipt copy",
+      "status": "active",
+      "size": "S",
+      "summary": "Use Energy timed out. Full XP. only for the existing server-proven readingDeadlinePassed classification; cached/missing/phone-unavailable/neutral-policy/pending outcomes keep their own existing copy. No data repair or XP changes.",
+      "session": "codex/energy-deadline-copy-20261015 — Implement owner-requested concise receipt wording only for proven deadline settlement; preserve historical XP and all other Energy outcomes",
+      "depends": [
+        "sh-energy-truth-core"
       ],
       "evidence": [],
       "updated": "2026-10-15"

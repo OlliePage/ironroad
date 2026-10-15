@@ -58,21 +58,22 @@ struct SQLiteHealthActivityStoreTests {
         #expect(try await store(database).record(changed, record: changedRecord, receivedAt: now, for: .owner) == .conflict)
     }
 
-    /// Owner decision 2: nothing one-off is rolled at founding, so the
-    /// arrival order of the two apps cannot decide the loot.
-    @Test func healthActivityRollsNothingBeforeSettlement() async throws {
+    /// Owner question 10 (15 October 2026): no settlement window. A Health
+    /// workout settles as it is recorded, so its loot is rolled at once and
+    /// its outcome opens for the push and walkthrough.
+    @Test func healthActivityRollsItsLootTheMomentItIsRecorded() async throws {
         let database = try IronroadDatabase.inMemory()
         let (submission, record) = run()
         _ = try await store(database, roll: 0).record(submission, record: record, receivedAt: now, for: .owner)
         let id = "activity-health-\(uuid)"
         let counts = try await database.writer.read { db in
             [try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop_roll WHERE workout_id = ?", arguments: [id])!,
-             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop WHERE workout_id = ?", arguments: [id])!,
-             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM kinetics_forge WHERE workout_id = ?", arguments: [id])!,
-             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM skill_pet")!,
-             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM random_event")!]
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement WHERE activity_id = ?", arguments: [id])!,
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event WHERE workout_id = ?", arguments: [id])!]
         }
-        #expect(counts == [0, 0, 0, 0, 0])
+        #expect(counts[0] > 0)
+        #expect(counts[1] == 1)
+        #expect(counts[2] == 1)
     }
 
     @Test func roadwardenCompletesFromAHealthActivity() async throws {

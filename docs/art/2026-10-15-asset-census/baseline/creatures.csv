@@ -1,0 +1,19 @@
+species_id,name,art_key,category,native_species_art_exists,required_selected_drawings,required_rough_blockouts,batch
+anvil,The Anvil,boss_anvil,boss,False,2,1,B8
+warden,The Drowned Warden,boss_warden,boss,False,2,1,B10
+ash_king,The Ash King,boss_ash_king,boss,False,2,1,B10
+cairn_wight,The Cairn Wight,boss_cairn_wight,boss,False,2,1,B10
+reeve,The Iron Reeve,boss_reeve,boss,False,2,1,B10
+pale_hart,The Pale Hart,boss_pale_hart,boss,False,2,1,B10
+moss_witch,The Moss Witch,boss_moss_witch,boss,False,2,1,B10
+quarry_king,The Quarry King,boss_quarry_king,boss,False,2,1,B10
+drowned_abbot,The Drowned Abbot,boss_drowned_abbot,boss,False,2,1,B10
+moor_bandit,Moor Bandit,species_moor_bandit,lesser,False,2,1,B8
+bog_zombie,Bog Zombie,species_bog_zombie,lesser,False,2,1,B10
+grove_sprite,Grove Sprite,species_grove_sprite,lesser,False,2,1,B10
+quarry_ghoul,Quarry Ghoul,species_quarry_ghoul,lesser,False,2,1,B10
+dark_wizard,Dark Wizard,species_dark_wizard,lesser,False,2,1,B10
+fell_wolf,Fell Wolf,species_fell_wolf,lesser,False,2,1,B10
+iron_golem,Iron Golem,species_iron_golem,lesser,False,2,1,B10
+drowned_knight,Drowned Knight,species_drowned_knight,lesser,False,2,1,B10
+hart_stalker,Hart Stalker,species_hart_stalker,lesser,False,2,1,B10

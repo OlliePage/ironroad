@@ -13,7 +13,7 @@ enum ActivitySettlementCause: String, Sendable, Equatable {
 
 /// Draws this activity's one loot roll, in the same transaction as the write
 /// that made it eligible (a link, an answer, or the settlement sweep).
-/// `nil` when it is not yet settleable (not complete, not due, or held), or
+/// `nil` when it is held (its Hevy workout's Energy is still pending), or
 /// already settled — a settled activity's row is never touched again.
 @discardableResult
 func settleActivity(
@@ -36,12 +36,11 @@ func settleActivity(
         SELECT NOT EXISTS (SELECT 1 FROM activity_settlement WHERE user_id = ? AND activity_id = ?)
         """, arguments: [user.rawValue, activityID]) == true else { return nil }
     guard let activityRow = try Row.fetchOne(db, sql: """
-        SELECT occurred_at, settle_after, activity_type FROM activity WHERE user_id = ? AND activity_id = ?
+        SELECT occurred_at, activity_type FROM activity WHERE user_id = ? AND activity_id = ?
         """, arguments: [user.rawValue, activityID]) else {
         throw SQLiteActivityAwardError.unknownStoredActivity(activityID)
     }
     let occurredAt = Date(timeIntervalSince1970: activityRow["occurred_at"] as Double)
-    let settleAfter: Date? = (activityRow["settle_after"] as Double?).map(Date.init(timeIntervalSince1970:))
     guard let activityType = ActivityType(rawValue: activityRow["activity_type"] as String) else {
         throw SQLiteActivityAwardError.unknownStoredActivity(activityID)
     }
@@ -75,15 +74,18 @@ func settleActivity(
         if energyStatus == "pending" { return nil }
     }
 
+    // Owner question 10 (15 October 2026): no settlement window. A
+    // single-source activity settles the moment it is recorded, cause
+    // `.deadline`, ignoring any `settle_after` stored under the old
+    // six-hour default, so an activity still waiting on one settles at the
+    // sweep's next pass after deploy.
     let cause: ActivitySettlementCause
     if waive {
         cause = .waived
     } else if isComplete {
         cause = .complete
-    } else if let settleAfter, now >= settleAfter {
-        cause = .deadline
     } else {
-        return nil
+        cause = .deadline
     }
 
     let payingRecordIDs = parsed.filter { pays($0.linkState) }.map(\.recordID).sorted()
@@ -177,12 +179,12 @@ func dueActivityIDs(limit: Int = 500, in db: Database, for user: UserID) throws 
 }
 
 /// Sweeps every not-yet-settled activity, in `activity_id` order, and asks
-/// `settleActivity` to decide each one — the single-source route to
-/// settlement (its own deadline), the route for a Health workout that
-/// reaches the server more than the window late, and the route for a
-/// complete-but-held activity once its Hevy workout's Energy outcome turns
-/// terminal (nothing else re-checks that hold; the initial link already
-/// found the activity complete and was refused only by the hold).
+/// `settleActivity` to decide each one. With no settlement window (owner
+/// question 10, 15 October 2026) an activity normally settles inline as it
+/// is recorded; this is the route for one held by its Hevy workout's
+/// pending Energy outcome once that turns terminal (nothing else re-checks
+/// that hold), and for any activity still unsettled from before the window
+/// was removed.
 ///
 /// All in the caller's single transaction — direct tests use this for atomic
 /// before/after inspection of a whole batch. `ActivitySettlementService`'s
