@@ -804,7 +804,7 @@
       "id": "sh-energy-truth",
       "area": "energy",
       "title": "Energy that tells one story on every screen",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
@@ -813,7 +813,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "session": "claude/sh-energy-truth — Finish approved Energy wording and detail consistency after shell geometry; preserve live policy and scoring semantics"
     },
     {
       "id": "en-multiplier-on",
