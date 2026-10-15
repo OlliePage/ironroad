@@ -223,14 +223,15 @@ struct ActivityIngestIntegrationTests {
         } == count)
     }
 
-    @Test func laterActivityPublicationCapturesOnceBeforeSettlement() async throws {
+    @Test func laterActivityPublicationCapturesOnceAcrossALink() async throws {
         let database = try IronroadDatabase.inMemory()
         try await processWithRealResolver(incidentWorkout(), database: database, resolver: { _, _, _ in 80 },
             now: HevyTimestamp.parse("2026-09-19T11:05:00Z")!, policy: .energyEvidence)
         let activityID = try await recordEnergyHistoryHealth(database, uuid: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
             start: "2026-09-22T06:00:00Z", end: "2026-09-22T06:05:00Z")
         let original = try await database.writer.read { db in
-            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement WHERE activity_id = ?", arguments: [activityID]) == 0)
+            // Settled as it was recorded (no settlement window since 15 October 2026).
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement WHERE activity_id = ?", arguments: [activityID]) == 1)
             return try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM energy_history_source WHERE source_id = ?", arguments: [activityID])
         }
         #expect(original.count == 1)
@@ -414,10 +415,12 @@ struct ActivityIngestIntegrationTests {
             try Double.fetchOne(db, sql: "SELECT SUM(xp) FROM xp_event WHERE workout_id = 'activity-health-commit' AND kind = 'earned'") ?? 0
         }
         #expect(activityXP > 0, "the linked activity, scored under the real resolver, must still credit XP")
+        // The lifting history's own activity settles at its own commit now
+        // too; what matters is that the linked activity settled exactly once.
         let settlements = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT activity_id, cause FROM activity_settlement").map(\.description)
+            try Row.fetchAll(db, sql: "SELECT activity_id, cause FROM activity_settlement WHERE activity_id = 'activity-health-commit'").map(\.description)
         }
-        #expect(settlements.count == 1, "exactly the linked activity, settled once, inline in the Hevy commit: \(settlements)")
+        #expect(settlements.count == 1, "exactly the linked activity, settled once: \(settlements)")
     }
 
     @Test func settlementSweepSucceedsWithRealLiftingHistory() async throws {
@@ -425,32 +428,42 @@ struct ActivityIngestIntegrationTests {
         let resolver: ProjectionBodyMassResolver = { _, _, _ in 80 }
         try await processWithRealResolver(incidentWorkout(), database: database, resolver: resolver,
                                           now: HevyTimestamp.parse("2026-09-19T11:05:00Z")!)
-        // Committed a minute after it ends: single-source, neither complete
-        // nor yet due, so the Hevy commit's own inline settlement attempt
-        // finds nothing to do -- only the sweep, below, actually settles it.
+        // No settlement window (15 October 2026): a single-source Hevy
+        // activity settles inline in its own commit.
         try await processWithRealResolver(
             cardioWorkout(id: "sweep-hevy", start: "2026-09-21T06:00:00Z", end: "2026-09-21T06:05:00Z"),
             database: database, resolver: resolver,
             now: HevyTimestamp.parse("2026-09-21T06:06:00Z")!)
+        let sweepHevySettledInline = try await database.writer.read { db in
+            try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM activity_settlement WHERE activity_id = 'activity-hevy-sweep-hevy-0')") ?? false
+        }
+        #expect(sweepHevySettledInline)
 
         let settlementStore = SQLiteActivitySettlementStore(database: database, bodyMassResolver: resolver)
-        // The lifting history's own row activity (from 2026-09-19) is
-        // already well past its own six-hour deadline by this point, so the
-        // very first sweep settles it -- but not yet "sweep-hevy", whose own
-        // deadline has not arrived.
-        let notYetDue = try await settlementStore.settleDue(now: HevyTimestamp.parse("2026-09-21T06:06:01Z")!, for: .owner)
-        #expect(notYetDue == 1)
-        let sweepHevySettledAlready = try await database.writer.read { db in
-            try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM activity_settlement WHERE activity_id = 'activity-hevy-sweep-hevy-0')") ?? false
+        #expect(try await settlementStore.settleDue(now: HevyTimestamp.parse("2026-09-21T06:06:01Z")!, for: .owner) == 0)
+
+        // An activity left unsettled (as one held by Energy, or stored
+        // under the old six-hour default, would be) is what the sweep is
+        // still for: it must settle it through a replay that resolves the
+        // real lifting history's body mass.
+        let held = ActivityRecord(
+            recordID: "health-held", source: .health, sourceWorkoutID: "health-held", activity: .cycling,
+            windowStart: HevyTimestamp.parse("2026-09-21T08:00:00Z")!, windowEnd: HevyTimestamp.parse("2026-09-21T08:20:00Z")!,
+            windowIsExact: true, occurredAt: HevyTimestamp.parse("2026-09-21T08:20:00Z")!,
+            activeSeconds: 1200, elapsedSeconds: 1200, distanceMetres: 8000, averageWatts: nil)
+        try await database.writer.write { db in
+            let resolution = try resolveActivity(
+                ActivityAwardRequest(record: held, rulesVersion: 6), causeKey: "test:health-held",
+                recordedAt: held.occurredAt, settleImmediately: false, bodyMassResolver: resolver, in: db, for: .owner)
+            try performReplay(anchor: resolution.replayAnchor, reason: .derivedAward, now: held.occurredAt,
+                              in: db, for: .owner, bodyMassResolver: resolver)
         }
-        #expect(!sweepHevySettledAlready)
-        let due = HevyTimestamp.parse("2026-09-21T06:05:00Z")!.addingTimeInterval(6 * 3600 + 1)
-        let settled = try await settlementStore.settleDue(now: due, for: .owner)
+        let settled = try await settlementStore.settleDue(now: HevyTimestamp.parse("2026-09-21T08:21:00Z")!, for: .owner)
         #expect(settled == 1)
-        let sweepHevySettledNow = try await database.writer.read { db in
-            try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM activity_settlement WHERE activity_id = 'activity-hevy-sweep-hevy-0')") ?? false
+        let heldSettledNow = try await database.writer.read { db in
+            try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM activity_settlement WHERE activity_id = 'activity-health-held')") ?? false
         }
-        #expect(sweepHevySettledNow)
+        #expect(heldSettledNow)
     }
 
     @Test func healthSubmissionCompletesAnActivityUnderProductionEnergyPolicy() async throws {
