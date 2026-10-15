@@ -95,11 +95,34 @@ public struct BagPayload: Codable, Sendable, Equatable {
     public let stacks: [ItemStack]
     public let worn: [WornItemPayload]
     public let coins: Int
+    /// False for older servers and while workout ingredients are unavailable.
+    public let mixingAvailable: Bool
 
-    public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int) {
+    public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int, mixingAvailable: Bool = false) {
         self.stacks = stacks
         self.worn = worn
         self.coins = coins
+        self.mixingAvailable = mixingAvailable
+    }
+
+    private enum CodingKeys: String, CodingKey { case stacks, worn, coins, mixingAvailable }
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        stacks = try c.decode([ItemStack].self, forKey: .stacks)
+        worn = try c.decode([WornItemPayload].self, forKey: .worn)
+        coins = try c.decode(Int.self, forKey: .coins)
+        mixingAvailable = try c.decodeIfPresent(Bool.self, forKey: .mixingAvailable) ?? false
+    }
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(stacks, forKey: .stacks)
+        try c.encode(worn, forKey: .worn)
+        try c.encode(coins, forKey: .coins)
+        // A disabled deployment keeps the exact legacy bag field set.
+        if mixingAvailable { try c.encode(true, forKey: .mixingAvailable) }
+    }
+    public func withMixingAvailable(_ available: Bool) -> Self {
+        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: available)
     }
 
     public static let empty = BagPayload(stacks: [], worn: [], coins: 0)

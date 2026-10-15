@@ -19,6 +19,15 @@ struct PhoneInventoryScreen: View {
     /// did not happen (the server's own words for a refusal), nil otherwise.
     var onWear: @MainActor (ItemID, WornSlot) async -> String? = { _, _ in nil }
     var wearIsUpdating = false
+    var mixingAvailable = false
+    var mixNeedsRecovery = false
+    var mixErrorMessage: String?
+    var onMix: @MainActor (ItemID, ItemID) async -> ItemMixResponse? = { _, _ in nil }
+    var onRetryMix: @MainActor () async -> ItemMixResponse? = { nil }
+    @State private var mixingFrom: ItemID?
+    @State private var mixNotice: String?
+    @State private var mixIsUpdating = false
+    @State private var mixGeneration = UUID()
     @State private var selectedBagItem: EventBagSelection?
     @State private var rubbingLamp: EventBagSelection?
     @State private var showsOverflow = false
@@ -72,6 +81,11 @@ struct PhoneInventoryScreen: View {
            let rows = PhoneBagItemMenu.wearRows(for: stack.itemID, isUpdating: wearIsUpdating) {
             return (ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue, rows)
         }
+        if mixingAvailable, let id = arrangement.slots[index],
+           let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }),
+           let rows = PhoneBagItemMenu.mixRows(for: stack.itemID, isUpdating: wearIsUpdating || mixIsUpdating) {
+            return (ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue, rows)
+        }
         if let stack = lampStack(at: index), let grade = LampGrade(itemID: stack.itemID) {
             let name = LampSpendPresentation.lampName(grade)
             return (name, PhoneBagItemMenu.lampRows(lampName: name))
@@ -81,7 +95,8 @@ struct PhoneInventoryScreen: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let rowHeight = max(30, (proxy.size.height - 40 - 36) / 7)
+            let mixFooterHeight: CGFloat = mixingFrom != nil || mixNotice != nil || mixErrorMessage != nil ? 52 : 0
+            let rowHeight = max(30, (proxy.size.height - 40 - 36 - mixFooterHeight) / 7)
             VStack(spacing: 8) {
                 // All 28 slots fit the panel. No scroll or refresh recognizer competes with a finger move.
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
@@ -90,6 +105,24 @@ struct PhoneInventoryScreen: View {
                     }
                 }
                 .accessibilityIdentifier("phone.inventory.grid")
+                if let mixingFrom {
+                    HStack {
+                        Text("Use \(ItemCatalog.item(mixingFrom)?.name ?? mixingFrom.rawValue) with…")
+                            .ironroadText(.body, size: 14).foregroundStyle(IronroadStyle.cream)
+                            .lineLimit(2).minimumScaleFactor(0.8)
+                            .accessibilityIdentifier("phone.inventory.mix.selection")
+                        Spacer(minLength: 4)
+                        Button("Cancel") { self.mixingFrom = nil }
+                            .ironroadText(.link, size: 15).foregroundStyle(IronroadStyle.figure)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .accessibilityIdentifier("phone.inventory.mix.cancel")
+                    }.frame(height: 44)
+                } else if let notice = mixNotice ?? mixErrorMessage {
+                    Text(notice).ironroadText(.body, size: 14).foregroundStyle(IronroadStyle.cream)
+                        .lineLimit(2).minimumScaleFactor(0.8)
+                        .accessibilityIdentifier("phone.inventory.mix.result")
+                        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44, alignment: .leading)
+                }
                 Text("\(arrangement.slots.compactMap { $0 }.count) OF 28 SLOTS USED")
                     .ironroadText(.number).foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1).minimumScaleFactor(0.7)
@@ -162,6 +195,12 @@ struct PhoneInventoryScreen: View {
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
+                if mixNeedsRecovery {
+                    Button("Retry interrupted mix") { finishMix(first: nil, second: nil) }
+                        .ironroadText(.link, size: 17).foregroundStyle(IronroadStyle.figure)
+                        .frame(minHeight: 44).disabled(mixIsUpdating || wearIsUpdating)
+                        .accessibilityIdentifier("phone.inventory.mix.retry")
+                }
                 if lampSpends.needsRecovery {
                     Button("Finish an interrupted lamp rub") { showsLampRecovery = true }
                         .ironroadText(.link, size: 17).frame(minHeight: 44).padding(.horizontal, 12)
@@ -251,9 +290,11 @@ struct PhoneInventoryScreen: View {
         .onChange(of: viewModel.isUpdating) { _, updating in if !updating { reconcile() } }
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
         .onChange(of: isActive) { _, active in
-            if !active { cancelDrag(); menuIndex = nil; pendingDrop = nil; readingClueID = nil }
+            if !active { cancelDrag(); menuIndex = nil; pendingDrop = nil; readingClueID = nil; mixingFrom = nil }
         }
+        .onChange(of: mixingAvailable) { _, available in if !available { mixingFrom = nil } }
         .onChange(of: settings.configurationVersion) { _, _ in
+            mixingFrom = nil; mixNotice = nil; mixIsUpdating = false; mixGeneration = UUID()
             examinedCopyID = nil
             pendingDrop = nil
             selectedBagItem = nil
@@ -317,8 +358,9 @@ struct PhoneInventoryScreen: View {
         let bagItem = bagItems.first { "bag:\($0.itemID.rawValue)" == id }
         let clue = id.flatMap { clueScrolls.bag.entry(for: $0) }
         let hasMenuOpen = menuIndex == index
+        let isMixSource = bagItem?.itemID == mixingFrom && mixingFrom != nil
         let cell = ZStack {
-            RoundedRectangle(cornerRadius: 6).fill(IronroadStyle.figure.opacity(hasMenuOpen ? 0.16 : 0))
+            RoundedRectangle(cornerRadius: 6).fill(IronroadStyle.figure.opacity(hasMenuOpen || isMixSource ? 0.16 : 0))
             artwork(for: id).opacity(drag?.id == id && id != nil ? 0.2 : 1)
                 .accessibilityIdentifier("phone.inventory.slot.\(index).content.\(contentTag(for: id))")
         }
@@ -326,7 +368,7 @@ struct PhoneInventoryScreen: View {
         .clipped()
         .modifier(PhonePanelCell())
         .overlay { RoundedRectangle(cornerRadius: 5).stroke(IronroadStyle.figure,
-            lineWidth: targetedSlot == index || hasMenuOpen ? 2 : 0).allowsHitTesting(false) }
+            lineWidth: targetedSlot == index || hasMenuOpen || isMixSource ? 2 : 0).allowsHitTesting(false) }
         .background {
             GeometryReader { proxy in
                 Color.clear.preference(key: InventorySlotFrames.self,
@@ -335,9 +377,14 @@ struct PhoneInventoryScreen: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            if let clue { use(clue) }
+            guard !mixIsUpdating, !wearIsUpdating else { return }
+            if let first = mixingFrom {
+                mixingFrom = nil
+                if let bagItem { finishMix(first: first, second: bagItem.itemID) }
+                else { mixNotice = "Nothing interesting happens." }
+            } else if let clue { use(clue) }
             else if let bagItem {
-                if LampGrade(itemID: bagItem.itemID) != nil || BagWearAction.action(for: bagItem.itemID) != nil {
+                if LampGrade(itemID: bagItem.itemID) != nil || BagWearAction.action(for: bagItem.itemID) != nil || (mixingAvailable && ItemRecipeBook.builtIn.uses(bagItem.itemID)) {
                     menuIndex = index
                 }
                 else { selectedBagItem = .init(stack: bagItem) }
@@ -350,7 +397,7 @@ struct PhoneInventoryScreen: View {
                 DragGesture(minimumDistance: 4, coordinateSpace: .named("phone.inventory.bag"))
                     .updating($fingerIsDown) { _, down, _ in down = true }
                     .onChanged { value in
-                        guard isActive, availableIDs.contains(id), let frame = slotFrames[index] else { return }
+                        guard !mixIsUpdating, mixingFrom == nil, isActive, availableIDs.contains(id), let frame = slotFrames[index] else { return }
                         if drag == nil {
                             drag = InventoryFingerDrag(id: id, scope: scope, source: index, location: value.location,
                                 offset: CGSize(width: frame.midX - value.startLocation.x, height: frame.midY - value.startLocation.y))
@@ -394,7 +441,10 @@ struct PhoneInventoryScreen: View {
     private func examineFromMenu(index: Int) {
         menuIndex = nil
         if let item = equipmentItem(at: index) { examinedCopyID = item.id }
-        else if let stack = lampStack(at: index) ?? wearableStack(at: index) { selectedBagItem = .init(stack: stack) }
+        else if let id = arrangement.slots[index],
+                let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }) {
+            selectedBagItem = .init(stack: stack)
+        }
     }
 
     private func wearFromMenu(index: Int) {
@@ -415,6 +465,10 @@ struct PhoneInventoryScreen: View {
 
     private func perform(_ action: PhoneBagItemMenu.Action, at index: Int) {
         switch action {
+        case .use:
+            if let id = arrangement.slots[index], let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }) {
+                mixingFrom = stack.itemID; mixNotice = nil; menuIndex = nil
+            }
         case .equip: equipFromMenu(index: index)
         case .wear: wearFromMenu(index: index)
         case .drop: dropFromMenu(index: index)
@@ -426,6 +480,34 @@ struct PhoneInventoryScreen: View {
 
     private func slot(at point: CGPoint) -> Int? {
         slotFrames.first { $0.value.contains(point) }?.key
+    }
+
+    private func finishMix(first: ItemID?, second: ItemID?) {
+        guard !mixIsUpdating, !wearIsUpdating else { return }
+        mixIsUpdating = true; mixNotice = nil; menuIndex = nil
+        let requestScope = scope
+        let owner = UUID()
+        mixGeneration = owner
+        var priorArrangement = arrangement
+        Task {
+            let reply: ItemMixResponse?
+            if let first, let second { reply = await onMix(first, second) }
+            else { reply = await onRetryMix() }
+            guard mixGeneration == owner else { return }
+            guard scope == requestScope else { mixIsUpdating = false; return }
+            mixIsUpdating = false
+            guard let reply else { return }
+            mixNotice = reply.message
+            if let output = reply.output {
+                let inputs = ItemRecipeBook.builtIn.recipes.first { $0.id == reply.recipeID }?.inputs ?? []
+                let ids = (balance > 0 ? [InventoryArrangement.currencyID] : []) + items.map(\.id)
+                    + ((try? BagInventoryProjection.rows(reply.bag)) ?? []).map(\.id) + clueScrolls.bag.entries.map(\.id)
+                priorArrangement.replaceAfterMix(inputs: inputs.map { "bag:\($0.itemID.rawValue)" },
+                    output: "bag:\(output.itemID.rawValue)", availableIDs: ids)
+                arrangement = priorArrangement
+                settings.saveInventoryArrangement(priorArrangement)
+            }
+        }
     }
 
     private func cancelDrag() { drag = nil; targetedSlot = nil }
@@ -493,6 +575,7 @@ enum PhoneBagItemMenu {
     }
 
     enum Action: Hashable, CaseIterable {
+        case use
         case equip
         case wear
         case drop
@@ -510,6 +593,19 @@ enum PhoneBagItemMenu {
             Row(action: .drop, verb: "Drop", itemName: itemName, isEnabled: !isUpdating,
                 accessibilityIdentifier: "phone.inventory.menu.drop"),
             Row(action: .examine, verb: "Examine", itemName: itemName, isEnabled: true,
+                accessibilityIdentifier: "phone.inventory.menu.examine"),
+            Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,
+                accessibilityIdentifier: "phone.inventory.menu.cancel")
+        ]
+    }
+
+    static func mixRows(for itemID: ItemID, isUpdating: Bool) -> [Row]? {
+        guard ItemRecipeBook.builtIn.uses(itemID) else { return nil }
+        let name = ItemCatalog.item(itemID)?.name
+        return [
+            Row(action: .use, verb: "Use", itemName: name, isEnabled: !isUpdating,
+                accessibilityIdentifier: "phone.inventory.menu.use"),
+            Row(action: .examine, verb: "Examine", itemName: name, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.examine"),
             Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.cancel")

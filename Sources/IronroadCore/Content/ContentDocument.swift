@@ -24,13 +24,14 @@ public struct ContentDocument: Codable, Sendable, Equatable {
     /// document published before they existed decodes with all three empty.
     public var items: [ItemRow]
     public var itemMoves: [ItemMoveRow]
+    public var recipes: [ItemRecipe]
     public var gearDrops: [GearDropRow]
 
     public init(schemaVersion: Int = ContentDocument.currentSchemaVersion, diaries: [DiaryRow] = [],
                 movements: [MovementRow] = [], tasks: [DiaryTaskRow] = [], rewards: [DiaryRewardRow] = [],
                 attribution: [ExerciseAttributionRow] = [], attributionSkills: [ExerciseAttributionSkillRow] = [],
                 citations: [CitationRow] = [], attributionCitations: [ExerciseAttributionCitationRow] = [],
-                items: [ItemRow] = [], itemMoves: [ItemMoveRow] = [], gearDrops: [GearDropRow] = []) {
+                items: [ItemRow] = [], itemMoves: [ItemMoveRow] = [], gearDrops: [GearDropRow] = [], recipes: [ItemRecipe] = []) {
         self.schemaVersion = schemaVersion
         self.diaries = diaries
         self.movements = movements
@@ -43,6 +44,7 @@ public struct ContentDocument: Codable, Sendable, Equatable {
         self.items = items
         self.itemMoves = itemMoves
         self.gearDrops = gearDrops
+        self.recipes = recipes
     }
 
     public init(from decoder: Decoder) throws {
@@ -59,6 +61,7 @@ public struct ContentDocument: Codable, Sendable, Equatable {
             try container.decodeIfPresent([ExerciseAttributionCitationRow].self, forKey: .attributionCitations) ?? []
         items = try container.decodeIfPresent([ItemRow].self, forKey: .items) ?? []
         itemMoves = try container.decodeIfPresent([ItemMoveRow].self, forKey: .itemMoves) ?? []
+        recipes = try container.decodeIfPresent([ItemRecipe].self, forKey: .recipes) ?? []
         gearDrops = try container.decodeIfPresent([GearDropRow].self, forKey: .gearDrops) ?? []
     }
 

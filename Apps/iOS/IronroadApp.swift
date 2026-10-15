@@ -37,6 +37,13 @@ struct IronroadApp: App {
             let isUISmokeTest = false
             let settings = ConnectionSettings()
         #endif
+        #if DEBUG
+        if isUISmokeTest, ItemMixingReview.requested {
+            settings.serverURLString = "https://mixing-review.invalid"
+            settings.readKey = "isolated-mixing-review-read"
+            settings.appWriteKey = "isolated-mixing-review-write"
+        }
+        #endif
         runsLiveRefreshes = !isUISmokeTest
         #if DEBUG
             // Developer-only live demo bootstrap. A host-side script places

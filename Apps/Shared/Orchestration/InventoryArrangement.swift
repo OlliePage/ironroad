@@ -58,6 +58,20 @@ struct InventoryArrangement: Codable, Equatable, Sendable {
         return projection
     }
 
+    /// Keep the mixed shake where the consumed shake stood. An existing
+    /// output stack retains its chosen slot; remaining input stacks do too.
+    mutating func replaceAfterMix(inputs: [String], output: String, availableIDs: [String]) {
+        let alreadyPlaced = slots.contains(output)
+        let consumed = inputs.filter { !availableIDs.contains($0) }
+        let preferred = consumed.first { id in
+            guard let item = BagInventoryProjection.stackItemID(fromBagID: id) else { return false }
+            return ItemCatalog.item(item)?.kind == .potion
+        } ?? consumed.first
+        let target = preferred.flatMap { slots.firstIndex(of: $0) }
+        reconcile(availableIDs: availableIDs)
+        if !alreadyPlaced, let target { move(output, to: target) }
+    }
+
     @discardableResult
     mutating func move(_ id: String, to destination: Int) -> Bool {
         guard isValid, slots.indices.contains(destination),

@@ -97,9 +97,9 @@ decision 2 requires.
 ## Additions from the session
 
 **Mixing.** Use one bag item on another to make a third, from a list of recipes kept as data.
-An Empty Shaker Flask (junk, until now) with a Jug of Whey makes a Whey Shake, which pauses decay
-in every lifting skill for two days; stirring in Creatine Salts makes a Creatine Shake, which
-adds +10% to the next lifting XP earned. Pitch-Black Brew (strong black coffee) with Tingleroot,
+The adopted recipes use Whey Shake, Lump of Whey and Creatine Salts. Stirring Creatine Salts into
+a Whey Shake makes a Creatine Shake. Mixing pays no XP; the separate drinking rule proposes
++10% to the next lifting award. No shake or other item pauses decay (owner ruling, 5 October 2026). Pitch-Black Brew (strong black coffee) with Tingleroot,
 whose prickle nods to the pre-workout tingle, makes Red Mist Draught: +40% maximum hit for 20%
 less hit chance over three turns, free on the first turn so it works as the drink before the
 fight. The same brew with a Fell Wolf's Heart makes Wolfblood Brew, which costs 12 hit points
@@ -393,3 +393,7 @@ workout; "(Prayer workouts only)" and the like mark the skill-gated rows.
 | Chain Coif | Armour (head) | Common | Flexibility 20 | Defence 7 | — | 1 in 150 | 1 in 60 kills | 30 |
 | Chain Hauberk | Armour (body) | Common | Endurance 25 | Defence 14 | — | 1 in 150 | 1 in 60 kills | 50 |
 | Chain Leggings | Armour (legs) | Common | Flexibility 30 | Defence 10 | — | 1 in 150 | 1 in 60 kills | 40 |
+
+### Shake decay ruling, 5 October 2026
+
+The earlier shake pause proposals are void. No item pauses or softens decay. Only the pause button in Settings pauses it and closes the curtains. The four approved recipes are implemented as mixing only; drinking and ingredient-drop activation remain separate.

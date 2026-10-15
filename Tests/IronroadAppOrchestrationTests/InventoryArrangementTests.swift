@@ -4,6 +4,30 @@ import Testing
 
 @Suite("Player inventory arrangement")
 struct InventoryArrangementTests {
+    @Test("Mix output replaces the consumed shake without moving unrelated items")
+    func mixingSlot() {
+        var bag = InventoryArrangement()
+        bag.reconcile(availableIDs: ["bag:whey_shake", "bag:creatine_salts", "weapon"])
+        bag.move("bag:whey_shake", to: 17)
+        bag.move("weapon", to: 20)
+        bag.replaceAfterMix(inputs: ["bag:creatine_salts", "bag:whey_shake"], output: "bag:creatine_shake",
+                            availableIDs: ["bag:creatine_shake", "weapon"])
+        #expect(bag.slots[17] == "bag:creatine_shake")
+        #expect(bag.slots[20] == "weapon")
+        #expect(bag.isValid)
+    }
+    @Test("An existing output stack retains its slot and an unconsumed shake stays put")
+    func mixingStacks() {
+        var bag = InventoryArrangement()
+        bag.reconcile(availableIDs: ["bag:whey_shake", "bag:creatine_salts", "bag:creatine_shake"])
+        bag.move("bag:creatine_shake", to: 19)
+        bag.replaceAfterMix(inputs: ["bag:creatine_salts", "bag:whey_shake"], output: "bag:creatine_shake",
+                            availableIDs: ["bag:whey_shake", "bag:creatine_shake"])
+        #expect(bag.slots[0] == "bag:whey_shake")
+        #expect(bag.slots[19] == "bag:creatine_shake")
+        #expect(bag.isValid)
+    }
+
     @Test func movesSwapWithoutChangingContentsAndSurviveReconstruction() throws {
         var bag = InventoryArrangement()
         bag.reconcile(availableIDs: ["kinetics", "weapon"])
