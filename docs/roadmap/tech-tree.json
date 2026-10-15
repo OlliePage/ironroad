@@ -10560,7 +10560,8 @@
         "ch-visual-standard"
       ],
       "evidence": [
-        "tools/character/pixel/QA-NOTES.md"
+        "tools/character/pixel/QA-NOTES.md",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-10-15",
       "branch": "codex/pixel-authoring-request-20261015"
