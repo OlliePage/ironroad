@@ -361,10 +361,15 @@ public enum WebhookRouter {
             }
 
             do {
-                let workouts = try await workoutHistory.recentWorkouts(
+                let user = try currentUser.user(origin: .apiRequest)
+                var workouts = try await workoutHistory.recentWorkouts(
                     limit: workoutHistoryConstants.recentWorkoutLimit,
-                    for: try currentUser.user(origin: .apiRequest)
+                    for: user
                 )
+                if let liftRecords {
+                    let bests = try await liftRecords.newBests(workoutIDs: workouts.map(\.id), historyEnabled: liftHistoryEnabled, for: user)
+                    for index in workouts.indices { workouts[index].hasNewBest = !(bests[workouts[index].id] ?? []).isEmpty }
+                }
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts))
                 return Response(
@@ -416,12 +421,20 @@ public enum WebhookRouter {
 
             if let mode = request.uri.queryParameters["history"], mode != "original" { return Response(status: .badRequest) }
             do {
-                guard let workout = try await workoutHistory.workout(
+                let user = try currentUser.user(origin: .apiRequest)
+                guard var workout = try await workoutHistory.workout(
                     id: workoutID,
                     frozenOriginal: request.uri.queryParameters["history"] == "original",
-                    for: try currentUser.user(origin: .apiRequest)
+                    for: user
                 ) else {
                     return Response(status: .notFound)
+                }
+                if request.uri.queryParameters["history"] == "original" || workout.frozenOriginal == true {
+                    // Current record evidence cannot describe a frozen earlier set trace.
+                    workout.newBests = nil
+                } else if let liftRecords {
+                    let bests = try await liftRecords.newBests(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)
+                    workout.newBests = bests[workoutID]
                 }
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(workout)

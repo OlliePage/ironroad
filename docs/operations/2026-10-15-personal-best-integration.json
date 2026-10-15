@@ -1,0 +1,33 @@
+{
+  "integratedHead": "438e4e50350ca7b80176022557bbaafbd13d46e5",
+  "focusedHost": {
+    "head": "438e4e50350ca7b80176022557bbaafbd13d46e5",
+    "argv": [
+      "swift",
+      "test",
+      "--build-system",
+      "native",
+      "--scratch-path",
+      "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-record-bonus/build",
+      "--cache-path",
+      "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/swift",
+      "--jobs",
+      "2",
+      "--filter",
+      "PersonalBestTests|SQLitePersonalBestTests|WorkoutHistoryRouteTests"
+    ],
+    "exitCode": 0,
+    "log": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-record-bonus/post329-focused-host.log"
+  },
+  "native": {
+    "head": "438e4e50350ca7b80176022557bbaafbd13d46e5",
+    "atUTC": "20261015T125707Z",
+    "exitCode": 0,
+    "log": "post329-native-20261015T125707Z.log"
+  },
+  "focusedLogSHA256": "e85fa0f2948e2fa0c599c9e9b8a2d65a9c6b728ae2a605cdae7dfb82308cf7be",
+  "presentationEnabled": false,
+  "artApproval": "Pending owner response",
+  "sourceReview": "32f062ad4690449964860ff33e14472951af1c18; no personal-best source changes in integrations",
+  "candidateSHA256": "454cb85fdae5d802fb29c3cb365016a1aa324541f52e88a8ac66ad71225df904"
+}

@@ -1,0 +1,107 @@
+import Foundation
+import Testing
+@testable import IronroadCore
+
+@Suite struct PersonalBestTests {
+    let templates = [LiftTemplate(id: "BB", title: "Bench Press (Barbell)", type: "weight_reps", skill: .chest),
+        LiftTemplate(id: "BW", title: "Push Up", type: "bodyweight_reps", skill: .chest),
+        LiftTemplate(id: "AS", title: "Chest Dip (Assisted)", type: "bodyweight_assisted_reps", skill: .chest),
+        LiftTemplate(id: "TM", title: "Plank", type: "duration", skill: .core)]
+    let complete = LiftHistoryStatusPayload(state: .complete, workoutsCounted: 10, countedFrom: nil)
+    func set(_ id: String, day: Double, kg: Double, reps: Double = 1, type: String = "normal", template: String = "BB", index: Int = 0) -> LiftObservation {
+        .init(workoutID: id, endedAt: Date(timeIntervalSince1970: day * 86400), exerciseIndex: 0, setIndex: index,
+            templateID: template, exerciseTitle: "Lift", setType: type, weightKilograms: kg, repetitions: reps)
+    }
+    @Test func baselineTiesLongRestAndWorkingSetMaximum() throws {
+        let observations = [set("baseline", day: 1, kg: 80), set("new", day: 2, kg: 82.5, index: 1),
+            set("new", day: 2, kg: 200, type: "warmup"), set("new", day: 2, kg: 81, index: 2),
+            set("tie", day: 3, kg: 82.5), set("rest-repeat", day: 500, kg: 80)]
+        let result = LiftRecords.newBests(templates: templates, observations: observations, history: complete)
+        #expect(Set(result.keys) == ["new"])
+        let best = try #require(result["new"]?.first)
+        #expect(best.previousEstimatedOneRepMaxKilograms == 80)
+        #expect(best.estimatedOneRepMaxKilograms == 82.5)
+        #expect(best.setIndex == 1)
+        #expect(best.weightKilograms == 82.5 && best.repetitions == 1)
+        #expect(best.provenance == "computedFromCompleteHistory")
+        #expect(result == LiftRecords.newBests(templates: templates, observations: observations.reversed(), history: complete))
+        #expect(result == LiftRecords.newBests(templates: templates, observations: observations + observations, history: complete))
+    }
+    @Test func incompleteHistoryAndUnsupportedMetricsNeverClaimABest() {
+        let observations = [set("old", day: 1, kg: 80), set("new", day: 2, kg: 90),
+            set("bw-old", day: 1, kg: 0, reps: 5, template: "BW"), set("bw-new", day: 2, kg: 10, reps: 20, template: "BW"),
+            set("as-old", day: 1, kg: 20, reps: 5, template: "AS"), set("as-new", day: 2, kg: 40, reps: 20, template: "AS"),
+            set("tm-old", day: 1, kg: 10, reps: 5, template: "TM"), set("tm-new", day: 2, kg: 20, reps: 20, template: "TM")]
+        for state in [LiftHistoryState.waiting, .counting, .failed, .disabled] {
+            #expect(LiftRecords.newBests(templates: templates, observations: observations,
+                history: .init(state: state, workoutsCounted: 10, countedFrom: nil)).isEmpty)
+        }
+        #expect(Set(LiftRecords.newBests(templates: templates, observations: observations, history: complete).keys) == ["new"])
+    }
+    @Test func sameTimestampIsNotEarlierAndSubDisplayPrecisionIsATie() {
+        let observations = [set("a", day: 1, kg: 80), set("b", day: 1, kg: 90),
+            set("tiny", day: 2, kg: 90.01), set("higher", day: 3, kg: 90.1)]
+        #expect(Set(LiftRecords.newBests(templates: templates, observations: observations, history: complete).keys) == ["higher"])
+    }
+    @Test func editingDeletingAndLateBaselineRebuildTheEvidence() {
+        let original = [set("a", day: 1, kg: 80), set("b", day: 2, kg: 90), set("c", day: 3, kg: 85)]
+        #expect(Set(LiftRecords.newBests(templates: templates, observations: original, history: complete).keys) == ["b"])
+        let edited = [original[0], set("b", day: 2, kg: 82), original[2]]
+        #expect(Set(LiftRecords.newBests(templates: templates, observations: edited, history: complete).keys) == ["b", "c"])
+        #expect(Set(LiftRecords.newBests(templates: templates, observations: [original[0], original[2]], history: complete).keys) == ["c"])
+        #expect(LiftRecords.newBests(templates: templates, observations: original + [set("late", day: 0, kg: 100)], history: complete).isEmpty)
+    }
+    @Test func epleyUsesWorkingRepetitionsAndLegacyPayloadsStayNeutral() throws {
+        let observations = [set("old", day: 1, kg: 100), set("new", day: 2, kg: 90, reps: 5),
+            set("invalid", day: 3, kg: .infinity), set("negative", day: 4, kg: -1)]
+        let evidence = LiftRecords.newBests(templates: templates, observations: observations, history: complete)
+        #expect(evidence["new"]?.first?.estimatedOneRepMaxKilograms == 105)
+        #expect(Set(evidence.keys) == ["new"])
+        let summary = WorkoutSummaryPayload(id: "w", title: "Workout", startedAt: nil,
+            endedAt: Date(timeIntervalSince1970: 0), exerciseCount: 0, attributions: [], detailsAvailable: false)
+        let data = try JSONEncoder().encode(summary)
+        #expect(try JSONDecoder().decode(WorkoutSummaryPayload.self, from: data).hasNewBest == false)
+        let counts = WorkoutLiftCountLinePayload(key: "bench", name: "Bench", sessions: 1, repetitions: 5, milestones: [])
+        #expect(try JSONDecoder().decode(WorkoutLiftCountLinePayload.self, from: JSONEncoder().encode(counts)).newBest == nil)
+        var state = PersonalBestSheenHistory(maximumAccounts: 2, maximumWorkoutsPerAccount: 2)
+        _ = state.claim(workoutID: "w", hasNewBest: true, accountScope: "A")
+        var restored = try JSONDecoder().decode(PersonalBestSheenHistory.self, from: JSONEncoder().encode(state))
+        let repeated = restored.claim(workoutID: "w", hasNewBest: true, accountScope: "A")
+        #expect(!repeated)
+    }
+    @Test func summaryRoundTripRetainsWeekendAndPersonalBestTogether() throws {
+        let weekend = BonusWeekend(startsAt: Date(timeIntervalSince1970: 100))
+        var summary = WorkoutSummaryPayload(id: "both", title: "Workout", startedAt: nil,
+            endedAt: Date(timeIntervalSince1970: 150), exerciseCount: 1,
+            attributions: [.init(skill: .chest, xp: 10)], detailsAvailable: true, bonusWeekend: weekend)
+        summary.hasNewBest = true
+        let data = try JSONEncoder().encode(summary)
+        let decoded = try JSONDecoder().decode(WorkoutSummaryPayload.self, from: data)
+        #expect(decoded.bonusWeekend == weekend)
+        #expect(decoded.hasNewBest)
+        #expect(decoded.totalXP == 10)
+    }
+    @Test func sheenIsAccountScopedOnceOnlyAndBounded() {
+        var state = PersonalBestSheenHistory(maximumAccounts: 2, maximumWorkoutsPerAccount: 2)
+        let claim1 = !state.claim(workoutID: "w", hasNewBest: false, accountScope: "A")
+        #expect(claim1)
+        let claim2 = state.claim(workoutID: "w", hasNewBest: true, accountScope: "A")
+        #expect(claim2)
+        let claim3 = !state.claim(workoutID: "w", hasNewBest: true, accountScope: "A")
+        #expect(claim3)
+        let claim4 = state.claim(workoutID: "w", hasNewBest: true, accountScope: "B")
+        #expect(claim4)
+        let claim5 = !state.claim(workoutID: "w", hasNewBest: true, accountScope: "A")
+        #expect(claim5)
+        _ = state.claim(workoutID: "x", hasNewBest: true, accountScope: "A")
+        _ = state.claim(workoutID: "y", hasNewBest: true, accountScope: "A")
+        let claim6 = state.claim(workoutID: "w", hasNewBest: true, accountScope: "A")
+        #expect(claim6)
+        _ = state.claim(workoutID: "z", hasNewBest: true, accountScope: "C")
+        #expect(state.accountCount == 2 && state.retainedWorkoutCount <= 4)
+        let otherAccountEvicted = state.claim(workoutID: "w", hasNewBest: true, accountScope: "B")
+        #expect(otherAccountEvicted)
+        let emptyScope = state.claim(workoutID: "w", hasNewBest: true, accountScope: "")
+        #expect(!emptyScope)
+    }
+}
