@@ -1719,6 +1719,32 @@ private struct PhoneResourceIsland: View {
     let openInventory: () -> Void
     let openConnection: () -> Void
     var body: some View {
+        PhoneResourceCapsule(chrome: chrome, hitPoints: character?.currentHitPoints,
+            powerLevel: skills.fitnessLevel,
+            energyBalance: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised"
+                ? nil : settings.recoveryEnergySnapshot.balance,
+            kinetics: skills.kinetics?.balance,
+            energyColour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance,
+                                                              otherwise: IronroadStyle.figure),
+            showFitnessGuide: showFitnessGuide,
+            openHome: openHome, openInventory: openInventory, openConnection: openConnection)
+    }
+}
+
+/// The shell's production capsule, independent of asynchronous resource reads.
+struct PhoneResourceCapsule: View {
+    let chrome: ShellChrome
+    let hitPoints: Int?
+    let powerLevel: Int
+    let energyBalance: Int?
+    let kinetics: Int64?
+    let energyColour: Color
+    let showFitnessGuide: () -> Void
+    let openHome: () -> Void
+    let openInventory: () -> Void
+    let openConnection: () -> Void
+
+    var body: some View {
         HStack(spacing: 0) {
             if chrome.capsule == .notConnected {
                 Button(action: openConnection) {
@@ -1745,17 +1771,13 @@ private struct PhoneResourceIsland: View {
     }
 
     private func resourceFact(_ resource: ShellChrome.Fact) -> some View {
-        let value = ShellChrome.reading(resource, hitPoints: character?.currentHitPoints,
-            powerLevel: skills.fitnessLevel,
-            energyBalance: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised"
-                ? nil : settings.recoveryEnergySnapshot.balance,
-            kinetics: skills.kinetics?.balance)
+        let value = ShellChrome.reading(resource, hitPoints: hitPoints, powerLevel: powerLevel,
+            energyBalance: energyBalance, kinetics: kinetics)
         return switch resource {
         case .hitpoints: fact("Hitpoints", icon: "WatchHitPoints", value: value, action: openHome)
         case .powerLevel: fact("Power level", icon: "EquipmentWeapon", value: value, action: showFitnessGuide)
         case .energy: fact("Energy", icon: "RecoveryEnergyBoot", value: value,
-            colour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance,
-                                                        otherwise: IronroadStyle.figure), action: openHome)
+            colour: energyColour, action: openHome)
         case .kinetics: fact("Kinetics", icon: "KineticCoin", value: value, numberSize: 17, action: openInventory)
         }
     }

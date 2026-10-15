@@ -1,6 +1,8 @@
 @testable import Ironroad
 import SwiftUI
 import Testing
+import XCTest
+import Vision
 
 @Suite("Connected phone panel")
 @MainActor
@@ -61,5 +63,42 @@ struct PhoneShellLayoutTests {
     @Test("The approved parchment is bundled in the iPhone app")
     func bundledMap() {
         #expect(UIImage(named: "WorldMapParchment") != nil)
+    }
+}
+
+/// The real shell capsule, with deterministic readings rather than a server fixture.
+@MainActor
+final class PhoneResourceCapsuleRenderTests: XCTestCase {
+    func testFourPopulatedReadingsUseTheRealHouseFontAtBothPhoneWidths() throws {
+        for width: CGFloat in [323, 350] {
+            let capsule = PhoneResourceCapsule(
+                chrome: ShellChrome(destination: .home, inFight: false, isConnected: true),
+                hitPoints: 1_234, powerLevel: 49, energyBalance: -123, kinetics: 2_547_123,
+                energyColour: RecoveryEnergyBalanceDisplay.colour(-123, otherwise: IronroadStyle.figure),
+                showFitnessGuide: {}, openHome: {}, openInventory: {}, openConnection: {})
+                .frame(width: width, height: 44)
+            let renderer = ImageRenderer(content: capsule)
+            renderer.scale = 3
+            let image = try XCTUnwrap(renderer.uiImage)
+            XCTAssertEqual(image.size, CGSize(width: width, height: 44))
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "PC5-populated-capsule-\(Int(width))"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            let pixels = try XCTUnwrap(image.cgImage)
+            let cellWidth = (width - 16) / 4
+            for (index, digits) in ["1234", "49", "123", "2547123"].enumerated() {
+                let cell = CGRect(x: (8 + CGFloat(index) * cellWidth) * 3, y: 0,
+                                  width: cellWidth * 3, height: 44 * 3)
+                let reading = try XCTUnwrap(pixels.cropping(to: cell))
+                let request = VNRecognizeTextRequest()
+                request.recognitionLevel = .accurate
+                request.usesLanguageCorrection = false
+                try VNImageRequestHandler(cgImage: reading).perform([request])
+                let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined()
+                XCTAssertEqual(text.filter(\.isNumber), digits,
+                               "Fact \(index) must render all its digits at \(width) points: \(text)")
+            }
+        }
     }
 }
