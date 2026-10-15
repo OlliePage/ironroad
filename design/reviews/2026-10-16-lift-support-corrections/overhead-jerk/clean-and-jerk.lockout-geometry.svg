@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200"><rect width="1200" height="1200" fill="#111820"/><style>text{font-family:Arial,sans-serif;fill:#eaf1f6;font-size:21px}.title{font-size:32px;font-weight:bold}.small{font-size:18px}.j{fill:#79e4e1;stroke:#101820;stroke-width:3}.guide{stroke:#79e4e1;stroke-width:2;fill:none}</style><text x="28" y="40" class="title">CLEAN AND JERK / SPLIT CATCH LOCKOUT</text><text x="28" y="72">Joint and support geometry only — final retains approved recurring pixel man.</text>
+<!-- Complete torso and head; upright trunk over split base. -->
+<path d="M420 420L470 400L540 388L600 400L569 641L465 660Z" fill="#bda17c" stroke="#32281e" stroke-width="5"/>
+<path d="M510 389V357" stroke="#d7b790" stroke-width="35"/><ellipse cx="512" cy="315" rx="45" ry="55" fill="#d7b790" stroke="#32281e" stroke-width="5"/>
+<path d="M472 300L471 274L506 260L548 273L555 302" fill="#61452b"/>
+<!-- Rear hip-knee-ankle, soft knee ~23 degrees away from straight. -->
+<path d="M480 650L355 825L180 930" stroke="#b59a77" stroke-width="52" fill="none" stroke-linejoin="round"/>
+<!-- Front hip-knee-ankle: front shin near vertical, whole front sole flat. -->
+<path d="M520 650L710 745V935" stroke="#d7b790" stroke-width="58" fill="none" stroke-linejoin="round"/>
+<!-- Masks follow later preserved no-calf correction ONLY. -->
+<path d="M482 679L407 783M552 677L669 733" stroke="#e5504c" stroke-width="29"/>
+<path d="M451 614L554 604L585 680L527 707L501 669L469 702L430 670Z" fill="#3c414b" stroke="#20252b" stroke-width="5"/>
+<path d="M440 624L425 647L427 668L440 670" fill="#e5504c"/>
+<!-- Full front sole horizontal; rear sole slopes from raised heel to forefoot. -->
+<path d="M683 925L737 928L738 956L790 960L807 980H680Z" fill="#333a44" stroke="#11161b" stroke-width="5"/>
+<path d="M680 978H806" stroke="#e1e7ec" stroke-width="7"/>
+<path d="M158 910L200 915L202 944L243 960L250 980L224 980L150 939Z" fill="#333a44" stroke="#11161b" stroke-width="5"/>
+<path d="M151 938L225 978H249" stroke="#e1e7ec" stroke-width="7" fill="none"/>
+<!-- Exactly collinear straight shoulder/elbow/wrist chains, each reaches shaft. -->
+<path d="M420 420L390 270L360 120M600 400L630 260L660 120" stroke="#32281e" stroke-width="45" fill="none"/>
+<path d="M420 420L390 270L360 120M600 400L630 260L660 120" stroke="#d7b790" stroke-width="35" fill="none"/>
+<path d="M416 401L410 374M604 381L610 352" stroke="#e5504c" stroke-width="29"/>
+<!-- One shaft above head, closed hands, plates outside both grips. -->
+<path d="M160 120H862" stroke="#aab8c5" stroke-width="13"/>
+<path d="M220 80V160M805 80V160" stroke="#6d7e8c" stroke-width="42"/>
+<path d="M342 120H378M642 120H678" stroke="#d7b790" stroke-width="25"/>
+<circle cx="420" cy="420" r="7" class="j"/><circle cx="390" cy="270" r="7" class="j"/><circle cx="360" cy="120" r="7" class="j"/>
+<circle cx="600" cy="400" r="7" class="j"/><circle cx="630" cy="260" r="7" class="j"/><circle cx="660" cy="120" r="7" class="j"/>
+<circle cx="480" cy="650" r="7" class="j"/><circle cx="355" cy="825" r="7" class="j"/><circle cx="180" cy="930" r="7" class="j"/>
+<circle cx="520" cy="650" r="7" class="j"/><circle cx="710" cy="745" r="7" class="j"/><circle cx="710" cy="935" r="7" class="j"/>
+<path d="M150 982H830" stroke="#80909d" stroke-width="2" stroke-dasharray="8 7"/>
+<path d="M120 942V980M111 942H129M111 980H129" class="guide"/>
+<path d="M381 271L215 265" class="guide"/><text x="28" y="237">Straight elbow lockout</text>
+<path d="M637 260L872 235" class="guide"/><text x="862" y="215">Two owned grips</text>
+<path d="M600 501L882 501" class="guide"/><text x="890" y="510">Upright torso</text>
+<path d="M353 826L149 769" class="guide"/><text x="28" y="740">Rear knee SOFT</text>
+<path d="M712 746L891 739" class="guide"/><text x="891" y="729">Bent front knee</text>
+<text x="30" y="1023">Rear heel raised / forefoot support</text><text x="647" y="1023">Whole front foot FLAT</text>
+<text x="28" y="1081" class="small">Cyan: shoulder→elbow→wrist→shaft and hip→knee→ankle chains. Bar lies above split base.</text>
+<text x="28" y="1115" class="small">RED: deltoids, quadriceps, small visible glute ONLY. Both lower legs TAN. Shorts charcoal.</text>
+<text x="28" y="1149" class="small">Diagram floor reference, labels and pivot dots are omitted from final sprite.</text></svg>

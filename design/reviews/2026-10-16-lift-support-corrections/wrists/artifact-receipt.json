@@ -1,0 +1,141 @@
+{
+  "owner": "Codex /root/overnight_wrist_art",
+  "created_at": "2026-10-15T22:12:38.903914+00:00",
+  "node": "ch-lift-art-batch-26",
+  "folder_lease": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/wrists",
+  "scratch": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-26/overnight-wrists",
+  "limit_bytes": 33554432,
+  "inputs": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/concepts/records/exercises/bench-press-barbell.png",
+      "role": "ImageGen input 1: approved recurring character and pixel rendering only",
+      "bytes": 779653,
+      "sha256": "f28a3d885e4426f2b1ee7f0eb457714103b90132b3fecb1685fbd59c0ad2a9a6"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/seated-wrist-curl.png",
+      "role": "failure evidence inspected in place; NOT ImageGen input",
+      "bytes": 808899,
+      "sha256": "1eaf75dddfe86e1ba930520f2caa88cd7e30aa540ffc80f21021f151b9722382"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/seated-wrist-curl.prompt.txt",
+      "role": "exact first-line written phase and mask brief retained verbatim in new generation prompt",
+      "bytes": 1417,
+      "sha256": "9c2858708d5bdf1ca256f297b1dc8e7e15a488b3fb4d16c982fba9b400ef2e30"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/seated-wrist-extension.png",
+      "role": "failure evidence inspected in place; NOT ImageGen input",
+      "bytes": 854819,
+      "sha256": "bf12e9d486d1a136a252c091913c7137258e8f63feb60d3b7bea9f24968e2308"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/seated-wrist-extension.prompt.txt",
+      "role": "exact first-line written phase and mask brief retained verbatim in new generation prompt",
+      "bytes": 1403,
+      "sha256": "3e72b0b426190a367d1a188ef87d617054f4e2623d622d6c987ac08d7722298e"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/wrists/wrist-support-study.png",
+      "role": "ImageGen input 2: newly authored support geometry only",
+      "bytes": 124325,
+      "sha256": "39c31fb12bb432b323c8513a8195aac7e55ce56b27aae94843a3d19023b1d22f"
+    }
+  ],
+  "state": "two planned ImageGen calls complete; BOTH HOLD; no retry; controller full-image review pending",
+  "owner_acceptance": "pending; no app adoption",
+  "storage": {
+    "ssd_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "ssd_free_gib_approx": 822,
+    "internal_free_gib_approx": 17,
+    "internal_use": "Two tool-required generated PNGs total1749235 bytes; exact external copies SHA256 verified. Originals retained per tool instruction; no installs/builds. No broad internal cleanup.",
+    "scratch_copy": {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-26/overnight-wrists/wrist-support-study.svg.png",
+      "bytes": 124325,
+      "sha256": "39c31fb12bb432b323c8513a8195aac7e55ce56b27aae94843a3d19023b1d22f",
+      "purpose": "vector render preview",
+      "acceptance": "controller reviewed/accepted geometry; final raster candidates BOTH HOLD",
+      "review_deadline": "2026-10-16",
+      "next_owner": "root; retain source render and clean scratch only after acceptance"
+    }
+  },
+  "updated_at": "2026-10-15T22:16:00.667739+00:00",
+  "tool": "Codex built-in image_gen.imagegen; model/version not exposed",
+  "generation_count": 2,
+  "generation_limit_reached": true,
+  "controller_geometry_review": "root independently viewed SVG render and explicitly authorised one fresh call per wrist",
+  "exporter": {
+    "path": "tools/art/clean_exercise_picture.py",
+    "sha256": "f003e7ded0888a1345b8d0472de5a031ab23d91ce874b896169ef8e7aa908252",
+    "purpose": "existing deterministic 64px review export only; no app adoption or custom raster editing"
+  },
+  "outputs": [
+    {
+      "name": "seated-wrist-curl",
+      "master": "seated-wrist-curl.support-v1.candidate.png",
+      "bytes": 958553,
+      "sha256": "7aab60e02c243f0353275ea133104b35f08ed69be6ea0232b15c03d419837309",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "prompt": "seated-wrist-curl.generation-prompt.txt",
+      "prompt_sha256": "b969d547b7bf3995c083cfb4cc8ac715c1e80741834b6df5701efb77f2a14905",
+      "review_export": "seated-wrist-curl.support-v1.review-64.png",
+      "review_export_sha256": "ec528fadd75a4002dc9b4fb6f9320b3c98cdc07d9f61843ed6e7e9942827781f",
+      "review_export_validation": {
+        "dimensions": [
+          64,
+          64
+        ],
+        "mode": "RGBA",
+        "alpha_values": [
+          0,
+          255
+        ]
+      },
+      "technical_verdict": "HOLD: full longitudinal support/top wrist endpoint remain absent or unproven",
+      "temporary_internal_original": "/Users/olliepage/.codex/generated_images/01a14198-cfd7-7fc1-9d51-d6564f733892/exec-a36c8c31-4dc1-4cf7-a7a1-823d0030f5af.png",
+      "temporary_internal_bytes": 958553,
+      "copy_hash_verified": true,
+      "cleanup": "retained tool original; root may remove only these exact verified owned duplicates under standing storage permission; no broad directory deletion",
+      "owner_selection": "not eligible on present technical review"
+    },
+    {
+      "name": "seated-wrist-extension",
+      "master": "seated-wrist-extension.support-v1.candidate.png",
+      "bytes": 790682,
+      "sha256": "e160158a5f204417ec16874ffc7fefeb216d12a2dc133cb64169e171a7044a60",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "prompt": "seated-wrist-extension.generation-prompt.txt",
+      "prompt_sha256": "2302c094a40fc839356977891f3d8d4bada395373e7803a1ce8fd2d57a177a44",
+      "review_export": "seated-wrist-extension.support-v1.review-64.png",
+      "review_export_sha256": "a34d983c16ac7f4bf10237f7f557fb9db10a5813e61c607bb666130b2013f524",
+      "review_export_validation": {
+        "dimensions": [
+          64,
+          64
+        ],
+        "mode": "RGBA",
+        "alpha_values": [
+          0,
+          255
+        ]
+      },
+      "technical_verdict": "HOLD: full longitudinal support/top wrist endpoint remain absent or unproven",
+      "temporary_internal_original": "/Users/olliepage/.codex/generated_images/01a14198-cfd7-7fc1-9d51-d6564f733892/exec-16a5fe3c-de9b-4032-96d4-ce48dbf4f2c2.png",
+      "temporary_internal_bytes": 790682,
+      "copy_hash_verified": true,
+      "cleanup": "retained tool original; root may remove only these exact verified owned duplicates under standing storage permission; no broad directory deletion",
+      "owner_selection": "not eligible on present technical review"
+    }
+  ],
+  "retention": "Unique source, exact prompts, failed candidates and verdicts retained. Reports >=90days; failed lineage not disposable pending root decision.",
+  "validation": "Existing art validator all rows pass; both review exports64x64 RGBA alpha0/255; both candidates HOLD."
+}

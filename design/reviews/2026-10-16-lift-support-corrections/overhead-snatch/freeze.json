@@ -1,0 +1,54 @@
+{
+  "owner": "/root/overnight_capacity",
+  "frozenUTC": "2026-10-15T22:32:42Z",
+  "state": "FROZEN; technicalcandidate pending root review and ownerselection",
+  "generationCalls": 1,
+  "noRetries": true,
+  "ownerApproval": false,
+  "adoption": false,
+  "files": [
+    {
+      "path": "generation-receipt.json",
+      "bytes": 1749,
+      "sha256": "e46e4f3b1a50cf370a8921bed8806adaa8fc786cba2f137e23a9855119bdd221"
+    },
+    {
+      "path": "geometry-and-inputs.json",
+      "bytes": 3436,
+      "sha256": "d6a55446e6f74d20622fd8698f2a3bb0d757044d2e4d149bb7369f6b5e22fdef"
+    },
+    {
+      "path": "hang-snatch-candidate.png",
+      "bytes": 775636,
+      "sha256": "c4600814ebe4b7de6a93baed6636377e15073c5ff7b2a0581f63b4506c2e878b"
+    },
+    {
+      "path": "hang-snatch-review64.png",
+      "bytes": 3883,
+      "sha256": "dc31ca0dfff410fa1e454f1511fdffb47f520886a2293dab73fc03ca0ca048db"
+    },
+    {
+      "path": "hang-snatch-support-reference.png",
+      "bytes": 117427,
+      "sha256": "dcb3cca89e8fd8f992f5966acdf29b40489e298cdef957f5cc6672afbc68477a"
+    },
+    {
+      "path": "hang-snatch-support.svg",
+      "bytes": 3648,
+      "sha256": "ce3182d2bfdf3673539a58f7580f92e9afc475fb643f81e719395909f492a9ec"
+    },
+    {
+      "path": "hang-snatch.prompt.txt",
+      "bytes": 3317,
+      "sha256": "8212b611cb5b579a5c761e90c711fb7fe5b4666f5a5bd403c83cce47994c7403"
+    },
+    {
+      "path": "technical-review.md",
+      "bytes": 4266,
+      "sha256": "387732b2bfe87b4be23e418a10852bdc6b03eb61183e50dc4e61104d990a5da3"
+    }
+  ],
+  "bytes": 913362,
+  "maxBytes": 16777216,
+  "rootNext": "Independently review master+64px, then aggregate on node26; no source changes until controller direction"
+}

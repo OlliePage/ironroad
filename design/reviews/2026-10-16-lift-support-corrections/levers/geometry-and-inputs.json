@@ -1,0 +1,187 @@
+{
+  "owner": "/root/overnight_capacity",
+  "node": "ch-lift-art-batch-28",
+  "branch": "codex/lift-lever-corrections-20261015",
+  "status": "ROOT SUPPORT REVIEW REQUIRED BEFORE IMAGEGEN",
+  "geometry": {
+    "front-lever-hold": {
+      "bodyAngleBelowHorizontalDegrees": 0,
+      "head": [
+        247.0,
+        445.0
+      ],
+      "hip": [
+        565.0,
+        445.0
+      ],
+      "knee": [
+        740.0,
+        445.0
+      ],
+      "ankle": [
+        910.0,
+        445.0
+      ],
+      "armChains": {
+        "far": {
+          "shoulder": [
+            305,
+            410
+          ],
+          "elbow": [
+            327.5,
+            295.0
+          ],
+          "wrist": [
+            350,
+            180
+          ],
+          "elbowAngleDegrees": 180
+        },
+        "near": {
+          "shoulder": [
+            330,
+            445
+          ],
+          "elbow": [
+            377.5,
+            312.5
+          ],
+          "wrist": [
+            425,
+            180
+          ],
+          "elbowAngleDegrees": 180
+        }
+      },
+      "shoulderClusterWidth": 43.01162633521314,
+      "torsoLength": 235,
+      "barHeight": 180,
+      "barBounds": [
+        95,
+        990
+      ],
+      "masks": "red torso posterior lat + front ab only; all arm skin tan",
+      "svgSHA256": "34992f6a7f3e27740c918460f94262fce7ae922aad3d8ee5b40d5de3f347a9ba"
+    },
+    "front-lever-raise": {
+      "bodyAngleBelowHorizontalDegrees": 30,
+      "head": [
+        258.12,
+        403.5
+      ],
+      "hip": [
+        533.52,
+        562.5
+      ],
+      "knee": [
+        685.07,
+        650.0
+      ],
+      "ankle": [
+        832.29,
+        735.0
+      ],
+      "armChains": {
+        "far": {
+          "shoulder": [
+            305,
+            410
+          ],
+          "elbow": [
+            327.5,
+            295.0
+          ],
+          "wrist": [
+            350,
+            180
+          ],
+          "elbowAngleDegrees": 180
+        },
+        "near": {
+          "shoulder": [
+            330,
+            445
+          ],
+          "elbow": [
+            377.5,
+            312.5
+          ],
+          "wrist": [
+            425,
+            180
+          ],
+          "elbowAngleDegrees": 180
+        }
+      },
+      "shoulderClusterWidth": 43.01162633521314,
+      "torsoLength": 235,
+      "barHeight": 180,
+      "barBounds": [
+        95,
+        990
+      ],
+      "masks": "red torso posterior lat + front ab only; all arm skin tan",
+      "svgSHA256": "f7c48c875935877fbc04a25eda287df18a79f84ffe617af2502852ed210ebc32"
+    }
+  },
+  "inputs": [
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/front-lever-hold.png",
+      "bytes": 819163,
+      "sha256": "888301faab2d719dfb18997538fa16f1e33a8e4af5a657c8cadecc51b487ba1d",
+      "role": "defect/provenance evidence only; NOT a generation pose reference"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/front-lever-hold.prompt.txt",
+      "bytes": 1671,
+      "sha256": "2def1499ba54b72b00fc42d73c0f66bb8e26d8344b5c618a8e6e2fc0b00f5c7f",
+      "role": "defect/provenance evidence only; NOT a generation pose reference"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/front-lever-raise.png",
+      "bytes": 775187,
+      "sha256": "888bdc5d77a947d4308fde2d3064433d10cf54ae864d0fd66b03a0c65bfa19af",
+      "role": "defect/provenance evidence only; NOT a generation pose reference"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/front-lever-raise.prompt.txt",
+      "bytes": 1684,
+      "sha256": "bcf0fb4f3d32fc1e382aa9635dbbba64bb2e5f02ccf2f3e3e7af2421e0a76ca1",
+      "role": "defect/provenance evidence only; NOT a generation pose reference"
+    },
+    {
+      "path": "design/concepts/records/exercises/bench-press-barbell.png",
+      "bytes": 779653,
+      "sha256": "f28a3d885e4426f2b1ee7f0eb457714103b90132b3fecb1685fbd59c0ad2a9a6",
+      "role": "character/pixel style only; ignore bench pose/equipment/redmask"
+    }
+  ],
+  "plannedCalls": {
+    "front-lever-hold": 1,
+    "front-lever-raise": 1
+  },
+  "maxCombinedOutputBytes": 33554432,
+  "sourceCopiesBytes": 0,
+  "geometryInputRole": "fresh owned diagnostic SVG render supplies shoulder chains and rigid body phase only; omit labels/dots/diagram appearance",
+  "primaryReference": "https://library.crossfit.com/free/pdf/63_07_Front_Lever_Rings.pdf",
+  "primaryMechanics": "CrossFit Journal coach Tyler Hass explains rigid horizontal plank, straight arms, no body-line bend for full lever.30-degree raise phase is the explicit original asset brief, not a source-derived universal standard.",
+  "ownerApproval": false,
+  "adoption": false,
+  "geometryRenderInputs": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-28/overnight-levers/front-lever-hold-support.svg.png",
+      "bytes": 110693,
+      "sha256": "e27f7ebec5ff59614bcf3cecb72eb65b0c7f4831e9c20329c40ee73cc7f0c3c8",
+      "tool": "macOS Quick Look qlmanage SVG rendering",
+      "role": "geometry only; not finished art"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-28/overnight-levers/front-lever-raise-support.svg.png",
+      "bytes": 133475,
+      "sha256": "0d83a1552b4284e2ebc9a580276c71eaa68000067dc3649babb1f145d5ca30f1",
+      "tool": "macOS Quick Look qlmanage SVG rendering",
+      "role": "geometry only; not finished art"
+    }
+  ]
+}

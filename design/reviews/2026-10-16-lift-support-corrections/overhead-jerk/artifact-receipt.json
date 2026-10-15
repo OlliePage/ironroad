@@ -1,0 +1,109 @@
+{
+  "owner": "Codex /root/overnight_wrist_art; overhead-jerk lease only",
+  "created_at": "2026-10-15T22:31:15.721107+00:00",
+  "node": "ch-lift-art-batch-27",
+  "worktree": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27",
+  "folder": "design/reviews/2026-10-16-lift-support-corrections/overhead-jerk",
+  "scratch": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-27/overnight-jerk",
+  "state": "FINAL/FROZEN: HOLD; root independently agrees bent elbows/near-straight rear knee; no retry",
+  "inputs": [
+    {
+      "path": "design/concepts/records/exercises/bench-press-barbell.png",
+      "role": "ImageGen input1 approved man/rendering ONLY; not pose/mask",
+      "bytes": 779653,
+      "sha256": "f28a3d885e4426f2b1ee7f0eb457714103b90132b3fecb1685fbd59c0ad2a9a6"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/clean-and-jerk.png",
+      "role": "Historical failed full raster inspected in place; NOT generation input",
+      "bytes": 709652,
+      "sha256": "a7181d49b43e0111afaab37609a8ee867b6f87d909ed9cec79d0868a2fab0113"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/clean-and-jerk.prompt.txt",
+      "role": "Historical exact prompt read; calf instruction superseded, not repeated in generation prompt",
+      "bytes": 1459,
+      "sha256": "fea375b324fed31864426dd25c572cb048a49b88282f4df75afb35226f2709ce"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218-correction-9aecafda/clean-and-jerk.png",
+      "role": "Later no-calf correction full raster read in place; NOT pose input",
+      "bytes": 684350,
+      "sha256": "3bfadd38fdbf6d225dcc001379852bfe559c0a7146ca6b42fbbeac690e69e9bb"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218-correction-9aecafda/clean-and-jerk.prompt.txt",
+      "role": "Later exact corrected first-line brief included VERBATIM in generation prompt; mask authority",
+      "bytes": 1798,
+      "sha256": "bcbc552614e6a8706eddf743aa06e75c80c9e7d9a9b80f759d77ddb2323b1867"
+    },
+    {
+      "path": "design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-geometry.png",
+      "role": "ImageGen input2 newly authored straight overhead joint/support geometry ONLY",
+      "bytes": 176707,
+      "sha256": "c4a6cdeb6ab114eb16ac78f5032f7d8f99a3aa5d7ad115f9ea434118904bb347"
+    }
+  ],
+  "budget_bytes": 16777216,
+  "budget_plan": "1fresh call only after root review; raw output<=6MiB plus verified external copy<=6MiB, guide/render/reports<1MiB,64px export tiny. No retry. Reports<8KiB.",
+  "storage": {
+    "ssd_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "ssd_writable": true,
+    "ssd_free_gib_approx": 817,
+    "internal_free_gib_approx": 14,
+    "internal_use": "One tool-required generated PNG764509B copied+SHA256verified externally; exact original retained. No builds/installs.",
+    "scratch_preview": {
+      "file": "clean-and-jerk.lockout-geometry.svg.png",
+      "bytes": 176707,
+      "sha256": "c4a6cdeb6ab114eb16ac78f5032f7d8f99a3aa5d7ad115f9ea434118904bb347",
+      "purpose": "QuickLook vector preview; external destination explicit",
+      "acceptance": "root viewed/accepted geometry; final raster HOLD; scratch retained with durable matching source",
+      "review_deadline": "2026-10-16",
+      "next_owner": "root; matching durable render preserved, cleanup exact scratch after acceptance only"
+    },
+    "internal_free_gib_after_approx": 14,
+    "ssd_free_gib_after_approx": 817
+  },
+  "retention": "Preserve exact sources in place, new prompts/geometry/candidate/verdict; reports>=90days. No native or app adoption; owner selection pending.",
+  "updated_at": "2026-10-15T22:33:01.311052+00:00",
+  "root_geometry_review": "Root accepted diagram before1call; independently viewed full generated master and confirmed HOLD.",
+  "tool": "Codex built-in image_gen.imagegen; model/version not exposed",
+  "generation_count": 1,
+  "generation_limit_reached": true,
+  "output": {
+    "master": "clean-and-jerk.lockout-v1.candidate.png",
+    "bytes": 764509,
+    "sha256": "ab381adf1dc2cbed0651b11d4f6400e0c541a4e0c55a96095b05612735512cd5",
+    "dimensions": [
+      1254,
+      1254
+    ],
+    "mode": "RGB",
+    "prompt": "clean-and-jerk.lockout-v1.generation-prompt.txt",
+    "prompt_sha256": "80a98b10506fd65cb3e915a32fce97315414ab517c5d2b100ee9ebd8a14e94fd",
+    "review_export": "clean-and-jerk.lockout-v1.review-64.png",
+    "review_sha256": "dde0828d3daad156b19184a11ceeee64021d94a1885278362fb89bb38a6d0683",
+    "review_shape": {
+      "size": [
+        64,
+        64
+      ],
+      "mode": "RGBA",
+      "alpha_values": [
+        0,
+        255
+      ]
+    },
+    "verdict": "HOLD: both elbows visibly bend; rear knee near straight; corrected no-calf mask preserved",
+    "internal_original": "/Users/olliepage/.codex/generated_images/01a14198-cfd7-7fc1-9d51-d6564f733892/exec-ea8e09a5-9e16-4ad1-a89b-30a603099ea1.png",
+    "internal_bytes": 764509,
+    "external_copy_hash_verified": true,
+    "cleanup": "Tool original retained. Only this exact verified owned duplicate may later be removed, never shared directory."
+  },
+  "exporter": {
+    "path": "tools/art/clean_exercise_picture.py",
+    "sha256": "f003e7ded0888a1345b8d0472de5a031ab23d91ce874b896169ef8e7aa908252",
+    "purpose": "existing unchanged deterministic64px review export only"
+  },
+  "validation": "Art validator all rows pass;6input hashes match; corrected brief verbatim;64px RGBA alpha0/255."
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" fill="#080b0f"/>
+<text x="25" y="43" fill="white" font-family="sans-serif" font-size="27">HANG SNATCH — LOCKED PARTIAL-SQUAT CATCH</text>
+<text x="25" y="76" fill="#c3d3df" font-family="sans-serif" font-size="18">New shoulder→elbow→wrist→shaft chains; exact muscle mask</text>
+<polyline points="70,180 955,180" fill="none" stroke="#a1adb8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="75" y="111" width="70" height="138" fill="#59636f" stroke="#8895a2" stroke-width="8"/>
+<rect x="875" y="111" width="70" height="138" fill="#59636f" stroke="#8895a2" stroke-width="8"/>
+<polyline points="480,420 390,300 300,180" fill="none" stroke="#9b7a55" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="500,630 420,760 400,890" fill="none" stroke="#ab875e" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="400,890 470,890" fill="none" stroke="#d5e3ec" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="470,418 610,418 590,630 495,630" fill="#e6b87b"/>
+<polyline points="540,430 550,375" fill="none" stroke="#e6b87b" stroke-width="35" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="560" cy="328" r="45" fill="#e6b87b"/>
+<polyline points="575,630 680,760 660,890" fill="none" stroke="#e6b87b" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="660,890 737,890" fill="none" stroke="#edf2f7" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="490,605 590,605 629,692 565,710 515,677 467,686" fill="#424956"/>
+<polyline points="610,420 695,300 780,180" fill="none" stroke="#e6b87b" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="480,420 610,420" fill="none" stroke="#e6b87b" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="480" cy="420" rx="24" ry="27" fill="#ed493e"/>
+<ellipse cx="610" cy="420" rx="25" ry="27" fill="#ed493e"/>
+<polygon points="490,406 535,383 552,400 585,405 590,415 510,416" fill="#ed493e"/>
+<polyline points="590,672 645,735" fill="none" stroke="#ed493e" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="488,665 446,728" fill="none" stroke="#c93f35" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="484,620 510,619 520,649 487,658" fill="#ed493e"/>
+<circle cx="480" cy="420" r="7" fill="#72d2ef"/>
+<text x="360" y="465" fill="#72d2ef" font-family="sans-serif" font-size="17">FAR SHOULDER</text>
+<circle cx="390" cy="300" r="7" fill="#72d2ef"/>
+<text x="270" y="300" fill="#72d2ef" font-family="sans-serif" font-size="17">FAR ELBOW</text>
+<circle cx="300" cy="180" r="7" fill="#72d2ef"/>
+<text x="180" y="160" fill="#72d2ef" font-family="sans-serif" font-size="17">FAR WRIST</text>
+<circle cx="610" cy="420" r="7" fill="#ffe1a0"/>
+<text x="628" y="465" fill="#ffe1a0" font-family="sans-serif" font-size="17">NEAR SHOULDER</text>
+<circle cx="695" cy="300" r="7" fill="#ffe1a0"/>
+<text x="713" y="300" fill="#ffe1a0" font-family="sans-serif" font-size="17">NEAR ELBOW</text>
+<circle cx="780" cy="180" r="7" fill="#ffe1a0"/>
+<text x="798" y="160" fill="#ffe1a0" font-family="sans-serif" font-size="17">NEAR WRIST</text>
+<g font-family="sans-serif" font-size="18" fill="#e4edf4">
+<text x="25" y="949">Both elbows180°. Wide grips. Bar/head gap. Flat feet, bent knees.</text>
+<text x="25" y="980">Red: quadriceps/glutes/deltoids/upper traps ONLY; all other skin tan.</text>
+</g></svg>

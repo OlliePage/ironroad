@@ -1,0 +1,64 @@
+{
+  "owner": "/root/overnight_capacity",
+  "recordedUTC": "2026-10-15T22:27:31Z",
+  "tool": "built-in image_gen.imagegen",
+  "rootGO": "Root independently viewed both diagnosticPNG support renders; authorised one fresh generation each, require roots/tanarms/phase/mask",
+  "outputs": [
+    {
+      "name": "front-lever-hold",
+      "sourceInternal": "/Users/olliepage/.codex/generated_images/01a14198-850f-7313-994b-a70ee60c30ac/exec-2b8af0a1-12b3-46fb-a122-1c0dd719777d.png",
+      "external": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-hold-candidate.png",
+      "bytes": 698210,
+      "sha256": "81f7b0a1312327c14c0bcba9fbb8b1e461ccf609be5644583ef58b522f1aeb04",
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-hold.prompt.txt",
+      "promptSHA256": "802fdfa1e7f430d9d4fdb8e666880af3cd1039f7e54d6a94b56f1678190711ac",
+      "calls": 1,
+      "verifiedCopy": true,
+      "ownerApproved": false,
+      "runtimeAdopted": false
+    },
+    {
+      "name": "front-lever-raise",
+      "sourceInternal": "/Users/olliepage/.codex/generated_images/01a14198-850f-7313-994b-a70ee60c30ac/exec-0c707c1b-8e6a-4bf4-8190-15ce9611475c.png",
+      "external": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-raise-candidate.png",
+      "bytes": 696762,
+      "sha256": "28a44f10f674e21dcc68b473bb46cfcb81cadff529ba0a87b71d3c4494ff1a2b",
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-raise.prompt.txt",
+      "promptSHA256": "a596bab2a72fecf7fbedc460d60409b78d38cc22cc7f29ba8373e3ee826aea30",
+      "calls": 1,
+      "verifiedCopy": true,
+      "ownerApproved": false,
+      "runtimeAdopted": false
+    }
+  ],
+  "totalOutputBytes": 1394972,
+  "maximumOutputBytes": 33554432,
+  "technicalVerdict": "HOLD both: actual supportposts overlap feet; shoulder roots and torso-only masks improved but suspendedloadpath remains ambiguous",
+  "internalReason": "tool-required supported ImageGen output staging; originals retained after external hashcopy",
+  "internalFreeAfter": 15513534464,
+  "externalFreeAfter": 878751289344,
+  "noRetries": true,
+  "noNativeBuildGitGraph": true,
+  "review64": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-28/overnight-levers/front-lever-hold-candidate-review64.png",
+      "bytes": 3172,
+      "sha256": "14210e0c4a16f0173bff50438707a0bd4063c85966e452dbad0cb7585342d81c",
+      "purpose": "inspection only; not runtime asset",
+      "tool": "sips -z64 64"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-28/overnight-levers/front-lever-raise-candidate-review64.png",
+      "bytes": 3624,
+      "sha256": "6effc8aa32ea81e2496dcef1d34dc3025fdc55d0d40d096de3ad624227ff7198",
+      "purpose": "inspection only; not runtime asset",
+      "tool": "sips -z64 64"
+    }
+  ],
+  "rootIndependentVerdict": {
+    "status": "HOLD both",
+    "reason": "Root independently inspected full masters and agreed shoe/post intersection creates apparent foot support; improved pose/mask/upper arm roots do not make either selectable.",
+    "noFurtherGeneration": true,
+    "sourceFrozen": true
+  }
+}

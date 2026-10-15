@@ -1,0 +1,282 @@
+{
+  "createdUTC": "2026-10-15T22:36:18.673012+00:00",
+  "owner": "root",
+  "scope": "review-only source; no app assets/mappings adopted",
+  "newMasters": 10,
+  "generationCalls": 10,
+  "mechanicalCandidatesAwaitingOwner": 2,
+  "newHolds": 8,
+  "totalOwnerPending": 14,
+  "appAdoption": false,
+  "runtimeQualification": false,
+  "files": {
+    "README.md": {
+      "bytes": 6266,
+      "sha256": "481fbfd3e3e5dfaf1c9053494b7ee005a761377baf2c0890db4579e4617d362c"
+    },
+    "aggregation-receipt.json": {
+      "bytes": 20985,
+      "sha256": "a9571bad61fc8842055bce4694b53775ee4cd9955db6e1ae63c49777f77c6a0f"
+    },
+    "calves/calf-extension-candidate.png": {
+      "bytes": 875507,
+      "sha256": "80f9fc8d3ae01fba2d3d10d18d83b0c66667a24f51feb3ddcbd749d6fd7142b1"
+    },
+    "calves/calf-extension-support.svg": {
+      "bytes": 3136,
+      "sha256": "2a87bfb4c76346c0bc45026d6f7fc7240307bd11b1d4166d5fd449a8c98c6e77"
+    },
+    "calves/calf-extension.prompt.txt": {
+      "bytes": 2755,
+      "sha256": "d1734fbcb82c1bb8bdabda2eaa8ac73ba65cc735c896f8e718da21abfb6ed8b8"
+    },
+    "calves/calf-press-candidate.png": {
+      "bytes": 902430,
+      "sha256": "2dba9d64d18d92da735def84824085186f1d567361d68f72eb44591c8f1846be"
+    },
+    "calves/calf-press-support.svg": {
+      "bytes": 3371,
+      "sha256": "47b2bdc34ebb498ddee2d4143894f089c2c06735b906eccad9fdd56a7a826501"
+    },
+    "calves/calf-press.prompt.txt": {
+      "bytes": 2812,
+      "sha256": "1f22653238facd1e47d386bb8f38ac4a26305236a155dac75dfe6c7b76c53ee9"
+    },
+    "calves/generation-receipt.json": {
+      "bytes": 3784,
+      "sha256": "63eb5f4a9156bb61cc66c14d321cde71b76c30be51c598540750a8b05d66f136"
+    },
+    "calves/geometry-and-inputs.json": {
+      "bytes": 3996,
+      "sha256": "07643d62e75ee68e79f74a3aaa0079f269645f5ea954f1dbb75ae57f91bc3f78"
+    },
+    "calves/input-hashes.json": {
+      "bytes": 2031,
+      "sha256": "78c3dddc4bdc57d4fef84845276a0d9b5da3150f04e357e85b985c902ad6ca2b"
+    },
+    "calves/technical-review.md": {
+      "bytes": 5139,
+      "sha256": "d3d14ed4b72d7558c9cf52b77a566b1ab17e139e2c1ee922acfab144b92c4824"
+    },
+    "independent-overhead-review.md": {
+      "bytes": 6124,
+      "sha256": "c6dcd06a467c52c1aff7b2354841b6f363ca3ffdb395bc8fe02df8b6b9fbc8af"
+    },
+    "independent-review.md": {
+      "bytes": 7710,
+      "sha256": "a1e874e2539da86c186aee2f9a6897bb598741f201c6029b3ee11a29ac6db09b"
+    },
+    "levers/freeze.json": {
+      "bytes": 2010,
+      "sha256": "2fc0872f67a83c29cb149faae8904c72ad0f06d1866c903c73265d1e7841043e"
+    },
+    "levers/front-lever-hold-candidate.png": {
+      "bytes": 698210,
+      "sha256": "81f7b0a1312327c14c0bcba9fbb8b1e461ccf609be5644583ef58b522f1aeb04"
+    },
+    "levers/front-lever-hold-support.svg": {
+      "bytes": 3446,
+      "sha256": "34992f6a7f3e27740c918460f94262fce7ae922aad3d8ee5b40d5de3f347a9ba"
+    },
+    "levers/front-lever-hold.prompt.txt": {
+      "bytes": 3155,
+      "sha256": "802fdfa1e7f430d9d4fdb8e666880af3cd1039f7e54d6a94b56f1678190711ac"
+    },
+    "levers/front-lever-raise-candidate.png": {
+      "bytes": 696762,
+      "sha256": "28a44f10f674e21dcc68b473bb46cfcb81cadff529ba0a87b71d3c4494ff1a2b"
+    },
+    "levers/front-lever-raise-support.svg": {
+      "bytes": 3502,
+      "sha256": "f7c48c875935877fbc04a25eda287df18a79f84ffe617af2502852ed210ebc32"
+    },
+    "levers/front-lever-raise.prompt.txt": {
+      "bytes": 3272,
+      "sha256": "a596bab2a72fecf7fbedc460d60409b78d38cc22cc7f29ba8373e3ee826aea30"
+    },
+    "levers/generation-receipt.json": {
+      "bytes": 3595,
+      "sha256": "5c6ffd60c738a73503269befd1b047ad744e55af58c2b3f741828ad7f7cafb70"
+    },
+    "levers/geometry-and-inputs.json": {
+      "bytes": 5595,
+      "sha256": "a633cb49562c26e15f271d9a2200e919cf5fb7b2d89732f8c2dfc27ee58d07c2"
+    },
+    "levers/technical-review.md": {
+      "bytes": 5498,
+      "sha256": "55c0fb074e98719c77d7b1a5dec60b6a0b08b4fe16aaa7403f5d955989c0a044"
+    },
+    "overhead-jerk/artifact-receipt.json": {
+      "bytes": 5666,
+      "sha256": "184c6216541d1056681c5706edbd5eec4856d6578c7bdd3876eb90d25d0ac690"
+    },
+    "overhead-jerk/clean-and-jerk.lockout-geometry.png": {
+      "bytes": 176707,
+      "sha256": "c4a6cdeb6ab114eb16ac78f5032f7d8f99a3aa5d7ad115f9ea434118904bb347"
+    },
+    "overhead-jerk/clean-and-jerk.lockout-geometry.svg": {
+      "bytes": 4360,
+      "sha256": "c352de8e474952a92c5d7dd063317dba35eedc37e7b220a0e81eb1d66e5299b4"
+    },
+    "overhead-jerk/clean-and-jerk.lockout-v1.candidate.png": {
+      "bytes": 764509,
+      "sha256": "ab381adf1dc2cbed0651b11d4f6400e0c541a4e0c55a96095b05612735512cd5"
+    },
+    "overhead-jerk/clean-and-jerk.lockout-v1.generation-prompt.txt": {
+      "bytes": 3977,
+      "sha256": "80a98b10506fd65cb3e915a32fce97315414ab517c5d2b100ee9ebd8a14e94fd"
+    },
+    "overhead-jerk/clean-and-jerk.lockout-v1.review-64.png": {
+      "bytes": 4696,
+      "sha256": "dde0828d3daad156b19184a11ceeee64021d94a1885278362fb89bb38a6d0683"
+    },
+    "overhead-jerk/geometry-review.md": {
+      "bytes": 3369,
+      "sha256": "22c08c5bdffdb172b58967f416a4e9abcc918bc7598987de0aea44d211be02e3"
+    },
+    "overhead-jerk/technical-review.md": {
+      "bytes": 2763,
+      "sha256": "80ac5e6f5a5c882e27a96508536da3b2b3e72a904c461b60817851f09858e3c0"
+    },
+    "overhead-snatch/freeze.json": {
+      "bytes": 1712,
+      "sha256": "3a6490282eceb1b906b10004f3dc5263386213041959c1e4c7b0b593424fd75e"
+    },
+    "overhead-snatch/generation-receipt.json": {
+      "bytes": 1749,
+      "sha256": "e46e4f3b1a50cf370a8921bed8806adaa8fc786cba2f137e23a9855119bdd221"
+    },
+    "overhead-snatch/geometry-and-inputs.json": {
+      "bytes": 3436,
+      "sha256": "d6a55446e6f74d20622fd8698f2a3bb0d757044d2e4d149bb7369f6b5e22fdef"
+    },
+    "overhead-snatch/hang-snatch-candidate.png": {
+      "bytes": 775636,
+      "sha256": "c4600814ebe4b7de6a93baed6636377e15073c5ff7b2a0581f63b4506c2e878b"
+    },
+    "overhead-snatch/hang-snatch-review64.png": {
+      "bytes": 3883,
+      "sha256": "dc31ca0dfff410fa1e454f1511fdffb47f520886a2293dab73fc03ca0ca048db"
+    },
+    "overhead-snatch/hang-snatch-support-reference.png": {
+      "bytes": 117427,
+      "sha256": "dcb3cca89e8fd8f992f5966acdf29b40489e298cdef957f5cc6672afbc68477a"
+    },
+    "overhead-snatch/hang-snatch-support.svg": {
+      "bytes": 3648,
+      "sha256": "ce3182d2bfdf3673539a58f7580f92e9afc475fb643f81e719395909f492a9ec"
+    },
+    "overhead-snatch/hang-snatch.prompt.txt": {
+      "bytes": 3317,
+      "sha256": "8212b611cb5b579a5c761e90c711fb7fe5b4666f5a5bd403c83cce47994c7403"
+    },
+    "overhead-snatch/technical-review.md": {
+      "bytes": 4266,
+      "sha256": "387732b2bfe87b4be23e418a10852bdc6b03eb61183e50dc4e61104d990a5da3"
+    },
+    "pulls/artifact-receipt.json": {
+      "bytes": 8045,
+      "sha256": "b2a3b9715b207cec63b1171cb20901e202a8427739f120e0845c7fb8a83d4a22"
+    },
+    "pulls/clean-pull.generation-prompt.txt": {
+      "bytes": 3671,
+      "sha256": "f3f9f0bdc115dc7ea4cb5acd16eadd23d477406dfb11168ae71db955aa23f16d"
+    },
+    "pulls/clean-pull.geometry.png": {
+      "bytes": 137724,
+      "sha256": "a06fb4561d4fddf75bc71a8a635360da62d8918c0483f75672e4ca7d9d75f392"
+    },
+    "pulls/clean-pull.geometry.svg": {
+      "bytes": 4140,
+      "sha256": "e240b133ea06a87f349458193cc5f0b1573b13cf268b0ecb4eb201c3502b0812"
+    },
+    "pulls/clean-pull.phase-v1.candidate.png": {
+      "bytes": 765712,
+      "sha256": "75369e58b5e9e4b4a2913520553272ce77a80d6ff459af4a9d027ceab31aff65"
+    },
+    "pulls/clean-pull.phase-v1.review-64.png": {
+      "bytes": 4377,
+      "sha256": "b415adbd31f7e1b6783176644ebe9957ebc33434a54bc44fcccacfda661d28c4"
+    },
+    "pulls/deadlift-high-pull.generation-prompt.txt": {
+      "bytes": 3409,
+      "sha256": "9fe080f629535c7dbbc39f49923f24e6a8d047eface1d7f7a041c18c9d66e404"
+    },
+    "pulls/deadlift-high-pull.geometry.png": {
+      "bytes": 145163,
+      "sha256": "1bd356651fabffd7a4cc97a0a5227ef866c0fb2a60caca1ba89c2fec8e25e319"
+    },
+    "pulls/deadlift-high-pull.geometry.svg": {
+      "bytes": 4326,
+      "sha256": "e9cca8d42c3abd6e269b1c9979c98540976dcfcec51200d5f2655805354f4f49"
+    },
+    "pulls/deadlift-high-pull.phase-v1.candidate.png": {
+      "bytes": 799903,
+      "sha256": "8d628da1d631f3ea9c9d263f4f76bb49bd177af72e6516e1544fd2c8d85ca95b"
+    },
+    "pulls/deadlift-high-pull.phase-v1.review-64.png": {
+      "bytes": 4481,
+      "sha256": "5ee5357c6755e045da58fa26fa07c9dca17ac89ac6481c69ffd2f14965b3d6ad"
+    },
+    "pulls/geometry-review.md": {
+      "bytes": 3549,
+      "sha256": "77051b9bab09f673e304d647387373ae1195f05391ae8c9ea542e8c731c903a1"
+    },
+    "pulls/technical-review.md": {
+      "bytes": 3243,
+      "sha256": "ceb621ac198e5588e71c23ed54d05d96e18039d8b95fab865549d66fe2d4962a"
+    },
+    "root-review.json": {
+      "bytes": 2283,
+      "sha256": "1f3a4db0d2286478795f6caac03882c5da2442516dfd9a16a4c12b7fdb9707f5"
+    },
+    "wrists/artifact-receipt.json": {
+      "bytes": 7598,
+      "sha256": "64fab406a0580c91e812df85d0b76825e3dd885aba4daf8cb766fd6877a097d3"
+    },
+    "wrists/geometry-review.md": {
+      "bytes": 3148,
+      "sha256": "bf3a7be4662e0512c92c5ffac80510e4072e1ec2153650a718363ff45ecdb147"
+    },
+    "wrists/seated-wrist-curl.generation-prompt.txt": {
+      "bytes": 3529,
+      "sha256": "b969d547b7bf3995c083cfb4cc8ac715c1e80741834b6df5701efb77f2a14905"
+    },
+    "wrists/seated-wrist-curl.support-v1.candidate.png": {
+      "bytes": 958553,
+      "sha256": "7aab60e02c243f0353275ea133104b35f08ed69be6ea0232b15c03d419837309"
+    },
+    "wrists/seated-wrist-curl.support-v1.review-64.png": {
+      "bytes": 5670,
+      "sha256": "ec528fadd75a4002dc9b4fb6f9320b3c98cdc07d9f61843ed6e7e9942827781f"
+    },
+    "wrists/seated-wrist-extension.generation-prompt.txt": {
+      "bytes": 3577,
+      "sha256": "2302c094a40fc839356977891f3d8d4bada395373e7803a1ce8fd2d57a177a44"
+    },
+    "wrists/seated-wrist-extension.support-v1.candidate.png": {
+      "bytes": 790682,
+      "sha256": "e160158a5f204417ec16874ffc7fefeb216d12a2dc133cb64169e171a7044a60"
+    },
+    "wrists/seated-wrist-extension.support-v1.review-64.png": {
+      "bytes": 5146,
+      "sha256": "a34d983c16ac7f4bf10237f7f557fb9db10a5813e61c607bb666130b2013f524"
+    },
+    "wrists/technical-review.md": {
+      "bytes": 3122,
+      "sha256": "77d1ebc74dee5e9225cd7b096cfed6799153e67ae8351c92f7fc04a7e9f8cecc"
+    },
+    "wrists/wrist-support-study.png": {
+      "bytes": 124325,
+      "sha256": "39c31fb12bb432b323c8513a8195aac7e55ce56b27aae94843a3d19023b1d22f"
+    },
+    "wrists/wrist-support-study.svg": {
+      "bytes": 6396,
+      "sha256": "6c18a1c21076ced3c4f8df425bdec59cfce3cbe629e8723cef08523c5f934ec5"
+    }
+  },
+  "bytes": 8953984,
+  "budgetBytes": 16777216,
+  "copyVerification": "All40 frozen source/destination pairs verified independently by root before seal; independent reports preserve earlier114 +25 checks",
+  "retention": "Unique candidates/prompts/failures retained under root; review29October is not deletion authority; result reports>=90days"
+}
