@@ -10811,7 +10811,7 @@
       "id": "qa-audit-register-part-a",
       "area": "quality",
       "title": "Nine evidenced audit-register closures",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Nine evidenced audit-register closures",
       "depends": [
@@ -10819,11 +10819,11 @@
       ],
       "evidence": [
         "docs/product/2026-10-15-app-audit-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/commit/8003389641fb7c4bb9b24395a44aca5044f22889",
         "https://github.com/OlliePage/ironroad/commit/bef5b5725ebf2cc8af80c89fcf1a1737c75e3d43",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/qa-audit-closeout"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-coin-pouch-size",
