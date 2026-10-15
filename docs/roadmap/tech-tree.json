@@ -9737,7 +9737,8 @@
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
       "depends": [
         "nt-apns",
-        "nt-outbox"
+        "nt-outbox",
+        "nt-registration-retry-ui"
       ],
       "evidence": [],
       "updated": "2026-10-15",
@@ -10057,6 +10058,20 @@
         "teardown 2026-10-10: freed 5.2 GB; worktree removed"
       ],
       "updated": "2026-10-10"
+    },
+    {
+      "id": "nt-registration-retry-ui",
+      "area": "outcomes",
+      "title": "Reachable bounded notification registration Retry",
+      "status": "active",
+      "size": "S",
+      "summary": "Reachable bounded notification registration Retry",
+      "session": "claude/push-registration-recovery — Completed independently reviewed slice; parent remains unfinished",
+      "depends": [
+        "nt-apns"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
     },
     {
       "id": "pl-testflight-workout-push",
