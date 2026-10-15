@@ -1,0 +1,18 @@
+{
+  "approval_id": "AD-044",
+  "date": "2026-10-15",
+  "origin": "USER",
+  "owner_quote": "Approve the rosette artwork",
+  "scope": "Exact blue/gold personal-best rosette, previewed at24/32pt. Full Log/sheens/account runtime qualification remains separate.",
+  "source_sha256": "454cb85fdae5d802fb29c3cb365016a1aa324541f52e88a8ac66ad71225df904",
+  "source_bytes": 721283,
+  "dimensions": [
+    1254,
+    1254
+  ],
+  "mode": "RGBA",
+  "new_generation": false,
+  "source_prompt_preserved": true,
+  "extra_xp": false,
+  "production_deployment": false
+}

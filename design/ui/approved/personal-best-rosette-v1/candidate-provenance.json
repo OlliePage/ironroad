@@ -1,0 +1,27 @@
+{
+  "owner": "root backlog controller",
+  "created": "2026-10-15T12:06:27.327463+00:00",
+  "source": "/Users/olliepage/.codex/generated_images/01a13e04-3a66-72a1-9466-693072b30b50/exec-ea94a79c-1d51-47cb-ac0a-ef23d59e1516.png",
+  "preserved": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-personal-record-bonus/art-candidate/rosette-candidate-v1.png",
+  "bytes": 721283,
+  "sha256": "454cb85fdae5d802fb29c3cb365016a1aa324541f52e88a8ac66ad71225df904",
+  "dimensions": [
+    1254,
+    1254
+  ],
+  "mode": "RGBA",
+  "alpha_extrema": [
+    0,
+    255
+  ],
+  "alpha_bounds": [
+    0,
+    31,
+    1234,
+    1254
+  ],
+  "tool": "built-in image_gen",
+  "approval": "PENDING owner visual approval; not in app, asset catalogue or approved manifest",
+  "scope": "personal-best rosette only; welcome artwork remains deferred",
+  "internal_output": "Original tool output retained; verified durable copy on SSD"
+}

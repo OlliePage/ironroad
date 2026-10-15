@@ -5,6 +5,18 @@ import UIKit
 /// Enable only after an approved PersonalBestRosette asset is added and visually qualified.
 enum PhoneNewBestPresentation {
     static let approvedArtworkAvailable = false
+
+    static func evidence(in detail: WorkoutDetailPayload, for exercise: WorkoutExercisePayload) -> WorkoutNewBestPayload? {
+        guard detail.detailsAvailable, detail.frozenOriginal != true, detail.sourceRemoved != true else { return nil }
+        return detail.newBests?.first { evidence in
+            evidence.isPresentationEligible && evidence.exerciseIndex == exercise.index
+                && evidence.templateID == exercise.templateID
+                && exercise.sets.contains { set in
+                    set.index == evidence.setIndex && set.isScored && set.type != "warmup"
+                        && set.weightKilograms == evidence.weightKilograms && set.repetitions == evidence.repetitions
+                }
+        }
+    }
 }
 
 struct PhoneNewBestRosette: View {
@@ -26,7 +38,7 @@ struct PhoneNewBestEvidenceLine: View {
     let evidence: WorkoutNewBestPayload
     var candidateImage: Image?
     var body: some View {
-        if PhoneNewBestPresentation.approvedArtworkAvailable || candidateImage != nil {
+        if evidence.isPresentationEligible && (PhoneNewBestPresentation.approvedArtworkAvailable || candidateImage != nil) {
             HStack(spacing: 5) {
                 PhoneNewBestRosette(image: candidateImage)
                 IronroadStyle.numberText("New best · \(estimate(evidence.previousEstimatedOneRepMaxKilograms)) → \(estimate(evidence.estimatedOneRepMaxKilograms)) kg estimated 1RM", size: 11)
@@ -40,18 +52,21 @@ struct PhoneNewBestEvidenceLine: View {
     }
 }
 
-@MainActor private final class PhonePersonalBestSheenStore {
+@MainActor final class PhonePersonalBestSheenStore {
     static let shared = PhonePersonalBestSheenStore()
-    private let key = "ironroad.personal-best.sheen-history.v1"
+    private let key: String
+    private let defaults: UserDefaults
     private var history: PersonalBestSheenHistory
-    private init() {
-        history = UserDefaults.standard.data(forKey: key)
+    init(defaults: UserDefaults = .standard, key: String = "ironroad.personal-best.sheen-history.v1") {
+        self.defaults = defaults
+        self.key = key
+        history = defaults.data(forKey: key)
             .flatMap { try? JSONDecoder().decode(PersonalBestSheenHistory.self, from: $0) }
             ?? PersonalBestSheenHistory()
     }
-    func claim(workoutID: String, accountScope: String) -> Bool {
-        guard history.claim(workoutID: workoutID, hasNewBest: true, accountScope: accountScope) else { return false }
-        if let data = try? JSONEncoder().encode(history) { UserDefaults.standard.set(data, forKey: key) }
+    func claim(workoutID: String, hasNewBest: Bool = true, accountScope: String) -> Bool {
+        guard history.claim(workoutID: workoutID, hasNewBest: hasNewBest, accountScope: accountScope) else { return false }
+        if let data = try? JSONEncoder().encode(history) { defaults.set(data, forKey: key) }
         return true
     }
 }
@@ -60,6 +75,13 @@ struct PhonePersonalBestSheen: ViewModifier {
     let workoutID: String
     let hasNewBest: Bool
     let accountScope: String
+    var store: PhonePersonalBestSheenStore = .shared
+    struct Identity: Hashable {
+        let account: String
+        let workout: String
+        let hasNewBest: Bool
+    }
+    var taskIdentity: Identity { .init(account: accountScope, workout: workoutID, hasNewBest: hasNewBest) }
     @State private var position: CGFloat = -1
     @State private var active = false
 
@@ -82,7 +104,7 @@ struct PhonePersonalBestSheen: ViewModifier {
             active = false
             position = -1
             guard PhoneNewBestPresentation.approvedArtworkAvailable, hasNewBest,
-                  PhonePersonalBestSheenStore.shared.claim(workoutID: workoutID, accountScope: accountScope) else { return }
+                  store.claim(workoutID: workoutID, accountScope: accountScope) else { return }
             active = true
             withAnimation(.easeInOut(duration: 1.1)) { position = 1.2 }
         }

@@ -455,9 +455,10 @@ private struct PhoneAdventureLogHero: View {
     }
 }
 
-private struct PhoneWorkoutRow: View {
+struct PhoneWorkoutRow: View {
     let workout: WorkoutSummaryPayload
     var accountScope: String = ""
+    var sheenStore: PhonePersonalBestSheenStore = .shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -525,7 +526,7 @@ private struct PhoneWorkoutRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
-        .modifier(PhonePersonalBestSheen(workoutID: workout.id, hasNewBest: workout.hasNewBest, accountScope: accountScope))
+        .modifier(PhonePersonalBestSheen(workoutID: workout.id, hasNewBest: workout.hasNewBest, accountScope: accountScope, store: sheenStore))
     }
 
     private var metadata: String {
@@ -729,7 +730,7 @@ struct PhoneWorkoutDetailScreen: View {
                             PhoneExerciseRow(
                                 exercise: exercise,
                                 activityReceipt: activitiesByExercise[exercise.index],
-                                newBest: detail.newBests?.first { $0.exerciseIndex == exercise.index }
+                                newBest: PhoneNewBestPresentation.evidence(in: detail, for: exercise)
                             )
                         }
                         .buttonStyle(.plain)

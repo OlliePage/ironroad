@@ -1,0 +1,165 @@
+import IronroadCore
+import SwiftUI
+import UIKit
+import XCTest
+@testable import Ironroad
+
+@MainActor
+final class PhonePersonalBestPresentationTests: XCTestCase {
+    private static let key = "personal-best-test-history"
+    private static var best: WorkoutNewBestPayload {
+        .init(key: "bench", name: "Bench press", skill: .chest, templateID: "bench",
+              exerciseIndex: 0, setIndex: 0, weightKilograms: 100, repetitions: 5,
+              previousEstimatedOneRepMaxKilograms: 110, estimatedOneRepMaxKilograms: 116.7)
+    }
+    private static var exercise: WorkoutExercisePayload {
+        .init(index: 0, title: "Bench press", templateID: "bench", sets: [
+            .init(index: 0, type: "normal", weightKilograms: 100, repetitions: 5,
+                  distanceMetres: nil, durationSeconds: nil, rpe: nil,
+                  attributions: [.init(skill: .chest, xp: 120)], isScored: true, message: nil)])
+    }
+    private static func detail(best: Bool) -> WorkoutDetailPayload {
+        var value = WorkoutDetailPayload(id: "same-workout", title: "Bench day", startedAt: nil,
+            endedAt: Date(timeIntervalSince1970: 1_800_000_000), attributions: [.init(skill: .chest, xp: 120)],
+            exercises: [exercise], detailsAvailable: true, detailMessage: nil)
+        value.newBests = best ? [Self.best] : nil
+        return value
+    }
+    private static func summary(best: Bool) -> WorkoutSummaryPayload {
+        var value = WorkoutSummaryPayload(id: "same-workout", title: "Bench day", startedAt: nil,
+            endedAt: Date(timeIntervalSince1970: 1_800_000_000), exerciseCount: 1,
+            attributions: [.init(skill: .chest, xp: 120)], detailsAvailable: true)
+        value.hasNewBest = best
+        return value
+    }
+    private func isolatedDefaults() throws -> (UserDefaults, String) {
+        let name = "rosette-tests-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
+        return (defaults, name)
+    }
+    private func hasClaim(_ defaults: UserDefaults, account: String = "account-a") throws -> Bool {
+        guard let data = defaults.data(forKey: Self.key) else { return false }
+        var history = try JSONDecoder().decode(PersonalBestSheenHistory.self, from: data)
+        return !history.claim(workoutID: "same-workout", hasNewBest: true, accountScope: account)
+    }
+
+    func testApprovedAssetAndStrictExerciseEvidence() throws {
+        XCTAssertTrue(PhoneNewBestPresentation.approvedArtworkAvailable)
+        let image = try XCTUnwrap(UIImage(named: "PersonalBestRosette"))
+        XCTAssertEqual(image.cgImage?.width, 1254)
+        XCTAssertEqual(image.cgImage?.height, 1254)
+        XCTAssertEqual(PhoneNewBestPresentation.evidence(in: Self.detail(best: true), for: Self.exercise), Self.best)
+        XCTAssertNil(PhoneNewBestPresentation.evidence(in: Self.detail(best: false), for: Self.exercise))
+        var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.best)) as? [String: Any])
+        for (field, value) in [("ruleVersion", 99), ("provenance", "partial"), ("exerciseIndex", 1),
+                               ("setIndex", 99), ("templateID", "another-template"),
+                               ("previousEstimatedOneRepMaxKilograms", 116.7), ("weightKilograms", 99)] as [(String, Any)] {
+            var invalidFields = fields; invalidFields[field] = value
+            let invalid = try JSONDecoder().decode(WorkoutNewBestPayload.self,
+                from: JSONSerialization.data(withJSONObject: invalidFields))
+            var detail = Self.detail(best: true); detail.newBests = [invalid]
+            XCTAssertNil(PhoneNewBestPresentation.evidence(in: detail, for: Self.exercise), field)
+        }
+        fields.removeAll()
+        XCTAssertEqual(Self.detail(best: true).totalXP, Self.detail(best: false).totalXP)
+    }
+
+    func testSheenStorePersistsOncePerAccountAndIgnoresNonBests() throws {
+        let (defaults, _) = try isolatedDefaults()
+        let first = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
+        XCTAssertFalse(first.claim(workoutID: "same-workout", hasNewBest: false, accountScope: "account-a"))
+        XCTAssertFalse(first.claim(workoutID: "same-workout", hasNewBest: true, accountScope: ""))
+        XCTAssertTrue(first.claim(workoutID: "same-workout", hasNewBest: true, accountScope: "account-a"))
+        let restarted = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
+        XCTAssertFalse(restarted.claim(workoutID: "same-workout", hasNewBest: true, accountScope: "account-a"))
+        XCTAssertTrue(restarted.claim(workoutID: "same-workout", hasNewBest: true, accountScope: "account-b"))
+        XCTAssertTrue(try hasClaim(defaults))
+        XCTAssertTrue(try hasClaim(defaults, account: "account-b"))
+    }
+
+    func testSheenTaskIdentityIncludesEvidenceAndAccount() {
+        let before = PhonePersonalBestSheen(workoutID: "same-workout", hasNewBest: false, accountScope: "a")
+        let arrived = PhonePersonalBestSheen(workoutID: "same-workout", hasNewBest: true, accountScope: "a")
+        let switched = PhonePersonalBestSheen(workoutID: "same-workout", hasNewBest: true, accountScope: "b")
+        XCTAssertNotEqual(before.taskIdentity, arrived.taskIdentity)
+        XCTAssertNotEqual(arrived.taskIdentity, switched.taskIdentity)
+    }
+
+    func testDetailClearsAndRejectsLateOldAccountRosette() async throws {
+        let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
+        let old = ControlledWorkoutRead(Self.detail(best: true))
+        let current = ControlledWorkoutRead(Self.detail(best: false))
+        let model = PhoneWorkoutDetailViewModel(workoutID: "same-workout", settings: fixture.settings,
+            request: { _, key, _ in try await (key == "account-a" ? old : current).read() })
+        await model.refresh()
+        XCTAssertEqual(model.detail?.newBests, [Self.best])
+        await old.holdNext()
+        let late = Task { await model.refresh() }
+        try await old.waitForCalls(2)
+        fixture.settings.readKey = "account-b"
+        XCTAssertNil(model.detail, "An account change must synchronously remove the prior account's evidence")
+        await model.refresh()
+        XCTAssertNil(model.detail?.newBests)
+        await old.release(2)
+        await late.value
+        XCTAssertNil(model.detail?.newBests, "Late old-account data must not restore its badge")
+        XCTAssertEqual(model.detail?.totalXP, 120)
+    }
+
+    func testActualLogRowAndDetailUseApprovedArtAndKeepXP() async throws {
+        let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
+        let model = fixture.history(api: ControlledWorkoutRead(.init(workouts: [Self.summary(best: true)])))
+        let log = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.settings,
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model))
+        await model.refresh()
+        let rowText = try await log.renderedText(test: self, name: "personal-best-actual-Log-row",
+            until: { $0.contains("bench day") && $0.contains("120") })
+        XCTAssertTrue(rowText.contains("bench day") && rowText.contains("120"), rowText)
+        log.close()
+        let detailPayload = Self.detail(best: true)
+        let detail = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutDetailScreen(summary: Self.summary(best: true), settings: fixture.settings,
+                xpFinalizationRevision: 0, detailRequest: { _, _, _ in detailPayload })
+        })
+        defer { detail.close() }
+        let text = try await detail.renderedText(test: self, name: "personal-best-actual-Log-detail",
+            until: { $0.contains("new best") })
+        XCTAssertTrue(text.contains("new best") && text.contains("110") && text.contains("116"), text)
+        XCTAssertTrue(text.contains("120"), text)
+        XCTAssertEqual(model.workouts.first?.totalXP, 120)
+    }
+
+    func testActualCachedRowGainsOneSheenThenDoesNotReplayAfterRemount() async throws {
+        let (defaults, _) = try isolatedDefaults()
+        let store = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
+        let state = RosetteRowState()
+        let host = try WorkoutViewHost(RosetteRowFixture(state: state, store: store))
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertFalse(try hasClaim(defaults))
+        state.workout = Self.summary(best: true)
+        try await Task.sleep(for: .milliseconds(350))
+        _ = try host.renderedText(test: self, name: "personal-best-sheen-active-after-evidence-arrives")
+        XCTAssertTrue(try hasClaim(defaults), "The actual modifier must react when an existing cached row gains evidence")
+        try await Task.sleep(for: .milliseconds(1100))
+        _ = try host.renderedText(test: self, name: "personal-best-sheen-finished")
+        host.close()
+        let remount = try WorkoutViewHost(PhoneWorkoutRow(workout: state.workout, accountScope: "account-a", sheenStore: store))
+        defer { remount.close() }
+        try await Task.sleep(for: .milliseconds(350))
+        _ = try remount.renderedText(test: self, name: "personal-best-no-repeat-on-remount")
+        XCTAssertTrue(try hasClaim(defaults))
+    }
+
+    @MainActor private final class RosetteRowState: ObservableObject {
+        @Published var workout = PhonePersonalBestPresentationTests.summary(best: false)
+    }
+    private struct RosetteRowFixture: View {
+        @ObservedObject var state: RosetteRowState
+        let store: PhonePersonalBestSheenStore
+        var body: some View {
+            PhoneWorkoutRow(workout: state.workout, accountScope: "account-a", sheenStore: store)
+                .padding().background(IronroadStyle.phoneRail)
+        }
+    }
+}
