@@ -29,6 +29,8 @@ struct PhoneRandomEventDocument: Codable, Sendable, Equatable {
 
     /// Optional for documents saved before rejected-proof receipts existed.
     var rejectedProofs: [String: RejectedProof]?
+    /// Departure dates, scoped by the same account file; absent in old documents.
+    var seenFarewells: [String: Date]?
     var schemaVersion = 1
     var cachedPayload: RandomEventsPayload?
     var cachedAt: Date?
@@ -42,6 +44,10 @@ struct PhoneRandomEventDocument: Codable, Sendable, Equatable {
         guard schemaVersion == 1, presentations.count <= 10_000, proofs.count <= 100,
               presentations.allSatisfy({ Int64($0.key) != nil && stages.contains($0.value.stage) && $0.value.bestMetres >= 0 })
         else { throw PhoneRandomEventPersistenceError.invalidDocument }
+        let farewells = seenFarewells ?? [:]
+        guard farewells.count <= 64, farewells.allSatisfy({
+            (Int64($0.key) ?? 0) > 0 && $0.value.timeIntervalSince1970.isFinite
+        }) else { throw PhoneRandomEventPersistenceError.invalidDocument }
         let rejected = rejectedProofs ?? [:]
         guard rejected.count <= 10_000 else { throw PhoneRandomEventPersistenceError.invalidDocument }
         for (key, receipt) in rejected {

@@ -1036,6 +1036,7 @@ struct PhoneDiaryCelebrationView: View {
                 PixelSpriteView(sprite: .cross, scale: 2)
             }
             .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.diary.celebration.close")
