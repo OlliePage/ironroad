@@ -32,7 +32,7 @@ struct PhoneSkillStandingRow: View {
         }
         .frame(maxWidth: .infinity).padding(.horizontal, 5).padding(.vertical, 10)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze,
-            cornerRadius: 4, seed: snapshot.skill.designSeed &+ 2_400 &+ title.count)
+            cornerRadius: 4, seed: snapshot.skill.designSeed &+ 2_400 &+ UInt64(title.count))
     }
 }
 
