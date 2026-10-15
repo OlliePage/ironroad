@@ -90,3 +90,10 @@ There are no audit captures for this. Canvas artboard: none; [ASSUMPTION] add on
 - [ ] Run `./scripts/test.sh`; capture the face editor and a face with several stats; add the release-log line.
 - [ ] TestFlight build and a Watch install; update the canvas.
 - [ ] Release roadmap node `nt-watch-stat-complications` (`branch`, `merged`, `live`).
+
+
+## Current-base draft checkpoint, 15 October 2026
+
+The owner explicitly deferred further physical-device checks while other PRs continue. The normal current-main integration preserves the new stat picker policy and existing notification/connection/Mixing changes. The generic iPhone and embedded Watch simulator build passed; the focused production-source harness passed 10 tests. See `docs/qa/2026-10-15-watch-draft-integration.json` for the exact build/checkpoint revisions and log hashes. The only app change after that build restores historical release-note byte formatting. No device action or installation was performed for this integration check.
+
+Keep this PR draft. The native face picker after the watchOS 26 recommendation fix, simultaneous choices, preserved routes, live account/resource parity, unknown/stale Hitpoints, tinted and Always On widget-host acceptance still need physical qualification. The earlier installed candidate and colour-sheet evidence do not establish these gates. Welcome artwork remains outside this PR.
