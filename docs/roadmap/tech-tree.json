@@ -10858,7 +10858,8 @@
         "sh-first-run-truth-core"
       ],
       "evidence": [
-        "docs/qa/2026-10-15-source-guard-reconciliation.md"
+        "docs/qa/2026-10-15-source-guard-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/commit/d12a218a72f87ad919f73081893f4181032eb8e2"
       ],
       "updated": "2026-10-15",
       "branch": "codex/pr-finish-merge-20261015"
