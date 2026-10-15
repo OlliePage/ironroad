@@ -10817,7 +10817,8 @@
         "sh-audit-punchcards"
       ],
       "evidence": [
-        "docs/product/2026-10-15-app-audit-reconciliation.md"
+        "docs/product/2026-10-15-app-audit-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/commit/bef5b5725ebf2cc8af80c89fcf1a1737c75e3d43"
       ],
       "updated": "2026-10-15",
       "branch": "claude/qa-audit-closeout"
