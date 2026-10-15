@@ -814,6 +814,7 @@ struct SQLiteProjectionStoreTests {
     func secondUserUntouched() async throws {
         let database = try IronroadDatabase.inMemory()
         let other = try UserID("second-account")
+        try await seedEnergyTestNotificationPreferences(database, user: other)
 
         let ownerFixture = try Self.buildFixture(
             workoutID: "owner-workout", occurredAt: Date(timeIntervalSince1970: 1_700_000_000),

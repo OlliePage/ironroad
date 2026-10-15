@@ -46,10 +46,13 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
 
     /// `weapon` has no default: under v3 it decides every attack's figure, and
     /// a caller that forgot it would silently get Punch and Kick's. Pass nil
-    /// only for a character who really is bare-handed.
+    /// only for a character who really is bare-handed. `bodyMassKilograms` is
+    /// the seven-day average; v5 reads it for hit points, earlier rules
+    /// ignore it, and nil means the rules' reference mass.
     public static func project(
         levelsBySkill: [Skill: Int],
         weapon: ItemID?,
+        bodyMassKilograms: Double? = nil,
         rules: CombatRules = .default
     ) -> CombatStatistics {
         func level(_ skill: Skill) -> Int {
@@ -63,13 +66,23 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
         let prayer = level(.prayer)
         let cardio = mean([.endurance, .conditioning])
         let clampedLevels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level($0)) })
-        let fitness = HeadlineNumbers.legacyCombatLevel(levelsBySkill: clampedLevels)
+        let hitPoints: Int
+        if rules.hitPointsFromLiftingAndMass {
+            let mass = min(rules.maximumHitPointBodyMassKilograms, max(rules.minimumHitPointBodyMassKilograms,
+                bodyMassKilograms ?? rules.referenceBodyMassKilograms))
+            let scaled = Double(rules.hitPointsPerFitnessLevel * mean(Skill.lifting))
+                * (mass / rules.referenceBodyMassKilograms).squareRoot()
+            hitPoints = rules.baseHitPoints + Int(scaled.rounded(.down))
+        } else {
+            let fitness = HeadlineNumbers.legacyCombatLevel(levelsBySkill: clampedLevels)
+            hitPoints = rules.baseHitPoints + rules.hitPointsPerFitnessLevel * fitness
+        }
 
         return CombatStatistics(
             maxHit: mean(Skill.lifting),
             accuracy: mean([.core, .forearms, .conditioning]),
             defence: mean([.endurance, .flexibility]),
-            hitPoints: rules.baseHitPoints + rules.hitPointsPerFitnessLevel * fitness,
+            hitPoints: hitPoints,
             stamina: rules.staminaBase
                 + cardio * rules.staminaPerLevelNumerator / rules.staminaPerLevelDenominator,
             staminaRegen: rules.staminaRegenBase

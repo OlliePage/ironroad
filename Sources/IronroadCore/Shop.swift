@@ -145,12 +145,10 @@ public enum ShopStock {
         day: Int64,
         rules: ShopRules = .default
     ) -> [ShopStockEntry] {
-        let staples = ItemCatalog.all
-            .filter { !$0.ledgerSide && ($0.kind == .food || $0.kind == .potion) }
-            .map { ShopStockEntry(itemID: $0.id, staple: true) }
+        let staples = stapleItems(in: ItemCatalog.all).map { ShopStockEntry(itemID: $0.id, staple: true) }
 
         var candidates = ItemCatalog.all
-            .filter { !$0.ledgerSide && ($0.kind == .weapon || $0.kind == .armour) }
+            .filter { !$0.ledgerSide && $0.soldInShop && ($0.kind == .weapon || $0.kind == .armour) }
         var stream = SeededStream(seed: userSeed, name: "shop", ordinals: [day])
         var gear: [ShopStockEntry] = []
         while gear.count < rules.rotatingGearCount, !candidates.isEmpty {
@@ -158,6 +156,12 @@ public enum ShopStock {
             gear.append(ShopStockEntry(itemID: candidates.remove(at: index).id, staple: false))
         }
         return staples + gear
+    }
+
+    /// Unticking `sold_in_shop` takes a staple off the shelf as it does a
+    /// piece of gear.
+    static func stapleItems(in items: [ItemDefinition]) -> [ItemDefinition] {
+        items.filter { !$0.ledgerSide && $0.soldInShop && ($0.kind == .food || $0.kind == .potion) }
     }
 
     /// `sellPrice × buyPriceMultiplier` (Decision 2).

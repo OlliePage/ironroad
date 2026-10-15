@@ -199,19 +199,9 @@ struct SQLiteSkillPetTests {
     @Test("A won pet is hidden while its workout's Energy outcome is pending, then appears")
     func hiddenUntilTerminal() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 500, at: Self.occurredAt)
-        _ = try await store.commit(
-            workoutID: workout.id,
-            xpBySkill: [.chest: 500],
-            kind: .earned,
-            occurredAt: Self.occurredAt,
-            rollingBests: [:],
-            workout: workout,
-            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrops: [],
-            petRolls: [.chest: 0]
-        )
+        _ = try await insertLegacyPendingEnergyFixture(database: database, workout: workout,
+            xpBySkill: [.chest: 500], committedAt: Self.occurredAt, petRolls: [.chest: 0])
 
         let petStore = SQLiteSkillPetStore(database: database)
         let pending = try await petStore.pets(for: .owner)
@@ -426,6 +416,8 @@ struct SQLiteSkillPetTests {
     /// becomes visible.
     private static func finalizeOutcome(database: IronroadDatabase, at occurredAt: Date) async throws {
         let energyStore = SQLiteRecoveryEnergyXPStore(database: database)
+        // New ingestion is terminal on return; only historical fixtures need attestation.
+        if try await energyStore.pendingChallenges(limit: 50, for: .owner).challenges.isEmpty { return }
         let challenge = try #require(
             try await energyStore.pendingChallenges(limit: 50, for: .owner).challenges.first
         )

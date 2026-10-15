@@ -1,4 +1,5 @@
 """App Store Connect read-only API and guarded TestFlight upload orchestration."""
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 import base64
@@ -9,13 +10,15 @@ import re
 import stat
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 import update_push
-from update_apps import UpdateError, atomic_json, now, state_directory
+from release_progress import Progress
+from update_apps import UpdateError, atomic_json, now, run_concurrently, state_directory
 
 API = 'https://api.appstoreconnect.apple.com/v1'
 
@@ -297,29 +300,54 @@ def validate_state(state, bundle, app):
         raise UploadError('Resume receipt identity/source is invalid for this app.')
 
 
-def release_tests(source, run, execute):
-    paths = {name: run / name for name in ('swift-tests', 'swift-cache', 'swift-config', 'swift-security', 'test-modules')}
+def swift_scratch(run, package_cache):
+    """SwiftPM paths for the release tests. Only the download cache outlives the run;
+    Package.resolved stays authoritative through --force-resolved-versions."""
+    names = ('swift-tests', 'swift-config', 'swift-security', 'test-modules')
+    paths = {name: run / name for name in names}
+    arguments = ['--scratch-path', paths['swift-tests'], '--cache-path', package_cache,
+                 '--config-path', paths['swift-config'], '--security-path', paths['swift-security'],
+                 '--force-resolved-versions']
+    return paths, arguments
+
+
+def warm_swift_packages(source, run, execute, package_cache):
+    """Fetch the pinned packages into the shared cache once, before the test and archive
+    builds start, so neither clones ~27 repositories from GitHub and the two never fill
+    the cache at the same moment."""
+    package_cache.mkdir(parents=True, exist_ok=True)
+    paths, arguments = swift_scratch(run, package_cache)
     for path in paths.values():
         path.mkdir(exist_ok=True)
-        execute(['tmutil', 'addexclusion', path], cwd=source)
+    execute(['swift', 'package', 'resolve', *arguments], cwd=source, timeout=1800, build=True,
+            stdin=subprocess.DEVNULL)
+
+
+def release_tests(source, run, execute, *, package_cache, cancel=None):
+    paths, arguments = swift_scratch(run, package_cache)
+    package_cache.mkdir(parents=True, exist_ok=True)
+    for path in paths.values():
+        path.mkdir(exist_ok=True)
     # Tests never read the operator's terminal: an open Terminal-tab input hung
     # the rehearsal tests until they timed out on 2 October 2026.
-    execute([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'scripts/tests'],
-            cwd=source, timeout=600, build=True, stdin=subprocess.DEVNULL)
-    execute([source / 'scripts/test.sh', '--scratch-path', paths['swift-tests'],
-             '--cache-path', paths['swift-cache'], '--config-path', paths['swift-config'],
-             '--security-path', paths['swift-security'], '--disable-dependency-cache', '--jobs', '4',
-             '-Xswiftc', '-module-cache-path', '-Xswiftc', paths['test-modules'],
-             '-Xcc', '-fmodules-cache-path=' + str(paths['test-modules'])],
-            cwd=source, timeout=3600, build=True, stdin=subprocess.DEVNULL)
+    def python_tests():
+        execute([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'scripts/tests'],
+                cwd=source, timeout=600, build=True, stdin=subprocess.DEVNULL, cancel=cancel)
+    def swift_tests():
+        execute([source / 'scripts/test.sh', *arguments, '--jobs', '4',
+                 '-Xswiftc', '-module-cache-path', '-Xswiftc', paths['test-modules'],
+                 '-Xcc', '-fmodules-cache-path=' + str(paths['test-modules'])],
+                cwd=source, timeout=3600, build=True, stdin=subprocess.DEVNULL, cancel=cancel)
+    run_concurrently(cancel or threading.Event(), [python_tests, swift_tests])
 
 
 def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
     """Local audit/tests precede upload. An uncertain upload is never sent twice."""
     import plistlib
     execute = tf.logged_command if execute is None else execute
-    app = api.app(tf.MAIN_ID, os.environ.get('ASC_APP_ID'))
-    group_ids = automatic_groups(api.rows('/apps/' + app + '/betaGroups?limit=200'))
+    with Progress().stage('Checks: App Store Connect and testing group'):
+        app = api.app(tf.MAIN_ID, os.environ.get('ASC_APP_ID'))
+        group_ids = automatic_groups(api.rows('/apps/' + app + '/betaGroups?limit=200'))
     path = run / 'upload-state.json'
     if resume:
         state = json.loads(path.read_text())
@@ -339,62 +367,73 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
         if args[0] == 'xcodebuild': args.extend(auth.arguments())
         return execute(args, **kwargs)
 
-    def tests(source, revision):
+    def tests(source, revision, cancel):
         from update_apps import Updater
         Updater(run, run, {}, execute=execute).release_log_notice(source, revision)
         state.update(revision=revision, phase='testing')
         atomic_json(path, state)
         if state.get('testedRevision') != revision:
-            release_tests(source, run, execute)
+            release_tests(source, run, execute, package_cache=tf.PACKAGE_CACHE, cancel=cancel)
             state['testedRevision'] = revision
             atomic_json(path, state)
 
+    # A fresh upload in this process was verified moments ago; only an earlier upload needs proof again.
+    resumed_upload = bool(state.get('uploadAttempted'))
     try:
         if not state.get('uploadAttempted'):
             prior = json.loads((run / 'receipt.json').read_text()) if (run / 'receipt.json').exists() else {}
-            if prior.get('phase') == 'prepared':
+            earlier_process = prior.get('phase') == 'prepared'
+            if earlier_process:
                 receipt = prior
             else:
                 receipt = tf.prepare(run, state['buildNumber'], execute=signed_execute,
-                                     before_archive=tests, resume=resume and (run / 'source').exists())
+                                     gate=tests, resume=resume and (run / 'source').exists())
             revision = receipt['revision']
             if state.get('testedRevision') != revision:
                 raise UploadError('This source has not passed the release test gate.')
-            app_path = run / 'export-audit/Payload/Ironroad.app'
-            audited = tf.audit(app_path, revision, state['buildNumber'], distribution=True)
-            archive_app = run / 'Ironroad.xcarchive/Products/Applications/Ironroad.app'
-            tf.audit(archive_app, revision, state['buildNumber'])
-            ipas = list((run / 'export').glob('*.ipa'))
-            if len(ipas) != 1: raise UploadError('Expected one audited export IPA.')
-            clean_source(run / 'source', revision)
-            state.update(revision=revision, version=audited['version'], archiveSHA256=tree_digest(run / 'Ironroad.xcarchive'), ipaSHA256=digest(ipas[0]),
-                         ipa=str(ipas[0]), phase='prepared')
-            atomic_json(path, state)
+            with Progress().stage('Verify upload products'):
+                archive_app = run / 'Ironroad.xcarchive/Products/Applications/Ironroad.app'
+                if earlier_process:
+                    # Prepared by an earlier process: the archive and export sat on disk, so prove them again.
+                    tf.audit(run / 'export-audit/Payload/Ironroad.app', revision, state['buildNumber'], distribution=True)
+                    tf.audit(archive_app, revision, state['buildNumber'])
+                    if tree_digest(run / 'Ironroad.xcarchive') != receipt['archiveSHA256']:
+                        raise UploadError('Archive changed after audit; refusing upload.')
+                # Within one process prepare audited the archive and the exported app once each and
+                # hashed the archive once; that record is the proof, not a second pass.
+                ipas = list((run / 'export').glob('*.ipa'))
+                if len(ipas) != 1: raise UploadError('Expected one audited export IPA.')
+                clean_source(run / 'source', revision)
+                state.update(revision=revision, version=receipt['audit']['version'],
+                             archiveSHA256=receipt['archiveSHA256'], ipaSHA256=digest(ipas[0]),
+                             ipa=str(ipas[0]), phase='prepared')
+                atomic_json(path, state)
             if api.builds(app, state['buildNumber'])[0]:
                 raise UploadError('Build number appeared during preparation; refusing a duplicate upload.')
             options = tf.export_options(); options['destination'] = 'upload'
             options_path = run / 'UploadOptions.plist'; options_path.write_bytes(plistlib.dumps(options))
-            clean_source(run / 'source', revision)
-            tf.audit(archive_app, revision, state['buildNumber'])
-            if tree_digest(run / 'Ironroad.xcarchive') != state['archiveSHA256']:
-                raise UploadError('Archive changed after audit; refusing upload.')
             try:
-                submit_once(run, state, lambda: signed_execute([
+                with Progress().stage('Upload'):
+                    submit_once(run, state, lambda: signed_execute([
                     'xcodebuild', '-exportArchive', '-archivePath', run / 'Ironroad.xcarchive',
                     '-exportPath', run / 'upload', '-exportOptionsPlist', options_path,
                     '-allowProvisioningUpdates'], cwd=run / 'source', timeout=1800, build=True))
             except (UpdateError, subprocess.SubprocessError, OSError) as error:
                 # Apple may have accepted the upload before a transport failure.
                 # Poll the recorded identity; never send a second upload.
+                print('Upload returned an error; checking whether Apple received it. No second upload will be attempted.', flush=True)
                 state.update(uploadCommandError=type(error).__name__, phase='processing')
                 atomic_json(path, state)
-        validate_state(state, tf.MAIN_ID, app)
-        clean_source(run / 'source', state['revision'])
-        verify_uploaded_archive(run / 'Ironroad.xcarchive', state)
-        ipa = Path(state['ipa']).resolve()
-        if not ipa.is_relative_to(run.resolve()) or digest(ipa) != state['ipaSHA256']:
-            raise UploadError('Resume IPA digest differs from the audited upload receipt.')
-        row = poll(state, lambda: api.snapshot(state), timeout=timeout)
+        if resumed_upload:
+            with Progress().stage('Verify upload checkpoint'):
+                validate_state(state, tf.MAIN_ID, app)
+                clean_source(run / 'source', state['revision'])
+                verify_uploaded_archive(run / 'Ironroad.xcarchive', state)
+                ipa = Path(state['ipa']).resolve()
+                if not ipa.is_relative_to(run.resolve()) or digest(ipa) != state['ipaSHA256']:
+                    raise UploadError('Resume IPA digest differs from the audited upload receipt.')
+        with Progress().stage('Apple processing and internal testing readiness'):
+            row = poll(state, lambda: api.snapshot(state), timeout=timeout)
         state.pop('error', None)
         state.update(phase='available', appleBuildID=row['id'], processingState='VALID',
                      internalBuildState='IN_BETA_TESTING', uploadPerformed=True)
@@ -404,6 +443,18 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
         state.update(error=type(error).__name__ + ': ' + str(error), phase='needs-attention')
         atomic_json(path, state)
         raise
+
+
+@contextmanager
+def release_lock(runs):
+    """Only one Iron Road release at a time. Builds and tests that other sessions run are
+    deliberately not looked at: the release's own paths are private, so they run alongside it
+    (owner standard, 12 October 2026)."""
+    import fcntl
+    with (runs / '.upload.lock').open('a') as lock:
+        try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError: raise UploadError('Another Ironroad TestFlight release is running; wait for it to finish.') from None
+        yield
 
 
 def announce_available(state, directory, *, send=update_push.send):
@@ -436,18 +487,48 @@ def announce_available(state, directory, *, send=update_push.send):
 
 
 def main(tf, resume=None, *, timeout=1800):
-    import fcntl
+    report = {}
+    try:
+        result = _main(tf, resume, timeout=timeout, report=report)
+        if report.get('run') is not None:
+            (report['run'] / 'invocation-error.json').unlink(missing_ok=True)
+        return result
+    except BaseException as error:
+        run = report.get('run')
+        if run is not None:
+            try:
+                with (run / 'upload.log').open('a') as log:
+                    log.write(type(error).__name__ + ': ' + str(error) + '\n')
+            except OSError:
+                pass
+            # Keep a separate invocation receipt: do not overwrite a resumable upload ledger.
+            try:
+                atomic_json(run / 'invocation-error.json', dict(error=type(error).__name__ + ': ' + str(error)))
+            except OSError:
+                pass
+        raise
+    finally:
+        run = report.get('run')
+        if run is None or not (run / 'upload.log').is_file():
+            print('No run log was created; console diagnostics are the available evidence.', file=sys.stderr)
+        else:
+            print('Full log:', run / 'upload.log', file=sys.stderr)
+        if run is not None:
+            for name in ('upload-state.json', 'receipt.json', 'invocation-error.json'):
+                if (run / name).is_file():
+                    print('Saved receipt:', run / name, file=sys.stderr)
+
+
+def _main(tf, resume=None, *, timeout=1800, report):
     import signal
-    import threading
     from contextlib import redirect_stdout, redirect_stderr
     from datetime import datetime, timezone
     import uuid
-    auth = credentials(repo=tf.ROOT)
-    tf.check_storage(minimum_free=1024**3 if resume else tf.MINIMUM_FREE)
+    with Progress().stage('Checks: credentials and storage'):
+        auth = credentials(repo=tf.ROOT)
+        tf.check_storage(minimum_free=1024**3 if resume else tf.MINIMUM_FREE)
     tf.RUNS.mkdir(parents=True, exist_ok=True)
-    with (tf.RUNS / '.upload.lock').open('a') as lock:
-        try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError: raise UploadError('Another Ironroad TestFlight upload owns the release lock.') from None
+    with release_lock(tf.RUNS):
         run = Path(resume).resolve() if resume else tf.RUNS / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8])
         if run.parent != tf.RUNS.resolve():
             raise UploadError('Resume must name a direct run directory under the approved TestFlight runs path.')
@@ -456,12 +537,9 @@ def main(tf, resume=None, *, timeout=1800):
         os.umask(0o077)
         run.mkdir(exist_ok=bool(resume)); (run / 'tmp').mkdir(exist_ok=True)
         os.environ['TMPDIR'] = str(run / 'tmp')
+        report['run'] = run
         state = json.loads((run / 'upload-state.json').read_text()) if resume else {}
         native = not state.get('uploadAttempted', False)
-        if native:
-            tf.check_storage()
-            if subprocess.run(['pgrep', '-x', 'xcodebuild'], capture_output=True).returncode == 0:
-                raise UploadError('Another native build is active; wait for it to finish before resuming.')
         stop = threading.Event(); low_space = []
         def guard():
             while not stop.wait(1):
@@ -475,8 +553,11 @@ def main(tf, resume=None, *, timeout=1800):
         try:
             with (run / 'upload.log').open('a', buffering=1) as log:
                 with redirect_stdout(tf.RunOutput(sys.stdout, log)), redirect_stderr(tf.RunOutput(sys.stderr, log)):
+                    if native:
+                        tf.check_storage()
                     result = upload_run(run, tf, Connect(auth.token), auth, resume=bool(resume), timeout=timeout)
-                    print('Available to the existing internal testing group; Apple build:', result['appleBuildID'])
+                    print(f"TestFlight ready: {result['version']} ({result['buildNumber']}); Apple build: {result['appleBuildID']}")
+                    print('Server: unchanged (this command releases the apps only).')
                     # The release has succeeded; a failed notice is reported and recorded, never fatal.
                     try:
                         result['notice'] = announce_available(result, state_directory(tf.ROOT))

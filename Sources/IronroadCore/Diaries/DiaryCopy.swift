@@ -176,8 +176,8 @@ public enum DiaryCopy {
     public static let claim = "Claim"
     public static let claimed = "Claimed"
     public static let rewardLabel = "Reward"
-    public static let switchedOff = "The diaries are not switched on for this server yet."
-    public static let notConnected = "Connect to your server in Settings to see your diaries."
+    public static let switchedOff = "The diaries are not switched on yet."
+    public static let notConnected = "Connect Ironroad to see your diaries."
     public static let refreshFailed = "The diaries couldn't refresh. Check the connection and try again."
     public static let healthLine = "Also ticks the Road, Hills, Water and Mobility diaries."
     public static let doneLabel = "Done"
@@ -187,7 +187,7 @@ public enum DiaryCopy {
 
     public static let untick = "Untick"
     public static let restore = "Restore"
-    public static let struckHint = "This won't count for this task. Swipe back to restore."
+    public static let struckHint = "Unticked · Swipe right to restore"
     public static let swipeOfflineMessage = "Couldn't reach the server. Try again when you're connected."
     /// Shown when a strike/restore is refused because the task's evidence
     /// has already moved on the server since the phone's last read (another
@@ -195,12 +195,6 @@ public enum DiaryCopy {
     /// distinct from `swipeOfflineMessage`, since the server did answer, and
     /// followed by a refresh so the row shows the real state, not the guess.
     public static let taskChangedMessage = "This task has changed since your last refresh. Refreshing…"
-
-    /// The small "struck out" note on a task whose evidence has been
-    /// ignored: names what was ignored, then the standing hint.
-    public static func struckNote(evidenceLine: String) -> String {
-        "Ignored: \(evidenceLine). \(struckHint)"
-    }
 
     public static func taskCount(completed: Int, of total: Int) -> String { "\(completed) of \(total) tasks" }
 
@@ -268,16 +262,17 @@ public enum DiaryCopy {
             endedAt: Date(timeIntervalSince1970: 2_700), durationSeconds: 2_700, distanceMetres: nil, ascentMetres: nil)
         strings += [
             DiaryJudge.summary(of: bench), DiaryJudge.summary(of: run), DiaryJudge.summary(of: yoga),
-            struckNote(evidenceLine: "3 Sep 2026 · \(DiaryJudge.summary(of: bench))"),
             "Pull Up, 12 repetitions", "Handstand Hold, 31 seconds", "10 different lifts",
             "5,250 kg in one sitting", "250,400 kg in all", "1,000 repetitions in all",
-            "Squat 1.62 + bench press 1.21 + deadlift 2.2 = 5.03 × body mass",
+            "Squat 1.62 + bench press 1.21 + deadlift 2.2 = 5.03 × your body weight",
             "Every kind logged, the last: Paddle 6 km in 1:02:00", "Hike with 1,352 m of ascent",
             "30 km in all", "10 hours in all", "1,345 m climbed in all", "3,100 m inside 24 hours",
             "12 weeks in a row",
-            "7 of 10 lifts", "best 8 of 15 repetitions", "best 0.62 of 0.75 × body mass for 5",
-            "best 0.2 of 0.25 × body mass added for 5", "best 1.01 of 1.25 × body mass",
-            "Needs a recorded body mass", "4.4 of 5 × body mass", "best 22 of 30 seconds",
+            "7 of 10 lifts", "best 8 of 15 repetitions", "Best so far: 0.62 × your body weight for 5 reps (goal 0.75 ×)",
+            "Best so far: 0.2 × your body weight added for 5 reps (goal 0.25 ×)",
+            "Best so far: 1.01 × your body weight (goal 1.25 ×)",
+            "Add your body weight in Settings to count this",
+            "Combined so far: 4.4 × your body weight (goal 5 ×)", "best 22 of 30 seconds",
             "best 3,450 of 5,000 kg in one sitting", "12,340 of 250,000 kg", "620 of 1,000 repetitions",
             "2 of 3 logged", "best 4.94 km of 5 km", "best 25:30 of 25:00", "longest 3.2 km of 5 km",
             "best 45 of 60 minutes", "best 320 m of 1,345 m", "30 km of 100 km", "2.5 of 10 hours",

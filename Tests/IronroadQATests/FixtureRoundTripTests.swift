@@ -75,51 +75,24 @@ struct FixtureRoundTripTests {
             .appendingPathComponent("FixtureRoundTripTests-\(UUID().uuidString)", isDirectory: true)
     }
 
-    /// Resolves the Energy XP challenge `ScoringWorkoutProcessor.process`
-    /// opens for every workout it scores, submitting a `preWorkoutBalance`
-    /// attestation exactly as a genuine phone claim would.
-    ///
-    /// Without this, `skillXP.totals(for:)` reads 0 on both sides regardless
-    /// of what was scored: `SQLiteStores.swift`'s
-    /// `recoveryEnergyXPProgressionProjectionSQL` multiplies every
-    /// `xp_event` by 0 while its outcome is `pending`, so comparing totals
-    /// straight after `process(workoutID:)` compares zero to zero and
-    /// proves nothing about the two pipelines agreeing. Resolving the
-    /// challenge here releases the projection, so the totals comparison in
-    /// the test below carries real weight.
-    private func resolveEnergyXPChallenge(
-        workoutID: String,
-        in set: SQLiteStoreSet,
-        at instant: Date
-    ) async throws {
-        let challenge = try #require(
-            try await set.workoutEnergyXP
-                .pendingChallenges(limit: 50, for: .owner)
-                .challenges
-                .first { $0.workoutID == workoutID }
-        )
-        let result = try await set.workoutEnergyXP.apply(
-            RecoveryEnergyXPAttestationPayload(
-                formulaVersion: challenge.formulaVersion,
-                evidenceVersion: challenge.evidenceVersion,
-                workoutID: challenge.workoutID,
-                challenge: challenge.challenge,
-                preWorkoutBalance: 100,
-                energyRulesVersion: challenge.energyRulesVersion,
-                storeInstanceID: "fixture-round-trip",
-                ledgerRevision: 1,
-                workoutCursor: challenge.requiredDebitCursor,
-                computedAt: instant,
-                evidenceStatus: .complete
-            ),
-            for: .owner
-        )
-        guard case .applied = result else {
-            Issue.record(
-                "Expected .applied resolving \(workoutID)'s Energy XP challenge, got \(result)"
-            )
-            return
-        }
+    /// New energyEvidence scores without a cached snapshot are visible at
+    /// once. A pending outcome or missing terminal receipt must fail here,
+    /// before a zero-to-zero totals comparison could conceal it.
+    private func requireProvisionalTerminalOutcome(workoutID: String, in set: SQLiteStoreSet) async throws {
+        #expect(try await set.workoutEnergyXP.pendingChallenges(limit: 50, for: .owner).challenges.isEmpty)
+        let history = try #require(try await set.workoutHistory.workout(id: workoutID, for: .owner))
+        let energy = try #require(history.recoveryEnergyXP)
+        #expect(energy.status == .neutralUnavailable)
+        #expect(energy.evidenceSource == "none")
+        #expect(energy.tier == nil)
+        #expect(energy.multiplier == RecoveryEnergyXPMultiplier(numerator: 1, denominator: 1))
+        #expect(energy.awardedXP > 0)
+        let receipt = try #require(try await set.workoutOutcomes.unseen(limit: 50, for: .owner)
+            .outcomes.first { $0.workoutID == workoutID })
+        #expect(receipt.finalizedAt == Self.instant)
+        #expect(receipt.energyXP.status == energy.status)
+        #expect(receipt.energyXP.tier == nil)
+        #expect(receipt.energyXP.multiplier == energy.multiplier)
     }
 
     @Test("A captured-then-sent fixture scores identically to a live fetch")
@@ -139,6 +112,7 @@ struct FixtureRoundTripTests {
             database: databaseA,
             user: .owner,
             energyXPDeadlinePolicy: .default,
+            workoutXPFinalizationPolicy: .energyEvidence,
             now: { instant },
             projectionBodyMassResolver: { _, _, _ in 80 },
             refreshExerciseTemplates: { [Self.template] }
@@ -148,7 +122,7 @@ struct FixtureRoundTripTests {
             templates: setA.exerciseTemplates,
             scoreStore: setA.workoutScores,
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            dropRoll: { 0.999 }
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         )
 
         // Database B: the fixture path. `capture` is `FixtureCodec.encode`
@@ -167,6 +141,7 @@ struct FixtureRoundTripTests {
             database: databaseB,
             user: .owner,
             energyXPDeadlinePolicy: .default,
+            workoutXPFinalizationPolicy: .energyEvidence,
             now: { instant },
             projectionBodyMassResolver: { _, _, _ in 80 },
             refreshExerciseTemplates: stash.refreshExerciseTemplates
@@ -176,26 +151,23 @@ struct FixtureRoundTripTests {
             templates: setB.exerciseTemplates,
             scoreStore: setB.workoutScores,
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            dropRoll: { 0.999 }
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         )
 
         try await processorA.process(workoutID: workoutID)
         try await processorB.process(workoutID: workoutID)
 
-        // Resolve both workouts' Energy XP challenges before reading totals
-        // — see `resolveEnergyXPChallenge`'s doc comment for why an
-        // unresolved comparison would be vacuous.
-        try await resolveEnergyXPChallenge(workoutID: workoutID, in: setA, at: instant)
-        try await resolveEnergyXPChallenge(workoutID: workoutID, in: setB, at: instant)
+        try await requireProvisionalTerminalOutcome(workoutID: workoutID, in: setA)
+        try await requireProvisionalTerminalOutcome(workoutID: workoutID, in: setB)
 
         let totalsA = try await setA.skillXP.totals(for: .owner)
         let totalsB = try await setB.skillXP.totals(for: .owner)
         #expect(totalsA == totalsB)
         // A round trip that scored nothing at all would pass the equality
         // above vacuously (zero equals zero on both sides), so pin that
-        // this workout actually released non-zero earned XP once its Energy
-        // challenge resolved. The captured workout is from 2021, so the
-        // current effective total may correctly have decayed to zero.
+        // this workout immediately released non-zero earned XP. The captured
+        // workout is from 2021, so the current effective total may correctly
+        // have decayed to zero.
         #expect(totalsA.contains { $0.earned > 0 })
 
         let historyA = try await setA.workoutHistory.workout(id: workoutID, for: .owner)

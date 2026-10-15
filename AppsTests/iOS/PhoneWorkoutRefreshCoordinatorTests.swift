@@ -6,6 +6,42 @@ import Testing
 @Suite("Workout foreground refresh", .serialized)
 @MainActor
 struct PhoneWorkoutRefreshCoordinatorTests {
+    @Test("The first successful history read is a baseline; a new workout fires once")
+    func newWorkoutTriggersEnergyRefreshOnce() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        var arrivals: [Set<String>] = []
+        fixture.coordinator.onNewWorkouts = { arrivals.append($0) }
+        fixture.coordinator.setActive(true)
+        try await fixture.clock.waitForSleeps(1)
+        #expect(arrivals.isEmpty)
+        await fixture.historyAPI.succeed(workoutHistoryFixture(id: "new-workout"))
+        await fixture.coordinator.refresh()
+        await fixture.coordinator.refresh()
+        #expect(arrivals == [["new-workout"]])
+    }
+
+    @Test("Failed history never establishes a baseline and account switches reset seen IDs")
+    func successfulReadsAndIdentityReset() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        var arrivals: [Set<String>] = []
+        fixture.coordinator.onNewWorkouts = { arrivals.append($0) }
+        await fixture.historyAPI.fail(.transport)
+        fixture.coordinator.setActive(true)
+        try await fixture.clock.waitForSleeps(1)
+        await fixture.historyAPI.succeed(workoutHistoryFixture(id: "baseline"))
+        await fixture.coordinator.refresh()
+        #expect(arrivals.isEmpty)
+        await fixture.historyAPI.succeed(workoutHistoryFixture(id: "later"))
+        await fixture.coordinator.refresh()
+        #expect(arrivals == [["later"]])
+        #expect(fixture.reads.settings.save(serverURLString: "https://new-w3.invalid",
+            readKey: "account-b", appWriteKey: "app-key", notificationWriteKey: "notification-key"))
+        await fixture.coordinator.refresh()
+        #expect(arrivals == [["later"]])
+    }
+
     @Test("Progression invalidation clears visible warnings before replacement reads finish")
     func progressionClearsWarningsImmediately() async throws {
         let fixture = try WorkoutRefreshFixture()

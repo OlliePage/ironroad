@@ -1,0 +1,47 @@
+// VoiceOver work from draft PR #283 that the split onto master
+// (sh-first-run-truth-core, 4 October 2026) left out. Not compiled.
+
+// 1. Energy card (Apps/iOS/PhoneEnergyCard.swift, #283 commit 68633c9a):
+//    the spoken summary names the forecast only when the server's policy
+//    makes one.
+private var accessibilityText: String {
+    var value = "Energy, \(store.balance) of 100, \(store.band.displayName)."
+    if let headline = xpTier.nextWorkoutHeadline(policy: latestPolicy) {
+        value += " \(headline)."
+    }
+    if let latest = latestMaterialEntry {
+        let amount = abs(latest.appliedDelta)
+        switch latest.kind {
+        case .sleep:
+            if latest.isDeepSleepBonus {
+                value += " \(amount) bonus Energy restored for Deep sleep."
+            } else {
+                value += " \(amount) Energy restored from sleep."
+            }
+        case .workout:
+            value += " \(amount) Energy spent by \(latest.title)."
+        case .passiveRest:
+            value += " \(amount) Energy restored by rest."
+        }
+    }
+    return value
+}
+
+// 2. Energy detail balance (Apps/iOS/PhoneEnergyDetailScreen.swift, 68633c9a).
+.accessibilityElement(children: .ignore)
+.accessibilityLabel(
+    ["Energy, \(store.balance) of 100, \(store.band.displayName)", xpTier.nextWorkoutHeadline(policy: latestPolicy)]
+        .compactMap { $0 }.joined(separator: ", ")
+)
+
+// 3. The connect prompt (Apps/iOS/PhoneConnectPrompt.swift, 0362ab2c): the
+//    padlock is decoration, the title is a heading, and the prompt is one
+//    container.
+PixelIcon(rows: PhoneLogPixelArt.lock).accessibilityHidden(true)
+Text(promptTitle).accessibilityAddTraits(.isHeader)
+// on the VStack:
+.accessibilityElement(children: .contain)
+
+// 4. The Map tab while the road is closed (Apps/iOS/PhoneRootScreen.swift,
+//    PhoneFrameNavigationBar, 724e6a1f): one hint, saying why it is locked.
+.accessibilityHint(mapLocked && item == .map ? "Locked. The road is not open yet." : (selected == item ? "Closes this panel" : "Opens \(item.title)"))

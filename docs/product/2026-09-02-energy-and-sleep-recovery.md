@@ -154,6 +154,7 @@ The product does not show a Deep percentage, trend, target streak, clinical qual
 HealthKit access is optional. If permission is denied, no supported tracker is present, the watch was not worn, or the night's data is incomplete:
 
 - passive time-based restoration still occurs;
+- while Sleep recovery is switched off (from Energy rules v3), a standard 8-hour night (+24) is credited at 07:00 local time each morning; a night with the setting on but no data is not topped up;
 - no Deep top-up is invented and no Energy is removed because data is missing;
 - missing, stale, unavailable, or incomplete recovery evidence must never be interpreted as any applied Energy tier, including Fresh legs, Low Energy, or Exhausted; after the grace window the server finalises that workout at the neutral `1.00x` fallback;
 - the app reports that no sleep contribution was available without repeatedly asking for permission;
@@ -164,7 +165,10 @@ This ensures that connecting a tracker improves the fidelity of restoration rath
 An explicit user choice to leave sleep recovery disabled is different from an
 enabled source that unexpectedly returns no usable sleep. With sleep disabled,
 the complete workout-and-passive-rest ledger is authoritative and may produce
-an Energy tier. With sleep enabled, a usable canonical asleep night must end no
+an Energy tier. From Energy rules v3, that ledger also credits a standard
+8-hour night each morning while sleep recovery is disabled (Ollie, 14 Oct 2026:
+"if there's no sleep toggled, it should assume a standard 8 hours flat"); see
+`docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md`. With sleep enabled, a usable canonical asleep night must end no
 more than `20 hours` before workout start; older, awake-only, failed, or
 incomplete results keep the claim pending and can only reach the neutral
 fallback. This `20-hour` bound is an evidence-freshness safety policy, not a
@@ -186,7 +190,7 @@ Apple Watch, manually entered sleep, and third-party trackers can all write slee
 
 The Hevy webhook and the iPhone do not share the same facts at the same instant: the server owns base workout scoring, while the iPhone owns the combined Energy ledger. Workout XP therefore uses two-phase finalisation. The server first records the immutable base score, workout trace, rolling-best observations, Energy debit, and a pending XP outcome exactly once. The cursor feed supplies a server-issued debit high-water mark. The iPhone later supplies a narrowly scoped, derived pre-workout Energy claim only after its server-scoped ledger has caught up through that mark, not merely through the target workout. In the terminal transaction, the server rejects the claim as stale if its current debit high-water mark has advanced; the phone must resynchronise or the neutral deadline remains available.
 
-If the phone is offline, on the wrong server scope, behind the required workout cursor, unable to open its protected ledger, missing a valid workout start, or otherwise cannot provide complete evidence, the absence is never treated as a zero balance. The server waits for a bounded finalisation window and then records `Neutral XP · 1.00x · Energy evidence unavailable`. It does not fabricate a Normal Energy balance or label. A late claim cannot reduce an already finalised neutral award. Workout history distinguishes an applied tier from this neutral fallback.
+If the phone is offline, on the wrong server scope, behind the required workout cursor, unable to open its protected ledger, missing a valid workout start, or otherwise cannot provide complete evidence, the absence is never treated as a zero balance. The server waits for a bounded finalisation window and then records `Neutral XP · 1.00x · Energy evidence unavailable`. It does not fabricate a Normal Energy balance or label. For legacy timeout awards, a late claim cannot reduce an already finalised neutral award. Under cached scoring, a provisional full-XP award remains open for an Energy check for seven days from its start; complete evidence can lower XP, while a granted credit preserves every skill level already shown. The original result stays unchanged and the check appears separately. Workout history distinguishes an applied tier from this neutral fallback.
 
 Finalisation is idempotent. A repeated Hevy webhook cannot create another base score or debit; an exact retry of the phone's claim is a no-op; a contradictory claim for an already finalised workout is rejected. The first terminal outcome wins a race between a valid phone claim and the neutral-timeout finaliser.
 
@@ -303,7 +307,7 @@ These are settled and must survive implementation:
 4. Sleep, passive rest, and the Deep-sleep top-up never award skill XP directly; only completed-workout base XP is multiplied.
 5. Workout XP v1 uses only the Energy balance immediately before `startedAt`: `100 -> 1.10x`, `30...99 -> 1.00x`, `10...29 -> 0.75x`, and `0...9 -> 0.25x`.
 6. Energy never blocks a workout or causes a workout to be discarded, including at balance `0`.
-7. Missing, stale, unavailable, or incomplete Energy evidence never produces a progression penalty; it finalises at the neutral `1.00x` fallback.
+7. Without a usable cached reading, new cached-path scores award provisional `1.00x` XP immediately. Later complete evidence can change XP within the seven-day check window, but the check preserves every level already shown and records its full signed effect separately. Unavailable evidence alone never applies a lower tier; legacy pending rows retain their neutral timeout.
 8. There is one canonical event bucket per night. Exact automatic Deep sleep at or above `90 minutes` adds a separate rounded top-up in that bucket; manual or unavailable stage data is neutral.
 9. A HealthKit update cannot restore the same base night or Deep top-up twice, and explicit corrections/deletions replace prior derived events.
 10. Raw HealthKit sleep data remains on-device; the XP endpoint accepts only a derived balance and non-HealthKit version/freshness facts.
@@ -360,6 +364,27 @@ The product model is approved. The workout-XP v1 tier boundaries and multipliers
 - when a night's data is settled enough to present the morning restoration moment;
 - the duration of the bounded server-side XP-finalisation window before neutral fallback.
 
+### Decided 10 October 2026: Energy rules v2
+
+TestFlight feedback of 8 October 2026 found a hard session barely dented Energy (a 54-minute Lower Body session cost 19) and passive recovery was too fast. Ollie settled these calibration decisions on 10 October 2026 (plan `docs/superpowers/plans/2026-10-10-tf-energy-balance-tuning.md`):
+
+- **Workout cost (formula v2):** `round(110 x E / Eref)`, clamped to 2-150, where `E` is the workout's XP before equipment boosts, the level multiplier, muscle memory and Energy, and `Eref` is the median `E` of the player's previous Hevy sessions (the last 10 within 42 days). With fewer than 3 such sessions, or no effort XP, the v1 duration cost applies. The cost, `E` and `Eref` are stored with the debit and never recalculated.
+- **Energy debt:** the balance may fall to `-25`. Debt is shown as the negative number in the decay colour on every Energy surface. The workout-XP tier table and multipliers are unchanged; any balance below 10, including debt, is Exhausted.
+- **Passive restoration:** one point per six hours. Sleep restoration is unchanged.
+
+These form `RecoveryEnergyRules` v2 beside the frozen v1. The server records the moment it switches as a dated rules epoch; every fact keeps the rules in force at its own time, so earlier workouts and balances are never recalculated. The iPhone build that understands v2 ships before the server switches.
+
+### Decided 14 October 2026: rules v2's drain is undone (Energy rules v3)
+
+Rules v2 cut the second day of a split routine to Exhausted x0.25 (Day 1 Upper cost 107, Day 2 Lower the next morning was paid a quarter), although a split trains different muscles each day so that a player can train daily without fatigue. Energy is one shared resource, not per skill or per muscle, so Ollie ruled on 14 October 2026 that it must not punish a split week:
+
+- **Workout cost and passive restoration return to v1:** duration cost 8-35, one passive point per three hours. The `-25` floor stays but is rarely reached at these prices.
+- **The two workouts priced under v2 (13 and 14 October) are re-priced at v1 and rescored**, as an explicit, recorded correction. This is the one exception to "earlier workouts are never recalculated", because the rules themselves were withdrawn.
+- **With sleep recovery disabled, a standard 8-hour night (+24) is credited each morning.**
+- Per-skill or per-muscle Energy remains possible future work.
+
+Plan: `docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md`.
+
 Mockup balances and workout costs such as `-22` or `83/100` remain illustrative. The documented `27 -> +3` Deep-top-up example and workout-XP v1 tier table are normative formula fixtures.
 
 ## Acceptance criteria for the finished feature
@@ -373,7 +398,7 @@ Mockup balances and workout costs such as `-22` or `83/100` remain illustrative.
 - A workout beginning at exactly `100` Energy finalises at Fresh legs `1.10x`; a later workout naturally uses its lower pre-start balance after the first cost.
 - Exact XP boundaries are honoured at `100`, `99`, `30`, `29`, `10`, `9`, and `0`.
 - A workout begun at zero Energy is still accepted and finalises at Exhausted `0.25x` when complete evidence is available.
-- Missing, stale, incomplete, or unavailable pre-workout evidence finalises at neutral `1.00x`, never Low Energy or Exhausted.
+- Without a usable cached reading, cached-path scoring awards provisional `1.00x`; a later complete Energy check may correct XP with the level floor. Missing or unavailable evidence itself never means Low Energy or Exhausted; legacy rows keep their neutral fallback.
 - A phone that has seen the target workout but has not reached the server's debit high-water mark cannot submit an applied tier.
 - A repeated webhook, repeated phone claim, or claim/timeout race leaves one base workout, one Energy debit, and one terminal XP outcome.
 - Workout history shows the server-stored pre-workout tier and distinguishes an applied tier from neutral unavailable evidence.

@@ -7,6 +7,7 @@ struct WatchResourceFact: Identifiable {
     let icon: String
     let value: String
     let detail: String
+    var debt = false
 }
 
 struct WatchResourceIsland: View {
@@ -27,8 +28,9 @@ struct WatchResourceIsland: View {
                   value: skills.hasLoadedOnce ? CountFormat.whole(skills.fitnessLevel) : "—",
                   detail: "70% primary skills and 30% ancillary skills"),
             .init(id: "energy", title: "Energy", icon: "RecoveryEnergyBoot",
-                  value: energy.storeInstanceID == "uninitialised" ? "—" : CountFormat.whole(energy.balance),
-                  detail: "Latest Energy from iPhone"),
+                  value: energy.storeInstanceID == "uninitialised" ? "—" : RecoveryEnergyBalanceDisplay.text(energy.balance),
+                  detail: "Latest Energy from iPhone",
+                  debt: energy.storeInstanceID != "uninitialised" && RecoveryEnergyBalanceDisplay.isDebt(energy.balance)),
             .init(id: "moves", title: "Kinetics", icon: "KineticCoin",
                   value: skills.kinetics.map { CountFormat.whole($0.balance) } ?? "—",
                   detail: "Energy forged from workout XP")
@@ -77,11 +79,11 @@ struct WatchResourceIsland: View {
         WatchMasterPanel {
             HStack(spacing: 4) {
                 WatchMasterIcon(name: fact.icon, size: 26)
-                Text(fact.value).font(IronroadStyle.gameFont(size: 25))
-                    .foregroundStyle(WatchMasterStyle.gold)
+                IronroadStyle.numberText(fact.value, size: 25)
+                    .foregroundStyle(fact.debt ? IronroadStyle.decay : WatchMasterStyle.gold)
                     .lineLimit(1).minimumScaleFactor(0.65)
             }
-            Text(fact.title).font(.caption2)
+            Text(fact.title).ironroadText(.body, size: 14)
                 .lineLimit(2, reservesSpace: true)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -89,9 +91,11 @@ struct WatchResourceIsland: View {
     private func compactFact(_ fact: WatchResourceFact) -> some View {
         HStack(spacing: 2) {
             WatchMasterIcon(name: fact.icon, size: 17)
-            Text(fact.value).font(.system(size: 12, weight: .semibold, design: .rounded))
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
-        }.frame(maxWidth: .infinity).foregroundStyle(WatchMasterStyle.cream)
+            // The house face, with grouping commas drawn as the pixel comma
+            // so "2,547" never reads as "2.547" (owner review, 4 Oct 2026).
+            IronroadStyle.numberText(fact.value, size: 13)
+                .lineLimit(1).minimumScaleFactor(0.65)
+        }.frame(maxWidth: .infinity).foregroundStyle(fact.debt ? IronroadStyle.decay : WatchMasterStyle.cream)
     }
 
 }
@@ -110,7 +114,7 @@ struct WatchResourcesScreen: View {
                     Text("\(value.currentHitPoints.map(String.init) ?? "—") / \(value.maximumHitPoints) HP")
                     Text(value.sampledAt.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(WatchMasterStyle.muted)
                     if value.currentHitPoints == nil { Text("Current HP is unavailable while a fight is unresolved on iPhone.") }
-                } else { Text("Character stats are unavailable on this server.") }
+                } else { Text("Character stats are unavailable.") }
                 if let failure = character.failure { Text(failure.message) }
             }
             if let wallet = skills.kinetics { KineticsWalletView(wallet: wallet) }
@@ -128,17 +132,17 @@ struct WatchJourneyScreen: View {
                 KineticCoin().frame(width: 52, height: 52)
                     .shadow(color: .orange.opacity(0.5), radius: 8)
                 if let wallet = skills.kinetics {
-                    Text(wallet.balance.formatted())
-                        .font(IronroadStyle.gameFont(size: 32)).foregroundStyle(WatchMasterStyle.gold)
-                    Text("Stored effort").font(.system(size: 12)).foregroundStyle(WatchMasterStyle.cream)
+                    IronroadStyle.numberText(CountFormat.whole(wallet.balance), size: 32)
+                        .foregroundStyle(WatchMasterStyle.gold)
+                    Text("Stored effort").ironroadText(.body, size: 14).foregroundStyle(WatchMasterStyle.cream)
                     ProgressView(value: wallet.progress).tint(WatchMasterStyle.gold)
-                    Text("\(XPFormat.whole(wallet.progressXP)) / 4,000 XP")
-                        .font(.system(size: 10)).foregroundStyle(WatchMasterStyle.cream)
+                    IronroadStyle.numberText("\(XPFormat.whole(wallet.progressXP)) / 4,000 XP", size: 13)
+                        .foregroundStyle(WatchMasterStyle.cream)
                 } else { Text("Kinetics balance unavailable") }
             }.frame(maxWidth: .infinity)
             if let date = skills.lastSuccessfulUpdate {
                 Text("Updated \(date.formatted(date: .abbreviated, time: .shortened))")
-                    .font(.caption2).foregroundStyle(WatchMasterStyle.muted)
+                    .ironroadText(.body, size: 13).foregroundStyle(WatchMasterStyle.muted)
             }
             if let message = skills.errorMessage { Text(message) }
             Button("Refresh") { Task { await skills.refresh() } }.buttonStyle(WatchWorkoutButtonStyle())

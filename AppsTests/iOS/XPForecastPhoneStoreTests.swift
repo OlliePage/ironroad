@@ -168,3 +168,99 @@ struct XPForecastPhoneStoreTests {
         #expect(subject.nudgeDestination == nil)
     }
 }
+
+/// A planning server with one routine and, unless `knowsPastSessions` is
+/// false (a server from before past sessions), one past swim. Records each
+/// plan it is asked to create.
+private actor PlanningServer {
+    let knowsPastSessions: Bool
+    var created: [[String: String]] = []
+
+    init(knowsPastSessions: Bool) { self.knowsPastSessions = knowsPastSessions }
+
+    static let swim = XPForecastPastSessionPayload(
+        id: "activity:activity-health-swim", source: .activity, title: "Swimming",
+        occurredAt: ISO8601DateFormatter().date(from: "2026-10-03T08:30:00Z")!, exerciseCount: nil, activeSeconds: 2_100,
+        distanceMetres: 1_500,
+        estimate: .init(xp: 240, coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, isComplete: true, notEstimated: []), topSkill: "endurance"))
+
+    func respond(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let path = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!.path
+        func reply(_ status: Int, _ data: Data = Data()) -> (Data, URLResponse) {
+            (data, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+        switch (request.httpMethod ?? "GET", path) {
+        case ("GET", "/forecast/routines"):
+            return reply(200, try APIJSONCoding.encode(XPForecastRoutineLibraryPayload(
+                fetchedAt: fixedNow, problem: nil,
+                folders: [.init(folderID: 1, title: "Push Pull Legs", routines: [
+                    .init(id: "push", title: "Push A", revision: nil, exerciseCount: 5,
+                          estimate: .init(xp: 300, coverage: .init(exerciseCount: 5, estimatedExerciseCount: 5, isComplete: true, notEstimated: []),
+                                          topSkill: "chest"))])],
+                weekXP: 1_000, weekKinetics: 2)))
+        case ("GET", "/forecast/past-sessions"):
+            guard knowsPastSessions else { return reply(404) }
+            return reply(200, try APIJSONCoding.encode(XPForecastPastSessionListPayload(sessions: [Self.swim], days: 90)))
+        case ("POST", "/forecast/plans"):
+            let body = try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any] ?? [:]
+            created.append(body.compactMapValues { $0 as? String })
+            return reply(201, try APIJSONCoding.encode(XPForecastPlanPayload(
+                id: "plan-1", routineID: Self.swim.id, routineTitle: "Swimming", folderTitle: nil, sourceRevision: nil,
+                plannedAt: fixedNow, timeZone: london.identifier, day: "2026-10-07", overrides: [], source: .current,
+                createdAt: fixedNow, updatedAt: fixedNow, kind: .pastSession, sourceDate: Self.swim.occurredAt)))
+        case ("GET", "/forecast/plans"):
+            return reply(200, try APIJSONCoding.encode(XPForecastPlanListPayload(plans: [])))
+        case ("GET", "/forecast"):
+            let query = Dictionary(uniqueKeysWithValues: (URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!
+                .queryItems ?? []).map { ($0.name, $0.value ?? "") })
+            let iso = ISO8601DateFormatter()
+            return reply(200, try APIJSONCoding.encode(forecast(from: iso.date(from: query["from"]!)!, to: iso.date(from: query["to"]!)!,
+                                                                total: 1)))
+        default:
+            return reply(404)
+        }
+    }
+}
+
+@MainActor
+private func planningStore(_ server: PlanningServer) -> XPForecastPhoneStore {
+    XPForecastPhoneStore(timeZone: london, defaults: freshDefaults(), now: { fixedNow }, makeClient: { connection in
+        SkillsAPIClient(baseURL: connection.baseURL, readKey: connection.readKey, appWriteKey: connection.writeKey,
+                        transport: { try await server.respond($0) })
+    })
+}
+
+@Suite("XP forecast phone store: past sessions")
+@MainActor
+struct XPForecastPhoneStorePastSessionTests {
+
+    @Test("A ticked past session counts in the tally and is added as a past session, not a routine")
+    func addsPastSession() async throws {
+        let server = PlanningServer(knowsPastSessions: true)
+        let subject = planningStore(server)
+        subject.configure(connection("player-a"))
+        await subject.loadLibrary(for: fixedNow, refresh: false)
+        #expect(subject.pastSessions?.sessions.map(\.id) == [PlanningServer.swim.id])
+        subject.pickedRoutineIDs = ["push"]
+        subject.togglePastSession(PlanningServer.swim.id)
+        #expect(subject.hasPicked)
+        #expect(subject.pickedEstimate.xp == 540)
+        #expect(subject.pickedEstimate.weekXP == 1_540)
+        #expect(await subject.addPicked(to: fixedNow))
+        let created = await server.created
+        #expect(created.count == 2)
+        #expect(created.contains { $0["routineID"] == "push" && $0["pastSessionID"] == nil })
+        #expect(created.contains { $0["pastSessionID"] == PlanningServer.swim.id && $0["routineID"] == nil })
+        #expect(!subject.hasPicked)
+    }
+
+    @Test("A server from before past sessions still serves the routines, with no past sessions offered")
+    func olderServer() async throws {
+        let subject = planningStore(PlanningServer(knowsPastSessions: false))
+        subject.configure(connection("player-a"))
+        await subject.loadLibrary(for: fixedNow, refresh: false)
+        #expect(subject.libraryLoad == .ready)
+        #expect(subject.library?.folders.first?.routines.first?.id == "push")
+        #expect(subject.pastSessions == nil)
+    }
+}

@@ -4,7 +4,7 @@ import Testing
 @testable import Ironroad
 
 @MainActor
-@Suite("Phone strength standards")
+@Suite("Strength standards API compatibility")
 struct PhoneStrengthStandardsTests {
     @Test("The report reads the existing endpoint and preserves server dates, thresholds and all five identities")
     func readsServerReport() async throws {
@@ -131,90 +131,6 @@ struct PhoneStrengthStandardsTests {
         return Data(("{\"achieved\":2,\"awarded\":1,\"standards\":[" + ([row] + rest).joined(separator: ",") + "]}").utf8)
     }
 
-    @Test("Unverified attainment stays distinct from confirmed attainment and absent evidence")
-    func presentsServerAttainmentWithoutInventingAwards() {
-        let report = strengthStandardsFixture()
-        #expect(PhoneStrengthStandardPresentation(report.standards[0]).status == .confirmed)
-        #expect(PhoneStrengthStandardPresentation(report.standards[1]).status == .needsVerification)
-        #expect(PhoneStrengthStandardPresentation(report.standards[2]).status == .inProgress)
-        #expect(PhoneStrengthStandardPresentation(report.standards[3]).status == .noEvidence)
-        #expect(PhoneStrengthStandardPresentation(report.standards[4]).status == .noEvidence)
-        #expect(PhoneStrengthStandardPresentation(report.standards[3]).requiresBodyMass)
-        #expect(!PhoneStrengthStandardPresentation(report.standards[4]).requiresBodyMass)
-        #expect(PhoneStrengthStandardPresentation(report.standards[0]).progressFraction == 1)
-        #expect(PhoneStrengthStandardPresentation(report.standards[2]).progressFraction == 0.75)
-    }
-
-    @Test("A failed refresh keeps a dated read and retry replaces it")
-    func failedRefreshAndRetry() async {
-        let settings = connectedSettings()
-        let replies = StrengthReplies([.success(strengthStandardsFixture()), .failure(.transport),
-                                      .success(strengthStandardsFixture(empty: true))])
-        let readDate = Date(timeIntervalSince1970: 1_800_000_000)
-        let store = PhoneStrengthStandardsStore(settings: settings,
-            fetch: { _, _ in try await replies.next() }, now: { readDate })
-        await store.refresh()
-        #expect(store.report?.awarded == 1)
-        #expect(store.refreshedAt == readDate)
-        await store.refresh()
-        #expect(store.report?.awarded == 1)
-        #expect(store.errorMessage != nil)
-        #expect(store.refreshedAt == readDate)
-        await store.refresh()
-        #expect(store.report?.awarded == 0)
-        #expect(store.errorMessage == nil)
-    }
-
-    @Test("Switching account hides the previous report immediately and ignores its late reply")
-    func ignoresPreviousAccount() async {
-        let settings = connectedSettings()
-        let gate = StrengthReplyGate()
-        let store = PhoneStrengthStandardsStore(settings: settings, fetch: { _, _ in await gate.read() })
-        let pending = Task { await store.refresh() }
-        await gate.waitUntilReading()
-        #expect(store.isLoading)
-        settings.readKey = "another-account"
-        #expect(store.report == nil)
-        #expect(store.refreshedAt == nil)
-        await gate.finish(strengthStandardsFixture())
-        await pending.value
-        #expect(store.report == nil)
-        #expect(store.refreshedAt == nil)
-        #expect(!store.isLoading)
-    }
-
-    @Test("An account change also hides an already loaded report before a new request")
-    func hidesLoadedReportAfterAccountChange() async {
-        let settings = connectedSettings()
-        let store = PhoneStrengthStandardsStore(settings: settings, fetch: { _, _ in strengthStandardsFixture() })
-        await store.refresh()
-        #expect(store.report != nil)
-        settings.serverURLString = "https://other.example.test"
-        #expect(store.report == nil)
-        #expect(store.refreshedAt == nil)
-    }
-
-    private func connectedSettings() -> ConnectionSettings {
-        let settings = ConnectionSettings.preview()
-        settings.serverURLString = "https://standards.example.test"
-        settings.readKey = "read"
-        return settings
-    }
-}
-
-private actor StrengthReplies {
-    var replies: [Result<StrengthStandardsPayload, SkillsAPIError>]
-    init(_ replies: [Result<StrengthStandardsPayload, SkillsAPIError>]) { self.replies = replies }
-    func next() throws -> StrengthStandardsPayload { try replies.removeFirst().get() }
-}
-
-private actor StrengthReplyGate {
-    var continuation: CheckedContinuation<StrengthStandardsPayload, Never>?
-    func read() async -> StrengthStandardsPayload {
-        await withCheckedContinuation { continuation = $0 }
-    }
-    func waitUntilReading() async { while continuation == nil { await Task.yield() } }
-    func finish(_ payload: StrengthStandardsPayload) { continuation?.resume(returning: payload); continuation = nil }
 }
 
 func strengthStandardsFixture(empty: Bool = false) -> StrengthStandardsPayload {

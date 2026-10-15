@@ -6,8 +6,9 @@ import Foundation
 /// production (27 September) and must stay byte-for-byte as shipped, so a new
 /// mechanic never edits an already-frozen version's static definition — it
 /// lands in a new one. All of these are calibration except
-/// `damageFromWeaponSkills` (the mechanic v3 changes) and
-/// `fleeIsEnduranceGamble` (the mechanic v4 changes).
+/// `damageFromWeaponSkills` (the mechanic v3 changes),
+/// `fleeIsEnduranceGamble` (the mechanic v4 changes) and
+/// `hitPointsFromLiftingAndMass` (the mechanic v5 changes).
 public struct CombatRules: Sendable, Equatable {
     public let schemaVersion: Int
     /// Decision 18. When true, each attack reads the snapshot's
@@ -18,6 +19,15 @@ public struct CombatRules: Sendable, Equatable {
 
     // Hit points and Chi.
     public let baseHitPoints: Int
+    /// Decision 19. When true, hit points read the mean lifting level scaled
+    /// by √(body mass / reference), mass held to the clamp below; when false,
+    /// the fitness level. Muscle absorbs damage; cardio owns Stamina and Flee.
+    public let hitPointsFromLiftingAndMass: Bool
+    /// The body mass at which the mass factor is exactly 1, and the figure
+    /// used when no body mass is known.
+    public let referenceBodyMassKilograms: Double
+    public let minimumHitPointBodyMassKilograms: Double
+    public let maximumHitPointBodyMassKilograms: Double
     public let hitPointsPerFitnessLevel: Int
     public let chiBase: Int
     public let chiPerLevelNumerator: Int
@@ -160,6 +170,10 @@ public struct CombatRules: Sendable, Equatable {
         fleeIsEnduranceGamble: Bool = false,
         fleeUnlockEnduranceLevel: Int = 50,
         fleeStaminaCost: Int = 0,
+        hitPointsFromLiftingAndMass: Bool = false,
+        referenceBodyMassKilograms: Double = 80,
+        minimumHitPointBodyMassKilograms: Double = 40,
+        maximumHitPointBodyMassKilograms: Double = 160,
         buffDurationTurns: Int = 3,
         redemptionThresholdPercent: Int = 25,
         redemptionHealPercent: Int = 50,
@@ -177,6 +191,8 @@ public struct CombatRules: Sendable, Equatable {
     ) {
         precondition(schemaVersion > 0)
         precondition(baseHitPoints > 0 && hitPointsPerFitnessLevel > 0)
+        precondition(referenceBodyMassKilograms > 0 && minimumHitPointBodyMassKilograms > 0)
+        precondition(minimumHitPointBodyMassKilograms <= maximumHitPointBodyMassKilograms)
         precondition(chiBase >= 0 && chiPerLevelNumerator >= 0 && chiPerLevelDenominator > 0)
         precondition(0 <= minimumHitChancePercent && minimumHitChancePercent <= baseHitChancePercent)
         precondition(baseHitChancePercent <= maximumHitChancePercent && maximumHitChancePercent <= 100)
@@ -211,6 +227,10 @@ public struct CombatRules: Sendable, Equatable {
         self.damageFromWeaponSkills = damageFromWeaponSkills
         self.baseHitPoints = baseHitPoints
         self.hitPointsPerFitnessLevel = hitPointsPerFitnessLevel
+        self.hitPointsFromLiftingAndMass = hitPointsFromLiftingAndMass
+        self.referenceBodyMassKilograms = referenceBodyMassKilograms
+        self.minimumHitPointBodyMassKilograms = minimumHitPointBodyMassKilograms
+        self.maximumHitPointBodyMassKilograms = maximumHitPointBodyMassKilograms
         self.chiBase = chiBase
         self.chiPerLevelNumerator = chiPerLevelNumerator
         self.chiPerLevelDenominator = chiPerLevelDenominator
@@ -295,8 +315,25 @@ public struct CombatRules: Sendable, Equatable {
         fleeUnlockEnduranceLevel: 50,
         fleeStaminaCost: 5
     )
+    /// Frozen. v4 plus hit points from lifting and body mass (decision 19,
+    /// fi-hit-points): 20 + floor(4 × mean lifting × √(mass / 80 kg)), mass
+    /// the seven-day average (decision 35) held to 40–160 kg. The 20 and 4
+    /// are Assumption A7, kept after the 14 October balance check
+    /// (docs/superpowers/specs/2026-10-14-fi-hit-points-balance.md). Hit
+    /// points live in each fight's snapshot, so the engine itself is unchanged.
+    public static let v5 = CombatRules(
+        schemaVersion: 5,
+        damageFromWeaponSkills: true,
+        escapePerPointPercent: 1,
+        minimumEscapePercent: 15,
+        maximumEscapePercent: 90,
+        fleeIsEnduranceGamble: true,
+        fleeUnlockEnduranceLevel: 50,
+        fleeStaminaCost: 5,
+        hitPointsFromLiftingAndMass: true
+    )
     /// The rules a new fight opens under, for a client that can play them.
-    public static let `default` = v4
+    public static let `default` = v5
     /// What every phone built before v3 could play: those phones name no
     /// version when they open a fight.
     public static let legacyClientMaximumVersion = 2
@@ -309,6 +346,7 @@ public struct CombatRules: Sendable, Equatable {
         case v2.schemaVersion: v2
         case v3.schemaVersion: v3
         case v4.schemaVersion: v4
+        case v5.schemaVersion: v5
         default: nil
         }
     }
