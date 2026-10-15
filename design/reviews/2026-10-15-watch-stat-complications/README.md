@@ -81,7 +81,12 @@ The availability-policy regression failed with the old behavior (one test,
 two expected failures), then all ten focused production-source data tests
 passed after the correction. A deprecated build-system invocation built the
 tests without executing them; only the subsequent Swift Testing run counts.
-The corrected signed candidate and physical picker repeat remain pending.
+The corrected signed candidate at `82e61423` passed a fresh combined generic
+iOS build including the embedded Watch app and extension. Its iPhone and Watch
+source revision stamps match that commit; all three bundles passed strict
+signature verification. Both installed as normal updates, and the Watch
+launched and was captured with its existing data. A fresh repeat of the ten
+focused tests passed. The corrected physical picker repeat remains pending.
 
 Private device receipts/captures, signing/source hashes and logs:
 `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-watch-stat-complications/physical-20261015`.
