@@ -107,13 +107,54 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         XCTAssertEqual(model.detail?.totalXP, 120)
     }
 
+    func testCancelledDetailAndDisconnectedAccountCannotRestoreOldRosette() async throws {
+        let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
+        let api = ControlledWorkoutRead(Self.detail(best: true))
+        let model = PhoneWorkoutDetailViewModel(workoutID: "same-workout", settings: fixture.settings,
+            request: { _, _, _ in try await api.read() })
+        await api.holdNext()
+        let cancelled = Task { await model.refresh() }
+        try await api.waitForCalls(1)
+        cancelled.cancel()
+        await api.release(1)
+        await cancelled.value
+        XCTAssertNil(model.detail, "A cancelled read must not publish its old account's rosette")
+        await model.refresh()
+        XCTAssertEqual(model.detail?.newBests, [Self.best])
+        fixture.settings.readKey = ""
+        XCTAssertNil(model.detail, "Disconnect clears evidence synchronously, even before another refresh")
+        XCTAssertFalse(model.isLoading)
+    }
+
+    func testLogColdReentryUsesOnlyItsAccountCacheAndRefreshesOnMount() async throws {
+        let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
+        let api = ControlledWorkoutRead(WorkoutListPayload(workouts: [Self.summary(best: true)]))
+        let first = fixture.history(api: api)
+        await first.refresh()
+        XCTAssertEqual(first.workouts.first?.hasNewBest, true)
+        let restarted = fixture.history(api: api)
+        XCTAssertEqual(restarted.workouts.first?.hasNewBest, true, "Normal model construction restores the scoped cache")
+        await api.holdNext()
+        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.settings,
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: restarted, managesLifecycle: true))
+        try await api.waitForCalls(2)
+        let text = try await host.renderedText(test: self, name: "personal-best-hosted-Log-cold-reentry",
+            until: { $0.contains("bench day") && $0.contains("120") })
+        XCTAssertTrue(text.contains("bench day"), text)
+        host.close()
+        await api.release(2)
+        fixture.settings.readKey = "account-b"
+        XCTAssertTrue(restarted.workouts.isEmpty, "Another account cannot inherit a cached row or its best flag")
+        fixture.settings.readKey = "account-a"
+        XCTAssertEqual(restarted.workouts.first?.hasNewBest, true)
+    }
+
     func testActualLogRowAndDetailUseApprovedArtAndKeepXP() async throws {
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         let model = fixture.history(api: ControlledWorkoutRead(.init(workouts: [Self.summary(best: true)])))
         let log = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.settings,
-            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model))
-        await model.refresh()
-        let rowText = try await log.renderedText(test: self, name: "personal-best-actual-Log-row",
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model, managesLifecycle: true))
+        let rowText = try await log.renderedText(test: self, name: "personal-best-hosted-actual-Log-row",
             until: { $0.contains("bench day") && $0.contains("120") })
         XCTAssertTrue(rowText.contains("bench day") && rowText.contains("120"), rowText)
         log.close()
@@ -123,7 +164,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
                 xpFinalizationRevision: 0, detailRequest: { _, _, _ in detailPayload })
         })
         defer { detail.close() }
-        let text = try await detail.renderedText(test: self, name: "personal-best-actual-Log-detail",
+        let text = try await detail.renderedText(test: self, name: "personal-best-hosted-actual-Log-detail",
             until: { $0.contains("new best") })
         XCTAssertTrue(text.contains("new best") && text.contains("110") && text.contains("116"), text)
         XCTAssertTrue(text.contains("120"), text)
@@ -144,7 +185,8 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(1100))
         _ = try host.renderedText(test: self, name: "personal-best-sheen-finished")
         host.close()
-        let remount = try WorkoutViewHost(PhoneWorkoutRow(workout: state.workout, accountScope: "account-a", sheenStore: store))
+        let restartedStore = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
+        let remount = try WorkoutViewHost(RosetteRowFixture(state: state, store: restartedStore))
         defer { remount.close() }
         try await Task.sleep(for: .milliseconds(350))
         _ = try remount.renderedText(test: self, name: "personal-best-no-repeat-on-remount")
