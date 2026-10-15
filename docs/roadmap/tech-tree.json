@@ -10174,7 +10174,7 @@
         "docs/qa/2026-10-15-celebration-presenters.md"
       ],
       "updated": "2026-10-15",
-      "blocker": "Storage / root: internal free29.23GiB below30GiB native floor; need floor plus measured simulator peak. Latest Phone corrections and dedicated Watch/runtime/host captures remain unverified. Owned phone deleted after hashed preservation; foreign data held."
+      "blocker": "Storage / root: full4173 host tests pass; finalPhone and Watch native gates unbuilt. Internal21.34GiB below30GiB native floor; need floor plus simulator peak. Owned phone already deleted after preservation; foreign resources held."
     },
     {
       "id": "pl-testflight-workout-push",
