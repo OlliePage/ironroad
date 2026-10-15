@@ -1,3 +1,4 @@
+import Combine
 import IronroadCore
 import SwiftUI
 import UIKit
@@ -968,6 +969,9 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
     private let workoutID: String
     private let settings: ConnectionSettings
     private var refreshGeneration = 0
+    private var answerGeneration = 0
+    private var activeIdentity: ReadRequestIdentity?
+    private var configurationObservation: AnyCancellable?
     private let request: @Sendable (URL, String, String) async throws -> WorkoutDetailPayload
     private let answerRequest: @Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload
     private let onAnswered: (@MainActor () async -> Void)?
@@ -984,11 +988,18 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         self.request = request
         self.answerRequest = answerRequest
         self.onAnswered = onAnswered
+        configurationDidChange()
+        configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] version in
+            self?.configurationDidChange(version: version)
+        }
     }
 
     func refresh() async {
+        guard !Task.isCancelled else { return }
+        configurationDidChange()
         refreshGeneration &+= 1
         let generation = refreshGeneration
+        let identity = ReadRequestIdentity.current(settings)
 
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription
@@ -997,19 +1008,18 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         }
 
         isLoading = true
+        defer {
+            if generation == refreshGeneration, identity == activeIdentity { isLoading = false }
+        }
 
         do {
             let payload = try await request(configuration.url, configuration.key, workoutID)
-            guard generation == refreshGeneration else { return }
+            guard accepts(identity), generation == refreshGeneration else { return }
             detail = payload
             errorMessage = nil
         } catch {
-            guard generation == refreshGeneration else { return }
+            guard accepts(identity), generation == refreshGeneration else { return }
             errorMessage = PhoneAdventureLogError.message(for: error)
-        }
-
-        if generation == refreshGeneration {
-            isLoading = false
         }
     }
 
@@ -1021,6 +1031,8 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
     /// which rows list at all — so `onAnswered` also refreshes the list
     /// this detail was pushed from, not only this screen's own detail.
     func answerActivityQuestion(recordID: String, answer: ActivityAnswer) async {
+        guard !Task.isCancelled else { return }
+        configurationDidChange()
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription
             return
@@ -1030,19 +1042,45 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         // showing SkillsAPIError.unauthorised's generic message — the same
         // check `PhoneAdventureLogViewModel.openDrop` already makes before
         // its own write, with the same wording.
-        guard !settings.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        let writeKey = settings.appWriteKey
+        guard !writeKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             errorMessage = ConnectionCopy.needsFullAccess(to: "answer this question")
             return
         }
+        let identity = ReadRequestIdentity.current(settings)
+        answerGeneration &+= 1
+        let generation = answerGeneration
         isAnsweringQuestion = true
-        defer { isAnsweringQuestion = false }
+        defer { if generation == answerGeneration { isAnsweringQuestion = false } }
         do {
-            _ = try await answerRequest(configuration.url, configuration.key, settings.appWriteKey, recordID, answer)
+            _ = try await answerRequest(configuration.url, configuration.key, writeKey, recordID, answer)
+            guard accepts(identity), generation == answerGeneration else { return }
             await refresh()
+            guard accepts(identity), generation == answerGeneration else { return }
             await onAnswered?()
         } catch {
+            guard accepts(identity), generation == answerGeneration else { return }
             errorMessage = PhoneAdventureLogError.message(for: error)
         }
+    }
+
+    private func configurationDidChange(version: Int? = nil) {
+        let identity = ReadRequestIdentity.current(settings, version: version)
+        guard identity != activeIdentity else { return }
+        let changedScope = identity.scope != activeIdentity?.scope
+        activeIdentity = identity
+        refreshGeneration &+= 1
+        answerGeneration &+= 1
+        isLoading = false
+        isAnsweringQuestion = false
+        if changedScope {
+            detail = nil
+            errorMessage = nil
+        }
+    }
+
+    private func accepts(_ identity: ReadRequestIdentity) -> Bool {
+        !Task.isCancelled && identity == activeIdentity && identity == .current(settings)
     }
 }
 
