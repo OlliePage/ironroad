@@ -1,0 +1,310 @@
+{
+  "actual_source_changes": {
+    "basis": {
+      "changed_vertices": 2434,
+      "maximum_change_m": 0.001531115195796776,
+      "reference_support_bounds_m": [
+        [
+          -0.17580166459083557,
+          0.5166282057762146,
+          -0.09970911592245102
+        ],
+        [
+          0.17580166459083557,
+          1.113045334815979,
+          0.09945940226316452
+        ]
+      ]
+    },
+    "basis_was_changed": true,
+    "declared_change_domain": {
+      "abs_x_open_max_m": 0.23,
+      "allowed_components": [
+        "X",
+        "Z"
+      ],
+      "reference": "v3 Basis coordinates",
+      "same_domain_for_basis_and_changed_QHG_deltas": true,
+      "y_open_m": [
+        0.515,
+        1.115
+      ]
+    },
+    "height_per_vertex_preserved": true,
+    "legacy_deltas_and_calf_delta_exact": true,
+    "muscle_deltas": {
+      "artist_leg_glutes": {
+        "changed_vertices": 838,
+        "maximum_change_m": 0.025693043364857195,
+        "reference_support_bounds_m": [
+          [
+            -0.17580166459083557,
+            0.7201529741287231,
+            -0.09970911592245102
+          ],
+          [
+            0.17580166459083557,
+            1.09980046749115,
+            0.004862384404987097
+          ]
+        ],
+        "v3_peak_m": 0.08106456675891295,
+        "v4_peak_m": 0.08106456042181374,
+        "v4_to_v3_peak_ratio": 0.999999921826521
+      },
+      "artist_leg_hamstrings": {
+        "changed_vertices": 722,
+        "maximum_change_m": 0.007504919194139951,
+        "reference_support_bounds_m": [
+          [
+            -0.17580166459083557,
+            0.5345283150672913,
+            -0.09815730154514313
+          ],
+          [
+            0.17580166459083557,
+            0.9131888747215271,
+            0.008564942516386509
+          ]
+        ],
+        "v3_peak_m": 0.06309451789894055,
+        "v4_peak_m": 0.06309452277668605,
+        "v4_to_v3_peak_ratio": 1.000000077308547
+      },
+      "artist_leg_quads": {
+        "changed_vertices": 804,
+        "maximum_change_m": 0.005867637036462756,
+        "reference_support_bounds_m": [
+          [
+            -0.17580166459083557,
+            0.5176447629928589,
+            -0.021102290600538254
+          ],
+          [
+            0.17580166459083557,
+            0.9440435767173767,
+            0.09464410692453384
+          ]
+        ],
+        "v3_peak_m": 0.08200169400853671,
+        "v4_peak_m": 0.08200168956643784,
+        "v4_to_v3_peak_ratio": 0.9999999458291816
+      }
+    },
+    "normals_from_actual_area_weighted_basis_faces": true,
+    "peak_ratio_guard": [
+      0.95,
+      1.05
+    ],
+    "rig_topology_skin_UV_regions_material_preserved": true
+  },
+  "art_approved": false,
+  "clothing_readability_proven": false,
+  "in_game": false,
+  "legacy_ir_growth_active": false,
+  "material": {
+    "base_colour": [
+      0.43,
+      0.38,
+      0.3,
+      1.0
+    ],
+    "production_material": false,
+    "untextured_neutral_clay": true
+  },
+  "preview_only": true,
+  "production_clothing": false,
+  "production_schema": false,
+  "profiles": [
+    {
+      "actual_source_geometry": true,
+      "depth_multiplier": false,
+      "panels": [
+        {
+          "controls": {
+            "calves": 0.0,
+            "glutes": 1.0,
+            "hamstrings": 0.0,
+            "quads": 0.0
+          },
+          "row_pixels": [
+            0,
+            1500
+          ],
+          "source_version": "v3",
+          "state": "before",
+          "view": "true-side",
+          "x_offset_m": -0.365,
+          "y_offset_m": 1.3875,
+          "yaw_degrees": 90
+        },
+        {
+          "controls": {
+            "calves": 0.0,
+            "glutes": 1.0,
+            "hamstrings": 0.0,
+            "quads": 0.0
+          },
+          "row_pixels": [
+            0,
+            1500
+          ],
+          "source_version": "v4",
+          "state": "rounded",
+          "view": "true-side",
+          "x_offset_m": 0.365,
+          "y_offset_m": 1.3875,
+          "yaw_degrees": 90
+        },
+        {
+          "controls": {
+            "calves": 0.0,
+            "glutes": 1.0,
+            "hamstrings": 0.0,
+            "quads": 0.0
+          },
+          "row_pixels": [
+            1500,
+            3000
+          ],
+          "source_version": "v3",
+          "state": "before",
+          "view": "rear-three-quarter",
+          "x_offset_m": -0.365,
+          "y_offset_m": 0.0,
+          "yaw_degrees": 135
+        },
+        {
+          "controls": {
+            "calves": 0.0,
+            "glutes": 1.0,
+            "hamstrings": 0.0,
+            "quads": 0.0
+          },
+          "row_pixels": [
+            1500,
+            3000
+          ],
+          "source_version": "v4",
+          "state": "rounded",
+          "view": "rear-three-quarter",
+          "x_offset_m": 0.365,
+          "y_offset_m": 0.0,
+          "yaw_degrees": 135
+        }
+      ],
+      "path": "glutes.png",
+      "per_panel_fit": false,
+      "render_environment": {
+        "actual_camera_extent_m": [
+          1.4800000190734863,
+          2.7750000953674316
+        ],
+        "blender_version": "5.2.1 LTS",
+        "colour_view_transform": "AgX",
+        "cycles_device": "CPU",
+        "denoising": true,
+        "engine": "CYCLES",
+        "output_height": 3000,
+        "output_width": 1600,
+        "pixel_aspect": [
+          1.0,
+          1.0
+        ],
+        "resolution_percentage": 100,
+        "samples": 16,
+        "seed": 0
+      },
+      "renderer_geometry_smoothing": false,
+      "sha256": "bc8b91c1c5b1e3bdbb990436e9e017d68e2baccef0f8962f5f21c74e266ccbcc",
+      "subject": "glutes",
+      "untextured": true,
+      "visible_bounds_m": [
+        [
+          [
+            -0.5423923188447952,
+            1.3875,
+            -0.18761350214481354
+          ],
+          [
+            -0.19159213244915008,
+            2.500545334815979,
+            0.18761350214481354
+          ]
+        ],
+        [
+          [
+            0.18774721562862395,
+            1.3875,
+            -0.1851353645324707
+          ],
+          [
+            0.5384078675508499,
+            2.500545334815979,
+            0.1851353645324707
+          ]
+        ],
+        [
+          [
+            -0.5821822046144548,
+            0.0,
+            -0.1992379467849188
+          ],
+          [
+            -0.16576205321508117,
+            1.113045334815979,
+            0.2171822046144548
+          ]
+        ],
+        [
+          [
+            0.14578189186822643,
+            0.0,
+            -0.1992379467849188
+          ],
+          [
+            0.5642379467849188,
+            1.113045334815979,
+            0.21921810813177356
+          ]
+        ]
+      ]
+    }
+  ],
+  "readability_accepted": false,
+  "renderer": "tools/character/scripts/lower_muscle_rounded_compare.py",
+  "renderer_geometry_smoothing": false,
+  "renderer_sha256": "01e4e96e2624a26c40f06bc0f46dbcfe540fb25b518a30504756627c9d9d6972",
+  "scene_inputs": {
+    "design/authoring/2026-09-09-lower-muscles-v3/muscles.source.glb": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+    "design/authoring/2026-09-09-rounded-muscles-v4/muscles.source.glb": "366936f818ffd7b3d89040ad7cbc0c2c0fbea68bd4c1b458733c7db3bfba2a4a",
+    "tools/character/blender/_rig.py": "f8eea7a52da8aa2e995d1c44b057138a74b3b4d4822479fdc31c31b1efc279af",
+    "tools/character/ironroad_character/contract.py": "24d0524cfb5bcb04b68490f2c20982873f5d22e6a7668df8e5cd77dccb3d38c2",
+    "tools/character/ironroad_character/gltf.py": "bb1134d206a6c458b222ae7843d59504b4b3dc0f086e03f3b50914261a3e2bd7",
+    "tools/character/ironroad_character/mathutil.py": "ecd34fa6f63efbf20f073cde067760efcc6aef931f1d39460272797ba5c06b1f",
+    "tools/character/scripts/lower_muscle_compare.py": "8d62cec7c2a58e868a73108a8a0154ec3cda38253767e6f823ebee29c5675fd0",
+    "tools/character/scripts/lower_muscle_rounded_compare.py": "01e4e96e2624a26c40f06bc0f46dbcfe540fb25b518a30504756627c9d9d6972",
+    "tools/character/scripts/lower_muscle_stronger_compare.py": "13be5323945c01f215502a1921f309e07c01622c99d3c1e5d4432b78692481fe"
+  },
+  "schema": "ironroad_rounded_muscle_authoring_comparison_v1",
+  "shared_pose": "canonical rest/bind, no pose override",
+  "sources": {
+    "before": {
+      "path": "design/authoring/2026-09-09-lower-muscles-v3/muscles.source.glb",
+      "sha256": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+      "transient": false
+    },
+    "rounded": {
+      "path": "design/authoring/2026-09-09-rounded-muscles-v4/muscles.source.glb",
+      "sha256": "366936f818ffd7b3d89040ad7cbc0c2c0fbea68bd4c1b458733c7db3bfba2a4a",
+      "transient": false
+    }
+  },
+  "stage": 2,
+  "status": "glute image complete; remaining set not complete",
+  "visual_reference_snapshot_hashes": {
+    "design/style/approved-visuals.json": "c477c3eb72e4e52905e85ed3b789ec9a9bfe9c53645e1486977f8bbf1f0be3a1",
+    "design/style/map-framing.png": "8d64231094dc175a503532ff86ddb6c64a413fae0fd4859eaa3784642683c708",
+    "docs/art/visual-standard.md": "1867ba9fa1ff5e7bd998e0df836795e08d9897ba4f6aec09e9bcebb380904328"
+  }
+}

@@ -1,5 +1,12 @@
 # Avatar handover
 
+> **Rounded-v4 source preserved (2026-10-15):**
+> [Scoped source-shape acceptance](../../design/authoring/2026-09-09-rounded-muscles-v4/approval.md)
+> and [preservation receipt](../operations/2026-10-15-rounded-v4-source-preservation.md)
+> carry forward PR #52's accepted lower-muscle source and archival dependencies.
+> Current tools/runtime assets are unchanged. Production channels/identity,
+> mixed poses, garment fit and live map/fight approval remain open.
+
 > **Live technical proof (2026-09-08):**
 > [signed iPhone evidence](2026-09-08-runtime-proof.md) and
 > [USDZ/runtime instructions](../../tools/character/runtime/README.md) cover

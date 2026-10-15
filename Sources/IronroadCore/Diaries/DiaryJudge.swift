@@ -351,10 +351,24 @@ private struct Context {
             if ratio >= target { return (completion(set), nil) }
         }
         if best == 0, sawUnverified {
-            return (nil, DiaryProgress(fraction: 0, text: "Add your body weight in Settings to count this"))
+            return (nil, DiaryProgress(fraction: 0, text: "Add your body weight in Settings to count this"
+                + standardExclusions([matcher], maximumRepetitions: maximumRepetitions)))
         }
         return (nil, DiaryProgress(fraction: best / target,
-                                   text: "Best so far: \(DiaryFormat.ratio(best)) × your body weight (goal \(DiaryFormat.ratio(target)) ×)"))
+                                   text: "Best so far: \(DiaryFormat.ratio(best)) × your body weight (goal \(DiaryFormat.ratio(target)) ×)"
+                                    + standardExclusions([matcher], maximumRepetitions: maximumRepetitions)))
+    }
+
+    private func standardExclusions(_ matchers: [DiaryLiftMatcher], maximumRepetitions: Double? = nil) -> String {
+        let count = sets.filter { set in
+            guard let reps = value(set.repetitions), reps >= rules.minimumRepetitionsForEstimate,
+                  reps <= min(rules.maximumRepetitionsForEstimate, maximumRepetitions ?? rules.maximumRepetitionsForEstimate),
+                  value(set.weightKilograms) != nil else { return false }
+            return matchers.contains { $0.excludesStandardEquipment(set) }
+        }.count
+        guard count > 0 else { return "" }
+        let sets = count == 1 ? "1 set on other equipment doesn't" : "\(DiaryFormat.count(Double(count))) sets on other equipment don't"
+        return ". \(sets) count: this standard needs a barbell."
     }
 
     // The barbell total's own three movement ids, exactly as the content
@@ -386,10 +400,11 @@ private struct Context {
         }
         let total = bests.reduce(0, +)
         if total == 0, sawUnverified {
-            return (nil, DiaryProgress(fraction: 0, text: "Add your body weight in Settings to count this"))
+            return (nil, DiaryProgress(fraction: 0, text: "Add your body weight in Settings to count this" + standardExclusions(matchers)))
         }
         return (nil, DiaryProgress(fraction: total / target,
-                                   text: "Combined so far: \(DiaryFormat.ratio(total)) × your body weight (goal \(DiaryFormat.ratio(target)) ×)"))
+                                   text: "Combined so far: \(DiaryFormat.ratio(total)) × your body weight (goal \(DiaryFormat.ratio(target)) ×)"
+                                    + standardExclusions(matchers)))
     }
 
     private func holdSeconds(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {

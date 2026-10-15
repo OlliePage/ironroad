@@ -807,17 +807,19 @@
       "id": "sh-energy-truth",
       "area": "energy",
       "title": "Energy that tells one story on every screen",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
-        "sh-first-run-truth-core"
+        "sh-first-run-truth-core",
+        "sh-energy-truth-core"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/sh-energy-truth — Finish approved Energy wording and detail consistency after shell geometry; preserve live policy and scoring semantics"
+      "branch": "claude/sh-energy-truth",
+      "pauseReason": "Owner approval of deadline receipt wording remains pending and the sentence is unimplemented; full-shell live-account and physical release acceptance remain follow-ups. Completed server policy, saved receipt presentation, short title, resolved boost rows and strict diary exclusions are a separate child. No provable legacy repair predicate exists; awards and immutable receipts stay untouched."
     },
     {
       "id": "en-multiplier-on",
@@ -5436,7 +5438,7 @@
       ],
       "updated": "2026-10-15",
       "branch": "codex/avatar-body-source",
-      "pauseReason": "Ollie accepted source sculpt 8b7c7c08, preserved in draft PR #52. Production channels/identity/import/runtime, mixed poses, garments and real map/fight evidence remain. Resume from that accepted source, not a new sculpt."
+      "pauseReason": "Accepted rounded-v4 source and author inputs are preserved in merged PR401. Production channels/identity, mixed growth and poses, garments/materials, motion and live game-camera qualification remain open; original historical runtime PR52 is retired, not implemented."
     },
     {
       "id": "ch-watch-portrait",
@@ -8854,43 +8856,49 @@
       "id": "ch-lift-art-batch-27",
       "area": "character",
       "title": "Lift art batch 27",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-27 — Generate eight batch 27 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
-        "ch-exercise-pictures-routines"
+        "ch-exercise-pictures-routines",
+        "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-09-27"
+      "updated": "2026-10-15",
+      "branch": "codex/lift-art-batch-27",
+      "pauseReason": "Original candidates remain QA HOLD under AD-036; anatomy grip contact and consolidated owner acceptance are unqualified. Exact source preservation is a separate child and never authorises runtime adoption."
     },
     {
       "id": "ch-lift-art-batch-26",
       "area": "character",
       "title": "Lift art batch 26",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Eight forearm calf and conditioning lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-26 — Generate and review eight batch 26 forearm calf and conditioning candidates with 64px icons; integration pending owner approval",
       "depends": [
-        "ch-exercise-pictures"
+        "ch-exercise-pictures",
+        "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-09-27"
+      "updated": "2026-10-15",
+      "branch": "codex/lift-art-batch-26",
+      "pauseReason": "Original candidates remain QA HOLD under AD-036; anatomy grip contact and consolidated owner acceptance are unqualified. Exact source preservation is a separate child and never authorises runtime adoption."
     },
     {
       "id": "ch-lift-art-batch-28",
       "area": "character",
       "title": "Lift artwork batch 28",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Eight full-body exercise candidates with original and 64px review assets.",
-      "session": "codex/lift-art-batch-28 — QA HOLD after owner anatomy rejection: eight raw candidates preserved; barbell and limb geometry audit required. No integration or approval qualification.",
       "depends": [
-        "ch-exercise-pictures-routines"
+        "ch-exercise-pictures-routines",
+        "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-09-28"
+      "updated": "2026-10-15",
+      "branch": "codex/lift-art-batch-28",
+      "pauseReason": "Original candidates remain QA HOLD under AD-036; anatomy grip contact and consolidated owner acceptance are unqualified. Exact source preservation is a separate child and never authorises runtime adoption."
     },
     {
       "id": "ch-lift-art-approved-integration",
@@ -9713,7 +9721,7 @@
       "id": "nt-celebrations",
       "area": "outcomes",
       "title": "One celebration for every reward, and a welcome back",
-      "status": "designed",
+      "status": "paused",
       "size": "L",
       "summary": "Every reward shares one celebration in three sizes: small for XP arriving, common drops and equipping; medium for level-ups, caskets, diary tiers and fight wins; large for level 99, pets, Radiant lamps and the return after a layoff. Each size has its own haptic pattern. The welcome back plays when the first workout arrives after seven or more idle days: the fire is rekindled, the pack shouldered, the pet rises first.",
       "depends": [
@@ -9726,7 +9734,9 @@
         "docs/art/decision-log.md",
         "docs/superpowers/specs/2026-10-03-celebrations-design.md"
       ],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "codex/celebration-foundations-20261015",
+      "pauseReason": "Completed Sound and dormant event/return/pet foundations are a separate child; approved character scenes, remaining image verdicts, native visual acceptance, physical delivery and game activation remain open. Welcome artwork stays deferred."
     },
     {
       "id": "nt-reward-haptics",
@@ -10099,17 +10109,20 @@
       "id": "nt-celebration-foundations",
       "area": "outcomes",
       "title": "Shared Sound and celebration event foundations",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Preserve Sound choice and companion propagation, classify accepted reward events and conservatively model a seven-day return without activating art or the game gate.",
-      "session": "codex/celebration-foundations-20261015 — Build approved Sound preference, dormant return/event models and accepted terminal pet evidence; preserve all artwork and game gates",
       "depends": [
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
         "nt-reward-reveal"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/operations/2026-10-15-celebration-foundations-source.json",
+        "docs/operations/2026-10-15-celebration-foundations.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/celebration-foundations-20261015"
     },
     {
       "id": "pl-testflight-workout-push",
@@ -10492,13 +10505,32 @@
       "id": "ch-rounded-v4-source-preservation",
       "area": "character",
       "title": "Accepted rounded-v4 source preservation",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Preserve the accepted rounded-v4 shape, approval hashes and historical author dependency closure without claiming production channels, garment, pose or runtime acceptance.",
-      "session": "codex/rounded-v4-preservation-20261015 — Preserve already accepted rounded-v4 source and exact author lineage from PR52 without replacing current runtime or visual authority",
       "depends": [
         "ch-visual-standard",
         "ch-sculpted-loader"
+      ],
+      "evidence": [
+        "design/authoring/2026-09-09-rounded-muscles-v4-provenance/preservation.json",
+        "docs/operations/2026-10-15-rounded-v4-source-preservation.md",
+        "https://github.com/OlliePage/ironroad/commit/4f259e6827a5fb4b2081d998205a43339f4130e1",
+        "https://github.com/OlliePage/ironroad/pull/401",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-held-lift-source-preservation",
+      "area": "character",
+      "title": "Held lift candidates and correction source preservation",
+      "status": "active",
+      "size": "S",
+      "summary": "Preserve exact sources from PR218 PR219 PR220 and separate unapproved correction lineage, with integrity checks and current QA HOLD displays; anatomy and owner acceptance stay open.",
+      "session": "codex/held-lift-sources-20261015 — Preserve held original lift candidates and correction lineage with explicit QA HOLD and no runtime adoption",
+      "depends": [
+        "ch-visual-standard"
       ],
       "evidence": [],
       "updated": "2026-10-15"
@@ -10658,6 +10690,24 @@
         "docs/qa/2026-10-15-first-run-policy.md",
         "https://github.com/OlliePage/ironroad/commit/bd72912e72d21d4d501a0852122f56988207ba0b",
         "teardown 2026-10-15: kept resources — Root controller retains accepted first-run-policy-20261015 worktree and sh-first-run-policy Scratch with source hashes and raw native evidence; reconcile active users, archive unique results and teardown owned rebuildable output after the merge batch. Resolved diagnostic retention is 14 days."
+      ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "sh-energy-truth-core",
+      "area": "shell",
+      "title": "Server policy and readable Energy equipment and diary surfaces",
+      "status": "merged",
+      "size": "M",
+      "summary": "Server policy and readable Energy equipment and diary surfaces",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-energy-truth-integration.json",
+        "docs/qa/2026-10-15-energy-truth-qualification.md",
+        "https://github.com/OlliePage/ironroad/commit/7e36c4a19b048fb9c748be0853bb3212943f006c",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-15"
     },

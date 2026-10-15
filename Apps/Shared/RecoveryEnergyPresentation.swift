@@ -152,8 +152,7 @@ extension RecoveryEnergyXPOutcomePayload {
     /// Pending Energy has no multiplier yet, so it shows a dash.
     var multiplierLabel: String {
         _ = EnergyReceiptCopy.registration
-        if status == .pending { return "\u{00D7}\u{2014}" }
-        return "\u{00D7}" + String(format: "%.2f", multiplier.value)
+        return receiptCopy.multiplier
     }
 
     var multiplierColour: Color {
@@ -163,9 +162,7 @@ extension RecoveryEnergyXPOutcomePayload {
 
     var pendingHistoryExplanation: String? {
         guard status == .pending else { return nil }
-        return finalizationPolicy == .immediateNeutral
-            ? "Your workout is being processed."
-            : "Base XP is recorded while Energy finalisation is pending."
+        return receiptCopy.explanation
     }
 }
 
@@ -363,6 +360,13 @@ enum EnergyExplainer {
         live ?? newestSavedPolicy(in: workouts)
     }
 
+    static func forecastHeadline(balance: Int, published: WorkoutXPPolicyPayload?,
+                                 fallback: WorkoutXPFinalizationPolicy?, canWrite: Bool) -> String? {
+        let table = published.flatMap { $0.isValid ? $0 : nil }
+            ?? fallback.map { WorkoutXPPolicyPayload.published(policy: $0) }
+        return table?.forecastHeadline(balance: balance, canWrite: canWrite)
+    }
+
     static func registerDisplayCopy() {
         DisplayCopyRegistry.register(context: "energyForecast") {
             [fullXPForNow, connectionRequired, evidenceParagraph]
@@ -376,7 +380,9 @@ enum EnergyExplainer {
         workouts.lazy.compactMap { $0.recoveryEnergyXP?.finalizationPolicy }.first
     }
 
-    static func howItWorks(policy: WorkoutXPFinalizationPolicy?, canWrite: Bool = true) -> String {
+    static func howItWorks(policy: WorkoutXPFinalizationPolicy?, canWrite: Bool = true,
+                           publishedPolicy: WorkoutXPPolicyPayload? = nil) -> String {
+        let policy = publishedPolicy?.finalizationPolicy ?? policy
         if policy == .energyEvidence && !canWrite {
             return "Every workout earns full XP for now. " + connectionRequired
         }
@@ -384,14 +390,21 @@ enum EnergyExplainer {
         case .immediateNeutral:
             "Energy is your recovery reserve. Workouts spend it; rest and sleep restore it. Energy bonuses are switched off, so every workout earns full XP. Energy never blocks a workout."
         case .energyEvidence:
-            evidenceParagraph
+            recoveryParagraph + " " + (publishedPolicy?.multiplierExplanation
+                ?? WorkoutXPPolicyPayload.published(policy: .energyEvidence).multiplierExplanation!)
+                + " Energy never blocks a workout."
         case .none:
             "When Energy bonuses are on: " + evidenceParagraph
         }
     }
 
-    static let evidenceParagraph =
-        "Completed workouts spend Energy: 8 to 35 points, depending on how long the session lasts. Several long days without rest can take Energy below zero, down to -25. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. With Sleep recovery off, a standard 8-hour night (+24) counts each morning. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3). Start at 100 for 1.10× Fresh legs XP; 30–99 earns full XP; 10–29 earns 0.75×; and below 10 earns 0.25×. Energy never blocks a workout."
+    static var evidenceParagraph: String {
+        recoveryParagraph + " " + WorkoutXPPolicyPayload.published(policy: .energyEvidence).multiplierExplanation!
+            + " Energy never blocks a workout."
+    }
+
+    static let recoveryParagraph =
+        "Completed workouts spend Energy: 8 to 35 points, depending on how long the session lasts. Several long days without rest can take Energy below zero, down to -25. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. With Sleep recovery off, a standard 8-hour night (+24) counts each morning. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3)."
 }
 
 /// One sign rule for checks and ordinary signed history adjustments.

@@ -520,6 +520,9 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
     /// Optional raw source keeps older and future clients compatible.
     public let evidenceSource: String?
     public let energyChecks: [RecoveryEnergyCheckPayload]?
+    /// Optional server classification, derived from persisted settlement facts.
+    /// Unknown/older outcomes do not imply a missed deadline.
+    public let neutralReason: String?
 
     public init(
         status: RecoveryEnergyXPStatus,
@@ -531,7 +534,8 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
         awardedXP: Double,
         finalizationPolicy: WorkoutXPFinalizationPolicy? = nil,
         evidenceSource: String? = nil,
-        energyChecks: [RecoveryEnergyCheckPayload]? = nil
+        energyChecks: [RecoveryEnergyCheckPayload]? = nil,
+        neutralReason: String? = nil
     ) {
         self.status = status
         self.preWorkoutBalance = preWorkoutBalance
@@ -543,6 +547,7 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
         self.finalizationPolicy = finalizationPolicy
         self.evidenceSource = evidenceSource
         self.energyChecks = energyChecks
+        self.neutralReason = neutralReason
     }
 
     @discardableResult
