@@ -72,6 +72,39 @@ struct SQLiteSkillPetTests {
         #expect(countAfterRetry == 1)
     }
 
+    @Test("Terminal event pet wins come only from the accepted account and workout; deletion preserves them")
+    func terminalEventPetWinEvidence() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let now = Self.occurredAt.addingTimeInterval(100)
+        let store = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
+        let workout = Self.workout(id: "pet-event", skill: .chest, xp: 500, at: Self.occurredAt)
+        let won = try await store.commit(workoutID: workout.id, xpBySkill: [.chest: 500], kind: .earned,
+            occurredAt: Self.occurredAt, rollingBests: [:], workout: workout,
+            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit), equipmentDrops: [], petRolls: [.chest: 0])
+        #expect(won == [.chest])
+        let original = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: workout.id))
+        #expect(original.petWins == [.chest])
+        #expect(try await HealthSessionTestSupport.outcome(database, workoutID: workout.id) == original)
+        #expect(try await HealthSessionTestSupport.outcome(database, workoutID: workout.id,
+            user: UserID("pet-other-account")) == nil)
+        _ = try await store.markDeleted(workoutID: workout.id, causeKey: "pet-soft-delete", at: now.addingTimeInterval(10))
+        let deleted = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: workout.id))
+        #expect(deleted.petWins == original.petWins)
+        let counts = try await database.writer.read { db in
+            try [Int.fetchOne(db, sql: "SELECT COUNT(*) FROM skill_pet"),
+                 Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_log WHERE deleted_at IS NOT NULL")]
+        }
+        #expect(counts == [1, 1])
+        let later = Self.workout(id: "already-owned-event", skill: .chest, xp: 500,
+            at: Self.occurredAt.addingTimeInterval(10))
+        let repeated = try await store.commit(workoutID: later.id, xpBySkill: [.chest: 500], kind: .earned,
+            occurredAt: later.endedAt, rollingBests: [:], workout: later,
+            recoveryEnergyDebit: try #require(later.recoveryEnergyDebit), equipmentDrops: [], petRolls: [.chest: 0])
+        #expect(repeated.isEmpty)
+        let laterOutcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: later.id))
+        #expect(laterOutcome.petWins.isEmpty, "Owned pets are not wins from a different workout.")
+    }
+
     @Test("A losing roll writes no pet")
     func losingRollWritesNoPet() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -205,6 +238,7 @@ struct SQLiteSkillPetTests {
 
         let petStore = SQLiteSkillPetStore(database: database)
         let pending = try await petStore.pets(for: .owner)
+        #expect(try await HealthSessionTestSupport.outcome(database, workoutID: workout.id) == nil)
         #expect(pending.owned == 0)
         #expect(pending.pets.first { $0.skill == "chest" }?.owned == false)
 
@@ -212,6 +246,8 @@ struct SQLiteSkillPetTests {
 
         let terminal = try await petStore.pets(for: .owner)
         #expect(terminal.owned == 1)
+        let terminalEvent = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: workout.id))
+        #expect(terminalEvent.petWins == [.chest])
         let chest = try #require(terminal.pets.first { $0.skill == "chest" })
         #expect(chest.owned == true)
         #expect(chest.sourceWorkoutID == "w1")

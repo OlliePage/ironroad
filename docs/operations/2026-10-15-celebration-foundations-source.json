@@ -1,0 +1,119 @@
+{
+  "base_head": "c2425362dcc2a814af36cd4dada28d94c44ae5b9",
+  "source_files": {
+    "Apps/Shared/ConnectionSettings.swift": "c6fe680c7532a0e9b465e285fd8bedd99b4d84c643ca2532c25c39796b7282f2",
+    "Apps/Shared/Orchestration/AppSoundPreference.swift": "7f29dce91d1d4e73083c95f39e20c4f471b30fb848f2e3baef680583623510bd",
+    "Apps/Shared/Orchestration/CelebrationEvent.swift": "0bc2e1f0d6f1f6f7dba4b477dd6a170c31f001bcd7cbc17ce164bee5581820bd",
+    "Apps/Shared/Orchestration/ReturnCelebrationEligibility.swift": "9feec22b75a31f5724433b547bfddc6df8597c69c2d9ca946858a7ce3c190ea5",
+    "Apps/iOS/CelebrationFeedback.swift": "a86a6b9939f59830823cb259b0f05553076cf51e4c0c31b3cb1581d53f81cb3d",
+    "Apps/iOS/PhoneDiaryCelebrationView.swift": "54f5792366f1913fd318769ad3e487821173951ca2aced879a04f2217ce5e9a3",
+    "Apps/iOS/SettingsScreen.swift": "3d411865afc7f965c0fb6f82e2bf1067c85f71501e9ff7067f2f16f150596aea",
+    "Apps/watchOS/WatchSettingsScreen.swift": "5341ca5e0dbede73952f88a7ef5e4990eb1044f4d70296b5526e3a7324dc0cf9",
+    "AppsTests/Shared/AppSoundConnectionTests.swift": "e67329affb99102fa14e67eeb6c61a232a88af9db20d120a2cc9c211c0dc2d03",
+    "AppsTests/watchOS/WatchOutcomeReducerTests.swift": "85d25f81fbfee9fca7a749ebe423d1f02da6d30c5a5a2e1d8a51387070f0c499",
+    "Ironroad.xcodeproj/project.pbxproj": "2d279b96adb97f7ccae374404f68da94971d4290ad773d0d2a4aa97e4112d33f",
+    "Sources/IronroadCore/Diaries/DiaryCopy.swift": "3d70449bbed03644c95ebf6fc52a18f9ea5aaeac2b48a33e1ba552923d1e91ad",
+    "Sources/IronroadCore/WorkoutOutcome.swift": "836341a5b8cde82f72abbcf047d3c619a704e250d96a82f6c6f386299462c101",
+    "Sources/IronroadPersistence/SQLiteWorkoutOutcomeFinalizer.swift": "8e5aabc18a20811d342d3894499b39d0626f37ad87e74fd7d2d1fa9bf57e5ddc",
+    "Sources/IronroadServer/WorkoutOutcomes.swift": "38e420f857ef57a277ebfd1dff946bb3b472ab683f18d37f2dd30785c1b65e12",
+    "Tests/IronroadAppOrchestrationTests/AppSoundPreferenceTests.swift": "7378a05fed2bf17e8e5d7e84ab9baf3e5f6f64f730b58d90a40e8f8c567e70e7",
+    "Tests/IronroadAppOrchestrationTests/CelebrationEventTests.swift": "034568166875a4807e03159b5143a217d48c89c9c7e1591a1ca891898d69d9be",
+    "Tests/IronroadCoreTests/WorkoutOutcomeTests.swift": "384644b55c0c51ae7ba3b68b4a3dccda4abe0a5768ede5eed038e15d6515dbe3",
+    "Tests/IronroadPersistenceTests/SQLiteHealthOutcomeFinalizerTests.swift": "cf8a531e9db569ad7da300d613b74d0cdf956f98f8f6c9c681fd088768bc3efb",
+    "Tests/IronroadPersistenceTests/SQLiteSkillPetTests.swift": "7bd44ef13fc2eb4c4c953212ad098b8bce7df57677546f4e1d7c36e602773420",
+    "Tests/IronroadServerTests/OutcomeRouteTests.swift": "56c5ffa7535e964e51a5707b3dc80de23062c502bcfdbb5f6152fcb50106acb8"
+  },
+  "focused_log": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/focused-final-corrected-fixture.log",
+  "runtime_executed": true,
+  "physical_devices_used": false,
+  "integrated_head": "826c3b964dd82c9f5ec78c7f748fda2e5fabd03b",
+  "full_host": {
+    "passed_tests": 4134,
+    "suites": 486,
+    "log": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/full-host-integrated.log"
+  },
+  "generic_native_builds": {
+    "phone": "passed",
+    "watch_test_target": "passed"
+  },
+  "native_executions": [
+    {
+      "receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/phone-execution-20261015T131158Z-receipt.json",
+      "source_commit": "826c3b964dd82c9f5ec78c7f748fda2e5fabd03b",
+      "exit_code": 0,
+      "capacity_stop": false,
+      "totalTestCount": 32,
+      "passedTests": 32,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "result": "Passed",
+      "archive": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/native-results/ironroad-celebration-phone-20261015T131158Z.xcresult",
+      "verified_files": 91,
+      "verified_bytes": 49714,
+      "internal_staging_removed_after_verification": true
+    },
+    {
+      "receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/watch-execution-20261015T131330Z-receipt.json",
+      "source_commit": "826c3b964dd82c9f5ec78c7f748fda2e5fabd03b",
+      "exit_code": 0,
+      "capacity_stop": false,
+      "totalTestCount": 4,
+      "passedTests": 4,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "result": "Passed",
+      "archive": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/native-results/ironroad-celebration-watch-20261015T131330Z.xcresult",
+      "verified_files": 35,
+      "verified_bytes": 21532,
+      "internal_staging_removed_after_verification": true
+    },
+    {
+      "receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/watch-execution-20261015T131442Z-receipt.json",
+      "source_commit": "826c3b964dd82c9f5ec78c7f748fda2e5fabd03b",
+      "exit_code": -15,
+      "capacity_stop": true
+    },
+    {
+      "receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/watch-execution-20261015T132108Z-receipt.json",
+      "source_commit": "ceae50085e289b4454e5a1c81de46b42775a0a2a",
+      "exit_code": 0,
+      "capacity_stop": false,
+      "totalTestCount": 2,
+      "passedTests": 2,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "result": "Passed",
+      "archive": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/native-results/ironroad-celebration-watch-20261015T132108Z.xcresult",
+      "verified_files": 31,
+      "verified_bytes": 20297,
+      "internal_staging_removed_after_verification": true,
+      "verified_test_identifiers": [
+        "WatchIndependentReadTests/soundAuthorityAndStaleReply()",
+        "WatchIndependentReadTests/backgroundReplyIsScopedAndStaleCompletionCannotReplaceIt()"
+      ]
+    }
+  ],
+  "pending": [],
+  "owned_simulator_cleanup": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/owned-simulators.json",
+  "owned_simulator_retry_cleanup": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/owned-simulators-retry.json",
+  "independent_review": {
+    "status": "approved as reported by controller",
+    "source_commit": "826c3b964dd82c9f5ec78c7f748fda2e5fabd03b"
+  },
+  "post_energy_integration": {
+    "qualified_head": "e2fdc3518fe7cdc5e59265931fe30d7017f1c4fd",
+    "affected_host_tests": 159,
+    "affected_host_suites": 20,
+    "generic_native_test_build": "passed",
+    "runtime_repeated": false,
+    "source_hashes_verified": 21,
+    "receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/post-brand-integration-receipt.json",
+    "logs": [
+      "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/host-post-brand.log",
+      "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/native-post-brand.log"
+    ],
+    "minimum_internal_free_bytes": 45540020224,
+    "capacity_stop": false,
+    "later_metadata_only_integration": "98e09f4b77cd7045d3bf468238c2dae2bedd38df"
+  }
+}

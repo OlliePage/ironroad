@@ -812,7 +812,8 @@
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
         "sh-first-run-truth-core",
-        "sh-energy-truth-core"
+        "sh-energy-truth-core",
+        "sh-energy-deadline-copy"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
@@ -7538,19 +7539,21 @@
       "id": "ch-asset-inventory-plan",
       "area": "character",
       "title": "Whole-game asset inventory and production plan",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "Evidence-based visual inventory across native assets, procedural renderers, approved source art and concepts, with missing-asset batches and acceptance gates. Planning only; asset generation and integration follow review.",
       "depends": [
         "ch-art-contract",
-        "ch-visual-standard"
+        "ch-visual-standard",
+        "ch-asset-census-refresh"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-23-game-asset-production.md"
       ],
-      "updated": "2026-09-23",
+      "updated": "2026-10-15",
       "releaseExemption": "Inventory and proposed production sequence only; creation, integration, device qualification and approval remain separate deliverables.",
-      "branch": "codex/asset-inventory-plan"
+      "branch": "codex/asset-inventory-plan",
+      "pauseReason": "Old dated inventory and production proposal are stale; original dirty worktree remains protected. A separate child refreshes factual coverage and preserves the baseline; artwork creation, owner selection and runtime/device gates are not granted by the plan."
     },
     {
       "id": "ch-asset-inspiration",
@@ -8862,7 +8865,8 @@
       "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
       "depends": [
         "ch-exercise-pictures-routines",
-        "ch-held-lift-source-preservation"
+        "ch-held-lift-source-preservation",
+        "ch-clean-front-rack-correction"
       ],
       "evidence": [],
       "updated": "2026-10-15",
@@ -8921,11 +8925,12 @@
       "id": "ch-pixel-traveller-proof",
       "area": "character",
       "title": "Proof: a pixel traveller whose muscles follow their own skills",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "Before building the 20-stage, per-muscle traveller (Ollie, 4 Oct: the physique must mirror what was trained, muscle by muscle), prove that a 3D body with one growth control per muscle, rendered through the bake with toon bands, ink outline and pixel quantisation, matches the approved pixel ladder at widget size. Shows level 1, biceps alone grown, legs alone grown and everything at 99 beside the approved art.",
       "depends": [
-        "ch-bake"
+        "ch-bake",
+        "ch-pixel-authoring-request"
       ],
       "evidence": [
         "design/concepts/character/2026-10-04-pixel-traveller/README.md",
@@ -8934,8 +8939,9 @@
         "design/reviews/2026-10-04-pixel-traveller-proof-v2/mixed-accounts.png",
         "docs/retros/2026-10-04-design-review-celebrations-pixel-traveller.md"
       ],
-      "updated": "2026-10-04",
-      "branch": "claude/ch-pixel-traveller-proof"
+      "updated": "2026-10-15",
+      "branch": "claude/ch-pixel-traveller-proof",
+      "pauseReason": "Historical standing/seated proof remains preserved. Bounded source utility is a separate child; full six poses, owner likeness/arm clearance, native dynamic muscles and same-body kit consumers remain unqualified. No new art or runtime adoption."
     },
     {
       "id": "ch-flexibility-icon",
@@ -9914,7 +9920,8 @@
       "size": "M",
       "summary": "Refine the approved identity, anatomical transitions and equipped linen/barbell as one editable Blender character; inspect matched 3D and pixel views before integration.",
       "depends": [
-        "ch-pixel-traveller-proof"
+        "ch-pixel-traveller-proof",
+        "ch-traveller-source-preflight"
       ],
       "evidence": [
         "design/reviews/2026-10-04-traveller-reference-study/README.md",
@@ -9928,7 +9935,7 @@
         "docs/character/2026-10-04-traveller-model-polish-handover.md",
         "docs/retros/2026-10-04-traveller-blender-reference-refinement.md"
       ],
-      "updated": "2026-10-04",
+      "updated": "2026-10-15",
       "branch": "codex/ch-traveller-model-polish"
     },
     {
@@ -10110,7 +10117,7 @@
       "id": "nt-celebration-foundations",
       "area": "outcomes",
       "title": "Shared Sound and celebration event foundations",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Preserve Sound choice and companion propagation, classify accepted reward events and conservatively model a seven-day return without activating art or the game gate.",
       "depends": [
@@ -10120,10 +10127,11 @@
       ],
       "evidence": [
         "docs/operations/2026-10-15-celebration-foundations-source.json",
-        "docs/operations/2026-10-15-celebration-foundations.md"
+        "docs/operations/2026-10-15-celebration-foundations.md",
+        "https://github.com/OlliePage/ironroad/commit/d57e140be3c699ee75e62cafa13b0f4c2c5b9753",
+        "teardown 2026-10-15: kept resources — Root retains exact external source/native results, failed qualification attempts and ownership receipts for parent celebration visual/game follow-up; simulator pairs are removed. Preserve raw failures through resolution plus14days and small receipts90days; root reviews rebuildable cache/worktree cleanup by17October2026 and retained failure evidence by29October2026. No other session resources may be removed."
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/celebration-foundations-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "pl-testflight-workout-push",
@@ -10526,10 +10534,69 @@
       "id": "ch-held-lift-source-preservation",
       "area": "character",
       "title": "Held lift candidates and correction source preservation",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Preserve exact sources from PR218 PR219 PR220 and separate unapproved correction lineage, with integrity checks and current QA HOLD displays; anatomy and owner acceptance stay open.",
-      "session": "codex/held-lift-sources-20261015 — Preserve held original lift candidates and correction lineage with explicit QA HOLD and no runtime adoption",
+      "depends": [
+        "ch-visual-standard"
+      ],
+      "evidence": [
+        "docs/operations/2026-10-15-held-lift-source-preservation.md",
+        "https://github.com/OlliePage/ironroad/commit/3652e33a69896571bfde8ab561c1f9ace19c0f55",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-pixel-authoring-request",
+      "area": "character",
+      "title": "Pixel traveller authoring requests and source identity",
+      "status": "active",
+      "size": "M",
+      "summary": "Main-based authoring utility only: explicit verified input body, ten independent levels, equipped kit, two supported poses and four honest unsupported states; preserve all existing geometry and original art/runtime holds.",
+      "session": "codex/pixel-authoring-request-20261015 — Extract the minimum authoring source closure and implement complete ten-muscle request, kit/capability and source-bound cache identity without art/runtime adoption",
+      "depends": [
+        "ch-visual-standard"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-asset-census-refresh",
+      "area": "character",
+      "title": "Current asset census and factual production-plan refresh",
+      "status": "active",
+      "size": "M",
+      "summary": "Reproducible current Git/native/catalogue/approval census and retired historical baseline; source selection, exports, QA HOLD and runtime qualification stay distinct. No new art commission or production database access.",
+      "session": "codex/asset-census-refresh-20261015 — Preserve the dated original census and refresh current source/native/approved-art coverage from immutable bundled inputs without art generation or historical worktree mutation",
+      "depends": [
+        "ch-visual-standard"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-clean-front-rack-correction",
+      "area": "character",
+      "title": "Clean supported front-rack correction candidate",
+      "status": "active",
+      "size": "S",
+      "summary": "Correct low elbows and unsupported hands in the existing exercise illustration without changing its identity or style; candidate only, no runtime/adoption or anatomy acceptance before review.",
+      "session": "codex/clean-front-rack-correction-20261015 — Attempt the documented Clean front-rack anatomy correction as a non-destructive unapproved candidate; preserve original bytes and await independent and owner review",
+      "depends": [
+        "ch-held-lift-source-preservation"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-traveller-source-preflight",
+      "area": "character",
+      "title": "Traveller historical source input preflight",
+      "status": "active",
+      "size": "S",
+      "summary": "Verify all69 pinned historical inputs by declared role from explicit source/reference/durable paths. Check-only utility, no asset adoption or reproducible environment/runtime claim; legacy build stays gated on separate environment qualification.",
+      "session": "codex/traveller-source-preflight-20261015 — Add a small main-based read-only verifier for the exact historical traveller source and retained model input closure; no model copy, redraw or Blender launch",
       "depends": [
         "ch-visual-standard"
       ],
@@ -10550,22 +10617,6 @@
         "teardown 2026-10-11: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-10-11"
-    },
-    {
-      "id": "in-activity-instant-settle",
-      "area": "ingest",
-      "title": "Workout rewards arrive the moment a workout lands",
-      "status": "branch",
-      "size": "S",
-      "summary": "A single-source activity settles as soon as it is recorded instead of six hours later, so the push, Kinetics forge and drops follow the workout immediately; a later matching record still merges and re-prices XP while the loot stands.",
-      "depends": [
-        "in-activity-identity"
-      ],
-      "evidence": [
-        "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift"
-      ],
-      "updated": "2026-10-15",
-      "branch": "claude/instant-activity-settlement"
     },
     {
       "id": "tf-planner-folders",
@@ -11061,6 +11112,23 @@
       "updated": "2026-10-15"
     },
     {
+      "id": "qa-immutable-brand-evidence",
+      "area": "quality",
+      "title": "Immutable historical report branding classification",
+      "status": "merged",
+      "size": "S",
+      "summary": "Restore current source qualification after exact-byte source preservation; only one checksum-pinned historical report may retain an old tool path, with tamper and adjacent file rejection tests.",
+      "depends": [
+        "qa-vocabulary-scan"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-immutable-brand-evidence.md",
+        "https://github.com/OlliePage/ironroad/commit/b377bb33a491ea4e5cf1565fb300f1776bf2790b",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
       "id": "tf-coin-pouch-size",
       "area": "items",
       "title": "Kinetics pouch back to full size beside its count",
@@ -11112,6 +11180,36 @@
         "https://github.com/OlliePage/ironroad/commit/36cb25e490b3b7975d2991fa20b0039de9cd0cde",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "in-activity-instant-settle",
+      "area": "ingest",
+      "title": "Workout rewards arrive the moment a workout lands",
+      "status": "branch",
+      "size": "S",
+      "summary": "A single-source activity settles as soon as it is recorded instead of six hours later, so the push, Kinetics forge and drops follow the workout immediately; a later matching record still merges and re-prices XP while the loot stands.",
+      "depends": [
+        "in-activity-identity"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/instant-activity-settlement"
+    },
+    {
+      "id": "sh-energy-deadline-copy",
+      "area": "shell",
+      "title": "Concise proven Energy-deadline receipt copy",
+      "status": "active",
+      "size": "S",
+      "summary": "Use Energy timed out. Full XP. only for the existing server-proven readingDeadlinePassed classification; cached/missing/phone-unavailable/neutral-policy/pending outcomes keep their own existing copy. No data repair or XP changes.",
+      "session": "codex/energy-deadline-copy-20261015 — Implement owner-requested concise receipt wording only for proven deadline settlement; preserve historical XP and all other Energy outcomes",
+      "depends": [
+        "sh-energy-truth-core"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     }
   ],

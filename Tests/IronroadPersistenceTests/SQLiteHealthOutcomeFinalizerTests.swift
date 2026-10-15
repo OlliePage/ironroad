@@ -40,6 +40,27 @@ struct SQLiteHealthOutcomeFinalizerTests {
             "game_event", "event_receipt", "recovery_energy_workout_debit", "recovery_energy_xp_outcome"]) == [1, 1, 0, 0])
     }
 
+    @Test("A Health result exposes accepted pet wins without another draw or duplicate reward")
+    func healthPetWinEvidence() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let (id, at, award) = (HealthSessionTestSupport.eventID(2), occurredAt, awardID)
+        let result = try await database.writer.write { db in
+            let before = try readTotals(in: db, for: .owner)
+            try HealthSessionTestSupport.insertLegacyAward(db, awardID: award, source: HealthSessionTestSupport.mindful,
+                skill: .prayer, xp: 600, occurredAt: at)
+            let won = try writeSkillPetDrops([.prayer: 0], xpBySkill: [.prayer: 600], workoutID: award,
+                acquiredAt: at, to: db, for: .owner)
+            #expect(won == [.prayer])
+            return try openAndFinishHealthOutcome(awardID: award, title: "Mindful minutes", occurredAt: at,
+                receivedAt: at, beforeTotals: before, eventID: id,
+                finalizer: SQLiteWorkoutOutcomeFinalizer(), in: db, for: .owner)
+        }
+        #expect(result.petWins == [.prayer])
+        #expect(try await HealthSessionTestSupport.outcome(database, workoutID: award) == result)
+        let counts = try await HealthSessionTestSupport.counts(database, tables: ["skill_pet", "game_event"])
+        #expect(counts == [1, 1])
+    }
+
     @Test("The Hevy entry point never finishes a Health shell")
     func hevyPathIgnoresHealthShell() async throws {
         let database = try IronroadDatabase.inMemory()

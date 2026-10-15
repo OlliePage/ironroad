@@ -212,6 +212,29 @@ struct WorkoutOutcomeTests {
             ]))
         }
     }
+
+    @Test("Pet-win evidence is additive, ordered and preserved alongside the complete receipt")
+    func petWinEvidenceCompatibility() throws {
+        let original = try APIJSONCoding.encode(fixture())
+        var json = try #require(JSONSerialization.jsonObject(with: original) as? [String: Any])
+        #expect(json["petWins"] == nil)
+        #expect(try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: original).petWins.isEmpty)
+        json["petWins"] = ["chest", "back"]
+        let decoded = try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.petWins == [.chest, .back])
+        let roundTrip = try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: APIJSONCoding.encode(decoded))
+        #expect(roundTrip == decoded)
+        #expect(roundTrip.skillAwards == fixture().skillAwards)
+        #expect(roundTrip.energyXP == fixture().energyXP)
+        #expect(roundTrip.totalXP == fixture().totalXP)
+        for invalid in [["back", "chest"], ["chest", "chest"], ["unknown"]] {
+            json["petWins"] = invalid
+            #expect(throws: (any Error).self) {
+                try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: JSONSerialization.data(withJSONObject: json))
+            }
+        }
+    }
+
 }
 
 private func fixture(

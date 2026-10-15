@@ -1,0 +1,4 @@
+Prompt: Deterministic 64x64 RGBA reduction with tools/art/clean_exercise_picture.py. No new generation.
+Source: seated-calf-raise.png
+Source SHA-256: c67f2873de61480b0e9240d20697f186756be136421e2e69eaf11c0b4f2f744f
+QA HOLD; visual review unfinished; no owner approval.
